@@ -11,9 +11,28 @@ The PAL player uses Paula channels 0 through 2 for the three scored voices and c
 
 `python amiga/make.py sound` builds `amiga/built/sound.adf` and `sound-a1200.adf`. These disks run the scores and regularly fire effects without the game. The A500 disk reports per-tune timing to the Amiga CI harness. `python amiga/sound/timing.py <report>` checks the results. The counter reads CIA-A around each sound call, includes counter overhead and DMA restart delays, and converts E-clock counts to CPU cycles at 10 cycles per E-clock. It uses one full pass and one loop pattern or 60 release frames for each tune, with a round-robin effect request every 37 frames. The budgets are 4,250 cycles per frame on average and 11,349 at peak.
 
+## Measured A500 timing
+
+The headless PAL A500 run used 512 KB of chip RAM, 512 KB of slow RAM and AROS. It kept the display DMA off. The calibration loop took 1,029 E-clock ticks including the timer reads. The highest measured average was 3,815.4 cycles and the highest peak was 9,090 cycles. Score sizes below exclude shared phrases and waves, which are counted once in the resident total. [GitHub Actions run 52272750591](https://github.com/kblood/MareNox/actions/runs/52272750591).
+
+| Tune | Score bytes | Mean cycles | Peak cycles | Reference test |
+|---|---:|---:|---:|---|
+| briefing | 814 | 3,140.2 | 8,780 | Pass |
+| defeat | 482 | 2,997.9 | 8,760 | Pass |
+| mandate-battle | 774 | 3,313.1 | 8,780 | Pass |
+| mandate-calm | 806 | 3,213.3 | 8,780 | Pass |
+| mandate-victory | 356 | 3,149.2 | 8,770 | Pass |
+| quorum-battle | 982 | 3,815.4 | 9,070 | Pass |
+| quorum-calm | 806 | 3,111.7 | 8,780 | Pass |
+| quorum-victory | 590 | 3,644.1 | 8,900 | Pass |
+| remnant-battle | 1,058 | 3,532.0 | 8,770 | Pass |
+| remnant-calm | 1,098 | 3,196.2 | 8,770 | Pass |
+| remnant-victory | 334 | 3,129.9 | 8,760 | Pass |
+| title | 3,310 | 3,450.4 | 9,090 | Pass |
+
 ## Memory in the game
 
-Only `.chip.sound` (11,508 bytes) needs chip RAM. The A500 war program reserves 226,584 bytes starting at `$40000`. Adding the entire resident sound bank there would exceed the 512 KB chip ceiling. Link and load the CPU-only constants from `sound_data.o` (`.rodata`) in slow RAM at `$C00000`. The A1200 boot image starts at `$100000` in its 2 MB of chip RAM.
+Only `.chip.sound` (11,508 bytes) needs chip RAM. The A500 war program reserves 226,736 bytes starting at `$40000`. Adding the entire resident sound bank there would exceed the 512 KB chip ceiling. Link and load the CPU-only constants from `sound_data.o` (`.rodata`) in slow RAM at `$C00000`. The A1200 boot image starts at `$100000` in its 2 MB of chip RAM.
 
 ## Bank format
 
