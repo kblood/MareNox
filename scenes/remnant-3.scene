@@ -8,11 +8,11 @@ effect scanlines on
 say da "Jeg har set Jorden gennem en hjelm.|Nu vil jeg tale på en åben kanal.|Det er imod listen."
 say en "I have seen Earth through a helmet.|I want to talk on an open channel.|That breaks the list."
 wait 3.2
-say da "Muldvarpen tager Signe.|To ryttere venter ved randen.|Fra skakt 1 til Sidste Plads."
-say en "The mole takes Signe.|Two riders wait at the rim.|We go from shaft 1 to the Last Pad."
+say da "Muldvarpen tager Signe.|To ryttere venter ved randen.|Fra veståbningen til Sidste Plads."
+say en "The mole takes Signe.|Two riders wait at the rim.|Via the west gap to the Last Pad."
 wait 3.2
-say da "Skakt 3 er tæt på vejen.|Skakt 2 er stille.|Brug den, hvis du kan."
-say en "Shaft 3 is close to the road.|Shaft 2 is quiet.|Use it if you can."
+say da "Øståbningen er tæt på vejen.|Midteråbningen er stille.|Brug den, hvis du kan."
+say en "The east gap is close to the road.|The middle gap is quiet.|Use it if you can."
 wait 3.2
 say da "Mandatets astronauter patruljerer.|I skyggen ser de to felter mindre.|Vent på skyggen."
 say en "Mandate troopers patrol in pairs.|In shade they see 2 tiles less.|Wait for the shade."

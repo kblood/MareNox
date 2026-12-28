@@ -4,8 +4,8 @@ scene remnant-4
 music briefing
 picture masts fade
 face bo right
-say da "Denne her tæller navnene.|I natten skyder Kvorum hurtigere.|Vi ser lige så godt."
-say en "This one counts the names.|At night the Quorum shoots faster.|We see as well as ever."
+say da "Denne her tæller navnene.|I natten ser alle et felt mindre."
+say en "This one counts the names.|At night everybody sees|one tile less."
 wait 3.1
 say da "Masterne er Kvorums eneste hær.|Bryd signalet, så kravler de.|Mast 3 står for tæt på skakterne."
 say en "The masts are the Quorum's army.|Break the signal, and they crawl.|Mast 3 stands too close to shafts."
@@ -14,8 +14,8 @@ effect flash 0.3
 say da "En sten fra Mandatet kommer.|Vi kan ikke standse det.|Hold skakterne, mens mast 3 falder."
 say en "A Mandate stone is coming.|We cannot stop it.|Hold the shafts while Mast 3 falls."
 wait 3.1
-say da "Skakterne er et net.|Man går ned i en og op i en anden.|Brug det."
-say en "The shafts are one net.|Go down in one, up in another.|Use it."
+say da "Skakterne står i en række.|Hold mindst to af dem.|Det er nok."
+say en "The shafts stand in a row.|Keep at least two of them.|That is enough."
 wait 3.1
 clear
 end

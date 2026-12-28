@@ -5,11 +5,11 @@ music briefing
 picture brief-remnant fade
 face bo right
 effect glitch 0.4
-say da "Denne her står ved porten.|Mandatets folk kommer op ad randen.|De vil til skakterne."
-say en "This one stands at the gate.|Mandate troopers climb the rim.|They want the shafts."
+say da "Denne her står ved porten.|Mandatets folk kommer op ad randen.|De vil til åbningerne."
+say en "This one stands at the gate.|Mandate troopers climb the rim.|They want the gaps."
 wait 3.2
-say da "Porten står midt på randen.|Skakterne mod vest og øst|er også veje. Hold dem åbne."
-say en "The gate is mid-rim.|The shafts west and east|are roads too. Keep them open."
+say da "Porten står midt på randen.|Åbningerne mod vest og øst|er også veje. Hold dem åbne."
+say en "The gate is mid-rim.|The gaps west and east|are roads too. Keep them open."
 wait 3.2
 say da "Grav borerne ned. Sand kommer|hjem under jorden.|Det er ikke meget. Det er nok."
 say en "Dig the borers in. Sand comes|home under the ground.|It is not much. It is enough."

@@ -8,19 +8,20 @@ clock = 1200
 buildings = []
 units = ["mole", "rider"]
 win = ["at 1 mole @pad"]
+hold = 60
 lose = ["gone 1 mole", "time 1200"]
 map = """
 ................
+...ssss.........
 ..ssssss........
-..ssssss........
-..ssssss........
+..sssss.........
 ................
 ................
 ................
 cc..ccc..ccc..cc
 ................
-...bbbb.........
-...bb......rrrr.
+...bbb..........
+...bb.......rrr.
 ...bbbb....r..r.
 ........b..r..r.
 ...........rrrr.
@@ -59,11 +60,11 @@ patrol = [10, 20]
 landing = [15, 28]
 eye = [26, 10]
 eastgap = [26, 16]
-road = [20, 24]
+road = [8, 26]
 mid = [21, 17]
 [task]
-en = "Get Signe alive to the Last Pad|in the mole. Avoid shaft 3."
-da = "Led Signe sikkert til Sidste Plads|i muldvarpen. Undgå skakt 3."
+en = "Get Signe alive to the Last Pad|in the mole. Avoid the east gap."
+da = "Led Signe sikkert til Sidste Plads|i muldvarpen. Undgå øståbningen."
 [won]
 en = "Signe is on the Last Pad.|She is alive, and the names go on."
 da = "Signe står på Sidste Plads.|Hun lever, og navnene fortsætter."
@@ -74,17 +75,17 @@ da = "Muldvarpen er tabt, og Signe med.|Navnene bliver ikke læst."
 en = "Signe is in the mole.|Two riders wait at the rim."
 da = "Signe er i muldvarpen.|To ryttere venter ved randen."
 [say.landing]
-en = "A hopper lands two troopers|at the south edge."
-da = "En hopper lander to astronauter|ved sydkanten."
+en = "Two troopers come up|at the south edge."
+da = "To astronauter kommer op|ved sydkanten."
 [say.watcher]
-en = "A Quorum eye sees the rim.|Shaft 3 is counted."
-da = "Et Kvorum-øje ser randen.|Skakt 3 er registreret."
+en = "A Quorum eye sees the rim.|The east gap is counted."
+da = "Et Kvorum-øje ser randen.|Øståbningen er registreret."
 [say.eastgap]
-en = "Troopers walk to shaft 3.|They stand there and watch."
-da = "Astronauter går til skakt 3.|De står der og holder øje."
+en = "Troopers walk to the east gap.|They stand there and watch."
+da = "Astronauter går til øståbningen.|De står der og holder øje."
 [say.shade]
 en = "The shade is over the rim.|Go now."
 da = "Skyggen er over randen.|Gå nu."
 [say.pad]
-en = "Two troopers drop at the Last Pad.|Keep the mole off them."
-da = "To astronauter på Sidste Plads.|Hold muldvarpen væk fra dem."
+en = "Two troopers wait at the Last Pad.|Keep the mole off them."
+da = "To astronauter står på Sidste Plads.|Hold muldvarpen væk."

@@ -4,7 +4,7 @@ third = true
 night = 0
 sand = 400
 clock = 1232
-buildings = ["minehead", "burrow", "yard"]
+buildings = ["minehead", "burrow", "yard", "shaft", "kettle"]
 units = ["borer", "rider", "ox"]
 win = ["no-houses foe"]
 lose = ["gone 1 minehead", "time 1232"]
@@ -105,8 +105,8 @@ da = "Skrotpladsen laver okser.|En okse slår et hus hårdt."
 en = "A bulwark leaves the barracks.|It goes for the dark sand."
 da = "Et bolværk forlader kasernen.|Det går mod Mørksandet."
 [say.hopper]
-en = "A hopper lands two troopers|behind the minehead. Turn round."
-da = "En hopper lander to astronauter|bag minen. Vend dig om."
+en = "Two troopers come up|behind the minehead. Turn round."
+da = "To astronauter kommer op|bag minen. Vend dig om."
 [say.haulers2]
 en = "The refinery gets little sand now.|Watch the haulers."
 da = "Raffinaderiet får kun lidt sand.|Hold øje med høsterne."

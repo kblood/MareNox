@@ -10,14 +10,14 @@ part lamp 240 60 to 240 60 in 9.0
 say da "Skibet kommer, og det går tomt.|Navnene læses, et efter et.|Denne her står på ringen igen."
 say en "The ship comes and leaves empty.|The names are read, one by one.|This one stands on the ring again."
 wait 3.1
-say da "Mandatets hoppere lander på ringen.|Vi har tre pladser. Hold dem.|Ingen skyder efter børn."
-say en "Mandate hoppers land on the ring.|We have three places. Hold them.|Nobody shoots at children."
+say da "Mandatets astronauter kommer op.|Vi har tre pladser. Hold dem.|Ingen skyder efter børn."
+say en "Mandate troopers come up here.|We have three places. Hold them.|Nobody shoots at children."
 wait 3.1
 say da "Vesna læser hvert navn to gange.|Det tager længere end skibet.|Det er meningen."
 say en "Vesna reads each name twice.|It takes longer than the ship.|That is the point."
 wait 3.1
-say da "Hver skakt åbner mod ringen.|Ingen ved, hvem der går op.|Gå stille."
-say en "Every shaft opens to the ring.|Nobody knows who comes up.|Move quietly."
+say da "En sten fra Mandatet rammer plads 2.|Vi holder de to andre pladser.|Hold dem."
+say en "A Mandate stone hits place 2.|We hold the other two places.|Hold them."
 wait 3.1
 clear
 end

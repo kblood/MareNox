@@ -11,11 +11,11 @@ wait 3.4
 say da "Adu har fire mand ved rampen.|Han lovede: ingen skud mod skakter.|Vi regner med det."
 say en "Adu has four men at the ramp.|He promised: no fire at shafts.|We count on that."
 wait 3.4
-say da "En rytter kan løfte kassen.|Stå stille, mens den løftes.|Så ned i skakten."
-say en "A rider can lift the crate.|Stand still while it is lifted.|Then down a shaft."
+say da "En rytter kan bære kassen.|Stå stille, mens den løftes.|Så ind i skakten."
+say en "A rider can carry the crate.|Stand still while it is lifted.|Then into the shaft."
 wait 3.4
-say da "Dybhammeren: 480 sand og 120 helium.|Den rammer 8 felter i en linje.|Lad borerne arbejde."
-say en "The hammer: 480 sand, 120 helium.|It hits 8 tiles in a line.|Let the borers work."
+say da "Hovedbogen skal væk før Lagunen.|Tiden går, og sandet kommer hjem.|Lad borerne arbejde."
+say en "The ledger goes before the Lagune.|Time runs, and the sand comes home.|Let the borers work."
 wait 3.4
 clear
 end

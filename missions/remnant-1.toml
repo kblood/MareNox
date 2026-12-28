@@ -3,7 +3,7 @@ foe = "mandate"
 night = 0
 sand = 400
 clock = 720
-buildings = ["minehead", "burrow"]
+buildings = ["minehead", "burrow", "shaft", "kettle"]
 units = ["borer", "rider"]
 win = ["time 720", "houses 1 minehead"]
 lose = ["gone 1 minehead"]
@@ -105,8 +105,8 @@ da = "Hold porten, til skyggen|er gået een gang over havet.|Minen må ikke fald
 en = "The shade has crossed the sea.|The minehead stands."
 da = "Skyggen er gået over havet.|Minen står."
 [lost]
-en = "The minehead has fallen.|The shafts are open to them."
-da = "Minen er faldet.|Skakterne er åbne for dem."
+en = "The minehead has fallen.|The gaps are open to them."
+da = "Minen er faldet.|Åbningerne er åbne for dem."
 [say.troopers]
 en = "Troopers at the gate.|Count them."
 da = "Astronauter ved porten.|Tæl dem."
@@ -117,8 +117,8 @@ da = "Et bolværk er på randvejen.|Det er langsomt og slår hårdt."
 en = "More troopers come up the road.|The gate is not the only way."
 da = "Flere astronauter kommer op.|Porten er ikke den eneste vej."
 [say.hopper]
-en = "A hopper lands behind the rim.|Troopers are on the minehead side."
-da = "En hopper lander bag randen.|Astronauter står på minesiden."
+en = "Two troopers come up behind the rim.|The gate is not the only way."
+da = "To astronauter kommer op bag randen.|Porten er ikke den eneste vej."
 [say.again]
 en = "The south road is full again.|Riders, to the gate."
 da = "Syd-vejen er fuld igen.|Rytterne til porten."

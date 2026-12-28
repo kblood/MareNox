@@ -1,0 +1,138 @@
+# The masts field: the shafts hold under the Quorum masts until 03:00. docs/missions/remnant.md, R4
+# The rim gap stays rock until the mole opens it at 139 s; the Mandate stone falls on Mast 3 at 554 s.
+# No tunnels, no whisper, no crack in a shaft, no mole in the story: left out (see the report).
+foe = "quorum"
+third = true
+night = 0
+sand = 400
+clock = 1440
+buildings = ["minehead", "shaft", "burrow", "yard", "kettle"]
+units = ["borer", "rider", "ox"]
+win = ["time 1440"]
+lose = ["gone 2 sh4 sh5 sh6"]
+map = """
+........b....b..
+..b..b....b.....
+....b.b....b..bb
+.b.....bssbb....
+........ss......
+ccccccccrccccccc
+................
+................
+................
+....rr..r.......
+................
+...........sss..
+..........sssss.
+................
+................
+................
+"""
+play = ["""
+make 1 ox
+make 3 rider
+wait 80
+army attack @field
+""", """
+wait 300
+army attack @field
+""", """
+wait 560
+army attack @field
+""", """
+wait 810
+army attack @field
+""", """
+wait 806
+hunt army sparks
+""", """
+wait 1006
+hunt army stilts
+"""]
+timetable = """
+0    house minehead @mh as mh
+0    house burrow @burrowat
+0    house yard @yardat
+0    house shaft @p4 as sh4
+0    house shaft @p5 as sh5
+0    house shaft @p6 as sh6
+0    house mast @p1
+0    house mast @p2
+0    house mast @p3
+0    house mast @p7
+0    house lattice @lat
+0    unit 2 borer @p4
+0    unit 2 ox @p5
+0    unit 2 rider @p5
+0    move @p5
+0    unit 2 stilt @p7
+0    attack @p7
+0    unit 4 spark @p7 as sparks
+0    say masts
+60   unit 2 stilt @p7
+60   unit 1 lance @p7
+139  dust 16,10
+139  say mole
+200  unit 1 watcher @p8
+200  say watcher
+300  attack @field
+300  unit 1 relay @p8
+300  say relay
+554  stone 90 @p3
+554  say stone
+800  unit 4 spark @p7
+800  unit 2 lance @p7 as lances
+800  attack @p4
+800  say wave
+1000 unit 2 stilt @p7 as stilts
+1000 attack @p6
+1000 say stilts
+1400 say dawn
+"""
+[places]
+p1 = [6, 3]
+p2 = [16, 3]
+p3 = [26, 3]
+p4 = [6, 7]
+p5 = [16, 7]
+p6 = [26, 7]
+p7 = [16, 28]
+p8 = [16, 14]
+field = [16, 9]
+lat = [18, 27]
+burrowat = [4, 2]
+mh = [22, 18]
+yardat = [22, 2]
+[task]
+en = "Keep at least two field shafts|standing until 03:00."
+da = "Hold mindst to skakter under feltet|til kl. 03:00."
+[won]
+en = "03:00. Two shafts stand.|The names go on."
+da = "Kl. 03:00. To skakter står.|Navnene fortsætter."
+[lost]
+en = "Fewer than two shafts stand.|The names are not counted."
+da = "Færre end to skakter står.|Navnene bliver ikke talt."
+[say.masts]
+en = "The masts are the Quorum's army.|Break the signal, and they crawl."
+da = "Masterne er Kvorums eneste hær.|Bryd signalet, så kravler de."
+[say.mole]
+en = "The rim gap by the field is open."
+da = "Åbningen ved marken er åben."
+[say.watcher]
+en = "A watcher sees the field.|Keep the shafts standing."
+da = "Et Øje ser feltet.|Hold skakterne oppe."
+[say.relay]
+en = "A relay carries the signal|over the rim."
+da = "Et relæ bærer signalet|over randen."
+[say.stone]
+en = "A Mandate stone is coming.|Mast 3 falls for it."
+da = "En sten fra Mandatet kommer.|Mast 3 falder for den."
+[say.wave]
+en = "Spark and lance come through.|Hold the shafts."
+da = "Gnist og lanse kommer igennem.|Hold skakterne."
+[say.stilts]
+en = "Two more stilts come north.|The shafts must hold."
+da = "To stylter til kommer nordpå.|Skakterne skal holde."
+[say.dawn]
+en = "03:00 is near. The night is going.|Count the shafts."
+da = "Kl. 03:00 nærmer sig. Natten går.|Tæl skakterne."
