@@ -1,16 +1,36 @@
-# dos/picture.txt: pc/head.c's script (see its header). MARENOX.EXE -script plays it under DOS and writes
-# P1.PNG, P2.PNG, P3.PNG from video memory; the host's pc/head.c writes the same names. They must be equal.
-wait 2
+# dos/picture.txt: the script of dos/run.py game. The same script runs on DOS (MARENOX.EXE -mute -script) and on the host
+# (pc/built/head); the pictures P1..P5.PNG must be equal dot for dot and colour for colour. Save file: "lang 0", "intro 1"
+# (run.py writes it), so there is no intro story and the words are English.
+#  P1  the title menu
+#  P2  a free war, Quorum against the Mandate, on the first map, 4 seconds after Start
+#  P3  the war menu given up: the defeat picture
+#  P4  the free war's set-up again, then back to the title
+#  P5  campaign, the Quorum, mission 1 (quorum-1): its briefing, 5 seconds after Esc
+wait 5
 shot P1.PNG
-key SPACE
-hold SHIFT
-key A
-free SHIFT
-wait 2
-move 100 60
-click 120 60
+click 100 68
+wait 3
+click 160 100
+wait 3
+wait 60
 shot P2.PNG
-rclick 40 40
+key ESC
+wait 3
+click 160 68
 wait 3
 shot P3.PNG
+click 160 100
+wait 3
+shot P4.PNG
+click 160 116
+wait 3
+click 100 54
+wait 3
+click 160 54
+wait 3
+click 160 54
+wait 3
+key ESC
+wait 250
+shot P5.PNG
 quit

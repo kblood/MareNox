@@ -9,8 +9,9 @@ bench: for each bench part the DOS program's text, every line but its last ("dos
        The time is NOT a 486 time: DOSBox-X runs fixed cycles, see docs/DOS.md. It is only a sanity number.
 game:  MARENOX.EXE -mute -script dos/picture.txt is played in DOSBox-X: its pictures (the PNG files it writes
        from video memory) must equal the pictures of the same script played by the host's pc/head.c build
-       (pc/built/test-ground, or NOX_REF=path), dot for dot and palette for palette. Then MARENOX.EXE -bench 300
-       (with sound, when DOSBox-X offers a Sound Blaster) gives the time of a picture in DOSBox-X: see docs/DOS.md.
+       (pc/built/head, the whole game, or NOX_REF=path), dot for dot and palette for palette. Both get the same
+       save file (English, intro seen). Then MARENOX.EXE -bench 300 (with sound, when DOSBox-X offers a Sound
+       Blaster) gives the time of a picture in DOSBox-X: see docs/DOS.md.
 
 Exit code 0 when all checks agree.
 """
@@ -28,7 +29,9 @@ PARTS = (0, 1, 2)
 TIMEOUT = 300  # seconds for one DOSBox-X run
 CPU_CYCLES = "fixed 3000"  # DOSBox-X cycles; a rough guess at a 486, not calibrated
 SCRIPT = os.path.join(HERE, "picture.txt")
-SHOTS = ("P1.PNG", "P2.PNG", "P3.PNG")   # the names in picture.txt: 8.3, DOS writes them in capitals
+SHOTS = ("P1.PNG", "P2.PNG", "P3.PNG", "P4.PNG", "P5.PNG")   # the names in picture.txt: 8.3, DOS writes them in capitals
+# the save file both runs start from: English, the intro seen (no story before the first mission), volume 0
+SAVE = "lang 0\nvol 0\nintro 1\n"
 EXE = ".exe" if sys.platform == "win32" else ""
 
 
@@ -149,11 +152,18 @@ def png_picture(path):
 
 
 def run_host_picture(ref, script):
-    """The host's pc/head.c build plays the same script; its pictures go to dos/built/ref/."""
+    """The host's pc/head.c build plays the same script in its own folder (the data and the save file copied there);
+    its pictures are written there and the folder is returned."""
     ref_dir = os.path.join(OUT, "ref")
     os.makedirs(ref_dir, exist_ok=True)
+    for n in os.listdir(ref_dir):
+        if n.upper().endswith(".PNG"):
+            os.remove(os.path.join(ref_dir, n))
     shutil.copyfile(script, os.path.join(ref_dir, "SCRIPT.TXT"))
-    env = dict(os.environ, NOX_DATA=os.path.join(ROOT, "pc", "built"))
+    shutil.copyfile(os.path.join(OUT, "MARENOX.DAT"), os.path.join(ref_dir, "MARENOX.DAT"))
+    with open(os.path.join(ref_dir, "MARENOX.SAV"), "w", newline="\n") as f:
+        f.write(SAVE)
+    env = dict(os.environ, NOX_DATA=ref_dir)
     r = subprocess.run([os.path.abspath(ref), "SCRIPT.TXT"], cwd=ref_dir, env=env, capture_output=True, text=True,
                        timeout=300)
     if r.returncode:
@@ -163,13 +173,15 @@ def run_host_picture(ref, script):
 
 def game_main():
     ok_all = True
-    ref = os.environ.get("NOX_REF") or os.path.join(ROOT, "pc", "built", "test-ground" + EXE)
+    ref = os.environ.get("NOX_REF") or os.path.join(ROOT, "pc", "built", "head" + EXE)
     if not os.path.exists(ref):
-        raise SystemExit("no host reference %s: python pc/build.py test ground" % ref)
+        raise SystemExit("no host reference %s: python pc/build.py head" % ref)
     for n in os.listdir(OUT):
         if n.endswith(".PNG") or n.endswith(".png") or n == "LOG.TXT" or n == "BENCH.TXT":
             os.remove(os.path.join(OUT, n))
     shutil.copyfile(SCRIPT, os.path.join(OUT, "SCRIPT.TXT"))
+    with open(os.path.join(OUT, "MARENOX.SAV"), "w", newline="\n") as f:     # the program's save, as the host's run has it
+        f.write(SAVE)
     ref_dir = run_host_picture(ref, SCRIPT)
     err = dosbox("game_script", "MARENOX.EXE -mute -script SCRIPT.TXT > LOG.TXT")
     if err:

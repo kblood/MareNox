@@ -107,7 +107,7 @@ def build_game(root):
     exe = os.path.join(OUT, "MARENOX.EXE")
     make_data()
     # pc/*.c say #include "pc.h" from their own folder, as clang finds it with -I pc: Watcom needs the same path
-    text = run([tool] + WATCOM_FLAGS + ["-DNOX_MISSIONS", "-i=" + PC, "-fe=" + exe] + game_sources(), cwd=OUT, env=env)
+    text = run([tool] + WATCOM_FLAGS + ["-DNOX_MISSIONS", "-i=" + PC, "-fe=" + exe, "-fm"] + game_sources(), cwd=OUT, env=env)
     if text.strip():
         print(text.strip())
     if "Error" in text or not os.path.exists(exe):
@@ -118,6 +118,7 @@ def build_game(root):
         z.write(exe, "MARENOX.EXE")
         z.write(os.path.join(OUT, "MARENOX.DAT"), "MARENOX.DAT")
         z.write(readme, "README.TXT")
+    # the map file (-fm) lists the segments: the program's code and static data, for docs/DOS.md (memory)
     print("built: MARENOX.EXE %d bytes, MARENOX.DAT %d bytes, %s" % (
         os.path.getsize(exe), os.path.getsize(os.path.join(OUT, "MARENOX.DAT")), os.path.basename(zip_path)))
     return ["MARENOX.EXE", "MARENOX.DAT", "marenox-dos.zip"]

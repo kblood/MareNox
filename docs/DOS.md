@@ -24,6 +24,7 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
 
 ## Memory
 - The core is static: about 13 KB of state (see `core/README.md`), code and data in the EXE. The DOS/32A start-up takes what DPMI gives.
+- `MARENOX.DAT` is read whole into memory by `pak_start` (601 936 bytes in the build of 2026-12-28: 67 files). The pictures and the tunes are in it.
 - `dos/built/bench*.exe` sizes (Watcom, 2026-12-28, this PC): bench0 79 444 bytes, bench1 79 436, bench2 75 248 (with the timing wrapper and the DOS C library).
 
 ## What is measured
@@ -57,14 +58,17 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
 
 ## Building the game and the data
 - `WATCOM_ROOT=<snapshot> python dos/build.py game`: runs `pc/words.py` and `pc/pack.py` (both need numpy and Pillow), then compiles `core/` (with
-  `-DNOX_MISSIONS`), `pc/base.c`, the parts of `pc/` that exist (`view hand snd story game`) and `dos/dos.c`. Until `pc/game.c` exists, `pc/test/ground.c`
-  is the program; until `pc/snd.c` exists, `pc/test/quiet.c` is the sound. Output: `dos/built/MARENOX.EXE`, `MARENOX.DAT`, `marenox-dos.zip`.
-- `python dos/run.py game`: plays `dos/picture.txt` (`MARENOX.EXE -mute -script SCRIPT.TXT`) in DOSBox-X and compares `P1.PNG`, `P2.PNG`, `P3.PNG`
-  with the pictures of `pc/built/test-ground` (the host's `pc/head.c` build of the same ground game, `NOX_REF` to choose another) played with the same
-  script: width, height, palette and dots must be equal. Then `MARENOX.EXE -bench 300` prints the time of a picture.
+  `-DNOX_MISSIONS`), `pc/base.c`, the parts of `pc/` (`view hand snd story game`) and `dos/dos.c`: the whole game, no stand-in. Output:
+  `dos/built/MARENOX.EXE`, `MARENOX.DAT`, `marenox-dos.zip`, and `MARENOX.MAP` (the Watcom map: the segments, see Memory).
+- `python dos/run.py game`: plays `dos/picture.txt` (`MARENOX.EXE -mute -script SCRIPT.TXT`) in DOSBox-X and compares `P1.PNG` .. `P5.PNG`
+  with the pictures of `pc/built/head` (the host's headless build of the whole game, `NOX_REF` to choose another) played with the same script
+  in its own folder: width, height, palette and dots must be equal. Both runs start from the same save file (`lang 0`, `intro 1`, English).
+  The script: the title menu; a free war, Quorum against the Mandate, Start; the war menu given up; the set-up again; campaign, the Quorum,
+  mission 1 (its briefing, then the war). Then `MARENOX.EXE -bench 300` prints the time of a picture.
 - CI: `.github/workflows/dos.yml` (one job, Ubuntu 24.04): Open Watcom from the pinned snapshot, the bench (as above), the game, the host reference
-  (`CC=gcc python3 pc/build.py test ground`), `dos/run.py game`. Runs on push when `dos/`, `core/`, `pc/`, `art/`, `tools/`, `rules/`, `scenes/`,
-  `music/`, `missions/` or the workflow change. Artifacts: the EXE, the zip, the TXT logs, the pictures.
+  (`CC=gcc python3 pc/build.py head`), `dos/run.py game`. Runs on push or pull request when `dos/`, `core/`, `pc/`, `art/`, `tools/`, `rules/`,
+  `scenes/`, `music/` or the workflow change (not `web/` nor `c64/`). One run at a time per branch, and a run past its build is never cancelled.
+  Artifacts: the EXE, the zip, the map, the TXT logs, the pictures.
 
 ## MiSTer ao486: the zip
 `dos/built/marenox-dos.zip` holds `MARENOX.EXE`, `MARENOX.DAT` and `README.TXT` (8.3 names). A zip is enough (no image is made):
@@ -91,4 +95,5 @@ Not tried on a MiSTer yet: this is the plan. The image is not in the repository.
 - The keyboard, the mouse and the Sound Blaster IRQ on real hardware: CI runs the script (no keys, mouse off, sound only as DOSBox-X offers it). The
   bench exercises the timer, the keyboard and mouse handlers' installation, and the sound card if DOSBox-X offers one; their behaviour on a 486 is open.
 - The script's `sound` lines make no file under DOS (they are skipped with a message).
-- A picture of `pc/game.c` (the real game) under DOS: waits for `pc/game.c`, `view.c`, `hand.c`, `snd.c`, `story.c`.
+- The game's pictures under DOS are checked by CI against the host's `pc/build.py head` (see above). Whether CI is green on them: see the last
+  run in the repository's Actions, not this text.

@@ -7,9 +7,9 @@ name: DOS
 
 on:
   push:
-    paths: ["dos/**", "core/**", "pc/**", "art/**", "tools/**", "rules/**", "scenes/**", "music/**", "missions/**", ".github/workflows/dos.yml"]
+    paths: ["dos/**", "core/**", "pc/**", "art/**", "tools/**", "rules/**", "scenes/**", "music/**", ".github/workflows/dos.yml"]
   pull_request:
-    paths: ["dos/**", "core/**", "pc/**", "art/**", "tools/**", "rules/**", "scenes/**", "music/**", "missions/**", ".github/workflows/dos.yml"]
+    paths: ["dos/**", "core/**", "pc/**", "art/**", "tools/**", "rules/**", "scenes/**", "music/**", ".github/workflows/dos.yml"]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: dos-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false     # a run past its build is never cancelled: its zip and pictures are kept
 
 env:
   # Open Watcom v2 snapshot, Current-build release. Pinned by checksum: when the release moves, the check fails
@@ -52,10 +52,10 @@ jobs:
         env:
           WATCOM_ROOT: /home/runner/ow
         run: python3 dos/build.py game
-      - name: Host reference (pc/head.c build of the same stand-in game) for the pictures
+      - name: Host reference (pc/build.py head: the whole game, the headless build) for the pictures
         env:
           CC: gcc
-        run: python3 pc/build.py test ground
+        run: python3 pc/build.py head
       - name: Play the script in DOSBox-X, compare its pictures; time a picture
         run: timeout 900 python3 dos/run.py game
       - if: always()
@@ -69,6 +69,8 @@ jobs:
             dos/built/B*.TXT
             dos/built/host*.txt
             dos/built/LOG.TXT
+            dos/built/*.map
+            dos/built/*.MAP
             dos/built/BENCH.TXT
             dos/built/P*.PNG
             dos/built/ref/*.PNG
