@@ -97,9 +97,9 @@ await page.evaluate(() => nox.end(false));
 const lostTitle = await endTitle();
 if (/Defeat|Nederlag/i.test(lostTitle)) ok('mission 2 lost, the end says: ' + lostTitle); else miss('mission 2 end is not a defeat: ' + lostTitle);
 await shot('lost-quorum-2');
-await goBtn(/^Again$|^Igen$/).click();              // the same mission again, with a new seed
+await goBtn(/^Try again$|^Prøv igen$/).click();              // the same mission again, with a new seed
 await page.waitForFunction(() => !!document.querySelector('.game-speed') && !document.querySelector('.end'), undefined, { timeout: 30000 })
-  .then(() => ok('Again plays the lost mission again'), () => miss('Again did not start a new war'));
+  .then(() => ok('Try again plays the lost mission again'), () => miss('Try again did not start a new war'));
 await page.evaluate(() => nox.advance(600)); // a minute of game time: the end box has numbers
 await page.evaluate(() => nox.end(false));
 await endTitle();
