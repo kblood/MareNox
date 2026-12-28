@@ -1157,23 +1157,39 @@ static void draw_top(pnl_canvas *cv)
 
 static void draw_msgs(pnl_canvas *cv)
 {
-    int i, first, line = 0, live = 0;
-    unsigned long sig = (unsigned long)msg_n;
-    for (i = 0; i < msg_n; i++) {
-        if ((nox_u16)(nox_ticks() - msg_t[i]) <= PN_MSG_KEEP) live = 1;
-        sig = mix(mix(sig, msg_t[i]), (unsigned long)msg_len[i]);
+    int i, newest = -1, n = 0, colour = PC_WHITE;
+    unsigned long sig = 0;
+    const nox_u8 *words = 0;
+    nox_u8 reason[PN_MSG_LEN];
+
+    for (i = msg_n - 1; i >= 0; i--)
+        if ((nox_u16)(nox_ticks() - msg_t[i]) <= PN_MSG_KEEP) {
+            newest = i;
+            break;
+        }
+    if (newest >= 0) {
+        words = msg_txt[newest];
+        n = msg_len[newest];
+    } else if (hover_item >= 0 && hover_item < n_items) {
+        const pn_item *it = &items[hover_item];
+        if (it->reason != RS_NONE) {
+            n = reason_line(reason, PN_MSG_LEN, it->reason, it->arg);
+            words = reason;
+            colour = PC_RED1;
+        } else if (it->act == ACT_MAKE || it->act == ACT_PLACE) {
+            int id = it->act == ACT_MAKE ? AW_WHAT_MOTE + it->kind : AW_WHAT_CORE + it->kind;
+            words = st.word(id, lang, &n);
+        }
     }
-    sig = mix(sig, (unsigned long)nox_ticks() / 4UL);   /* a message goes after its ticks: look again now and then */
+    if (words && n) {
+        sig = (unsigned long)colour;
+        for (i = 0; i < n; i++)
+            sig = (sig << 5) - sig + words[i];
+    }
     if (!fresh(sig, &sig_msg)) return;
     pnl_fill(cv, 0, PNL_MSG_Y, PNL_SCR_W, 16, PC_BLACK);
-    if (!live) return;
-    first = msg_n - PNL_MSG_LINES;
-    if (first < 0) first = 0;
-    for (i = first; i < msg_n && line < PNL_MSG_LINES; i++) {
-        if ((nox_u16)(nox_ticks() - msg_t[i]) > PN_MSG_KEEP) continue;
-        pnl_text(cv, 4, PNL_MSG_Y + 8 * line, msg_txt[i], msg_len[i] > PNL_MSG_CHARS ? PNL_MSG_CHARS : msg_len[i], PC_WHITE);
-        line++;
-    }
+    if (words && n)
+        wrap(cv, 4, PNL_MSG_Y, words, n, PNL_MSG_CHARS - 1, PNL_MSG_LINES, colour);
 }
 
 static void draw_chosen(pnl_canvas *cv)
@@ -1264,23 +1280,9 @@ static void draw_chosen(pnl_canvas *cv)
         }
     } else if (hover_item >= 0 && hover_item < n_items) {
         const pn_item *it = &items[hover_item];
-        if (it->act == ACT_ORDER) {
-            const nox_u8 *g = 0;
-            int w2 = 0;
-            (void)g;
-            (void)w2;
-        } else {
+        if (it->act != ACT_ORDER) {
             name = name_of(it->rec, &nn);
             if (name) wrap(cv, PNL_X, PNL_Y + PN_NAME_Y, name, nn, 10, 2, it->reason != RS_NONE ? PC_RED1 : PC_WHITE);
-        }
-        if (it->reason != RS_NONE) {
-            nox_u8 t3[PN_MSG_LEN];
-            int l3 = reason_line(t3, PN_MSG_LEN, it->reason, it->arg);
-            wrap(cv, PNL_X, PNL_Y + PN_PIC_Y, t3, l3, 10, 3, PC_RED1);
-        } else if (it->act == ACT_MAKE || it->act == ACT_PLACE) {
-            int id = it->act == ACT_MAKE ? AW_WHAT_MOTE + it->kind : AW_WHAT_CORE + it->kind, w2 = 0;
-            const nox_u8 *g = st.word(id, lang, &w2);
-            if (g) wrap(cv, PNL_X, PNL_Y + PN_PIC_Y, g, w2, 10, 3, PC_WHITE);
         }
     } else {
         int w2 = 0;
