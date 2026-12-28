@@ -505,10 +505,6 @@ def war_input_orders():
 
 
 TELL_STATE, TELL_LANG, TELL_BUSY = 60, 61, 62     # bench/tell.h
-# bench/tell.h: the title's files in (100), each file's mark (101 .. 106), the reader's parts (110 .. 114), reads, tries, unpacker
-TELL_TITLE_TIME, TELL_FILE = 100, 101
-TELL_READER, TELL_SPIN, TELL_SEEK, TELL_DMA, TELL_DECODE = 110, 111, 112, 113, 114
-TELL_READS, TELL_TRIES, TELL_UNPACK = 115, 116, 117
 STATES = {"loading": 1, "title": 2, "sides": 3, "missions": 4, "story": 5, "goal": 6, "war": 7, "won": 8, "lost": 9,
           "free": 10, "freewar": 11, "help": 12, "nomem": 13, "intro": 14, "task": 15}
 WAIT_STATE = 6000                  # pictures a wait may take for a state or a file (2 minutes at 50 a second)

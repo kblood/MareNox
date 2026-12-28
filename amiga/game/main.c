@@ -63,12 +63,10 @@ static int load_files(void)
     f = dk_file("font", &size);
     if (!f || txt_font(f))
         return 0;
-    dk_mark(TELL_LOAD_FILE);
     stripe(1);
     f = dk_file("words", &size);
     if (!f || txt_words(f))
         return 0;
-    dk_mark(TELL_LOAD_FILE + 1);
     stripe(2);
     f = dk_file("palette", &size);
     if (!f)
@@ -78,7 +76,6 @@ static int load_files(void)
         n = 16;
     for (i = 0; i < n; i++)
         pal[i] = (nox_u16)((f[2 * i] << 8) | f[2 * i + 1]);
-    dk_mark(TELL_LOAD_FILE + 2);
     f = dk_file("logo-palette", &size);
     if (!f)
         return 0;
@@ -86,15 +83,12 @@ static int load_files(void)
         pal[16 + i] = (nox_u16)((f[2 * i] << 8) | f[2 * i + 1]);
     for (i = 21; i < 32; i++)
         pal[i] = 0;
-    dk_mark(TELL_LOAD_FILE + 3);
     stripe(3);
     title_pic = dk_file("pic-00", &size);
     if (!title_pic)
         return 0;
-    dk_mark(TELL_LOAD_FILE + 4);
     stripe(4);
     logo_pic = dk_file("logo", &size);
-    dk_mark(TELL_LOAD_FILE + 5);
     return logo_pic != 0;
 }
 
@@ -394,8 +388,6 @@ int main(void)
     if (!load_all())
         for (;;)
             scr_frame();
-    dk_mark(TELL_LOAD_DONE);
-    dk_tell();
     title_menu();
     return 0;
 }
