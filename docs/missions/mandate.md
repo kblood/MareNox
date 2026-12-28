@@ -134,7 +134,7 @@ Briefing, Commander Ines Okafor-Lund (`scenes/mandate-1.scene`):
 - Screen 1 en: "Haab is down on rock. Good.|We have 400 sand and no helium.|Helium lies in the dark sand."
 - Screen 1 da: "Haab står på sten. Godt.|Vi har 400 sand og ingen helium.|Helium ligger i det mørke sand."
 - Screen 2 en: "A freight landed south of the sand.|Its core is lit. It counts us.|Destroy it."
-- Screen 2 da: "Et fragtskib landede syd for sandet.|Dets kerne lyser. Den tæller os.|Ødelæg den."
+- Screen 2 da: "Et fragtskib landede syd for sandet.|Kernen lyser. Den tæller os.|Ødelæg den."
 - Screen 3 en: "The refinery stands within six tiles|of the landing. Haulers bring 56.|A load of dark sand gives 14 helium."
 - Screen 3 da: "Raffinaderiet står højst seks felter|fra landingen. Høstere bærer 56.|Et læs mørkt sand giver 14 helium."
 - Screen 4 en: "Three troopers and two haulers.|Keep them together. No barracks.|Nobody else will come for us."
@@ -164,7 +164,7 @@ Say lines:
 - Say west en: "The west field is theirs now.|Clear it, or send the haulers far.|Choose quickly."
 - Say west da: "Det vestlige felt er deres nu.|Ryd det, eller send høstere langt.|Vælg hurtigt."
 - Say counts en: "The core is lit.|Keep our haulers alive."
-- Say counts da: "Dets kerne lyser.|Hold vore høstere i live."
+- Say counts da: "Kernen lyser.|Hold vores høstere i live."
 - Say stilt en: "A stilt by the foundry door. Heavy.|Keep the troopers out of its reach.|It walks slowly."
 - Say stilt da: "En stylte ved støberiets dør. Tung.|Hold astronauterne væk fra den.|Den går langsomt."
 

@@ -101,11 +101,11 @@ What happens (the timetable above):
 - Briefing 4 (scenes/quorum-1.scene). EN: "A Mandate ship counts us from orbit.|A hauler comes up the south edge.|Let it. We have the field first." DA: "Mandatskibet tæller os oppefra.|En høster kommer op ad sydkanten.|Lad den. Vi har marken først."
 - At 40 s, say `start`. EN: "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive keeps four motes." DA: "Bistaden inden for kernens signal.|Marken uden for, på mørk sand.|Bistaden holder fire fnug."
 - At 100 s, say `signal`. EN: "Beyond the signal, motes are slow.|Three motes: each carries 6 sand.|Each 4 sand is 1 helium." DA: "Uden for signal er fnug langsomme.|Tre fnug: hvert bærer 6 sand.|Pr. 4 sand er der 1 helium."
-- At 180 s, say `field`. EN: "Field: 12 x 8 tiles of dark sand.|Keep the motes on it.|Helium is what we bank." DA: "Marken: 12 x 8 felter mørk sand.|Hold fnuggene på den.|Helium er det, vi banker."
+- At 180 s, say `field`. EN: "Field: 12 x 8 tiles of dark sand.|Keep the motes on it.|Helium is what we bank." DA: "Marken: 12 x 8 felter mørk sand.|Hold fnuggene på den.|Helium er det, banken tæller."
 - At 240 s, say `hauler`. EN: "A Mandate hauler comes up south.|It takes sand at the field's edge.|Nothing here can stop it yet." DA: "En høster fra Mandatet kommer op.|Den tager sand ved marken.|Intet her kan stoppe den endnu."
 - At 300 s, say `south`. EN: "The south rows are dust now.|The hauler has taken them.|Work the north half." DA: "De sydligste rækker er støv nu.|Høsteren har taget dem.|Arbejd på den nordlige halvdel."
 - At 360 s, say `north`. EN: "The south rows are dust now.|The hauler still stands on the edge.|Count the north half, and fast." DA: "De sydlige rækker er støv nu.|Høsteren står stadig ved kanten.|Tæl den nordlige halvdel, hurtigt."
-- At 510 s, say `shadow`. EN: "The shadow is on the field's south.|Petals give nothing in it.|Motes see one tile less." DA: "Skyggen er nu på markens syd.|Solblade giver intet der.|Fnuggene ser et felt mindre."
+- At 510 s, say `shadow`. EN: "The shadow is on the field's south.|Petals give nothing in it.|Motes see one tile less." DA: "Skyggen er nu over markens syd.|Solblade giver intet der.|Fnuggene ser et felt mindre."
 - Won. EN: "Two hundred helium in the bank.|We count it." DA: "200 helium i banken.|Vi tæller det."
 - Lost. EN: "The count is short.|We count again." DA: "Tællingen er for lav.|Vi tæller igen."
 

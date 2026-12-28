@@ -32,15 +32,15 @@ static const char *const msn_words_quorum_1[] = {
     "The count is short.|We count again.", "T\303\246llingen er for lav.|Vi t\303\246ller igen.",
     "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive keeps four motes.", "Bistaden inden for kernens signal.|Marken uden for, p\303\245 m\303\270rk sand.|Bistaden holder fire fnug.",
     "Beyond the signal, motes are slow.|Three motes: each carries 6 sand.|Each 4 sand is 1 helium.", "Uden for signal er fnug langsomme.|Tre fnug: hvert b\303\246rer 6 sand.|Pr. 4 sand er der 1 helium.",
-    "Field: 12 x 8 tiles of dark sand.|Keep the motes on it.|Helium is what we bank.", "Marken: 12 x 8 felter m\303\270rk sand.|Hold fnuggene p\303\245 den.|Helium er det, vi banker.",
+    "Field: 12 x 8 tiles of dark sand.|Keep the motes on it.|Helium is what we bank.", "Marken: 12 x 8 felter m\303\270rk sand.|Hold fnuggene p\303\245 den.|Helium er det, banken t\303\246ller.",
     "The south rows are dust now.|The hauler still stands on the edge.|Count the north half, and fast.", "De sydlige r\303\246kker er st\303\270v nu.|H\303\270steren st\303\245r stadig ved kanten.|T\303\246l den nordlige halvdel, hurtigt.",
     "A Mandate hauler comes up south.|It takes sand at the field's edge.|Nothing here can stop it yet.", "En h\303\270ster fra Mandatet kommer op.|Den tager sand ved marken.|Intet her kan stoppe den endnu.",
     "The south rows are dust now.|The hauler has taken them.|Work the north half.", "De sydligste r\303\246kker er st\303\270v nu.|H\303\270steren har taget dem.|Arbejd p\303\245 den nordlige halvdel.",
-    "The shadow is on the field's south.|Petals give nothing in it.|Motes see one tile less.", "Skyggen er nu p\303\245 markens syd.|Solblade giver intet der.|Fnuggene ser et felt mindre.",
+    "The shadow is on the field's south.|Petals give nothing in it.|Motes see one tile less.", "Skyggen er nu over markens syd.|Solblade giver intet der.|Fnuggene ser et felt mindre.",
     0};
 /* the goal of quorum-1: English, Danish */
 static const char *const msn_goal_quorum_1[] = {
-    "Goal: 200 helium in the bank, by 12:00", "Mål: 200 helium i banken, før 12:00", 0};
+    "Goal: 200 helium in the bank, by 12:00", "Mål: 200 helium i banken før 12:00", 0};
 static const nox_u8 msn_rules_quorum_2[242] = {
     0, 1, 2, 0, 40, 0, 0, 0, 113, 1, 92, 0, 0, 7, 0, 0, 24, 37, 50, 0, 3, 0, 0, 0,
     6, 1, 0, 0, 0, 0, 1, 132, 3, 0, 0, 0, 0, 1, 136, 3, 0, 0, 0, 4, 1, 1, 0, 0,
@@ -288,12 +288,12 @@ static const char *const msn_words_mandate_1[] = {
     "The landing fell or time ran out.|We count again.", "Landingen faldt, eller tiden l\303\270b ud.|Vi t\303\246ller igen.",
     "Motes on the sand. They take helium.", "St\303\270vfnug tager helium p\303\245 m\303\270rkt sand.",
     "The west field is theirs now.|Clear it, or send the haulers far.|Choose quickly.", "Det vestlige felt er deres nu.|Ryd det, eller send h\303\270stere langt.|V\303\246lg hurtigt.",
-    "The core is lit.|Keep our haulers alive.", "Dets kerne lyser.|Hold vore h\303\270stere i live.",
+    "The core is lit.|Keep our haulers alive.", "Kernen lyser.|Hold vores h\303\270stere i live.",
     "A stilt by the foundry door. Heavy.|Keep the troopers out of its reach.|It walks slowly.", "En stylte ved st\303\270beriets d\303\270r. Tung.|Hold astronauterne v\303\246k fra den.|Den g\303\245r langsomt.",
     0};
 /* the goal of mandate-1: English, Danish */
 static const char *const msn_goal_mandate_1[] = {
-    "Goal: the enemy's buildings, by 12:00", "Mål: fjendens bygninger, før 12:00", 0};
+    "Goal: the enemy's buildings, by 12:00", "Mål: fjendens bygninger væk før 12:00", 0};
 static const nox_u8 msn_rules_mandate_2[224] = {
     1, 0, 0, 0, 40, 0, 0, 0, 83, 1, 0, 78, 0, 128, 0, 0, 24, 43, 56, 0, 3, 0, 0, 0,
     1, 152, 2, 0, 0, 0, 10, 10, 1, 0, 0, 0, 10, 8, 1, 0, 0, 0, 0, 4, 2, 1, 0, 0,
@@ -522,7 +522,7 @@ static const nox_u8 msn_map_remnant_1[256] = {
 static const char *const msn_words_remnant_1[] = {
     "Hold the gate until the shade|has crossed the sea once.|The minehead must not fall.", "Hold porten, til skyggen|er g\303\245et en gang over havet.|Minen m\303\245 ikke falde.",
     "The shade has crossed the sea.|The minehead stands.", "Skyggen er g\303\245et over havet.|Minen st\303\245r.",
-    "The minehead has fallen.|The gaps are open to them.", "Minen er faldet.|\303\205bningerne er \303\245bne for dem.",
+    "The minehead has fallen.|The gaps are open to them.", "Minen er faldet.|\303\205bningerne st\303\245r \303\245bne for dem.",
     "Troopers at the gate.|Count them.", "Astronauter ved porten.|T\303\246l dem.",
     "A bulwark is on the rim road.|It is slow, and it hits hard.", "Et bolv\303\246rk er p\303\245 randvejen.|Det er langsomt og sl\303\245r h\303\245rdt.",
     "More troopers come up the road.|The gate is not the only way.", "Flere astronauter kommer op.|Porten er ikke den eneste vej.",

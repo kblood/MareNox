@@ -246,8 +246,8 @@ da = "Opgaver"
 en = "Menu"
 da = "Hovedmenu"
 [m_time]
-en = "Time %d:%02d"
-da = "Tid %d:%02d"
+en = "Time used %d:%02d"
+da = "Brugt tid %d:%02d"
 [m_made]
 en = "Built %d"
 da = "Bygget %d"
@@ -361,13 +361,13 @@ en = "The keys|Arrows or WASD scroll the map. P pauses, + and - change the speed
 da = "Tastaturet|Piletaster eller WASD ruller kortet. P pauser, + og - ændrer farten. 1-9 er grupper; Ctrl og et tal gemmer en. A skifter angreb undervejs, S stopper, M lægger en mine under en rytter. T siger ordene igen. Mellemrum ser på det sidste alarm. Esc slipper det, du har valgt; uden valg åbner den menuen."
 [how_5]
 en = "The three sides|The Quorum: many, and near each other. Its signal slows an enemy army: break its masts. Swarm: units beside each other hit harder.|The Mandate: few, and worth keeping. Veterans grow strong after kills; haulers are dear. A crew gets out of a lost vehicle.|The Remnant: from below. Shafts and tunnels take units from one shaft to another; a unit that stands still for three seconds is hard to see."
-da = "De tre sider|Quorum: mange, og tæt sammen. Dets signal bremser fjendens hær: bryd dens master. Sværm: enheder ved siden af hinanden slår hårdere.|Mandatet: få, og værd at beholde. Veteraner bliver stærke efter drab; læsserne er dyre. En besætning kommer ud af et tabt køretøj.|De efterladte: nedefra. Skakter og tunneller fører enheder fra skakt til skakt; en enhed, der står stille i tre sekunder, er svær at se."
+da = "De tre sider|Quorum: mange, og tæt sammen. Dets signal bremser fjendens hær: bryd dens master. Sværm: enheder ved siden af hinanden slår hårdere.|Mandatet: få, og værd at beholde. Veteraner bliver stærke efter drab; høsterne er dyre. En besætning kommer ud af et tabt køretøj.|De efterladte: nedefra. Skakter og tunneller fører enheder fra skakt til skakt; en enhed, der står stille i tre sekunder, er svær at se."
 [how_6]
 en = "Tips for the first war|Build power before more buildings. When use is more than what is made, works and turrets go at half pace.|Keep two collectors working all the time: motes from the hive, haulers from the refinery, borers from the minehead.|Spend the sand. Sand in the bank wins no war; build the next thing while the collectors bring more."
 da = "Råd til den første krig|Byg strøm før flere bygninger. Er forbruget større end det, der laves, går værker og tårne i halv fart.|Hold to samlere i gang hele tiden: støvfnug fra bistaden, høstere fra raffinaderiet, bor fra skakten.|Brug sandet. Sand i banken vinder ingen krig; byg den næste ting, mens samlerne henter mere."
 [how_7]
-en = "More tips|Fight near your turret first. Let the enemy come to it, then go out with ten units of mixed kinds, not ten of one kind.|A hurt Mandate unit heals beside a Service Pad or a mender: bring it home to one."
-da = "Flere råd|Kæmp ved dit tårn først. Lad fjenden komme til det, og gå så ud med ti enheder af flere slags, ikke ti af den samme.|En såret Mandat-enhed heler ved siden af et servicedæk eller en lapper: tag den hjem til et af dem."
+en = "More tips|Fight near your turret first. Let the enemy come to it, then go out with ten units of mixed kinds, not ten of one kind.|A hurt Mandate unit heals on a Service Pad, or beside a mender: bring it home to one."
+da = "Flere råd|Kæmp ved dit tårn først. Lad fjenden komme til det, og gå så ud med ti enheder af flere slags, ikke ti af den samme.|En såret Mandat-enhed heler på et servicedæk, eller ved siden af en lapper: tag den hjem til et af dem."
 
 [m_level]
 en = "Computer: %s"

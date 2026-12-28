@@ -109,7 +109,7 @@ en = "The shade has crossed the sea.|The minehead stands."
 da = "Skyggen er gået over havet.|Minen står."
 [lost]
 en = "The minehead has fallen.|The gaps are open to them."
-da = "Minen er faldet.|Åbningerne er åbne for dem."
+da = "Minen er faldet.|Åbningerne står åbne for dem."
 [say.troopers]
 en = "Troopers at the gate.|Count them."
 da = "Astronauter ved porten.|Tæl dem."
