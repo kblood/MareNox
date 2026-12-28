@@ -92,6 +92,7 @@ void hand_start(void)
     last_x = last_y = -1000;
     last_click = 0;
     edge_wait = 0;
+    in_flush_edges();
     war_pointer(-1, -1);
     pnl_point(mx, my);
 }
@@ -240,28 +241,30 @@ static void edge_scroll(void)
 
 void hand_frame(void)
 {
-    int cx, cy, x, y;
+    int cx, cy, x, y, kind;
     mx = in_x();
     my = in_y();
     told[TELL_MOUSE_X] = (nox_u16)mx;
     told[TELL_MOUSE_Y] = (nox_u16)my;
     place_pointer();
     pnl_point(mx, my);
-    if (in_edge(IN_LEFT_DOWN, &x, &y)) {
-        told[TELL_PRESS] = told[TELL_PRESS] + 1;
-        press_on = 1;
-        press_x = x;
-        press_y = y;
-    }
-    if (in_edge(IN_LEFT_UP, &x, &y)) {
-        told[TELL_RELEASE] = told[TELL_RELEASE] + 1;
-        if (press_on) {
-            press_on = 0;
-            left_up(x, y);
+    /* every edge of the picture, in the order it happened: two clicks in one picture are two clicks */
+    while (in_event(&kind, &x, &y)) {
+        if (kind == IN_LEFT_DOWN) {
+            told[TELL_PRESS] = told[TELL_PRESS] + 1;
+            press_on = 1;
+            press_x = x;
+            press_y = y;
+        } else if (kind == IN_LEFT_UP) {
+            told[TELL_RELEASE] = told[TELL_RELEASE] + 1;
+            if (press_on) {
+                press_on = 0;
+                left_up(x, y);
+            }
+        } else if (kind == IN_RIGHT_DOWN) {
+            right_click(x, y);
         }
     }
-    if (in_edge(IN_RIGHT_DOWN, &x, &y))
-        right_click(x, y);
     keys();
     edge_scroll();
     pnl_cam(&cx, &cy);

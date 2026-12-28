@@ -15,6 +15,7 @@
 #define SCREEN_W 320
 #define SCREEN_H 256
 #define KEYS 8
+#define EVQ 8                          /* button edges kept for the hand (in_event): two clicks in a picture are both there */
 #define HANDSHAKE_LOOPS 300            /* about 0.5 ms at 7 MHz (a volatile loop of about 15 cycles a turn); not measured */
 
 static int mx, my;
@@ -25,6 +26,14 @@ struct edge {
 };
 static struct edge pending[IN_EDGES], current[IN_EDGES];
 static int keys[KEYS], keys_n;
+
+/* Every button edge also goes into a queue of EVQ places, in the order it happened, with its place: two clicks in one picture
+   are both kept (the hand takes them one by one, in_event). A full queue drops the newest edge and counts it. */
+struct event {
+    int kind, x, y;
+};
+static struct event events[EVQ];
+static int ev_head, ev_n, ev_lost;
 
 /* The handshake holds the serial line low for a while. The loop's counter is volatile: GCC at -Os deletes a plain empty loop,
    and then the line was low for only a few microseconds (seen in the assembly listing). */
@@ -63,11 +72,26 @@ void in_start(void)
     in_flush();
 }
 
+static void queue_push(int kind, int x, int y)
+{
+    int at;
+    if (ev_n >= EVQ) {
+        ev_lost++;
+        return;
+    }
+    at = (ev_head + ev_n) % EVQ;
+    events[at].kind = kind;
+    events[at].x = x;
+    events[at].y = y;
+    ev_n++;
+}
+
 static void record_edge(int edge)
 {
     pending[edge].x = mx;
     pending[edge].y = my;
     pending[edge].ready = 1;
+    queue_push(edge, mx, my);
 }
 
 void in_poll(void)
@@ -161,6 +185,25 @@ int in_edge(int edge, int *x, int *y)
     return 1;
 }
 
+/* The next button edge, oldest first: its kind (IN_LEFT_DOWN, IN_LEFT_UP, IN_RIGHT_DOWN) and its place. 0 when none waits. */
+int in_event(int *kind, int *x, int *y)
+{
+    if (!ev_n)
+        return 0;
+    *kind = events[ev_head].kind;
+    *x = events[ev_head].x;
+    *y = events[ev_head].y;
+    ev_head = (ev_head + 1) % EVQ;
+    ev_n--;
+    return 1;
+}
+
+/* Discard the queued edges only (the hand's start: a click from before the war is not the war's). */
+void in_flush_edges(void)
+{
+    ev_head = ev_n = 0;
+}
+
 int in_key(void)
 {
     int code, i;
@@ -179,4 +222,5 @@ void in_flush(void)
     for (i = 0; i < IN_EDGES; i++)
         current[i].ready = pending[i].ready = 0;
     keys_n = 0;
+    in_flush_edges();
 }
