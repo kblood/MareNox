@@ -215,3 +215,131 @@ da = "Slynge"
 da = "Skrot"
 [_short.hammer]
 en = "Hammer"
+
+# What a unit or a building is for, by turns with its price or its health: at most 23 letters, in the roster's order.
+[_what.mote]
+en = "Fetches sand and helium"
+da = "Henter sand og helium"
+[_what.spark]
+en = "Fast, weak: send many"
+da = "Hurtig, svag, i flok"
+[_what.stilt]
+en = "Heavy: stands in front"
+da = "Tung: står forrest"
+[_what.lance]
+en = "Shoots far, needs eyes"
+da = "Skyder langt, skal se"
+[_what.watcher]
+en = "Sees far and the hidden"
+da = "Ser langt og det gemte"
+[_what.relay]
+en = "A mast that walks"
+da = "En mast, der går"
+[_what.hauler]
+en = "Fetches sand and helium"
+da = "Henter sand og helium"
+[_what.trooper]
+en = "Cheap and fast soldier"
+da = "Billig, hurtig soldat"
+[_what.bulwark]
+en = "Heavy: stands in front"
+da = "Tung: står forrest"
+[_what.petrel]
+en = "Shoots far, needs eyes"
+da = "Skyder langt, skal se"
+[_what.mender]
+en = "Mends what is near"
+da = "Lapper dem omkring sig"
+[_what.hopper]
+en = "Flies two soldiers"
+da = "Flyver to soldater"
+[_what.borer]
+en = "Digs sand under a field"
+da = "Graver sand op nedefra"
+[_what.rider]
+en = "Fast raid, lays mines"
+da = "Hurtig, lægger miner"
+[_what.ox]
+en = "Breaks boulders, close"
+da = "Bryder klipper, tæt på"
+[_what.thrower]
+en = "Throws far"
+da = "Kaster langt"
+[_what.mole]
+en = "Opens holes for others"
+da = "Åbner huller for andre"
+[_what.whisper]
+en = "Turns enemy machines"
+da = "Overtager maskiner"
+[_what.core]
+en = "Heart of the base"
+da = "Basens hjerte"
+[_what.mast]
+en = "Signal: reaches 8 tiles"
+da = "Signal: når 8 felter"
+[_what.petals]
+en = "Power, not in the night"
+da = "Strøm, kun om dagen"
+[_what.hive]
+en = "Makes motes, watchers"
+da = "Laver støvfnug og øjne"
+[_what.foundry]
+en = "Makes the fighters"
+da = "Laver dem, der kæmper"
+[_what.lattice]
+en = "For lances and relays"
+da = "Til lanser og relæer"
+[_what.thorn]
+en = "Gun: guards the base"
+da = "Kanon, der vogter basen"
+[_what.glass]
+en = "Burns 3 x 3 tiles"
+da = "Brænder 3 x 3 felter"
+[_what.landing]
+en = "Heart of the base"
+da = "Basens hjerte"
+[_what.panels]
+en = "Power, not in the night"
+da = "Strøm, kun om dagen"
+[_what.refinery]
+en = "Sand in, helium out"
+da = "Får sand, giver helium"
+[_what.barracks]
+en = "Makes soldiers"
+da = "Laver soldater"
+[_what.bay]
+en = "Makes the vehicles"
+da = "Laver køretøjerne"
+[_what.pad]
+en = "Mends what stands on it"
+da = "Lapper dem, der står på"
+[_what.gatekeeper]
+en = "Gun: guards the base"
+da = "Kanon, der vogter basen"
+[_what.driver]
+en = "Throws rocks anywhere"
+da = "Kaster sten overalt"
+[_what.minehead]
+en = "Heart of the base"
+da = "Basens hjerte"
+[_what.shaft]
+en = "A way under the ground"
+da = "En vej under jorden"
+[_what.kettle]
+en = "Power day and night"
+da = "Strøm dag og nat"
+[_what.burrow]
+en = "Makes riders"
+da = "Laver ryttere"
+[_what.yard]
+en = "Makes oxen, throwers"
+da = "Laver okser og kastere"
+[_what.den]
+en = "Makes moles, whispers"
+da = "Laver muldvarp, hvisker"
+[_what.nailer]
+en = "Fast gun near the base"
+da = "Hurtig kanon ved basen"
+[_what.hammer]
+en = "Strikes a line of 8"
+da = "Rammer en linje på 8"

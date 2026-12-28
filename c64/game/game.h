@@ -16,6 +16,8 @@ typedef int i16;
 /* What runs only at the start of a war lies in the cartridge and is copied to $E000, where the rules' ways lie afterwards:
  * they are empty then. Call it through war_new (main.c), after cold(). */
 #define COLD __attribute__((noinline, section(".cold")))
+/* The same, but it stays while a saved war is read into the ways' place ($F000 on); late() lies over it afterwards. */
+#define COLD2 __attribute__((noinline, section(".resume")))
 /* What never runs at the start of a war: it lies behind the ways and is copied there when the start is done. */
 #define LATE __attribute__((noinline, section(".late")))
 
@@ -129,6 +131,10 @@ void view_tick(void);                     /* after nox_tick */
 u8 view_scroll(u8 want);                  /* one letter; 1 when it moved */
 void view_repaint(u8 unit);               /* its colour changed */
 void view_night(void);
+void view_goal(void);
+void goal_start(void);
+void sprite_put(u8 nr, u16 x, u8 y, u8 on);
+extern u8 goal_on, goal_x, goal_y, dragging;      /* the task's place, in tiles */
 void ghost(u8 on);
 
 /* ---- panel.c ---- */

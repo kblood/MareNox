@@ -1,10 +1,12 @@
 """Plays the cartridge on the small C64 of c64/test/m64.py, by joystick only: python c64/game/test.py [part ...]
-Without names all parts, up to six at a time. Pictures go to built/shots."""
+Without names all parts, up to eight at a time. Pictures go to built/shots."""
 import ctypes
+import os
 import re
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -637,17 +639,81 @@ def part_news():
     check("af" in p.text(0, 26, 14), f"the power's figures read used of made: {p.text(0, 26, 14)!r}")
 
 
+def frame(p):
+    """Sprite 6, the frame round the goal: its middle in dots of the map's window, or None when it is off."""
+    x, y, hi, on = (p.m.read(0xD000 + r) for r in (12, 13, 16, 21))
+    return (x + 4 * (hi & 0x40), y - 29) if on & 0x40 else None
+
+
+def part_goal():
+    """The task's place has a frame that follows the window and gives way to a drag; the line says what a thing is for."""
+    for side, war in ((1, 4), (1, 2)):    # Mandate 5: a place, known from the start; Mandate 3: a unit, once it is seen
+        p = Player(side=side, war=war)
+        p.m.frames(100)
+        check((p.at("g_side"), p.at("war"), p.at("g_mission")) == (side, war, 1), f"war {war + 1} of side {side} has begun")
+        if war == 2:
+            check(p.at("goal_on") == 0 and frame(p) is None, "no frame while the Eye is unseen")
+            check(p.wait(lambda: any(p.at("u_kind", 40 + i) != NONE and p.at("g_tag", t) == 40 + i for i in range(40) for t in range(8)), 270), "the Eye comes")
+            fog = p.sym["s_fog"]
+            for i in range(256):
+                p.ram[fog + i] = 1
+            p.m.frames(100)
+        check(p.at("goal_on") == 1, "the task has a place")
+        gx, gy = p.at("goal_x"), p.at("goal_y")
+        for _ in range(100):              # the pointer against the edge moves the window there
+            wx, wy = 2 * gx - p.at("vx"), 2 * gy - p.at("vy")
+            b = (LEFT if wx < 4 else RIGHT if wx >= 34 else 0) | (UP if wy < 4 else DOWN if wy >= 14 else 0)
+            v = p.at("vx"), p.at("vy")
+            p.joy(b, 12)
+            if not b or (v == (p.at("vx"), p.at("vy")) and p.at("hand_x") in (0, 159) and p.at("hand_y") in (0, 159)):
+                break
+        p.to(80, 80)
+        p.m.frames(40)
+        gx, gy = p.at("goal_x"), p.at("goal_y")
+        want = (8 * (2 * gx - p.at("vx")) + 8, 8 * (2 * gy - p.at("vy")) + 8)
+        got = frame(p)
+        check(got is not None and abs(got[0] - want[0]) <= 16 and abs(got[1] - want[1]) <= 16, f"the frame is round it: {got}, wanted {want}")
+        p.snap(f"goal-{war}")
+        if war == 4:
+            p.to(20, 40)
+            p.joy(FIRE, 5)
+            p.joy(FIRE | RIGHT | DOWN, 12)
+            p.joy(FIRE, 4)
+            check(p.at("dragging") == 1 and frame(p) != got, "a drag takes the sprite for its corner")
+            p.snap("goal-drag")
+            p.joy(0, 40)
+            check(p.at("dragging") == 0 and frame(p) == got, f"and the frame comes back ({p.at('dragging')}, {frame(p)}, was {got})")
+            p.press(27, 180)
+            u = next(iter(p.units(0)))
+            for _ in range(60):           # to the first unit, by the edge again
+                wx, wy = 2 * p.at("u_x", u) - p.at("vx"), 2 * p.at("u_y", u) - p.at("vy")
+                b = (LEFT if wx < 2 else RIGHT if wx >= 36 else 0) | (UP if wy < 2 else DOWN if wy >= 17 else 0)
+                if not b:
+                    break
+                p.joy(b, 12)
+            p.press_tile(p.at("u_x", u), p.at("u_y", u))
+            said = set()
+            for _ in range(12):
+                p.m.frames(20)
+                said.add(p.text(1))
+            check(len(said) > 1, f"the line says a unit's numbers and what it is for by turns: {sorted(said)}")
+            p.snap("goal-line")
+
+
 def main():
     parts = {n[5:]: f for n, f in globals().items() if n.startswith("part_")}
     if len(sys.argv) != 2:                # each in a process of its own, at the same time
         library()
         names = list(sys.argv[1:] or parts)
-        failed = False
-        for i in range(0, len(names), 6):
-            runs = [subprocess.Popen([sys.executable, __file__, n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-                    for n in names[i:i + 6]]
-            for r in runs:
-                print(r.communicate()[0].decode("utf-8", "replace").replace("\r", ""), end="")
+
+        def one(n):
+            return subprocess.run([sys.executable, __file__, n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+        failed = False                    # the long ones first, so none is left alone at the end
+        names.sort(key=lambda n: ("rich", "levels", "long", "campaign").index(n.split("_")[0]) if n.split("_")[0] in ("rich", "levels", "long", "campaign") else 9)
+        with ThreadPoolExecutor(min(8, os.cpu_count() or 2)) as pool:
+            for r in pool.map(one, names):
+                print(r.stdout.decode("utf-8", "replace").replace("\r", ""), end="", flush=True)
                 failed |= r.returncode != 0
         return failed
     for n in sys.argv[1:]:

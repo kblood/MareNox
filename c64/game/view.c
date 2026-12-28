@@ -29,7 +29,8 @@ static u8 g_free[GROUPS];                 /* 1: no cell shows it; its picture is
 static u8 g_next, g_full;
 static u8 slot_col[256];                  /* the colour of a letter, with the bit for multicolour */
 static u8 tile_base[NOX_TILES];           /* the ground's first letter */
-static u8 seen_was[256];                  /* cells of fog as they were drawn: 1 seen */
+#define SEEN_WAS ((volatile u8 *)0xD500)   /* cells of fog as they were drawn: 1 seen; under the chips, behind the panel's letters */
+#define UNDER(on) (*(volatile u8 *)1 = (on) ? 0x34 : 0x35)
 static u8 used[256];
 static u8 edge[COLS], edge_col[COLS];
 static u8 edge_n;
@@ -330,7 +331,7 @@ static u8 ground_of(u8 x, u8 y, u16 t)
 #define FX 5
 static u8 fx_x[FX], fx_y[FX], fx_t[FX], fx_first[FX], fx_n[FX];   /* place in letters; frames gone and all */
 
-static void sprite_put(u8 nr, u16 x, u8 y, u8 on)
+__attribute__((noinline)) void sprite_put(u8 nr, u16 x, u8 y, u8 on)
 {
     static const u8 bit[8] = {1, 2, 4, 8, 16, 32, 64, 128};
     volatile u8 *vic = (volatile u8 *)0xD000;
@@ -346,6 +347,18 @@ static void sprite_put(u8 nr, u16 x, u8 y, u8 on)
         vic[0x15] |= b;
     } else {
         vic[0x15] &= (u8)~b;
+    }
+}
+
+u8 goal_on, goal_x, goal_y;
+
+/* A frame round the task's place, when it is in the window: sprite 6, which a drag takes for its corner. */
+void view_goal(void)
+{
+    u8 c = (u8)((goal_x << 1) - vx), r = (u8)((goal_y << 1) - vy), y = (u8)(37 + (r << 3));
+    if (!dragging) {
+        SPRITE_PTR[6] = SPRITE_0 + SPR_GOAL;
+        sprite_put(6, (u16)(8 + (c << 3)), y > 166 ? 166 : y, goal_on && c < COLS && r < ROWS);   /* it ends before the panel: low.s */
     }
 }
 
@@ -660,8 +673,13 @@ static void fog(void)
     for (; r <= r1; r++) {
         i = (u8)((u8)(r << 4) + c0);
         for (c = c0; c <= c1; c++, i++) {
-            if (!seen_was[i] && SEEN(i)) {
-                seen_was[i] = 1;
+            UNDER(1);
+            x = SEEN_WAS[i];
+            UNDER(0);
+            if (!x && SEEN(i)) {
+                UNDER(1);
+                SEEN_WAS[i] = 1;
+                UNDER(0);
                 for (y = 0; y < 4; y++) {
                     for (x = 0; x < 4; x++) {
                         restore((u8)((c << 2) + x), (u8)((r << 2) + y));
@@ -788,9 +806,11 @@ COLD void view_start(void)
         vb_stage[x] = NOX_NONE;
     }
     x = 0;
+    UNDER(1);
     do {
-        seen_was[x] = 0;
+        SEEN_WAS[x] = 0;
     } while (++x);
+    UNDER(0);
     for (x = 0; x < FX; x++) {
         fx_n[x] = 0;
     }
@@ -807,13 +827,12 @@ COLD void view_start(void)
     vic[0x25] = 0;
     vic[0x26] = 15;
     vic[0x1B] = 0;
-    vic[0x1D] = 0x80;                      /* 7, the window on the small map, twice as wide */
-    vic[0x17] = 0;
+    vic[0x1D] = 0xC0;                      /* 7, the window on the small map, twice as wide; 6 twice as wide and high */
+    vic[0x17] = 0x40;
     vic[0x27] = 1;
     vic[0x2E] = 1;
-    vic[0x2D] = 1;
+    vic[0x2D] = 13;                        /* light green: the task's place, or where a drag began */
     SPRITE_PTR[0] = SPRITE_0 + SPR_CURSOR;
-    SPRITE_PTR[6] = SPRITE_0 + SPR_CORNER;
     SPRITE_PTR[7] = SPRITE_0 + SPR_FRAME;
 }
 

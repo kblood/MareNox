@@ -45,6 +45,7 @@ MISSION, MISSION_WORDS = 0x2000, 28             # bytes of a mission in its bank
 WORD_ROWS, WORD_WIDE = 4, 31                    # words of a mission on the panel
 FRAME_SPRITE = 30                              # the window on the small map
 CORNER_SPRITE = 31                             # where a drag began
+GOAL_SPRITE = 29                               # round the task's place
 
 
 def key_of(rgb, keys):
@@ -161,14 +162,15 @@ def main():
     from scene import FONT, GLYPH_ORDER      # tools/scene.py: 5 x 7 letters in 8 x 8, æøåÆØÅ too
     code = {ch: i for i, ch in enumerate(GLYPH_ORDER)}
     texts = tomllib.loads((HERE / "texts.toml").read_text(encoding="utf-8"))
-    short = texts.pop("_short")
+    short, what = texts.pop("_short"), texts.pop("_what")
+    assert list(what) == [*units, *blds], "texts.toml, _what: every unit, then every building, in the roster's order"
     ids, lang = [], {"en": [], "da": []}
-    for prefix, group in (("U", units), ("B", blds), ("T", texts)):
+    for prefix, group in (("U", units), ("B", blds), ("T", texts), ("D", what)):
         for name, t in group.items():
             ids.append(f"{prefix}_{name.upper()}")
             for lg in lang:
-                s = t[lg] if prefix == "T" else short.get(name, {}).get(lg, t[lg])
-                assert prefix == "T" or len(s) <= 9, f"too long for the menu: {s}: texts.toml, _short"
+                s = t[lg] if prefix in "TD" else short.get(name, {}).get(lg, t[lg])
+                assert prefix in "TD" or len(s) <= 9, f"too long for the menu: {s}: texts.toml, _short"
                 if len(s) >= WORD:
                     raise SystemExit(f"too long for the panel ({WORD - 1} letters): {s!r}")
                 lang[lg].append(bytes(code[c] for c in s).ljust(WORD, b"\xff"))
@@ -205,15 +207,20 @@ def main():
         img = open_art("effects", "c64", f"{sheet}.png")
         first[sheet] = len(sprites)
         sprites += [sprite(img, i * 8) for i in range(n)]
-    assert len(sprites) <= FRAME_SPRITE
+    assert len(sprites) <= GOAL_SPRITE
     sprites += [bytes(64)] * (32 - len(sprites))
     frame = bytearray(64)                       # 20 x 10 dots (seen 40 wide)
     for y in range(10):
         row = 0xFFFFF0 if y in (0, 9) else 0x800010
         frame[y * 3:y * 3 + 3] = row.to_bytes(3, "big")
     corner = bytearray(64)
-    for y in range(8):
-        corner[y * 3] = 0xFF if y < 2 else 0xC0
+    for y in range(4):                          # seen twice as large
+        corner[y * 3] = 0xF0 if y < 1 else 0x80
+    goal = bytearray(64)                        # four corners, seen 48 x 42: three tiles
+    for y in range(21):
+        row = 0xFC003F if y in (0, 20) else 0x800001 if y < 5 or y > 15 else 0
+        goal[y * 3:y * 3 + 3] = row.to_bytes(3, "big")
+    sprites[GOAL_SPRITE] = bytes(goal)
     sprites[FRAME_SPRITE], sprites[CORNER_SPRITE] = bytes(frame), bytes(corner)
     put(0xB000, b"".join(sprites), 0x800)
     put(0xB800, b"".join(i.to_bytes(2, "little") for i in index), 0x800)
@@ -226,7 +233,7 @@ def main():
             "extern const nox_u16 gen_bld_off[24];        /* a kind's first place in the list at $B800 of the bank: stage, row, column */",
             ]
     head += [f"#define SPR_{k.upper()} {v}" for k, v in first.items()]
-    head += [f"#define SPR_FRAME {FRAME_SPRITE}", f"#define SPR_CORNER {CORNER_SPRITE}",
+    head += [f"#define SPR_FRAME {FRAME_SPRITE}", f"#define SPR_CORNER {CORNER_SPRITE}", f"#define SPR_GOAL {GOAL_SPRITE}",
              "enum { " + ", ".join(ids) + ", N_TEXTS };", "#endif", ""]
     (out / "gen.h").write_text("\n".join(head), encoding="utf-8")
     (out / "gen.c").write_text("\n".join(["/* Written by c64/game/pack.py: do not edit. */", '#include "gen.h"',

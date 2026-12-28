@@ -42,7 +42,8 @@ static u8 msg, msg_time, msg_col;
 enum { NEWS_ATTACK, NEWS_LOSS, NEWS_POWER, NEWS_HINT, NEWS_N };
 static u8 news[NEWS_N];                   /* the words waiting, NO_TEXT: none */
 static u8 last_unit, last_time;           /* for the second press */
-static u8 dragging, over;
+u8 dragging;                              /* it owns sprite 6 then (view_goal) */
+static u8 over;
 static u8 quiet;                          /* ticks until the next cry of alarm */
 extern u8 g_alarm[2];                     /* core/nox_int.h: a building was hit */
 extern u8 g_alx[2], g_aly[2];             /* core/nox_int.h: by whom (the unit's place) */
@@ -480,22 +481,62 @@ static void box(u8 x0, u8 y0, u8 x1, u8 y1)   /* in letters of the map */
     }
 }
 
-static void corner(u8 on)
+extern u8 m_head[], g_tag[];              /* core/mission.c: the mission's lines, the things it names */
+static u8 goal_tags;                      /* which of them the task wants gone; 0: its place is fixed, or it has none */
+
+/* Where the task is: nox_goal (core/mission.c) in two halves. The first runs at the start of a war or of a saved one. */
+COLD2 void goal_start(void)
 {
-    volatile u8 *vic = (volatile u8 *)0xD000;
-    if (on) {
-        u16 x = (u16)(24 + ((u16)down_x << 1));
-        vic[12] = (u8)x;
-        vic[13] = (u8)(50 + down_y);
-        if (x >> 8) {
-            spr_hi |= 0x40;
-        } else {
-            spr_hi &= 0xBF;
+    const u8 *c;
+    goal_on = goal_tags = 0;
+    for (c = m_head + m_head[16]; *c; c += 6) {
+        if (c[0] == NOX_MC_AT) {
+            goal_x = c[3];
+            goal_y = c[4];
+            goal_on = 1;
+            goal_tags = 0;
+            break;
         }
-        vic[0x15] |= 0x40;
-    } else {
-        vic[0x15] &= 0xBF;
+        if (c[0] == NOX_MC_GONE) {
+            goal_tags |= c[1];
+        }
     }
+    view_goal();
+}
+
+/* The second: the first of the things to be gone that we have ever seen. No mission has more than one such line. */
+static void goal_look(void)
+{
+    u8 i, t, x, y, m = goal_tags;
+    if (m) {
+        goal_on = 0;
+    }
+    for (i = 0; m; i++, m >>= 1) {
+        t = g_tag[i];
+        if (!(m & 1) || t >= NOX_GONE) {
+            continue;
+        }
+        if (t & NOX_BLD) {
+            x = b_x[t & 0x7F];
+            y = b_y[t & 0x7F];
+        } else {
+            x = u_x[t];
+            y = u_y[t];
+        }
+        if (s_fog[ME][(u8)(((y >> 1) << 4) | (x >> 1))]) {
+            goal_x = x;
+            goal_y = y;
+            goal_on = 1;
+            break;
+        }
+    }
+    view_goal();
+}
+
+static void corner(void)
+{
+    SPRITE_PTR[6] = SPRITE_0 + SPR_CORNER;
+    sprite_put(6, (u16)(24 + ((u16)down_x << 1)), (u8)(50 + down_y), 1);
 }
 
 static u8 far(void)                       /* the pointer has left the place of the press */
@@ -509,7 +550,7 @@ void hand_do(void)
     if (hand_fire && down_y < 160 && !demo && placing == NOX_NONE && aiming == NOX_NONE) {
         if (!dragging && far()) {
             dragging = 1;
-            corner(1);
+            corner();
         }
     }
     if (!e) {
@@ -522,7 +563,7 @@ void hand_do(void)
     if (e & 2) {
         if (dragging) {
             dragging = 0;
-            corner(0);
+            view_goal();
             y = up_y < 160 ? up_y : 159;
             box((u8)(vx + (down_x >> 2)), (u8)(vy + (down_y >> 3)), (u8)(vx + (up_x >> 2)), (u8)(vy + (y >> 3)));
         } else if (down_y < 160) {
@@ -653,6 +694,7 @@ void hand_tick(void)
             }
             pow_was = g_made[ME];
         }
+        goal_look();
     }
     if (!msg_time && !demo) {             /* the news takes the line in turn: red for the first two kinds */
         for (k = 0; k < NEWS_N; k++) {
@@ -711,6 +753,11 @@ void hand_tick(void)
     } else {
         line_text = hive_here ? T_BUILD_NEXT : T_BUILD;
     }
+    if (line_n1 != NO_NUMBER && (count & 32)) {        /* a unit or a building: by turns its numbers and what it is for */
+        line_text += D_MOTE - U_MOTE;
+        line_price = 0;
+        line_n1 = line_n2 = NO_NUMBER;
+    }
     if (hand_y < 160) {
         u8 tx = (u8)(vx + (hand_x >> 2)) >> 1, ty = (u8)(vy + (hand_y >> 3)) >> 1;
         if (placing != NOX_NONE) {
@@ -738,10 +785,10 @@ COLD void hand_start(void)
         news[u] = NO_TEXT;
     }
     night_named = night_said = pow_was = hive_here = ours_was = 0;
-    dot_on = 0;
+    dot_on = goal_on = goal_tags = 0;
     dragging = 0;
     hand_ev = 0;
-    corner(0);
+    view_goal();
     menu();
 }
 

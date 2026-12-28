@@ -3,7 +3,7 @@
 The game itself: an EasyFlash cartridge (`built/marenox.crt`) for a PAL C64 with a joystick in port 2. The rules are `core/`, missions included.
 
     python c64/game/build.py       # needs llvm-mos: MOS_BIN is its bin folder; 3 seconds
-    python c64/game/test.py        # plays it by joystick on c64/test's small C64; about 20 seconds
+    python c64/game/test.py        # plays it by joystick on c64/test's small C64; about a minute, eight parts at a time
     python c64/game/save_test.py   # saves and continues with all three sides, including power cuts
     python c64/game/vice_test.py   # the same in VICE, on Linux; the CI does it (c64.yml)
 
@@ -27,6 +27,9 @@ make yet says "Still building" (the hive stands unfinished). When a war ends, th
 The Deep Hammer says why it refuses an aim: "Still charging" (its charge is not full); "Not in a shaft's line" (then it stays aimed). A hopper in the air is drawn one letter higher. The line over the menu gives news in turn, each kind for 2.5 s at least: an attack (within 3 tiles of the core: "Base under attack!",
 elsewhere "Attack from ..."), a building lost, the night's power, then the hints. The panel's power reads used **of** made ("Strøm 8 af 20"),
 red when more is used than made.
+
+A task that has a place (reach the exit, burn the freighter) shows it with a light green frame on the map and a dot that blinks on the small map; a thing to be destroyed
+gets its frame when it has been seen. While a box is pulled the frame is away. With a unit or a building chosen, the line shows by turns its name and numbers and what it is for.
 
 ## Saving a war
 
@@ -56,7 +59,7 @@ On the **C64 Ultimate or Ultimate-II+**, EasyFlash writes live in the device's m
 | $2800-$47FF | save overlay during save or load, restored from bank 1 |
 | $C340-$C3FF | the stack of C: 192 bytes (`STACK_BYTES` in build.py; 69 at most in the tests). $C330-$C33F is a guard: test.py checks it is untouched |
 | $C400, $C800 | screen, the map's letters: 14 grounds of 4, the unseen, a store of 49 pictures of 4 |
-| $D000, $D800 | under the chips: the panel's letters, sprites |
+| $D000, $D800 | under the chips: the panel's letters, sprites. $D500-$D5FF: which cells of fog are drawn already (`view.c` sets $01 to $34 round each look). **$D600-$D7FF is free**: the place for the next small table that is not read often |
 | $E000-$FFEF | ways, fog, signal, sand and drawing arrays. On start or Continue the cold code comes from the cartridge. The code at $F000 survives loading the ways before the late code is copied back over it |
 
 Bank 47 holds both flash code and the overlay. The loader and interrupt run below $1000. The game link supplies addresses of the rules state, and the overlay keeps its scratch bytes inside the swapped window. The build checks that both windows in the game image hold code, that no writable section crosses either window, and that the boot image contains the linked game code byte for byte. Save and Continue copy 8 KB for the overlay. The C64 prefixes the core format with a 12-byte header and stores the core bytes complemented so that zeros need no flash programming. `build.py` reports the exact overlay and free RAM sizes.

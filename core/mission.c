@@ -13,7 +13,7 @@
 u8 g_mission;
 u16 g_limit;
 u8 g_tag[8];
-static u8 m_head[HEAD];
+u8 m_head[HEAD];                           /* not static: the C64 looks up its goal in it */
 static u8 m_line[6];                         /* the next line of the timetable */
 static u16 m_at;                             /* where the one after it lies */
 static u16 m_due;                            /* the tick it is for */

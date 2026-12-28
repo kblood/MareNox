@@ -137,6 +137,7 @@ COLD static void new_game(u8 me, u8 other, u8 is_demo)
     hand_tick();
     panel_words();
     if (!free) {
+        goal_start();
         sec_left = g_limit + 1;
         radio(0, 120);
     }
@@ -157,7 +158,8 @@ void war_new(u8 me, u8 other, u8 is_demo)
     REG(0xD011) = 0x1B;
 }
 
-static void film(u8 first, u8 second, u8 side)
+/* What ends a war needs nothing of it any more: it runs from the start's code too (cold() first), and so does the start. */
+COLD2 static void film(u8 first, u8 second, u8 side)
 {
     WISH[W_PROGRAM] = PROGRAM_FILM;
     WISH[W_LANG] = lang;
@@ -176,23 +178,31 @@ void war_story(u8 side, u8 nr)
         war_new(side, (u8)(nr > 2 ? nr - 3 : nr), 0);
         return;
     }
+    cold();
     film((u8)(SC_QUORUM_1 + 6 * side + nr), NOX_NONE, side);
 }
 
-void war_over(void)
+COLD2 static void task_over(u8 side, u8 lost)
 {
-    u8 side = g_side[ME], won = (u8)(SC_WIN_QUORUM + side);
-    if (war >= FREE_WAR) {
-        war_new(0, 1, 1);
-        return;
-    }
-    if (nox_winner() != side) {
+    u8 won = (u8)(SC_WIN_QUORUM + side);
+    if (lost) {
         film(SC_DEFEAT, NOX_NONE, side);   /* and the same war again */
     }
     if (++war == 6) {
         film(won, (u8)(SC_END_QUORUM + side), NOX_NONE);
     }
     film(won, (u8)(SC_QUORUM_1 + 6 * side + war), side);
+}
+
+void war_over(void)
+{
+    u8 side = g_side[ME], lost = nox_winner() != side;
+    if (war >= FREE_WAR) {
+        war_new(0, 1, 1);
+        return;
+    }
+    cold();
+    task_over(side, lost);
 }
 
 extern u8 save_swap(u8 command);
@@ -248,7 +258,7 @@ COLD static void before_continue(void)
 }
 
 /* Above the restored way fields; late() replaces it once it has returned. */
-__attribute__((noinline, section(".resume"))) static u8 resume_game(void)
+COLD2 static u8 resume_game(void)
 {
     u8 r;
     before_continue();
@@ -272,8 +282,11 @@ __attribute__((noinline, section(".resume"))) static u8 resume_game(void)
     panel_window();
     panel_fresh();
     say_text(4, 0, 8, 1, NO_TEXT);
-    if (g_mission && g_limit) {
-        panel_clock(sec_left);
+    if (g_mission) {
+        goal_start();
+        if (g_limit) {
+            panel_clock(sec_left);
+        }
     }
     if (saved.radio_time) {
         radio(saved.radio_nr, saved.radio_time);
@@ -374,7 +387,7 @@ static u8 drift(void)
     return x && ((frames & 4) || !y) ? x : y;
 }
 
-COLD static u8 has_records(void)
+COLD2 static u8 has_records(void)
 {
     u8 left, right;
     cart_get(&left, 48, 0x8000, 1);
@@ -382,14 +395,9 @@ COLD static u8 has_records(void)
     return left != 0xFF || right != 0xFF;
 }
 
-int main(void)
+COLD2 static void first_start(void)
 {
     u16 i;
-    u8 last = 0, seen;
-    STAGE(1);
-    REG(0x01) = 0x35;
-    REG(0xD011) = 0x0B;
-    REG(0xD01A) = 0;
     for (i = 0; i < 0x400; i++) {          /* what the music and the interrupt keep */
         ((u8 *)0x0400)[i] = 0;
     }
@@ -402,7 +410,6 @@ int main(void)
     REG(0xD022) = 0;
     hand_x = 80;
     hand_y = 80;
-    cold();
     panel_start();
     STAGE(2);
     irq_start();
@@ -412,10 +419,21 @@ int main(void)
     }
     lang = progress.lang;
     comp_level = progress.level;
+}
+
+int main(void)
+{
+    u8 i, last = 0, seen;
+    STAGE(1);
+    REG(0x01) = 0x35;
+    REG(0xD011) = 0x0B;
+    REG(0xD01A) = 0;
+    cold();
+    first_start();
     i = WISH[W_SIDE];
     if (i < 3) {
         war = WISH[W_WAR];
-        war_new((u8)i, 0, 0);
+        war_new(i, 0, 0);
     } else {
         war_new(0, 1, 1);
     }

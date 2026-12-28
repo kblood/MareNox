@@ -119,6 +119,12 @@ COLD void panel_start(void)
     }
 }
 
+static __attribute__((noinline)) void dot(u8 *out, u8 x)
+{
+    static const u8 bits[4] = {0xC0, 0x30, 0x0C, 0x03};
+    out[x >> 2] |= bits[x & 3];
+}
+
 /* One line of dots of the small map: 32 tiles. */
 void panel_mini(void)
 {
@@ -151,11 +157,16 @@ void panel_mini(void)
         }
         out[i] = v;
     }
-    if (y == dot_y) {                  /* the row comes round every 32 pictures: the dot blinks each time it is drawn */
+    if (!y) {                          /* a row comes round every 32 pictures: the dots blink each time they are drawn */
         blink ^= 1;
     }
-    if (dot_on && y == dot_y && blink) {              /* the attack's place: colour 3 */
-        out[dot_x >> 2] = (u8)(out[dot_x >> 2] | (3 << ((3 - (dot_x & 3)) * 2)));
+    if (blink) {                       /* the attack's place, the task's place: colour 3 */
+        if (dot_on && y == dot_y) {
+            dot(out, dot_x);
+        }
+        if (goal_on && y == goal_y) {
+            dot(out, goal_x);
+        }
     }
     {
         u8 *to = PANEL_LETTERS + FIRST_MINI * 8 + ((u16)(y >> 3) << 6) + (y & 7);
@@ -208,6 +219,7 @@ void panel_window(void)
     vic[15] = (u8)(210 + (vy >> 1));
     spr_hi &= 0x7F;
     vic[0x15] |= 0x80;
+    view_goal();
 }
 
 void panel_words(void)
