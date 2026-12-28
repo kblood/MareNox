@@ -4,7 +4,7 @@
 #include "disk.h"
 
 #ifndef DATA_BASE
-#define DATA_BASE 0xC00000UL          /* the A500's slow memory; make.py passes the A1200's place */
+#define DATA_BASE 0xC10000UL          /* the A500's slow memory above its Kickstart part; make.py passes each machine's place */
 #endif
 #define DATA_ROOM 0x40000UL           /* 256 KB for the data: the words, the story, the missions, the pictures */
 
