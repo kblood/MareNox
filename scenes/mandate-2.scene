@@ -4,8 +4,8 @@ scene mandate-2
 music briefing
 picture brief-mandate fade
 face ines right
-say da "Raffinaderiet står på mørkt sand.|Det er vores, til tællingen er ude.|Ingen har sagt, hvem der kommer."
-say en "The refinery stands on dark sand.|Ours until the count runs out.|Nobody has told us who is coming."
+say da "Raffinaderiet står på støv.|Mørkt sand ligger nord for det.|Det er vores, til tællingen er ude."
+say en "The refinery stands on dust.|Dark sand lies north of it.|Ours until the count runs out."
 wait 2.8
 part beam 150 30 to 150 130 in 10.0
 say da "Der står en mast i nord.|Den rækker otte felter, tror vi.|Hold øje med stenene."

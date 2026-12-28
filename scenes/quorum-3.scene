@@ -11,8 +11,8 @@ say da "De Efterladte hører hver bevægelse.|To skakter står i randen.|Gå lan
 say en "The Remnant hear every move here.|Two shafts stand in the rim.|Walk slowly. Riders come from them."
 wait 3.0
 part lamp 150 60 to 150 60 in 8.0
-say da "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst gennem åbningen i ringen."
-say en "Øje sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east through the gap in the ring."
+say da "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst om enden af randen."
+say en "Øje sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east round the end of the rim."
 wait 3.0
 clear
 end
