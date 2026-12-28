@@ -940,3 +940,52 @@ remnant-3 1.4 (was 1.15); remnant-2 2.2 or more on seeds 65-128 (was 1.4 on 64 s
 Not met: mandate-3 is 2.0 on seeds 97-128; remnant-3 is 1.15 on seeds 97-128; remnant-6 is 1.4 (band 1.05-1.35): one to three
 more troopers in its last wave at 1100 s changed nothing in the 32-game table (the wins are decided before that wave), so the lane left remnant-6 as it was.
 
+
+## Round 9 check (2026-12-28, lane check-balance): new seeds 129-160, nothing changed
+
+Checked by someone who did not write the numbers, on seeds 129-160 (not used for any tuning before). Nothing was changed; the misses are reported as they are.
+
+### Made-up people (`core/test/person.py --seeds 8 --first N`, N = 129, 137, 145, 153; 1536 games a row pooled)
+Wins in percent, pooled; the lowest pair in brackets.
+
+| person, computer | goal | wins | lowest pair | result |
+|---|---|---|---|---|
+| beginner, easy | 60-90 | 76 | 52 (M-R; floor 40) | ok |
+| ordinary, easy | over 90 | 94 | 80 (Q-R; floor 70) | ok |
+| ordinary, normal | 45-65 | 54 | 42 (Q-R; floor 3) | ok |
+| ordinary, hard | 10-30 | 26 | 10 (R-M; floor 3) | ok |
+| good, normal | 65-100 | 64 | 56 (Q-M) | missed by 1 point |
+| good, hard | 40-70 | 38 | 16 (R-M) | missed by 2 points |
+
+The spread check (every pair within 15 points of its row mean) holds for every row except good against hard: Q-M 56 and R-M 16 against a mean of 38.
+Without a winner: 149 to 174 games of 3456 a run.
+
+### Missions, ordinary person (`core/test/person.py --missions --seeds 32 --first 129`, 1728 games)
+Eight ordinary targets at F 1 are missed, all of them too easy: quorum-2 97 % (want 70-95), quorum-5 97 % (50-85), quorum-6 94 % (35-70),
+mandate-4 97 % (50-85), mandate-5 100 % (50-85), remnant-4 97 % (50-85), remnant-5 100 % (50-85), remnant-6 91 % (35-70).
+The other ordinary rows are in their targets.
+
+### Margins of the five banded missions (`core/test/person.py --margin --seeds 32 --first 129`, ordinary against normal)
+
+| mission | margin | band | result |
+|---|---|---|---|
+| quorum-5 | 1.4 | 1.15-1.5 | ok |
+| mandate-3 | 1.4 | 1.4-1.9 | ok (1.6: 15 of 32) |
+| remnant-2 | 2.2 or more | 1.6-2.2 | ok |
+| remnant-3 | 1.15 | 1.4-1.9 | missed (1.25: 15 of 32) |
+| remnant-6 | 1.4 | 1.05-1.35 | missed (1.25: 12 of 32; 1.4: 21 of 32) |
+
+### Words and timetables, as a player
+quorum-5, mandate-3, remnant-2 and remnant-3: the numbers of units in the English and Danish lines match the timetable.
+Warnings come before the raids in quorum-5 (the raid at 290 s is named at 270 s), mandate-3 (the eye line at 240 s names the eight sparks
+before the first wave at 330 s) and remnant-3 (two waves are named at 270 s, before the one at 300 s).
+Two places are not changed: the quorum-5 troopers come out at 170 s far to the west, and the line about them is at 180 s, so the player sees them walk;
+remnant-2's raid from behind at 600 s is named in the same tick it appears, about five tiles from the minehead.
+
+### Checks
+- `python core/missions.py test`: 18 of 18 ok. quorum-5 played: 4 of 5 seeds won (the rule is 4 of 5); the fifth lost at 472 s.
+- `python core/test/rush.py`: 18 of 18 ok.
+- `python core/test/run.py`: exit 0; "ok   rules on the PC: 46 hold"; "ok   rules on the 6502: 46 hold"; "ok   missions: 18, checksums same, words ok"; "ok   levels, 384 games each".
+- `python pc/pack.py`, `python pc/build.py head`, then `python pc/test/play.py run`: 113 of 113 scripts ran to the end.
+- `python c64/game/build.py`: 64 of 64 banks. `python c64/game/test.py rules mission`: all well.
+- GitHub, main at b08502c: amiga and amiga-sound completed success. The other workflows do not run on that commit (path filters).
