@@ -84,6 +84,8 @@ async function playWithMouse() {
   const { context, page } = await openPage(DESK, 'test=1&lang=en');
   try {
     await page.getByRole('button', { name: 'Trial battle', exact: true }).click();
+    await page.waitForTimeout(300);
+    await shot(page, 'setup-en-1280x720.png');
     await page.getByRole('button', { name: 'Start', exact: true }).click();
     await page.waitForFunction(() => window.nox && window.nox.ui && window.nox.core && window.nox.core.ticks() > 0, undefined, { timeout: 60000 });
     step('battle started from the menu with the mouse');

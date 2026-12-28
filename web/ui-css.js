@@ -10,6 +10,7 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
 .mn-mandate { background: #2f2d36; border-left-color: #d07a1a; color: #f4f8ff; }
 .mn-remnant { background: #4a2417; border-left-color: #8a4a28; color: #f4f8ff; }
 .mn-mini { width: 160px; height: 160px; align-self: center; background: #0b0d17; border: 1px solid #56617d; image-rendering: pixelated; }
+.mn-panel > * { flex-shrink: 0; }   /* the panel scrolls; its parts keep their size (the selection picture stays in its box) */
 .mn-stock { display: flex; flex-wrap: wrap; gap: 4px 10px; font-weight: bold; }
 .mn-sand { color: #ffc648; }
 .mn-he { color: #a45fd0; }

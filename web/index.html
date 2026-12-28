@@ -34,10 +34,10 @@
   .end-go { display: flex; gap: 8px; margin-top: 14px; }
   .end-go .mn-btn { width: auto; flex: 1; }
   .story { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .stage { display: block; width: min(100vw, 160vh); height: auto; image-rendering: pixelated; }
-  .story-bar { display: flex; gap: 12px; align-items: center; width: min(100vw, 160vh); padding: 6px 4px; box-sizing: border-box; }
+  .stage { display: block; width: min(100vw, calc((100vh - 52px) * 1.6)); height: auto; image-rendering: pixelated; }
+  .story-bar { display: flex; gap: 12px; align-items: center; width: min(100vw, calc((100vh - 52px) * 1.6)); padding: 6px 4px; box-sizing: border-box; }
   .story-hint { flex: 1; color: #b7c2d1; font-size: 12px; }
-  .story-back { width: auto; }
+  .mn-btn.story-back { width: auto; }
   @media (max-width: 720px) {
     .menu { flex-direction: column; justify-content: flex-start; gap: 12px; }
     .menu-pic { width: 100%; }
