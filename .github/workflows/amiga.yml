@@ -120,6 +120,16 @@ jobs:
             echo "== pointer and orders on $machine"
             python3 amiga/make.py check input test-results/amiga/input-$machine.txt || failed=1
           done
+          # The campaign (menus, a mission from the disk with its story and briefing, a test win by Help, the menus again): the
+          # disk campaign-test.adf. On one megabyte it cannot run: the data is in slow memory, and the A500 test is with 512 KB slow.
+          for machine in a500 aga; do
+            if [ $machine = aga ] && [ ! -f test-results/amiga/aga-ok ]; then continue; fi
+            python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
+              amiga/built/campaign-test.adf amiga/built/campaign.orders test-results/amiga/campaign-$machine \
+              > test-results/amiga/campaign-$machine.txt 2>&1 || true
+            echo "== campaign on $machine"
+            python3 amiga/make.py check campaign test-results/amiga/campaign-$machine.txt || failed=1
+          done
           exit $failed
 
       - name: Run the loader in vAmiga, A500 and A1200 (four files from the disk, their sums)
