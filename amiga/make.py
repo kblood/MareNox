@@ -350,6 +350,44 @@ def campaign_orders():
             "picture time 99\n")
 
 
+PLAYER_GAP = 1250                  # a picture every 25 s of game time (PAL: 50 pictures a second)
+PLAYER_FREE = 15                   # 15 pictures of 25 s: the free war runs 6 minutes
+
+
+def player_orders():
+    """The player's run on mare-nox-amiga.adf (the game, no test keys): from the boot, the title, Danish, the campaign's mission 1
+    of each side (the story, the briefing, four pictures of the war, no clicks yet), Esc out of each, then the free war on easy
+    for 6 minutes. Keys are Amiga codes: Return 44, Esc 45, Up 4C, Down 4D. A picture every 25 s of game time; each picture is
+    named for what it should show, so the run reads without the orders."""
+    def keys(code, times=1):
+        return "".join("key %s\nrun 40\n" % code for _ in range(times))
+    gap = "run %d\n" % PLAYER_GAP
+    lines = ["# the player: boot, title, Danish, mission 1 of each side (story, briefing, war), then the free war on easy, 6 minutes",
+             "run 6000", "picture title-en 1",
+             keys("4D", 3) + keys("44") + "run 60\npicture title-da 1",           # Language: Danish
+             keys("4C", 3) + keys("44") + "run 60\npicture sides-da 1",           # Campaign: the three sides
+             keys("44") + "run 60\npicture missions-quorum-da 1"]               # Quorum's six missions
+    for side, down in (("quorum", 0), ("mandate", 1), ("remnant", 2)):
+        if side != "quorum":
+            lines.append(keys("44") + keys("4D", down) + keys("44") + "run 60\npicture missions-%s-da 1\n" % side)
+        lines.append(keys("44") + gap + "picture %s-story-1 1\n" % side)       # mission 1 (the first time: the intro first)
+        lines.append(keys("44") + "run 60\n" + gap + "picture %s-story-2 1\n" % side)
+        lines.append(keys("44") + "run 60\n" + gap + "picture %s-briefing-or-war-1 1\n" % side)
+        lines.append(keys("44") + "run 60\n" + gap + "picture %s-war-2 1\n" % side)
+        lines.append(gap + "picture %s-war-3 1\n" % side)
+        lines.append(gap + "picture %s-war-4 1\n" % side)
+        lines.append(keys("45") + "run 60\npicture %s-after-esc-missions 1\n" % side)   # Esc: war to missions
+        lines.append(keys("45", 2) + "run 60\npicture %s-after-esc-title 1\n" % side)  # to the sides, to the title
+    lines.append(keys("4D") + keys("44") + "run 60\npicture free-menu-da 1")          # Free war (row 1)
+    lines.append(keys("4D", 4) + keys("44") + "run 60\npicture free-start-da 1")      # Start (row 4)
+    for i in range(PLAYER_FREE):
+        lines.append(gap + "picture free-war-%02d 1\n" % (i + 1))
+    lines.append(keys("45") + "run 60\npicture free-after-esc 1\n")
+    lines.append("picture end 99")
+    text = "".join(line if line.endswith("\n") else line + "\n" for line in lines)
+    return "\n".join(line for line in text.split("\n") if line) + "\n"
+
+
 def size_table(packed, programs):
     """Prints what is on the disk: each file's size unpacked and packed, the programs, the room left for the sound."""
     print("%-16s %9s %9s  %s" % ("file", "unpacked", "on disk", "method"))
@@ -380,6 +418,7 @@ def game():
     print("long war: %s, %d checksums for the test" % (long_adf.name, len(long_values)))
     (OUT / "war-input.orders").write_text(war_input_orders())
     (OUT / "campaign.orders").write_text(campaign_orders())
+    (OUT / "player.orders").write_text(player_orders())
     print("war: %s, the A500's program %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (war_adf.name, war_size, war_memory, len(values)))
     adf, file_size, memory = make_adf("campaign-test", game_sources(True), ["-DCAMP_TEST", "-DNOX_MISSIONS"], packed)
