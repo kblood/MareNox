@@ -42,6 +42,16 @@ jobs:
           for rom in 20260820 svn55696; do for part in rom ext; do
             cp Resources/Assets.xcassets/Binary/aros-$rom-$part.dataset/*.bin ~/tools/roms/aros-$rom-$part.bin
           done; done
+          # The harness gives an A500 512 KB of slow memory; SLOW_KB (set by the test, or unset: 512) makes it another size, for
+          # the test of a machine with no slow memory (the copy is patched here only, not in rust-amiga)
+          python3 - <<'PYEOF'
+          from pathlib import Path
+          h = Path.home() / "rust-amiga" / "bare" / "test" / "look.h"
+          s = h.read_text()
+          old = "v.set(Opt::MEM_SLOW_RAM, aga ? 0 : 512);"
+          assert s.count(old) == 1, "look.h has no slow memory line"
+          h.write_text(s.replace(old, "v.set(Opt::MEM_SLOW_RAM, aga ? 0 : (std::getenv(\"SLOW_KB\") ? std::atoi(std::getenv(\"SLOW_KB\")) : 512));"))
+          PYEOF
           cmake -S ~/rust-amiga/bare/test -B ~/look -DVAMIGA="$HOME/vamiga" && cmake --build ~/look --target look -j 4
           cp ~/look/look ~/tools/
 
@@ -153,6 +163,23 @@ jobs:
             > test-results/amiga/war-long-a500.txt 2>&1 || true
           echo "== long war on a500"
           python3 amiga/make.py check war-long test-results/amiga/war-long-a500.txt
+
+      - name: The message on a machine with 512 KB and no slow memory (the stub says it needs one megabyte)
+        run: |
+          mkdir -p test-results/amiga
+          python3 - <<'PYEOF'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path.home() / "rust-amiga" / "bare" / "test"))
+          import emulate
+          os.environ["SLOW_KB"] = "0"          # the patched look: no slow memory; the older AROS starts on 512 KB
+          code, said = emulate.look(str(Path.home() / "tools" / "look"), "a500", Path.home() / "tools" / "roms",
+                                    "amiga/built/mare-nox-amiga.adf", "amiga/built/nomem.orders", Path("test-results/amiga/nomem-a500"),
+                                    rom="aros-svn55696", fast=0)
+          Path("test-results/amiga/nomem-a500.txt").write_text(said)
+          print(said)
+          PYEOF
+          python3 amiga/make.py check nomem test-results/amiga/nomem-a500.txt
 
       - name: Run the loader in vAmiga, A500 and A1200 (four files from the disk, their sums)
         run: |
