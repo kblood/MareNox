@@ -26,6 +26,11 @@ static void copy_bytes(void *d, const void *s, unsigned long n)
 static const nox_u8 mm_ground[7] = {PC_DUST2, PC_RUST2, PC_DUST1, PC_STEEL1, PC_STEEL3, PC_RUST1, PC_CYAN1};
 /* what stands on a tile: 0 nothing, 1 ours (unit), 2 the enemy's unit, 3 ours (building), 4 the enemy's building */
 static nox_u8 mm_over[NOX_TILES];
+/* the tiles that mm_over has set since it was cleared: a picture clears these only (a clear of the whole map cost more than
+   the rest of the overlay); when more than OVER_MAX were set, the whole map is cleared */
+#define OVER_MAX 512
+static nox_u16 over_list[OVER_MAX];
+static int over_n, over_full;
 static nox_u8 shadow[MM_DOTS][MM_DOTS];
 static int next_row;
 static int drawn_before;
@@ -48,16 +53,34 @@ void mm_tile_at(int px, int py, int *tx, int *ty)
     *ty = y;
 }
 
+static void over_put(int t, int v)
+{
+    if (mm_over[t] == 0) {
+        if (over_n < OVER_MAX)
+            over_list[over_n++] = (nox_u16)t;
+        else
+            over_full = 1;
+    }
+    mm_over[t] = (nox_u8)v;
+}
+
 static void overlay(int slot)
 {
     int u, b, i, j, bk;
-    fill_bytes(mm_over, 0, sizeof mm_over);
+    if (over_full) {
+        fill_bytes(mm_over, 0, sizeof mm_over);
+    } else {
+        for (i = 0; i < over_n; i++)
+            mm_over[over_list[i]] = 0;
+    }
+    over_n = 0;
+    over_full = 0;
     for (u = 0; u < NOX_UNITS; u++) {
         if (u_kind[u] == NOX_NONE || u_mode[u] == NOX_UNDER || u_mode[u] == NOX_FLY) continue;
         if (NOX_USLOT(u) == slot) {
-            mm_over[NOX_TILE(u_x[u], u_y[u])] = 1;
+            over_put(NOX_TILE(u_x[u], u_y[u]), 1);
         } else if (s_fog[slot][NOX_CELL(u_x[u], u_y[u])] == 2 && !NOX_HIDDEN(u)) {
-            mm_over[NOX_TILE(u_x[u], u_y[u])] = 2;
+            over_put(NOX_TILE(u_x[u], u_y[u]), 2);
         }
     }
     for (b = 0; b < NOX_BLDS; b++) {
@@ -67,14 +90,14 @@ static void overlay(int slot)
             for (j = 0; j < nox_b_h[bk]; j++) {
                 for (i = 0; i < nox_b_w[bk]; i++) {
                     int x = b_x[b] + i, y = b_y[b] + j;
-                    if (x < NOX_W && y < NOX_W) mm_over[NOX_TILE(x, y)] = 3;
+                    if (x < NOX_W && y < NOX_W) over_put(NOX_TILE(x, y), 3);
                 }
             }
         } else if (s_fog[slot][NOX_CELL(b_x[b], b_y[b])] == 2) {
             for (j = 0; j < nox_b_h[bk]; j++) {
                 for (i = 0; i < nox_b_w[bk]; i++) {
                     int x = b_x[b] + i, y = b_y[b] + j;
-                    if (x < NOX_W && y < NOX_W) mm_over[NOX_TILE(x, y)] = 4;
+                    if (x < NOX_W && y < NOX_W) over_put(NOX_TILE(x, y), 4);
                 }
             }
         }
