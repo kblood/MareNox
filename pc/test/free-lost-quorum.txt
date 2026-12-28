@@ -10,11 +10,17 @@ shot test-results/pc/free-lost-quorum-02m00s-two-minutes.png
 key ESC
 wait 3
 shot test-results/pc/free-lost-quorum-02m00s-free-lost-warmenu.png
+move 300 190
+wait 2
+key DOWN
+wait 2
+key DOWN
+wait 2
 key DOWN
 wait 2
 key ENTER
-wait 5
-shot test-results/pc/free-lost-quorum-02m00s-free-lost-end.png
+wait 160
+shot test-results/pc/free-lost-quorum-02m03s-free-lost-end.png
 key ENTER
 wait 3
 quit

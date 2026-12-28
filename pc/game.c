@@ -505,15 +505,51 @@ static int goal_progress(int idx, char *out)
     return 0;
 }
 
+/* our main building (the core, the landing or the minehead) stands */
+static int main_stands(int side)
+{
+    int k;
+    for (k = 0; k < NOX_BPS; k++) if (b_kind[k] == MAIN[side]) return 1;
+    return 0;
+}
+
+/* The reason a mission was lost, in rows of the end box (one, or up to two of the mission's own lines): a give up, the clock, the
+ * main building, or else the words of the mission's loss without the last line (We count again). The text is kept in why. */
+static int lost_reasons(int side, int idx, int give, char *why, const char **rows)
+{
+    const char *w = say_of(idx, 2);
+    char *q = why;
+    int n = 0, parts = 1, keep, i;
+    u32 secs = nox_ticks() / 10;
+    if (give) { rows[0] = word(W_M_WHY_GIVE); return 1; }
+    if (g_limit && secs >= g_limit) { rows[0] = word(W_M_WHY_TIME); return 1; }
+    if (!w || !main_stands(side)) {          /* the main building: the core, the landing or the minehead */
+        rows[0] = word(side == 1 ? W_M_WHY_LANDING : side == 2 ? W_M_WHY_MINEHEAD : W_M_WHY_CORE);
+        return 1;
+    }
+    strncpy(why, w, 159);
+    why[159] = 0;
+    for (; *q; q++) if (*q == '|') parts++;
+    keep = parts > 1 ? parts - 1 : 1;            /* the last part says to count again */
+    if (keep > 2) keep = 2;
+    q = why;
+    for (i = 0; i < keep; i++) {
+        rows[n++] = q;
+        while (*q && *q != '|') q++;
+        if (*q == '|') *q++ = 0;
+    }
+    return n;
+}
+
 /* The end: the stats of the war on a screen. A lost mission gives the reason and Try again or To missions (WAR_AGAIN, or
  * WAR_LOST); the other wars end with Go on. Returns res when the war goes on to the next thing. */
-static int end_screen(Fight *f, int res, int watch, int idx)
+static int end_screen(Fight *f, int res, int watch, int idx, int give)
 {
-    static char t_time[40], t_made[40], t_lost[40], t_next[40], t_goal[40];
-    const char *rows[8], *head;     /* a lost one: time, made, lost, the reason, the goal, Try again, To missions */
+    static char t_time[40], t_made[40], t_lost[40], t_next[40], t_goal[40], t_why[160];
+    const char *rows[8], *head, *why[2];    /* a lost one: time, made, lost, the reason (one or two), the goal, Try again, To missions */
     u8 ok[8];
     u32 secs = nox_ticks() / 10;
-    int n = 0, r, out = res != WAR_WON && !watch && idx >= 0;
+    int n = 0, r, m, k, out = res != WAR_WON && !watch && idx >= 0;
     if (res == WAR_WON) tune_now(side_tune(f->side, "victory"));
     else tune_now("defeat");
     head = watch ? word(W_M_OVER) : res == WAR_WON ? word(W_M_VICTORY) : word(W_M_DEFEAT);
@@ -528,14 +564,15 @@ static int end_screen(Fight *f, int res, int watch, int idx)
         rows[n] = t_next, ok[n++] = 2;
     }
     if (out) {
-        rows[n] = word(g_limit && secs >= g_limit ? W_M_WHY_TIME : W_M_WHY_CORE), ok[n++] = 2;   /* the one reason that happened */
+        m = lost_reasons(f->side, idx, give, t_why, why);   /* the one reason that happened */
+        for (k = 0; k < m; k++) rows[n] = why[k], ok[n++] = 2;
         if (goal_progress(idx, t_goal)) rows[n] = t_goal, ok[n++] = 2;
         rows[n] = word(W_M_RETRY), ok[n++] = 1;
         rows[n] = word(W_M_TO_MISSIONS), ok[n++] = 1;
     } else {
         rows[n] = word(W_M_GO_ON), ok[n++] = 1;
     }
-    r = menu(head, rows, 0, ok, n, 0, 170);
+    r = menu(head, rows, 0, ok, n, 0, out ? 240 : 170);     /* a lost mission's lines of words are up to 36 signs: 216 dots */
     if (!out) return res;
     return r == n - 2 ? WAR_AGAIN : WAR_LOST;     /* Esc and To missions: back to the list */
 }
@@ -663,7 +700,7 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
         free_done = 1;
         save_game();
     }
-    res = end_screen(&f, res, watch, idx);
+    res = end_screen(&f, res, watch, idx, give);
     if (in.quit) return WAR_QUIT;
     return res;
 }

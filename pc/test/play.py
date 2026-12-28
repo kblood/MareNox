@@ -240,7 +240,7 @@ def mission(side, k, ending="survive", lang=1):
         s.at(sec)
         s.shot("war")
     if ending == "give":
-        give_up(s, "mission-give", 2)            # the mission's war menu: go on, the task, give up
+        give_up(s, "mission-give", 4)            # the mission's war menu: go on, the task, save, load, give up
     s.quit()
     return s
 
@@ -397,6 +397,7 @@ def generated():
     for side in range(3):                        # the first mission of each side in English (the save file's language 0)
         missions.append(mission(side, 0, "survive", lang=0))
     missions.extend(win_scripts())               # the plans that win (their own save files)
+    missions.extend(idle_scripts())              # every mission lost by doing nothing: the reason in the box
     return core, missions
 
 
@@ -663,29 +664,31 @@ def free_setup(name, you, enemy, level=None):
 
 
 def give_up(s, tag, rows_before_give):
-    """Esc with nothing chosen opens the war menu (go on, [the task,] give up); DOWN the given number of times, Enter gives up:
+    """Esc with nothing chosen opens the war menu (go on, [the task,] save, load, give up); DOWN the given number of times, Enter gives up:
     the war is lost, the end screen shows, Enter closes it"""
     s.key("ESC")
     s.wait(3)
     s.shot(f"{tag}-warmenu")
+    s.move(300, 190)                             # the pointer off the menu, so the keys pick the row (a pointer on a row picks it)
+    s.wait(2)
     for _ in range(rows_before_give):
         s.key("DOWN")
         s.wait(2)
     s.key("ENTER")
-    s.wait(5)
+    s.wait(160)                                  # the end box comes 3 s after the give up (G_END_MS)
     s.shot(f"{tag}-end")
     s.key("ENTER")
     s.wait(3)
 
 
 def free_lost(you, enemy, level=None):
-    """a free war lost by giving up after two minutes (the war menu's give up is its second row)"""
+    """a free war lost by giving up after two minutes (the war menu's give up is its fourth row: go on, save, load, give up)"""
     s = free_setup(f"free-lost-{'quorum mandate remnant'.split()[you]}", you, enemy, level)
     s.at(60)
     s.shot("one-minute")
     s.at(120)
     s.shot("two-minutes")
-    give_up(s, "free-lost", 1)
+    give_up(s, "free-lost", 3)
     s.quit()
     return s
 
@@ -1037,6 +1040,28 @@ def lost_tail(em):
     return ["until over", "wait 150", "move 300 190", f"shot {em.out}/{em.name}-lost-words.png", "key ENTER", "wait 150",
             f"shot {em.out}/{em.name}-box.png", "key ENTER", "wait 100", f"shot {em.out}/{em.name}-defeat.png", "key ENTER",
             "wait 20", "quit"]
+
+
+def idle_tail(clock):
+    """the idle war's end: a clock past 880 s is waited out first (until COND gives up at 900 s), then the loss as lost_tail"""
+    def tail(em):
+        return ([f"wait {clock * 50 + 100}"] if clock > 880 else []) + lost_tail(em)
+    return tail
+
+
+def idle_scripts():
+    """every campaign mission played by doing nothing (no orders) until the war is lost: the box then gives the reason of the loss,
+    one picture of the words, the box and the defeat's scene. The save file has the missions before it won."""
+    sides = "quorum mandate remnant".split()
+    out = []
+    for side in range(3):
+        for k in range(6):
+            clock = int(Plan(f"{sides[side]}-{k + 1}").m.get("clock", 0))
+            for lang in (1, 0):                  # Danish, then English (the save file's language)
+                name = f"mission-{sides[side]}-{k + 1}-idle" + ("" if lang else "-en")
+                lines = plan_script(name, f"{sides[side]}-{k + 1}", campaign_setup(side, k), idle_tail(clock), shots=(), ops=False)
+                out.append(PlanScript(name, lines, save_for(side, k, lang)))
+    return out
 
 
 def win_scripts():
