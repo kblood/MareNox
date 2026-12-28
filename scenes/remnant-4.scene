@@ -11,8 +11,8 @@ say da "Masterne er Kvorums eneste hær.|Bryd signalet, så kravler de.|Mast 3 s
 say en "The masts are the Quorum's army.|Break the signal, and they crawl.|Mast 3 stands too close to shafts."
 wait 3.1
 effect flash 0.3
-say da "Kl. 00:20 kaster Mandatet en sten.|Vi kan ikke standse det.|Hold skakterne, mens mast 3 falder."
-say en "At 00:20 the Mandate throws a stone.|We cannot stop it.|Hold the shafts while Mast 3 falls."
+say da "En sten fra Mandatet kommer.|Vi kan ikke standse det.|Hold skakterne, mens mast 3 falder."
+say en "A Mandate stone is coming.|We cannot stop it.|Hold the shafts while Mast 3 falls."
 wait 3.1
 say da "Skakterne er et net.|Man går ned i en og op i en anden.|Brug det."
 say en "The shafts are one net.|Go down in one, up in another.|Use it."

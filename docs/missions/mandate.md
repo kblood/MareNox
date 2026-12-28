@@ -354,7 +354,7 @@ ssssssssssss..##ooooooooooo.....
   - 2 Mast 2, Quorum, standing.
   - 3 Mast 3, Quorum, standing; the driver's first throw falls on it at 554 s.
   - 4 Landing site, rock shelf: the landing stands here.
-  - 5 Quorum mast, north edge of the dark sand, standing, with a lattice beside it from 150 s. (It was a core in an earlier draft; no Quorum core stands in this night.)
+  - 5 Quorum mast, north edge of the dark sand, standing, with a lattice beside it from 150 s. No Quorum core stands in this night.
   - 6 Quorum hive, on the dark sand: standing.
   - 7 Quorum foundry, dust: standing.
   - 8 Refinery site, rock, 3 letters from the landing: the refinery stands here.

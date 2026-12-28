@@ -12,7 +12,7 @@ The band (section 4) darkens the sea in passes. For any one tile the dark lasts 
 |---|---|---|---|---|
 | D1 05:00 | Dark Sand, south edge | Freight *Plume* lands Core B on dust; its signal starts | Q: core lit, counts the Mandate ship in orbit / M: orbit logs the freight, no reply / R: a hum through the rock | Q1 starts (to D2 06:00) |
 | D1 06:30 | Landing Ridge | Lander *Haab*, the Mandate's only lander, sets down on rock with haulers, troopers and Okafor-Lund | Q: dust on the ridge, counted / M: first base lot, rock under it / R: lights on the ridge | M1 starts (to D2 12:00) |
-| D1 09:00 | Last Pad | The Remnant read the names at the 2049 ring; Old Bo reads first | Q: 40 small heat marks, not counted / M: not seen / R: names read in the cold | R1 starts (to D2 12:00) |
+| D1 09:00 | Last Pad | The Remnant read the names at the 2049 ring; Old Bo reads first | Q: 40 small heat marks, not counted / M: not seen / R: names read in the cold | none (R1 starts at D1 12:00) |
 | D1 12:00 | Minehome gate, rim | Mandate troopers come up the rim to the shafts | Q: no sight / M: troopers at the gate / R: the gate is held | R1 is the defence |
 | D2 02:00 | Masts Field | Quorum raises Mast 1 among the boulders | Q: "Mast 1: eight tiles." / M: a mast, reach unknown / R: the boulders hum | Q1 |
 | D2 06:00 | Dark Sand edge | Quorum hive and motes start on the dark sand; Mandate haulers come for helium | Q: motes carry 6 each / M: haulers counted at the edge / R: sand goes quiet under the edge | Q1 ends (hive stands); Q2 starts (to D3 12:00) |
@@ -71,7 +71,7 @@ Where the missions give row windows or times, the value is the one that fits the
 | R2 | D2 12:00 | -200 | Same place and hour as M2, so the same phase; R2's "400 to 600" cannot be kept |
 | Q3 | D3 12:00 | -200 | Same hour and place as M3; Q3's "490 s, the band reaches the rim" cannot be kept (the rim, row 12, is dark from 208 s) |
 | M3 | D3 12:00 | -200 | M3 windows agree: row 12 dark 208-416, row 10 dark 224-432 |
-| R3 | D3 18:00 | 312 | R3: "in the band from about 720 s"; with the rim (row 12) dark from 720 s the front enters at 312. The road rows are not given |
+| R3 | D3 18:00 | 312 | R3: the shade is over the rim (rows 24 and 25) at 616 s; row 25 is reached at 312 + 38 x 8 = 616, so the front enters at 312 |
 | Q4 | D5 22:40 | 0 | Night of the masts: the passes enter at 0, 720 and 1440 |
 | M4 | D5 22:40 | 0 | The same night |
 | R4 | D5 22:40 | 0 | The same night |
@@ -228,3 +228,26 @@ Each line at most 36 signs.
 | Remnant channel, Signe | We are the people under the rim. | Vi er folkene under randen. Hej. |
 | Mandate channel, Adu | Hold the ridge. No fire at shafts. | Hold ryggen. Skyd ej på skakter. |
 | Open radio, Mr. Vale's call | Good evening. Call when it is cold. | Godaften. Ring, når det er koldt. |
+
+### 6c. Found by a player, one a mission (18)
+The found lines of the mission papers, which take no radio and no map of their own. A `/` marks a new line; each line has at most 36 signs.
+
+| Found at | English | Dansk |
+|---|---|---|
+| M1 Plume's ramp, Core B | Plume cargo: 40 t. Corvane, paid. | Plume: 40 t. Corvane, betalt. |
+| M2 crate at the refinery | Bill: paid in advance. Corvane. | Regning: betalt. Corvane. |
+| M3 log at the mast | Øje log: shade times, by Corvane. | Øje-logbog: Corvanes tider. |
+| M4 cabinet on Mast 1 | Cabinet: serviced by Corvane. | Skab: serviceret af Corvane. |
+| M5 freight's hold | Ledger 2: sea billed twice. O. | Hovedbog 2: havet to gange. O. |
+| M6 switch housing | Sticker: Call when it is cold. | Mærkat: Ring, når det er koldt. |
+| Q2 the landing | Corvane owns the sand. / Clause 4. | Corvane ejer sanden. / Punkt 4. |
+| Q3 south shaft wall | Shaft 9 is not on the invoice. | Skakt 9 står ikke på fakturaen. |
+| Q4 Mast 1 | On lease from Corvane. Billed. | Lejet af Corvane. Faktureres. |
+| Q5 Glass Terrace hut | Manifest: one ledger. Do not open. | Manifest: én hovedbog. Åbnes ikke. |
+| Q6 Core A gallery | Vale: whichever way, we bill. | Vale: Uanset udfald, faktureres. |
+| R1 the gate wall | Gate toll: 1 trooper, 40 sand. / Billed to both sides. | Portafgift: 1 astronaut, 40 sand. / Faktureret til begge sider. |
+| R2 refinery office | Refinery 2, dark sand: / 14 helium a load. / Billed to the Mandate. | Raffinaderi 2, mørksand: / 14 helium pr. læs. / Faktureret til Mandatet. |
+| R3 shaft 3, inside | Shaft 3 sealed for inspection. / Keep it open for the hire. | Skakt 3 forseglet til inspektion. / Hold den åben til lejen. |
+| R4 the mast's plate | Mast 3 invoice: 50 sand to Quorum. / Masts 1 and 2 sold to both sides. | Mast 3 faktura: 50 sand, Kvorum. / Mast 1 og 2 solgt til begge sider. |
+| R5 Corvane ledger, p. 14 | Ledger p. 14: Minehome, asset, 2049. / Seats: 60, unsold. | Hovedbog s. 14: Minen, aktiv, 2049. / Pladser: 60, usolgt. |
+| R6 the ring | Ring fee: billed per name read, / to the Remnant. | Ringafgift: faktureret pr. navn, / til De Efterladte. |

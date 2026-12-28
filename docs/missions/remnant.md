@@ -114,7 +114,7 @@ No two missions are won in the same way. R4 and R6 both hold ground, but R4 coun
   - screen 1, en: `The dark sand is theirs now. | We dug under them. | The helium comes home.`
   - screen 2, da: `Deres raffinaderi står oven på os. | Høsterne kommer for at hente. | Lad dem komme.`
   - screen 2, en: `Their refinery stands on top of us. | The haulers come to fetch. | Let them come.`
-  - screen 3, da: `Skrotpladsen laver okser. | En okse bryder sten med ét slag. | Byg den nu.`
+  - screen 3, da: `Skrotpladsen laver okser. | En okse bryder sten med et slag. | Byg den nu.`
   - screen 3, en: `The scrapyard makes oxen. | An ox breaks stone in one blow. | Build it now.`
   - screen 4, da: `Kvorums støvfnug er ved nordkanten. | De bærer sand og rører ikke ved os. | Lad dem være.`
   - screen 4, en: `Quorum motes are at the north edge. | They carry sand and leave us alone. | Leave them be.`
@@ -275,9 +275,9 @@ No two missions are won in the same way. R4 and R6 both hold ground, but R4 coun
   - screen 1, en: `This one counts the names. | At night the Quorum shoots faster. | We see as well as ever.`
   - screen 2, da: `Masterne er Kvorums eneste hær. | Bryd signalet, så kravler de. | Mast 3 står for tæt på skakterne.`
   - screen 2, en: `The masts are the Quorum's army. | Break the signal, and they crawl. | Mast 3 stands too close to shafts.`
-  - screen 3, da: `Kl. 00:20 kaster Mandatet en sten. | Vi kan ikke standse det. | Hold skakterne, mens mast 3 falder.`
-  - screen 3, en: `At 00:20 the Mandate throws a stone. | We cannot stop it. | Hold the shafts while Mast 3 falls.`
-  - screen 4, da: `Skakterne er ét net. | Man går ned i én og op i en anden. | Brug det.`
+  - screen 3, da: `En sten fra Mandatet kommer. | Vi kan ikke standse det. | Hold skakterne, mens mast 3 falder.`
+  - screen 3, en: `A Mandate stone is coming. | We cannot stop it. | Hold the shafts while Mast 3 falls.`
+  - screen 4, da: `Skakterne er et net. | Man går ned i én og op i en anden. | Brug det.`
   - screen 4, en: `The shafts are one net. | Go down in one, up in another. | Use it.`
 - **Places**
   - 1 = the Quorum's Mast 1 site, dust among boulders.

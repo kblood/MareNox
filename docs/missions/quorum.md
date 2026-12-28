@@ -34,7 +34,7 @@ Conventions used below:
 - Task DA: "Rejs en bistade på mørk sand.|Få 200 helium i banken på 12 min."
 
 - Brief EN 1: "Core B is down on the south edge.|We count it, and it counts us.|All of it starts from one core."
-- Brief DA 1: "Kerne B står på sydkanten.|Vi tæller den, og den tæller os.|Alt begynder med én kerne."
+- Brief DA 1: "Kerne B står på sydkanten.|Vi tæller den, og den tæller os.|Alt begynder med en kerne."
 - Brief EN 2: "Dark sand: 1 helium per 4 sand.|Helium thinks. Sand only pays.|The hive keeps the motes at work."
 - Brief DA 2: "Mørk sand: 1 helium pr. 4 sand.|Helium tænker. Sand betaler kun.|Bistaden holder fnuggene i gang."
 - Brief EN 3: "Put the hive on dust by the field.|The motes work the field.|A mote outside signal stops."
@@ -126,7 +126,7 @@ Map (Q1):
 - Kind: destroy-all
 - Base: core and hive
 - New: the fight: spark, stilt, foundry, thorn. Fast beats long, long beats heavy, heavy beats fast.
-- Band: S = 600. Before S the band's last pass is over the north: the core's rows are dark 344-560 s, the hive site's 280-496 s, the landing and refinery site's 152-368 s, the barracks site's 120-328 s. The field's north rows are dark 272-480 s and its south edge from 712 s.
+- Band: S = 600. Before S the band's last pass is over the north: the core's rows are dark 344-560 s, the hive site's 280-496 s, the landing and refinery site's 152-368 s, the barracks site's 120-336 s. The field's north rows are dark 264-480 s and its south edge from 712 s.
 
 - Task EN: "Destroy every Mandate building.|Hold the core for 15 minutes."
 - Task DA: "Ødelæg alle Mandatets bygninger.|Hold kernen i 15 minutter."
@@ -227,7 +227,7 @@ rrrrrddddddddddddddddddddsso....
 - Kind: get-out
 - Base: none. Nothing can be built here.
 - New: the watcher (Øje) shows what hides; the sparks and the stilt shoot a way through the boulders.
-- Band: S = -200. The band is already on the map at 0 s. The rim's north end is dark from 232 s, the rim's south end is dark until 168 s; shaft 3 is dark from 168 s, shaft 4 until 128 s; the way out is dark from 40 to 256 s; the troopers' place from 56 to 272 s.
+- Band: S = -200. The band is already on the map at 0 s. The rim's north end is dark from 232 s, the rim's south end is dark until 64 s; shaft 3 is dark from 168 s, shaft 4 until 128 s; the way out is dark from 40 to 256 s; the troopers' place from 56 to 272 s.
 
 - Task EN: "Get Øje and two more out, east.|Øje must live. You have 10 minutes."
 - Task DA: "Før Øje og to andre ud mod øst.|Øje må ikke dø. Du har 10 minutter."
