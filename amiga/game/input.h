@@ -26,6 +26,11 @@ void in_frame(void);
 enum { IN_LEFT_DOWN, IN_LEFT_UP, IN_RIGHT_DOWN, IN_EDGES };
 int in_edge(int edge, int *x, int *y);
 
+/* Every button edge since the last call, oldest first (a queue of 8: two clicks in one picture are both there). 1 when one
+   was taken into kind and x, y; 0 when none waits. */
+int in_event(int *kind, int *x, int *y);
+void in_flush_edges(void);
+
 /* The pointer, in dots of the screen (0 .. 319, 0 .. 255). */
 int in_x(void);
 int in_y(void);

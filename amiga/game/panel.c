@@ -111,6 +111,10 @@ static int cam_x, cam_y;
 static int speed = 1, paused_speed;
 static long left_ticks = -1;
 static int point_x = -1, point_y = -1;      /* the pointer, for the hover line (pnl_point) */
+/* The list (list_build) is built again only when the panel was used (pnl_do, pnl_box, pnl_key) or the core ticked since it
+   was built: a pointer move alone does not build it. */
+static int list_dirty = 1;
+static nox_u16 list_tick;
 static nox_u8 sel[NOX_UNITS];
 static nox_u8 group[10][NOX_UNITS];
 static int n_items;
@@ -121,7 +125,7 @@ static int msg_len[PN_MSG_N];
 static nox_u16 msg_t[PN_MSG_N];
 static int msg_n;
 /* the last drawn state of each region: a hash; 0 means not drawn yet */
-static unsigned long sig_top, sig_msg, sig_chosen, sig_tabs, sig_cell[PNL_CELLS];
+static unsigned long sig_top_sand, sig_top_rest, sig_msg, sig_chosen, sig_tabs, sig_cell[PNL_CELLS];
 
 /* ---- the canvas ---- */
 /* the dots x0 .. x0 + n - 1 of screen line y, in colour: each word touched in each plane is one write */
@@ -229,6 +233,7 @@ int pnl_start(const struct pnl_setup *s)
     unsigned long at = 0;
     int n, i, kind, w, h, l, j;
     if (!s || !s->word) return 1;
+    list_dirty = 1;
     st.font = s->font;
     st.word = s->word;
     st.side = s->side;
@@ -276,7 +281,7 @@ int pnl_start(const struct pnl_setup *s)
     zero_bytes(sel, sizeof sel);
     zero_bytes(group, sizeof group);
     msg_n = 0;
-    sig_top = sig_msg = sig_chosen = sig_tabs = 0;
+    sig_top_sand = sig_top_rest = sig_msg = sig_chosen = sig_tabs = 0;
     for (i = 0; i < PNL_CELLS; i++) sig_cell[i] = 0;
     cam_x = cam_y = 0;
     return 0;
@@ -946,6 +951,7 @@ void pnl_do(int x, int y, int buttons)
     int code = pnl_hit(x, y), tx, ty, i, idx;
     int shift = (buttons & PNL_SHIFT) != 0, dbl = (buttons & PNL_DBL) != 0;
     if (!ready) return;
+    list_dirty = 1;
     if (code == PNL_HIT_MAP) {
         if (!tile_of(x, y, &tx, &ty)) return;
         if (buttons & PNL_RIGHT) map_right(tx, ty);
@@ -982,6 +988,7 @@ void pnl_box(int x0, int y0, int x1, int y1, int add)
 {
     int u, ax, ay, bx, by, lo_x, lo_y, hi_x, hi_y, found = 0;
     if (!ready || placing >= 0 || aiming >= 0) return;
+    list_dirty = 1;
     {
         int cx0 = x0 - PNL_WIN_X, cy0 = y0 - PNL_WIN_Y, cx1 = x1 - PNL_WIN_X, cy1 = y1 - PNL_WIN_Y;
         if (cx0 < 0) cx0 = 0;
@@ -1016,6 +1023,7 @@ int pnl_key(int c, int ctrl)
 {
     int d;
     if (!ready) return 0;
+    list_dirty = 1;
     if (c == PNL_KEY_ESC) { clear_sel(); sel_bld = -1; placing = -1; aiming = -1; attack_on = 0; return 1; }
     if (c == PNL_KEY_UP) { list_top--; list_clamp(); return 1; }
     if (c == PNL_KEY_DOWN) { list_top++; list_clamp(); return 1; }
@@ -1121,20 +1129,49 @@ static void hp_line(pnl_canvas *cv, int x, int hp)
     pnl_text(cv, x + 8, PNL_Y + PN_PIC_Y, num, nn, PC_WHITE);
 }
 
+/* The bar's sand (the word and the number) is the only part that changes most pictures of a war (the mining): when only it
+   has changed, only its place of the bar is cleared and drawn again (dots 0 to TOP_SAND_W - 1, where nothing else of the bar
+   is). The rest of the bar is drawn in full when anything else has changed, or when the sand would reach past its place. */
+#define TOP_SAND_W 96
+
+static int sand_fits(void)
+{
+    int w = 0;
+    nox_u8 buf[40];
+    int n;
+    st.word(AW_SAND, lang, &w);
+    n = num_glyphs(buf, (int)g_sand[me]);
+    return 2 + PN_GLYPH_W * w + 4 + PN_GLYPH_W * n <= TOP_SAND_W;
+}
+
+static void top_sand(pnl_canvas *cv)
+{
+    nox_u8 buf[40];
+    int n, x = PN_TOP_TEXT_Y, w = 0;
+    const nox_u8 *g = st.word(AW_SAND, lang, &w);
+    x = g ? pnl_text(cv, 2, PN_TOP_TEXT_Y, g, w, PC_WHITE) : 2;
+    n = num_glyphs(buf, (int)g_sand[me]);
+    pnl_text(cv, x + 4, PN_TOP_TEXT_Y, buf, n, PC_AMBER2);
+}
+
 static void draw_top(pnl_canvas *cv)
 {
     nox_u8 buf[40];
     int n = 0, x, y = PN_TOP_TEXT_Y, w = 0;
     const nox_u8 *g;
     int secs = left_ticks < 0 ? -1 : (int)(left_ticks / 10);
-    unsigned long sig = mix(mix(mix(0, g_sand[me]), g_made[me] * 256UL + g_used[me]), (unsigned long)(secs + 1));
-    sig = mix(mix(sig, (unsigned long)speed), (unsigned long)paused_speed);
-    if (!fresh(sig, &sig_top)) return;
+    unsigned long sig_s = mix(0, g_sand[me]);
+    unsigned long sig_r = mix(mix(mix(0, g_made[me] * 256UL + g_used[me]), (unsigned long)(secs + 1)), (unsigned long)speed);
+    sig_r = mix(sig_r, (unsigned long)paused_speed);
+    if (sig_s == sig_top_sand && sig_r == sig_top_rest) return;
+    if (sig_r == sig_top_rest && sand_fits()) {
+        pnl_fill(cv, 0, 0, TOP_SAND_W, PNL_TOP_H, PC_NIGHT);
+        top_sand(cv);
+        sig_top_sand = sig_s;
+        return;
+    }
     pnl_fill(cv, 0, 0, PNL_SCR_W, PNL_TOP_H, PC_NIGHT);
-    g = st.word(AW_SAND, lang, &w);
-    x = g ? pnl_text(cv, 2, y, g, w, PC_WHITE) : 2;
-    n = num_glyphs(buf, (int)g_sand[me]);
-    x = pnl_text(cv, x + 4, y, buf, n, PC_AMBER2);
+    top_sand(cv);
     g = st.word(AW_POWER, lang, &w);
     x = g ? pnl_text(cv, 96, y, g, w, PC_WHITE) : 96;
     n = num_glyphs(buf, g_made[me]);
@@ -1165,6 +1202,8 @@ static void draw_top(pnl_canvas *cv)
             pnl_text(cv, PNL_SCR_W - PN_GLYPH_W * n, y, buf, n, PC_WHITE);
         }
     }
+    sig_top_sand = sig_s;
+    sig_top_rest = sig_r;
 }
 
 static void draw_msgs(pnl_canvas *cv)
@@ -1390,7 +1429,11 @@ void pnl_draw(pnl_canvas *cv)
 {
     int h;
     if (!ready || !cv) return;
-    list_build();
+    if (list_dirty || list_tick != nox_ticks()) {
+        list_build();
+        list_tick = nox_ticks();
+        list_dirty = 0;
+    }
     list_clamp();
     if (point_x >= 0) {
         h = pnl_hit(point_x, point_y);

@@ -349,7 +349,10 @@ void war_look_at_ours(void)
     forget_all();
 }
 
-/* The night: the rows the core has given to the night (NOX_DARK), as a band of the copper's colours. */
+/* The night: the rows the core has given to the night (NOX_DARK), as a band of the copper's colours. The copper is written
+   only when the band's edges have moved (night_top, night_bottom: -1 when nothing is written yet in this war). */
+static int night_top = -1, night_bottom = -1;
+
 static void paint_night(void)
 {
     int top = PNL_WIN_Y + (NOX_W - (int)g_front - cam_y) * TILE;
@@ -363,6 +366,10 @@ static void paint_night(void)
         bottom = LAST_BAND_LINE;
     if (bottom < top)
         bottom = top;
+    if (top == night_top && bottom == night_bottom)
+        return;
+    night_top = top;
+    night_bottom = bottom;
     scr_night(top, bottom);
 }
 
@@ -448,6 +455,7 @@ void war_set_lang(int lang)
 void war_begin(unsigned long tick_limit)
 {
     forget_all();
+    night_top = night_bottom = -1;
     next_tick = scr_frames();
     ticks = 0;
     limit = tick_limit;
