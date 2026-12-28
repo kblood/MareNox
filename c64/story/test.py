@@ -1,63 +1,67 @@
 #!/usr/bin/env python3
-"""Run the story cartridge in VICE for a while, without sound, and take eight pictures of the screen.
+"""Run the story cartridge in VICE without sound, and compare the screen with tools/scene.py, dot for dot.
 
-Usage: python c64/story/test.py [--out DIR]     (needs built/story.crt: run build.py first; x64sc and xvfb-run)
+Usage: python c64/story/test.py [--out DIR]     (needs built/story.crt and built/pack/layout.json: run build.py first;
+x64sc and xvfb-run, as the CI has them)
 
-Writes DIR/NN-<seconds>.png (default DIR: c64/story/shots) and DIR/diag.txt: the VIC registers, and whether the bitmap, the
-screen RAM and the packed picture in built/pack/pic.bin are the same in the machine. VICE runs with -sound: nothing plays."""
+Each sample is taken with the machine stopped (VICE's monitor): the frame counter, the frame the scene started at, the
+picture number and the VIC registers are read, then the picture. Scene time is (frame - start) / 50 s. The expected
+screen is tools/scene.py's render at that time, the same numbers as `scene.py frames`. The C64's colours are compared
+through the colours VICE shows: each of the scene's 16 colours must give one VICE colour, and only that one.
+
+Writes DIR/NN-<frame>.png for each sample and DIR/diag.txt. Exit code 1 when a picture is missing, or a sample that is
+not blank differs from the expected screen. Nothing plays: VICE runs with -sound."""
 import argparse
+import json
 import sys
 import tempfile
 import time
 from pathlib import Path
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
 LIB = HERE.parent / "lib"
 sys.path.insert(0, str(LIB))
+sys.path.insert(0, str(ROOT / "tools"))
 
 import vice  # noqa: E402  (c64/lib/vice.py)
+import scene as S  # noqa: E402  (tools/scene.py)
 
-SHOTS = 8
-FIRST_AT = 12.0        # seconds after VICE starts: the boot, the copy, the first frame
-EVERY = 2.0            # seconds between the pictures
-
-
-def keep_running(v) -> None:
-    """VICE stops the machine at each monitor command: each read or write is followed by go, so the program keeps running."""
-    for name in ("peek", "ram", "poke", "registers", "picture"):
-        once = getattr(v, name)
-
-        def then_go(*args, _once=once, **kwargs):
-            out = _once(*args, **kwargs)
-            v.go()
-            return out
-
-        setattr(v, name, then_go)
+FRAMES_AT, START_AT, SHOWN_AT = 0x0334, 0x0336, 0x0338   # the program's state (c64/story/main.c)
+VIC_CTRL1 = 0xD011
+FIRST_AT = 2.0          # seconds after VICE starts: the boot, the first picture
+EVERY = 0.4             # seconds between the samples
+SAMPLES = 24
+FRAME_RATE = 50.0
 
 
-def dump(v, to: Path) -> None:
-    """The VIC and CIA values the program sets, and the copy of the picture in memory."""
-    pic = (HERE / "built" / "pack" / "pic.bin").read_bytes()
-    lines = [f"registers PC/A/X/Y/SP {v.registers()}"]
-    for name, at in (("VIC D011", 0xD011), ("VIC D016", 0xD016), ("VIC D018", 0xD018), ("VIC D020", 0xD020),
-                     ("VIC D021", 0xD021), ("VIC D012", 0xD012), ("CIA2 DD00", 0xDD00), ("CIA2 DD02", 0xDD02)):
-        lines.append(f"{name} {v.peek(at, 1).hex()}")
-    bitmap = v.ram(0x2000, 8000)
-    screen = v.ram(0x0400, 1000)
-    lines.append(f"bitmap $2000 {'same as pic.bin' if bitmap == pic[:8000] else 'DIFFERS from pic.bin'}")
-    lines.append(f"screen $0400 {'same as pic.bin' if screen == pic[8000:9000] else 'DIFFERS from pic.bin'}")
-    if bitmap != pic[:8000]:
-        first = next(k for k in range(8000) if bitmap[k] != pic[k])
-        lines.append(f"  first bitmap difference at +{first}: {bitmap[first]:02x} not {pic[first]:02x}")
-    (to / "diag.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("\n".join(lines), flush=True)
+def word(v, at):
+    return int.from_bytes(bytes(v.peek(at, 2)), "little")
 
 
-def shot(v, to: Path, name: str) -> None:
-    w, rows, colours = v.picture()
-    data = vice.png(w, rows, colours)
-    (to / f"{name}.png").write_bytes(data)
-    print(f"picture {name}: {w} wide, {len(rows)} rows, {len(data)} bytes", flush=True)
+def expected_screen(layout, sample_t):
+    rep = S.Report()
+    scene = S.load_scene(layout["scene"], rep)
+    tl = S.compile_timeline(scene, layout["lang"], S.parse_picks("", scene["chooses"]))
+    for msg in rep.errors:
+        raise SystemExit(msg)
+    return S.render(tl["events"], sample_t, S.Assets(rep))
+
+
+def compare(expected, got):
+    """Dots that differ from the expected screen, with the mapping of the colours; and whether it is one to one."""
+    idx = S.palette_index(expected).astype(np.int64).ravel()
+    flat = got.reshape(-1, 3)
+    mapping, bad = {}, 0
+    for e in np.unique(idx):
+        seen = flat[idx == e]
+        values, counts = np.unique(seen, axis=0, return_counts=True)
+        mapping[int(e)] = tuple(int(x) for x in values[np.argmax(counts)])
+        bad += int(len(seen) - counts.max())
+    one_to_one = len(set(mapping.values())) == len(mapping)
+    return bad, mapping, one_to_one
 
 
 def main() -> int:
@@ -65,25 +69,67 @@ def main() -> int:
     parser.add_argument("--out", default=str(HERE / "shots"))
     args = parser.parse_args()
     crt = HERE / "built" / "story.crt"
-    if not crt.exists():
-        print("no built/story.crt: run build.py first", file=sys.stderr)
+    layout_path = HERE / "built" / "pack" / "layout.json"
+    if not crt.exists() or not layout_path.exists():
+        print("no built/story.crt or layout.json: run build.py first", file=sys.stderr)
         return 2
+    layout = json.loads(layout_path.read_text(encoding="utf-8"))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    diag = []
+    matched = {}
+    failed = []
     with tempfile.TemporaryDirectory() as tmp:
         rom_dir = Path(tmp)
         vice.roms(rom_dir)
         v = vice.Vice(crt, rom_dir, more=("-sound",), system="-pal")
-        keep_running(v)
         try:
             time.sleep(FIRST_AT)
-            dump(v, out)
-            for k in range(SHOTS):
+            for k in range(SAMPLES):
                 if k:
                     time.sleep(EVERY)
-                shot(v, out, f"{k + 1:02d}-{FIRST_AT + k * EVERY:04.1f}s")
+                frames = word(v, FRAMES_AT)
+                start = word(v, START_AT)
+                shown = bytes(v.peek(SHOWN_AT, 1))[0]
+                ctrl = bytes(v.peek(VIC_CTRL1, 1))[0]
+                w, rows, colours = v.picture()
+                v.go()
+                if shown == 0xFF:
+                    diag.append(f"sample {k}: the scene has not started (frame {frames})")
+                    continue
+                at = (frames - start) & 0xFFFF
+                label = f"{k:02d}-{at:04d}"
+                (out / f"{label}.png").write_bytes(vice.png(w, rows, colours))
+                if not ctrl & 0x10:
+                    diag.append(f"sample {k}: frame {at}, screen off (a cut is being loaded)")
+                    continue
+                dots = np.frombuffer(b"".join(bytes(r) for r in rows), dtype=np.uint8).reshape(len(rows), -1)
+                got = np.array(colours, dtype=np.uint8)[dots.astype(np.int64)]
+                if w != 320 or got.shape[:2] != (200, 320):
+                    diag.append(f"sample {k}: picture is {w} wide, {got.shape[0]} rows: not 320 x 200")
+                    failed.append(label)
+                    continue
+                name = layout["schedule"][shown][1] if shown < len(layout["schedule"]) else f"#{shown}"
+                expected = expected_screen(layout, at / FRAME_RATE)
+                bad, mapping, one_to_one = compare(expected, got)
+                ok = bad == 0 and one_to_one
+                diag.append(f"sample {k}: frame {at} ({at / FRAME_RATE:.2f} s) picture {name}: "
+                            f"{'SAME' if ok else 'DIFFERENT'}, {bad} dots differ, one to one {one_to_one}")
+                if ok:
+                    matched[name] = matched.get(name, 0) + 1
+                else:
+                    failed.append(label)
         finally:
             v.close()
+    for name in layout["banks"]:
+        diag.append(f"picture {name}: {matched.get(name, 0)} samples the same")
+    missing = [n for n in layout["banks"] if matched.get(n, 0) == 0]
+    (out / "diag.txt").write_text("\n".join(diag) + "\n", encoding="utf-8")
+    print("\n".join(diag), flush=True)
+    if missing or failed:
+        print(f"FAILED: pictures not seen the same: {missing}; samples that differ: {failed}", flush=True)
+        return 1
+    print("PASSED: every picture of the schedule is on the screen dot for dot", flush=True)
     return 0
 
 

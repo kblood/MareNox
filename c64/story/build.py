@@ -54,7 +54,7 @@ def build_prg(bin_dir: Path, clang: Path) -> Path:
     return prg
 
 
-def build_cart(bin_dir: Path, clang: Path, prg: Path, pic: bytes, to: Path) -> None:
+def build_cart(bin_dir: Path, clang: Path, prg: Path, pics: dict, to: Path) -> None:
     sys.path.insert(0, str(LIB))
     from cart import crt
     work = OUT / "cart"
@@ -76,27 +76,29 @@ def build_cart(bin_dir: Path, clang: Path, prg: Path, pic: bytes, to: Path) -> N
     assert len(image) <= 3 * 16384, "the image must fit in three banks"
     assert len(image) <= MAX_PROGRAM, f"the program ({len(image)} bytes) must stay below $2000 (the picture's bitmap)"
     image = image.ljust(3 * 16384, b"\0")
-    assert len(pic) <= 16384, "the picture must fit in one bank"
     banks = [image[0:8192] + boot, image[8192:24576], image[24576:40960]]
-    banks += [b""] * (PIC_BANK - len(banks)) + [pic]
+    for nr, data in sorted(pics.items()):
+        assert nr >= PIC_BANK, "pictures come from bank 3 on"
+        assert len(data) <= 16384, f"bank {nr} must fit in one bank"
+    banks += [b""] * (max(pics) + 1 - len(banks)) if pics else []
+    for nr, data in pics.items():
+        banks[nr] = data
     to.write_bytes(crt(banks, "MARE NOX STORY"))
     print(f"built {to} ({to.stat().st_size} bytes)", flush=True)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("scene", nargs="?", default="intro")
+    ap.add_argument("scene")
     ap.add_argument("--lang", default="da")
-    ap.add_argument("--say", type=int, default=0)
     args = ap.parse_args()
     bin_dir = Path(os.environ.get("MOS_BIN", DEFAULT_BIN))
     OUT.mkdir(exist_ok=True)
-    subprocess.run([sys.executable, str(HERE / "pack.py"), args.scene, "--lang", args.lang, "--say", str(args.say)],
-                   check=True)
-    pic = (PACK / "pic.bin").read_bytes()
+    subprocess.run([sys.executable, str(HERE / "pack.py"), args.scene, "--lang", args.lang], check=True)
+    pics = {int(p.stem.split("-")[1]): p.read_bytes() for p in PACK.glob("bank-*.bin")}
     clang = find_tool(bin_dir, "mos-clang")
     prg = build_prg(bin_dir, clang)
-    build_cart(bin_dir, clang, prg, pic, OUT / "story.crt")
+    build_cart(bin_dir, clang, prg, pics, OUT / "story.crt")
     return 0
 
 

@@ -1,0 +1,6 @@
+scene cut2
+picture title cut
+wait 3.0
+picture earthgrid cut
+wait 3.0
+end

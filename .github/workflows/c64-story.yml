@@ -1,5 +1,6 @@
-# The Mare Nox C64 story program: a scene's picture and text, built with llvm-mos and played in VICE without sound.
-# The pictures (eight, a few seconds apart) are kept as an artifact. No ROM is published or needed (the stand-in KERNAL of c64/lib).
+# The Mare Nox C64 story program: a scene's pictures and cuts, built with llvm-mos and played in VICE without sound.
+# test.py compares the VICE screen with tools/scene.py dot for dot: the job's result is the verdict. The pictures are kept as an
+# artifact. No ROM is published or needed (the stand-in KERNAL of c64/lib).
 name: C64 story
 
 on:
@@ -36,12 +37,12 @@ jobs:
           tar -xJf /tmp/mos.tar.xz -C ~
       - run: sudo apt-get update -q && sudo apt-get install -yq vice xvfb
       - run: python3 -m pip install --user pillow numpy
-      - name: Build the story program (one picture with its text)
+      - name: Build the story program (two pictures and a cut)
         env:
           MOS_BIN: /home/runner/llvm-mos/bin
-        run: python3 c64/story/build.py intro --lang da --say 0
-      - name: Played in VICE, no sound, eight pictures
-        run: timeout 300 python3 c64/story/test.py   # vice.py starts its own 24-bit display
+        run: python3 c64/story/build.py c64/story/cut2.scene --lang da
+      - name: Played in VICE, no sound, compared with tools/scene.py dot for dot
+        run: timeout 300 python3 c64/story/test.py   # vice.py starts its own 24-bit display; exit 1 on a difference
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -50,6 +51,6 @@ jobs:
             c64/story/shots/*
             c64/story/built/story.crt
             c64/story/built/story.prg
-            c64/story/built/pack/frame.png
+            c64/story/built/pack/*
             vice-*.log
           if-no-files-found: ignore
