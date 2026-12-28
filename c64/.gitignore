@@ -1,0 +1,3 @@
+# Build output and caches of the C64 view
+c64/view/built/
+__pycache__/
