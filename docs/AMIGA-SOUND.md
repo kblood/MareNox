@@ -11,6 +11,10 @@ The PAL player uses Paula channels 0 through 2 for the three scored voices and c
 
 `python amiga/make.py sound` builds `amiga/built/sound.adf` and `sound-a1200.adf`. These disks run the scores and regularly fire effects without the game. The A500 disk reports per-tune timing to the Amiga CI harness. `python amiga/sound/timing.py <report>` checks the results. The counter reads CIA-A around each sound call, includes counter overhead and DMA restart delays, and converts E-clock counts to CPU cycles at 10 cycles per E-clock. It uses one full pass and one loop pattern or 60 release frames for each tune, with a round-robin effect request every 37 frames. The budgets are 4,250 cycles per frame on average and 11,349 at peak.
 
+## Memory in the game
+
+Only `.chip.sound` (8,948 bytes) must lie in chip RAM. On the A500 the game must not load the sound as one block with the program: the war program reserves 226,584 bytes from `$40000`, and all 59,068 bytes of sound behind it would end about 23.5 KB past the 512 KB of chip RAM. Link and load the constants of `sound_data.o` (`.rodata`, read by the CPU only) into the slow RAM at `$C00000`. The A1200 loads its program at `$100000` in its 2 MB of chip RAM; check its map in the same way when the campaign's pictures are added.
+
 ## Bank format
 
 The generated score bank starts each score with a header of eight bytes. The first six give frames per row, rows per pattern, score volume, the once flag, the loop entry, and play length. The final two give the offset of the instrument directory. The play list follows, with three track offsets per tune entry or one per effect entry. Offsets in the score are big-endian and relative to the beginning of that score. The bank's outer directory gives the start of each score, so a score can also be stored as a single block.
