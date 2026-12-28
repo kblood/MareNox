@@ -21,7 +21,8 @@ the radio: a press on them leads to the menu. A mission with a time limit shows 
 | press an own building | its menu shows what it makes |
 | push against the edge, press the small map | the window moves |
 
-White in the menu: it can be had; red: too little sand or helium; purple: another building must stand first.
+White in the menu: it can be had; red: too little sand or helium; purple: another building must stand first. A unit the hive does not
+make yet says "Still building" (the hive stands unfinished). When a war ends, the panel says who won and why, and the menu goes.
 
 The Deep Hammer says why it refuses an aim: "Still charging" (its charge is not full); "Not in a shaft's line" (then it stays aimed). A hopper in the air is drawn one letter higher.
 

@@ -65,6 +65,21 @@ da = "Ikke på skaktlinjen"
 [no_sand]
 en = "Too little sand"
 da = "For lidt sand"
+[busy]
+en = "Still building"
+da = "Bygger endnu"
+[won_free]
+en = "VICTORY: enemy gone"
+da = "SEJR: fjenden er væk"
+[won_task]
+en = "VICTORY: task done"
+da = "SEJR: opgaven klaret"
+[lost_free]
+en = "DEFEAT: all is gone"
+da = "NEDERLAG: alt er væk"
+[lost_task]
+en = "DEFEAT: task failed"
+da = "NEDERLAG: opgaven tabt"
 [needs]
 en = "Needs"
 da = "Kræver"
@@ -74,12 +89,6 @@ da = "Læg mine"
 [attack]
 en = "Our base is attacked!"
 da = "Basen bliver angrebet!"
-[won]
-en = "VICTORY"
-da = "SEJR"
-[lost]
-en = "DEFEAT"
-da = "NEDERLAG"
 [again]
 en = "Press fire"
 da = "Tryk på knappen"

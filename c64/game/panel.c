@@ -219,35 +219,13 @@ void panel_words(void)
     if (radio_time) {
         return;                            /* the mission's words lie over the rest */
     }
-    if (line_text != was_line || line_col != was_line_col || line_two != was_two ||
-        line_two_col != was_two_col || line_n1 != was_n1 || line_n2 != was_n2) {
-        u8 live = !demo && nox_winner() == NOX_NONE;
-        was_line = line_text;
-        was_line_col = line_col;
-        was_two = line_two;
-        was_two_col = line_two_col;
-        was_n1 = line_n1;
-        was_n2 = line_n2;
-        say_text(1, 9, live ? 26 : 31, line_col, line_text);
-        if (live) {
-            say_text(1, 35, 5, 3, T_SAVE);
-        }
-        if (line_two != NO_TEXT) {
-            say_text(1, 21, live ? 14 : 19, line_two_col, line_two);
-        }
-        if (line_n1 != NO_NUMBER) {
-            say_number(1, 25, 4, 1, line_n1);
-        }
-        if (line_n2 != NO_NUMBER) {
-            say_number(1, 30, 4, 3, line_n2);
-        }
-    }
     c = 9;
     r = 2;
     for (i = 0; i < ITEMS; i++) {
         if (item_text[i] != was_text[i]) {
             was_text[i] = item_text[i];
             was_col[i] = item_col[i];
+            was_two = 0xFF;                    /* the menu's rows may have covered the line's second row: draw it again */
             say_text(r, c, 10, item_col[i], item_text[i]);
         } else if (item_col[i] != was_col[i]) {
             u8 k, *q = COL_OF(rows[r]) + c;
@@ -260,6 +238,30 @@ void panel_words(void)
         if (c == 39) {
             c = 9;
             r++;
+        }
+    }
+    /* after the menu's rows, which the end of a war clears: the words of the line are drawn last */
+    if (line_text != was_line || line_col != was_line_col || line_two != was_two ||
+        line_two_col != was_two_col || line_n1 != was_n1 || line_n2 != was_n2) {
+        u8 live = !demo && nox_winner() == NOX_NONE, ended = !demo && !live;
+        was_line = line_text;
+        was_line_col = line_col;
+        was_two = line_two;
+        was_two_col = line_two_col;
+        was_n1 = line_n1;
+        was_n2 = line_n2;
+        say_text(1, 9, live ? 26 : 31, line_col, line_text);
+        if (live) {
+            say_text(1, 35, 5, 3, T_SAVE);
+        }
+        if (line_two != NO_TEXT) {             /* at the end: the button's words on row 2, under the verdict and its reason */
+            say_text(ended ? 2 : 1, ended ? 9 : 21, ended ? 31 : live ? 14 : 19, line_two_col, line_two);
+        }
+        if (line_n1 != NO_NUMBER) {
+            say_number(1, 25, 4, 1, line_n1);
+        }
+        if (line_n2 != NO_NUMBER) {
+            say_number(1, 30, 4, 3, line_n2);
         }
     }
 }

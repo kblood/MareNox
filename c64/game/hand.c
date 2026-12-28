@@ -140,6 +140,7 @@ static void menu(void)
             item((u8)(T_QUORUM + saved.side), DO_CONTINUE, 0);
             item(saved.war < FREE_WAR ? (u8)(T_MSN_1 + saved.war) : T_SAVED_FREE, DO_CONTINUE, 0);
         }
+    } else if (nox_winner() != NOX_NONE) {  /* the war is over: no menu; its rows hold the reason of the end */
     } else if (n_sel) {
         item(T_STOP, DO_STOP, 0);
         item(T_ALL, DO_ALL, 0);
@@ -283,7 +284,7 @@ static void press_menu(u8 i)
         if (nox_make(bld_now, a)) {
             sfx = SFX_CLICK;
         } else {
-            message(colour_of(i) == PURPLE ? T_NEEDS : T_NO_SAND, RED, SFX_NO);
+            message(b_left[bld_now] ? T_BUSY : colour_of(i) == PURPLE ? T_NEEDS : T_NO_SAND, RED, SFX_NO);
         }
         break;
     case DO_STOP:
@@ -590,7 +591,7 @@ void hand_tick(void)
     line_n1 = line_n2 = NO_NUMBER;
     line_col = YELLOW;
     if (nox_winner() != NOX_NONE && !demo) {
-        line_text = nox_winner() == g_side[ME] ? T_WON : T_LOST;
+        line_text = nox_winner() == g_side[ME] ? (g_mission ? T_WON_TASK : T_WON_FREE) : g_mission ? T_LOST_TASK : T_LOST_FREE;
         line_two = T_AGAIN;
         line_two_col = WHITE;
     } else if (msg_time) {
