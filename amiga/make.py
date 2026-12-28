@@ -38,6 +38,7 @@ import layout  # noqa: E402  the disk's layout (disk/layout.py), shared with the
 import assets  # noqa: E402  the campaign's files (disk/assets.py: pictures, texts, font, the story)
 import campaign_files  # noqa: E402  the words, the missions and the logo (disk/campaign_files.py)
 import testfiles  # noqa: E402
+import unpack_cases  # noqa: E402  the unpacker's test streams and their reference results (disk/unpack_cases.py)
 
 CORE = HERE.parent / "core"
 OUT = HERE / "built"
@@ -934,6 +935,9 @@ def disk_pieces():
     return title_first(assets.files() + campaign_files.files() + panel)
 
 
+RANDOM_CASES = 96                  # the unpacker test's random streams (unpack_cases.py), each checked on the 68000
+
+
 def unpack():
     """unpacktest.adf: every packed file of the game's disk, unpacked by the 68000 unpacker, by the C one and by the reference
     (unpacktest.c). The names of the files are in unpack_names.h, made here from the same pieces as the game's disk."""
@@ -942,6 +946,9 @@ def unpack():
     names = ", ".join('"%s"' % name for name, *_ in packed)
     (OUT / "unpack_names.h").write_text("static const char *const NAMES[] = { %s };\n#define NAME_COUNT %d\n"
                                         % (names, len(packed)))
+    streams = unpack_cases.cases(seed=1, count=RANDOM_CASES, max_size=160)
+    (OUT / "unpack_cases.h").write_text(unpack_cases.c_header(streams))
+    (OUT / "unpacktest.expect").write_text("%d %d\n" % (len(packed), RANDOM_CASES))   # the files, the random streams
     adf, file_size, memory = make_adf("unpacktest", test_sources("unpacktest.c"), [], packed)
     (OUT / "unpacktest.orders").write_text("told 0 %d %d\ntold 8 1 %d\npicture end 99\n" % (MARK0, WAIT_PICTURES, WAIT_PICTURES))
     print("unpack: %s, the program %d bytes on the disk, %d files packed (%d of them unpacked)"
@@ -984,19 +991,28 @@ def check_titletest(text):
 
 
 def check_unpack(text):
-    """Every packed file: the same bytes from the 68000 unpacker, the C ones and the reference, and from the loader; every
-    broken stream refused and no write past the target. Prints the times (the registers, see unpacktest.c)."""
+    """Every file of the disk, from the test's registers (unpacktest.c): the packed ones give the same bytes from the 68000
+    unpacker, the C ones and the reference, and from the loader; the stored ones are copied as they are; every broken stream
+    is refused and nothing is written past the target; every random stream gives its expected result. The count of files and
+    of random streams must be the one make.py unpack wrote (unpacktest.expect). Prints the times."""
     if "fault:" in text or "of the Amiga in" not in text or re.search(r"`[^`]*`: waited too long", text):
         sys.exit("the unpacker test failed:\n" + text)
     m = re.search(r"too few, at least 99 were asked for; D0 to D7, A0 to A7: ((?:[0-9a-f]+ ){14}[0-9a-f]+)", text)
     if not m:
         sys.exit("no registers in the unpacker test's output:\n" + text)
-    files, differ, failed, asm_ms, ref_ms, chunk_ms, kb, broken = (int(x, 16) for x in m.group(1).split()[:8])
-    if files <= 0 or differ or failed or broken:
-        sys.exit("the unpackers differ, or a stream was not refused: %d files, %d differ, %d failed, %d broken\n%s"
-                 % (files, differ, failed, broken, text))
-    print("unpack: %d packed files give the same bytes from the 68000 unpacker, the C unpacker, the reference and the "
-          "loader; all broken streams refused" % files)
+    if not (OUT / "unpacktest.expect").exists():
+        sys.exit("run make.py unpack first: unpacktest.expect is missing")
+    v = [int(x, 16) for x in m.group(1).split()]
+    files, differ, failed, asm_ms, ref_ms, chunk_ms, kb, broken, stored, random_bad, random_n = v[:11]
+    names, random_want = (int(x) for x in (OUT / "unpacktest.expect").read_text().split())
+    if files + stored != names or files <= 0 or differ or failed or broken or random_bad or random_n != random_want:
+        sys.exit("the unpacker test: %d files of %d tested (%d packed, %d stored), %d differ, %d failed, %d broken streams "
+                 "not refused, %d of %d random streams wrong\n%s"
+                 % (files + stored, names, files, stored, differ, failed, broken, random_bad, random_n, text))
+    print("unpack: all %d files of the disk: %d packed ones give the same bytes from the 68000 unpacker, the C unpacker, the "
+          "reference and the loader; %d stored ones copied as they are" % (names, files, stored))
+    print("unpack: all broken streams refused, nothing written past the target; all %d random streams give their expected "
+          "results" % random_n)
     print("unpack: %d KB unpacked in %d ms by the 68000 unpacker, %d ms by the C reference, %d ms by the C chunk unpacker"
           % (kb, asm_ms, ref_ms, chunk_ms))
 

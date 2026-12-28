@@ -38,6 +38,8 @@ int dk_size(const char *name, unsigned long *size)
     told[TELL_BUSY] = 1;
     r = nox_file_size(name, size);
     told[TELL_BUSY] = 0;
+    if (!hold)
+        nox_floppy_idle();                  /* the directory was read: the motor goes off as after a load */
     return r;
 }
 
