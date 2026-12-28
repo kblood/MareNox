@@ -74,7 +74,7 @@ for (let a = 0; a < 3; a++) {
 }
 {
   const { context, page } = await openPage(DESK, 'test=1&story=intro&lang=en');
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(12000);     // a little into the scene: the pictures and the first words
   await shot(page, 'scene-intro-1280x720.png');
   await context.close();
 }
