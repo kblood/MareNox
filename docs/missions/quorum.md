@@ -90,13 +90,14 @@ What happens (the timetable above):
 - 240 s: a Mandate hauler comes up to the road and moves to 24, 24, at the field's edge.
 - 300 s: six 2 x 2 blocks of dark sand in the field's south row (x 16 to 27, y 24 and 25) become dust. The motes must work the north half.
 - The shadow: `night` 0 at the start. It moves one tile row north every 8 s; at 510 s the shadow is on the field's south, and petals give nothing in it.
+- Outside the signal a mote moves at two thirds of its pace; it does not stop. The say at 100 s (`missions/quorum-1.toml`) still says motes stop, and the briefing says moves slowly: that file text needs a fix.
 
 ### Words
 
 - Task. EN: "Raise a hive on dust, by the field.|Bank 200 helium in 12 minutes." DA: "Rejs en bistade på støv ved marken.|Få 200 helium i banken på 12 min."
 - Briefing 1 (scenes/quorum-1.scene). EN: "Core B is down on the south edge.|We count it, and it counts us.|All of it starts from one core." DA: "Kerne B står på sydkanten.|Vi tæller den, og den tæller os.|Alt begynder med en kerne."
 - Briefing 2 (scenes/quorum-1.scene). EN: "Dark sand: 1 helium per 4 sand.|Helium thinks. Sand only pays.|The hive keeps the motes at work." DA: "Mørk sand: 1 helium pr. 4 sand.|Helium tænker. Sand betaler kun.|Bistaden holder fnuggene i gang."
-- Briefing 3 (scenes/quorum-1.scene). EN: "Put the hive on dust by the field.|The motes work the field.|A mote outside signal stops." DA: "Sæt bistaden på støv ved marken.|Fnuggene arbejder på marken.|Et fnug uden signal står stille."
+- Briefing 3 (scenes/quorum-1.scene). EN: "Put the hive on dust by the field.|The motes work the field.|A mote outside signal moves slowly." DA: "Sæt bistaden på støv ved marken.|Fnuggene arbejder på marken.|Et fnug uden signal går langsomt."
 - Briefing 4 (scenes/quorum-1.scene). EN: "A Mandate ship counts us from orbit.|A hauler comes up the south edge.|Let it. We have the field first." DA: "Mandatskibet tæller os oppefra.|En høster kommer op ad sydkanten.|Lad den. Vi har marken først."
 - At 40 s, say `start`. EN: "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive keeps four motes." DA: "Bistaden inden for kernens signal.|Marken uden for, på mørk sand.|Bistaden holder fire fnug."
 - At 100 s, say `signal`. EN: "Beyond the signal, motes stop.|Three motes: each carries 6 sand.|Each 4 sand is 1 helium." DA: "Uden for signal står fnug stille.|Tre fnug: hvert bærer 6 sand.|Pr. 4 sand er der 1 helium."
@@ -271,7 +272,7 @@ exit = [27, 22]
 - Start: `watcher` x1 (Øje), `spark` x2 and `stilt` x1 at `start`. 0 sand, 0 helium.
 - Allowed units: none.
 - Allowed buildings: none.
-- Places: `start` (11, 9), `guard` (24, 22), `sh3` (20, 4), `sh4` (20, 24), `exit` (27, 22). The boulders stop all units; breaking them is later.
+- Places: `start` (11, 9), `guard` (24, 22), `sh3` (20, 4), `sh4` (20, 24), `exit` (27, 22). The boulders stop all units.
 - Win: `at 3 eye s1 s2 @exit`, held for 150 s: Øje and both sparks within 2 tiles of the exit.
 - Lose: `time 600`, or `gone 1 eye` (Øje is destroyed).
 
@@ -286,7 +287,7 @@ What happens (the timetable above):
 - Task. EN: "Get Øje and two more out, east.|Hold the exit 2 and a half minutes.|Øje must live. You have 10 minutes." DA: "Før Øje og to andre ud mod øst.|Hold udgangen i 2 1/2 minut.|Øje må ikke dø. Du har 10 minutter."
 - Briefing 1 (scenes/quorum-3.scene). EN: "Øje has seen a shaft in the rim.|A trooper stood still. Others came.|No base here. Nothing can be built." DA: "Øje har set en skakt i randen.|En astronaut stod stille. Flere kom.|Her er ingen base. Intet kan bygges."
 - Briefing 2 (scenes/quorum-3.scene). EN: "The Remnant hear every move here.|Two shafts stand in the rim.|Walk slowly. Riders come from them." DA: "De Efterladte hører hver bevægelse.|To skakter står i randen.|Gå langsomt. Ryttere kommer fra dem."
-- Briefing 3 (scenes/quorum-3.scene). EN: "Øje sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east through the gap in the ring." DA: "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst gennem åbningen i ringen."
+- Briefing 3 (scenes/quorum-3.scene). EN: "Øje sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east round the end of the rim." DA: "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst om enden af randen."
 - At 40 s, say `start`. EN: "Øje sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east through the gap in the ring." DA: "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst gennem åbningen i ringen."
 - At 80 s, say `guard`. EN: "A trooper stood by the exit.|Sparks shoot it; Øje stays behind." DA: "En astronaut stod ved udgangen.|Gnister skyder den; Øje bliver bag."
 - At 120 s, say `riders`. EN: "A rider comes up out of shaft 3.|It is fast, and comes to our start.|Leave the start to it." DA: "En rytter kommer op af skakt 3.|Den er hurtig, mod vores start.|Forlad starten til den."
@@ -335,37 +336,44 @@ timetable = """
 0   unit 3 stilt @army
 0   unit 2 lance @army
 0   unit 2 spark @army
+0   move @army
 0   unit 1 watcher @army
 0   unit 1 relay @army
+0   move @army
 0   say start
 150 say ridge
 150 unit 1 bulwark @road
 150 unit 2 trooper @road
-150 march @mid
+150 attack @mid
 200 say mole
 200 unit 1 rider @mast2
+200 hunt mast2
 240 say hop
 240 unit 1 hopper @hop
 240 unit 2 trooper @hop
-240 march @mid
+240 attack @mid
 320 say wait
 330 unit 2 trooper @road
+330 move @road
 400 say road
 400 march @mid
 460 say rider
 460 unit 1 rider @mast1
-600 unit 1 bulwark @road
-600 march @mid
+460 hunt mast1
+600 unit 2 bulwark @road
+600 hunt mast1
 660 say pass
 720 unit 2 trooper @road
+720 move @road
 780 say watch
-840 march @mid
+840 march @mast2
 900 say second
 900 unit 1 rider @mast1
+900 hunt mast1
 960 say watch
 1072 say third
 1200 unit 1 bulwark @road
-1200 march @mid
+1200 attack @mid
 1260 say near
 1440 say dawn
 """
@@ -387,24 +395,25 @@ hop = [28, 4]
 - Lose: `gone 1 mast1 mast2`: one of mast 1 and mast 2 is destroyed.
 
 What happens (the timetable above):
-- 150 s: a bulwark and two troopers come up the road at `road` and march for `mid`.
-- 200 s: a rider comes up under mast 2.
-- 240 s: a hopper is put at `hop` with two troopers. They march for `mid`.
+- 150 s: a bulwark and two troopers come up at `road` and attack towards `mid`.
+- 200 s: a rider comes up under mast 2 and goes for it.
+- 240 s: a hopper is set down at `hop` with two troopers; they attack towards `mid`.
 - 330 s: two more troopers stand at the road. They march for `mid` at 400 s.
-- 460 s: a rider comes up under mast 1.
-- 600 s: a bulwark from the road marches for `mid`.
-- 720 s: two troopers stand at the road. They march for `mid` at 840 s.
-- 900 s: a rider comes up under mast 1.
-- 1200 s: a bulwark comes up at the road and marches for `mid`.
+- 460 s: a rider comes up under mast 1 and goes for it.
+- 600 s: two bulwarks come up at the road and go for mast 1.
+- 720 s: two troopers stand at the road. They march for mast 2 at 840 s.
+- 900 s: a rider comes up under mast 1 and goes for it.
+- 1200 s: a bulwark comes up at the road and attacks towards `mid`.
 - 1260 s and 1440 s: the words say that dawn is near.
 - The shadow: the words at 780, 960 and 1072 s say it lies over the masts.
+
 
 ### Words
 
 - Task. EN: "Keep masts 1 and 2 standing.|Until dawn, about 25 minutes." DA: "Hold mast 1 og 2 stående.|Til daggry, om ca. 25 minutter."
-- Briefing 1 (scenes/quorum-4.scene). EN: "The sea goes dark for two passes.|In the dark the Quorum thinks best.|Our units shoot faster then." DA: "Havet bliver mørkt to gange.|I mørket tænker Kvorum bedst.|Vores enheder skyder hurtigere."
+- Briefing 1 (scenes/quorum-4.scene). EN: "The sea goes dark again and again.|In the dark the Quorum thinks best.|Our units shoot faster then." DA: "Havet bliver mørkt igen og igen.|I mørket tænker Kvorum bedst.|Vores enheder skyder hurtigere."
 - Briefing 2 (scenes/quorum-4.scene). EN: "The masts are our one army.|Break one, and a piece of it breaks.|Keep masts 1 and 2: the signal." DA: "Masterne er hele vores hær.|Brækker man en, går en del af den.|Hold mast 1 og 2: signalet."
-- Briefing 3 (scenes/quorum-4.scene). EN: "Bulwarks come down the ridge soon.|We do not know what comes after.|Stand firm." DA: "Bolværkene kommer ned ad ryggen.|Vi ved ikke hvad der kommer efter.|Stå fast."
+- Briefing 3 (scenes/quorum-4.scene). EN: "Bulwarks come down the ridge.|We do not know what comes after.|Stand firm." DA: "Bolværkene kommer ned ad ryggen.|Vi ved ikke hvad der kommer efter.|Stå fast."
 - At 0 s, say `start`. EN: "The shadow comes over the masts.|In shadow, the Quorum thinks best.|Keep the army between masts 1 and 2." DA: "Skyggen kommer over masterne.|I skyggen tænker Kvorum bedst.|Hold hæren mellem mast 1 og 2."
 - At 150 s, say `ridge`. EN: "Bulwark, troopers up the ridge.|They come from the south-west road.|Meet them between the masts." DA: "Bolværk og astronauter op ad ryggen.|De kommer fra sydvestvejen.|Mød dem mellem masterne."
 - At 200 s, say `mole`. EN: "A rider comes up under mast 2.|It comes out of the ground there.|Keep the army on it." DA: "En rytter kommer op under mast 2.|Den kommer op af jorden der.|Hold hæren på den."
@@ -429,7 +438,7 @@ What happens (the timetable above):
 ## Q5. Regningen / The invoice
 
 - Day and hour: D7 14:00 (the Lagune lands; WORLD section 1). Length: 12 min.
-- Place: Dark Sand edge, with the Glass Terrace. Kind: destroy-one. Base: core, hive, glass and petals; the Burning Glass stands charged at 0 s. New: the Burning Glass, the lattice and the lance.
+- Place: Dark Sand edge, with the Glass Terrace. Kind: destroy-one. Base: core, hive, glass and petals; the Burning Glass stands at 0 s and is charged after 180 s. New: the Burning Glass, the lattice and the lance.
 
 ```toml
 foe = "mandate"
@@ -501,7 +510,7 @@ guard = [10, 18]
 - Lose: `time 720`, or `at 1 freight @south`: the freight is within 2 tiles of the south edge.
 
 What happens (the timetable above):
-- 0 s: the glass stands charged. The words say it fires 160 on 3 x 3 tiles, in the sun.
+- 0 s: the glass stands, not yet charged. It is charged at 180 s, three minutes, as the briefing says. The say at 0 s still says it is charged already: that file text needs a fix. Once charged it fires 160 on 3 x 3 tiles, in the sun.
 - 112 s: the words say the shadow covers the glass. 208 s: the glass is in the sun again.
 - 380 s: a Mandate freight, Lagune, lands at `landing` and loads.
 - 400 s: two bulwarks and a petrel come in at `west`.
@@ -511,7 +520,7 @@ What happens (the timetable above):
 ### Words
 
 - Task. EN: "Burn the freight Lagune in the sun.|Stop it before the south edge." DA: "Brænd fragten Lagune i solen.|Stop den før sydkanten."
-- Briefing 1 (scenes/quorum-5.scene). EN: "Lagune lands on our edge.|A freight, with a ledger on board.|Our glass is charged. Use it." DA: "Fragten Lagune lander ved kanten.|Fra Corvane, med en hovedbog.|Glasset er ladet. Brug det."
+- Briefing 1 (scenes/quorum-5.scene). EN: "Lagune lands on our edge.|A freight, with a ledger on board.|Our glass is ready in three minutes." DA: "Fragten Lagune lander ved kanten.|Fra Corvane, med en hovedbog.|Glasset er klart om tre minutter."
 - Briefing 2 (scenes/quorum-5.scene). EN: "Glass and target both in sun.|Four seconds, on a square of 3 by 3.|Shoot the freight while it loads." DA: "Glas og mål skal være i solen.|Fire sekunder, på 3 x 3 felter.|Skyd fragten, mens den laster."
 - Briefing 3 (scenes/quorum-5.scene). EN: "Escort comes from the west soon.|Two bulwarks, a petrel. Do not wait.|The sun does not wait either." DA: "Eskorten kommer fra vest snart.|To bolværker og en stormsvale.|Vent ikke. Solen venter heller ikke."
 - At 0 s, say `start`. EN: "Our glass is charged and standing.|It fires 160 on 3 by 3, in the sun.|Keep it in the sun. Watch the west." DA: "Vores glas er ladet og står.|Det skyder 160 på 3 x 3, i solen.|Hold det i solen. Hold øje mod vest."
@@ -647,5 +656,4 @@ What happens (the timetable above):
 
 ## Open points
 
-- The shadow's effect on the Quorum's reload: UNITS.md says 25 % faster; GAME.md says three quarters of the time. Not decided here.
 - The found texts need a rule that places them; no file has one yet.

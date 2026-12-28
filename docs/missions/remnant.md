@@ -9,7 +9,7 @@ The rules are in `missions/remnant-1.toml` to `missions/remnant-6.toml` (format:
 - **Places** are named in the file (`[places]`, tiles as x, y from the west and the north). Some words say "place 2" or "place 3". Those numbers are not in the file, which names places only; the words are kept as they are in the file or the scene.
 - **Night**: `night` is the row of the night at the start (`missions/README.md`). R3 starts with 37; the others with 0. The dark seconds that an older version of this page gave came from the 64-row band of `docs/WORLD.md`. They do not belong to these 32-row files and are not given here.
 - **Clock**: `clock` is the time the player sees count down, in seconds. It ends nothing; the win and lose lines do. R4 runs one mission second as 10.83 sea seconds (0 s = 22:40), so 1 440 s is 03:00. R5 runs one mission second as 12 sea seconds, so 1 200 s is 14:00 to 18:00.
-- **Later**: rules not in the core yet (`core/README.md`, last section) are named here only as "later": tunnels and the mole's digging, ambush, the Whisper's take-over, mines, the hopper's flight, the Deep Hammer's shot, boulders that break and block the view, the kettle's use of helium, the player's saved games. Shafts as one network (a unit that enters one comes out of another) is also later: the files place shafts as buildings only. A hopper, or a hauler with a crate, is set down or set moving by the timetable.
+- **Not in the core yet** (`core/README.md`, last section): boulders that block the view, the kettle's use of helium, a watcher that shows mines, the player's saved games. The core has tunnels, the mole's digging, ambush, the Whisper's take-over, mines, the hopper's flight, the Deep Hammer and breaking boulders; the files place shafts as buildings, and a hopper or a hauler with a crate is set down or set moving by the timetable.
 
 ## The six missions
 
@@ -19,7 +19,7 @@ The rules are in `missions/remnant-1.toml` to `missions/remnant-6.toml` (format:
 | R2 | Mørksandet / The dark sand | attack | no Mandate building stands | 1232 s, D2 12:00 | the yard and the ox |
 | R3 | Sidste Plads / The last pad | getting somebody out, no base | a mole stands at the pad for 60 s | 1200 s, D3 18:00 | the mole, with no base |
 | R4 | Mastefeltet / The masts field | hold | time 1440 with two field shafts standing | 1440 s, D5 22:40 | the Quorum's masts and their army |
-| R5 | Fakturaen / The invoice | getting something out | the ledger is within 2 tiles of shaft 1 | 1200 s, D7 14:00 | nothing new in the file; the crate and the Hammer are later |
+| R5 | Fakturaen / The invoice | getting something out | the ledger is within 2 tiles of shaft 1 | 1200 s, D7 14:00 | nothing new in the file; the crate is not in the core, and the file does not use the Hammer |
 | R6 | Ringen / The ring | hold | time 896 with the three ring places free | 904 s, D9 16:00 | the ring places |
 
 R4 counts shafts at the end of its clock; R6 counts free places within 2 tiles of three places, and wins before its clock ends. The two hold missions are not won in the same way.
@@ -34,7 +34,7 @@ clock = 720
 buildings = ["minehead", "burrow", "shaft", "kettle"]
 units = ["borer", "rider"]
 win = ["time 720", "houses 1 minehead"]
-hold = 0
+hold = 0                     # the file gives none: 0
 lose = ["gone 1 minehead"]
 map = """
 ................
@@ -121,7 +121,7 @@ behind = [9, 9]
   - da: "Minen er faldet.|Åbningerne er åbne for dem."
   - en: "The minehead has fallen.|The gaps are open to them."
 - What the places are: `base` is the minehead; `burrowat` the burrow; `sand` where the borers are sent; `ridge` where the riders wait and attack from; `south` the south edge, where the Mandate troopers come up; `behind` the landing behind the rim, for the hopper.
-- Enemy (Mandate): the timetable above gives the times. Troopers, bulwarks and a petrel come from `south` and march to `base`. At 300 s a hopper and two troopers are set down at `behind`. The hopper's flight is later.
+- Enemy (Mandate): the timetable above gives the times. Troopers, bulwarks and a petrel come from `south` and march to `base`. At 300 s a hopper and two troopers are set down at `behind`. The timetable sets the hopper down; its flight is not played.
 - Events (the words said, from the timetable)
   - 60 s, da: "Astronauter ved porten.|Tæl dem."
   - 60 s, en: "Troopers at the gate.|Count them."
@@ -154,7 +154,7 @@ clock = 1232
 buildings = ["minehead", "burrow", "yard", "shaft", "kettle"]
 units = ["borer", "rider", "ox"]
 win = ["no-houses foe"]
-hold = 0
+hold = 0                     # the file gives none: 0
 lose = ["gone 1 minehead", "time 1232"]
 map = """
 ...cssssssssssss
@@ -242,7 +242,7 @@ behind = [4, 8]
 - What the places are: `base` the minehead; `burrowat` the burrow; `yardat` where the yard is built in the play; `gate` the riders at the start; `fsand` the dark sand where the borers start; `refinery` and `refspot` the Mandate refinery and its troopers; `barracks` the Mandate barracks; `haulers` the Mandate haulers; `motes` the Quorum motes at the north edge; `behind` the landing behind the minehead.
 - Start, Mandate, at 0 s: `hauler` 2 at `haulers`, `trooper` 4 at `refspot`, `mote` 2 (third side) at `motes`, `refinery` at `refinery`, `barracks` at `barracks`.
 - Play (shows that it can be won): build a yard at `yardat`, make 6 oxen, send them at the refinery and the barracks; the riders attack at the gate.
-- Enemy (Mandate): two troopers stand at `barracks` at 150 s, and a bulwark leaves `barracks` at 300 s for `refinery`. At 600 s a hopper and two troopers are set down at `behind` and march to `base`. At 900 s two troopers march from `barracks` to `base`. The hopper's flight is later.
+- Enemy (Mandate): two troopers stand at `barracks` at 150 s, and a bulwark leaves `barracks` at 300 s for `refinery`. At 600 s a hopper and two troopers are set down at `behind` and march to `base`. At 900 s two troopers march from `barracks` to `base`. The timetable sets the hopper down; its flight is not played.
 - Events (the words said, from the timetable)
   - 60 s, da: "Høstere på Mørksandet.|Vores borere er under dem."
   - 60 s, en: "Haulers on the dark sand.|Our borers are under them."
@@ -319,25 +319,25 @@ mid = [21, 17]
 ```
 
 - Clock: 1200 s (20 minutes). The clock ends nothing; the win line does.
-- Start: `mole` x1, `rider` x2, 0 sand. No base: nothing may be built. The file has the mole alone; Signe is in the story only (see Later).
+- Start: `mole` x1, `rider` x2, 0 sand. No base: nothing may be built. The file has the mole alone; Signe is in the story only (see the last section).
 - Allowed units: `mole`, `rider`.
 - Allowed buildings: none.
 - Places: `start` (5, 12), `pad` (25, 23), `patrol` (10, 20), `landing` (15, 28), `eye` (26, 10), `eastgap` (26, 16), `road` (8, 26), `mid` (21, 17)
 - Win: `at 1 mole @pad`, held for 60 s: the mole stands at the Last Pad for 60 seconds before the clock ends.
 - Lose: `gone 1 mole`, `time 1200`: the mole dies, with Signe in it, or the clock ends first.
-- Day and hour: D3 18:00, Minehome and the Rim. Night 37. The Quorum's watcher and the Mandate are the enemy (`third = true`). The mole walks through the rim gaps, since there are no tunnels yet.
+- Day and hour: D3 18:00, Minehome and the Rim. Night 37. The Quorum's watcher and the Mandate are the enemy (`third = true`). The mole is sent with move orders; the scene says it digs under the rim, and the core digs (10 ticks a tile).
 - Task
   - da: "Led Signe sikkert til Sidste Plads|i muldvarpen. Undgå øståbningen."
   - en: "Get Signe alive to the Last Pad|in the mole. Avoid the east gap."
 - Briefing (Signe Marr)
   - screen 1, da: "Jeg har set Jorden gennem en hjelm.|Nu vil jeg tale på en åben kanal.|Det er imod listen."
   - screen 1, en: "I have seen Earth through a helmet.|I want to talk on an open channel.|That breaks the list."
-  - screen 2, da: "Muldvarpen tager Signe.|To ryttere venter ved randen.|Fra veståbningen til Sidste Plads."
-  - screen 2, en: "The mole takes Signe.|Two riders wait at the rim.|Via the west gap to the Last Pad."
-  - screen 3, da: "Øståbningen er tæt på vejen.|Midteråbningen er stille.|Brug den, hvis du kan."
-  - screen 3, en: "The east gap is close to the road.|The middle gap is quiet.|Use it if you can."
+  - screen 2, da: "Muldvarpen tager Signe.|To ryttere venter ved randen.|Den graver under til Sidste Plads."
+  - screen 2, en: "The mole takes Signe.|Two riders wait at the rim.|It digs under to the Last Pad."
+  - screen 3, da: "Øståbningen: nord for Sidste Plads.|Midteråbningen er stille.|Brug den, hvis du kan."
+  - screen 3, en: "The east gap is north of the pad.|The middle gap is quiet.|Use it if you can."
   - screen 4, da: "Mandatets astronauter patruljerer.|I skyggen ser de to felter mindre.|Vent på skyggen."
-  - screen 4, en: "Mandate troopers patrol in pairs.|In shade they see 2 tiles less.|Wait for the shade."
+  - screen 4, en: "Mandate troopers patrol.|In shade they see 2 tiles less.|Wait for the shade."
 - Text when won
   - da: "Signe står på Sidste Plads.|Hun lever, og navnene fortsætter."
   - en: "Signe is on the Last Pad.|She is alive, and the names go on."
@@ -373,7 +373,7 @@ clock = 1440
 buildings = ["minehead", "shaft", "burrow", "yard", "kettle"]
 units = ["borer", "rider", "ox"]
 win = ["time 1440"]
-hold = 0
+hold = 0                     # the file gives none: 0
 lose = ["gone 2 sh4 sh5 sh6"]
 map = """
 ........b....b..
@@ -512,7 +512,7 @@ clock = 1200
 buildings = ["minehead", "shaft", "burrow", "yard", "kettle", "den"]
 units = ["borer", "rider", "ox"]
 win = ["at 1 ledger @s1"]
-hold = 0
+hold = 0                     # the file gives none: 0
 lose = ["gone 1 ledger", "time 1200"]
 map = """
 ................
@@ -573,12 +573,12 @@ road = [20, 20]
 - Briefing (Signe Marr)
   - screen 1, da: "Hovedbogen står på rampen.|Corvane skriver os ned også.|Vi tager den."
   - screen 1, en: "The ledger sits on the ramp.|Corvane writes us down too.|We take it."
-  - screen 2, da: "Adu har fire mand ved rampen.|Han lovede: ingen skud mod skakter.|Vi regner med det."
-  - screen 2, en: "Adu has four men at the ramp.|He promised: no fire at shafts.|We count on that."
-  - screen 3, da: "En rytter kan bære kassen.|Stå stille, mens den løftes.|Så ind i skakten."
-  - screen 3, en: "A rider can carry the crate.|Stand still while it is lifted.|Then into the shaft."
+  - screen 2, da: "Adu har fire mand ved rampen.|Han lovede: ingen skud mod skakter.|Vi ser, om han holder."
+  - screen 2, en: "Adu has four men at the ramp.|He promised: no fire at shafts.|We shall see if he keeps it."
+  - screen 3, da: "En okse bærer hovedbogen.|Hold den i live hele vejen.|Så ind i skakten."
+  - screen 3, en: "An ox carries the ledger.|Keep it alive the whole way.|Then into the shaft."
   - screen 4, da: "Hovedbogen skal væk før Lagunen.|Tiden går, og sandet kommer hjem.|Lad borerne arbejde."
-  - screen 4, en: "The ledger goes before the Lagune.|Time runs, and the sand comes home.|Let the borers work."
+  - screen 4, en: "Ledger gone before Lagune leaves.|Time runs, and the sand comes home.|Let the borers work."
 - Text when won
   - da: "Hovedbogen er i skakten.|Lagunen går uden den."
   - en: "The ledger is in the shaft.|The Lagune goes without it."
@@ -587,7 +587,7 @@ road = [20, 20]
   - en: "The ledger is lost.|It stays with Corvane."
 - What the places are: `base` the minehead; `burrowat` the burrow; `sand` where the borers are sent; `ramp` the Corvane ramp, held by the Mandate's four troopers, where the ledger starts; `s1` shaft 1 on the rim, west, the goal; `s2` shaft 2 on the rim, east; `road` the Mandate road.
 - Start, Mandate, at 0 s: `trooper` 4 at `ramp`, attacking. The ledger is an ox in the file, named `ledger`.
-- Enemy (Mandate): the timetable above gives the times. The troopers hold the ramp; two more come to `road` at 400 s. The crate that a hauler carries and the Hammer are later.
+- Enemy (Mandate): the timetable above gives the times. The troopers hold the ramp; two more come to `road` at 400 s. The crate that a hauler carries is not in the core. The Hammer is in the core; this file does not use it.
 - Events (the words said, from the timetable)
   - 60 s, da: "Ortiz: I henhold til aftalen|faktureres havet."
   - 60 s, en: "Ortiz: As per our agreement,|the sea is billed."
@@ -610,7 +610,7 @@ clock = 904
 buildings = ["minehead", "shaft", "burrow", "yard", "kettle", "den", "nailer"]
 units = ["borer", "rider", "ox", "thrower", "mole", "whisper"]
 win = ["time 896", "free 2 @p1", "free 2 @p2", "free 2 @p3"]
-hold = 0
+hold = 0                     # the file gives none: 0
 lose = ["time 904", "gone 1 minehead"]
 map = """
 ................
@@ -701,7 +701,7 @@ mid = [16, 10]
   - en: "The Mandate stands on the ring.|The names are not read."
 - What the places are: `p1`, `p2` and `p3` are the three ring places, inside the rock ring; the stone lands on `p2` at 450 s. `p4` is the minehead site, south of the ring, where our army starts. `p5` is the Mandate's landing, south of the rim. `p6` is the Landing Ridge, where the Mandate starts. `mid` is the middle of the ring; `rimgap` the gap in the rim; `burrowat`, `yardat` and `sandat` the burrow, the yard and the borers' sand.
 - Start, Mandate, at 0 s: `trooper` 4 at `p6`, attacking.
-- Enemy (Mandate): the timetable above gives the times. Troopers are set down at `p5` at 200 s and at `p1` at 500 s. Two bulwarks are set down at `p6` at 300 s and move to `p5`. A petrel stands at `p5` at 650 s and shoots at `p2`. The hoppers' flight is later.
+- Enemy (Mandate): the timetable above gives the times. Troopers are set down at `p5` at 200 s and at `p1` at 500 s. Two bulwarks are set down at `p6` at 300 s and move to `p5`. A petrel stands at `p5` at 650 s and shoots at `p2`. The timetable sets the hoppers down; their flight is not played.
 - Events (the words said, from the timetable)
   - 60 s, da: "Skibet er på radaren.|Det er tomt, og det kommer."
   - 60 s, en: "The ship is on the radar.|It is empty, and it is coming."
@@ -711,18 +711,18 @@ mid = [16, 10]
   - 450 s, en: "A Mandate stone hits place 2.|We hold the other two places."
   - 650 s, da: "En stormsvale står på syd-siden.|Den skyder fra otte felter."
   - 650 s, en: "A petrel stands on the south side.|It shoots from eight tiles."
-- Surprise (450 s): the stone hits `p2` with 90 damage, scripted. The Mass Driver that throws it is later.
+- Surprise (450 s): the stone hits `p2` with 90 damage, scripted. The Mass Driver is in the core (Mandate, M4); this stone is scripted.
 - Found at the ring (Corvane)
   - da: `Ringafgift: faktureret pr. navn, | til De Efterladte.`
   - en: `Ring fee: billed per name read, | to the Remnant.`
 
 ---
 
-## Later (not in the core yet)
-- The ledger's crate is lifted by a rider and carried by a hauler (R5). The file makes the ledger an ox.
-- A passenger in the mole, Signe (R3). The file has the mole alone.
-- The hoppers' flight (R1, R2, R6). The files set their troopers down at a place.
-- The mole's digging, and the shafts as one network (R3, R4, R5, R6).
-- The Whisper's take-over. R6 sets a whisper down at `p4`, and the file does nothing else with it. Ambush: a rider that stands still is hard to see. No mission file uses it.
-- The Deep Hammer's shot (R5) and the Mass Driver (R6). The files use a scripted `stone` and a `dust` line.
-- The kettle's use of helium, and the cracks in shafts (R4).
+## Not used by the files, and not in the core
+- The ledger's crate is lifted by a rider and carried by a hauler (R5). Not in the core yet. The file makes the ledger an ox.
+- A passenger in the mole, Signe (R3). The core carries up to two riders with a mole; the file has the mole alone.
+- The hoppers' flight (R1, R2, R6). The core flies them; the files set their troopers down at a place.
+- The mole's digging and the shafts as one network. The core has both; the files use the mole in R3 and R6, and place shafts as buildings.
+- The Whisper's take-over and ambush. The core has both. R6 sets a whisper down at `p4`, and the file does nothing else with it. No mission file uses ambush.
+- The Deep Hammer's shot. The core has it; R5 does not use it. The file uses a scripted `stone` in R4 and R6.
+- The kettle's use of helium, and the cracks in shafts (R4). Not in the core yet.

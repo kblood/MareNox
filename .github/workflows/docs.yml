@@ -1,0 +1,44 @@
+# The checks of the story and the mission pages: docs/missions against missions/ and scenes/ (tools/check_missions.py),
+# the scenes (scenes/check.py) and the pictures against docs/ART.md (tools/check_art.py). No secrets, no browser, no sound.
+name: Docs
+
+on:
+  push:
+    paths:
+      - "docs/**"
+      - "missions/**"
+      - "scenes/**"
+      - "art/**"
+      - "tools/**"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+
+      - name: Python packages for the picture check (Ubuntu packages, the runner's python3)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq python3-numpy python3-pil
+          python3 --version
+
+      - name: Mission pages against the mission files, roster and scenes
+        run: python3 tools/check_missions.py
+
+      - name: Scenes (syntax, text size, names, timing)
+        run: python3 scenes/check.py
+
+      - name: Pictures against docs/ART.md
+        run: python3 tools/check_art.py

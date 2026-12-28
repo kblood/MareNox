@@ -3,6 +3,12 @@
 
     python tools/check_missions.py            every side that has a page
     python tools/check_missions.py quorum     one side: quorum, mandate or remnant
+    python tools/check_missions.py --write    first copy the quoted blocks from the files into the pages, then check
+
+--write changes only: the first ```toml block of each mission (the ten keys, copied from the file);
+the briefing lines ("- Briefing N (scenes/...)"); the task, won and lost lines; and the "- At N s, say `x`"
+lines (the time is the file's timetable time for that say). Every other line is left as it is: read the
+prose round a changed place after a write.
 
 For a side the page is docs/missions/<side>.md, the rules are missions/<side>-<n>.toml,
 the story scenes are scenes/<side>-<n>.scene and the roster is rules/roster.toml.
@@ -28,6 +34,7 @@ for mandate, "## R1. ..." for remnant (the letter is the side's first letter).
 - The page header (above the first mission heading) has every map letter in backticks.
 """
 
+import json
 import re
 import sys
 import tomllib
@@ -243,8 +250,177 @@ def check_side(side, roster, faults, notes):
     if left_out:
         notes.append(f"{side}: {left_out} quoted texts under Found or Later lines were not compared")
 
+SAY_LANG = re.compile(r'^say (da|en) "(.*)"\s*$')
+QUOTES = re.compile(r'EN: "[^"\n]*" DA: "[^"\n]*"\s*$')
+BARE_KEY = re.compile(r"[A-Za-z0-9_-]+")
+
+
+def scene_pairs(path):
+    """The briefing screens of a scene: (da, en) for each da line and the en line after it."""
+    pairs, pending = [], {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        match = SAY_LANG.match(line.strip())
+        if match:
+            pending[match.group(1)] = match.group(2)
+            if len(pending) == 2:
+                pairs.append((pending["da"], pending["en"]))
+                pending = {}
+    return pairs
+
+
+def toml_block(m):
+    """The ten keys of the page's toml block, as the file gives them (hold 0 when the file has none)."""
+    def val(v):
+        return json.dumps(v, ensure_ascii=False)
+    lines = [
+        f"foe = {val(m.get('foe'))}",
+        f"clock = {m.get('clock')}",
+        f"buildings = {val(m.get('buildings', []))}",
+        f"units = {val(m.get('units', []))}",
+        f"win = {val(m.get('win', []))}",
+    ]
+    if "hold" in m:
+        lines.append(f"hold = {m['hold']}")
+    else:
+        lines.append("hold = 0                     # the file gives none: 0")
+    lines.append(f"lose = {val(m.get('lose', []))}")
+    lines.append('map = """\n' + m.get("map", "") + '"""')
+    lines.append('timetable = """\n' + m.get("timetable", "") + '"""')
+    lines.append("[places]")
+    for name, xy in m.get("places", {}).items():
+        key = name if BARE_KEY.fullmatch(name) else json.dumps(name)
+        lines.append(f"{key} = {val(list(xy))}")
+    return "\n".join(lines) + "\n"
+
+
+def mission_spans(text, side):
+    """Mission number -> (start, end) of its section in the page text."""
+    letter = LETTER[side]
+    heads = list(re.finditer(r"^## ", text, re.M))
+    spans = {}
+    for i, head in enumerate(heads):
+        end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
+        line_end = text.find("\n", head.start())
+        line = text[head.start(): line_end if line_end >= 0 else len(text)]
+        match = re.match(rf"## {letter}(\d)\b", line)
+        if match:
+            spans.setdefault(int(match.group(1)), (head.start(), end))
+    return spans
+
+
+def item_of(line, top):
+    """What a line quotes, as (kind, arg, lang), when the files give that text; else None.
+
+    Kinds: task, won, lost (the file's own texts); screen (a briefing screen of the scene, arg is
+    its number); say (a say line of the file, arg is its name); time (a say line at a time, arg is
+    the second). The line forms are those of the three pages: "- Task en:", "- Screen 1 da:",
+    "- Say motes en:", "  - screen 1, da:", "  - 60 s, da:", and the nested "  - da:" under
+    "- Task", "- Text when won", "- Text when lost".
+    """
+    match = re.match(r'^- (Task|Won|Lost) (en|da): "', line)
+    if match:
+        return (match.group(1).lower(), None, match.group(2))
+    match = re.match(r'^(?:- Screen |  - screen )(\d+)(?:,)? (en|da): "', line)
+    if match:
+        return ("screen", int(match.group(1)), match.group(2))
+    match = re.match(r'^- Say (\w+) (en|da): "', line)
+    if match:
+        return ("say", match.group(1), match.group(2))
+    match = re.match(r'^  - (\d+) s, (en|da): "', line)
+    if match:
+        return ("time", int(match.group(1)), match.group(2))
+    match = re.match(r'^  - (en|da): "', line)
+    if match and top:
+        for head, kind in (("- Task", "task"), ("- Text when won", "won"), ("- Text when lost", "lost")):
+            if top.startswith(head):
+                return (kind, None, match.group(1))
+    return None
+
+
+def rewrite_section(section, side, n, name, m, faults):
+    tag = f"{side} {LETTER[side]}{n}"
+    for label, text in file_texts(m):
+        if '"' in text:
+            faults.append(f"{tag}: {label} has a double quote; it cannot be written into the page")
+    section = re.sub(r"```toml\n.*?```", lambda _: "```toml\n" + toml_block(m) + "```", section, count=1, flags=re.S)
+
+    scene = ROOT / "scenes" / f"{name}.scene"
+    pairs = scene_pairs(scene) if scene.exists() else []
+    times, at_time = {}, {}
+    for row in m.get("timetable", "").splitlines():
+        parts = row.split()
+        if len(parts) >= 3 and parts[1] == "say":
+            times.setdefault(parts[2], []).append(parts[0])
+            at_time.setdefault(int(parts[0]), parts[2])
+    used = {}
+    out, top = [], ""
+    for line in section.split("\n"):
+        if line.startswith("- "):
+            top = line
+        # the quorum form: one line with both languages
+        match = re.match(r"^- (Task|Won|Lost)\. EN: ", line)
+        if match:
+            src = m.get(match.group(1).lower(), {})
+            line = QUOTES.sub(lambda _: f'EN: "{src.get("en", "")}" DA: "{src.get("da", "")}"', line)
+        match = re.match(r"^- Briefing (\d+) \(", line)
+        if match:
+            k = int(match.group(1))
+            if k <= len(pairs):
+                da, en = pairs[k - 1]
+                line = QUOTES.sub(lambda _: f'EN: "{en}" DA: "{da}"', line)
+            else:
+                faults.append(f"{tag}: Briefing {k} has no screen in scenes/{name}.scene")
+        match = re.match(r"^- At (\d+) s, say `(\w+)`\. ", line)
+        if match:
+            say = match.group(2)
+            k = used.get(say, 0)
+            used[say] = k + 1
+            when = times.get(say, [])
+            if k < len(when):
+                line = re.sub(r"^- At \d+ s,", f"- At {when[k]} s,", line)
+            src = m.get("say", {}).get(say, {})
+            if src:
+                line = QUOTES.sub(lambda _: f'EN: "{src.get("en", "")}" DA: "{src.get("da", "")}"', line)
+            else:
+                faults.append(f"{tag}: say {say} is not in the file")
+        # the single-language forms: one quote at the end of the line
+        item = item_of(line, top)
+        if item:
+            kind, arg, lang = item
+            text = None
+            if kind in ("task", "won", "lost"):
+                text = m.get(kind, {}).get(lang)
+            elif kind == "screen" and arg <= len(pairs):
+                text = pairs[arg - 1][0 if lang == "da" else 1]
+            elif kind == "say":
+                text = m.get("say", {}).get(arg, {}).get(lang)
+            elif kind == "time" and arg in at_time:
+                text = m.get("say", {}).get(at_time[arg], {}).get(lang)
+            if text is None:
+                faults.append(f"{tag}: no {lang} text for this line: {line.strip()[:60]}")
+            else:
+                line = re.sub(r'"[^"\n]*"\s*$', lambda _: f'"{text}"', line)
+        out.append(line)
+    return "\n".join(out)
+
+
+def write_side(side, text, faults):
+    """The page text with the quoted blocks taken from the files."""
+    spans = mission_spans(text, side)
+    for n, (start, end) in sorted(spans.items(), key=lambda item: -item[1][0]):
+        name = f"{side}-{n}"
+        path = ROOT / "missions" / f"{name}.toml"
+        if not path.exists():
+            continue
+        m = tomllib.loads(path.read_text(encoding="utf-8"))
+        new = rewrite_section(text[start:end], side, n, name, m, faults)
+        text = text[:start] + new + text[end:]
+    return text
+
 
 def main(argv):
+    write = "--write" in argv
+    argv = [a for a in argv if a != "--write"]
     roster = tomllib.loads((ROOT / "rules" / "roster.toml").read_text(encoding="utf-8"))
     sides = argv or [s for s in SIDES if (ROOT / "docs" / "missions" / f"{s}.md").exists()]
     exit_code = 0
@@ -254,6 +430,13 @@ def main(argv):
             exit_code = 1
             continue
         faults, notes = [], []
+        page = ROOT / "docs" / "missions" / f"{side}.md"
+        if write and page.exists():
+            old = page.read_text(encoding="utf-8")
+            new = write_side(side, old, faults)
+            if new != old:
+                page.write_text(new, encoding="utf-8", newline="\n")
+                print(f"{side}: page written from the files")
         check_side(side, roster, faults, notes)
         for fault in faults:
             print(f"FAULT {fault}")

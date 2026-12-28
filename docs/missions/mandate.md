@@ -72,7 +72,7 @@ clock = 720
 buildings = ["refinery"]
 units = []
 win = ["no-houses foe"]
-hold = 0
+hold = 0                     # the file gives none: 0
 lose = ["time 720", "gone 1 landing"]
 map = """
 ................
@@ -133,8 +133,8 @@ Briefing, Commander Ines Okafor-Lund (`scenes/mandate-1.scene`):
 
 - Screen 1 en: "Haab is down on rock. Good.|We have 400 sand and no helium.|Helium lies in the dark sand."
 - Screen 1 da: "Haab står på sten. Godt.|Vi har 400 sand og ingen helium.|Helium ligger i det mørke sand."
-- Screen 2 en: "A freight landed south of the sand.|Its core is lit. It counts us.|Turn it off."
-- Screen 2 da: "Et fragtskib landede syd for sandet.|Dets kerne lyser. Den tæller os.|Sluk den."
+- Screen 2 en: "A freight landed south of the sand.|Its core is lit. It counts us.|Destroy it."
+- Screen 2 da: "Et fragtskib landede syd for sandet.|Dets kerne lyser. Den tæller os.|Ødelæg den."
 - Screen 3 en: "The refinery stands within six tiles|of the landing. Haulers bring 56.|A load of dark sand gives 14 helium."
 - Screen 3 da: "Raffinaderiet står højst seks felter|fra landingen. Høstere bærer 56.|Et læs mørkt sand giver 14 helium."
 - Screen 4 en: "Three troopers and two haulers.|Keep them together. No barracks.|Nobody else will come for us."
@@ -187,7 +187,7 @@ clock = 664
 buildings = ["barracks", "gatekeeper", "refinery", "panels"]
 units = ["trooper"]
 win = ["time 664", "houses 1 refinery", "houses 1 landing"]
-hold = 0
+hold = 0                     # the file gives none: 0
 lose = ["gone 1 refinery", "gone 1 landing"]
 map = """
 ................
@@ -250,11 +250,11 @@ Task:
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-2.scene`):
 
-- Screen 1 en: "The refinery stands on dark sand.|Ours until the count runs out.|Nobody has told us who is coming."
-- Screen 1 da: "Raffinaderiet står på mørkt sand.|Det er vores, til tællingen er ude.|Ingen har sagt, hvem der kommer."
+- Screen 1 en: "The refinery stands on dust.|Dark sand lies north of it.|Ours until the count runs out."
+- Screen 1 da: "Raffinaderiet står på støv.|Mørkt sand ligger nord for det.|Det er vores, til tællingen er ude."
 - Screen 2 en: "There is a mast in the north.|Its reach is eight tiles, we think.|Watch the boulders for them."
 - Screen 2 da: "Der står en mast i nord.|Den rækker otte felter, tror vi.|Hold øje med stenene."
-- Screen 3 en: "Gatekeepers stop sparks. Barracks|make troopers. Both need power.|Panels give it by day only."
+- Screen 3 en: "Gatekeepers stop sparks.|Barracks make troopers.|Panels give power by day only."
 - Screen 3 da: "Portvagter standser gnister.|Kaserne laver astronauter.|Solpaneler giver strøm om dagen."
 - Screen 4 en: "Two haulers are here. Send them only|when the field is quiet. Losing one|costs helium."
 - Screen 4 da: "Der er to høstere. Send dem kun,|når marken er stille. Mister vi en,|mister vi helium."
@@ -305,7 +305,7 @@ clock = 904
 buildings = ["bay", "barracks", "gatekeeper", "refinery", "panels"]
 units = ["bulwark", "mender", "hauler", "trooper"]
 win = ["gone 1 eye"]
-hold = 0
+hold = 0                     # the file gives none: 0
 lose = ["time 904", "gone 1 landing", "no-fighters us"]
 map = """
 .......c........
@@ -416,7 +416,7 @@ clock = 496
 buildings = ["pad", "bay", "barracks", "gatekeeper", "panels", "refinery", "driver"]
 units = ["hopper", "bulwark", "mender", "hauler", "trooper", "petrel"]
 win = ["time 496", "houses 1 landing"]
-hold = 0
+hold = 0                     # the file gives none: 0
 lose = ["gone 1 landing"]
 map = """
 ..bbb.bbb.bbc...
@@ -507,8 +507,8 @@ Briefing, Commander Ines Okafor-Lund (`scenes/mandate-4.scene`):
 
 - Screen 1 en: "Four masts stand in the field.|A lattice goes up beside one mast.|A lance comes from the foundry."
 - Screen 1 da: "Fire master står i feltet.|Ved en af dem rejses et gitter.|En lanse kommer fra støberiet."
-- Screen 2 en: "The driver is ours: 90 damage|for 100 sand, once a minute.|It is ready now."
-- Screen 2 da: "Stenkasteren er vores: 90 skade|for 100 sand, et skud i minuttet.|Den er klar nu."
+- Screen 2 en: "The driver is ours: 90 damage|for 100 sand, once a minute.|It charges a minute first."
+- Screen 2 da: "Stenkasteren er vores: 90 skade|for 100 sand, et skud i minuttet.|Den lader op et minut først."
 - Screen 3 en: "In the shadow the Quorum shoots|faster, and we see two tiles less.|Solar panels give nothing in it."
 - Screen 3 da: "I skyggen skyder Kvorum hurtigere,|og vi ser to felter mindre.|Solpanelerne giver intet i den."
 - Screen 4 en: "Pads can be built now. With a pad,|the bay makes petrels and hoppers.|A pad mends what stands on it."
@@ -565,7 +565,7 @@ clock = 904
 buildings = []
 units = []
 win = ["at 1 ortiz @exit"]
-hold = 0
+hold = 0                     # the file gives none: 0
 lose = ["gone 1 ortiz", "time 904"]
 map = """
 ssssssssc.......
@@ -805,11 +805,9 @@ Found texts: one per mission, when a player looks around. They are not in the fi
 
 These are for the lanes that own the scenes and the missions. The page follows the files; the scenes were not changed.
 
-- `scenes/mandate-2.scene` lines 7-8: "the refinery stands on dark sand". The refinery is at tile (8,24), on dust south of the dark sand (`missions/mandate-2.toml`, [places] refinery).
-- `scenes/mandate-2.scene` lines 17-18: "Two haulers are here". The file has one hauler at the refinery (`missions/mandate-2.toml` line 48).
+- `scenes/mandate-2.scene` line 18: "Two haulers are here". The file has one hauler at the refinery (`missions/mandate-2.toml` line 48).
 - `scenes/mandate-6.scene` lines 11-12: "The switch is in Core A's gallery". The switch is at tile (15,7), 5 tiles south of the core at (14,2) (`missions/mandate-6.toml`, [places]). The map has no gallery.
 - `scenes/mandate-4.scene` lines 17-18: "A pad mends what stands on it". The core heals units beside a pad (core/README.md, rules as built).
 - `scenes/mandate-2.scene` lines 11-12 ("eight tiles"), `scenes/mandate-3.scene` lines 11-12 ("9 tiles", "5 tiles"), `scenes/mandate-4.scene` lines 11-12 ("90 damage for 100 sand, once a minute"): roster numbers, not checked here.
 - `missions/mandate-5.toml`: the map has no dark sand, while the story puts the freight on the dark sand's south edge (WORLD). The page follows the map.
 - `missions/mandate-6.toml`, won line: "Nine hundred votes", while the tally says 450 for and 450 against. Both are kept from the file.
-- `scenes/mandate-4.scene` screen 2: "It is ready now." The driver is built at the start and needs 60 s to charge (`core/work.c`, `DRIVER_CHG`); the page follows the core.
