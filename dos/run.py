@@ -10,7 +10,7 @@ bench: for each bench part the DOS program's text, every line but its last ("dos
 game:  MARENOX.EXE -mute -script dos/picture.txt is played in DOSBox-X: its pictures (the PNG files it writes
        from video memory) must equal the pictures of the same script played by the host's pc/head.c build
        (pc/built/head, the whole game, or NOX_REF=path), dot for dot and palette for palette. Both get the same
-       save file (English, intro seen). Then MARENOX.EXE -bench 300 (with sound, when DOSBox-X offers a Sound
+       save file (English, intro seen). Then MARENOX.EXE -bench 20 (with sound, when DOSBox-X offers a Sound
        Blaster) gives the time of a picture in DOSBox-X: see docs/DOS.md.
 
 Exit code 0 when all checks agree.

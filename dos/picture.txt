@@ -1,16 +1,18 @@
 # dos/picture.txt: the script of dos/run.py game. The same script runs on DOS (MARENOX.EXE -mute -script) and on the host
 # (pc/built/head); the pictures P1..P5.PNG must be equal dot for dot and colour for colour. Save file: "lang 0", "intro 1"
-# (run.py writes it), so there is no intro story and the words are English.
+# (run.py writes it), so there is no intro story and the words are English. The title's rows: 104 + 11 a row (the logo
+# above them); the menus' rows: 46 + 16 a row. A click names a row's middle. The free war's set-up has six rows: Start is
+# the fifth (118), Back the sixth (134).
 #  P1  the title menu
 #  P2  a free war, Quorum against the Mandate, on the first map, 4 seconds after Start
-#  P3  the war menu given up: the defeat picture
-#  P4  the free war's set-up again, then back to the title
+#  P3  the war menu given up: the defeat summary (Go on is its fourth row)
+#  P4  campaign: the sides (the Quorum is the first row), after Go on, Back and the title
 #  P5  campaign, the Quorum, mission 1 (quorum-1): its briefing, 5 seconds after Esc
 wait 5
 shot P1.PNG
-click 100 68
+click 100 120
 wait 3
-click 160 100
+click 160 118
 wait 3
 wait 60
 shot P2.PNG
@@ -21,11 +23,11 @@ wait 3
 shot P3.PNG
 click 160 100
 wait 3
+click 160 134
+wait 3
+click 100 109
+wait 3
 shot P4.PNG
-click 160 116
-wait 3
-click 100 54
-wait 3
 click 160 54
 wait 3
 click 160 54
