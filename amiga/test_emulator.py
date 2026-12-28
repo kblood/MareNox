@@ -71,9 +71,15 @@ def panel_orders():
     # placed (74 back at 0). A picture after each click keeps the panel's state. The map window is 0..239 by 16..239 dots.
     # The Build cells of the panel (panel.c, 2 columns): the Panels (NOX_B_PANELS 9) and the Barracks (NOX_B_BARRACKS 11).
     place_cells = {(301, 156): 9, (301, 189): 11}
+    # Each left click leaves its trail in the hand's words: the press (76), the release (77), the click (78), no box (79).
+    # A wait that fails names the step that lost the click: no press, no release, no click, or a box.
     choices = 0
     placing = None
     n = 0
+    downs = 0
+
+    def trail(count):
+        return (f"word 79 0\ntold 76 {count} 600\ntold 77 {count} 600\ntold 78 {count} 600\n")
     for line in Path("amiga/test-panel/built/replay.txt").read_text().splitlines():
         if not line.startswith("replay "):
             continue
@@ -82,6 +88,9 @@ def panel_orders():
             x, y = map(int, args)
             text += click_at(pos, x, y, action)
             n += 1
+            if action == "left":
+                downs += 1
+                text += trail(downs)
             window = x < 240 and 16 <= y < 240
             if action == "left" and window:
                 choices += 1
@@ -98,6 +107,8 @@ def panel_orders():
             text += (move_to(pos, x, y) + f"told 66 {x} 6000\ntold 67 {y} 6000\n"
                      "left\nleft\nrun 8\n")
             n += 1
+            downs += 2
+            text += trail(downs)
             if 16 <= y < 240 and x < 240:
                 choices += 2
                 text += f"told 44 {choices} 600\n"

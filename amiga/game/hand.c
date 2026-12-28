@@ -128,6 +128,7 @@ static void click(int x, int y)
     last_click = now;
     last_x = x;
     last_y = y;
+    told[TELL_CLICK] = told[TELL_CLICK] + 1;
     if (on_window(x, y))
         told[TELL_CHOICE] = told[TELL_CHOICE] + 1;
     /* what the rules say of a square before the click, then the placing after it (the test reads both) */
@@ -160,6 +161,7 @@ static void left_up(int x, int y)
     if (dx < 0) dx = -dx;
     if (dy < 0) dy = -dy;
     if (dx > DRAG || dy > DRAG) {
+        told[TELL_BOX] = told[TELL_BOX] + 1;
         if (on_window(press_x, press_y))
             pnl_box(press_x, press_y, x, y, 0);
         picture_changed();
@@ -246,13 +248,17 @@ void hand_frame(void)
     place_pointer();
     pnl_point(mx, my);
     if (in_edge(IN_LEFT_DOWN, &x, &y)) {
+        told[TELL_PRESS] = told[TELL_PRESS] + 1;
         press_on = 1;
         press_x = x;
         press_y = y;
     }
-    if (in_edge(IN_LEFT_UP, &x, &y) && press_on) {
-        press_on = 0;
-        left_up(x, y);
+    if (in_edge(IN_LEFT_UP, &x, &y)) {
+        told[TELL_RELEASE] = told[TELL_RELEASE] + 1;
+        if (press_on) {
+            press_on = 0;
+            left_up(x, y);
+        }
     }
     if (in_edge(IN_RIGHT_DOWN, &x, &y))
         right_click(x, y);

@@ -14,6 +14,10 @@
 #define TELL_PLACING 74             /* told word: the kind being placed plus one after a click, 0 when none (hand.c) */
 #define TELL_PLACE_OK 75            /* told word: for a click on the map while a building is placed: 1 the square passes the
                                        rules, 2 it does not, 0 no building was being placed (hand.c) */
+#define TELL_PRESS 76               /* told word: the left button's presses the hand saw (hand.c) */
+#define TELL_RELEASE 77             /* told word: the left button's releases the hand saw (hand.c) */
+#define TELL_CLICK 78               /* told word: the releases that were clicks, on the map or the panel (hand.c) */
+#define TELL_BOX 79                 /* told word: the releases that were boxes (a drag from the map) (hand.c) */
 
 void war_look_at_ours(void);
 extern int cam_x, cam_y;             /* the panel and map window's corner in tiles */
