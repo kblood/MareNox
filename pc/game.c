@@ -342,6 +342,24 @@ static void apply_loaded(const SaveInfo *ld)
     hand_say_set(ld->say);
 }
 
+/* The places of a mission's win line (the way out, the goal): the conditions that name a place are at (2 tiles round it), free
+ * and stand (b tiles round it). Read from the rules bytes here until the core gives them: a condition is 6 bytes, the list
+ * ends with 0, and its offset is in the head (16). */
+static void mission_places(int idx)
+{
+    u8 x[8], y[8], r[8];
+    const nox_u8 *c;
+    int n = 0;
+    if (idx >= 0 && idx < 18) {
+        for (c = nox_msn_rules[idx] + nox_msn_rules[idx][16]; *c && n < 8; c += 6) {
+            if (c[0] != NOX_MC_AT && c[0] != NOX_MC_FREE && c[0] != NOX_MC_STAND) continue;
+            x[n] = c[3], y[n] = c[4], r[n] = c[0] == NOX_MC_AT ? 2 : c[2];
+            n++;
+        }
+    }
+    view_goals(n, x, y, r);
+}
+
 /* the view and the hand for a war that begins or goes on from a save */
 static void war_begin(const Fight *f, int watch)
 {
@@ -350,6 +368,7 @@ static void war_begin(const Fight *f, int watch)
     hand_start();
     hand_advice(f->idx < 0 && !watch && !free_done && advice_opt);
     hand_goal(f->idx >= 0 && nox_msn_goal[f->idx] ? nox_msn_goal[f->idx][lang] : 0);
+    mission_places(f->idx);
 }
 
 /* the places in a list: a row per place with its side, mission or free war, game time and date. Loading lists the auto place too.

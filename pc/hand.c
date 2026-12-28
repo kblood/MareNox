@@ -35,6 +35,9 @@
 #define HAND_BAND_Y 191             /* the hint line, over the bottom of the map */
 #define HAND_ADVICE_Y 182           /* the advice line, just above it */
 #define HAND_ADVICE_TICKS 1200      /* 2 minutes: the advice of a first free war */
+#define HAND_SAND_HINT 1000         /* sand in the bank above this, and nothing made for HAND_SAND_IDLE: a quiet hint */
+#define HAND_SAND_IDLE 300          /* 30 s */
+#define HAND_SAND_GAP 1800          /* 3 minutes between two such hints */
 #define HAND_HAMMER_CHG 150         /* the core's HAMMER_CHG: charge in steps of 8 ticks */
 #define HAND_BTN_X 268              /* the rider's button "Lay mine" in the panel, under the hit bar */
 #define HAND_BTN_Y 101
@@ -69,6 +72,8 @@ static u8 group[10][NOX_UNITS];
 static u32 click_ms, group_ms;
 static int click_x = -1, click_y = -1, group_n = -1;
 static int attack_on, list_top, paused_speed;
+static nox_u16 sand_idle_t, sand_hint_t;  /* the tick the sand hint last found nothing made; the last hint */
+static int sand_hint_on, night_said;      /* a sand hint is out this war; the night has touched our houses this war */
 static int press_on, press_moved, press_x, press_y;
 static int pan_on, pan_x, pan_y;
 static int say_on;
@@ -843,7 +848,7 @@ static void strip(void)
     if (g_mission && g_limit) {
         rem = (int)g_limit - (int)(nox_ticks() / 10);
         if (rem < 0) rem = 0;
-        sprintf(t, "%s %d:%02d", word(W_TIME), rem / 60, rem % 60);
+        sprintf(t, "%s %d:%02d", word(W_TIME_LEFT), rem / 60, rem % 60);
         x = txt_w(t);
         txt(SCR_W - 2 - x, 0, t, rem < 30 ? COL(P_RED1) : COL(P_WHITE));
     }
@@ -1138,6 +1143,22 @@ static void advice_band(void)
     txt(2, HAND_ADVICE_Y + 1, s, COL(P_AMBER2));
 }
 
+/* ---- what a thing is for: a line over the hint line, for the cell the pointer rests on or the building chosen to place ---- */
+static void what_band(void)
+{
+    const char *s = 0;
+    if (hover_item >= 0) {
+        const Item *it = &items[hover_item];
+        s = word(it->act == ACT_MAKE ? W_WHAT_U0 + it->kind : W_WHAT_B0 + it->kind);
+    } else if (placing >= 0 && placing < NOX_NBLDS) {
+        s = word(W_WHAT_B0 + placing);
+    }
+    if (s) {
+        box(0, HAND_ADVICE_Y, MAP_WW, 9, COL(P_BLACK));
+        txt(2, HAND_ADVICE_Y + 1, s, COL(P_WHITE));
+    }
+}
+
 /* ---- the map: what is drawn over it ---- */
 /* a tile's centre, drawn as a 2 x 2 dot mark when it is on the map window */
 static void tile_mark(int tx, int ty, u8 c)
@@ -1323,6 +1344,9 @@ void hand_start(void)
     group_ms = 0;
     memset(group, 0, sizeof group);
     for (b = 0; b < NOX_BLDS; b++) field_x[b] = field_y[b] = -1;
+    sand_idle_t = nox_ticks();
+    sand_hint_on = 0;
+    night_said = 0;
     attack_t = (nox_u16)(nox_ticks() - HAND_ALARM_GAP - 1);
     panel_look();
 }
@@ -1468,6 +1492,44 @@ void hand_frame(void)
     list_clamp();
 }
 
+/* a building of ours is making a unit or is being built */
+static int making_any(void)
+{
+    int b;
+    for (b = (int)me * NOX_BPS; b < (int)me * NOX_BPS + NOX_BPS; b++) {
+        if (b_kind[b] != NOX_NONE && (b_qn[b] || b_left[b])) return 1;
+    }
+    return 0;
+}
+
+/* the quiet hints of a war: sand in the bank with nothing made for 30 s (one in 3 minutes), and the first time the night
+ * stands over one of our houses (one line for the war) */
+static void hints_tick(void)
+{
+    nox_u16 now = nox_ticks();
+    int b, y, k;
+    if (making_any() || g_sand[me] <= HAND_SAND_HINT) sand_idle_t = now;
+    else if ((nox_u16)(now - sand_idle_t) >= HAND_SAND_IDLE && (!sand_hint_on || (nox_u16)(now - sand_hint_t) >= HAND_SAND_GAP)) {
+        msg_plain(W_HINT_SAND);
+        sand_hint_on = 1;
+        sand_hint_t = now;
+        sand_idle_t = now;
+    }
+    if (!night_said) {
+        for (b = (int)me * NOX_BPS; b < (int)me * NOX_BPS + NOX_BPS && !night_said; b++) {
+            if (b_kind[b] == NOX_NONE) continue;
+            k = b_kind[b];
+            for (y = b_y[b]; y < b_y[b] + nox_b_h[k]; y++) {
+                if (NOX_DARK(y)) {
+                    night_said = 1;
+                    msg_plain(W_HINT_NIGHT);
+                    break;
+                }
+            }
+        }
+    }
+}
+
 void hand_tick(void)
 {
     int i, u, k, a, b, c, t, mine, tx = 0, ty = 0;
@@ -1523,6 +1585,7 @@ void hand_tick(void)
     for (u = 0; u < NOX_UNITS; u++) if (sel[u] && !own_u(u)) sel[u] = 0;
     if (sel_bld >= 0 && !own_b(sel_bld)) sel_bld = -1;
     if (aiming >= 0 && !own_b(aiming)) aiming = -1;
+    hints_tick();
 }
 
 /* the strip, the panel and the marks on the map: everything but the words, the messages, the hints and the pointer */
@@ -1547,6 +1610,7 @@ void hand_draw(void)
     say_draw();
     hint_band();
     advice_band();
+    what_band();
     item_tag();
     draw_pointer();
 }

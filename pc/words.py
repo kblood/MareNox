@@ -14,10 +14,13 @@ def main():
     known = set("".join(chr(c) for c in range(32, 127)) + "æøåÆØÅ")
     rows = [(f"UNIT{i}", u) for i, u in enumerate(roster["units"].values())]
     rows += [(f"BLD{i}", b) for i, b in enumerate(roster["buildings"].values())]
-    rows += [(k.upper(), w) for k, w in words.items()]
+    rows += [(f"WHAT_U{i}", words[f"what_{k}"]) for i, k in enumerate(roster["units"])]    # what each one is for, 40 letters
+    rows += [(f"WHAT_B{i}", words[f"what_{k}"]) for i, k in enumerate(roster["buildings"])]
+    rows += [(k.upper(), w) for k, w in words.items() if not k.startswith("what_")]
     for k, w in rows:
         for t in (w["en"], w["da"]):
             assert set(t) <= known, f"{k}: a letter the font has not in {t!r}"
+            assert len(t) <= 40 or not k.startswith("WHAT_"), f"{k}: more than 40 letters in {t!r}"
     def piece(t):                                   # one C string: non-ASCII bytes as octal escapes
         return '"' + "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\' else "\\" + ch if ord(ch) < 127
                              else "".join(f"\\{b:03o}" for b in ch.encode()) for ch in t) + '"'

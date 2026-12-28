@@ -93,6 +93,7 @@ void view_start(void);                    /* a war begins: the core has been sta
 void view_events(void);                   /* once after every nox_tick */
 void view_draw(int alpha);                /* the whole map window; alpha 0..255: how far we are into the next tick */
 void view_small(void);                    /* the small map with the window's frame */
+void view_goals(int n, const u8 *x, const u8 *y, const u8 *r); /* the places of the win line: a blinking frame of 2 r + 1 tiles each */
 void view_look(int tx, int ty);           /* the camera so that this tile is in the middle, kept on the map */
 int view_unit(int sx, int sy, int slot);  /* the unit of that slot drawn under this dot of the screen, or -1 */
 int view_bld(int sx, int sy);             /* the building seen there, or -1 */

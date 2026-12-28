@@ -657,6 +657,28 @@ static void draw_fx(int T, int alpha)
         }
     }
 }
+/* ---- the way out or the goal: a frame round each place of the win line, blinking in our side's colour ---- */
+#define GOAL_N 8
+static int goal_n;
+static u8 goal_x[GOAL_N], goal_y[GOAL_N], goal_r[GOAL_N];
+void view_goals(int n, const u8 *x, const u8 *y, const u8 *r)
+{
+    int g;
+    goal_n = n > GOAL_N ? GOAL_N : n;
+    for (g = 0; g < goal_n; g++) goal_x[g] = x[g], goal_y[g] = y[g], goal_r[g] = r[g] ? r[g] : 1;
+}
+static int goal_shown(void) { return ((nox_ticks() / 8) & 1) == 0; }     /* 0.8 s on, 0.8 s off */
+static u8 goal_colour(void) { return (u8)(C_TEAM + 4 * (int)g_side[me] + 2); }
+static void draw_goals(void)
+{
+    int g, r, w;
+    if (!goal_n || !goal_shown()) return;
+    for (g = 0; g < goal_n; g++) {
+        r = goal_r[g], w = (2 * r + 1) * TILE;
+        outline(WIN_X0 + (goal_x[g] - r) * TILE - cam_x, WIN_Y0 + (goal_y[g] - r) * TILE - cam_y, w, w, goal_colour());
+    }
+}
+
 /* the marks of choice and the health bars: over what is hurt or chosen */
 static void draw_marks(void)
 {
@@ -719,6 +741,7 @@ void view_draw(int alpha)
     draw_fx(T, alpha);
     draw_flyers(T, alpha);
     draw_marks();
+    draw_goals();
     draw_pointer_marks();
 }
 
@@ -790,6 +813,13 @@ void view_small(void)
     dw = MAP_WW * dpt / TILE, dh = MAP_HH * dpt / TILE;
     for (i = 0; i <= dw; i++) mini_dot(SMALL_X + x0 + i, SMALL_Y + y0, WHITE), mini_dot(SMALL_X + x0 + i, SMALL_Y + y0 + dh, WHITE);
     for (j = 0; j <= dh; j++) mini_dot(SMALL_X + x0, SMALL_Y + y0 + j, WHITE), mini_dot(SMALL_X + x0 + dw, SMALL_Y + y0 + j, WHITE);
+    if (goal_n && goal_shown()) {
+        for (k = 0; k < goal_n; k++) {
+            int r = goal_r[k], gx = SMALL_X + (goal_x[k] - r) * dpt, gy = SMALL_Y + (goal_y[k] - r) * dpt, gw = (2 * r + 1) * dpt;
+            for (i = 0; i <= gw; i++) mini_dot(gx + i, gy, goal_colour()), mini_dot(gx + i, gy + gw, goal_colour());
+            for (j = 0; j <= gw; j++) mini_dot(gx, gy + j, goal_colour()), mini_dot(gx + gw, gy + j, goal_colour());
+        }
+    }
     for (i = -1; i <= NOX_W * dpt; i++) {
         mini_dot(SMALL_X + i, SMALL_Y - 1, COL(P_STEEL2));
         mini_dot(SMALL_X + i, SMALL_Y + NOX_W * dpt, COL(P_STEEL2));
@@ -899,6 +929,7 @@ void view_start(void)
     char name[16];
     const u8 *cells[64];
     int k, s, v, c, n, side, j, i;
+    goal_n = 0;
     grey_tab = pak("vgrey", 0);
     for (k = 0; k < NOX_NUNITS; k++) {
         sprintf(name, "vu%02d", k);
