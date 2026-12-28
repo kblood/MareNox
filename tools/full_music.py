@@ -4,6 +4,9 @@
     python tools/full_music.py check [NAME ...]               decode the MP3s and measure them
     python tools/full_music.py beat WAV BPM                   find the beat grid and the downbeat
 
+A recipe line with "turn" (seconds) is first carried round: the WAV up to turn + length is followed by
+the sound from "turn" on, so the loop can start a second later, where both sides are the same sound.
+
 The contract (music/full/README.md): music/full/music.json gives, per tune, "start" S, "loop" L and
 "seconds" T. A looped file is the intro, then 0.5 s of the loop's end, then the loop (S to S+L), then
 0.5 s of the loop's beginning. A player jumps from S+L back to S. "loop" 0 means the tune plays once.
@@ -23,11 +26,13 @@ import lameenc
 import numpy as np
 import soundfile as sf
 from scipy import signal as sps
+from scipy.ndimage import minimum_filter1d
 
 RATE = 44100            # the files are 44.1 kHz stereo
 IN_RATE = 48000         # the WAVs are 48 kHz stereo
 TARGET_LUFS = -16.0     # loudness of every tune before its trim
 TP_CEILING = -1.3       # made true-peak ceiling: 0.3 dB of room for the MP3 overshoot
+LIMIT_MAX = 6.0         # dB of single peaks the limiter may take before the whole tune is lowered
 TP_LIMIT = -1.0         # the contract: true peak under -1 dB, checked on the decoded file
 BITRATE = 128           # kbit/s, constant
 HALF = 0.5              # seconds of loop end before S and of loop start after S+L
@@ -158,8 +163,11 @@ def assemble_loop(src, s, length, xf):
     return out, len(intro) + half
 
 
-def assemble_once(src, s, n):
+def assemble_once(src, s, n, fade=0.0):
     out = src[s:s + n].copy()
+    if fade > 0.0:
+        k = min(n, int(round(fade * RATE)))
+        out[-k:] *= np.cos(np.linspace(0.0, np.pi / 2, k))[:, None]
     f = int(round(0.005 * RATE))
     ramp = np.linspace(0.0, 1.0, f)[:, None]
     out[:f] *= ramp
@@ -168,12 +176,25 @@ def assemble_once(src, s, n):
 
 
 def limit_tp(y):
-    """Lower y so that its true peak is TP_CEILING at most. Returns (y, dB taken off, 0 if none)."""
-    tp = true_peak_db(y)
-    if tp <= TP_CEILING:
+    """Bring the true peak of y under TP_CEILING. Peaks up to LIMIT_MAX dB over it are turned down on
+    the spot (5 ms ahead, 60 ms back up); what is over that lowers the whole tune. Returns (y, dB the
+    whole tune was lowered by, 0 if none)."""
+    over = true_peak_db(y) - TP_CEILING
+    if over <= 0:
         return y, 0.0
-    drop = TP_CEILING - tp
-    return y * 10 ** (drop / 20), drop
+    drop = -max(0.0, over - LIMIT_MAX)
+    y = y * 10 ** (drop / 20)
+    ceil = 10 ** ((TP_CEILING - 0.2) / 20)
+    up = np.max(np.abs(sps.resample_poly(y, 4, 1, axis=0)), axis=1)
+    peak = up[:len(y) * 4].reshape(-1, 4).max(axis=1)
+    need = np.minimum(1.0, ceil / np.maximum(peak, 1e-9))
+    ahead, back = int(0.005 * RATE), int(0.060 * RATE)
+    g = minimum_filter1d(need, ahead + back + 1, origin=(back - ahead) // 2, mode="nearest")
+    win = np.hanning(2 * ahead + 1)
+    g = np.minimum(np.convolve(np.pad(g, ahead, mode="edge"), win / win.sum(), "valid"), 1.0)
+    y = y * np.minimum(g, need)[:, None]
+    left = true_peak_db(y) - TP_CEILING
+    return (y * 10 ** (-left / 20) if left > 0 else y), drop
 
 
 def write_mp3(path, y):
@@ -225,6 +246,20 @@ def update_json(path, name, entry):
 
 # ---------------------------------------------------------------- make
 
+def carry_round(src, turn, length, xf):
+    """src up to the end of the loop, then the loop's first 2 s again: what a player hears going round.
+    With sound before the turn the two are cross-faded before the downbeat; with none, what rings on
+    after the loop's end fades out under the opening. The downbeat itself keeps its full attack."""
+    end = turn + length
+    out = np.vstack([src[:end], src[turn:turn + 2 * RATE]])
+    t = np.linspace(0.0, np.pi / 2, xf)[:, None]
+    if turn >= xf:
+        out[end - xf:end] = src[end - xf:end] * np.cos(t) + src[turn - xf:turn] * np.sin(t)
+    elif len(src) >= end + xf:
+        out[end:end + xf] += src[end:end + xf] * np.cos(t)
+    return out
+
+
 def read_recipe(path=RECIPE):
     with open(path, "rb") as f:
         return tomllib.load(f)
@@ -241,13 +276,16 @@ def make_tune(name, r, out_dir=FULL, wav=None):
         raise SystemExit(f"{name}: xfade_ms must be 10 to 60")
     xf = int(round(xf_ms * RATE / 1000))
     src = to_rate(load_wav(wav_path))
+    if mode == "loop" and "turn" in r:
+        src = carry_round(src, int(round(float(r["turn"]) * RATE)),
+                          int(round(float(r["length"]) * RATE)), xf)
     m = src.mean(axis=1)
     s0 = int(round(float(r["start"]) * RATE))
     rep = {"name": name, "wav": wav_path, "mode": mode}
 
     if mode == "once":
         n = int(round(float(r["length"]) * RATE)) if "length" in r else len(src) - s0
-        out = assemble_once(src, s0, n)
+        out = assemble_once(src, s0, n, float(r.get("fade", 0.0)))
         start, loop = 0.0, 0.0
         rep.update(start_in=s0 / RATE, seconds_in=n / RATE)
     else:
@@ -354,12 +392,16 @@ def measure(dec, fs, entry):
             med = float(np.median(np.mean(hp_loop[:n5 * w5].reshape(n5, w5) ** 2, axis=1)))
             junction = np.concatenate([hp[s + ln - w5 // 2:s + ln], hp[s:s + w5 // 2]])
             res["click_db"] = 10 * math.log10(max(float(np.mean(junction ** 2)), 1e-20) / max(med, 1e-20))
-            # level either side of the jump, in dB: the music's own dynamics show here too
-            res["jump_level_db"] = 20 * math.log10(
-                max(np.sqrt(np.mean(dec[s:s + wn] ** 2)), 1e-12)
-                / max(np.sqrt(np.mean(dec[s + ln - wn:s + ln] ** 2)), 1e-12))
-            if abs(res["jump_level_db"]) > 3.0:
-                faults.append(f"level {res['jump_level_db']:+.1f} dB across the jump")
+            # what the jump goes to (after S) against what the file goes on with (after S+L): the same
+            # sound in a good loop, whatever the music's own dynamics do there
+            wn = int(0.25 * fs)
+            on, to = dec[s + ln:s + ln + wn], dec[s:s + wn]
+            res["jump_level_db"] = 20 * math.log10(max(np.sqrt(np.mean(to ** 2)), 1e-12)
+                                                   / max(np.sqrt(np.mean(on ** 2)), 1e-12))
+            res["jump_same"] = ncorr(on.mean(axis=1), to.mean(axis=1))
+            if abs(res["jump_level_db"]) > 1.0 or res["jump_same"] < 0.95:
+                faults.append(f"the jump goes to another sound: {res['jump_level_db']:+.1f} dB, "
+                              f"likeness {res['jump_same']:.3f}")
     return res, faults
 
 
@@ -394,7 +436,7 @@ def cmd_check(args):
                 f"{res['lufs']:.2f} LUFS, TP {res['tp_db']:.2f} dBTP, {res['kbps']:.0f} kbit/s, "
                 f"{res['bytes'] / 1024:.0f} kB, silence {res['silence_s']:.2f} s")
         if "click_db" in res:
-            head += f", click {res['click_db']:+.1f} dB, level across jump {res['jump_level_db']:+.2f} dB"
+            head += f", click {res['click_db']:+.1f} dB, jump {res['jump_level_db']:+.2f} dB, likeness {res['jump_same']:.3f}"
         if not -16.5 <= res["lufs"] <= -15.5:
             faults.append(f"loudness {res['lufs']:.2f} LUFS, not near -16")
         print(head)

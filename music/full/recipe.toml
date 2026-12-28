@@ -5,7 +5,21 @@
 #   mode    "loop" (plays again from S after S+L) or "once"
 #   free    true: the loop length may move up to 40 ms to find the seam; false (default): exact
 #   gain    trim in dB, added to the common loudness of -16 LUFS
+#   turn    where the music itself turns round (a downbeat). The tool carries the sound on past the loop's
+#           end from there, so "start" is a second later, where both sides of the jump are the same
+#   fade    mode "once": seconds of fade-out at the end
 #   xfade_ms  cross-fade at the seam, 10 to 60 (default 40)
 # Build with: python tools/full_music.py make NAME   Check with: python tools/full_music.py check NAME
 
-quorum-battle = { wav = "test-results/music-pilot/full.wav", start = 2.39, length = 53.76, mode = "loop", free = true, gain = 0.0, xfade_ms = 40 }
+briefing = { wav = "test-results/music/common/briefing-full.wav", mode = "loop", turn = 0.0, start = 1.0, length = 32.00, xfade_ms = 30 }
+mandate-battle = { wav = "test-results/music/mandate/mandate-battle-full.wav", mode = "loop", turn = 0.0, start = 1.0, length = 51.20, xfade_ms = 30 }
+mandate-calm = { wav = "test-results/music/mandate/mandate-calm-full.wav", mode = "loop", turn = 0.0, start = 1.0, length = 61.44, xfade_ms = 30 }
+quorum-battle = { wav = "test-results/music/quorum/quorum-battle-game.wav", mode = "loop", turn = 0.0, start = 1.0, length = 53.76, xfade_ms = 30 }
+quorum-calm = { wav = "test-results/music/quorum/quorum-calm-game.wav", mode = "loop", turn = 0.0, start = 1.0, length = 61.44, xfade_ms = 30 }
+remnant-battle = { wav = "test-results/music/remnant/remnant-battle-loop.wav", mode = "loop", turn = 0.0, start = 1.0, length = 53.76, xfade_ms = 30 }
+remnant-calm = { wav = "test-results/music/remnant/remnant-calm-loop.wav", mode = "loop", turn = 0.0, start = 1.0, length = 60.48, xfade_ms = 30 }
+title = { wav = "test-results/music/common/title-full.wav", mode = "loop", turn = 90.0, start = 91.0, length = 60.00, xfade_ms = 30 }
+defeat = { wav = "test-results/music/common/defeat-full.wav", mode = "once", start = 0.0, length = 7.6, fade = 0.4 }
+mandate-victory = { wav = "test-results/music/mandate/mandate-victory-full.wav", mode = "once", start = 0.0, length = 15.4, fade = 0.4 }
+quorum-victory = { wav = "test-results/music/quorum/quorum-victory-game.wav", mode = "once", start = 0.0, length = 15.36, fade = 0.4 }
+remnant-victory = { wav = "test-results/music/remnant/remnant-victory-full.wav", mode = "once", start = 0.0, length = 14.0, fade = 0.4 }

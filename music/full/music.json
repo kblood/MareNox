@@ -1,7 +1,62 @@
 {
+  "briefing": {
+    "start": 1.0,
+    "loop": 32.0,
+    "seconds": 33.5
+  },
+  "defeat": {
+    "start": 0.0,
+    "loop": 0.0,
+    "seconds": 7.6
+  },
+  "mandate-battle": {
+    "start": 1.0,
+    "loop": 51.2,
+    "seconds": 52.7
+  },
+  "mandate-calm": {
+    "start": 1.0,
+    "loop": 61.44,
+    "seconds": 62.94
+  },
+  "mandate-victory": {
+    "start": 0.0,
+    "loop": 0.0,
+    "seconds": 15.4
+  },
   "quorum-battle": {
-    "start": 2.39,
-    "loop": 53.77941,
-    "seconds": 56.66941
+    "start": 1.0,
+    "loop": 53.76,
+    "seconds": 55.26
+  },
+  "quorum-calm": {
+    "start": 1.0,
+    "loop": 61.44,
+    "seconds": 62.94
+  },
+  "quorum-victory": {
+    "start": 0.0,
+    "loop": 0.0,
+    "seconds": 15.36
+  },
+  "remnant-battle": {
+    "start": 1.0,
+    "loop": 53.76,
+    "seconds": 55.26
+  },
+  "remnant-calm": {
+    "start": 1.0,
+    "loop": 60.48,
+    "seconds": 61.98
+  },
+  "remnant-victory": {
+    "start": 0.0,
+    "loop": 0.0,
+    "seconds": 14.0
+  },
+  "title": {
+    "start": 91.0,
+    "loop": 60.0,
+    "seconds": 151.5
   }
 }
