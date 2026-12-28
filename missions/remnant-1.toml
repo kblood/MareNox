@@ -1,0 +1,133 @@
+# The gate: the Remnant hold the rim gap for twelve minutes while the shade crosses. docs/missions/remnant.md, R1
+foe = "mandate"
+night = 0
+sand = 400
+clock = 720
+buildings = ["minehead", "burrow"]
+units = ["borer", "rider"]
+win = ["time 720", "houses 1 minehead"]
+lose = ["gone 1 minehead"]
+map = """
+................
+..ssss..........
+..ssss..........
+..ssss...dd.....
+.........dd.....
+..........b.....
+.......ss.......
+cc..ccrrccc..ccc
+................
+....rr..........
+....rr.......rr.
+................
+.......b........
+................
+...ss...........
+................
+"""
+play = ["""
+build burrow 20,4
+make 3 borer
+make 3 rider
+wait 25
+army attack @ridge
+wait 100
+make 6 rider
+wait 140
+army attack @ridge
+wait 165
+hunt army bulwark
+wait 215
+army attack @ridge
+wait 305
+hunt army hopper
+wait 340
+army attack @ridge
+wait 390
+make 8 rider
+wait 430
+army attack @ridge
+wait 480
+make 8 rider
+wait 520
+army attack @ridge
+wait 555
+hunt army bulwark2
+wait 600
+army attack @ridge
+wait 605
+hunt army petrel
+wait 650
+army attack @ridge
+"""]
+timetable = """
+0    house minehead @base as minehead
+0    house burrow @burrowat as burrow
+0    unit 2 borer @sand
+0    unit 2 rider @ridge
+60   unit 2 trooper @south
+60   march @base
+60   say troopers
+150  unit 1 bulwark @south as bulwark
+150  march @base
+150  say bulwarks
+240  unit 2 trooper @south
+240  march @base
+240  say more
+300  unit 1 hopper @behind as hopper
+300  unit 2 trooper @behind
+300  march @base
+300  say hopper
+390  unit 2 trooper @south
+390  march @base
+390  say again
+480  unit 3 trooper @south
+480  march @base
+480  say four
+540  unit 1 bulwark @south as bulwark2
+540  march @base
+540  say heavy
+600  unit 1 petrel @south as petrel
+600  march @base
+600  say petrel
+"""
+[places]
+base = [12, 4]
+burrowat = [16, 4]
+sand = [5, 5]
+ridge = [13, 12]
+south = [15, 28]
+behind = [9, 9]
+[task]
+en = "Hold the gate until the shade|has crossed the sea once.|The minehead must not fall."
+da = "Hold porten, til skyggen|er gået een gang over havet.|Minen må ikke falde."
+[won]
+en = "The shade has crossed the sea.|The minehead stands."
+da = "Skyggen er gået over havet.|Minen står."
+[lost]
+en = "The minehead has fallen.|The shafts are open to them."
+da = "Minen er faldet.|Skakterne er åbne for dem."
+[say.troopers]
+en = "Troopers at the gate.|Count them."
+da = "Astronauter ved porten.|Tæl dem."
+[say.bulwarks]
+en = "A bulwark is on the rim road.|It is slow, and it hits hard."
+da = "Et bolværk er på randvejen.|Det er langsomt og slår hårdt."
+[say.more]
+en = "More troopers come up the road.|The gate is not the only way."
+da = "Flere astronauter kommer op.|Porten er ikke den eneste vej."
+[say.hopper]
+en = "A hopper lands behind the rim.|Troopers are on the minehead side."
+da = "En hopper lander bag randen.|Astronauter står på minesiden."
+[say.again]
+en = "The south road is full again.|Riders, to the gate."
+da = "Syd-vejen er fuld igen.|Rytterne til porten."
+[say.four]
+en = "Three troopers at the gate.|Keep the borers under."
+da = "Tre astronauter ved porten.|Hold borerne i jorden."
+[say.heavy]
+en = "A bulwark is on the road.|Riders die fast against it."
+da = "Et bolværk er på vejen.|Rytterne dør hurtigt mod det."
+[say.petrel]
+en = "A petrel stands on the south road.|It shoots from eight tiles."
+da = "En stormsvale står på syd-vejen.|Den skyder fra otte felter."
