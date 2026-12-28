@@ -270,9 +270,17 @@ void scr_glyph(int x, int y, const nox_u8 *rows, int colour)
 
 void scr_frame(void)
 {
-    while (vpos() != 1)
-        ;
-    while (vpos() == 1)
+    /* The beam went back to the top. The sound's interrupt holds the processor during the first lines, so no single line can be
+       waited for: it would never be seen. A smaller line is read twice, since the line's bit 8 is in a register of its own. */
+    nox_u16 low = vpos(), now;
+    for (;;) {
+        now = vpos();
+        if (now >= low)
+            low = now;
+        else if (vpos() < low)
+            break;
+    }
+    while (vpos() < 2)
         ;
     frames++;
 }
