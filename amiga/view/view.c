@@ -68,6 +68,11 @@ static Unit units[COUNT_UNITS];
 static nox_u8 occupied[MAP * MAP];
 static int cam_x, cam_y, cam_dx = 1, cam_dy = 1, camera_turn;
 static nox_u16 seed = 0x1989;
+
+/* The test waits for the program with the told marks of the bench (amiga/bench/tell.h): the first eight words are the marks,
+   written at run time, so the test finds them and starts its pictures when the program runs. */
+#define TELL_MARK(i) ((nox_u16)(((i) * 0x1b35) ^ 0x4a7d))
+static nox_u16 told[16];
 static unsigned long frames, all_work, scroll_work, scroll_moves, unit_work;
 
 static unsigned int count(void)
@@ -352,7 +357,9 @@ int main(void)
 
     REG(INTENA) = 0x7FFF;
     REG(DMACON) = 0x7FFF;
-    REG(BPLCON0) = 0x5200;           /* five planes, colour */
+    for (i = 0; i < 8; i++)
+        told[i] = TELL_MARK(i);
+    REG(BPLCON0) = 0x5200;          /* five planes, colour */
     REG(BPLCON1) = 0;
     REG(BPLCON2) = 0;
     REG(BPL1MOD) = 0;
