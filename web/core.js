@@ -108,6 +108,12 @@ export async function loadCore() {
     while (mem[q]) q++;
     return new TextDecoder().decode(mem.subarray(p, q));
   };
+  // the places of the win line of mission n: [{x, y, r}] (the way out or the goal; r tiles round it)
+  c.winPlaces = (n) => {
+    const k = e.web_win_places(n), out = [];
+    for (let i = 0; i < k; i++) out.push({ x: e.web_win_get(i, 0), y: e.web_win_get(i, 1), r: e.web_win_get(i, 2) });
+    return out;
+  };
   c.mayBuild = (kind) => !!e.nox_may_build(kind);
   c.mayMake = (kind) => !!e.nox_may_make(kind);
   c.hidden = (u) => !!e.web_hidden(u);

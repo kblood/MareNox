@@ -97,6 +97,27 @@ nox_u8 web_progress(nox_u8 n)
     }
     return 0;
 }
+/* The places of a mission's win line (at, free, stand): web_win_places gives their number (8 at most); web_win_get(i, j) is
+ * the byte j of place i: x, y, then the radius in tiles (2 for at, never 0). The same reading as pc/game.c mission_places. */
+static nox_u8 win_pl[24];
+nox_u8 web_win_places(nox_u8 n)
+{
+    const nox_u8 *c;
+    nox_u8 k = 0;
+    if (n >= WEB_MISSIONS || !nox_msn_rules[n]) return 0;
+    for (c = nox_msn_rules[n] + nox_msn_rules[n][16]; *c && k < 8; c += 6) {
+        if (c[0] != NOX_MC_AT && c[0] != NOX_MC_FREE && c[0] != NOX_MC_STAND) continue;
+        win_pl[3 * k] = c[3];
+        win_pl[3 * k + 1] = c[4];
+        win_pl[3 * k + 2] = c[0] == NOX_MC_AT ? 2 : (nox_u8)(c[2] ? c[2] : 1);
+        k++;
+    }
+    return k;
+}
+nox_u8 web_win_get(nox_u8 i, nox_u8 j)
+{
+    return i < 8 && j < 3 ? win_pl[3 * i + j] : 0;
+}
 /* a Remnant fighter the enemy does not see (NOX_HIDDEN in core/nox.h) */
 nox_u8 web_hidden(nox_u8 u) { return NOX_HIDDEN(u) ? 1 : 0; }
 

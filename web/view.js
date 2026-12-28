@@ -88,6 +88,8 @@ export function createView(canvas, core, opt = {}) {
     c.getContext('2d').putImageData(d, 0, 0);
     return c;
   };
+  // the side's colour for what is ours to see on the map (the lighter team colour of slot 0)
+  const goalColour = '#' + ((opt.teams || TEAM_DEFAULT)[0][2] >>> 0).toString(16).padStart(6, '0');
   const teamMap = [0, 1].map((slot) => {
     const cols = (opt.teams || TEAM_DEFAULT)[slot];
     return new Map(TEAM_SRC.map((src, i) => [src, cols[i]]));
@@ -599,6 +601,16 @@ export function createView(canvas, core, opt = {}) {
           ctx.fill();
         }
       }
+      // the way out or the goal: a frame round each place of the win line, blinking (0.8 s on, 0.8 s off)
+      if (ui.goals && ui.goals.length && Math.floor(T / 8) % 2 === 0) {
+        ctx.strokeStyle = goalColour;
+        ctx.lineWidth = Math.max(2, c.zoom || 2);
+        for (const g of ui.goals) {
+          const x0 = sxOf(g.x - g.r), y0 = syOf(g.y - g.r), x1 = sxOf(g.x + g.r + 1), y1 = syOf(g.y + g.r + 1);
+          ctx.strokeRect(x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2);
+        }
+        ctx.lineWidth = 1;
+      }
       if (ui.box) {
         const bx0 = sxOf(ui.box.x0), by0 = syOf(ui.box.y0), bx1 = sxOf(ui.box.x1), by1 = syOf(ui.box.y1);
         ctx.fillStyle = WHITE;
@@ -656,6 +668,15 @@ export function createView(canvas, core, opt = {}) {
         const mine = slotOfUnit(u) === me;
         out.fillStyle = mine ? (ui.selected && ui.selected.has(u) ? WHITE : '#6fe3ea') : '#d8372f';
         out.fillRect(x + core.u_x[u] * s, y + core.u_y[u] * s, dot, dot);
+      }
+      // the way out or the goal, on the small map too (the same blink)
+      if (ui.goals && ui.goals.length && Math.floor(T / 8) % 2 === 0) {
+        out.globalAlpha = 1;
+        out.strokeStyle = goalColour;
+        out.lineWidth = 1;
+        for (const g of ui.goals) {
+          out.strokeRect(x + (g.x - g.r) * s + 0.5, y + (g.y - g.r) * s + 0.5, (2 * g.r + 1) * s - 1, (2 * g.r + 1) * s - 1);
+        }
       }
       // the camera's place
       const c = view.camera, t = tileSize();

@@ -487,6 +487,8 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
     // the campaign's rules: what the mission allows (absent: all)
     ...(mission ? { mayBuild: (kind) => core.mayBuild(kind), mayMake: (kind) => core.mayMake(kind) } : {}),
   });
+  // the way out or the goal of a campaign mission: a blinking frame on the map and the small map
+  ui.goals = mission ? core.winPlaces(missionIndex(mission.side, mission.k)) : [];
   battle = {
     canvas, root, view, ui, top, clockEl, speedBtns,
     speed: 1, acc: 0, raf: 0, last: performance.now(), running: true,

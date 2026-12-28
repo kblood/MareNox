@@ -265,6 +265,37 @@ export function createUI(opt) {
     msgs.push({ text, t: tnow });
     if (msgs.length > 6) msgs.shift();
   }
+  // the quiet hints of a war (as pc/hand.c): sand over 1000 with nothing made for 30 s, one in 3 minutes; the night's first
+  // touch on one of our houses, one line for the war
+  let sandIdleT = 0, sandHintT = 0, sandHinted = false, nightSaid = false;
+  function makingAny() {
+    for (let b = me * BPS; b < me * BPS + BPS; b++) {
+      if (core.b_kind[b] !== NONE && (core.b_qn[b] || core.b_left[b])) return true;
+    }
+    return false;
+  }
+  function hintsTick() {
+    if (makingAny() || core.g_sand[me] <= 1000) sandIdleT = tnow;
+    else if (tnow - sandIdleT >= 300 && (!sandHinted || tnow - sandHintT >= 1800)) {
+      msg(t('hint.sand'));
+      sandHinted = true;
+      sandHintT = tnow;
+      sandIdleT = tnow;
+    }
+    if (!nightSaid) {
+      for (let b = me * BPS; b < me * BPS + BPS && !nightSaid; b++) {
+        if (core.b_kind[b] === NONE) continue;
+        const h = BD[core.b_kind[b]].size[1];
+        for (let y = core.b_y[b]; y < core.b_y[b] + h; y++) {
+          if (core.dark(y)) { nightSaid = true; msg(t('hint.night')); break; }
+        }
+      }
+    }
+  }
+  // what a unit or building is for (texts.js, keys what.<id>)
+  const whatText = (id) => { const e = WORDS['what.' + id]; return e ? e[lang] || e.en : ''; };
+  // what a unit or building is for: the line under the pointer, or the one tapped (a phone has no pointer)
+  let whatHover = null, whatTap = null;
   function targetPos(code) {
     if (code === NONE) return null;
     if (code & BLD) {
@@ -650,6 +681,7 @@ export function createUI(opt) {
   const stockEls = [el('span', 'mn-sand'), el('span', 'mn-he'), el('span', 'mn-pow')];
   stockEls.forEach((s) => stock.appendChild(s));
   const hint = el('div', 'mn-hint');
+  const whatEl = el('div', 'mn-what');
   const sel = el('div', 'mn-sel');
   const cmd = el('div', 'mn-cmd');
   const bld = el('div', 'mn-build');
@@ -661,7 +693,7 @@ export function createUI(opt) {
   pauseBtn.addEventListener('click', togglePause);
   tools.appendChild(attackBtn);
   tools.appendChild(pauseBtn);
-  [mini, stock, hint, sel, cmd, bld, msgEl, tools].forEach((e) => panel.appendChild(e));
+  [mini, stock, hint, whatEl, sel, cmd, bld, msgEl, tools].forEach((e) => panel.appendChild(e));
   // a click on the minimap centres the view there
   mini.addEventListener('mousedown', (e) => {
     const r = mini.getBoundingClientRect();
@@ -759,11 +791,11 @@ export function createUI(opt) {
         const ready = core.b_chg[b] >= need;
         let reason = ready ? null : rs('r.charging');
         if (ready && bid === 'hammer' && !ownShafts().length) reason = rs('r.hammer_no_shaft', { b: nm(BD[k]) });
-        items.push({ act: 'aim', b, label: t('ui.big'), pic: null, cost: '', reason });
+        items.push({ act: 'aim', b, label: t('ui.big'), pic: null, cost: '', reason, what: whatText(bid) });
       }
       RO.units.forEach((u, id) => {
         if (u.made_at_index !== k || !mayMake(id)) return;
-        items.push({ act: 'make', b, k: id, label: nm(u), pic: { id: u.id }, cost: costText(u), reason: makeReason(b, id) });
+        items.push({ act: 'make', b, k: id, label: nm(u), pic: { id: u.id }, cost: costText(u), reason: makeReason(b, id), what: whatText(u.id) });
       });
     } else if (ui.selected.size) {
       lines.push(t(orderable().length ? 'ui.orders' : 'ui.auto'));
@@ -781,7 +813,7 @@ export function createUI(opt) {
     const out = [];
     BD.forEach((e, k) => {
       if (e.side_index !== side() || !mayBuild(k)) return;
-      out.push({ k, label: nm(e), cost: costText(e) + ' · ' + e.seconds + ' ' + t('ui.s'), pic: { id: e.id, size: e.size }, reason: buildReason(k), placing: ui.placing === k });
+      out.push({ k, label: nm(e), cost: costText(e) + ' · ' + e.seconds + ' ' + t('ui.s'), pic: { id: e.id, size: e.size }, reason: buildReason(k), placing: ui.placing === k, what: whatText(e.id) });
     });
     return out;
   }
@@ -809,7 +841,9 @@ export function createUI(opt) {
       if (it.cost) txt.appendChild(el('div', 'mn-cost', it.cost));
       if (it.reason) txt.appendChild(el('div', 'mn-why', why(it.reason)));
       row.appendChild(txt);
-      row.addEventListener('click', () => onClick(it));
+      row.addEventListener('pointerenter', () => { whatHover = it.what || null; });
+      row.addEventListener('pointerleave', () => { whatHover = null; });
+      row.addEventListener('click', () => { whatTap = it.what || null; onClick(it); });
       host.appendChild(row);
     }
   }
@@ -885,6 +919,11 @@ export function createUI(opt) {
     else if (core.g_used[me] > core.g_made[me]) s = t('ui.power_short');
     else if (ui.hover) s = orderHint(ui.hover);
     if (hint.textContent !== s) hint.textContent = s;
+    // the line of what a thing is for: the pointer's, else the one tapped; nothing chosen: none
+    const chosen = ui.placing != null || ui.building != null || ui.aim != null || ui.selected.size > 0;
+    if (!chosen) whatTap = null;
+    const what = whatHover || whatTap || '';
+    if (whatEl.textContent !== what) whatEl.textContent = what;
     const pt = ui.paused ? t('ui.resume') : t('ui.pause');
     if (pauseBtn.textContent !== pt) pauseBtn.textContent = pt;
     const at = t('ui.attack');
@@ -977,6 +1016,7 @@ export function createUI(opt) {
     if (ui.building != null && (core.b_kind[ui.building] === NONE || slotB(ui.building) !== me)) ui.building = null;
     if (ui.aim != null && core.b_kind[ui.aim] === NONE) ui.aim = null;
     for (let u = 0; u < 2 * UPS; u++) lastMode[u] = core.u_kind[u] === NONE ? 0xff : core.u_mode[u];
+    hintsTick();
   };
   ui.finish = () => {          // the war is over: the end box is up, so the tools (Attack, Pause) go
     tools.style.display = 'none';

@@ -488,7 +488,7 @@ en = "Long gun on wheels: throws far."
 da = "Langt våben på hjul: skyder langt."
 [what_mender]
 en = "Repair truck: mends the next unit."
-da = "Reparationsvogn: lapper naboen."
+da = "Reparationsvogn: lapper en enhed."
 [what_hopper]
 en = "Flies two troopers in and out."
 da = "Flyver to soldater ind og ud."

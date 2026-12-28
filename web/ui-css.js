@@ -17,6 +17,7 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
 .mn-pow { color: #6fe3ea; }
 .mn-short .mn-pow { color: #d8372f; }
 .mn-hint { min-height: 2.5em; color: #ffc648; }
+.mn-what { min-height: 1.4em; color: #f4f8ff; }
 .mn-sel { display: flex; flex-direction: column; gap: 3px; min-height: 0; }
 .mn-title { font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
 .mn-line { color: #b7c2d1; }
