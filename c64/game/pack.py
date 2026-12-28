@@ -112,7 +112,7 @@ def missions(code):
             if "CI" in os.environ and (M.SRC / f"{name}.toml").exists():
                 raise
             lost.append(name)                   # somebody is writing it, or will
-            m = M.Mission("quorum-1")
+            m = M.Mission(name[:-1] + "1")
         assert len(m.bytes) <= 768 and len(m.words) <= MISSION_WORDS, f"{name}: {len(m.bytes)} bytes, {len(m.words)} words"
         data = m.map + m.bytes.ljust(768, b"\0")
         for lang in (0, 1):
@@ -125,7 +125,7 @@ def missions(code):
         assert len(data) == MISSION
         out.append(data)
     if lost:
-        print("missions with faults, quorum-1 stands in:", ", ".join(lost))
+        print("missions with faults or not written; their side's first stands in:", ", ".join(lost))
     return b"".join(out)
 
 

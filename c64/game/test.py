@@ -296,7 +296,7 @@ def part_war():
     check(p.at("demo") == 1, "a press after the defeat leads to the choice of a side")
 
 
-def part_campaign():
+def part_campaign(side=0):
     """The power comes: the intro. Then a side, its first story and war; six victories (what the war wants is put into memory),
     one defeat, and the end."""
     p = Player()
@@ -310,13 +310,17 @@ def part_campaign():
     p.until(3)
     p.joy(0, 20)
     check(p.at("demo") == 1, "the intro, left by holding the button, leads to the choice of a side")
-    side = 0
     p.begin(side)
     for war, wins in ((0, True), (1, False), *((n, True) for n in range(1, 6))):
         p.m.frames(50)
         ok = p.at("demo") == 0 and p.at("g_side") == side and p.at("war") == war and p.at("g_mission") == 1
         task = " ".join(p.text(r) for r in (1, 2, 3, 4))
-        p.snap(f"campaign-{war}")
+        p.snap(f"campaign-{side}-{war}")
+        if wins:
+            t0 = p.word("g_tick")
+            p.m.frames(1000)
+            rate = (p.word("g_tick") - t0) / 20
+            check(rate > 9.5, f"{rate:.1f} ticks a second")
         p.ram[p.sym["g_won"]] = side if wins else p.at("g_side", 1)
         p.m.frames(100)
         words = " ".join(p.text(r) for r in (1, 2, 3, 4))
@@ -328,12 +332,20 @@ def part_campaign():
         if wins:
             p.joy(FIRE, 30)               # the victory's film
             p.joy(0, 150)
-        p.snap(f"campaign-{war}-after")
+        p.snap(f"campaign-{side}-{war}-after")
         check(ok and ("SEJR" if wins else "NEDERLAG") in end.upper() and words != task, f"war {war + 1}: {task} -> {words} -> {end}")
         p.joy(FIRE)
         p.until(3)
         p.joy(0, 20)
     check(p.at("demo") == 1, "after the sixth the end, and the choice of a side again")
+
+
+def part_campaign_mandate():
+    part_campaign(1)
+
+
+def part_campaign_remnant():
+    part_campaign(2)
 
 
 def part_mission():
@@ -358,10 +370,10 @@ def part_mission():
     check("Alle" not in p.text(2) + p.text(3), "a press on the clock shows the task again")
     p.press(100, 184)
     core = p.at("b_x", 0), p.at("b_y", 0)
-    hive = build(p, 1, [(core[0] + dx, core[1] + dy) for dx, dy in ((0, -3), (3, -3), (-3, 0), (4, 0), (-3, -3), (0, 4), (4, -4))])
+    hive = build(p, 1, [(core[0] + dx, core[1] + dy) for dx, dy in ((6, -6), (0, -3), (3, -3), (-3, 0), (4, 0), (-3, -3), (0, 4), (4, -4))])
     check(hive is not None, "a hive is built")
     p.snap("mission-2")
-    check(p.wait(lambda: p.word("g_he4") > 40, 60), "its motes bring helium")
+    check(p.wait(lambda: p.word("g_he4") > 40, 90), "its motes bring helium")
     p.snap("mission-3")
     print("     he", p.word("g_he4") / 4, "at", p.word("g_tick") / 10, "s; line:", p.text(1))
     check(p.late < 30, f"no colour is written while its line is shown ({p.late})")
