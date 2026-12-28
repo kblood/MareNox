@@ -29,6 +29,7 @@ typedef struct {
 } Events;
 
 static volatile Events cur, nxt;
+static Events fresh;
 static volatile u8 pending;
 static volatile u8 ev_idx;
 static volatile u8 frame_flag;
@@ -116,8 +117,8 @@ static void sprite_init(void) {
 
 static void video_init(void) {
     REG(0xDD02) |= 3;                        /* the bank bits are outputs */
-    REG(0xDD00) = (REG(0xDD00) & 0xFC) | 0x01;  /* bank 2: $8000 to $BFFF (%01 is bank 2) */
-    REG(0xD018) = 0x12;                      /* screen $8400, charset $8800: offsets $400 and $800 in the bank */
+    REG(0xDD00) = (REG(0xDD00) & 0xFC) | 0;  /* bank 3: $C000 to $FFFF (%00) */
+    REG(0xD018) = 0x12;                      /* screen $C400, charset $C800: offsets $400 and $800 in the bank */
     REG(0xD016) = 0x18;                      /* multicolour, 40 columns */
     REG(0xD011) = 0x1B;                      /* 25 rows, display on */
     REG(0xD020) = 0;
@@ -155,7 +156,6 @@ static void wait_frame(void) {
 int main(void) {
     u16 frame = 0;
     u8 joy, moved = 0;
-    Events fresh;
     REG(0x01) = 0x35;                        /* RAM under the KERNAL, I/O at $D000 */
     REG(0xDC02) = 0;                         /* joystick port 2 reads */
     vx = 40;

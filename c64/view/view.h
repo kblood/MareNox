@@ -4,27 +4,27 @@
 #include "gen.h"
 #include "world.h"
 
-/* VIC bank 2 ($8000 to $BFFF): screen $8400, charset $8800, sprite 0 at $8000. $D018 = $12. The bank is not
-   $C000: the stack of llvm-mos starts at $D000 and grows down, and would write over the letters there. */
-#define SCREEN ((volatile u8 *)0x8400)
+/* VIC bank 3 ($C000 to $FFFF): screen $C400, charset $C800, sprite 0 at $C000. $D018 = $12. The top 256 bytes of
+   the bank are not letters: the stack of llvm-mos starts at $D000 and grows down into them. */
+#define SCREEN ((volatile u8 *)0xC400)
 #define COLOUR ((volatile u8 *)0xD800)
-#define CHARSET ((u8 *)0x8800)              /* 256 letters of 8 bytes */
-#define SPRITE0 ((u8 *)0x8000)              /* the cursor: 64 bytes */
-#define SPRITE0_PTR ((volatile u8 *)0x87F8)
+#define CHARSET ((u8 *)0xC800)              /* 256 letters of 8 bytes */
+#define SPRITE0 ((u8 *)0xC000)              /* the cursor: 64 bytes */
+#define SPRITE0_PTR ((volatile u8 *)0xC7F8)
 #define MAP_COLS 40                          /* letters across the screen */
 #define MAP_ROWS 20                          /* map rows: screen rows 0 to 19 */
 #define MAP_LETTERS 128                      /* 64 tiles of 2 letters, across and down */
 #define MAP_TOP_LINE 51                      /* the first raster line of screen row 0 */
 #define PANEL_TOP_LINE 211
 
-/* The letters: 0 to 55 the ground (14 tiles of 4 letters), 56 to 215 the store (40 groups of 4 letters),
-   216 to 255 the panel's alphabet: A to Z, 0 to 9, '.', '-', space, solid. */
+/* The letters: 0 to 55 the ground (14 tiles of 4 letters), 56 to 183 the store (32 groups of 4 letters),
+   184 to 223 the panel's alphabet: A to Z, 0 to 9, '.', '-', space, solid. 224 to 255 are free: the stack. */
 #define SLOT_GROUND 0
 #define SLOT_STORE 56
-#define SLOT_FONT 216
-#define SLOT_SPACE 254
-#define SLOT_SOLID 255
-#define GROUPS 40
+#define SLOT_FONT 184
+#define SLOT_SPACE 222
+#define SLOT_SOLID 223
+#define GROUPS 32
 #define NONE 0xFF
 
 /* The cursor and the view. vx, vy: the top left letter of the screen, on the map (0 to 88 and 0 to 108). */

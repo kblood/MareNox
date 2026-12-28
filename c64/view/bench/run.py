@@ -25,7 +25,7 @@ def main() -> int:
     cmd = [str(clang), "--config", str(bin_dir / "mos-sim.cfg"), "-Oz", "-flto", "-Wall", "-Wextra",
            "-I", str(VIEW), "-I", str(pack), "-o", str(elf)] + srcs
     subprocess.run(cmd, check=True)
-    sim = bin_dir / "mos-sim.exe"
+    sim = bin_dir / ("mos-sim.exe" if (bin_dir / "mos-sim.exe").exists() else "mos-sim")
     res = subprocess.run([str(sim), str(elf)], capture_output=True, text=True, timeout=120)
     sys.stdout.write(res.stdout)
     sys.stderr.write(res.stderr)

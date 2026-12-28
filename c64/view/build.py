@@ -5,7 +5,8 @@ Usage: python c64/view/build.py [--standin]
 
 The llvm-mos tools come from MOS_BIN (the folder with mos-clang and mos-c64.cfg). The default is the folder
 next to this repository's checkout: MareNox-tools/llvm-mos/bin.
-Output: c64/view/built/view.prg. The cartridge (.crt) is not built yet: see README.md.
+Output: c64/view/built/view.prg, and view.crt: an EasyFlash cartridge that copies the .prg's image into RAM
+(lib/start/boot.s, bevy-retro) and goes to the program's start at $080D.
 """
 import argparse
 import os
@@ -18,6 +19,7 @@ OUT = HERE / "built"
 PACK = OUT / "pack"
 DEFAULT_BIN = Path("E:/Devstuff/GameDev/MareNox-tools/llvm-mos/bin")
 SOURCES = ["main.c", "draw.c", "panel.c", "stand.c"]
+LIB = HERE.parent / "lib"
 
 
 def find_clang(bin_dir: Path) -> Path:
@@ -36,6 +38,30 @@ def write_pics_c() -> Path:
                     f"#include <stdint.h>\nconst uint8_t pics_prg[{len(data)}] = {{{body}}};\n",
                     encoding="ascii")
     return path
+
+
+def build_cart(bin_dir: Path, clang: Path, prg: Path, to: Path) -> None:
+    """The EasyFlash cartridge. Bank 0: RAM image $0800 to $27FF and the boot code at $E000; banks 1 and 2: the rest.
+    The copier in boot.s reads the image from $8000 on, so byte k of the image is RAM $0800 + k."""
+    sys.path.insert(0, str(LIB))
+    from cart import crt
+    work = OUT / "cart"
+    work.mkdir(exist_ok=True)
+    ld = bin_dir / ("ld.lld.exe" if (bin_dir / "ld.lld.exe").exists() else "ld.lld")
+    objcopy = bin_dir / ("llvm-objcopy.exe" if (bin_dir / "llvm-objcopy.exe").exists() else "llvm-objcopy")
+    for src, obj in ((LIB / "start" / "boot.s", work / "boot.o"), (HERE / "cart" / "begin.s", work / "begin.o")):
+        subprocess.run([str(clang), "--target=mos", "-c", str(src), "-o", str(obj)], check=True)
+    subprocess.run([str(ld), "-T", str(HERE / "cart" / "boot.ld"), str(work / "boot.o"), str(work / "begin.o"),
+                    "-o", str(work / "boot.elf")], check=True)
+    subprocess.run([str(objcopy), "-O", "binary", str(work / "boot.elf"), str(work / "boot.bin")], check=True)
+    boot = (work / "boot.bin").read_bytes()
+    assert len(boot) == 8192, "the boot code is one 8 KB half"
+    image = b"\0" + prg.read_bytes()[2:]          # byte k of the image is RAM $0800 + k
+    assert len(image) <= 3 * 16384, "the image must fit in three banks"
+    image = image.ljust(3 * 16384, b"\0")
+    banks = [image[0:8192] + boot, image[8192:24576], image[24576:40960]]
+    to.write_bytes(crt(banks, "MARE NOX"))
+    print(f"built {to} ({to.stat().st_size} bytes)", flush=True)
 
 
 def main() -> int:
@@ -57,6 +83,7 @@ def main() -> int:
     subprocess.run(cmd, check=True)
     size = (OUT / "view.prg").stat().st_size
     print(f"built {OUT / 'view.prg'} ({size} bytes)", flush=True)
+    build_cart(bin_dir, clang, OUT / "view.prg", OUT / "view.crt")
     return 0
 
 

@@ -45,10 +45,11 @@ void fetch(u8 *to, u16 rec) {
 }
 
 /* The group of record rec: found, or made from its record in the oldest group that no cell shows. NONE if all are shown. */
+static u8 tmp[REC_SIZE];                    /* static: the stack is short */
+
 static u8 acquire(u16 rec) {
     u16 key = rec + 1;
     u8 g, best = NONE;
-    u8 tmp[REC_SIZE];
     if (key == last_key) return last_group;
     for (g = 0; g < GROUPS; g++) {
         if (g_key[g] == key) {
@@ -158,7 +159,8 @@ void draw_init(void) {
 }
 
 void draw_units(u8 force) {
-    u8 list[WORLD_UNITS], n = 0;
+    static u8 list[WORLD_UNITS];
+    u8 n = 0;
     u8 i, b, bits, k;
     Unit u;
     u16 rec;

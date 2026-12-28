@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Run the view's cartridge in VICE for a few seconds, move the cursor with the joystick, and take pictures.
+
+Usage: python c64/view/test.py [--out DIR]     (needs built/view.crt: run build.py first; x64sc and xvfb-run)
+
+The joystick is port 2 at $DC00. The program reads it with the pins as they are: this test makes the five
+joystick bits outputs ($DC02) and sets their values ($DC00), so the program sees the press. Nothing plays: VICE runs
+with -sound. The pictures are written to DIR (default c64/view/shots) as PNG files."""
+import argparse
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+LIB = HERE.parent / "lib"
+sys.path.insert(0, str(LIB))
+
+import vice  # noqa: E402  (c64/lib/vice.py)
+
+UP, DOWN, LEFT, RIGHT, FIRE = 0x01, 0x02, 0x04, 0x08, 0x10
+CIA_PORT_A, CIA_DDR_A = 0xDC00, 0xDC02
+
+
+def press(v, bits):
+    """The joystick with these directions pressed (bits from the list above); none when bits is 0."""
+    v.poke(CIA_DDR_A, bytes([0x1F]))
+    v.poke(CIA_PORT_A, bytes([0xFF & ~bits]))
+
+
+def shot(v, to: Path, name: str) -> bytes:
+    w, rows, colours = v.picture()
+    data = vice.png(w, rows, colours)
+    (to / f"{name}.png").write_bytes(data)
+    print(f"picture {name}: {w} wide, {len(rows)} rows, {len(data)} bytes", flush=True)
+    return data
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", default=str(HERE / "shots"))
+    args = parser.parse_args()
+    crt = HERE / "built" / "view.crt"
+    if not crt.exists():
+        print("no built/view.crt: run build.py first", file=sys.stderr)
+        return 2
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        rom_dir = Path(tmp)
+        vice.roms(rom_dir)
+        v = vice.Vice(crt, rom_dir, more=("-sound",), system="-pal")
+        try:
+            time.sleep(4)                               # the boot, the copy, the first frames
+            shot(v, out, "01-start")
+            press(v, RIGHT)                             # the cursor walks right, then the view scrolls
+            time.sleep(6)
+            press(v, DOWN)                              # then down
+            time.sleep(4)
+            press(v, 0)
+            time.sleep(1)
+            shot(v, out, "02-moved")
+            press(v, LEFT)
+            time.sleep(4)
+            press(v, UP)
+            time.sleep(4)
+            press(v, 0)
+            time.sleep(2)
+            shot(v, out, "03-later")
+        finally:
+            v.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
