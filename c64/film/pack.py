@@ -236,7 +236,7 @@ def nearest(rgb):
 def pack(first, tunes):
     """-> the banks from number `first` on, the text of scenes.h, notes. tunes: {name: bank}."""
     rep, notes = S.Report(), []
-    assets = S.Assets(rep)
+    assets = S.Assets(rep, title_logo=True)
     scenes = [S.load_scene(n, rep) for n in SCENES]
     used = {op: sorted({c["name"] for s in scenes for c in s["commands"] if c["op"] == op}) for op in ("picture", "face")}
     pics, halves = {}, []

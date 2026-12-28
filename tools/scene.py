@@ -14,6 +14,7 @@ Pictures, parts and faces come from art/scenes/; a missing one becomes a dark ca
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import sys
 import zlib
@@ -209,6 +210,29 @@ def c64_picture(rgb):
     out = np.zeros((H, W, 3), dtype=np.uint8)
     out[:PIC_H] = np.repeat(c64_cells(dots), 2, axis=1)
     return out
+
+
+LOGO_C64 = ROOT / "art" / "logo" / "c64" / "logo.json"
+LOGO_FOOT = 88                          # the logo's lowest line on the title picture, centred (art/logo/logo.py)
+
+
+def c64_logo(arr, margin=1):
+    """The game's name on a C64 picture, drawn into its cells (art/logo/c64/logo.json, 32 x 5 cells): centred, its foot on
+    line 88. The cells around it, `margin` on each side, go black so that every letter reads. Each logo cell keeps its own
+    three colours: blue and light grey in the shared slots, cyan in the colour slot."""
+    data = json.loads(LOGO_C64.read_text(encoding="utf-8"))
+    cols, rows = data["width"], data["height"]
+    top, left = LOGO_FOOT // 8 - rows, (W // 8 - cols) // 2
+    arr[(top - margin) * 8:(top + rows + margin) * 8, (left - margin) * 8:(left + cols + margin) * 8] = 0
+    shift = np.array([6, 4, 2, 0])
+    for y, (map_row, colour_row) in enumerate(zip(data["map"], data["cell_colours"])):
+        for x, (index, colour) in enumerate(zip(map_row, colour_row)):
+            packed = np.array(data["characters"][index], dtype=np.int64)
+            slots = (packed[:, None] >> shift) & 3                     # 8 lines of 4 dots, 0 to 3
+            registers = np.array([data["background"], *data["shared_colours"], colour])
+            dots = PALETTE[registers[slots]]                           # 8 x 4 x 3
+            arr[(top + y) * 8:(top + y) * 8 + 8, (left + x) * 8:(left + x) * 8 + 8] = np.repeat(dots, 2, axis=1)
+    return arr
 
 
 def c64_face(rgb):
@@ -661,9 +685,10 @@ def centred_x(s, width=W):
 class Assets:
     """Converted pictures, parts and faces, made once per run."""
 
-    def __init__(self, rep: Report):
+    def __init__(self, rep: Report, title_logo: bool = False):
         self.rep = rep
         self.cache = {}
+        self.title_logo = title_logo       # the C64 film: the logo is drawn into the title picture
 
     def _get(self, key, make):
         if key not in self.cache:
@@ -684,7 +709,10 @@ class Assets:
             self.rep.error(f"picture {name}: is {im.size[0]} x {im.size[1]}, must be 320 x 200")
             return card(name)
         arr = np.asarray(im).astype(np.float64)
-        return c64_picture(arr[..., :3] * (arr[..., 3:4] / 255.0))
+        pic = c64_picture(arr[..., :3] * (arr[..., 3:4] / 255.0))
+        if self.title_logo and name == "title":
+            c64_logo(pic)
+        return pic
 
     def part(self, name):
         return self._get(("part", name), lambda: self._make_part(name))

@@ -26,6 +26,7 @@ A short press shows the rest of a text, or goes on from a pause. Held half a sec
 | faces | 64 x 64 dots in the picture itself, four looks |
 | parts | sprites in three colours; those seen together share two of them |
 | words | letters, not dots, from line 203 on |
+| title | the game's name (`art/logo/c64`, 32 x 5 cells) is drawn into the title picture by `tools/scene.py` (`c64_logo`, on for this film only): centred, its foot on line 88, the cells around it black |
 
 Not done: `effect scanlines` (a cell has no darker colours for every other line). A line with an odd number of letters stands four dots to the left of the middle.
 
