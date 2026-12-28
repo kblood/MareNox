@@ -72,7 +72,9 @@ starts the same battle again.
 ## Recorded music
 The page plays the recorded tunes of `music/full/` (see `music/full/README.md`) when that folder is beside the page: `web/built/site/`
 has the page and the folder together. A tune with no file plays from its `.mus` notes, and so does a tune until its file has loaded.
-The files load over http only: a page opened from `file://` cannot read them, so it plays the notes.
+The files load over http only: a page opened from `file://` cannot read them, so it plays the notes. Muted, the recorded tune is stopped
+and it starts again from its beginning when the sound comes back. A failed read is tried again the next time the tune is asked for.
+`node web/music.mjs web/built/site test-results/shots` checks it in the browser (CI only).
 
 ## Not there yet
 - The scripted battles (web/battle-shots.mjs) play one battle per side; their balance is not judged here.

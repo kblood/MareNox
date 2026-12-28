@@ -54,7 +54,8 @@ const sound = await createSound();   sound.unlock()   // on the first click
 sound.music(name | null, {fade})     // names: music/*.mus       sound.effect(name, {near: 0..1})
 sound.volume = {music, effects}      sound.muted = true | false
 ```
-Tunes are played live by the same SID model as `tools/music.py`, from the `.mus` files. **The default in every automatic test is muted.**
+Tunes are played live by the same SID model as `tools/music.py`, from the `.mus` files. **The default in every automatic test is muted.** Muted stops the recorded tune; when sound comes back it starts again from the beginning.
+A `music.json` or a tune file that fails to load is tried again the next time that tune is asked for.
 
 ### story.js
 ```
@@ -70,4 +71,7 @@ lost. `?test=1&a=0&b=1&map=0&seed=1&ticks=600&lang=da` starts muted, plays that 
 
 ## Tests
 `node web/test.mjs`: whole games have the PC's checksums. `.github/workflows/web.yml`: builds, runs the tests, opens the bundle in a browser without a window, takes pictures and clicks through a
-battle; fails on any error in the console. Browsers are never started on the owner's PC.
+battle; fails on any error in the console. Then `web/play.mjs` (the campaign and orders with the mouse), `web/ends.mjs` (a won and a lost
+mission with their end boxes, the sixth mission's scenes, the hidden ending in Danish, Save, a reload, Continue, a saved file loaded again)
+and `web/music.mjs` (the recorded tunes over http: the title in the menu, calm and battle in a battle, the loop jump, mute, and the page from file://).
+Browsers are never started on the owner's PC.
