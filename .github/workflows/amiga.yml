@@ -57,7 +57,7 @@ jobs:
           AMIGA_GCC: /home/runner/tools/gcc-src/extension/bin/linux/opt/bin
           PC_CC: gcc
         run: |
-          python3 -m pip install --user -q pillow
+          sudo apt-get install -yq python3-pil
           python3 amiga/make.py bench
           python3 amiga/make.py view
 

@@ -35,10 +35,14 @@ VIEW_FRAMES = 600                  # the view's FRAMES_TO_HOLD in view.h
 
 
 def tool(name):
+    """A tool of the GCC: in the folder AMIGA_GCC names, or else in the binutils folder beside it (m68k-amiga-elf/bin,
+    where the vscode-amiga-debug package keeps nm and objcopy, without their prefix)."""
     folder = Path(os.environ.get("AMIGA_GCC") or Path.home() / ".cargo" / "amiga" / "gcc" / "bin")
-    for ext in ("", ".exe"):
-        if (folder / (name + ext)).exists():
-            return str(folder / (name + ext))
+    short = name.replace("m68k-amiga-elf-", "")
+    for where, base in [(folder, name), (folder.parent / "m68k-amiga-elf" / "bin", short)]:
+        for ext in ("", ".exe"):
+            if (where / (base + ext)).exists():
+                return str(where / (base + ext))
     sys.exit("no %s in %s: set AMIGA_GCC to the folder that has it" % (name, folder))
 
 
