@@ -28,6 +28,8 @@ TUNES = ["title", "briefing", "defeat"] + [f"{s}-{k}" for s in ("quorum", "manda
                                           for k in ("calm", "battle", "victory")]
 BANK = 0x4000
 TUNE_MAX = 0x2000                         # a tune: 8 KB, the second half of its bank
+STACK = 0xC400                            # the C stack grows down from here (link.ld)
+STACK_BYTES = 192                         # what it may use: 69 at most in test.py; the rest is the program's memory
 
 
 def tool(name):
@@ -194,10 +196,14 @@ def main():
     banks += pics + [(PACK / "misc.bin").read_bytes(), shifts] + tunes + [film_image.ljust(BANK, b"\0")] + missions + [(cold.ljust(0x1800, b"\0") + late).ljust(BANK, b"\0")] + films
     assert len(banks) <= 64, f"{len(banks)} banks"
     (OUT / "marenox.crt").write_bytes(crt(banks, "MARE NOX"))
-    for n, i, s, top in (("game", image, sym, 0xC000), ("films", film_image, film_sym, 0x4000)):
+    ends = {}
+    for n, i, s, top in (("game", image, sym, STACK - STACK_BYTES), ("films", film_image, film_sym, 0x4000)):
         end = s["__heap_start"] if "__heap_start" in s else s["__bss_end"]
+        ends[n] = end
         assert end <= top - (0 if n == "game" else 0x100), f"{n}: memory to ${end:04x}"
         print(f"{n}: {len(i)} bytes, with its memory to ${end:04x} of ${top:04x}")
+    print(f"free for the program: {STACK - STACK_BYTES - ends['game']} bytes, ${ends['game']:04x} to ${STACK - STACK_BYTES:04x} "
+          f"(the stack has ${STACK_BYTES:02x} bytes from ${STACK:04x} down)")
     print(f"the start of a war: {len(cold)} of 6144 bytes; behind the ways: {len(late)} of 3072")
     for n in notes:
         print("films:", n)

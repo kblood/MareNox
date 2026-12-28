@@ -23,6 +23,9 @@ class Player:
     def __init__(self):
         sym = {n: int(a, 16) for a, n in (li.split()[:2] for li in (OUT / "marenox.sym").open())}
         self.m = M64(OUT / "marenox.crt", sym)
+        for a in range(GUARD, GUARD + 16):      # the stack's floor (build.py): nothing writes here
+            self.m.ram[a] = 0xA5
+        PLAYERS.append(self)
         for i, b in enumerate((0x4E, 0x4F, 0x58, 0xA7, 1, *[NONE] * 7)):   # at once to the game (wish.h); part_campaign begins with the films
             self.m.ram[0x334 + i] = b
         self.until(3)
@@ -99,6 +102,8 @@ sys.path.insert(0, str(HERE.parents[1] / "tools"))
 from scene import GLYPH_ORDER as GLYPHS  # noqa: E402
 
 FAULTS = []
+PLAYERS = []
+GUARD = 0xC330                        # 16 bytes just under the C stack's floor, $C340 (build.py: STACK_BYTES 192)
 sys.stdout.reconfigure(encoding="utf-8")
 
 
@@ -601,6 +606,9 @@ def main():
         print(f"-- {n}")
         parts[n]()
         print(f"     {time.time() - t:.1f} s")
+    for p in PLAYERS:                     # the stack never came down to the program's memory
+        low = next((a for a in range(GUARD, GUARD + 16) if p.m.ram[a] != 0xA5), None)
+        check(low is None, f"the C stack stays above ${GUARD + 16:04x}" + ("" if low is None else f" (written at ${low:04x})"))
     print("all well" if not FAULTS else f"{len(FAULTS)} faults")
     return bool(FAULTS)
 
