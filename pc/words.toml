@@ -33,8 +33,8 @@ da = "Laver"
 en = "Build"
 da = "Byg"
 [speed]
-en = "Speed %d"
-da = "Fart %d"
+en = "Game speed %d"
+da = "Spilfart %d"
 [paused]
 en = "Paused"
 da = "På pause"
@@ -132,8 +132,8 @@ da = "For lidt helium"
 en = "Needs %s"
 da = "Kræver %s"
 [r_signal]
-en = "No signal here"
-da = "Intet signal her"
+en = "No signal: core or mast must reach here"
+da = "Intet signal: kerne/mast skal nå hertil"
 [r_far]
 en = "Only beside your own buildings"
 da = "Kun ved dine egne bygninger"
@@ -186,17 +186,17 @@ da = "Tilbage"
 en = "Start"
 da = "Start"
 [m_you]
-en = "You play: %s"
-da = "Du spiller: %s"
+en = "You play: < %s >"
+da = "Du spiller: < %s >"
 [m_enemy]
-en = "Against: %s"
-da = "Mod: %s"
+en = "Against: < %s >"
+da = "Mod: < %s >"
 [m_first]
-en = "First side: %s"
-da = "Første side: %s"
+en = "First side: < %s >"
+da = "Første side: < %s >"
 [m_second]
-en = "Second side: %s"
-da = "Anden side: %s"
+en = "Second side: < %s >"
+da = "Anden side: < %s >"
 [m_map]
 en = "Map: %s"
 da = "Kort: %s"
@@ -725,3 +725,53 @@ da = "Sømmer"
 [short_hammer]
 en = "Hamm."
 da = "Dybh."
+
+# the free war's first tips (pc/hand.c tip_*): one line of at most 40 letters each, shown once in a war, 20 s apart
+[tip_goal]
+en = "Goal: destroy the enemy's buildings."
+da = "Mål: ødelæg fjendens bygninger."
+[tip_col_q]
+en = "Tip: the hive makes motes; they collect."
+da = "Tip: bistaden laver fnug, der samler."
+[tip_col_m]
+en = "Tip: the vehicle bay makes haulers."
+da = "Tip: værkstedet laver høstere."
+[tip_col_r]
+en = "Tip: click the minehead, make a borer."
+da = "Tip: klik på minen, lav et bor."
+[tip_field_q]
+en = "Tip: pick the hive, then click sand."
+da = "Tip: vælg bistaden og klik på sand."
+[tip_field_m]
+en = "Tip: pick the refinery, then click sand."
+da = "Tip: vælg raffinaderi og klik på sand."
+[tip_field_r]
+en = "Tip: send the borer to sand; it digs in."
+da = "Tip: send boret til sand, det graver."
+[tip_fight_q]
+en = "Tip: a foundry makes sparks that fight."
+da = "Tip: støberiet laver gnister, der slås."
+[tip_fight_m]
+en = "Tip: a barracks makes troopers to fight."
+da = "Tip: kasernen laver stridsastronauter."
+[tip_fight_r]
+en = "Tip: a burrow makes riders that fight."
+da = "Tip: hulen laver ryttere, der slås."
+[tip_sand]
+en = "Sand is piling up: build or make more."
+da = "Sandet hober sig op: byg eller lav mere."
+[tip_dark]
+en = "Only dark sand gives helium."
+da = "Kun mørkt sand giver helium."
+[tip_scout]
+en = "Send a unit out to find the enemy."
+da = "Send en enhed ud og find fjenden."
+[power_made]
+en = "Power: %d made, %d used"
+da = "Strøm: %d lavet, %d brugt"
+[m_missions_of]
+en = "%s: missions"
+da = "%s: opgaver"
+[story_keys]
+en = "Enter: next. Esc: skip."
+da = "Enter: næste. Esc: spring over."
