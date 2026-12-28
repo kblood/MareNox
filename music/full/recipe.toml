@@ -1,0 +1,11 @@
+# Recipe for music/full: one line a tune. Times are seconds in the WAV (48 kHz stereo).
+#   wav     the source WAV, relative to the repo folder (not in git; see README.md here)
+#   start   where the loop starts: a downbeat, at least 0.5 s into the WAV (earlier material is the intro)
+#   length  loop length in seconds (mode "loop"), or the length of the tune (mode "once")
+#   mode    "loop" (plays again from S after S+L) or "once"
+#   free    true: the loop length may move up to 40 ms to find the seam; false (default): exact
+#   gain    trim in dB, added to the common loudness of -16 LUFS
+#   xfade_ms  cross-fade at the seam, 10 to 60 (default 40)
+# Build with: python tools/full_music.py make NAME   Check with: python tools/full_music.py check NAME
+
+quorum-battle = { wav = "test-results/music-pilot/full.wav", start = 2.39, length = 53.76, mode = "loop", free = true, gain = 0.0, xfade_ms = 40 }
