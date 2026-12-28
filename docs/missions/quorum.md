@@ -294,6 +294,8 @@ What happens (the timetable above):
 - Won. EN: "Øje and two more are out.|East, past the rim." DA: "Øje og to andre er ude.|Mod øst, forbi randen."
 - Lost. EN: "Øje is lost.|Or the ten minutes run out." DA: "Øje er tabt.|Eller de ti minutter løber ud."
 
+- Later: a radio found at the south shaft wall (no place in the file yet). EN: "Shaft 9 is not on the invoice." DA: "Skakt 9 står ikke på fakturaen."
+
 ---
 
 ## Q4. Mastenes nat / The night of the masts
@@ -419,6 +421,8 @@ What happens (the timetable above):
 - At 1440 s, say `dawn`. EN: "Dawn is close.|Masts 1 and 2 must still stand.|Hold on." DA: "Daggry er tæt på.|Mast 1 og 2 skal stadig stå.|Hold ud."
 - Won. EN: "Mast 1 and 2 stand at dawn.|The signal holds. We count it." DA: "Mast 1 og 2 står ved daggry.|Signalet holder. Vi tæller det."
 - Lost. EN: "Mast 1 or 2 is lost.|The signal is lost with it." DA: "Mast 1 eller 2 er tabt.|Signalet går tabt med den."
+
+- Later: a radio found at mast 1 (no place in the file yet). EN: "On lease from Corvane. Billed." DA: "Lejet af Corvane. Faktureres."
 
 ---
 
