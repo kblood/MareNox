@@ -8,20 +8,8 @@
  * Sides: the game's side ids (quorum 0, mandate 1, remnant 2). nox_start() takes
  * two of them; the core keeps them in slots 0 and 1 for the sight tables.
  *
- * Bytes (C64 build: 80 units, 48 buildings, 64 x 64 map):
- *   state without the map                       about 3.7 KB
- *     units:     80 x 14                        1120
- *     buildings: 48 x 6                          288
- *     sight:     2 sides x (seen now + explored) 64 rows x 8 bytes = 2048
- *     dirty list: 128 x 2 + 2                    258
- *     counters, rng, slots                       about 20
- *   map (kept apart, see nox_int.h)            10240
- *     ground: 4 bits a tile                      2048
- *     amount: sand loads left, or boulder hp     4096
- *     who stands here: 0, unit + 1, or 0x80 | building  4096
- *   route tables, read only, in the map blob     8192 (two 64 x 64 tables: walkers, air)
- * The map does not fit $C000-$CFFF at one byte a tile for amount and who stands:
- * 10 KB. core/README.md says what we propose for the C64.
+ * Bytes: see core/README.md (state, program, map). The map does not fit the C64's
+ * $C000-$CFFF as built; core/README.md says what we propose.
  */
 #ifndef NOX_RULES_H
 #define NOX_RULES_H
@@ -53,41 +41,80 @@
 #define NOX_ORDER_MOVE 1
 #define NOX_ORDER_STOP 2
 
-/* ---- movement classes of a unit (its roster "moves") ----
- * HOVER: over rims and in the air; blocked by boulders and buildings.
- * LEGS, WHEELS: also blocked by crater rims.
- * DIG: under everything; blocked only by other units. */
+/* ---- parts of nox_tick, for the profiling hook ---- */
+#define NOX_PART_POWER 0
+#define NOX_PART_BLD 1
+#define NOX_PART_FIGHT 2
+#define NOX_PART_MOVE 3
+#define NOX_PART_SIGHT 4
+#define NOX_PART_AI 5
+#define NOX_PART_END 6
 
 /* ---- life ---- */
 /* start: map blob of NOX_MAP_BLOB bytes (see mapgen.py), two side ids, a seed.
- * Returns 0 when the map is good, 1 for a bad blob. Clears all units and buildings. */
+ * Returns 0 when the map is good, 1 for a bad blob. Clears everything; each side
+ * gets its start bank (NOX_START_SAND sand, no helium). No main building: place it
+ * with nox_spawn_building. */
 int nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u16 seed);
 
 /* Puts a unit of this kind on a free tile for its movement class. Returns the
  * unit number, or NOX_NONE when the kind is not one of the started sides, the tile
- * is not free, or no slot is left. */
+ * is not free, or no slot is left. A collector gets its home at once. */
 nox_u8 nox_spawn(nox_u8 kind, nox_u8 x, nox_u8 y);
 
-/* Puts a building of this kind with its top-left tile at x, y. Returns the number,
- * or NOX_NONE when a tile of the footprint has a unit or a building, or a boulder. */
+/* Puts a finished building of this kind with its top-left tile at x, y, for free
+ * (start setup and tests). It comes with its free units (a hive: 2 motes, a
+ * refinery: 1 hauler). Returns the number, or NOX_NONE when the footprint is not
+ * free (a unit, a building, a boulder or rubble), or the side is not started. */
 nox_u8 nox_spawn_building(nox_u8 kind, nox_u8 x, nox_u8 y);
 
 /* An order for one unit: NOX_ORDER_MOVE to tile x, y, or NOX_ORDER_STOP.
  * Ignored when the unit is not of the given side. */
 void nox_order(nox_u8 side, nox_u8 kind, nox_u8 who, nox_u8 x, nox_u8 y);
 
-/* One tick: 10 a second. */
+/* ---- economy, buildings, production ---- */
+/* A building of a side, paid from the bank and placed under construction (four
+ * steps, then done). Returns the number, or NOX_NONE when: the kind is a main
+ * building (placed at start only), its needs stand not, the place is not allowed
+ * (Quorum: inside its own signal; Mandate: near its own buildings; the footprint
+ * must be free of units, buildings, boulders and rubble), or the bank is short. */
+nox_u8 nox_build(nox_u8 side, nox_u8 kind, nox_u8 x, nox_u8 y);
+
+/* One pack of a unit kind queued at a finished building of this side (paid now).
+ * Returns 1 when queued, 0 when refused: the building does not make the kind, its
+ * needs stand not, the queue is full (3), the bank is short, or a hive already
+ * keeps 4 motes. */
+nox_u8 nox_make(nox_u8 side, nox_u8 bld, nox_u8 kind);
+
+/* The field of a collector building (hive: motes, refinery: haulers): the tile to
+ * gather from. Sand is taken from the nearest sand tile within 3 of it. */
+void nox_field(nox_u8 side, nox_u8 bld, nox_u8 x, nox_u8 y);
+
+/* Big weapon of a side: the Burning Glass fires on x, y after 4 s (charged, and
+ * both glass and target in the sun); the Mass Driver fires at once for 100 sand
+ * (charged). Returns 1 when it fired or started. */
+nox_u8 nox_fire(nox_u8 side, nox_u8 bld, nox_u8 x, nox_u8 y);
+
+/* The computer player plays this side from now on (orders each tick). */
+void nox_ai_on(nox_u8 side);
+
+/* ---- one tick: 10 a second ---- */
 void nox_tick(void);
 
-/* 16-bit checksum of the whole state (units, buildings, sight, map). */
+/* 16-bit checksum of the whole state (units, buildings, banks, sight, map). */
 nox_u16 nox_checksum(void);
 
 /* Number of ticks since nox_start. */
 nox_u16 nox_ticks(void);
 
-/* ---- questions for a view ---- */
-/* Tiles that changed in the last tick (units left or entered). When
- * nox_changed_all() is nonzero, the list overflowed: redraw everything. */
+/* The end of the game: 1 when one side has no building left. nox_winner() is the
+ * side id of the winner, NOX_NONE for a draw or while the game goes on. */
+nox_u8 nox_over(void);
+nox_u8 nox_winner(void);
+
+/* ---- questions for a view and the tests ---- */
+/* Tiles that changed in the last tick (units left or entered, buildings and rubble).
+ * When nox_changed_all() is nonzero, the list overflowed: redraw everything. */
 nox_u8 nox_changed_count(void);
 nox_u16 nox_changed_tile(nox_u8 i);
 nox_u8 nox_changed_all(void);
@@ -107,9 +134,40 @@ nox_u8 nox_occupant(nox_u8 x, nox_u8 y);
 nox_u8 nox_unit_pos(nox_u8 u, nox_u8 *x, nox_u8 *y, nox_u8 *fx, nox_u8 *fy, nox_u8 *left);
 nox_u8 nox_unit_kind(nox_u8 u);
 nox_u8 nox_unit_slot(nox_u8 u);
+nox_u8 nox_unit_hp(nox_u8 u);
+nox_u8 nox_unit_job(nox_u8 u);
+nox_u8 nox_unit_load(nox_u8 u);
+
+/* A building: kind (NOX_NONE when gone), side slot, top-left tile, hp, done (1),
+ * stage of building (1..4 under construction, 5 done) and packs queued. */
+nox_u8 nox_bld_kind(nox_u8 b);
+nox_u8 nox_bld_slot(nox_u8 b);
+nox_u8 nox_bld_pos(nox_u8 b, nox_u8 *x, nox_u8 *y);
+nox_u8 nox_bld_hp(nox_u8 b);
+nox_u8 nox_bld_done(nox_u8 b);
+nox_u8 nox_bld_stage(nox_u8 b);
+nox_u8 nox_bld_queue(nox_u8 b);
+nox_u8 nox_bld_field(nox_u8 b, nox_u8 *x, nox_u8 *y);
+
+/* Bank and power of a side: sand, helium (whole), power made and used, and 1 when
+ * the power is short (production and turrets at half pace). */
+nox_u16 nox_sand(nox_u8 side);
+nox_u16 nox_helium(nox_u8 side);
+nox_u8 nox_power(nox_u8 side, nox_u16 *made, nox_u16 *used);
+
+/* 1 when a tile is inside the signal of a side (cores 10, masts 8, relays 6). */
+nox_u8 nox_in_signal(nox_u8 side, nox_u8 x, nox_u8 y);
+
+/* Counts of a side: units alive, buildings alive (standing or building). */
+nox_u8 nox_count_units(nox_u8 side);
+nox_u8 nox_count_blds(nox_u8 side);
 
 /* The shadow band: top row and rows it covers (wraps round the bottom). */
 void nox_shadow(nox_u8 *top, nox_u8 *rows);
 nox_u8 nox_in_shadow(nox_u8 y);
+
+/* Profiling hook: called at the start of each part of nox_tick (NOX_PART_*) when
+ * not null. The tests use it to count cycles; the game leaves it null. */
+extern void (*nox_mark)(int part);
 
 #endif

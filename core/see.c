@@ -107,7 +107,7 @@ void see_refresh(nox_u8 slot)
         disc(slot, u_x[u], y, r);
     }
     for (b = 0; b < NOX_MAX_BLDS; b++) {
-        if (b_kind[b] == NOX_NONE || b_slot[b] != slot) {
+        if (b_kind[b] == NOX_NONE || b_slot[b] != slot || !(b_flags[b] & BF_DONE)) {
             continue;
         }
         kind = b_kind[b];

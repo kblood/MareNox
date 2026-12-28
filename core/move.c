@@ -71,6 +71,17 @@ static int probe(nox_u8 mv, int x, int y, int d, int *who)
     return 1;
 }
 
+/* Countdown after a step onto x, y: the pace of the table, minus one. A Quorum unit
+ * outside the signal moves at two thirds of its pace (ticks x 3 / 2, rounded up). */
+static nox_u8 pace_cool(nox_u8 u, nox_u8 idx, int x, int y)
+{
+    int p = nox_u_pace[idx];
+    if (nox_u_side[u_kind[u]] == NOX_SIDE_QUORUM && !in_signal(u_slot[u], x, y)) {
+        p = (p * 3 + 1) / 2;
+    }
+    return (nox_u8)(p - 1);
+}
+
 static void do_move(nox_u8 u, int nx, int ny, int d)
 {
     nox_u8 kind = u_kind[u];
@@ -88,7 +99,7 @@ static void do_move(nox_u8 u, int nx, int ny, int d)
     /* pace table: straight, diagonal, rock straight, rock diagonal (wheels only faster) */
     idx = (nox_u8)(kind * 4 + (ground_at(to) == NOX_G_ROCK ? 2 : 0) + (d & 1));
     /* one less: the countdown in nox_tick then steps once every pace ticks */
-    u_cool[u] = (nox_u8)(nox_u_pace[idx] - 1);
+    u_cool[u] = pace_cool(u, idx, nx, ny);
     dirty_add(from);
     dirty_add(to);
 }
@@ -112,9 +123,9 @@ static void swap_with(nox_u8 u, nox_u8 f, int d)
     m_occ[tb] = (nox_u8)(u + 1);
     u_dir[u] = (nox_u8)d;
     idx = (nox_u8)(u_kind[u] * 4 + (d & 1));
-    u_cool[u] = (nox_u8)(nox_u_pace[idx] - 1);
+    u_cool[u] = pace_cool(u, idx, bx, by);
     idx = (nox_u8)(u_kind[f] * 4);
-    u_cool[f] = (nox_u8)(nox_u_pace[idx] - 1);
+    u_cool[f] = pace_cool(f, idx, ax, ay);
     u_blk[u] = 0;
     u_blk[f] = 0;
     dirty_add(ta);
