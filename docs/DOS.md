@@ -100,5 +100,6 @@ Not tried on a MiSTer yet: this is the plan. The image is not in the repository.
 - The keyboard, the mouse and the Sound Blaster IRQ on real hardware: CI runs the script (no keys, mouse off, sound only as DOSBox-X offers it). The
   bench exercises the timer, the keyboard and mouse handlers' installation, and the sound card if DOSBox-X offers one; their behaviour on a 486 is open.
 - The script's `sound` lines make no file under DOS (they are skipped with a message).
-- The game's pictures under DOS are checked by CI against the host's `pc/build.py head` (see above). Whether CI is green on them: see the last
-  run in the repository's Actions, not this text.
+- The game's pictures under DOS are checked by CI against the host's `pc/build.py head` (see above). Green in run 52231706120 (2026-12-28):
+  the five pictures equal the host's dot for dot and colour for colour; the bench in DOSBox-X (fixed 3000 cycles, 20 pictures, Sound Blaster
+  found there) gave 149.5 ms a picture. That number is for DOSBox-X, not a 486.
