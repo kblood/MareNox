@@ -1,0 +1,80 @@
+# The rules core on the Amiga: the bench for the 68000 as bootable disks, started in vAmiga on an A500 and an A1200
+# with free AROS ROMs (fetched here, never shipped). The numbers must equal the PC's; the time of a tick is printed.
+name: amiga
+
+on:
+  push:
+    paths: ["amiga/**", "core/**", "docs/AMIGA.md", ".github/workflows/amiga.yml"]
+  pull_request:
+    paths: ["amiga/**", "core/**", "docs/AMIGA.md", ".github/workflows/amiga.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amiga-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # GCC for the 68000 (the one of vscode-amiga-debug 1.8.2, as rust-amiga and AdventureBevy use it); only used here.
+  GCC: https://github.com/BartmanAbyss/vscode-amiga-debug/releases/download/1.8.2/amiga-debug-1.8.2.vsix
+  GCC_SHA256: c1e2b11175a5c5036d47eef095a21a616fbeb9f1a681364519c7910583d7ee3e
+  # The test harness (look.cpp, emulate.py) of rust-amiga, and the emulator vAmiga it links; both only for tests.
+  RUST_AMIGA: https://github.com/kblood/rust-amiga
+  RUST_AMIGA_COMMIT: ecb087cdba9bb62ba08fe42c4fd4e30e2244fb6f
+  VAMIGA: https://github.com/dirkwhoffmann/vAmiga
+  VAMIGA_COMMIT: 6691bdd8687f3762bad7cab25feca662964dfb01
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+
+      - name: Fetch the test harness and the emulator, make the test program
+        run: |
+          mkdir -p ~/rust-amiga ~/vamiga ~/tools/gcc ~/tools/roms
+          cd ~/rust-amiga && git init -q && git fetch -q --depth 1 "$RUST_AMIGA" "$RUST_AMIGA_COMMIT" && git checkout -q FETCH_HEAD
+          cd ~/vamiga && git init -q && git fetch -q --depth 1 "$VAMIGA" "$VAMIGA_COMMIT" && git checkout -q FETCH_HEAD
+          for rom in 20260820 svn55696; do for part in rom ext; do
+            cp Resources/Assets.xcassets/Binary/aros-$rom-$part.dataset/*.bin ~/tools/roms/aros-$rom-$part.bin
+          done; done
+          cmake -S ~/rust-amiga/bare/test -B ~/look -DVAMIGA="$HOME/vamiga" && cmake --build ~/look --target look -j 4
+          cp ~/look/look ~/tools/
+
+      - name: Fetch the GCC for the 68000
+        run: |
+          cd ~/tools && curl -sSfL -o /tmp/gcc.zip "$GCC" && echo "$GCC_SHA256  /tmp/gcc.zip" | sha256sum -c
+          unzip -q /tmp/gcc.zip 'extension/bin/linux/opt/*' -d ~/tools/gcc-src
+          chmod -R u+x ~/tools/gcc-src/extension/bin/linux/opt/bin
+          ls ~/tools/gcc-src/extension/bin/linux/opt/bin | grep -c m68k-amiga-elf
+
+      - name: Build the bench disks and their orders
+        env:
+          AMIGA_GCC: /home/runner/tools/gcc-src/extension/bin/linux/opt/bin
+          PC_CC: gcc
+        run: python3 amiga/make.py bench
+
+      - name: Run the disks in vAmiga, A500 and A1200 (no sound, no window)
+        run: |
+          mkdir -p test-results/amiga
+          for part in fight walk game; do for machine in a500 aga; do
+            python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
+              amiga/built/bench-$part.adf amiga/built/bench-$part.orders test-results/amiga/$part-$machine \
+              > test-results/amiga/$part-$machine.txt 2>&1 || true
+            echo "== $part on $machine"
+            python3 amiga/make.py check $part test-results/amiga/$part-$machine.txt
+          done; done
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: amiga-bench
+          path: |
+            amiga/built/*.adf
+            amiga/built/*.orders
+            test-results/amiga
+          if-no-files-found: ignore
