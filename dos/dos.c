@@ -316,18 +316,18 @@ static void key_stop(void)
 static int mouse_start(void)
 {
     union REGS r;
-    r.x.ax = 0;
+    r.x.eax = 0;
     int386(0x33, &r, &r);
-    if (r.x.ax == 0) return 0;            /* no driver */
-    r.x.ax = 7;
-    r.x.cx = 0;
-    r.x.dx = SCR_W - 1;
+    if (r.x.eax == 0) return 0;            /* no driver */
+    r.x.eax = 7;
+    r.x.ecx = 0;
+    r.x.edx = SCR_W - 1;
     int386(0x33, &r, &r);
-    r.x.ax = 8;
-    r.x.cx = 0;
-    r.x.dx = SCR_H - 1;
+    r.x.eax = 8;
+    r.x.ecx = 0;
+    r.x.edx = SCR_H - 1;
     int386(0x33, &r, &r);
-    r.x.ax = 2;                           /* hide the driver's pointer: hand.c draws its own */
+    r.x.eax = 2;                           /* hide the driver's pointer: hand.c draws its own */
     int386(0x33, &r, &r);
     return 1;
 }
@@ -340,11 +340,11 @@ static void read_input(void)
     in.left_hit = in.right_hit = in.left_up = 0;
     in.wheel = 0;
     if (mouse_ok) {
-        r.x.ax = 3;
+        r.x.eax = 3;
         int386(0x33, &r, &r);
-        b = r.x.bx;
-        in.x = r.x.cx;
-        in.y = r.x.dx;
+        b = (unsigned)r.x.ebx;
+        in.x = (int)r.x.ecx;
+        in.y = (int)r.x.edx;
     }
     l = (u8)(b & 1), rt = (u8)(b >> 1 & 1);
     if (l && !in.left) in.left_hit = 1;
@@ -520,7 +520,7 @@ int plat_start(int argc, char **argv)
     if (bench_on && bench_left == 0) bench_left = 1;
     in.x = 160, in.y = 100;
     atexit(plat_end);
-    r.x.ax = 0x13;                        /* mode 13h: 320 x 200, 256 colours */
+    r.x.eax = 0x13;                        /* mode 13h: 320 x 200, 256 colours */
     int386(0x10, &r, &r);
     vga = (u8 *)(size_t)0xA0000UL;
     inited = 1;
@@ -549,7 +549,7 @@ void plat_end(void)
     if (sb_on) sb_stop(), sb_on = 0;
     if (key_on) key_stop(), key_on = 0;
     if (timer_on) timer_stop(), timer_on = 0;
-    r.x.ax = 3;                           /* text mode again */
+    r.x.eax = 3;                           /* text mode again */
     int386(0x10, &r, &r);
     if (bench_on) {
         ms = bench_t1 - bench_t0;

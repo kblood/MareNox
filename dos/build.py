@@ -106,7 +106,8 @@ def build_game(root):
     env, tool = watcom_env(root)
     exe = os.path.join(OUT, "MARENOX.EXE")
     make_data()
-    text = run([tool] + WATCOM_FLAGS + ["-DNOX_MISSIONS", "-fe=" + exe] + game_sources(), cwd=OUT, env=env)
+    # pc/*.c say #include "pc.h" from their own folder, as clang finds it with -I pc: Watcom needs the same path
+    text = run([tool] + WATCOM_FLAGS + ["-DNOX_MISSIONS", "-i=" + PC, "-fe=" + exe] + game_sources(), cwd=OUT, env=env)
     if text.strip():
         print(text.strip())
     if "Error" in text or not os.path.exists(exe):

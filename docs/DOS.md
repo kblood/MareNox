@@ -32,7 +32,62 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
 - Time: `dos ms` of the three parts in DOSBox-X, divided by the ticks. **This is not a 486 time.** DOSBox-X runs fixed cycles; the number says only that the code runs.
   A real figure needs a 486 (the MiSTer 486 cores, or a real machine). The DOS clock is about 18 ticks a second: a short run is only good to about 55 ms.
 
-## Not yet
-- Step 2, `dos/view`: mode 13h, 16 x 16 tiles from `art/palette.json`, night, buildings, mouse, scrolling, the trial battle, the 35 pictures a second on a 486
-  (bytes written a picture, and how it is judged), the picture taken from video memory in CI.
-- Sound off for now.
+## The platform: `dos/dos.c` (the contract of `pc/pc.h`)
+- **Picture**: VGA mode 13h. `plat_frame` waits for the vertical retrace (polling port 3DA, bounded so a bad card cannot hang), then copies `scr` whole
+  (64 000 bytes, `memcpy`) to 0xA0000, then reads the input. Only a whole copy is made: a copy of the changed rows only is not built, so it is not measured.
+- **Palette**: `plat_palette` writes the DAC (ports 0x3C8, 0x3C9) with 6-bit values (`v >> 2`) and keeps the 8-bit values for the PNG files.
+- **Mouse**: int 33h. The driver's range is set to 0..319 x 0..199, so the position is in picture dots; its speed is the driver's own (no mickey scaling).
+  The driver's pointer is hidden: `hand.c` draws the pointer.
+- **Keyboard**: own interrupt on IRQ 1, the scan codes of set 1 (US positions; Danish letters are at the same places, the game uses no others). Keys are
+  written to `in.held` by the interrupt; the presses since the last picture are copied under `cli`. E0 prefixes are ignored: the arrows work from the
+  keypad too. Not tested in CI (no keys there): it is for the MiSTer and a real 486.
+- **Clock**: timer 0 at 200 Hz (divisor 5966), the interrupt adds 5 ms; every 11th interrupt chains to the BIOS handler, so the BIOS clock still runs
+  (18.2 a second). `plat_end` puts back the divisor 0 and the old vectors.
+- **Sound**: Sound Blaster from `BLASTER` (A, I, D; the 8 bit DMA channel 0..3 only), DSP 2.x and up. 8 bit mono, auto-init DMA, two blocks of 512
+  bytes in one 64 KB page; the card's interrupt fills the block that has just played through `snd_mix`. DSP 4.x and up is set to 11 025 exactly
+  (`0x41`); the older cards take the nearest time constant, 10 989 Hz, and `snd_start` gets that rate. No card, or `-mute`: silent, `snd_start(11025)`
+  still called so that `snd.c` has its state. `plat_sound(0)` stops the mixing while `snd.c` changes its state (the interrupt cannot be in the
+  middle of `snd_mix` then: one processor, and it does not mix while the flag is set).
+- **Memory and locks**: static arrays only (the only allocation is `pak_start`'s, as in `base.c`). DOS/32A does not page: linear addresses are physical,
+  so VGA and the DMA buffer need no DPMI locking. The interrupt code touches the program's own data only and calls `snd_mix`, which uses the stack the
+  program has; nothing in it calls DOS.
+- **Exit**: `atexit` puts back everything (sound card reset and its interrupt masks, keyboard, timer, mode 3). `plat_end` is safe to call twice.
+- **Options**: `-mute`; `-script FILE` (pc/head.c's script line for line; the pictures are read from video memory and written as PNG with the same
+  encoder as `head.c`; the clock is fake, 20 ms a picture; no timer, keyboard or mouse interrupts); `-bench N` (N pictures without the retrace wait,
+  then `dos bench pictures N ms T a picture X.Y ms`; the time covers the program's drawing too, and runs on the real clock).
+
+## Building the game and the data
+- `WATCOM_ROOT=<snapshot> python dos/build.py game`: runs `pc/words.py` and `pc/pack.py` (both need numpy and Pillow), then compiles `core/` (with
+  `-DNOX_MISSIONS`), `pc/base.c`, the parts of `pc/` that exist (`view hand snd story game`) and `dos/dos.c`. Until `pc/game.c` exists, `pc/test/ground.c`
+  is the program; until `pc/snd.c` exists, `pc/test/quiet.c` is the sound. Output: `dos/built/MARENOX.EXE`, `MARENOX.DAT`, `marenox-dos.zip`.
+- `python dos/run.py game`: plays `dos/picture.txt` (`MARENOX.EXE -mute -script SCRIPT.TXT`) in DOSBox-X and compares `P1.PNG`, `P2.PNG`, `P3.PNG`
+  with the pictures of `pc/built/test-ground` (the host's `pc/head.c` build of the same ground game, `NOX_REF` to choose another) played with the same
+  script: width, height, palette and dots must be equal. Then `MARENOX.EXE -bench 300` prints the time of a picture.
+- CI: `.github/workflows/dos.yml` (one job, Ubuntu 24.04): Open Watcom from the pinned snapshot, the bench (as above), the game, the host reference
+  (`CC=gcc python3 pc/build.py test ground`), `dos/run.py game`. Runs on push when `dos/`, `core/`, `pc/`, `art/`, `tools/`, `rules/`, `scenes/`,
+  `music/`, `missions/` or the workflow change. Artifacts: the EXE, the zip, the TXT logs, the pictures.
+
+## MiSTer ao486: the zip
+`dos/built/marenox-dos.zip` holds `MARENOX.EXE`, `MARENOX.DAT` and `README.TXT` (8.3 names). A zip is enough (no image is made):
+1. Unzip it into a folder of the MiSTer's SD card that the ao486 core can use as a hard disk image: copy the files into a FAT image of 64 MB or more
+   (`mkfs.fat`, `mcopy -i image.img MARENOX.* ::`), or into a DOS boot disk made with FreeDOS, whichever the core's manual names.
+2. Boot the core, `cd` to the folder, run `MARENOX`. Use `MARENOX -bench 300` to time a picture on the real 486 (see below).
+Not tried on a MiSTer yet: this is the plan. The image is not in the repository.
+
+## Judging speed
+- The budget (`docs/PC.md`): 25 pictures a second is 40 ms a picture, the wish of 35 is 28.6 ms. `-bench N` prints the mean.
+- DOSBox-X with `cycles=fixed 3000` is **not** a 486: the number is a regression signal between two commits, nothing more. Nothing here is calibrated
+  to a DX2-66.
+- The 486 number is the ao486 core on the MiSTer (a 486 core, measured with `MARENOX -bench 300`), with the clock the core runs at written next to the
+  figure. A figure over 40 ms a picture with the bench (which has no units) fails 25 pictures a second; under 28.6 passes 35.
+
+## Watcom refusals (kept here for the part owners)
+- None yet: the code is written for Watcom (`__interrupt`, `_chain_intr`, `_dos_getvect`/`_dos_setvect`, `int386` with `union REGS` `.x`, `_disable`/`_enable`,
+  `inp`/`outp`), but CI has not built it yet. Entries are added from the CI log, with the line.
+
+## Not measured, not done
+- The dirty-rows copy: not built; the whole copy is what runs. A measurement would be a 486 run (ao486), not DOSBox-X.
+- The keyboard, the mouse and the Sound Blaster IRQ on real hardware: CI runs the script (no keys, mouse off, sound only as DOSBox-X offers it). The
+  bench exercises the timer, the keyboard and mouse handlers' installation, and the sound card if DOSBox-X offers one; their behaviour on a 486 is open.
+- The script's `sound` lines make no file under DOS (they are skipped with a message).
+- A picture of `pc/game.c` (the real game) under DOS: waits for `pc/game.c`, `view.c`, `hand.c`, `snd.c`, `story.c`.
