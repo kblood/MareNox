@@ -60,10 +60,32 @@ jobs:
           sudo apt-get install -yq python3-pil
           python3 amiga/make.py bench
           python3 amiga/make.py view
+          python3 amiga/make.py game
 
       - name: Run the disks in vAmiga, A500 and A1200 (no sound, no window)
         run: |
           mkdir -p test-results/amiga
+          # The war (step 1): 600 ticks against the PC's checksums, on the A500 and the A1200 with the test's memory ...
+          for machine in a500 aga; do
+            python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
+              amiga/built/war.adf amiga/built/war.orders test-results/amiga/war-$machine \
+              > test-results/amiga/war-$machine.txt 2>&1 || true
+            echo "== war on $machine"
+            python3 amiga/make.py check game test-results/amiga/war-$machine.txt
+          done
+          # ... and on an A500 with one megabyte only: 512 KB of chip and 512 KB of slow memory, no fast memory (the older AROS starts on it)
+          python3 - <<'PYEOF'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path.home() / "rust-amiga" / "bare" / "test"))
+          import emulate
+          code, said = emulate.look(str(Path.home() / "tools" / "look"), "a500", Path.home() / "tools" / "roms", "amiga/built/war.adf",
+                                    "amiga/built/war.orders", Path("test-results/amiga/war-a500-1mb"), rom="aros-svn55696", fast=0)
+          Path("test-results/amiga/war-a500-1mb.txt").write_text(said)
+          print(said)
+          PYEOF
+          echo "== war on a500 with one megabyte"
+          python3 amiga/make.py check game test-results/amiga/war-a500-1mb.txt
           # A probe first: where the processor is, and a watch of the places it runs in (for a bench that does not end). Never fails.
           python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms a500 \
             amiga/built/bench-fight.adf amiga/built/probe-fight.orders test-results/amiga/probe-fight-a500 \

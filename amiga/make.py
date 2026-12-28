@@ -3,6 +3,8 @@
 
   python amiga/make.py bench            amiga/built/bench-<part>.adf and .orders, for fight, walk and game
   python amiga/make.py view             amiga/built/view.adf and view.orders (the picture, 600 frames)
+  python amiga/make.py game             amiga/built/war.adf and war.orders (the war of 600 ticks, the PC's checksums)
+  python amiga/make.py check game <output of the test>
   python amiga/make.py check bench <part> <output of the test>
   python amiga/make.py check view <output of the test>
                                         reads what the emulator said: no fault, and the counts
@@ -34,6 +36,7 @@ M68K = ["-m68000", "-Os", "-ffreestanding", "-fno-builtin", "-fno-common"]
 VIEW_FRAMES = 600                  # the view's FRAMES_TO_HOLD in view.h
 WAIT_PICTURES = 60000              # the test waits this many pictures (50 a second, 20 minutes) for a bench to end
 MARK0 = 0x4A7D                     # the first told word of the bench (tell.h: TELL_MARK(0)); it proves the table is there
+WAR_TICKS = 600                    # the war check: this many ticks, the checksum every 100 of them (game/ref.c)
 
 
 def tool(name):
@@ -215,6 +218,57 @@ def check_bench(part, text):
           % (part, ticks, spent // ticks, micro))
 
 
+def game_sources():
+    return ([HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", HERE / "game" / "war.c",
+             HERE / "game" / "setup.c", OUT / "warart.c"] + core_sources())
+
+
+def reference_war():
+    """The PC's checksums of the same war (game/ref.c with game/setup.c), every 100 ticks."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    exe = OUT / ("pc-war%s" % (".exe" if os.name == "nt" else ""))
+    run(pc_compiler(), "-std=c89", "-O2", *core_sources(), HERE / "game" / "setup.c", HERE / "game" / "ref.c", "-o", exe)
+    values = [int(m.group(2), 16) for m in re.finditer(r"sum (\d+) ([0-9a-f]{4})", run(exe))]
+    if len(values) != WAR_TICKS // 100:
+        sys.exit("the PC's war gave %d checksums, not %d" % (len(values), WAR_TICKS // 100))
+    return values
+
+
+def war_orders(values):
+    lines = ["# the war: %d ticks, the computer on both sides, the checksums every 100 ticks are the PC's (game/ref.c)" % WAR_TICKS,
+             "told 0 %d %d" % (MARK0, WAIT_PICTURES), "run 100", "picture start 12",
+             "run 1000", "picture middle 20", "run 1000", "picture later 20",
+             "told 8 1 %d" % WAIT_PICTURES, "picture end 20",
+             "word 11 %d" % WAR_TICKS, "word 12 %d" % len(values)]
+    lines += ["word %d %d" % (13 + i, v) for i, v in enumerate(values)]
+    lines.append("picture time 99")   # too few colours on purpose: the registers are printed, D0 holds the time of the rules
+    return "\n".join(lines) + "\n"
+
+
+def game():
+    OUT.mkdir(parents=True, exist_ok=True)
+    run(sys.executable, HERE / "view" / "convert.py", OUT / "art.c", OUT / "warart.c")
+    values = reference_war()
+    adf, file_size, memory = make_adf("war", game_sources(), [])
+    (OUT / "war.orders").write_text(war_orders(values))
+    print("war: %s, program %d bytes on the disk, %d bytes of memory, %d checksums for the test"
+          % (adf.name, file_size, memory, len(values)))
+
+
+def check_game(text):
+    """The war ran its 600 ticks, every order to a told word was met, no picture was too poor, and the time of the rules."""
+    if "fault:" in text or "of the Amiga in" not in text:
+        sys.exit("the test failed:\n" + text)
+    if re.search(r"`[^`]*`: (it is|waited too long|there are no)", text) or "too few, at least 20 " in text:
+        sys.exit("the war differs from the PC's, or a picture is too poor:\n" + text)
+    m = re.search(r"too few, at least 99 were asked for; D0 to D7, A0 to A7: ([0-9a-f]+)", text)
+    if not m:
+        sys.exit("no time in the test's output:\n" + text)
+    spent = int(m.group(1), 16)
+    print("war: %d ticks, all checksums equal the PC's; a tick took %d E-clock units, %.0f us on a 68000 at 7.09 MHz"
+          % (WAR_TICKS, spent // WAR_TICKS, spent / WAR_TICKS / E_CLOCK * 1e6))
+
+
 def check_view(text):
     """The view ran to the end, every picture had enough colours, and the counts are in the registers."""
     if "fault:" in text or "of the Amiga in" not in text:
@@ -237,6 +291,10 @@ def main(argv):
         return bench()
     if argv[1:2] == ["view"]:
         return view()
+    if argv[1:2] == ["game"]:
+        return game()
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "game":
+        return check_game(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 5 and argv[2] == "bench":
         return check_bench(argv[3], Path(argv[4]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "view":
