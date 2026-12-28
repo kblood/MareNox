@@ -605,6 +605,13 @@ function doTicks(n) {
   }
 }
 
+// our main building (the core, the landing or the minehead, as the side has it) stands in slot 0, the player's
+function mainStands(side) {
+  const id = ['core', 'landing', 'minehead'][side];
+  for (let b = 0; b < core.BPS; b++) if (core.b_kind[b] !== NONE && core.roster.buildings[core.b_kind[b]].id === id) return true;
+  return false;
+}
+
 function endBattle(winner) {
   const me = battle.side;
   const won = winner === me;
@@ -623,9 +630,11 @@ function endBattle(winner) {
   box.appendChild(el('div', 'end-title', t(won ? 'game.victory' : 'game.defeat')));
   // a lost mission says why; a won one that has a next mission names it (the words come after the title)
   const limit = battle.mission ? core.limit() : 0;
-  // a lost mission says the one reason that happened, then how far it was from its goal (helium banked, things left, time missing)
+  // a lost mission says the one reason that happened, then how far it was from its goal (helium banked, things left, time missing);
+  // a loss that is neither the clock nor the main building is said by the mission's own words, shown above
   if (battle.mission && !won) {
-    box.appendChild(el('div', 'end-line', t(limit && core.ticks() >= limit * 10 ? 'game.why_time' : 'game.why_core')));
+    const timeUp = limit && core.ticks() >= limit * 10;
+    if (timeUp || !mainStands(me)) box.appendChild(el('div', 'end-line', t(timeUp ? 'game.why_time' : ['game.why_core', 'game.why_landing', 'game.why_minehead'][me])));
     const p = core.progress(missionIndex(battle.mission.side, battle.mission.k));
     if (p) {
       const line = p.kind === 1 ? t('game.goal_he', { a: p.a, b: p.b }) : p.kind === 2 ? t('game.goal_gone', { n: p.a })
