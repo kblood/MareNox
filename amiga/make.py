@@ -504,6 +504,10 @@ def war_input_orders():
 
 
 TELL_STATE, TELL_LANG, TELL_BUSY = 60, 61, 62     # bench/tell.h
+# bench/tell.h: the title's files in (100), each file's mark (101 .. 106), the reader's parts (110 .. 114), reads, tries, unpacker
+TELL_TITLE_TIME, TELL_FILE = 100, 101
+TELL_READER, TELL_SPIN, TELL_SEEK, TELL_DMA, TELL_DECODE = 110, 111, 112, 113, 114
+TELL_READS, TELL_TRIES, TELL_UNPACK = 115, 116, 117
 STATES = {"loading": 1, "title": 2, "sides": 3, "missions": 4, "story": 5, "goal": 6, "war": 7, "won": 8, "lost": 9,
           "free": 10, "freewar": 11, "help": 12, "nomem": 13, "intro": 14, "task": 15}
 WAIT_STATE = 6000                  # pictures a wait may take for a state or a file (2 minutes at 50 a second)
@@ -763,6 +767,8 @@ def game():
     (OUT / "panel-gallery.orders").write_text(gallery_orders())
     (OUT / "mission-win.orders").write_text(mission_win_orders())
     (OUT / "diag.orders").write_text(diag_orders())
+    (OUT / "title.orders").write_text(title_orders(WAIT_PICTURES))
+    (OUT / "title-goal.orders").write_text(title_orders(TITLE_GOAL * 50))
     print("war: %s, the A500's chip part %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (war_adf.name, war_size, war_memory, len(values)))
     adf, file_size, memory = make_adf("campaign-test", game_sources(True), ["-DCAMP_TEST", "-DNOX_MISSIONS"], packed, two=True)
@@ -801,6 +807,37 @@ def sound():
         sys.exit("sound bank exceeds 60,000 bytes including the 256-byte stack allowance")
     (OUT / "sound.orders").write_text(f"told 0 {MARK0} 3000\ntold 8 1 40000\nsound 12\n")
     print(f"{adf.name}: {file_size} disk bytes, {memory} boot bytes, {resident} resident sound bytes")
+
+
+TITLE_GOAL = 25                    # seconds from power on to the title (the goal; reported as missed when it is later)
+
+
+def title_orders(limit):
+    """Waits for the title (state 2) for at most limit pictures; the times are told by the game (tell.h, words 100 to 117)."""
+    return "told %d %d %d\nrun 1\n" % (TELL_STATE, STATES["title"], limit)
+
+
+def check_title(text, goal=False):
+    """The title came: with goal, within TITLE_GOAL seconds of power on (else it is reported as missed); else the times."""
+    if "fault:" in text or "of the Amiga in" not in text:
+        sys.exit("the title test failed:\n" + text)
+    if re.search(r"`[^`]*`: waited too long", text):
+        if goal:
+            sys.exit("goal missed: the title did not come within %d s of power on" % TITLE_GOAL)
+        sys.exit("the title did not come:\n" + text)
+    if goal:
+        print("goal met: the title came within %d s of power on" % TITLE_GOAL)
+        return
+    told = {int(n): int(h, 16) for n, h in re.findall(r"^T (\d+) ([0-9a-f]{4})$", text, re.M)}
+    if TELL_TITLE_TIME not in told:
+        sys.exit("the title's time is not in the test's output:\n" + text)
+    cs = lambda n: told.get(n, 0) / 100
+    names = ["font", "words", "palette", "logo-palette", "pic-00", "logo"]
+    print("title: the program's files are in at %.2f s from its start (the boot block's read is not in it)" % cs(TELL_TITLE_TIME))
+    print("  files at (s): " + ", ".join("%s %.2f" % (n, cs(TELL_FILE + k)) for k, n in enumerate(names)))
+    print("  reader %.2f s: motor %.2f, seeks %.2f, DMA %.2f, decode %.2f; %d reads, %d tries; unpacker %.2f s"
+          % (cs(TELL_READER), cs(TELL_SPIN), cs(TELL_SEEK), cs(TELL_DMA), cs(TELL_DECODE), told.get(TELL_READS, 0),
+             told.get(TELL_TRIES, 0), cs(TELL_UNPACK)))
 
 
 def check_game(text, ticks=WAR_TICKS):
@@ -942,6 +979,8 @@ def main(argv):
         return loader()
     if argv[1:2] == ["sound"]:
         return sound()
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] in ("title", "title-goal"):
+        return check_title(Path(argv[3]).read_text(errors="replace"), argv[2] == "title-goal")
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "loader":
         return check_loader(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "game":

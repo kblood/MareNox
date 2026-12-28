@@ -11,6 +11,7 @@
 
 static nox_u8 *data_next;
 static unsigned long data_left;
+static unsigned long unpack_clocks;      /* the E-clock counts in the unpacker: a load's time less the reader's */
 
 void dk_start(void)
 {
@@ -40,12 +41,34 @@ int dk_size(const char *name, unsigned long *size)
     return r;
 }
 
+/* Tells a time mark: the centiseconds since tell_start, in word. */
+void dk_mark(int word)
+{
+    tell_centis(word, tell_clock());
+}
+
+/* Tells the reader's parts and the unpacker's time (the words of tell.h, 110 to 117), as centiseconds and counts. */
+void dk_tell(void)
+{
+    tell_centis(TELL_READER, nox_time[NOX_T_READER]);
+    tell_centis(TELL_SPIN, nox_time[NOX_T_SPIN]);
+    tell_centis(TELL_SEEK, nox_time[NOX_T_SEEK]);
+    tell_centis(TELL_DMA, nox_time[NOX_T_DMA]);
+    tell_centis(TELL_DECODE, nox_time[NOX_T_DECODE]);
+    told[TELL_READS] = (nox_u16)nox_time[NOX_T_READS];
+    told[TELL_TRIES] = (nox_u16)nox_time[NOX_T_TRIES];
+    tell_centis(TELL_UNPACK, unpack_clocks);
+}
+
 int dk_load(const char *name, void *dest, unsigned long room, unsigned long *size)
 {
-    unsigned long got = 0;
+    unsigned long got = 0, t0, reader0;
     int r;
     told[TELL_BUSY] = 1;
+    t0 = tell_clock();
+    reader0 = nox_time[NOX_T_READER];
     r = nox_file_load(name, dest, room, &got);
+    unpack_clocks += (tell_clock() - t0) - (nox_time[NOX_T_READER] - reader0);
     told[TELL_BUSY] = 0;
     if (size)
         *size = got;

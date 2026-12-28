@@ -12,6 +12,10 @@ void nox_floppy_look(unsigned long *out);
 /* What the last read did (floppy_hw.c: D_READY .. D_PRA), for the tests. */
 extern unsigned short nox_diag[NOX_DIAG];
 
+/* Where the reader's time goes, in E-clock counts (tell_clock): the whole reader, then its parts; the reads and the tries. */
+enum { NOX_T_READER, NOX_T_SPIN, NOX_T_SEEK, NOX_T_DMA, NOX_T_DECODE, NOX_T_READS, NOX_T_TRIES, NOX_T_COUNT };
+extern unsigned long nox_time[NOX_T_COUNT];
+
 /* Reads track t (cylinder t / 2, head t % 2) into out (NOX_TRACK_BYTES). Returns 0 when all eleven sectors are good. */
 int nox_floppy_track(unsigned long track, unsigned char *out);
 

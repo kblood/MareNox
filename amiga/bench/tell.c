@@ -60,6 +60,17 @@ void tell_start(void)
     }
 }
 
+unsigned long tell_clock(void)
+{
+    return now();
+}
+
+void tell_centis(int word, unsigned long clocks)
+{
+    unsigned long cs = clocks / 7094;      /* E-clock counts in a centisecond (709379 / 100, rounded up) */
+    told[word] = (nox_u16)(cs > 0xFFFFUL ? 0xFFFFUL : cs);
+}
+
 void amiga_tick(void)
 {
     unsigned long before = now();
