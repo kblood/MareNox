@@ -46,5 +46,8 @@ void panel_text(u8 row, u8 col, const char *text, u8 colour);
 void panel_minimap_row(u8 row);              /* one row of the small map (0 to 4) */
 void panel_put_slot(u8 row, u8 col, u8 slot, u8 colour);
 u8 panel_slot_of(char c);
+void panel_set_language(u8 l);              /* 0 English, 1 Danish */
+void panel_text_id(u8 row, u8 col, u8 id, u8 colour);  /* a word of texts.h */
+void panel_labels(void);                     /* the labels of the right-hand panel */
 
 #endif

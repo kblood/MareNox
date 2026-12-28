@@ -1,6 +1,7 @@
 /* The panel: screen rows 20 to 24. A small map on the left, text on the right. The letters are a 3 x 5 alphabet
    that is made here, in slots 216 to 255. Ink is pattern 11 (the cell's colour); paper is pattern 00. */
 #include "view.h"
+#include "texts.h"
 
 #define PANEL_ROW 20
 #define MINI_COLS 16                         /* a minimap cell is 4 tiles wide */
@@ -68,6 +69,28 @@ void panel_text(u8 row, u8 col, const char *text, u8 colour) {
         text++;
         col++;
     }
+}
+
+static u8 lang = 0;                          /* 0 English, 1 Danish: texts.h */
+
+void panel_set_language(u8 l) {
+    lang = l ? 1 : 0;
+}
+
+void panel_text_id(u8 row, u8 col, u8 id, u8 colour) {
+    if (id >= TX_COUNT) return;
+    panel_text(row, col, lang ? texts_da[id] : texts_en[id], colour);
+}
+
+/* The labels of the right-hand part of the panel (the minimap is on the left, columns 0 to 15). Values come later. */
+void panel_labels(void) {
+    panel_text_id(0, 18, TX_SAND, 7);
+    panel_text_id(1, 18, TX_HELIUM, 7);
+    panel_text_id(2, 18, TX_POWER, 7);
+    panel_text_id(3, 18, TX_CHOSEN, 7);
+    panel_text_id(4, 18, TX_ORDER, 7);
+    panel_text_id(3, 30, TX_HEALTH, 7);
+    panel_text_id(4, 30, TX_MAP, 7);
 }
 
 /* One row of the minimap: each cell shows the view (red), a unit (white), a building (cyan) or nothing (blue). */

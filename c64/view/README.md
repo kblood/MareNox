@@ -44,6 +44,7 @@ lines that move north.
 
 ## Known gaps
 
-- The panel text is English only; the Danish with æøå is not in the font yet.
+- The panel words are in `texts.h` (English and Danish, one table). Danish uses AE, OE, AA for æøå: the 3 x 5 font has no
+  slots for the real letters (slots 224 to 255 are the stack). The panel shows labels only; values, name and health bar are not drawn yet.
 - The cycle goals above are not met (see the numbers).
 - `test.py` takes pictures and prints the state; it does not check the picture content by itself.

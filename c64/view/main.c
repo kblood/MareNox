@@ -172,6 +172,7 @@ int main(void) {
     video_init();
     STAGE(4);
     panel_init();
+    panel_labels();
     STAGE(5);
     draw_init();
     STAGE(6);
