@@ -746,3 +746,34 @@ Margin table after the change (wins out of 16 for each F; the margin is the grea
 - `core/test/rush.py`: 18 ok (no win before its minute).
 - `core/test/run.py`: rules 46 hold on the PC and the 6502; fight and walk checksums same, mean 61818 and 61635 cycles a tick (limit 62000); game 18718 (limit 20000); missions 18, checksums same; levels: hard beats normal 79 of 100 (at least 60), normal beats easy 98 of 100 (at least 75); attack orders 12261 of 12261 hit; goal 10 ok; saved games ok.
 - The defeat pictures: after the box the scripts now take "To missions" (not "Try again"), and the picture after it is the defeat scene. The box and the words are shot before it.
+
+## Missions, check on seeds 81-96 (2026-12-28, lane check-wins)
+
+The wins lane measured the margins on seeds 65 to 80. Its numbers were checked again on seeds 81 to 96, which the lane did not use
+(`core/test/person.py --margin --seeds 16 --first 81`, ordinary person, normal computer, 16 games at each F). The bands are the ones above; the margin is the greatest F with 8 or more of the 16 wins. No mission or limit was changed by this check.
+
+| mission | F 1 wins | margin (seeds 81-96) | band | status |
+|---|---|---|---|---|
+| quorum-1 | 15 | 2.2 or more | 2.0 or more | met |
+| quorum-2 | 16 | 2.2 or more | 1.6 to 2.2 | met |
+| quorum-3 | 15 | 1.4 | 1.4 to 1.9 | met |
+| quorum-4 | 12 | 1.4 | 1.25 to 1.7 | met |
+| quorum-5 | 13 | 2.2 or more | 1.15 to 1.5 | missed (too easy) |
+| quorum-6 | 16 | 1.25 | 1.05 to 1.35 | met |
+| mandate-1 | 14 | 2.2 or more | 2.0 or more | met |
+| mandate-2 | 14 | 1.6 | 1.6 to 2.2 | met |
+| mandate-3 | 16 | 2.2 or more | 1.4 to 1.9 | missed (too easy) |
+| mandate-4 | 16 | 1.6 | 1.25 to 1.7 | met |
+| mandate-5 | 16 | 1.15 | 1.15 to 1.5 | met |
+| mandate-6 | 11 | 1.15 | 1.05 to 1.35 | met |
+| remnant-1 | 16 | 2.2 or more | 2.0 or more | met |
+| remnant-2 | 15 | 1.6 | 1.6 to 2.2 | met |
+| remnant-3 | 16 | 1.15 (7 wins at 1.25) | 1.4 to 1.9 | missed |
+| remnant-4 | 14 | 1.4 | 1.25 to 1.7 | met |
+| remnant-5 | 16 | 1.25 | 1.15 to 1.5 | met |
+| remnant-6 | 15 | 1.4 | 1.05 to 1.35 | missed (just above) |
+
+Each of the 18 missions wins for the ordinary person at F 1.0 in 11 or more of 16 games (11 of 16 is about 69 %, the lowest is mandate-6).
+
+What this means for the table of seeds 65 to 80 above: remnant-3 is met there only. On seeds 81 to 96 it falls to 1.15, so its
+margin depends on the seeds. remnant-6 moved from 1.6 (seeds 65 to 80) to 1.4 here, still above its band. remnant-2 is 1.6 here, inside its band.
