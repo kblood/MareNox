@@ -22,7 +22,7 @@
 void war_look_at_ours(void);
 extern int cam_x, cam_y;             /* the panel and map window's corner in tiles */
 
-/* Moves the window by whole tiles, kept on the map. Every tile of the picture is drawn again then. */
+/* Moves the window by whole tiles and clamps it to the map. */
 void cam_move(int dx, int dy);
 
 /* Something the picture shows has changed (a click chose units): the next picture scans its tiles. */
@@ -50,5 +50,8 @@ int war_take_key(int *k);
 void war_begin(unsigned long tick_limit);
 void war_frame(void);
 unsigned long war_ticks(void);
+#ifdef WAR_PROFILE
+int war_check_scroll(void);
+#endif
 
 #endif

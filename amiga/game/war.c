@@ -274,7 +274,8 @@ void war_pointer(int tx, int ty)
     if (tx != ptile_x || ty != ptile_y) {
         ptile_x = tx;
         ptile_y = ty;
-        need_draw = 1;
+        if (pnl_placing() >= 0)
+            need_draw = 1;
     }
 }
 
@@ -323,13 +324,95 @@ static void forget_all(void)
     need_draw = 1;
 }
 
-/* The window's place is the panel's: a move (the edge, the small map) is taken there; every tile is new then. */
+/* Copy the overlap as one rectangle per plane. Descending blits start at
+   the last word of the last row and subtract the same positive modulo. */
+static void scroll_bits(int dx, int dy)
+{
+    int p, words = WIN_W - (dx != 0), lines = (WIN_H - (dy != 0)) * TILE;
+    int sx = dx > 0 ? dx : 0, sy = dy > 0 ? dy : 0;
+    int tx = dx < 0 ? -dx : 0, ty = dy < 0 ? -dy : 0;
+    int descending = dy < 0 || (dy == 0 && dx < 0);
+    int end = descending ? (lines - 1) * ROW_WORDS + words - 1 : 0;
+    nox_u16 modulo = (nox_u16)((ROW_WORDS - words) * 2);
+
+    blit_wait();
+    REG(BLTCON0) = 0x09F0;
+    REG(BLTCON1) = descending ? 2 : 0;
+    REG(BLTAFWM) = REG(BLTALWM) = 0xFFFF;
+    REG(BLTAMOD) = REG(BLTDMOD) = modulo;
+    for (p = 0; p < PLANES; p++) {
+        blit_wait();
+        set_pointer(BLTAPTH, cell(p, sx, sy) + end);
+        set_pointer(BLTDPTH, cell(p, tx, ty) + end);
+        REG(BLTSIZE) = (nox_u16)((lines << 6) | words);
+    }
+}
+
+static void move_window(int nx, int ny)
+{
+    int dx = nx - cam_x, dy = ny - cam_y;
+    int x, y, row, col;
+
+    if (!dx && !dy)
+        return;
+    cam_x = nx;
+    cam_y = ny;
+    if (dx < -1 || dx > 1 || dy < -1 || dy > 1) {
+        forget_all();
+        return;
+    }
+    scroll_bits(dx, dy);
+    for (row = 0; row < WIN_H; row++) {
+        y = dy < 0 ? WIN_H - 1 - row : row;
+        for (col = 0; col < WIN_W; col++) {
+            x = dx < 0 ? WIN_W - 1 - col : col;
+            shown[y * WIN_W + x] = (x + dx < 0 || x + dx >= WIN_W || y + dy < 0 || y + dy >= WIN_H)
+                ? SHOWN_NONE : shown[(y + dy) * WIN_W + x + dx];
+        }
+    }
+    need_draw = 1;
+}
+
 void cam_move(int dx, int dy)
 {
+    int x, y;
     pnl_set_cam(cam_x + dx, cam_y + dy);
-    pnl_cam(&cam_x, &cam_y);
-    forget_all();
+    pnl_cam(&x, &y);
+    move_window(x, y);
 }
+
+#ifdef WAR_PROFILE
+/* Compare every screen word with a software rectangle copy, including the
+   words beside the window and in the header and footer. */
+int war_check_scroll(void)
+{
+    int dx, dy, p, x, y;
+    for (dy = -1; dy <= 1; dy++)
+        for (dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy)
+                continue;
+            for (p = 0; p < PLANES; p++)
+                for (y = 0; y < SCR_H; y++)
+                    for (x = 0; x < ROW_WORDS; x++)
+                        scr_bits[p][y * ROW_WORDS + x] = (nox_u16)(p * SCR_H * ROW_WORDS + y * ROW_WORDS + x);
+            scroll_bits(dx, dy);
+            blit_wait();
+            for (p = 0; p < PLANES; p++)
+                for (y = 0; y < SCR_H; y++)
+                    for (x = 0; x < ROW_WORDS; x++) {
+                        int sy = y + dy * TILE, sx = x + dx;
+                        int index = y * ROW_WORDS + x;
+                        if (x < WIN_W && y >= PNL_WIN_Y && y < PNL_MSG_Y &&
+                            sx >= 0 && sx < WIN_W && sy >= PNL_WIN_Y && sy < PNL_MSG_Y)
+                            index = sy * ROW_WORDS + sx;
+                        if (scr_bits[p][y * ROW_WORDS + x] != (nox_u16)(p * SCR_H * ROW_WORDS + index))
+                            return 0;
+                    }
+        }
+    scr_fill(0, 0, SCR_W, SCR_H, PC_BLACK);
+    return 1;
+}
+#endif
 
 /* The window goes to the player's own ground (slot 0): its first building (the core), else its first unit. A mission puts its
    buildings in the first ticks, so the campaign calls this until the first tick is done (the free war has the core at once).
@@ -472,6 +555,9 @@ void war_begin(unsigned long tick_limit)
 {
 #ifdef WAR_PROFILE
     int i;
+    for (i = 0; i < PROFILE_COUNT; i++)
+        war_profile[i] = 0;
+    war_profile_overhead = 0;
     for (i = 0; i < 64; i++) {
         unsigned long before = tell_clock();
         war_profile_overhead += tell_clock() - before;
@@ -545,11 +631,7 @@ void war_frame(void)
     PROFILE_ADD(PROFILE_INPUT, before);
     if (panel_on) {
         pnl_cam(&nx, &ny);
-        if (nx != cam_x || ny != cam_y) {
-            cam_x = nx;
-            cam_y = ny;
-            forget_all();
-        }
+        move_window(nx, ny);
     }
     spd = panel_on ? pnl_speed() : 1;
     told[TELL_SPEED] = (nox_u16)spd;

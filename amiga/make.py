@@ -485,7 +485,7 @@ def war_orders(values, ticks=WAR_TICKS, walk=False):
 
 
 def profile_orders(values):
-    lines = [f"told 11 1 {WAIT_PICTURES}", "picture first 1",
+    lines = [f"told 11 1 {WAIT_PICTURES}", "word 80 1", "picture first 1",
              "told 11 100 6000", "picture fighting 1",
              f"told 8 1 {WAIT_PICTURES}", "picture end 1",
              f"word 11 {WAR_TICKS}", f"word 12 {len(values)}"]

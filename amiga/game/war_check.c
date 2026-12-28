@@ -39,6 +39,10 @@ int main(void)
 #else
     war_start();
 #endif
+#ifdef WAR_PROFILE
+    scr_on();
+    told[80] = war_check_scroll() ? 1 : 2;
+#endif
     war_begin(WAR_CHECK_TICKS);
     scr_on();
 #ifdef WAR_UNITS
