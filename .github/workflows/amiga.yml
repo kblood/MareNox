@@ -90,6 +90,7 @@ jobs:
           python3 amiga/make.py game
           python3 amiga/make.py loader
           python3 amiga/make.py unpack
+          python3 amiga/make.py title
           python3 amiga/make.py test-rom
 
       - name: Exercise all six panel layouts and record the host input replay

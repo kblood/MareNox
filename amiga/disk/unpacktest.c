@@ -4,9 +4,11 @@
    (nox_file_load: the 68000 unpacker on the Amiga, through the track reader) must give the same bytes too. Broken streams
    (broken below) must be refused by all three, and the bytes from size on must stay as they were (no write past the target).
 
-   Told words: 120 the packed files tested, 121 the files that differ, 122 the files that failed to read or unpack,
-   123 the 68000 unpacker's time, 124 the C reference's and 125 the C chunk unpacker's (milliseconds, all the files),
-   126 the unpacked bytes (KB), 127 the broken streams that were not refused or that wrote past the target. Then word 8 is 1. */
+   The results are in the registers (D0 to D7, A0 to A6; the order "picture end 99" prints them, as loadtest.c's do):
+     0 the packed files tested, 1 the files that differ, 2 the files that failed to read or unpack,
+     3 the 68000 unpacker's time, 4 the C reference's, 5 the C chunk unpacker's (milliseconds, all the files together),
+     6 the unpacked bytes (KB), 7 the broken streams that were not refused or that wrote past the target.
+   Then word 8 is 1 and the program stops. */
 #include "../bench/tell.h"
 #include "floppy_hw.h"
 #include "loader.h"
@@ -75,6 +77,7 @@ static const struct {
 #define BROKEN (sizeof broken / sizeof broken[0])
 
 static nox_u8 guard_out[UNPACKED_MAX + GUARD];
+static unsigned long regs[15];
 
 /* Whether the unpackers refuse a broken stream, and whether they keep to the target (no byte from size on is written).
    Returns the number of failures. */
@@ -109,7 +112,7 @@ static unsigned long check_broken(unsigned long k)
 
 int main(void)
 {
-    unsigned long k, n, u, method, size, asm_clk = 0, c_clk = 0, ref_clk = 0, total = 0;
+    unsigned long k, u, method, size, asm_clk = 0, c_clk = 0, ref_clk = 0, total = 0;
     unsigned long files = 0, differ = 0, failed = 0, broken_fails = 0, t0;
     unsigned long packed_n, unpacked_n;
     struct nox_src src;
@@ -167,16 +170,20 @@ int main(void)
     }
     for (k = 0; k < BROKEN; k++)
         broken_fails += check_broken(k);
-    n = files;
-    told[120] = (nox_u16)n;
-    told[121] = (nox_u16)differ;
-    told[122] = (nox_u16)failed;
-    told[123] = (nox_u16)(asm_clk / MS);
-    told[124] = (nox_u16)(ref_clk / MS);
-    told[125] = (nox_u16)(c_clk / MS);
-    told[126] = (nox_u16)(total / 1024);
-    told[127] = (nox_u16)broken_fails;
+    regs[0] = files;
+    regs[1] = differ;
+    regs[2] = failed;
+    regs[3] = asm_clk / MS;
+    regs[4] = ref_clk / MS;
+    regs[5] = c_clk / MS;
+    regs[6] = total / 1024;
+    regs[7] = broken_fails;
     told[TELL_DONE] = 1;
+    {
+        register unsigned long *p __asm__("a0") = regs;
+        __asm__ volatile("movem.l (%0),%%d0-%%d7/%%a0-%%a6" : : "a"(p) : "memory",
+                         "d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a1", "a2", "a3", "a4", "a5", "a6");
+    }
     for (;;)
         ;
     return 0;
