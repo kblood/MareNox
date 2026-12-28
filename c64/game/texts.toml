@@ -122,6 +122,43 @@ da = "Vi mistede en bygning"
 [night]
 en = "Nox: the night comes"
 da = "Nox: natten kommer"
+# A free war says four things in its first two minutes, each for the side that plays (hand.c counts on this order).
+[tip_goal_quorum]
+en = "Destroy their buildings"
+da = "Ødelæg deres bygninger"
+[tip_goal_mandate]
+en = "Destroy their buildings"
+da = "Ødelæg deres bygninger"
+[tip_goal_remnant]
+en = "Destroy their buildings"
+da = "Ødelæg deres bygninger"
+[tip_sand_quorum]
+en = "The hive makes motes"
+da = "Bistaden laver støvfnug"
+[tip_sand_mandate]
+en = "Vehicle bay: haulers"
+da = "Værkstedet: høstere"
+[tip_sand_remnant]
+en = "Minehead: make borers"
+da = "Minen laver bor"
+[tip_power_quorum]
+en = "Petals make power"
+da = "Solblade giver strøm"
+[tip_power_mandate]
+en = "Panels make power"
+da = "Solpaneler giver strøm"
+[tip_power_remnant]
+en = "Kettles make power"
+da = "Kedler giver strøm"
+[tip_fight_quorum]
+en = "Foundry: make sparks"
+da = "Støberiet laver gnister"
+[tip_fight_mandate]
+en = "Barracks: troopers"
+da = "Kasernen: astronauter"
+[tip_fight_remnant]
+en = "Burrow: make riders"
+da = "Hulen laver ryttere"
 [night_power]
 en = "No power at night"
 da = "Ingen strøm om natten"

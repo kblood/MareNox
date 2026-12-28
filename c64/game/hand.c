@@ -47,6 +47,8 @@ static u8 over;
 static u8 quiet;                          /* ticks until the next cry of alarm */
 extern u8 g_alarm[2];                     /* core/nox_int.h: a building was hit */
 extern u8 g_alx[2], g_aly[2];             /* core/nox_int.h: by whom (the unit's place) */
+extern u16 g_tick;                        /* core/nox_int.h */
+u8 tips;                                  /* how many of a free war's four tips have been said */
 static u8 night_named, night_said, pow_was, hive_here, ours_was;   /* the night's name once a war; its word of power each night; a hive of ours */
 static u8 chosen_kinds(void);
 
@@ -700,6 +702,9 @@ void hand_tick(void)
             }
             pow_was = g_made[ME];
         }
+        if (!g_mission && tips < 4 && g_tick >> 8 >= tips && news[NEWS_HINT] == NO_TEXT) {   /* one in 25 seconds */
+            news[NEWS_HINT] = (u8)(T_TIP_GOAL_QUORUM + 3 * tips++ + g_side[ME]);
+        }
         goal_look();
     }
     if (!msg_time && !demo) {             /* the news takes the line in turn: red for the first two kinds */
@@ -790,6 +795,7 @@ COLD void hand_start(void)
     for (u = 0; u < NEWS_N; u++) {
         news[u] = NO_TEXT;
     }
+    tips = 0;
     night_named = night_said = pow_was = hive_here = ours_was = 0;
     dot_on = goal_on = goal_tags = 0;
     dragging = 0;

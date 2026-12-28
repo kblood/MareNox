@@ -134,6 +134,7 @@ void view_night(void);
 void view_goal(void);
 void goal_start(void);
 void sprite_put(u8 nr, u16 x, u8 y, u8 on);
+extern u8 tips;                          /* a free war's tips that have been said */
 extern u8 goal_on, goal_x, goal_y, dragging;      /* the task's place, in tiles */
 void ghost(u8 on);
 
