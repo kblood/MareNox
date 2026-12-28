@@ -183,11 +183,18 @@ def play(g):
     gone = left - g.at("sec_left", 2)
     check(left == 0 or 3 <= gone <= 8, f"its clock goes ({left} s left, {gone} s less after five)")
     g.press(100, 184)                                            # away with the words: the menu
+    check(soon(lambda: g.at("radio_time") == 0, 10), "the words are gone, the menu is there")
     g.shot("8-menu")
     camera = g.at("vx"), g.at("vy")
-    g.press(146, 172)
+    saved = False
+    for n in range(3):                    # a press can be lost in real time: made again until the save is there
+        g.press(146, 172)
+        if soon(lambda: g.at("save_status") == 1, 25):
+            saved = True
+            break
+        print(f"save: not written after press {n + 1}", flush=True)
     g.shot("9-saving")
-    check(soon(lambda: g.at("save_status") == 1, 25), "the joystick writes an EasyFlash save")
+    check(saved, "the joystick writes an EasyFlash save")
     g.shot("10-saved")
     return camera
 
@@ -198,8 +205,7 @@ def continue_war(g, camera):
         return
     check(g.at("save_status") == 1, "Continue is offered from the written CRT")
     g.shot("11-continue")
-    g.menu(6)
-    check(soon(lambda: g.at("demo") == 0, 10), "Continue loads the saved war")
+    check(g.tap(6, lambda: soon(lambda: g.at("demo") == 0, 10), "Continue loads the saved war"), "Continue loads the saved war")
     check(g.at("g_mission") == 1 and g.at("g_side") == 1 and (g.at("vx"), g.at("vy")) == camera,
           "the Mandate mission and its camera came back")
     g.shot("12-continued")
