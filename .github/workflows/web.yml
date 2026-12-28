@@ -70,7 +70,7 @@ jobs:
             -o core/built/game
           core/built/game 0 1 0 1 300 | tail -1
 
-      - name: Node tests (the web's modules, in node)
+      - name: Node tests (the web's modules, in node: saves, levels, recorded tunes, endings)
         run: node --test web/test/*.test.mjs
 
       - name: The web core against the PC games
@@ -102,6 +102,7 @@ jobs:
           path: |
             test-results/shots/
             web/built/mare-nox.html
+            web/built/site/
           if-no-files-found: warn
 
       - name: Push the pictures to the branch web-shots (this branch only)

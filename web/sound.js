@@ -7,12 +7,16 @@
 //   sound.volume = {music, effects}                 0..1 each
 //   sound.muted = true | false
 //
+// Recorded tunes: with a folder (createSound({base}), see web/fullmusic.js), a tune whose file is there plays from the file, with
+// a cross-fade of about 1 s. Until the file is loaded, and when it does not load, the notes play as before.
+//
 // Tunes run in an AudioWorklet, made from a Blob. Where there is none, the same model renders the tune ahead, in
 // pieces of half a second, into AudioBuffers. Effects are rendered once by the same chip. Limits: at most 6 effects
 // at once, and the same effect not more than once in 80 ms. Muted is the default when the address has ?test=1.
 import { encodeTune, renderFrames, machine } from './sid.js';
 import { workletSource, WORKLET_NAME } from './worklet.js';
 import { EFFECT_NAMES, renderEffect } from './sound-effects.js';
+import { FullMusic } from './fullmusic.js';
 
 const MAX_EFFECTS = 6;
 const EFFECT_GAP = 0.08;
@@ -126,11 +130,16 @@ class Sound {
     this._muted = opt.test ? true : false;
     this._volume = { music: 0.8, effects: 0.8 };
     this.timers = [];
+    this.full = opt.full || null;     // FullMusic (web/fullmusic.js) or none
+    this.fullNow = null;              // {name, src, gain} of the recorded tune playing
+    this.notesFade = 0;
     if (ctx) {
       this.master = ctx.createGain();
       this.musicBus = ctx.createGain();
       this.fxBus = ctx.createGain();
+      this.fullBus = ctx.createGain();      // the recorded tunes: own gains, so a cross-fade with the notes is simple
       this.musicBus.connect(this.master);
+      this.fullBus.connect(this.master);
       this.fxBus.connect(this.master);
       this.master.connect(ctx.destination);
       this.master.gain.value = this._muted ? 0 : 1;
@@ -158,6 +167,7 @@ class Sound {
 
   _applyVolume() {
     if (this.musicBus) this.musicBus.gain.value = this._volume.music;
+    if (this.fullBus) this.fullBus.gain.value = this._volume.music;
     if (this.fxBus) this.fxBus.gain.value = this._volume.effects;
   }
 
@@ -237,6 +247,7 @@ class Sound {
   music(name, { fade = 1.5 } = {}) {
     if (name === null) {
       this.cur = null;
+      this._fullStop(fade);
       this._fadeMusic(0, fade, () => {
         if (this.cur === null) {
           this._stopTune();
@@ -250,6 +261,17 @@ class Sound {
     if (name === this.cur) return true;
     this.cur = name;
     if (!this.ctx) return true;
+    if (this.full) {
+      const entry = this.full.cached(name);
+      if (entry) {
+        this._fullTo(name, entry, fade);
+        return true;
+      }
+      this._fullStop(fade);            // the one before goes; the notes play until this one is loaded
+      this.full.load(name).then((got) => {
+        if (got && this.cur === name) this._fullTo(name, got, 1.0);
+      });
+    }
     if (this.playing !== null && family(this.playing) === family(name)) {
       this._changeTune(data);          // the same side: it changes at the end of the pattern playing now
       this.playing = name;
@@ -269,6 +291,47 @@ class Sound {
       this._fadeMusic(1, fade / 2);
     });
     return true;
+  }
+
+  // the recorded tune: a cross-fade from whatever plays now (the notes or the tune before) to this one
+  _fullTo(name, entry, fade) {
+    if (this.fullNow && this.fullNow.name === name) return;
+    const now = this.ctx.currentTime;
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect(this.fullBus);
+    const src = this.full.start(entry, gain);
+    const secs = Math.max(0.01, fade);
+    if (gain.gain.setValueAtTime) gain.gain.setValueAtTime(0, now);
+    if (gain.gain.linearRampToValueAtTime) gain.gain.linearRampToValueAtTime(1, now + secs);
+    this._fullStop(fade);
+    this.fullNow = { name, src, gain };
+    if (this.playing !== null) {
+      // the notes fade out and stop, unless they were started again meanwhile
+      const token = ++this.notesFade;
+      this.playing = null;
+      this._fadeMusic(0, secs, () => {
+        if (token === this.notesFade && this.playing === null) this._stopTune();
+      });
+    }
+  }
+
+  // the recorded tune fades out and is stopped after the fade
+  _fullStop(fade = 1) {
+    const f = this.fullNow;
+    if (!f) return;
+    this.fullNow = null;
+    const now = this.ctx.currentTime;
+    const g = f.gain.gain;
+    if (g.cancelScheduledValues) g.cancelScheduledValues(now);
+    if (g.setValueAtTime) g.setValueAtTime(g.value, now);
+    if (g.linearRampToValueAtTime) g.linearRampToValueAtTime(0, now + Math.max(0.01, fade));
+    const t = setTimeout(() => {
+      try { f.src.stop(); } catch (e) { /* already ended */ }
+      try { f.src.disconnect(); f.gain.disconnect(); } catch (e) { /* gone */ }
+    }, Math.max(0, fade) * 1000 + 50);
+    if (t && t.unref) t.unref();
+    this.timers.push(t);
   }
 
   _setMusicGain(v) {
@@ -331,6 +394,7 @@ class Sound {
 
   close() {
     for (const t of this.timers) clearTimeout(t);
+    this._fullStop(0);
     this._stopTune();
     if (this.worklet) this.worklet.disconnect();
   }
@@ -348,7 +412,9 @@ export async function createSound(opt = {}) {
   }
   const search = opt.search !== undefined ? opt.search : (typeof location !== 'undefined' ? location.search : '');
   const test = opt.test !== undefined ? !!opt.test : isTestAddress(search);
-  const sound = new Sound(ctx, { tunes: opt.tunes, test });
+  // the recorded tunes: from the folder beside the page (opt.base, an address that ends with /); none without an AudioContext
+  const full = opt.full !== undefined ? opt.full : (ctx && opt.base ? new FullMusic({ ctx, base: opt.base, fetchFn: opt.fetchFn, log: opt.log }) : null);
+  const sound = new Sound(ctx, { tunes: opt.tunes, test, full });
   await sound._setup();
   return sound;
 }

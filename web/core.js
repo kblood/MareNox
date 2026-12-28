@@ -71,6 +71,21 @@ export async function loadCore() {
   c.field = (building, x, y) => e.nox_field(building, x, y);
   c.fire = (building, x, y) => !!e.nox_fire(building, x, y);
   c.computer = (slot) => e.nox_computer(slot);
+  c.level = (slot, level) => e.nox_level(slot, level);          // 0 easy, 1 normal, 2 hard (after the start)
+
+  // ---- saved games: the core writes its bytes into web_io; a copy goes out, and bytes come in for a load ----
+  // save(missionNumber): a copy of the war as bytes, or null when it cannot be saved. missionNumber: the mission's
+  // number (missionIndex), or null for a free war. load(bytes, missionNumber): NOX_SAVE_OK (0) or a code of core/save.h.
+  const io = u8('web_io', 16384);
+  c.save = (missionNumber = null) => {
+    e.web_save_mission(missionNumber === null ? 255 : missionNumber);
+    const n = e.web_save();
+    return n ? io.slice(0, n) : null;
+  };
+  c.load = (bytes, missionNumber = null) => {
+    io.set(bytes.subarray(0, 16384), 0);
+    return e.web_load(Math.min(bytes.length, 16384), missionNumber === null ? 255 : missionNumber);
+  };
 
   // ---- the campaign ----
   c.missions = 18;                                              // by side * 6 + number - 1

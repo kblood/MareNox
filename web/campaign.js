@@ -170,6 +170,15 @@ export function createWordQueue({ show = null } = {}) {
     },
     current() { return shown; },
     queued() { return items.length; },
+    // the words as they are now, for a saved game; restore puts them back (and shows the line on the map)
+    state() { return { items: items.slice(), shown, left }; },
+    restore(st) {
+      items.length = 0;
+      for (const text of (st && Array.isArray(st.items) ? st.items : [])) items.push(String(text));
+      shown = st && typeof st.shown === 'string' ? st.shown : null;
+      left = st && Number.isFinite(st.left) ? Math.max(0, st.left | 0) : 0;
+      if (show) show(shown);
+    },
     clear() {
       items.length = 0;
       left = 0;
@@ -193,6 +202,9 @@ export const CAMPAIGN_CSS = `
   background:rgba(11,15,20,.86);color:#ffe9b8;border:1px solid #c9a24a;padding:8px 14px;font:16px/1.35 sans-serif;
   text-align:center;pointer-events:none;z-index:6}
 .cmp-strip:empty{display:none}
+.cmp-strip.off{display:none}
+.menu-logo{display:block;width:512px;max-width:100%;height:auto;margin:0 auto 12px;image-rendering:pixelated;image-rendering:crisp-edges}
+.game-save-note{font-size:12px;opacity:.8;margin-left:8px}
 .cmp-strip p{margin:2px 0}
 .cmp-task{position:absolute;left:10px;top:46px;max-width:min(88%,460px);background:rgba(11,15,20,.9);color:#d8e6f0;
   border-left:4px solid #5cc45a;padding:8px 12px;font:14px/1.35 sans-serif;z-index:6}

@@ -19,6 +19,8 @@ import { TEXT } from './texts.js';
 import { getScene, timelineOf, renderFrame, toRGB, W as SCENE_W, H as SCENE_H } from './scenes.js';
 import { TUNES } from './built/tunes.js';
 import { UI_CSS } from './ui-css.js';
+import { encodeRecord, decodeRecord, putSave, getSave, newestSaves, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, AUTO_MS } from './save.js';
+import LOGO from '../art/logo/fine/logo.png';
 
 const MAPS = 8;                  // core.trial(): 0 open, 1 crater, 2 strait, 3 islands, 4 rims, 5 plain, 6 boulders, 7 poor
 const SIDE_KEYS = ['quorum', 'mandate', 'remnant'];
@@ -44,6 +46,40 @@ function storageOrNull() {
   }
 }
 const progress = createProgress(storageOrNull());
+const store = storageOrNull();
+
+// the computer's level of a trial battle: easy first, then the last one chosen (0 easy, 1 normal, 2 hard)
+const LEVELS = [0, 1, 2];
+function readLevel() {
+  const v = Number(getSave(store, KEY_LEVEL));
+  return LEVELS.includes(v) ? v : 0;
+}
+function writeLevel(v) {
+  putSave(store, KEY_LEVEL, String(v));
+}
+
+// the core's sizes, as a saved game's head must have them
+function sizesOf() {
+  return { ws: Math.round(Math.log2(core.W)), ups: core.UPS, bps: core.BPS };
+}
+
+// one line about a saved game: the side, the war (mission or free), the map, the game time and the date
+function saveLabel(text) {
+  let r;
+  try {
+    r = JSON.parse(text);
+  } catch (e) {
+    return '';
+  }
+  const side = core.roster.sides[r.side] ? sideName(r.side) : '';
+  const what = r.kind === 'mission' && r.mission
+    ? t('save.mission', { n: r.mission.k + 1, name: lang === 'da' ? NAMES[r.mission.side][r.mission.k].da : NAMES[r.mission.side][r.mission.k].en })
+    : t('save.free');
+  const map = r.kind === 'free' && r.map !== undefined ? t('map.' + r.map) : '';
+  const when = new Date(r.when);
+  const date = isNaN(when.getTime()) ? '' : when.toLocaleString(lang === 'da' ? 'da-DK' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' });
+  return [side, what, map, clock(r.ticks || 0), date].filter((x) => x && x !== '').join(' · ');
+}
 
 // ---- the words ----
 function t(key, vars) {
@@ -73,7 +109,8 @@ function ready() { document.title = 'ready'; }
 // ---- the loaded parts, started at once ----
 const corePromise = loadCore();
 const imagesPromise = loadImages();
-const soundPromise = createSound({ tunes: TUNES });
+// the recorded tunes beside the page; none from file:// (a fetch there fails, and the console would say so)
+const soundPromise = createSound({ tunes: TUNES, base: location.protocol === 'file:' ? undefined : new URL('music/full/', location.href).href });
 let core = null, images = null, sound = null;
 Promise.all([corePromise, imagesPromise, soundPromise]).then(([c, im, s]) => {
   core = c; images = im; sound = s;
@@ -120,14 +157,19 @@ function sideName(i) {
   return lang === 'da' ? e.da : e.en;
 }
 
-function showMenu() {
+function showMenu(note) {
   clear();
   screen = 'menu';
   if (sound) sound.music('title', { fade: 0.5 });
   const page = el('div', 'menu');
   const pic = el('canvas', 'menu-pic');
   const box = el('div', 'menu-box');
-  box.appendChild(el('div', 'menu-name', 'MARE NOX'));
+  const logo = el('img', 'menu-logo');
+  logo.src = LOGO;
+  logo.alt = 'MARE NOX';
+  box.appendChild(logo);
+  const newest = newestSaves(store)[0];
+  if (newest) box.appendChild(button(t('menu.continue') + ': ' + saveLabel(newest.text), () => continueText(newest.text), 'mn-btn on'));
   box.appendChild(button(t('menu.campaign'), () => showCampaign()));
   box.appendChild(button(t('menu.trial'), () => showSetup('trial')));
   box.appendChild(button(t('menu.watch'), () => showSetup('watch')));
@@ -138,6 +180,8 @@ function showMenu() {
     showMenu();
   });
   box.appendChild(snd);
+  box.appendChild(button(t('menu.load_file'), () => pickFile()));
+  if (note) box.appendChild(el('div', 'cmp-small', note));
   page.appendChild(pic);
   page.appendChild(box);
   app.appendChild(page);
@@ -149,7 +193,7 @@ function showMenu() {
 function showSetup(mode) {
   clear();
   screen = mode;
-  const st = { a: 0, b: 1, map: 0, seed: 1 };
+  const st = { a: 0, b: 1, map: 0, seed: 1, level: readLevel() };
   const page = el('div', 'menu');
   const box = el('div', 'setup');
   const sides = SIDE_KEYS.map((k, i) => [i, sideName(i)]);
@@ -164,7 +208,12 @@ function showSetup(mode) {
     r.appendChild(el('div', 'setup-label', label));
     const opts = el('div', 'setup-opts');
     options.forEach(([val, text]) => {
-      opts.appendChild(button(text, () => { readSeed(); st[key] = val; rebuild(); }, 'mn-btn' + (st[key] === val ? ' on' : '')));
+      opts.appendChild(button(text, () => {
+        readSeed();
+        st[key] = val;
+        if (key === 'level') writeLevel(val);
+        rebuild();
+      }, 'mn-btn' + (st[key] === val ? ' on' : '')));
     });
     r.appendChild(opts);
     return r;
@@ -175,6 +224,7 @@ function showSetup(mode) {
     box.appendChild(row(t(mode === 'watch' ? 'menu.first' : 'menu.you'), sides, 'a'));
     box.appendChild(row(t(mode === 'watch' ? 'menu.second' : 'menu.enemy'), sides, 'b'));
     box.appendChild(row(t('menu.map'), maps, 'map'));
+    if (mode === 'trial') box.appendChild(row(t('menu.level'), LEVELS.map((v) => [v, t('level.' + v)]), 'level'));
     const seedRow = el('div', 'setup-row');
     seedRow.appendChild(el('div', 'setup-label', t('menu.seed')));
     const inp = el('input', 'setup-seed');
@@ -187,7 +237,7 @@ function showSetup(mode) {
     const go = el('div', 'setup-go');
     go.appendChild(button(t('menu.start'), () => {
       readSeed();
-      startBattle({ a: st.a, b: st.b, map: st.map, seed: st.seed, watch: mode === 'watch' });
+      startBattle({ a: st.a, b: st.b, map: st.map, seed: st.seed, watch: mode === 'watch', level: st.level });
     }, 'mn-btn on'));
     go.appendChild(button(t('menu.back'), () => showMenu()));
     box.appendChild(go);
@@ -365,8 +415,15 @@ function centre(x, y) {
 
 // the page's view of the battle: slot 0 is ours (the player), slot 1 the computer's (or the second one when watching).
 // With mission {side, k} it is a campaign war: the core's mission, its words, its task, its clock and what may be built.
-function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = null }) {
+// restore: {rec, war} of a saved game (web/save.js): the war, the words, the speed and the counts come back with it
+function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = null, level = 0, restore = null }) {
   if (!core) return;
+  if (restore) {
+    const r = restore.rec;
+    ({ a, b, map, seed, watch } = { a: r.a, b: r.b, map: r.map, seed: r.seed, watch: !!r.watch });
+    mission = r.kind === 'mission' ? r.mission : null;
+    level = r.level;
+  }
   clear();
   screen = 'battle';
   const page = el('div', 'game');
@@ -382,6 +439,10 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
   }
   speedBtns.forEach((x) => top.appendChild(x));
   if (mission) top.appendChild(button(t('campaign.task'), () => showTask(), 'mn-btn game-task'));
+  if (!watch && !WATCH) {
+    top.appendChild(button(t('game.save'), () => saveNow(top), 'mn-btn game-save'));
+    top.appendChild(button(t('game.save_file'), () => downloadNow(), 'mn-btn game-file'));
+  }
   top.appendChild(clockEl);
   page.appendChild(root);
   root.appendChild(canvas);
@@ -394,7 +455,14 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
   }
   app.appendChild(page);
 
-  if (mission) {
+  if (restore) {
+    const code = core.load(restore.war, mission ? missionIndex(mission.side, mission.k) : null);
+    if (code !== 0) {
+      // the file was checked before; this is the core's word too (the war on the screen is gone then)
+      showMenu(t(code === 5 ? 'save.short' : code === 1 ? 'save.not' : code === 2 ? 'save.version' : code === 3 ? 'save.sizes' : 'save.damaged'));
+      return;
+    }
+  } else if (mission) {
     if (!core.mission(missionIndex(mission.side, mission.k), seed)) {
       clear();
       screen = 'missions';
@@ -406,6 +474,7 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
     }
   } else {
     core.trial({ a, b, map, front: (seed * 7) % core.SUN_LOOP, seed: seed * 7919 + 1, watch: watch || WATCH });
+    core.level(1, level);          // the computer (slot 1) at its level; the start sets normal
   }
   const view = createView(canvas, core, { me: 0, images });
   const ui = createUI({
@@ -418,11 +487,11 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
     canvas, root, view, ui, top, clockEl, speedBtns,
     speed: 1, acc: 0, raf: 0, last: performance.now(), running: true,
     battleUntil: -1, music: '', over: null, side: core.g_side[0], watch: watch || WATCH, made: 0,
-    a, b, map, seed, mission,
+    a, b, map, seed, mission, level, strip,
     words: mission ? createWordQueue({ show: (text) => strip.set(text) }) : null,
     taskEl, taskLeft: 0,
   };
-  if (mission) showTask();
+  if (mission && !restore) showTask();
   nox.ui = ui;
   nox.view = view;
   nox.battle = battle;
@@ -435,6 +504,17 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
   // the test's fast forward: n ticks at once and one picture (a human waits for the same ticks at x4)
   nox.advance = (n) => { if (battle && !battle.over) { doTicks(n); drawFrame(0); } return core.ticks(); };
   setSpeed(1);
+  if (restore) {
+    const r = restore.rec;
+    battle.made = r.made | 0;
+    battle.battleUntil = Number(r.battleUntil) || -1;
+    if (battle.words) battle.words.restore(r.words);
+    if (taskEl && r.taskLeft > 0) {
+      showTask();
+      battle.taskLeft = r.taskLeft | 0;
+    }
+    setSpeed(SPEEDS.includes(r.speed) ? r.speed : 1);
+  }
   sizeView();
   // the camera starts on our first building
   for (let b = 0; b < core.BPS; b++) {
@@ -528,6 +608,10 @@ function endBattle(winner) {
   const won = winner === me;
   battle.over = won ? 'victory' : 'defeat';
   battle.running = false;
+  // the words and the task leave the map: the end box is open
+  if (battle.strip) battle.strip.el.classList.add('off');
+  if (battle.words) battle.words.clear();
+  if (battle.taskEl) battle.taskEl.classList.add('off');
   if (sound) sound.music(won ? SIDE_KEYS[me] + '-victory' : 'defeat', { fade: 0.5 });
   const made = battle.made;      // units of ours that came out (g_made is the power, not units)
   let alive = 0;
@@ -552,7 +636,7 @@ function endBattle(winner) {
       else playStory(['defeat'], () => showMissions(m.side));
     }));
   } else {
-    row.appendChild(button(t('game.again'), () => startBattle({ a: battle ? battle.a : 0, b: battle ? battle.b : 1, map: battle ? battle.map : 0, seed: battle ? battle.seed : 1, watch: battle ? battle.watch : false })));
+    row.appendChild(button(t('game.again'), () => startBattle({ a: battle ? battle.a : 0, b: battle ? battle.b : 1, map: battle ? battle.map : 0, seed: battle ? battle.seed : 1, watch: battle ? battle.watch : false, level: battle ? battle.level : 0 })));
     row.appendChild(button(t('menu.menu'), () => { leaveBattle(); showMenu(); }));
   }
   box.appendChild(row);
@@ -598,9 +682,81 @@ function leaveBattle() {
   stopBattle();
 }
 
+// ---- saved games: the war (the core's bytes) with what the page knows; in the browser's storage, or as a file ----
+function currentRecord() {
+  if (!battle || battle.over || !core) return null;
+  const war = core.save(battle.mission ? missionIndex(battle.mission.side, battle.mission.k) : null);
+  if (!war) return null;
+  return encodeRecord({
+    when: Date.now(), kind: battle.mission ? 'mission' : 'free', mission: battle.mission ? { ...battle.mission } : null,
+    side: battle.side, seed: battle.seed, a: battle.a, b: battle.b, map: battle.map, watch: !!battle.watch,
+    lang, level: battle.level, speed: battle.speed, made: battle.made, taskLeft: battle.taskLeft,
+    battleUntil: battle.battleUntil, ticks: core.ticks(),
+    words: battle.words ? battle.words.state() : { items: [], shown: null, left: 0 },
+  }, war);
+}
+
+// the Save button: the browser keeps it (the same key every time); a note in the bar for two seconds
+function saveNow(bar) {
+  const text = currentRecord();
+  const ok = !!text && putSave(store, KEY_MANUAL, text);
+  const note = el('span', 'game-save-note', ok ? t('game.saved') : t('save.failed'));
+  if (bar) bar.appendChild(note);
+  setTimeout(() => note.remove(), 2000);
+  return ok;
+}
+
+// the File button: the save goes to the computer as a file the player can load again
+function downloadNow() {
+  const text = currentRecord();
+  if (!text) return;
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.href = url;
+  a.download = 'mare-nox-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+}
+
+// a save's text (from the browser or a file) goes on as the war it holds; a damaged one is refused with a sentence
+function continueText(text) {
+  if (!core) return;
+  const r = decodeRecord(text, sizesOf());
+  if (r.error) {
+    showMenu(t('save.' + r.error));
+    return;
+  }
+  startBattle({ restore: r });
+}
+
+// the file picker of the title: the file's text goes to continueText
+function pickFile() {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.json,application/json';
+  inp.addEventListener('change', () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    f.text().then((text) => continueText(text), () => showMenu(t('save.damaged')));
+  });
+  inp.click();
+}
+
+// by itself: every two minutes of a war, and when the page is hidden (a free or a campaign war, not the watch)
+function autosave() {
+  if (!battle || battle.over || battle.watch) return;
+  const text = currentRecord();
+  if (text) putSave(store, KEY_AUTO, text);
+}
+setInterval(autosave, AUTO_MS);
+document.addEventListener('visibilitychange', () => { if (document.hidden) autosave(); });
+
 // the test hooks: the page's one screen is the menu, the battle or the story
 nox.screen = () => screen;
 nox.start = startBattle;
+nox.saveNow = () => currentRecord();
+nox.continueText = (text) => continueText(text);
 
 // ---- the start ----
 async function boot() {

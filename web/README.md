@@ -34,7 +34,12 @@ a private window, for example), it lives for this visit only. *open all* at the 
 mission (for looking; it does not count as won). The hidden ending comes when the sixth mission of all three sides is won.
 What a mission lets you build and make is the mission's own; the rest is not on the build and make lists.
 
-**Trial battle.** Choose your side (*You play*), the enemy (*Against*), a map and a seed (the same seed gives the same game).
+**Saved games.** In a war, *Save* keeps it in the browser and *File* downloads it as a file. The title has *Continue* (the newest save,
+with its side, mission or free war, map, game time and date) and *Load a saved game file*. The page also saves by itself every two
+minutes of a war and when the page is hidden. A damaged or cut file is refused with a sentence, and the war on the screen stays.
+
+**Trial battle.** Choose your side (*You play*), the enemy (*Against*), a map, a seed (the same seed gives the same game) and the computer's
+level: *Easy* first, then the one you chose last (kept in the browser).
 *Start* begins. The top bar has *Menu*, the speed (x1, x2, x4) and the clock (game minutes and seconds).
 
 **The map.** Left click chooses a unit or a building. Drag a box to choose several units. With units chosen, a click on
@@ -64,10 +69,14 @@ scrapes together a little sand by itself.
 **The end.** A battle ends when the core says one side has won. The end screen shows time, made, lost and alive; *Play again*
 starts the same battle again.
 
+## Recorded music
+The page plays the recorded tunes of `music/full/` (see `music/full/README.md`) when that folder is beside the page: `web/built/site/`
+has the page and the folder together. A tune with no file plays from its `.mus` notes, and so does a tune until its file has loaded.
+The files load over http only: a page opened from `file://` cannot read them, so it plays the notes.
+
 ## Not there yet
 - The scripted battles (web/battle-shots.mjs) play one battle per side; their balance is not judged here.
 - No sound is checked in the build; the sound test runs in node.
-- The title picture is a frame of the introduction; there is no title logo.
 - Most of the map is black until it has been seen (the fog is the game; a minimap of the known land is not there).
 - Watch mode is checked by picture only; the mouse play in the check covers the Quorum side's hive and the trial setup.
 - Frame time in a real browser is not measured.

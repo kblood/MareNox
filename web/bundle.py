@@ -6,6 +6,7 @@
 Steps: web/build.py (core.wasm and data.js), web/scenes-build.py (scenes.js), built/tunes.js (music/*.mus as text),
 then esbuild through npx bundles web/main.js with the pictures as data URLs, and index.html gets the script.
 Then, to check it: open the file in a browser with ?test=1 (web/shots.mjs does that in CI).
+web/built/site/ has the page with music/full/ beside it (the recorded tunes play there over http, not from file://).
 """
 import json
 import os
@@ -62,6 +63,20 @@ def main():
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(html)
     print("%s: %d bytes" % (OUT.relative_to(ROOT).as_posix(), os.path.getsize(OUT)))
+    write_site()
+
+
+def write_site():
+    """web/built/site/: the page and the recorded tunes (music/full/) beside it, as the page finds them.
+    The one file has no folder: it plays the notes until a folder of tunes is beside it."""
+    site = BUILT / "site"
+    full = ROOT / "music" / "full"
+    shutil.rmtree(site, ignore_errors=True)
+    (site / "music").mkdir(parents=True)
+    shutil.copy(OUT, site / "mare-nox.html")
+    if full.is_dir():
+        shutil.copytree(full, site / "music" / "full", ignore=shutil.ignore_patterns("recipe.toml", "README.md", "*.wav"))
+    print("%s: the page and music/full" % (site.relative_to(ROOT).as_posix()))
 
 
 if __name__ == "__main__":

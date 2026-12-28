@@ -1,6 +1,7 @@
 /* What the browser needs beside the core: places in memory it can write to, and the core's constants. */
 #include "../core/nox_int.h"
 #include "../core/maps/maps.h"
+#include "../core/save.h"
 
 nox_u8 web_map[256];
 /* sizes the page must not guess; web/core.js reads them in this order */
@@ -61,3 +62,46 @@ const char *web_word(nox_u8 n, nox_u16 k)
 }
 /* a Remnant fighter the enemy does not see (NOX_HIDDEN in core/nox.h) */
 nox_u8 web_hidden(nox_u8 u) { return NOX_HIDDEN(u) ? 1 : 0; }
+
+/* ---- saved games: the bytes go through web_io, the page copies them to and from its storage ---- */
+#define WEB_IO_MAX 16384
+nox_u8 web_io[WEB_IO_MAX];                /* a save, as the page reads it (web/core.js) */
+nox_u16 web_io_len;                       /* its length */
+static nox_u16 web_io_pos;                /* the read place of a load */
+
+static void web_put(const void *bytes, nox_u16 n)
+{
+    const nox_u8 *b = bytes;
+    while (n-- && web_io_len < WEB_IO_MAX) web_io[web_io_len++] = *b++;
+}
+static nox_u16 web_get(void *bytes, nox_u16 n)
+{
+    nox_u8 *b = bytes;
+    nox_u16 got = 0;
+    while (got < n && web_io_pos < web_io_len) {
+        b[got++] = web_io[web_io_pos++];
+    }
+    return got;
+}
+/* the mission's row for saving and loading a mission war: nr is its number (web_mission's n), 255 for a free war */
+void web_save_mission(nox_u8 nr)
+{
+    if (nr < WEB_MISSIONS) nox_save_mission(nr, nox_msn_rules[nr]);
+}
+/* writes the war into web_io; the length, 0 when it saves nothing (a mission war without its number) */
+nox_u16 web_save(void)
+{
+    web_io_len = 0;
+    nox_save(web_put);
+    if (web_io_len >= WEB_IO_MAX) return 0;   /* did not fit: nothing to keep */
+    return web_io_len;
+}
+/* reads n bytes of web_io as the war; nr as web_save_mission. Returns NOX_SAVE_OK or the code of save.h */
+nox_u8 web_load(nox_u16 n, nox_u8 nr)
+{
+    if (n > WEB_IO_MAX) n = WEB_IO_MAX;
+    web_io_len = n;
+    web_io_pos = 0;
+    web_save_mission(nr);
+    return nox_load(web_get);
+}

@@ -1,0 +1,120 @@
+// Saved games on the page: a record is one text (JSON), kept in the browser's storage or in a file.
+// The war itself is the core's bytes (core/save.h), kept as base64; the page adds what it knows (the mission, the words
+// on the map, the level, the speed, the counts) and the time. No rules here.
+//
+//   const text = encodeRecord(fields, war);        war: Uint8Array from core.save(); fields: see below
+//   const r = decodeRecord(text, sizes);           {rec, war} or {error: 'short' | 'not' | 'version' | 'sizes' | 'damaged' | 'empty'}
+//   putSave(storage, KEY_MANUAL, text); getSave(storage, KEY_MANUAL)
+//
+// The check is the core's own (core/save.c): the head, then the two sums over all bytes before the last two. It is made
+// here before the page gives the war to the core, so a damaged file never replaces the war on the screen.
+
+export const VERSION = 1;
+export const KEY_MANUAL = 'mare-nox.save.v1';
+export const KEY_AUTO = 'mare-nox.save.auto.v1';
+export const KEY_LEVEL = 'mare-nox.level.v1';
+export const AUTO_MS = 120000;        // a save by itself every two minutes, and when the page is hidden
+
+const HEAD = 9;
+const MAGIC = [77, 78, 79, 88];        // M N O X
+
+// The core's check over the first n bytes: ck1 starts at 1 and adds every byte, ck2 adds ck1 after every byte.
+export function warCheck(bytes, n = bytes.length) {
+  let a = 1, c = 0;
+  for (let i = 0; i < n; i++) {
+    a = (a + bytes[i]) & 255;
+    c = (c + a) & 255;
+  }
+  return [a, c];
+}
+
+// null when the war's bytes are as the core wrote them; else a code. sizes: {ws, ups, bps} of this core (ws: log2 of the map's width).
+export function checkWar(war, sizes) {
+  if (!war || war.length < HEAD + 2) return 'short';
+  for (let i = 0; i < 4; i++) if (war[i] !== MAGIC[i]) return 'not';
+  if (war[4] !== VERSION) return 'version';
+  if (war[5] !== sizes.ws || war[6] !== sizes.ups || war[7] !== sizes.bps) return 'sizes';
+  const n = war.length;
+  const [a, c] = warCheck(war, n - 2);
+  if (war[n - 2] !== a || war[n - 1] !== c) return 'damaged';
+  return null;
+}
+
+function toBase64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  return btoa(s);
+}
+
+function fromBase64(text) {
+  const s = atob(text);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+
+// fields: { when (ms), kind: 'mission' | 'free', mission: {side, k} | null, trial: {a, b, map, seed, watch},
+//           lang, level, speed, made, taskLeft, battleUntil, words: {items, shown, left} }
+export function encodeRecord(fields, war) {
+  const rec = { v: VERSION, ...fields, when: new Date(fields.when || Date.now()).toISOString(), war: toBase64(war) };
+  return JSON.stringify(rec);
+}
+
+// the record of a text: {rec, war} when it is a whole save, else {error}. Nothing is changed in the war here.
+export function decodeRecord(text, sizes) {
+  let rec;
+  try {
+    rec = JSON.parse(String(text));
+  } catch (e) {
+    return { error: 'not' };
+  }
+  if (!rec || typeof rec !== 'object' || typeof rec.war !== 'string') return { error: 'not' };
+  if (rec.v !== VERSION) return { error: 'version' };
+  let war;
+  try {
+    war = fromBase64(rec.war);
+  } catch (e) {
+    return { error: 'damaged' };
+  }
+  const bad = checkWar(war, sizes);
+  if (bad) return { error: bad };
+  if (!(rec.kind === 'free' || rec.kind === 'mission')) return { error: 'damaged' };
+  if (rec.kind === 'mission' && !(rec.mission && rec.mission.side >= 0 && rec.mission.k >= 0)) return { error: 'damaged' };
+  if (!(Date.parse(rec.when) > 0)) return { error: 'damaged' };
+  delete rec.war;
+  return { rec, war };
+}
+
+// the storage: an object with getItem and setItem, or null; a storage that throws is taken as none
+export function putSave(storage, key, text) {
+  if (!storage) return false;
+  try {
+    storage.setItem(key, text);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+export function getSave(storage, key) {
+  if (!storage) return null;
+  try {
+    const v = storage.getItem(key);
+    return v ? String(v) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// the newest of the saves that are there: [{key, text, when}], newest first
+export function newestSaves(storage, keys = [KEY_MANUAL, KEY_AUTO]) {
+  const out = [];
+  for (const key of keys) {
+    const text = getSave(storage, key);
+    if (!text) continue;
+    let when = 0;
+    try { when = Date.parse(JSON.parse(text).when) || 0; } catch (e) { when = 0; }
+    out.push({ key, text, when });
+  }
+  return out.sort((a, b) => b.when - a.when);
+}
