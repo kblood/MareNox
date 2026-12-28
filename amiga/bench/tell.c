@@ -3,8 +3,9 @@
 #include "../../core/nox.h"
 #include "tell.h"
 
-nox_u16 told[TELL_WORDS] = { TELL_MARK(0), TELL_MARK(1), TELL_MARK(2), TELL_MARK(3),
-                             TELL_MARK(4), TELL_MARK(5), TELL_MARK(6), TELL_MARK(7) };
+/* The marks are written at run time, not in the image: the operating system's disk buffers hold the bytes of the disk, and a
+   test that looks for the marks in memory would find a copy there first (the first run did: the copy never changed). */
+nox_u16 told[TELL_WORDS];
 
 /* CIA-A: the registers of the 8520 at 0xBFE001 come in steps of 0x100; timer A is register 4 and 5, its control A is E. */
 #define CIA_TA_LO (*(volatile unsigned char *)0xBFE401)
@@ -52,6 +53,11 @@ void tell_start(void)
     CIA_CRB = 0x50;                /* load; the input is timer A's underflows (bits 6..5 = 10) */
     CIA_CRB = 0x41;                /* start */
     spent = 0;
+    {
+        int i;
+        for (i = 0; i < 8; i++)
+            told[i] = TELL_MARK(i);
+    }
 }
 
 void amiga_tick(void)

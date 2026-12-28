@@ -1,5 +1,5 @@
 /* The told words of the bench on the Amiga. The test (rust-amiga bare/test/look.h) finds the table by its eight marks
-   and reads the words after them. Word 8 is 1 when the bench is done; words 9 and 10 are the CIA timer counts spent in
+   (written by tell_start, so not on the disk) and reads the words after them. Word 8 is 1 when the bench is done; words 9 and 10 are the CIA timer counts spent in
    nox_tick (high word first); word 11 counts the ticks; word 12 counts the numbers printf gave; they follow from word 13. */
 #ifndef AMIGA_TELL_H
 #define AMIGA_TELL_H
