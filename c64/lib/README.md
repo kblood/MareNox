@@ -10,7 +10,7 @@ Copied on 2026-12-28 from bevy-retro, origin/main at commit 1049ba8, read with `
 | `copy/copy.s` | `c64/run/copy/copy.s` | none: `cart_copy(to, bank, at, n)`, bytes out of any bank |
 | `run.h` | `c64/run/run.h` | none: C side of the above, `bank_now`, the types |
 | `mos.py` | `c64/test/mos.py` | none: builds with llvm-mos and reads its symbols |
-| `vice.py` | `c64/test/vice.py` | none: VICE without a window, memory, pictures, a stand-in KERNAL (`roms`) |
+| `vice.py` | `c64/test/vice.py` | a stand-in KERNAL (`roms`) gets a CHROUT at $FFD2 that returns: llvm-mos's start prints through it |
 | `cart.py` | `c64/cart/src/lib.rs`, `Banks::crt` | ported to Python: writes the .crt file from 64 banks |
 
 What the view does not take: the sprite, sound, input, scroll, flash and figure parts of bevy-retro (the view has its own
