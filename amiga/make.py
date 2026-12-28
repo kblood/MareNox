@@ -90,7 +90,8 @@ def reference(part, ticks, number):
     """The PC's numbers for this part: the same bench, built by the host compiler."""
     OUT.mkdir(parents=True, exist_ok=True)
     exe = OUT / ("pc-%s%s" % (part, ".exe" if os.name == "nt" else ""))
-    run(pc_compiler(), *WARNINGS, "-O2", "-DPART=%d" % number, "-DTICKS=%d" % ticks,
+    # Only the numbers are wanted here: no -Werror (a host gcc warns at -O2 where clang does not; core/test/run.py is the warnings gate).
+    run(pc_compiler(), "-std=c89", "-O2", "-DPART=%d" % number, "-DTICKS=%d" % ticks,
         *core_sources(), CORE / "test" / "bench.c", "-o", exe)
     return run(exe)
 
