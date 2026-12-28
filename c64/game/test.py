@@ -564,6 +564,29 @@ def part_air():
     check(at(row) == top and at(row - 1) != top and p.at("v_lift", 0) == 0, "and landed it is drawn where it stands, with no letters left above")
 
 
+LEVELS = ("Let", "Normal", "Svær")     # the menu's words for the computer's level, in Danish (the default language)
+
+
+def part_levels():
+    """The free war's computer: the menu shows its level (easy first). A war begun at each level has it in the core, and its
+    slowest 25 seconds stay at 9 ticks a second or more."""
+    for want in (0, 1, 2):
+        p = Player()
+        p.menu(4)                          # a war without a task
+        for _ in range(want):
+            p.menu(5)                      # the computer's level: easy, normal, hard
+        label = p.text(3, 29, 10)
+        check(label == LEVELS[want], f"level {want}: the menu shows '{label}'")
+        p.menu(0)                          # a side: the war begins
+        p.m.frames(100)
+        check(p.at("demo") == 0 and p.at("war") >= 6, f"level {want}: a war without a task has begun")
+        got = p.at("a_level", 1), p.at("a_wave", 1)
+        check(got == (want, 3 if want == 2 else 5), f"level {want}: the core's computer has level and wave {got}")
+        worst, winner = fight(p, 20, f"level{want}")
+        check(winner != NONE, f"level {want}: the war is won by somebody")
+        check(worst > 9, f"level {want}: never under {worst:.1f} ticks a second of 10")
+
+
 def main():
     parts = {n[5:]: f for n, f in globals().items() if n.startswith("part_")}
     if len(sys.argv) != 2:                # each in a process of its own, at the same time
