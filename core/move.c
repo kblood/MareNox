@@ -116,9 +116,9 @@ void unit_step(u8 u)
             return;
         }
         o--;
-        /* near the goal, and one who was sent to the same place already rests: this is it */
+        /* near the goal, and one who was sent to the same place already rests, or somebody works on the very spot: this is it */
         if (NOX_USLOT(o) == NOX_USLOT(u) && u_mode[o] == NOX_STOP && u_job[u] == JOB_NONE &&
-            u_tx[o] == tx && u_ty[o] == ty && far(x, tx) <= 5 && far(y, ty) <= 5) {
+            ((u_tx[o] == tx && u_ty[o] == ty && far(x, tx) <= 5 && far(y, ty) <= 5) || (u_x[o] == tx && u_y[o] == ty))) {
             u_mode[u] = NOX_STOP;
             u_wake[u] = (u8)(g_now + IDLE);
             return;
@@ -135,6 +135,13 @@ void unit_step(u8 u)
         }
     } else if (f == NOX_NONE) {
         u_way[u] = way_ask(tx, ty, shut);
+    }
+    /* sent to a house of ours: beside it is there */
+    o = m_occ[NOX_TILE(tx, ty)];
+    if ((o & NOX_BLD) && u_job[u] == JOB_NONE && NOX_BSLOT(o & 0x7F) == NOX_USLOT(u) && far(x, tx) <= 1 && far(y, ty) <= 1) {
+        u_mode[u] = NOX_STOP;
+        u_wake[u] = (u8)(g_now + 1);
+        return;
     }
     /* a little to the side, then more */
     e = (stuck & 1) ? 7 : 1;

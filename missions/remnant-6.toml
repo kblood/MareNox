@@ -19,8 +19,8 @@ map = """
 ....r......r....
 ....rrrr..rr....
 ................
-................
-................
+..ssss..........
+..ssss..........
 ................
 cccccccc.ccccccc
 ................
@@ -29,24 +29,40 @@ cccccccc.ccccccc
 ................
 """
 play = ["""
-army attack @p6
-until free 2 @p6
-army attack @p5
-until free 2 @p5
+make 1 ox
+again
+""", """
+make 1 rider
+again
+""", """
+wait 30
+army move @mid
+wait 210
+army attack @mid
+wait 320
+army attack @mid
+wait 510
 army attack @p1
-until free 2 @p1
+wait 560
+army attack @mid
+wait 660
+army attack @p5
+wait 720
+army attack @mid
+wait 800
+army attack @p2
 """]
 timetable = """
 0    house minehead @p4 as minehead
 0    house burrow @burrowat as burrow
+0    house yard @yardat
 0    unit 4 trooper @p6
 0    attack @p6
 0    unit 2 rider @p4
 0    move @p4
 0    unit 2 ox @p4
 0    move @p4
-0    unit 2 borer @p4
-0    move @p4
+0    unit 2 borer @sandat
 0    unit 1 thrower @p4
 0    unit 1 mole @p4
 0    unit 1 whisper @p4
@@ -74,6 +90,9 @@ p5 = [22, 26]
 p6 = [4, 27]
 rimgap = [16, 22]
 burrowat = [22, 18]
+yardat = [18, 18]
+sandat = [8, 18]
+mid = [16, 10]
 [task]
 en = "Keep the three ring places clear|of Mandate units for 15 minutes,|while the names are read."
 da = "Hold de tre pladser på ringen fri|for Mandatet i femten minutter,|mens navnene læses."

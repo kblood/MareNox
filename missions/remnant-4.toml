@@ -15,7 +15,7 @@ map = """
 ..b..b....b.....
 ....b.b....b..bb
 .b.....bssbb....
-........ss......
+........ssss....
 ccccccccrccccccc
 ................
 ................
@@ -30,24 +30,30 @@ ccccccccrccccccc
 """
 play = ["""
 make 1 ox
-make 3 rider
-wait 80
-army attack @field
+make 1 ox
+make 1 ox
+again
 """, """
+make 1 rider
+make 1 rider
+again
+""", """
+wait 20
+army move @field
 wait 300
 army attack @field
-""", """
-wait 560
+wait 340
 army attack @field
-""", """
-wait 810
+wait 420
+army move @field
+wait 800
 army attack @field
-""", """
-wait 806
-hunt army sparks
-""", """
-wait 1006
-hunt army stilts
+wait 860
+army attack @p5
+wait 1000
+army attack @field
+wait 1060
+army attack @p5
 """]
 timetable = """
 0    house minehead @mh as mh
@@ -61,7 +67,7 @@ timetable = """
 0    house mast @p3
 0    house mast @p7
 0    house lattice @lat
-0    unit 2 borer @p4
+0    unit 2 borer @sandat
 0    unit 2 ox @p5
 0    unit 2 rider @p5
 0    move @p5
@@ -94,6 +100,7 @@ p1 = [6, 3]
 p2 = [16, 3]
 p3 = [26, 3]
 p4 = [6, 7]
+sandat = [19, 8]
 p5 = [16, 7]
 p6 = [26, 7]
 p7 = [16, 28]
@@ -101,7 +108,7 @@ p8 = [16, 14]
 field = [16, 9]
 lat = [18, 27]
 burrowat = [4, 2]
-mh = [22, 18]
+mh = [10, 7]
 yardat = [22, 2]
 [task]
 en = "Keep at least two field shafts|standing until 03:00."

@@ -27,6 +27,7 @@ rrrrrrrrssssccc.
 rrrrrrrrr.......
 """
 play = ["""
+wait 1
 army attack @core
 wait 60
 army attack @core
@@ -36,50 +37,18 @@ wait 180
 army attack @core
 wait 240
 army attack @core
-wait 300
-army attack @core
 wait 360
 army attack @core
-wait 420
-army attack @core
-wait 480
-army attack @core
-wait 540
+wait 500
 army attack @core
 wait 600
 army attack @core
-wait 660
-army attack @core
-wait 720
-army attack @core
-wait 780
-army attack @core
-wait 840
-army attack @core
-wait 900
-army attack @core
-wait 960
-army attack @core
-wait 1020
-army attack @core
-wait 1080
-army attack @core
-wait 1140
+wait 990
 army attack @core
 """, """
-make 6 stilt
-make 4 spark
-until time 400
-make 4 lance
-until time 700
-make 6 spark
-until time 1200
-""", """
-until time 300
-build thorn 16,6
-until time 600
-build thorn 12,6
-until time 1200
+make 1 stilt
+make 1 spark
+again
 """]
 timetable = """
 0   house core @core as core
