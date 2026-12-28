@@ -612,6 +612,7 @@ function endBattle(winner) {
   if (battle.strip) battle.strip.el.classList.add('off');
   if (battle.words) battle.words.clear();
   if (battle.taskEl) battle.taskEl.classList.add('off');
+  battle.ui.finish();
   if (sound) sound.music(won ? SIDE_KEYS[me] + '-victory' : 'defeat', { fade: 0.5 });
   const made = battle.made;      // units of ours that came out (g_made is the power, not units)
   let alive = 0;

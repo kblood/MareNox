@@ -948,6 +948,9 @@ export function createUI(opt) {
     if (ui.aim != null && core.b_kind[ui.aim] === NONE) ui.aim = null;
     for (let u = 0; u < 2 * UPS; u++) lastMode[u] = core.u_kind[u] === NONE ? 0xff : core.u_mode[u];
   };
+  ui.finish = () => {          // the war is over: the end box is up, so the tools (Attack, Pause) go
+    tools.style.display = 'none';
+  };
   ui.setLang = (l) => {
     lang = l === 'da' ? 'da' : 'en';
     ui.lang = lang;
