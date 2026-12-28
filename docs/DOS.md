@@ -25,6 +25,9 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
 ## Memory
 - The core is static: about 13 KB of state (see `core/README.md`), code and data in the EXE. The DOS/32A start-up takes what DPMI gives.
 - `MARENOX.DAT` is read whole into memory by `pak_start` (601 936 bytes in the build of 2026-12-28: 67 files). The pictures and the tunes are in it.
+- The figures of `MARENOX.MAP` (Watcom map, CI run 52228284581, the whole game): code `_TEXT` 112 095 bytes; `DGROUP` 861 104 bytes
+  (`_BSS` 748 486, constants about 45 KB, stack 65 536). With the data file (608 840 bytes) that is about 1.6 MB, plus the DOS/32A
+  runtime. So the plan of at most 4 MB holds on paper. **Measured in DOSBox-X: no. Measured on a 486: no.**
 - `dos/built/bench*.exe` sizes (Watcom, 2026-12-28, this PC): bench0 79 444 bytes, bench1 79 436, bench2 75 248 (with the timing wrapper and the DOS C library).
 
 ## What is measured
