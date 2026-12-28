@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: amiga-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false   # a run past its war is let to its end (main got a push every few minutes and no run finished); only the newest waits
 
 env:
   # GCC for the 68000 (the one of vscode-amiga-debug 1.8.2, as rust-amiga and AdventureBevy use it); only used here.
