@@ -21,6 +21,7 @@ Tools, not shipped: AMIGA_GCC names the folder with m68k-amiga-elf-gcc, -nm and 
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -280,6 +281,21 @@ def game():
           % (adf.name, file_size, memory, len(values)))
 
 
+def allocated_elf_bytes(path):
+    """Sum the allocated sections of a big-endian ELF32 object, including BSS."""
+    data = path.read_bytes()
+    if data[:6] != b"\x7fELF\x01\x02":
+        sys.exit(f"expected big-endian ELF32: {path}")
+    start, = struct.unpack_from(">I", data, 32)  # e_shoff
+    stride, count = struct.unpack_from(">HH", data, 46)  # e_shentsize, e_shnum
+    total = 0
+    for at in range(start, start + stride * count, stride):
+        flags, _, _, size = struct.unpack_from(">4I", data, at + 8)
+        if flags & 2:  # SHF_ALLOC
+            total += size
+    return total
+
+
 def sound():
     source = HERE / "sound"
     generated = OUT / "sound-bank"
@@ -287,10 +303,8 @@ def sound():
     adf, file_size, memory = make_adf("sound", [HERE / "boot" / "start.s", source / "music.c",
                                                 generated / "sound_data.c", source / "test" / "disk.c"],
                                       ["-I", str(source), "-I", str(generated)])
-    size = tool("m68k-amiga-elf-size")
     objects = OUT / "obj" / "sound"
-    listing = run(size, "-A", objects / "music.o", objects / "sound_data.o")
-    resident = sum(int(n) for n in re.findall(r"^\.(?:text|data|rodata|bss|chip\.sound)\s+(\d+)", listing, re.M))
+    resident = sum(allocated_elf_bytes(objects / name) for name in ("music.o", "sound_data.o"))
     if not 0 < resident <= 60000 - 256:
         sys.exit("sound bank exceeds 60,000 bytes including the 256-byte stack allowance")
     (OUT / "sound.orders").write_text(f"told 0 {MARK0} 3000\ntold 8 1 40000\nsound 12\n")
