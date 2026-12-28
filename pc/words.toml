@@ -329,3 +329,42 @@ da = "normal"
 [lvl_2]
 en = "hard"
 da = "svær"
+[m_save]
+en = "Save"
+da = "Gem"
+[m_load]
+en = "Load"
+da = "Hent"
+[m_continue]
+en = "Continue"
+da = "Fortsæt"
+[m_save_head]
+en = "Save in"
+da = "Gem i"
+[m_load_head]
+en = "Load a save"
+da = "Hent et spil"
+[save_free]
+en = "free war"
+da = "fri krig"
+[save_mission]
+en = "mission %d"
+da = "mission %d"
+[save_empty]
+en = "empty"
+da = "tom"
+[save_broken]
+en = "damaged"
+da = "ødelagt"
+[save_auto]
+en = "Auto"
+da = "Auto"
+[save_done]
+en = "Saved in place %d."
+da = "Gemt på plads %d."
+[save_fail]
+en = "The game could not be saved."
+da = "Spillet kunne ikke gemmes."
+[save_bad]
+en = "That save is damaged: not loaded."
+da = "Gemmen er ødelagt: den blev ikke hentet."

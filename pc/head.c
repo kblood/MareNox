@@ -117,6 +117,8 @@ const char *plat_file(const char *name)
     return path;
 }
 
+const char *plat_save_file(const char *name) { return plat_file(name); }   /* the test's own folder, as the data */
+
 static void press(int k) { in.held[k & 127] = 1; if (in.n_hit < 16) in.hit[in.n_hit++] = (u8)k; }
 
 void plat_frame(void)

@@ -24,7 +24,7 @@ OUT = os.path.join(HERE, "built")
 CORE = os.path.join(ROOT, "core")
 PC = os.path.join(ROOT, "pc")
 SRC = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables".split()]
-CORE_GAME = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables mission".split()]
+CORE_GAME = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables mission save".split()]
 PARTS = {0: 300, 1: 300, 2: 1500}  # ticks, as in core/test/run.py
 
 # Watcom flags: flat 32-bit code for 486 and later, DOS/32A extender (BSD licence, see docs/DOS.md)
@@ -92,7 +92,7 @@ def make_data():
 
 def game_sources():
     """The PC's parts that exist, the stand-ins for the rest, and the DOS platform."""
-    have = [n for n in ("view", "hand", "snd", "story", "game") if os.path.exists(os.path.join(PC, n + ".c"))]
+    have = [n for n in ("view", "hand", "snd", "story", "game", "saves") if os.path.exists(os.path.join(PC, n + ".c"))]
     srcs = CORE_GAME + [os.path.join(PC, "base.c")] + [os.path.join(PC, n + ".c") for n in have]
     if "game" not in have:
         srcs.append(os.path.join(PC, "test", "ground.c"))
@@ -107,7 +107,7 @@ def build_game(root):
     exe = os.path.join(OUT, "MARENOX.EXE")
     make_data()
     # pc/*.c say #include "pc.h" from their own folder, as clang finds it with -I pc: Watcom needs the same path
-    text = run([tool] + WATCOM_FLAGS + ["-DNOX_MISSIONS", "-i=" + PC, "-fe=" + exe, "-fm"] + game_sources(), cwd=OUT, env=env)
+    text = run([tool] + WATCOM_FLAGS + ["-DNOX_MISSIONS", "-DNOX_SAVE", "-i=" + PC, "-fe=" + exe, "-fm"] + game_sources(), cwd=OUT, env=env)
     if text.strip():
         print(text.strip())
     if "Error" in text or not os.path.exists(exe):

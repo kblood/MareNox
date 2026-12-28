@@ -212,6 +212,27 @@ const char *plat_file(const char *name)
     return path;
 }
 
+/* saves and settings: the user's preferences folder (SDL_GetPrefPath), else the program's folder */
+static char prefs[480];
+const char *plat_save_file(const char *name)
+{
+    static char path[520];
+    char *p;
+    if (!prefs[0]) {
+        p = SDL_GetPrefPath("MareNox", "MareNox");
+        strcpy(prefs, dir);
+        if (p) {
+            strncpy(prefs, p, sizeof prefs - 1);
+            prefs[sizeof prefs - 1] = 0;
+            SDL_free(p);
+        }
+    }
+    if (strlen(prefs) + strlen(name) >= sizeof path) return name;
+    strcpy(path, prefs);
+    strcat(path, name);
+    return path;
+}
+
 /* ---- the picture to the window, and the wait ---- */
 static void present(void)
 {

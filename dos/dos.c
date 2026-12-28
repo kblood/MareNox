@@ -606,3 +606,6 @@ const char *plat_file(const char *name)
     sprintf(path, "%s%.40s", exe_dir, name);
     return path;
 }
+
+/* saves and settings: beside the program, with 8.3 names (save.c) */
+const char *plat_save_file(const char *name) { return plat_file(name); }

@@ -714,6 +714,28 @@ void hand_say(const char *utf8)
     say_t0 = nox_ticks();
 }
 
+/* the words on the map now, for a save: copied into utf8 (n bytes at most); their length, 0 when there are none */
+int hand_say_get(char *utf8, int n)
+{
+    int k = (int)strlen(say_text);
+    if (n <= 0) return 0;
+    if (k > n - 1) k = n - 1;
+    memcpy(utf8, say_text, (size_t)k);
+    utf8[k] = 0;
+    return k;
+}
+
+/* the words on the map as a save had them; "" takes them away */
+void hand_say_set(const char *utf8)
+{
+    if (!utf8 || !utf8[0]) {
+        say_on = 0;
+        say_text[0] = 0;
+        return;
+    }
+    hand_say(utf8);
+}
+
 /* the words in rows of HAND_SAY_COLS letters: '|' ends a row, a word never breaks; at most HAND_SAY_LINES */
 static int say_wrap(char out[HAND_SAY_LINES][96])
 {

@@ -44,6 +44,7 @@ void plat_frame(void);                    /* shows scr, waits for the next pictu
 u32 plat_ms(void);                        /* a clock; in head.c it goes 20 ms a plat_frame, so tests are the same every time */
 void plat_sound(int on);                  /* 0: the sound's interrupt or thread stands still (while snd.c changes its state) */
 const char *plat_file(const char *name);  /* where a file of the game lies */
+const char *plat_save_file(const char *name);   /* where a file of the user lies: saves, settings (sdl.c: the preferences folder) */
 
 /* ---- base.c: the data file, letters, simple drawing ---- */
 int pak_start(void);                      /* reads MARENOX.DAT; 0 when all is well */
@@ -115,6 +116,8 @@ void hand_draw(void);                     /* strip, panel, messages, pointer; af
 void hand_say(const char *utf8);          /* words of a mission: up to 4 rows, "|" ends a row; over the map until pressed or 12 s */
 void hand_message(const char *utf8);      /* a short line */
 void hand_advice(int on);                /* the advice line in a first free war: on while the war's first 2 minutes last */
+int hand_say_get(char *utf8, int n);      /* the words on the map now, copied into utf8 (n bytes); the length, 0 when none */
+void hand_say_set(const char *utf8);      /* the words on the map as given, "" for none (a save brings them back) */
 
 /* ---- snd.c: tunes and effects ---- */
 enum { SFX_CHOOSE, SFX_ORDER, SFX_NO, SFX_PLACE, SFX_DONE, SFX_READY, SFX_ALARM, SFX_HIT, SFX_BOOM, SFX_BIGBOOM, SFX_SAND_HOME, SFX_NIGHT,
@@ -128,6 +131,28 @@ extern int vol_tune, vol_effect;          /* 0..8 */
 /* ---- story.c ---- */
 int story_play(const char *name);         /* plays scenes/<name>.scene to its end; returns the last answer (1, 2) or 0 */
 int story_still(const char *name, int l, u32 combo, u32 t);   /* one frame of a scene as story_play draws it at that time (tests, the title) */
+
+/* ---- saves.c: saved games: three places by hand, and one the game writes by itself (SAVE_AUTO) ---- */
+#define SAVE_PLACES 4
+#define SAVE_AUTO 3
+#define SAVE_SAY 400                      /* most bytes of the words on the map, with the end */
+#define SAVE_MISSIONS 18                  /* the missions in core/missions.h */
+#define SAVE_NONE 1                       /* save_info: no file in that place */
+#define SAVE_BAD 2                        /* save_info: the file is damaged, cut, longer, or not ours */
+#define SAVE_FAIL 3                       /* save_write: the file could not be written; the old save is still there */
+typedef struct {
+    int kind;                             /* 0 free war, 1 mission */
+    int idx, side, map, level, speed, cam_x, cam_y, made, lost;
+    u16 ticks;                            /* the game time: nox_ticks() */
+    u32 when;                             /* seconds since 1970 */
+    int say_n;
+    char say[SAVE_SAY];                   /* the words on the map */
+    long core_at;                         /* where the core's bytes begin in the file: set by save_info */
+} SaveInfo;
+int save_info(int place, SaveInfo *in);   /* 0 when the place holds a whole save (in is filled in) */
+int save_write(int place, SaveInfo *in, const u8 *row);   /* the war as it stands; row: the mission's row, or 0 in a free war */
+int save_load(int place, const SaveInfo *in, const u8 *row);   /* the war of a save that save_info checked; 0 when all is well */
+void save_clear(int place);               /* the place is empty */
 
 /* ---- game.c: main, menus, the war's clock, campaign ---- */
 void game_run(void);

@@ -28,9 +28,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 OUT = HERE / "built"
-CORE = [ROOT / "core" / f"{n}.c" for n in ("nox", "see", "way", "move", "fight", "work", "ai", "tables", "mission")]
-GAME = [HERE / f"{n}.c" for n in ("base", "view", "hand", "snd", "story", "game")]
-FLAGS = ["-std=c89", "-O2", "-Wall", "-Wextra", "-pedantic", "-Werror", "-DNOX_MISSIONS"]
+CORE = [ROOT / "core" / f"{n}.c" for n in ("nox", "see", "way", "move", "fight", "work", "ai", "tables", "mission", "save")]
+GAME = [HERE / f"{n}.c" for n in ("base", "view", "hand", "snd", "story", "game", "saves")]
+FLAGS = ["-std=c89", "-O2", "-Wall", "-Wextra", "-pedantic", "-Werror", "-DNOX_MISSIONS", "-DNOX_SAVE"]
 # MARENOX_SANITIZE=1: AddressSanitizer and UBSan (CI runs the scripts with them on Linux; any report stops the run)
 SAN = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-fno-omit-frame-pointer", "-g"] if os.environ.get("MARENOX_SANITIZE") else []
 SDL_VERSION = "2.32.10"
@@ -232,7 +232,7 @@ def sdl_program(target):
 def game_sources():
     """the game's parts that exist; the ground test stands in as the program until pc/game.c does"""
     if (HERE / "game.c").exists():
-        parts = [HERE / f"{n}.c" for n in ("view", "hand", "snd", "story", "game") if (HERE / f"{n}.c").exists()]
+        parts = [HERE / f"{n}.c" for n in ("view", "hand", "snd", "story", "game", "saves") if (HERE / f"{n}.c").exists()]
     else:
         parts = [HERE / "test" / "ground.c"]
         if (HERE / "snd.c").exists():
