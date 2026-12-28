@@ -61,7 +61,8 @@ async function throughStory(maxMs, tag) {
       n++;
       await page.waitForTimeout(4000);
       if (n <= 6) await shot('story-' + tag + '-' + String(n).padStart(2, '0'));
-      await page.locator('canvas.stage').click().catch(() => {});
+      if (await page.locator('.game-speed').count()) return true;
+      await page.locator('canvas.stage').click({ timeout: 1000 }).catch(() => {});
       await page.waitForTimeout(400);
     } else {
       await page.waitForTimeout(500);

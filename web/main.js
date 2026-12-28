@@ -356,8 +356,8 @@ function pageAt(x, y) {
 
 function centre(x, y) {
   const cam = battle.view.camera;
-  const step = 1 / (battle.view.toTile(1, 0).x - battle.view.toTile(0, 0).x);
-  const vw = battle.canvas.clientWidth * step, vh = battle.canvas.clientHeight * step;
+  const t = 1 / (battle.view.toTile(1, 0).x - battle.view.toTile(0, 0).x);   // the tile's size on the screen, in pixels
+  const vw = battle.canvas.clientWidth / t, vh = battle.canvas.clientHeight / t;   // the view, in tiles
   const n = core.W;
   cam.x = Math.max(0, Math.min(n - vw, x + 0.5 - vw / 2));
   cam.y = Math.max(0, Math.min(n - vh, y + 0.5 - vh / 2));
