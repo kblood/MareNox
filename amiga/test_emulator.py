@@ -65,6 +65,11 @@ def panel_orders():
     pos = [160, 128]
     pictures = {70: "power", 71: "producer", 72: "units", 73: "orders"}
     seen = set()
+    # The hand counts each click that lands on the map window (told word 44, TELL_CHOICE): a map click that the hand never
+    # saw is a failure at once, and a picture after each click keeps the panel's state (its message line, the chosen cell).
+    # The map window is 0..239 by 16..239 dots (panel.h).
+    choices = 0
+    n = 0
     for line in Path("amiga/test-panel/built/replay.txt").read_text().splitlines():
         if not line.startswith("replay "):
             continue
@@ -72,10 +77,20 @@ def panel_orders():
         if action in ("left", "right"):
             x, y = map(int, args)
             text += click_at(pos, x, y, action)
+            n += 1
+            if action == "left" and x < 240 and 16 <= y < 240:
+                choices += 1
+                text += f"told 44 {choices} 600\n"
+            text += f"picture click-{n:02d}-{action} 1\n"
         elif action == "double":
             x, y = map(int, args)
             text += (move_to(pos, x, y) + f"told 66 {x} 6000\ntold 67 {y} 6000\n"
                      "left\nleft\nrun 8\n")
+            n += 1
+            if 16 <= y < 240 and x < 240:
+                choices += 2
+                text += f"told 44 {choices} 600\n"
+            text += f"picture click-{n:02d}-double 1\n"
         elif action == "key":
             text += press(args[0])
         elif action == "told":
