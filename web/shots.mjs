@@ -41,6 +41,15 @@ async function openPage(viewport, query, mobile = false, init = null) {
   return { context, page };
 }
 
+// the briefing's words: a line is on the screen and fully written (not while a line is being typed), after 10 s of the scene
+async function wordsDone(page) {
+  await page.waitForFunction(() => {
+    const s = window.nox && window.nox.story && window.nox.story();
+    const st = s && s.state;
+    return !!st && st.shown && !st.typing && st.T > 10;
+  }, undefined, { timeout: 90000 });
+}
+
 async function shot(page, name) {
   const file = path.join(out, name);
   await page.screenshot({ path: file });
@@ -86,12 +95,17 @@ async function layoutPictures() {
           await page.getByRole('button', { name: lang === 'da' ? 'Kampagne' : 'Campaign', exact: true }).click();
           await page.waitForTimeout(300);
           await measure(page, 'cmp', 'sides');
+          if (lang === 'en') {       // the six missions of the first side (the Quorum)
+            await page.getByRole('button', { name: 'The Quorum', exact: false }).click();
+            await page.waitForTimeout(300);
+            await measure(page, 'missions', 'missions');
+          }
           await context.close();
         }
         // a briefing (the scene of the first mission of the Quorum)
         {
           const { context, page } = await openPage(viewport, `test=1&story=quorum-1&lang=${lang}`, mobile);
-          await page.waitForTimeout(12000);
+          await wordsDone(page);
           await measure(page, 'story', 'briefing');
           await context.close();
         }
@@ -356,7 +370,7 @@ async function campaignPictures() {
       check(await page.getByRole('button', { name: '2. The dark sand' }).isDisabled(), 'mission 2 is locked before mission 1 is won');
       // the briefing of mission 1 (the intro is seen already: the progress says so)
       await page.getByRole('button', { name: '1. The core lands' }).click();
-      await page.waitForTimeout(14000);
+      await wordsDone(page);
       await shot(page, 'campaign-briefing-quorum-1-1280x720.png');
     } catch (e) {
       errors.push('campaign menu: ' + (e && e.message ? e.message.split('\n')[0] : e));

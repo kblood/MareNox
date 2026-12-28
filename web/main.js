@@ -38,6 +38,7 @@ let lang = params.get('lang') === 'da' ? 'da' : 'en';
 
 const app = document.getElementById('app');
 const nox = (window.nox = {});
+nox.story = () => story;    // the story player while a scene plays (the pictures wait for its words)
 
 // the progress: the browser's storage when the page may use it (file:// and private windows may refuse), else for this visit
 function storageOrNull() {
@@ -306,10 +307,10 @@ function showCampaign() {
   page.appendChild(pic);
   box.appendChild(el('div', 'menu-name', t('menu.campaign')));
   SIDES.forEach((k, i) => {
-    box.appendChild(button(sideName(i) + '   ' + progress.count(i) + ' / ' + MISSIONS, () => showMissions(i)));
+    box.appendChild(button(sideName(i) + '   ' + progress.count(i) + ' / ' + MISSIONS, () => showMissions(i), 'mn-btn cmp-side'));
     box.appendChild(el('div', 'cmp-note', t('side.' + SIDE_KEYS[i] + '_note')));   // one line of what the side is, as pc/game.c
   });
-  box.appendChild(button(t('menu.back'), () => showMenu()));
+  box.appendChild(button(t('menu.back'), () => showMenu(), 'mn-btn cmp-back'));
   const open = button(t(progress.openAll ? 'campaign.open_all_done' : 'campaign.open_all'), () => {
     progress.setOpenAll(true);
     showCampaign();
@@ -346,7 +347,7 @@ function showMissions(side) {
     row.addEventListener('click', () => playBriefing(side, k));
     box.appendChild(row);
   }
-  box.appendChild(button(t('menu.back'), () => showCampaign()));
+  box.appendChild(button(t('menu.back'), () => showCampaign(), 'mn-btn cmp-back'));
   page.appendChild(box);
   app.appendChild(page);
   paintTitle(pic);

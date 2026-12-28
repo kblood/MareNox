@@ -99,12 +99,15 @@ export function createUI(opt) {
   const buildTicks = (e) => (e.seconds * 5) >> 1;   // building time in 4-tick steps
   const packTicks = (e) => (e.seconds * 5) >> 1;
   // price, and what it needs (shown even when it is there)
-  const costText = (e) => {
+  const costText = (e, withNeeds = true) => {
     let s = e.sand + ' ' + t('ui.sand');
     if (e.helium) s += ' ' + e.helium + ' ' + t('ui.helium');
-    if (e.needs_index >= 0) s += ' · ' + t('ui.needs', { b: nm(BD[e.needs_index]) });
+    if (withNeeds && e.needs_index >= 0) s += ' · ' + t('ui.needs', { b: nm(BD[e.needs_index]) });
     return s;
   };
+  // a phone (a narrow window or a short one): the panel's words and pictures are smaller, the buyable rows first
+  const phoneNow = () => !!(win.matchMedia && (win.matchMedia('(max-width: 720px)').matches || win.matchMedia('(max-height: 500px)').matches));
+  const PHONE_PIC = 0.5;                     // a building's picture on a phone: half size
 
   function finished(k) {
     for (let b = me * BPS; b < me * BPS + BPS; b++) if (core.b_kind[b] === k && core.b_left[b] === 0) return true;
@@ -723,7 +726,8 @@ export function createUI(opt) {
     let cw, ch, sw, sh, px, py, s;
     if (pic.size) {
       const fw = pic.size[0] * 32, fh = pic.size[1] * 32;   // frame 5 of 8, done
-      cw = fw; ch = fh; sw = 8 * fw; sh = fh; px = 4 * fw; py = 0; s = 1;
+      const k = pic.sc || 1;                                 // 1, or half on a phone
+      cw = fw; ch = fh; sw = 8 * fw; sh = fh; px = 4 * fw; py = 0; s = k;
     } else {
       cw = 32; ch = 32; sw = 160; sh = 128; px = 0; py = 0; s = 2;   // N, move a
     }
@@ -747,7 +751,7 @@ export function createUI(opt) {
     if (ui.building != null) {
       const b = ui.building, e = BD[core.b_kind[b]];
       m.title = nm(e);
-      m.pic = { id: e.id, size: e.size };
+      m.pic = { id: e.id, size: e.size, sc: phoneNow() ? PHONE_PIC : 1 };
       if (core.b_left[b]) {
         m.bar = 1 - core.b_left[b] / buildTicks(e);
         m.lines.push(t('ui.building', { p: pct(m.bar) }));
@@ -806,10 +810,15 @@ export function createUI(opt) {
   }
   function modelBuild() {
     const out = [];
+    const sc = phoneNow() ? PHONE_PIC : 1;
     BD.forEach((e, k) => {
       if (e.side_index !== side() || !mayBuild(k)) return;
-      out.push({ k, label: nm(e), cost: costText(e) + ' · ' + e.seconds + ' ' + t('ui.s'), pic: { id: e.id, size: e.size }, reason: buildReason(k), placing: ui.placing === k, what: whatText(e.id) });
+      // the warning line says "needs ..." when a needed building is missing: the price line leaves it out then
+      const warnNeeds = core.g_nb[me] < BPS && e.needs_index >= 0 && !finished(e.needs_index);
+      out.push({ k, label: nm(e), cost: costText(e, !warnNeeds) + ' · ' + e.seconds + ' ' + t('ui.s'), pic: { id: e.id, size: e.size, sc }, reason: buildReason(k), placing: ui.placing === k, what: whatText(e.id) });
     });
+    // on a phone the rows that can be bought now come first (the list keeps its order inside each group)
+    if (sc !== 1) out.sort((a, b) => (a.reason ? 1 : 0) - (b.reason ? 1 : 0));
     return out;
   }
   function onBuild(it) {
