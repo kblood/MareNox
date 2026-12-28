@@ -768,7 +768,6 @@ def game():
     (OUT / "panel-gallery.orders").write_text(gallery_orders())
     (OUT / "mission-win.orders").write_text(mission_win_orders())
     (OUT / "diag.orders").write_text(diag_orders())
-    (OUT / "title.orders").write_text(title_orders(WAIT_PICTURES))
     (OUT / "title-goal.orders").write_text(title_orders(TITLE_GOAL * 50))
     print("war: %s, the A500's chip part %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (war_adf.name, war_size, war_memory, len(values)))
@@ -814,31 +813,17 @@ TITLE_GOAL = 25                    # seconds from power on to the title (the goa
 
 
 def title_orders(limit):
-    """Waits for the title (state 2) for at most limit pictures; the times are told by the game (tell.h, words 100 to 117)."""
+    """Waits for the title (state 2) for at most limit pictures."""
     return "told %d %d %d\nrun 1\n" % (TELL_STATE, STATES["title"], limit)
 
 
-def check_title(text, goal=False):
-    """The title came: with goal, within TITLE_GOAL seconds of power on (else it is reported as missed); else the times."""
+def check_title_goal(text):
+    """The title came within TITLE_GOAL seconds of power on; else it is reported as missed."""
     if "fault:" in text or "of the Amiga in" not in text:
         sys.exit("the title test failed:\n" + text)
     if re.search(r"`[^`]*`: waited too long", text):
-        if goal:
-            sys.exit("goal missed: the title did not come within %d s of power on" % TITLE_GOAL)
-        sys.exit("the title did not come:\n" + text)
-    if goal:
-        print("goal met: the title came within %d s of power on" % TITLE_GOAL)
-        return
-    told = {int(n): int(h, 16) for n, h in re.findall(r"^T (\d+) ([0-9a-f]{4})$", text, re.M)}
-    if TELL_TITLE_TIME not in told:
-        sys.exit("the title's time is not in the test's output:\n" + text)
-    cs = lambda n: told.get(n, 0) / 100
-    names = ["font", "words", "palette", "logo-palette", "pic-00", "logo"]
-    print("title: the program's files are in at %.2f s from its start (the boot block's read is not in it)" % cs(TELL_TITLE_TIME))
-    print("  files at (s): " + ", ".join("%s %.2f" % (n, cs(TELL_FILE + k)) for k, n in enumerate(names)))
-    print("  reader %.2f s: motor %.2f, seeks %.2f, DMA %.2f, decode %.2f; %d reads, %d tries; unpacker %.2f s"
-          % (cs(TELL_READER), cs(TELL_SPIN), cs(TELL_SEEK), cs(TELL_DMA), cs(TELL_DECODE), told.get(TELL_READS, 0),
-             told.get(TELL_TRIES, 0), cs(TELL_UNPACK)))
+        sys.exit("goal missed: the title did not come within %d s of power on" % TITLE_GOAL)
+    print("goal met: the title came within %d s of power on" % TITLE_GOAL)
 
 
 def check_game(text, ticks=WAR_TICKS):
@@ -939,36 +924,78 @@ def title_first(pieces):
     return first + [p for p in pieces if p[0] not in TITLE_FILES]
 
 
-def unpack_sources():
-    return ([HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", HERE / "disk" / "unpacktest.c",
+def test_sources(main_file):
+    """The sources of a test program that reads the disk: its main file, the loader, the floppy, both unpackers, the clock."""
+    return ([HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", HERE / "disk" / main_file,
              HERE / "disk" / "loader.c", HERE / "disk" / "floppy.c", HERE / "disk" / "floppy_hw.c", HERE / "disk" / "unpack.c",
              HERE / "disk" / "unpack.s"] + core_sources())
+
+
+def disk_pieces():
+    """The files of the game's disk, the title's first (the same as game())."""
+    run(sys.executable, HERE / "view" / "convert.py", "--panel", OUT)
+    panel = [(name, (OUT / (name + ".bin")).read_bytes()) for name in ("panel-quorum", "panel-mandate", "panel-remnant")]
+    return title_first(assets.files() + campaign_files.files() + panel)
 
 
 def unpack():
     """unpacktest.adf: every packed file of the game's disk, unpacked by the 68000 unpacker, by the C one and by the reference
     (unpacktest.c). The names of the files are in unpack_names.h, made here from the same pieces as the game's disk."""
     OUT.mkdir(parents=True, exist_ok=True)
-    run(sys.executable, HERE / "view" / "convert.py", "--panel", OUT)
-    panel = [(name, (OUT / (name + ".bin")).read_bytes()) for name in ("panel-quorum", "panel-mandate", "panel-remnant")]
-    pieces = title_first(assets.files() + campaign_files.files() + panel)
-    packed = [layout.pack_file(name, data) for name, data in pieces]
+    packed = [layout.pack_file(name, data) for name, data in disk_pieces()]
     names = ", ".join('"%s"' % name for name, *_ in packed)
     (OUT / "unpack_names.h").write_text("static const char *const NAMES[] = { %s };\n#define NAME_COUNT %d\n"
                                         % (names, len(packed)))
-    adf, file_size, memory = make_adf("unpacktest", unpack_sources(), [], packed)
+    adf, file_size, memory = make_adf("unpacktest", test_sources("unpacktest.c"), [], packed)
     (OUT / "unpacktest.orders").write_text("told 0 %d %d\ntold 8 1 %d\npicture end 99\n" % (MARK0, WAIT_PICTURES, WAIT_PICTURES))
     print("unpack: %s, the program %d bytes on the disk, %d files packed (%d of them unpacked)"
           % (adf.name, file_size, len(packed), sum(1 for p in packed if p[3] == layout.PACKED)))
 
 
+def title():
+    """titletest.adf: the game's disk; the title's six files are loaded as the game loads them, and the numbers are the registers
+    (titletest.c)."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    packed = [layout.pack_file(name, data) for name, data in disk_pieces()]
+    adf, file_size, memory = make_adf("titletest", test_sources("titletest.c"), [], packed)
+    (OUT / "titletest.orders").write_text("told 0 %d %d\ntold 8 1 %d\npicture end 99\n" % (MARK0, WAIT_PICTURES, WAIT_PICTURES))
+    print("title: %s, the program %d bytes on the disk" % (adf.name, file_size))
+
+
+def check_titletest(text):
+    """The title's six files loaded in both passes, and their times and the reader's parts (the registers, see titletest.c)."""
+    if "fault:" in text or "of the Amiga in" not in text or re.search(r"`[^`]*`: waited too long", text):
+        sys.exit("the title test failed:\n" + text)
+    m = re.search(r"too few, at least 99 were asked for; D0 to D7, A0 to A7: ((?:[0-9a-f]+ ){14}[0-9a-f]+)", text)
+    if not m:
+        sys.exit("no registers in the title test's output:\n" + text)
+    v = [int(x, 16) for x in m.group(1).split()]
+    loaded = (v[0] & 0xFFFF, v[0] >> 16)
+    if loaded != (6, 6):
+        sys.exit("the title's files did not all load: %s of 6 in each pass\n%s" % (loaded, text))
+    cs = lambda n: n / 100
+    labels = ["motor off after each read (before)", "motor kept on (now)"]
+    for p, label in enumerate(labels):
+        base = 1 + 5 * p
+        total, reader = v[base] >> 16, v[base] & 0xFFFF
+        spin, seek = v[base + 1] >> 16, v[base + 1] & 0xFFFF
+        dma, decode = v[base + 2] >> 16, v[base + 2] & 0xFFFF
+        reads, tries = v[base + 3] >> 16, v[base + 3] & 0xFFFF
+        unpack = v[base + 4] / 100
+        print("title files, %s: all six in at %.2f s; reader %.2f s (motor %.2f, seeks %.2f, DMA %.2f, decodes %.2f); "
+              "%d reads, %d tries; unpacker %.2f s" % (label, cs(total), cs(reader), cs(spin), cs(seek), cs(dma),
+                                                       cs(decode), reads, tries, unpack))
+
+
 def check_unpack(text):
     """Every packed file: the same bytes from the 68000 unpacker, the C ones and the reference, and from the loader; every
-    broken stream refused and no write past the target. Prints the times."""
+    broken stream refused and no write past the target. Prints the times (the registers, see unpacktest.c)."""
     if "fault:" in text or "of the Amiga in" not in text or re.search(r"`[^`]*`: waited too long", text):
         sys.exit("the unpacker test failed:\n" + text)
-    told = {int(n): int(h, 16) for n, h in re.findall(r"^T (\d+) ([0-9a-f]{4})$", text, re.M)}
-    files, differ, failed, asm_ms, ref_ms, chunk_ms, kb, broken = (told.get(n, -1) for n in range(120, 128))
+    m = re.search(r"too few, at least 99 were asked for; D0 to D7, A0 to A7: ((?:[0-9a-f]+ ){14}[0-9a-f]+)", text)
+    if not m:
+        sys.exit("no registers in the unpacker test's output:\n" + text)
+    files, differ, failed, asm_ms, ref_ms, chunk_ms, kb, broken = (int(x, 16) for x in m.group(1).split()[:8])
     if files <= 0 or differ or failed or broken:
         sys.exit("the unpackers differ, or a stream was not refused: %d files, %d differ, %d failed, %d broken\n%s"
                  % (files, differ, failed, broken, text))
@@ -1037,8 +1064,12 @@ def main(argv):
         return check_unpack(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["sound"]:
         return sound()
-    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] in ("title", "title-goal"):
-        return check_title(Path(argv[3]).read_text(errors="replace"), argv[2] == "title-goal")
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "title-goal":
+        return check_title_goal(Path(argv[3]).read_text(errors="replace"))
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "titletest":
+        return check_titletest(Path(argv[3]).read_text(errors="replace"))
+    if argv[1:2] == ["title"]:
+        return title()
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "loader":
         return check_loader(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "game":

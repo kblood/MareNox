@@ -228,6 +228,7 @@ void nox_floppy_look(unsigned long *out)
 }
 
 static int motor_running;            /* 1 from a read's spin-up until nox_floppy_idle */
+int nox_motor_each_read;             /* for the title test: 1 turns the motor off after each read (the first version's policy) */
 
 static void motor(int on)
 {
@@ -299,5 +300,7 @@ int nox_floppy_track(unsigned long track, unsigned char *out)
     }
     nox_diag[D_PRA] = CIAA_PRA;
     nox_time[NOX_T_READER] += tell_clock() - start;
+    if (nox_motor_each_read)
+        nox_floppy_idle();
     return good == NOX_SECTORS ? 0 : -1;
 }

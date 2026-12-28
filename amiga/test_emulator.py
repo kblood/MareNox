@@ -141,8 +141,8 @@ def main():
         ("a500-512kb-new-rom", "nomem-probe", "mare-nox-amiga", "nomem-probe", []),
         ("a500", "probe-fight", "bench-fight", "probe-fight", []),
     ]
-    # the title: its time from the program's start (the times are told), and the goal of 25 s from power on
-    cases += [(config, "title", "mare-nox-amiga", "title", ["title"]) for config in ("a500-1mb", "aga")]
+    # the title: its files and their times (titletest.c), and the goal of 25 s from power on (the campaign reports the title)
+    cases += [(config, "titletest", "titletest", "titletest", ["titletest"]) for config in ("a500-1mb", "aga")]
     cases += [(config, "title-goal", "mare-nox-amiga", "title-goal", ["title-goal"]) for config in ("a500-1mb", "aga")]
     # the unpacker: every packed file of the disk by the 68000 unpacker, the C ones and the reference (equal bytes), the times
     cases += [(config, "unpack", "unpacktest", "unpacktest", ["unpack"]) for config in ("a500-1mb", "aga")]
