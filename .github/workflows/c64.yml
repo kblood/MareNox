@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: c64-game-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false   # a run that plays in VICE is let to its end; only the newest waits
 
 env:
   MOS: https://github.com/llvm-mos/llvm-mos-sdk/releases/download/v23.4.0/llvm-mos-linux.tar.xz
