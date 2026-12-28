@@ -313,10 +313,17 @@ int main(void)
     scr_start();
     in_start();
     dk_start();
-    if (!load_all())
-        for (;;)
-            scr_frame();             /* a disk without the game's files: the screen stays black */
+    /* while the files load the screen is white (colour 1); a disk without the game's files turns it red and stops */
+    pal[1] = 0x0FFF;
+    pal[2] = 0x0F00;
+    scr_palette(pal, 0);
+    scr_fill(0, 0, SCR_W, SCR_H, 1);
     scr_on();
+    if (!load_all()) {
+        scr_fill(0, 0, SCR_W, SCR_H, 2);
+        for (;;)
+            scr_frame();
+    }
     title_menu();
     return 0;
 }

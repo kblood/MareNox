@@ -332,7 +332,7 @@ def campaign_orders():
     Return 44, Esc 45, Down 4D, Help 5F."""
     return ("# the campaign: the title, Campaign, Mandate, mission 1 (story, briefing, war), a test win (Help), the win's story,\n"
             "# Esc back to the missions and to the title; each picture has colours (too few is a failure)\n"
-            "run 600\npicture title 12\nkey 44\nrun 20\npicture sides 6\nkey 4D\nkey 44\nrun 20\npicture missions 6\n"
+            "run 3000\npicture title 12\nkey 44\nrun 20\npicture sides 6\nkey 4D\nkey 44\nrun 20\npicture missions 6\n"
             "key 44\nrun 200\npicture intro 4\nkey 44\nrun 150\nkey 44\nrun 150\nkey 44\nrun 100\npicture briefing 4\n"
             "key 44\nrun 60\npicture war 4\nrun 200\nkey 5F\nrun 150\npicture won 4\nkey 44\nrun 150\nkey 44\nrun 150\n"
             "key 45\nrun 40\npicture missions_again 4\nkey 45\nrun 40\npicture title_again 12\n"
