@@ -2,6 +2,10 @@
 ; linked at $0200 (flashdrv.ld) and kept in bank 47 of the cartridge; flash.c copies it there, with the 256 bytes of that
 ; place kept aside. It is called with JSR and the interrupts off.
 ;
+; The first byte at $0200 is an rti (flashdrv.ld), and the driver is entered at $0201. The NMI of the RESTORE key goes through
+; the cartridge's upper vector while the chip is written (Ultimax): that vector is $0200 in the save banks (build.py: save_bank),
+; so the interrupt returns to the driver at once.
+;
 ; The chip is written in Ultimax ($DE02 = $05): the chip at $8000 answers and there is no RAM under it. So this code and its
 ; mailbox lie in RAM below $1000, and it is back in 16 KB mode ($87) when it returns. The chip is written with the sequence of
 ; its data sheet (AA to 555, 55 to 2AA, then A0 for a byte, or 80, AA, 55 and 30 for a sector) and waited for with DQ7.

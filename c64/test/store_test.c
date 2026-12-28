@@ -9,9 +9,13 @@
 
 #define BOX ((volatile uint8_t *)0x0300)
 static uint8_t data[1024];
+extern void store_nmi(void);            /* store_low.s: an rti, as the game's nmi is */
 
 int main(void)
 {
+    /* the NMI as the game sets it: through $FFFA (RAM, with the KERNAL off) and through $0318 (the KERNAL's NMI goes there) */
+    *(volatile uint16_t *)0xFFFA = (uint16_t)(uintptr_t)store_nmi;
+    *(volatile uint16_t *)0x0318 = (uint16_t)(uintptr_t)store_nmi;
     BOX[9] = 1;
     for (;;) {
         uint8_t c = BOX[0];

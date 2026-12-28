@@ -9,7 +9,7 @@
 #include <stdint.h>
 
 #define FLASH_DRV_BANK 47          /* build.py puts the driver here, after the game's banks */
-#define FLASH_DRV_SIZE 240         /* $0200 to $02EF: the code (padded), the mailbox is $02F0 to $02FF */
+#define FLASH_DRV_SIZE 240         /* $0200 to $02EF: the rti and the code (padded), the mailbox is $02F0 to $02FF */
 #define FLASH_BOX ((volatile uint8_t *)0x02F0)
 
 /* what the cartridge holds: n bytes (1 to 255) of a bank, from $8000 or above (flash.s) */

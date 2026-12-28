@@ -1,7 +1,7 @@
 /* The flash driver's place and mailbox: the driver is copied from its bank to $0200, with what lies there kept at $C000. */
 #include "flash.h"
 
-#define DRIVER ((void (*)(void))0x0200)
+#define DRIVER ((void (*)(void))0x0201)     /* $0200 is an rti: see flashdrv.s */
 #define KEPT ((volatile uint8_t *)0xC000)
 #define PLACE ((volatile uint8_t *)0x0200)
 

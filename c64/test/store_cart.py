@@ -27,6 +27,7 @@ def make():
     banks = [full[:0x2000] + boot, full[0x2000:0x6000], full[0x6000:0xA000], full[0xA000:]]
     banks += [b"\xff" * BANK] * (build.FLASH_DRV_BANK - len(banks))
     banks.append(build.flash_driver().ljust(BANK, b"\xff"))
+    banks += [build.save_bank()] * (64 - len(banks))
     path = OUT / "store_test.crt"
     path.write_bytes(crt(banks, "STORE TEST"))
     print(f"store test: firmware {len(image)} bytes, memory to ${sym['__bss_end']:04x}")

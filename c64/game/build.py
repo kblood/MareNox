@@ -157,6 +157,16 @@ def flash_driver():
     return b.ljust(FLASH_DRV_SIZE, b"\0")
 
 
+def save_bank():
+    """A save bank (48 to 63). Its low half is erased: the records. Its high half is what the CPU reads from the upper window in
+    Ultimax, which is on while the driver writes: the NMI and IRQ vectors at $0200 (an rti, flashdrv.ld), the reset vector at $FF00,
+    a stub that selects bank 0 and goes to its boot code at $E000. The high chips are never written, so these stay."""
+    high = bytearray(b"\xff" * 0x2000)
+    high[0x1F00:0x1F08] = bytes([0xA9, 0x00, 0x8D, 0x00, 0xDE, 0x4C, 0x00, 0xE0])   # lda #0; sta $de00; jmp $e000
+    high[0x1FFA:0x2000] = bytes([0x00, 0x02, 0x00, 0xFF, 0x00, 0x02])               # nmi $0200, reset $ff00, irq $0200
+    return b"\xff" * 0x2000 + bytes(high)
+
+
 def save_sectors(used):
     """Which 64 KB sectors of both chips hold no bank of the game: the save sectors must be among them."""
     free = [s for s in range(8) if all(b >= used for b in range(8 * s, 8 * s + 8))]
@@ -224,7 +234,8 @@ def main():
     banks += [b"\xff" * BANK] * (FLASH_DRV_BANK - len(banks))
     banks.append(flash_driver().ljust(BANK, b"\xff"))
     save_sectors(len(banks))
-    assert len(banks) <= 64, f"{len(banks)} banks"
+    banks += [save_bank()] * (64 - len(banks))
+    assert len(banks) == 64, f"{len(banks)} banks"
     (OUT / "marenox.crt").write_bytes(crt(banks, "MARE NOX"))
     ends = {}
     for n, i, s, top in (("game", image, sym, STACK - STACK_BYTES), ("films", film_image, film_sym, 0x4000)):

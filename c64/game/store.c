@@ -8,7 +8,10 @@
  * sector full, so nothing is written over it. A new record's number is above every number of a head that was read.
  * Before the erase, the newest progress record (STORE_KIND_PROGRESS) of the sector to erase is written again at the start of
  * the erased sector, so that it is kept. Writing a save streams it: begin, pieces, end; the flash driver stays in place
- * from begin to end. */
+ * from begin to end.
+ * Checks (added after the review in c64/test): a save is refused (store_begin returns 0, nothing erased) when it is longer than a
+ * sector can take, or when the erase would take the newest save and the record is not a save, or when it would take a progress
+ * record of more than KEEP bytes. Each record is read back at its end (store_end): a write that did not go in is a failure. */
 #include <stdbool.h>
 #include "flash.h"
 #include "store.h"
@@ -29,7 +32,8 @@ static uint8_t have;                 /* a head was read */
 static uint8_t damaged[2];           /* a head there cannot be read past: that sector counts as full */
 static uint16_t end_of[2];           /* where the free part of each sector begins */
 static uint16_t top;                 /* the highest number of a head read */
-static uint8_t w_ok, w_s;            /* the record being written: whether all of it went in; its sector */
+static uint8_t w_ok, w_s, w_loaded;  /* the record being written: whether all of it went in; its sector; the driver is in */
+static rec_t w_rec;                 /* the head of that record, read back at its end */
 static uint16_t w_at, w_sum;         /* where its next byte goes; the checksum so far */
 static uint8_t r_left_s;             /* the record being read: its sector */
 static uint16_t r_at, r_left;        /* where the next byte of its payload is, and how many are left */
@@ -149,6 +153,26 @@ static bool whole(const rec_t *c)
     return (uint16_t)(tail[0] | (uint16_t)tail[1] << 8) == fix(sum);
 }
 
+/* The newest whole record of kind, or none (false). */
+static bool newest(uint8_t kind, rec_t *best)
+{
+    uint8_t capped = 0;
+    uint16_t cap = 0;
+    for (;;) {
+        if (!pick(kind, capped, cap, best)) return false;
+        if (whole(best)) return true;
+        capped = 1;
+        cap = best->seq;
+    }
+}
+
+/* the record c as it is in the flash now: its head as written, and whole */
+static bool check(const rec_t *c)
+{
+    rec_t h;
+    return head_at(c->s, c->off, &h) == 1 && h.kind == c->kind && h.seq == c->seq && h.len == c->len && whole(c);
+}
+
 /* Programs n bytes at w_at (not the $FF ones) and adds them to the checksum. */
 static void put_piece(const uint8_t *b, uint16_t n)
 {
@@ -191,33 +215,53 @@ static void put_tail(void)
     put_raw(t, TAIL);
 }
 
+/* Refused (0) when the record cannot go in: too long for a sector, or when the erase it needs would take the newest save (a
+ * progress record cannot copy it: it is larger than the RAM) or a progress record of more than KEEP bytes. */
 uint8_t store_begin(uint8_t kind, uint16_t n)
 {
     rec_t p;
-    uint16_t need = (uint16_t)(HEAD + TAIL + n), seq;
+    uint16_t seq;
     uint8_t s;
+    w_ok = 0;
+    w_loaded = 0;
+    if (n > 0xFFFF - HEAD - TAIL) return 0;
     walk();
     s = cur;
     keep_n = 0;
-    if (damaged[cur] || end_of[cur] > 0xFFFF - need) {
+    if (damaged[cur] || end_of[cur] > 0xFFFF - (HEAD + TAIL + n)) {
         s = (uint8_t)(1 - cur);
+    }
+    if (s != cur) {
+        if (newest(STORE_KIND_SAVE, &p) && p.s == s && kind != STORE_KIND_SAVE) return 0;
+        if (newest(STORE_KIND_PROGRESS, &p) && p.s == s) {
+            if (p.len <= KEEP) {
+                rd(p.s, (uint16_t)(p.off + HEAD), keep, p.len);
+                keep_n = p.len;
+            } else if (kind != STORE_KIND_PROGRESS) {
+                return 0;
+            }
+        }
     }
     w_ok = 1;
     flash_load();
+    w_loaded = 1;
     if (s != cur) {
-        /* the other sector is erased: the newest progress record there is written again first */
-        if (pick(STORE_KIND_PROGRESS, 0, 0, &p) && p.s == s && p.len <= KEEP) {
-            rd(p.s, (uint16_t)(p.off + HEAD), keep, p.len);
-            keep_n = p.len;
-        }
+        /* the other sector is erased: the newest progress record there is written again first, and checked */
         w_ok = flash_erase((uint8_t)(BANK0 + 8 * s));
         w_s = s;
         w_at = 0;
         seq = (uint16_t)(top + 1);
-        if (keep_n) {
+        if (w_ok && keep_n) {
+            rec_t k;
+            k.s = s;
+            k.off = 0;
+            k.kind = STORE_KIND_PROGRESS;
+            k.seq = seq;
+            k.len = keep_n;
             put_head(STORE_KIND_PROGRESS, seq, keep_n);
             put_piece(keep, keep_n);
             put_tail();
+            if (!check(&k)) w_ok = 0;
             seq++;
         }
     } else {
@@ -225,6 +269,11 @@ uint8_t store_begin(uint8_t kind, uint16_t n)
         w_at = end_of[s];
         seq = (uint16_t)(top + 1);
     }
+    w_rec.s = w_s;
+    w_rec.off = w_at;
+    w_rec.kind = kind;
+    w_rec.seq = seq;
+    w_rec.len = n;
     put_head(kind, seq, n);
     return w_ok;
 }
@@ -235,10 +284,15 @@ uint8_t store_piece(const void *data, uint16_t n)
     return w_ok;
 }
 
+/* The record is checked as it is in the flash now: a write that did not go in (a cartridge that cannot write) is a failure. */
 uint8_t store_end(void)
 {
-    put_tail();
-    flash_unload();
+    if (w_loaded) {
+        put_tail();
+        if (w_ok && !check(&w_rec)) w_ok = 0;
+        flash_unload();
+        w_loaded = 0;
+    }
     return w_ok;
 }
 
@@ -252,14 +306,7 @@ uint8_t store_put(uint8_t kind, const void *data, uint16_t n)
 int16_t store_read_begin(uint8_t kind)
 {
     rec_t r;
-    uint8_t capped = 0;
-    uint16_t cap = 0;
-    for (;;) {
-        if (!pick(kind, capped, cap, &r)) return -1;
-        if (whole(&r)) break;
-        capped = 1;
-        cap = r.seq;
-    }
+    if (!newest(kind, &r)) return -1;
     r_left_s = r.s;
     r_at = (uint16_t)(r.off + HEAD);
     r_left = r.len;
