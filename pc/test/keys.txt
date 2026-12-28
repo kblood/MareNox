@@ -22,6 +22,17 @@ up
 wait 2
 wait 3
 shot test-results/pc/keys-00m35s-chosen.png
+rclick 200 60
+wait 3
+shot test-results/pc/keys-00m35s-right-click-orders.png
+move 84 100
+down
+wait 2
+move 150 170
+wait 2
+up
+wait 2
+wait 3
 hold CTRL
 wait 2
 key 1
@@ -42,7 +53,7 @@ key 1
 wait 3
 key p
 wait 10
-shot test-results/pc/keys-00m36s-paused.png
+shot test-results/pc/keys-00m37s-paused.png
 key p
 key +
 wait 100
@@ -70,6 +81,6 @@ wait 3
 shot test-results/pc/keys-00m40s-keys-done.png
 key ESC
 wait 3
-wait 3969
+wait 3949
 shot test-results/pc/keys-02m00s-end.png
 quit

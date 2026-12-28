@@ -365,6 +365,11 @@ def keys_test():
     s.drag(84, 100, 150, 170)                    # box: the watchers by the hive
     s.wait(3)
     s.shot("chosen")
+    s.rclick(200, 60)                            # the right button on the map with units chosen orders them there (hand.c map_right);
+    s.wait(3)                                    # the howto and the README say it cancels: that is a mismatch, see pc/README.md
+    s.shot("right-click-orders")
+    s.drag(84, 100, 150, 170)                    # and the box again, for the group
+    s.wait(3)
     s.lines.append("hold CTRL")                  # Ctrl stays down for the next key
     s.wait(2)
     s.key("1")                                   # Ctrl+1: group 1 made

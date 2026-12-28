@@ -50,6 +50,7 @@ CI (`.github/workflows/pc.yml`) builds both programs, runs all the scripts on Li
 ## Not there yet
 
 - No free war or campaign mission is won by a script. The free war against the computer is lost by giving up (the war menu) or by the core falling (`free-army-quorum`: the Quorum's army is lost at about 8 minutes). Mission 1 of the Quorum needs 200 helium in the bank by the 12-minute clock; no script builds that yet.
+- The right button on the map with units chosen orders them to move there (hand.c `map_right`); the howto pages and the README say it cancels the choice. The code or the words need a decision; the keys script shows the order (`keys-...-right-click-orders.png`).
 - The head program has no middle mouse button and no wheel, so zoom and middle-button drag can only be tested by hand.
 - The Open Watcom build of `game.c` for DOS is wired into `dos.yml`; it is run there, not on a 486.
 - The PC font's lowercase `æ` is drawn like an `e` at 5 by 7 dots, so "Ødelæg" reads "Ødeleg" in the boxes. The shared glyph table is in `tools/scene.py`; a new design needs a look at the pictures.
