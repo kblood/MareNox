@@ -47,11 +47,14 @@ def run_dos(part):
         os.remove(txt)
     cmd = ["xvfb-run", "-a", "dosbox-x", "-conf", conf, "-exit"]
     try:
-        subprocess.run(cmd, timeout=TIMEOUT, capture_output=True, text=True)
+        r = subprocess.run(cmd, timeout=TIMEOUT, capture_output=True, text=True)
     except subprocess.TimeoutExpired:
         return None, "DOSBox-X did not exit in %d s" % TIMEOUT
     if not os.path.exists(txt):
-        return None, "no output file from bench%d.exe" % part
+        tail = (r.stdout + r.stderr).splitlines()[-40:]
+        listing = sorted(os.listdir(OUT))
+        return None, "no output file from bench%d.exe (dosbox-x exit %d)\n  dosbox-x output tail:\n    %s\n  built/: %s" % (
+            part, r.returncode, "\n    ".join(tail), ", ".join(listing))
     with open(txt, "r", errors="replace") as f:
         return f.read().splitlines(), None
 
@@ -74,7 +77,8 @@ def main(argv):
             continue
         host = run_host(part)
         if not dos or not dos[-1].startswith("dos ms "):
-            print("FAIL part %d: last line is not the time: %r" % (part, dos[-1:] if dos else dos))
+            print("FAIL part %d: last line is not the time; the file holds:\n    %s"
+                  % (part, "\n    ".join((dos or ["(empty)"])[-20:])))
             ok_all = False
             continue
         same = dos[:-1] == host
@@ -84,6 +88,7 @@ def main(argv):
               % ("ok  " if same else "FAIL", part, len(host), "equal" if same else "DIFFER from",
                  last[2], last[4], last[6]))
         if not same:
+            print("   dos lines %d, host lines %d" % (len(dos) - 1, len(host)))
             for i, (a, b) in enumerate(zip(dos[:-1], host)):
                 if a != b:
                     print("   first difference at line %d: dos %r host %r" % (i + 1, a, b))
