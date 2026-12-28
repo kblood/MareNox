@@ -30,25 +30,107 @@ cccccccc.ccccccc
 """
 play = ["""
 make 1 ox
-again
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
+make 1 ox
+wait 50
 """, """
 make 1 rider
-again
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
+make 1 rider
+wait 50
 """, """
 wait 30
 army move @mid
 wait 600
 army attack @p1
-wait 720
-army attack @p2
-wait 820
-army attack @p3
-wait 920
-army attack @p1
-wait 1020
-army attack @p2
-wait 1120
-army attack @p3
 """]
 timetable = """
 0    house minehead @p4 as minehead
@@ -114,8 +196,8 @@ sandat = [8, 18]
 mid = [17, 12]
 
 [goal]
-en = "Goal: ring clear, before clock is at 0"
-da = "Mål: ringen fri, før uret er nul"
+en = "Ring clear before the clock is at 0"
+da = "Ringen fri før uret er nul"
 
 [task]
 en = "Build an army first.|When the ship is over the ring, keep|its three places clear for a minute."

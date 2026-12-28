@@ -72,8 +72,8 @@ sh3 = [20, 4]
 sh4 = [20, 24]
 exit = [27, 22]
 [goal]
-en = "Goal: Eye and 2 out east, clock at 0"
-da = "Mål: Øje og 2 ud mod øst; uret er nul"
+en = "Eye and two out before the clock is at 0"
+da = "Øje og to ud, før uret er nul"
 [task]
 en = "Go round the rim's end to the east.|Get Øje and two more out there.|Øje must live. Hold the exit 200 s."
 da = "Gå rundt om randens ende mod øst.|Få Øje og to andre ud der.|Øje må ikke dø. Hold udgangen 200 s."
@@ -93,8 +93,8 @@ da = "En rytter kommer op af skakt 3.|Den er hurtig, mod udgangen.|Lad gnisterne
 en = "A trooper stands north of the path.|Sparks shoot it; Øje stays behind."
 da = "En astronaut står nord for stien.|Gnister skyder den; Øje bliver bag."
 [say.hold]
-en = "Three stand at the exit now.|Hold them there for 200 s.|Then Øje and two are out."
-da = "Tre står nu ved udgangen.|Hold dem der i 200 s.|Så er Øje og to ude."
+en = "Øje and two stand at the exit now.|Hold them there for 200 s.|Then Øje and two are out."
+da = "Øje og to står nu ved udgangen.|Hold dem der i 200 s.|Så er Øje og to ude."
 [say.four]
 en = "Two troopers rise: shafts 3 and 4.|They come to the exit too.|Hold it until they are down."
 da = "To astronauter fra skakt 3 og 4.|De kommer også til udgangen.|Hold den, til de er nede."

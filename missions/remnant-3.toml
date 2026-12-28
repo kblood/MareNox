@@ -93,8 +93,8 @@ da = "Muldvarpen er tabt, og Signe med.|Navnene bliver ikke læst."
 en = "Troopers and a bulwark hold the pad.|A Quorum eye watches from the north."
 da = "Astronauter og bolværk har pladsen.|Et Kvorum-øje ser fra nord."
 [say.friends]
-en = "Friends come up in the south-west.|Wait for them. Keep the mole hidden."
-da = "Venner kommer op i sydvest.|Vent på dem. Hold muldvarpen skjult."
+en = "Friends come up south-west soon.|Wait for them. Keep the mole hidden."
+da = "Venner kommer op i sydvest snart.|Vent på dem. Hold muldvarpen skjult."
 [say.fetch]
 en = "Friends are at the south-west.|Fetch them."
 da = "Venner er i sydvest.|Hent dem."

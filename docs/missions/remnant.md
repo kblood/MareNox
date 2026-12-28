@@ -6,7 +6,7 @@ The rules are in `missions/remnant-1.toml` to `missions/remnant-6.toml` (format:
 
 ## Conventions
 - **Map**: 16 x 16 letters, each letter 2 x 2 tiles, so 32 x 32 tiles, north at the top. `.` dust, `s` sand, `d` dark sand, `r` rock, `b` boulder, `c` crater rim, `i` ice. Tile row and column 0 and 31 are walls. The rim stops legs and wheels.
-- **Places** are named in the file (`[places]`, tiles as x, y from the west and the north). Some words say "place 2" or "place 3". Those numbers are not in the file, which names places only; the words are kept as they are in the file or the scene.
+- **Places** are named in the file (`[places]`, tiles as x, y from the west and the north). Some words say "place 2" (R6). That number is not in the file, which names places only; the words are kept as they are in the file or the scene.
 - **Night**: `night` is the row of the night at the start (`missions/README.md`). R3 starts with 37; the others with 0. The dark seconds that an older version of this page gave came from the 64-row band of `docs/WORLD.md`. They do not belong to these 32-row files and are not given here.
 - **Clock**: `clock` is the time the player sees count down, in seconds. It ends nothing; the win and lose lines do. R4 runs one mission second as 13.54 sea seconds (0 s = 22:40), so 1 152 s is 03:00 (dawn). R5 runs one mission second as 12 sea seconds, so 1 200 s is 14:00 to 18:00.
 - **Not in the core yet** (`core/README.md`, last section): boulders that block the view, the kettle's use of helium, a watcher that shows mines. The core has tunnels, the mole's digging, ambush, the Whisper's take-over, mines, the hopper's flight, the Deep Hammer and breaking boulders; the files place shafts as buildings, and a hopper or a hauler with a crate is set down or set moving by the timetable.
@@ -98,7 +98,7 @@ behind = [9, 9]
 - Day and hour: D1 12:00, Minehome gate on the Rim. Night 0.
 - Task
   - da: "Send rytterne til porten først.|Hold porten, til uret er nul.|Minen må ikke falde."
-  - en: "Send the riders to the gate first.|Hold the gate until the clock is 0.|The minehead must not fall."
+  - en: "Send the riders to the gate first.|Hold it until the clock is at 0.|The minehead must not fall."
 - Briefing (Old Bo)
   - side (first in the scene), da: "Du leder De Efterladte.|Vi graver, gemmer os og genbruger."
   - side (first in the scene), en: "You lead the Remnant.|We dig, hide and reuse."
@@ -236,8 +236,8 @@ behind = [4, 8]
   - screen 4, da: "Kvorums støvfnug er ved nordkanten.|De bærer sand og rører ikke ved os.|Lad dem være."
   - screen 4, en: "Quorum motes are at the north edge.|They carry sand and leave us alone.|Leave them be."
 - Text when won
-  - da: "Raffinaderiet og kasernen er nede.|Helium kommer hjem."
-  - en: "The refinery and barracks are down.|The helium comes home."
+  - da: "Intet Mandat-hus står tilbage.|Helium kommer hjem."
+  - en: "No Mandate house is left.|The helium comes home."
 - Text when lost
   - da: "Minen er faldet.|Mandatet holder Mørksandet."
   - en: "The minehead has fallen.|The Mandate holds the dark sand."
@@ -248,8 +248,8 @@ behind = [4, 8]
 - Events (the words said, from the timetable)
   - 60 s, da: "Høstere på Mørksandet.|Vores borere er under dem."
   - 60 s, en: "Haulers on the dark sand.|Our borers are under them."
-  - 150 s, da: "Kasernen laver to astronauter.|De kommer ud ved plads 3."
-  - 150 s, en: "The barracks makes two troopers.|They come out at place 3."
+  - 150 s, da: "Kasernen laver to astronauter.|De kommer ud ved siden af den."
+  - 150 s, en: "The barracks makes two troopers.|They come out beside it."
   - 240 s, da: "Skrotpladsen laver okser.|En okse slår et hus hårdt."
   - 240 s, en: "The yard makes oxen.|An ox hits a building hard."
   - 300 s, da: "Et bolværk forlader kasernen.|Det går mod Mørksandet."
@@ -365,8 +365,8 @@ ne = [27, 6]
 - Events (the words said, from the timetable)
   - 20 s, da: "Astronauter og bolværk har pladsen.|Et Kvorum-øje ser fra nord."
   - 20 s, en: "Troopers and a bulwark hold the pad.|A Quorum eye watches from the north."
-  - 60 s, da: "Venner kommer op i sydvest.|Vent på dem. Hold muldvarpen skjult."
-  - 60 s, en: "Friends come up in the south-west.|Wait for them. Keep the mole hidden."
+  - 60 s, da: "Venner kommer op i sydvest snart.|Vent på dem. Hold muldvarpen skjult."
+  - 60 s, en: "Friends come up south-west soon.|Wait for them. Keep the mole hidden."
   - 180 s, da: "Venner er i sydvest.|Hent dem."
   - 180 s, en: "Friends are at the south-west.|Fetch them."
   - 180 s, da: "Astronauter går til øståbningen.|Den korte vej til pladsen er set."
@@ -623,8 +623,8 @@ north = [12, 10]
   - 300 s, en: "The rim gap will open soon.|Keep the ledger on the ramp."
   - 390 s, da: "Randåbningen er åben.|Før hovedbogen nordpå nu."
   - 390 s, en: "The rim gap is open.|Take the ledger north now."
-  - 1000 s, da: "Lagunen begynder at laste.|Uret er næsten nul."
-  - 1000 s, en: "The Lagune starts loading.|The clock is nearly at 0."
+  - 1000 s, da: "Lagunen begynder at laste.|Der er lidt tid tilbage."
+  - 1000 s, en: "The Lagune starts loading.|Little time is left on the clock."
 - Play (shows that it can be won): six riders are made and the army attacks the north guard until no Mandate unit is within 4 tiles of it; then, at 390 s, the ledger is sent to `s1`.
 - Found in the Corvane ledger (page 14)
   - da: `Hovedbog s. 14: Minen, aktiv, 2049. | Pladser: 60, usolgt.`

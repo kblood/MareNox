@@ -66,8 +66,8 @@ south = [14, 30]
 west = [1, 18]
 guard = [10, 18]
 [goal]
-en = "Goal: burn Lagune before the clock is 0"
-da = "Mål: brænd Lagune før uret er nul"
+en = "Burn Lagune before the clock is at 0"
+da = "Brænd Lagune, før uret er nul"
 [task]
 en = "Burn the freight Lagune in the sun.|Stop it before the south edge.|Do it before the clock is at 0."
 da = "Brænd fragten Lagune i solen.|Stop den før sydkanten.|Gør det, før uret er nul."

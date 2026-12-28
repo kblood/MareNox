@@ -30,22 +30,19 @@ ccccc...b.......
 """
 play = ["""
 army attack @quorum
-until free 4 @quorum
 wait 160
 army attack @road
 wait 380
 army attack @guard
-until free 4 @guard
+wait 430
 army attack @gate
-until free 3 @gate
+wait 440
 """, """
 wait 150
 send ortiz move @rally
 wait 300
-until free 4 @road
 send ortiz move @road
 wait 400
-until free 4 @guard
 send ortiz move @exit
 """]
 timetable = """
@@ -109,8 +106,8 @@ da = "Ortiz er væk, eller tiden løb ud.|Vi tæller igen."
 en = "Ortiz is cutting the lock.|Clear the Quorum away."
 da = "Ortiz skærer låsen op.|Ryd Kvorum væk."
 [say.out]
-en = "She is out. Keep her behind you."
-da = "Hun er ude. Hold hende bag dig."
+en = "The ring is open now.|Walk her out, behind the troopers."
+da = "Ringen er åben nu.|Før hende ud, bag astronauterne."
 [say.riders]
 en = "Riders come along the road.|They shoot from two tiles.|Let them come to the troopers."
 da = "Ryttere kommer ad vejen.|De skyder fra to felter.|Lad dem komme til astronauterne."

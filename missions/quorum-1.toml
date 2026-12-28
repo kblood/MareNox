@@ -56,8 +56,8 @@ timetable = """
 core = [4, 26]
 road = [24, 29]
 [goal]
-en = "Goal: 200 helium before the clock is 0"
-da = "Mål: 200 helium før uret er nul"
+en = "200 helium before the clock is at 0"
+da = "200 helium før uret er nul"
 [task]
 en = "Raise a hive on dust, by the field.|Motes work it: bank 200 helium|before the clock is at 0."
 da = "Rejs en bistade på støv ved marken.|Fnuggene arbejder: 200 helium|før uret er nul."

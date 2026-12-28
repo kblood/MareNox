@@ -90,10 +90,10 @@ hop = [28, 4]
 pet1 = [10, 20]
 pet2 = [18, 20]
 [goal]
-en = "Goal: masts 1 and 2 stand; clock at 0"
-da = "Mål: mast 1 og 2 står; uret er nul"
+en = "Both masts stand until the clock is at 0"
+da = "Begge master står, til uret er nul"
 [task]
-en = "Keep masts 1 and 2 standing.|Petals by the masts make power.|Hold until the clock is 0."
+en = "Keep masts 1 and 2 standing.|Petals by the masts make power.|Hold until the clock is at 0."
 da = "Hold mast 1 og 2 stående.|Solblade ved masterne giver strøm.|Hold til uret er nul."
 [won]
 en = "Mast 1 and 2 stand at dawn.|The signal holds. We count it."

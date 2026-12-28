@@ -711,8 +711,8 @@ Say lines:
 
 - Say lock en: "Ortiz is cutting the lock.|Clear the Quorum away."
 - Say lock da: "Ortiz skærer låsen op.|Ryd Kvorum væk."
-- Say out en: "She is out. Keep her behind you."
-- Say out da: "Hun er ude. Hold hende bag dig."
+- Say out en: "The ring is open now.|Walk her out, behind the troopers."
+- Say out da: "Ringen er åben nu.|Før hende ud, bag astronauterne."
 - Say riders en: "Riders come along the road.|They shoot from two tiles.|Let them come to the troopers."
 - Say riders da: "Ryttere kommer ad vejen.|De skyder fra to felter.|Lad dem komme til astronauterne."
 - Say stilts en: "Stilts come from the north.|They walk slowly: meet them.|Keep Ortiz back until it is clear."
@@ -816,8 +816,8 @@ northW = [2, 2]
 
 Task:
 
-- Task en: "Bulwarks to the gallery first.|Stand twelve seconds on the switch.|The switch wakes when we say so."
-- Task da: "Bolværkerne til galleriet først.|Stå tolv sekunder på afbryderen.|Afbryderen vågner, når vi siger det."
+- Task en: "Bulwarks to the gallery first.|Stand twelve seconds on the switch.|Before the clock is at 0."
+- Task da: "Bolværkerne til galleriet først.|Stå tolv sekunder på afbryderen.|Før uret er nul."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-6.scene`):
 

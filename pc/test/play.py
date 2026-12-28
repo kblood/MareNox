@@ -1103,6 +1103,8 @@ def win_scripts():
              ("mission-quorum-3-win", "quorum-3", 0, 2, [(0, 0), (0, 1)], 3),
              ("mission-remnant-3-win", "remnant-3", 2, 2, [(2, 0), (2, 1)], 3),
              ("mission-mandate-3-win", "mandate-3", 1, 2, [(1, 0), (1, 1)], 3),
+             ("mission-mandate-5-win", "mandate-5", 1, 4, [(1, j) for j in range(4)], 3),
+             ("mission-remnant-6-win", "remnant-6", 2, 5, [(2, j) for j in range(5)], 3),
              ("mission-mandate-6-win", "mandate-6", 1, 5, [(1, j) for j in range(5)], 4),
              ("mission-mandate-6-hidden", "mandate-6", 1, 5,
               [(s, j) for s in range(3) for j in range(6) if not (s == 1 and j == 5)], 6)]

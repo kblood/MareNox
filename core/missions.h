@@ -40,7 +40,7 @@ static const char *const msn_words_quorum_1[] = {
     0};
 /* the goal of quorum-1: English, Danish */
 static const char *const msn_goal_quorum_1[] = {
-    "Goal: 200 helium before the clock is 0", "Mål: 200 helium før uret er nul", 0};
+    "200 helium before the clock is at 0", "200 helium før uret er nul", 0};
 static const nox_u8 msn_rules_quorum_2[242] = {
     0, 1, 2, 0, 40, 0, 0, 0, 120, 1, 92, 0, 0, 7, 0, 0, 24, 37, 50, 0, 3, 0, 0, 0,
     6, 1, 0, 0, 0, 0, 1, 192, 3, 0, 0, 0, 0, 1, 200, 3, 0, 0, 0, 4, 1, 1, 0, 0,
@@ -69,7 +69,7 @@ static const nox_u8 msn_map_quorum_2[256] = {
 };
 /* words of quorum-2: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_quorum_2[] = {
-    "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold the core until the clock is 0.", "Byg et st\303\270beri p\303\245 st\303\270v ved bistaden.|\303\230del\303\246g alle Mandatets bygninger.|Hold kernen til uret er nul.",
+    "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold core until the clock is at 0.", "Byg et st\303\270beri p\303\245 st\303\270v ved bistaden.|\303\230del\303\246g alle Mandatets bygninger.|Hold kernen til uret er nul.",
     "Their three buildings are gone.|We count zero Mandate buildings.", "Deres tre bygninger er v\303\246k.|Vi t\303\246ller nul Mandat-bygninger.",
     "The core falls.|Or time runs out with one standing.", "Kernen falder.|Eller tiden er ude, mens en st\303\245r.",
     "Sparks swarm: keep three together.|Fast beats long, long beats heavy,|heavy beats fast. Learn that first.", "Gnister i flok: hold tre sammen.|Hurtig sl\303\245r lang, lang sl\303\245r tung,|tung sl\303\245r hurtig. L\303\246r det f\303\270rst.",
@@ -82,7 +82,7 @@ static const char *const msn_words_quorum_2[] = {
     0};
 /* the goal of quorum-2: English, Danish */
 static const char *const msn_goal_quorum_2[] = {
-    "Goal: no Mandate base; clock at 0", "Mål: intet Mandat; uret er nul", 0};
+    "No Mandate base until the clock is at 0", "Intet Mandat, til uret er nul", 0};
 static const nox_u8 msn_rules_quorum_3[152] = {
     0, 1, 2, 0, 0, 0, 0, 0, 75, 250, 0, 0, 0, 0, 0, 0, 24, 31, 44, 0, 2, 0, 0, 0,
     5, 15, 3, 27, 22, 0, 0, 1, 88, 2, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 1, 4, 0,
@@ -113,12 +113,12 @@ static const char *const msn_words_quorum_3[] = {
     "\303\230je sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east through the gap in the ring.", "\303\230jet ser 9 felter om sig.|Sv\303\246v over randen. Ben kan ikke.|G\303\245 \303\270st gennem \303\245bningen i ringen.",
     "A rider comes up out of shaft 3.|It is fast, and goes for the exit.|Let the sparks meet it there.", "En rytter kommer op af skakt 3.|Den er hurtig, mod udgangen.|Lad gnisterne m\303\270de den der.",
     "A trooper stands north of the path.|Sparks shoot it; \303\230je stays behind.", "En astronaut st\303\245r nord for stien.|Gnister skyder den; \303\230je bliver bag.",
-    "Three stand at the exit now.|Hold them there for 200 s.|Then \303\230je and two are out.", "Tre st\303\245r nu ved udgangen.|Hold dem der i 200 s.|S\303\245 er \303\230je og to ude.",
+    "\303\230je and two stand at the exit now.|Hold them there for 200 s.|Then \303\230je and two are out.", "\303\230je og to st\303\245r nu ved udgangen.|Hold dem der i 200 s.|S\303\245 er \303\230je og to ude.",
     "Two troopers rise: shafts 3 and 4.|They come to the exit too.|Hold it until they are down.", "To astronauter fra skakt 3 og 4.|De kommer ogs\303\245 til udgangen.|Hold den, til de er nede.",
     0};
 /* the goal of quorum-3: English, Danish */
 static const char *const msn_goal_quorum_3[] = {
-    "Goal: Eye and 2 out east, clock at 0", "Mål: Øje og 2 ud mod øst; uret er nul", 0};
+    "Eye and two out before the clock is at 0", "Øje og to ud, før uret er nul", 0};
 static const nox_u8 msn_rules_quorum_4[356] = {
     0, 1, 2, 0, 40, 0, 0, 0, 120, 1, 6, 0, 0, 0, 0, 0, 24, 31, 44, 0, 0, 0, 0, 0,
     1, 192, 3, 0, 0, 0, 0, 1, 200, 3, 0, 0, 0, 4, 3, 1, 0, 0, 0, 0, 0, 2, 1, 0,
@@ -151,7 +151,7 @@ static const nox_u8 msn_map_quorum_4[256] = {
 };
 /* words of quorum-4: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_quorum_4[] = {
-    "Keep masts 1 and 2 standing.|Petals by the masts make power.|Hold until the clock is 0.", "Hold mast 1 og 2 st\303\245ende.|Solblade ved masterne giver str\303\270m.|Hold til uret er nul.",
+    "Keep masts 1 and 2 standing.|Petals by the masts make power.|Hold until the clock is at 0.", "Hold mast 1 og 2 st\303\245ende.|Solblade ved masterne giver str\303\270m.|Hold til uret er nul.",
     "Mast 1 and 2 stand at dawn.|The signal holds. We count it.", "Mast 1 og 2 st\303\245r ved daggry.|Signalet holder. Vi t\303\246ller det.",
     "Mast 1 or 2 is lost.|The signal is lost with it.", "Mast 1 eller 2 er tabt.|Signalet g\303\245r tabt med den.",
     "Keep the army between masts 1 and 2.|Petals by the masts make the power.|In shadow the petals give nothing.", "Hold h\303\246ren mellem mast 1 og 2.|Solblade ved masterne giver str\303\270m.|I skyggen giver solblade intet.",
@@ -168,7 +168,7 @@ static const char *const msn_words_quorum_4[] = {
     0};
 /* the goal of quorum-4: English, Danish */
 static const char *const msn_goal_quorum_4[] = {
-    "Goal: masts 1 and 2 stand; clock at 0", "Mål: mast 1 og 2 står; uret er nul", 0};
+    "Both masts stand until the clock is at 0", "Begge master står, til uret er nul", 0};
 static const nox_u8 msn_rules_quorum_5[224] = {
     0, 1, 0, 10, 40, 0, 0, 0, 90, 1, 126, 0, 0, 63, 0, 0, 24, 31, 44, 0, 0, 0, 0, 0,
     4, 16, 1, 0, 0, 0, 0, 1, 208, 2, 0, 0, 0, 5, 16, 1, 14, 30, 0, 0, 0, 2, 0, 0,
@@ -210,7 +210,7 @@ static const char *const msn_words_quorum_5[] = {
     0};
 /* the goal of quorum-5: English, Danish */
 static const char *const msn_goal_quorum_5[] = {
-    "Goal: burn Lagune before the clock is 0", "Mål: brænd Lagune før uret er nul", 0};
+    "Burn Lagune before the clock is at 0", "Brænd Lagune, før uret er nul", 0};
 static const nox_u8 msn_rules_quorum_6[410] = {
     0, 1, 2, 0, 40, 0, 0, 0, 150, 1, 126, 0, 0, 63, 0, 0, 24, 31, 44, 0, 0, 0, 0, 0,
     1, 176, 4, 0, 0, 0, 0, 1, 184, 4, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 0, 0,
@@ -250,18 +250,18 @@ static const char *const msn_words_quorum_6[] = {
     "Core A stands when the clock is 0.", "Kerne A st\303\245r, n\303\245r uret er nul.",
     "Core A is down.|The count closes without us.|Tally has no more to say.", "Kerne A er nede.|T\303\246llingen lukkes uden os.|Opt\303\246lleren har intet mere at sige.",
     "Stand the army in the middle.|We count 450 for, 450 against.|Core A holds the signal. Keep it.", "Vi t\303\246ller 450 for, 450 imod.|Kerne A holder signalet. Hold det.|H\303\246ren st\303\245r midt p\303\245 marken.",
-    "The Mandate comes up the ridge.|Two bulwarks and four troopers.|They count the core.", "Mandatet kommer op ad ryggen.|To bolv\303\246rker og fire soldater.|De t\303\246ller kernen.",
-    "A hopper flies in from the ridge.|Two troopers come with it.|Stand the army between.", "En hopper flyver ind fra ryggen.|To soldater kommer med den.|Stil h\303\246ren imellem.",
+    "The Mandate comes up the ridge.|Two bulwarks and four troopers.|They count the core.", "Mandatet kommer op ad ryggen.|To bolv\303\246rker og fire astronauter.|De t\303\246ller kernen.",
+    "A hopper flies in from the ridge.|Two troopers come with it.|Stand the army between.", "En hopper flyver ind fra ryggen.|To astronauter kommer med den.|Stil h\303\246ren imellem.",
     "The shadow lies over Core A now.|Quorum shoots faster in it.|Hold the army by the core.", "Skyggen ligger nu over Kerne A.|Kvorum skyder hurtigere i den.|Hold h\303\246ren ved kernen.",
     "Four riders come up at the shaft.|They come out of the ground there.|Hold the army by the core.", "Fire ryttere kommer op ved skakten.|De kommer op af jorden der.|Hold h\303\246ren ved kernen.",
     "The shadow is back from the south.|The count is nearly closed.|Core A must stand.", "Skyggen kommer op fra syd igen.|T\303\246llingen er n\303\246sten lukket.|Kerne A m\303\245 st\303\245.",
     "The rock in the east is a wall.|It opens as dust, in a little while.|Bulwarks wait behind it.", "Klippen i \303\270st er en mur.|Den \303\245bnes til st\303\270v om lidt.|Bolv\303\246rker venter bag den.",
     "The east wall is dust now.|Bulwarks come through the gap.|Hold the army by the core.", "Muren i \303\270st er st\303\270v nu.|Bolv\303\246rker kommer gennem hullet.|Hold h\303\246ren ved kernen.",
-    "Core A is in the band again.|It closes when the clock is 0.|Tally waits for the last vote.", "Kerne A er i skyggen igen.|T\303\246llingen lukkes til sidst.|Opt\303\246lleren venter p\303\245 stemmen.",
+    "The shadow is over Core A again.|It closes when the clock is at 0.|Tally waits for the last vote.", "Kerne A er i skyggen igen.|T\303\246llingen lukkes til sidst.|Opt\303\246lleren venter p\303\245 stemmen.",
     0};
 /* the goal of quorum-6: English, Danish */
 static const char *const msn_goal_quorum_6[] = {
-    "Goal: Core A holds; clock at 0", "Mål: Kerne A står; uret er nul", 0};
+    "Core A holds until the clock is at 0", "Kerne A står, til uret er nul", 0};
 static const nox_u8 msn_rules_mandate_1[212] = {
     1, 0, 0, 0, 40, 0, 0, 0, 90, 1, 0, 4, 0, 0, 0, 0, 24, 37, 50, 0, 3, 0, 0, 0,
     6, 1, 0, 0, 0, 0, 1, 180, 0, 0, 0, 0, 0, 1, 208, 2, 0, 0, 0, 4, 1, 1, 0, 0,
@@ -474,7 +474,7 @@ static const char *const msn_words_mandate_5[] = {
     "Ortiz is out. The ledger is ours.|We count it.", "Ortiz er ude. Hovedbogen er vores.|Vi t\303\246ller det.",
     "Ortiz is gone, or the time ran out.|We count again.", "Ortiz er v\303\246k, eller tiden l\303\270b ud.|Vi t\303\246ller igen.",
     "Ortiz is cutting the lock.|Clear the Quorum away.", "Ortiz sk\303\246rer l\303\245sen op.|Ryd Kvorum v\303\246k.",
-    "She is out. Keep her behind you.", "Hun er ude. Hold hende bag dig.",
+    "The ring is open now.|Walk her out, behind the troopers.", "Ringen er \303\245ben nu.|F\303\270r hende ud, bag astronauterne.",
     "Riders come along the road.|They shoot from two tiles.|Let them come to the troopers.", "Ryttere kommer ad vejen.|De skyder fra to felter.|Lad dem komme til astronauterne.",
     "Stilts come from the north.|They walk slowly: meet them.|Keep Ortiz back until it is clear.", "Stylter kommer fra nord.|De g\303\245r langsomt: m\303\270d dem.|Hold Ortiz bag, til vejen er ren.",
     "A stone falls on the road gap.|The short way is a trap now.|The long way is south.", "En sten falder i vejgabet.|Den korte vej er en f\303\246lde nu.|Den lange vej g\303\245r syd om.",
@@ -516,7 +516,7 @@ static const nox_u8 msn_map_mandate_6[256] = {
 };
 /* words of mandate-6: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_mandate_6[] = {
-    "Bulwarks to the gallery first.|Stand twelve seconds on the switch.|The switch wakes when we say so.", "Bolv\303\246rkerne til galleriet f\303\270rst.|St\303\245 tolv sekunder p\303\245 afbryderen.|Afbryderen v\303\245gner, n\303\245r vi siger det.",
+    "Bulwarks to the gallery first.|Stand twelve seconds on the switch.|Before the clock is at 0.", "Bolv\303\246rkerne til galleriet f\303\270rst.|St\303\245 tolv sekunder p\303\245 afbryderen.|F\303\270r uret er nul.",
     "Nine hundred votes. Say it again.|The count stops.", "Ni hundrede stemmer. Sig det igen.|T\303\246llingen stopper.",
     "Troops gone, or the vote fell.|The count stands.", "Troppen er v\303\246k, eller stemmen faldt.|T\303\246llingen st\303\245r.",
     "Tally: 450 for, 450 against.", "Tally: 450 for, 450 imod.",
@@ -556,7 +556,7 @@ static const nox_u8 msn_map_remnant_1[256] = {
 };
 /* words of remnant-1: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_1[] = {
-    "Send the riders to the gate first.|Hold the gate until the clock is 0.|The minehead must not fall.", "Send rytterne til porten f\303\270rst.|Hold porten, til uret er nul.|Minen m\303\245 ikke falde.",
+    "Send the riders to the gate first.|Hold it until the clock is at 0.|The minehead must not fall.", "Send rytterne til porten f\303\270rst.|Hold porten, til uret er nul.|Minen m\303\245 ikke falde.",
     "The shade has crossed the sea.|The minehead stands.", "Skyggen er g\303\245et over havet.|Minen st\303\245r.",
     "The minehead has fallen.|The gaps are open to them.", "Minen er faldet.|\303\205bningerne st\303\245r \303\245bne for dem.",
     "Troopers at the gate.|Count them.", "Astronauter ved porten.|T\303\246l dem.",
@@ -568,7 +568,7 @@ static const char *const msn_words_remnant_1[] = {
     0};
 /* the goal of remnant-1: English, Danish */
 static const char *const msn_goal_remnant_1[] = {
-    "Goal: minehead stands until clock 0", "Mål: minen står til uret er nul", 0};
+    "Minehead until the clock is at 0", "Minen står, til uret er nul", 0};
 static const nox_u8 msn_rules_remnant_2[284] = {
     2, 1, 2, 0, 40, 0, 0, 0, 154, 1, 0, 0, 31, 0, 112, 0, 24, 31, 44, 0, 5, 0, 0, 0,
     6, 1, 0, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 1, 208, 4, 0, 0, 0, 0, 0, 1, 7, 255,
@@ -599,10 +599,10 @@ static const nox_u8 msn_map_remnant_2[256] = {
 /* words of remnant-2: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_2[] = {
     "Build a yard first.|Its oxen break gatekeepers.|Then raze all Mandate houses.", "Byg skrotplads f\303\270rst.|Okser bryder portvagterne.|S\303\245 \303\270del\303\246g Mandatets huse.",
-    "The refinery and barracks are down.|The helium comes home.", "Raffinaderiet og kasernen er nede.|Helium kommer hjem.",
+    "No Mandate house is left.|The helium comes home.", "Intet Mandat-hus st\303\245r tilbage.|Helium kommer hjem.",
     "The minehead has fallen.|The Mandate holds the dark sand.", "Minen er faldet.|Mandatet holder M\303\270rksandet.",
     "Haulers on the dark sand.|Our borers are under them.", "H\303\270stere p\303\245 M\303\270rksandet.|Vores borere er under dem.",
-    "The barracks makes two troopers.|They come out at place 3.", "Kasernen laver to astronauter.|De kommer ud ved plads 3.",
+    "The barracks makes two troopers.|They come out beside it.", "Kasernen laver to astronauter.|De kommer ud ved siden af den.",
     "The yard makes oxen.|An ox hits a building hard.", "Skrotpladsen laver okser.|En okse sl\303\245r et hus h\303\245rdt.",
     "A bulwark leaves the barracks.|It goes for the dark sand.", "Et bolv\303\246rk forlader kasernen.|Det g\303\245r mod M\303\270rksandet.",
     "Two troopers come up|behind the minehead. Turn round.", "To astronauter kommer op|bag minen. Vend dig om.",
@@ -610,7 +610,7 @@ static const char *const msn_words_remnant_2[] = {
     0};
 /* the goal of remnant-2: English, Danish */
 static const char *const msn_goal_remnant_2[] = {
-    "Goal: no Mandate base before clock 0", "Mål: intet Mandat før uret er nul", 0};
+    "No Mandate base before the clock is at 0", "Intet Mandat før uret er nul", 0};
 static const nox_u8 msn_rules_remnant_3[278] = {
     2, 1, 2, 37, 0, 0, 0, 0, 150, 75, 0, 0, 0, 0, 32, 1, 24, 43, 56, 0, 0, 0, 0, 0,
     5, 1, 1, 25, 23, 0, 8, 1, 3, 25, 23, 0, 1, 44, 1, 0, 0, 0, 0, 4, 1, 1, 0, 0,
@@ -644,7 +644,7 @@ static const char *const msn_words_remnant_3[] = {
     "Signe is on the Last Pad.|She is alive, and the names go on.", "Signe st\303\245r p\303\245 Sidste Plads.|Hun lever, og navnene forts\303\246tter.",
     "The mole is lost, and Signe with it.|The names are not read.", "Muldvarpen er tabt, og Signe med.|Navnene bliver ikke l\303\246st.",
     "Troopers and a bulwark hold the pad.|A Quorum eye watches from the north.", "Astronauter og bolv\303\246rk har pladsen.|Et Kvorum-\303\270je ser fra nord.",
-    "Friends come up in the south-west.|Wait for them. Keep the mole hidden.", "Venner kommer op i sydvest.|Vent p\303\245 dem. Hold muldvarpen skjult.",
+    "Friends come up south-west soon.|Wait for them. Keep the mole hidden.", "Venner kommer op i sydvest snart.|Vent p\303\245 dem. Hold muldvarpen skjult.",
     "Friends are at the south-west.|Fetch them.", "Venner er i sydvest.|Hent dem.",
     "Troopers walk to the east gap.|The short way to the pad is watched.", "Astronauter g\303\245r til \303\270st\303\245bningen.|Den korte vej til pladsen er set.",
     "The pad is not free yet. Clear it.|Hold the pad for one minute.|Two waves come to it.", "Pladsen er ikke fri endnu. Ryd den.|Hold pladsen i et minut.|To b\303\270lger kommer.",
@@ -705,7 +705,7 @@ static const char *const msn_words_remnant_4[] = {
     0};
 /* the goal of remnant-4: English, Danish */
 static const char *const msn_goal_remnant_4[] = {
-    "Goal: two shafts stand until clock 0", "Mål: to skakter står til uret er nul", 0};
+    "Two shafts stand until the clock is at 0", "To skakter står til uret er nul", 0};
 static const nox_u8 msn_rules_remnant_5[206] = {
     2, 1, 2, 0, 40, 0, 0, 0, 150, 1, 0, 0, 63, 0, 112, 0, 24, 31, 44, 0, 0, 0, 0, 0,
     5, 4, 1, 8, 10, 0, 0, 4, 4, 1, 0, 0, 0, 1, 176, 4, 0, 0, 0, 0, 0, 2, 16, 0,
@@ -738,11 +738,11 @@ static const char *const msn_words_remnant_5[] = {
     "Ortiz: As per our agreement,|the sea is billed.", "Ortiz: I henhold til aftalen|faktureres havet.",
     "The rim gap will open soon.|Keep the ledger on the ramp.", "Rand\303\245bningen \303\245bner snart.|Hold hovedbogen p\303\245 rampen.",
     "The rim gap is open.|Take the ledger north now.", "Rand\303\245bningen er \303\245ben.|F\303\270r hovedbogen nordp\303\245 nu.",
-    "The Lagune starts loading.|The clock is nearly at 0.", "Lagunen begynder at laste.|Uret er n\303\246sten nul.",
+    "The Lagune starts loading.|Little time is left on the clock.", "Lagunen begynder at laste.|Der er lidt tid tilbage.",
     0};
 /* the goal of remnant-5: English, Danish */
 static const char *const msn_goal_remnant_5[] = {
-    "Goal: ledger in a shaft before clock 0", "Mål: hovedbogen i skakt før uret er nul", 0};
+    "Ledger in shaft before the clock is at 0", "Hovedbogen i skakt før uret er nul", 0};
 static const nox_u8 msn_rules_remnant_6[554] = {
     2, 1, 2, 0, 40, 0, 0, 0, 150, 75, 0, 0, 127, 0, 240, 3, 24, 49, 62, 0, 0, 0, 0, 0,
     1, 88, 2, 0, 0, 0, 8, 1, 2, 12, 7, 0, 8, 1, 2, 16, 9, 0, 8, 1, 2, 20, 7, 0,
@@ -797,7 +797,7 @@ static const char *const msn_words_remnant_6[] = {
     0};
 /* the goal of remnant-6: English, Danish */
 static const char *const msn_goal_remnant_6[] = {
-    "Goal: ring clear, before clock is at 0", "Mål: ringen fri, før uret er nul", 0};
+    "Ring clear before the clock is at 0", "Ringen fri før uret er nul", 0};
 /* by side * 6 + number: the goal line (English, Danish), 0 when not made yet */
 static const char *const *const nox_msn_goal[18] = {msn_goal_quorum_1, msn_goal_quorum_2, msn_goal_quorum_3, msn_goal_quorum_4, msn_goal_quorum_5, msn_goal_quorum_6, msn_goal_mandate_1, msn_goal_mandate_2, msn_goal_mandate_3, msn_goal_mandate_4, msn_goal_mandate_5, msn_goal_mandate_6, msn_goal_remnant_1, msn_goal_remnant_2, msn_goal_remnant_3, msn_goal_remnant_4, msn_goal_remnant_5, msn_goal_remnant_6};
 /* by side * 6 + number; 0: not made yet */

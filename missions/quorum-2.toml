@@ -70,10 +70,10 @@ barracks = [2, 15]
 field = [12, 16]
 hive = [24, 12]
 [goal]
-en = "Goal: no Mandate base; clock at 0"
-da = "Mål: intet Mandat; uret er nul"
+en = "No Mandate base until the clock is at 0"
+da = "Intet Mandat, til uret er nul"
 [task]
-en = "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold the core until the clock is 0."
+en = "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold core until the clock is at 0."
 da = "Byg et støberi på støv ved bistaden.|Ødelæg alle Mandatets bygninger.|Hold kernen til uret er nul."
 [won]
 en = "Their three buildings are gone.|We count zero Mandate buildings."

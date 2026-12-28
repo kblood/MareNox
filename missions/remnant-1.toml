@@ -85,10 +85,10 @@ ridge = [13, 12]
 south = [15, 28]
 behind = [9, 9]
 [goal]
-en = "Goal: minehead stands until clock 0"
-da = "Mål: minen står til uret er nul"
+en = "Minehead until the clock is at 0"
+da = "Minen står, til uret er nul"
 [task]
-en = "Send the riders to the gate first.|Hold the gate until the clock is 0.|The minehead must not fall."
+en = "Send the riders to the gate first.|Hold it until the clock is at 0.|The minehead must not fall."
 da = "Send rytterne til porten først.|Hold porten, til uret er nul.|Minen må ikke falde."
 [won]
 en = "The shade has crossed the sea.|The minehead stands."

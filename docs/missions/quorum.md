@@ -196,7 +196,7 @@ What happens (the timetable above):
 
 ### Words
 
-- Task. EN: "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold the core until the clock is 0." DA: "Byg et støberi på støv ved bistaden.|Ødelæg alle Mandatets bygninger.|Hold kernen til uret er nul."
+- Task. EN: "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold core until the clock is at 0." DA: "Byg et støberi på støv ved bistaden.|Ødelæg alle Mandatets bygninger.|Hold kernen til uret er nul."
 - Briefing 1 (scenes/quorum-2.scene). EN: "The Mandate is down on the rock.|They want the dark sand's helium.|We count them, then we stop them." DA: "Mandatet er landet på klippen.|De vil have helium fra mørkt sand.|Vi tæller dem, så stopper vi dem."
 - Briefing 2 (scenes/quorum-2.scene). EN: "Sparks swarm. Keep three together.|Fast beats long, long beats heavy,|heavy beats fast. Learn that first." DA: "Gnister i flok. Hold tre sammen.|Hurtig slår lang, lang slår tung,|tung slår hurtig. Lær det først."
 - Briefing 3 (scenes/quorum-2.scene). EN: "Stilts in front, sparks beside.|Put the foundry on dust by the hive.|Thorns guard what you have." DA: "Stylter forrest, gnister ved siden.|Sæt støberiet på støv ved bistaden.|Torne vogter det, du har."
@@ -296,7 +296,7 @@ What happens (the timetable above):
 - At 80 s, say `guard`. EN: "A trooper stands north of the path.|Sparks shoot it; Øje stays behind." DA: "En astronaut står nord for stien.|Gnister skyder den; Øje bliver bag."
 - At 120 s, say `riders`. EN: "A rider comes up out of shaft 3.|It is fast, and goes for the exit.|Let the sparks meet it there." DA: "En rytter kommer op af skakt 3.|Den er hurtig, mod udgangen.|Lad gnisterne møde den der."
 - At 200 s, say `four`. EN: "Two troopers rise: shafts 3 and 4.|They come to the exit too.|Hold it until they are down." DA: "To astronauter fra skakt 3 og 4.|De kommer også til udgangen.|Hold den, til de er nede."
-- At 380 s, say `hold`. EN: "Three stand at the exit now.|Hold them there for 200 s.|Then Øje and two are out." DA: "Tre står nu ved udgangen.|Hold dem der i 200 s.|Så er Øje og to ude."
+- At 380 s, say `hold`. EN: "Øje and two stand at the exit now.|Hold them there for 200 s.|Then Øje and two are out." DA: "Øje og to står nu ved udgangen.|Hold dem der i 200 s.|Så er Øje og to ude."
 - Won. EN: "Øje and two more are out.|East, past the rim." DA: "Øje og to andre er ude.|Mod øst, forbi randen."
 - Lost. EN: "Øje is lost.|Or the clock runs out first." DA: "Øje er tabt.|Eller uret løber ud først."
 
@@ -414,7 +414,7 @@ What happens (the timetable above):
 
 ### Words
 
-- Task. EN: "Keep masts 1 and 2 standing.|Petals by the masts make power.|Hold until the clock is 0." DA: "Hold mast 1 og 2 stående.|Solblade ved masterne giver strøm.|Hold til uret er nul."
+- Task. EN: "Keep masts 1 and 2 standing.|Petals by the masts make power.|Hold until the clock is at 0." DA: "Hold mast 1 og 2 stående.|Solblade ved masterne giver strøm.|Hold til uret er nul."
 - Briefing 1 (scenes/quorum-4.scene). EN: "The sea goes dark again and again.|In the dark the Quorum thinks best.|Our units shoot faster then." DA: "Havet bliver mørkt igen og igen.|I mørket tænker Kvorum bedst.|Vores enheder skyder hurtigere."
 - Briefing 2 (scenes/quorum-4.scene). EN: "The masts are our one army.|Break one, and a piece of it breaks.|Keep masts 1 and 2: the signal." DA: "Masterne er hele vores hær.|Brækker man en, går en del af den.|Hold mast 1 og 2: signalet."
 - Briefing 3 (scenes/quorum-4.scene). EN: "Bulwarks come down the ridge.|We do not know what comes after.|Stand firm." DA: "Bolværkene kommer ned ad ryggen.|Vi ved ikke hvad der kommer efter.|Stå fast."
@@ -653,14 +653,14 @@ What happens (the timetable above):
 - Briefing 2 (scenes/quorum-6.scene). EN: "The Mandate comes up the ridge.|The Remnant come up from the rim.|Both want the count to stop." DA: "Mandatet kommer op ad ryggen.|De Efterladte kommer op fra randen.|Begge vil standse tællingen."
 - Briefing 3 (scenes/quorum-6.scene). EN: "Masts 5 and 6 stand in the south.|Their signal is ours to keep.|Motes stay near the core." DA: "Master 5 og 6 står i syd.|Deres signal er vores at holde.|Fnuggene holder sig ved kernen."
 - At 0 s, say `start`. EN: "Stand the army in the middle.|We count 450 for, 450 against.|Core A holds the signal. Keep it." DA: "Vi tæller 450 for, 450 imod.|Kerne A holder signalet. Hold det.|Hæren står midt på marken."
-- At 120 s, say `ridge`. EN: "The Mandate comes up the ridge.|Two bulwarks and four troopers.|They count the core." DA: "Mandatet kommer op ad ryggen.|To bolværker og fire soldater.|De tæller kernen."
-- At 240 s, say `hop`. EN: "A hopper flies in from the ridge.|Two troopers come with it.|Stand the army between." DA: "En hopper flyver ind fra ryggen.|To soldater kommer med den.|Stil hæren imellem."
+- At 120 s, say `ridge`. EN: "The Mandate comes up the ridge.|Two bulwarks and four troopers.|They count the core." DA: "Mandatet kommer op ad ryggen.|To bolværker og fire astronauter.|De tæller kernen."
+- At 240 s, say `hop`. EN: "A hopper flies in from the ridge.|Two troopers come with it.|Stand the army between." DA: "En hopper flyver ind fra ryggen.|To astronauter kommer med den.|Stil hæren imellem."
 - At 248 s, say `shadow`. EN: "The shadow lies over Core A now.|Quorum shoots faster in it.|Hold the army by the core." DA: "Skyggen ligger nu over Kerne A.|Kvorum skyder hurtigere i den.|Hold hæren ved kernen."
 - At 360 s, say `shaft`. EN: "Four riders come up at the shaft.|They come out of the ground there.|Hold the army by the core." DA: "Fire ryttere kommer op ved skakten.|De kommer op af jorden der.|Hold hæren ved kernen."
 - At 520 s, say `south`. EN: "The shadow is back from the south.|The count is nearly closed.|Core A must stand." DA: "Skyggen kommer op fra syd igen.|Tællingen er næsten lukket.|Kerne A må stå."
 - At 530 s, say `wall`. EN: "The rock in the east is a wall.|It opens as dust, in a little while.|Bulwarks wait behind it." DA: "Klippen i øst er en mur.|Den åbnes til støv om lidt.|Bolværker venter bag den."
 - At 540 s, say `open`. EN: "The east wall is dust now.|Bulwarks come through the gap.|Hold the army by the core." DA: "Muren i øst er støv nu.|Bolværker kommer gennem hullet.|Hold hæren ved kernen."
-- At 968 s, say `back`. EN: "Core A is in the band again.|It closes when the clock is 0.|Tally waits for the last vote." DA: "Kerne A er i skyggen igen.|Tællingen lukkes til sidst.|Optælleren venter på stemmen."
+- At 968 s, say `back`. EN: "The shadow is over Core A again.|It closes when the clock is at 0.|Tally waits for the last vote." DA: "Kerne A er i skyggen igen.|Tællingen lukkes til sidst.|Optælleren venter på stemmen."
 - Won. EN: "Core A stands when the clock is 0." DA: "Kerne A står, når uret er nul."
 - Lost. EN: "Core A is down.|The count closes without us.|Tally has no more to say." DA: "Kerne A er nede.|Tællingen lukkes uden os.|Optælleren har intet mere at sige."
 

@@ -96,14 +96,14 @@ gk2 = [23, 20]
 gk3 = [13, 9]
 behind = [4, 8]
 [goal]
-en = "Goal: no Mandate base before clock 0"
-da = "Mål: intet Mandat før uret er nul"
+en = "No Mandate base before the clock is at 0"
+da = "Intet Mandat før uret er nul"
 [task]
 en = "Build a yard first.|Its oxen break gatekeepers.|Then raze all Mandate houses."
 da = "Byg skrotplads først.|Okser bryder portvagterne.|Så ødelæg Mandatets huse."
 [won]
-en = "The refinery and barracks are down.|The helium comes home."
-da = "Raffinaderiet og kasernen er nede.|Helium kommer hjem."
+en = "No Mandate house is left.|The helium comes home."
+da = "Intet Mandat-hus står tilbage.|Helium kommer hjem."
 [lost]
 en = "The minehead has fallen.|The Mandate holds the dark sand."
 da = "Minen er faldet.|Mandatet holder Mørksandet."
@@ -111,8 +111,8 @@ da = "Minen er faldet.|Mandatet holder Mørksandet."
 en = "Haulers on the dark sand.|Our borers are under them."
 da = "Høstere på Mørksandet.|Vores borere er under dem."
 [say.barracks]
-en = "The barracks makes two troopers.|They come out at place 3."
-da = "Kasernen laver to astronauter.|De kommer ud ved plads 3."
+en = "The barracks makes two troopers.|They come out beside it."
+da = "Kasernen laver to astronauter.|De kommer ud ved siden af den."
 [say.yard]
 en = "The yard makes oxen.|An ox hits a building hard."
 da = "Skrotpladsen laver okser.|En okse slår et hus hårdt."

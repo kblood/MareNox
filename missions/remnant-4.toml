@@ -115,8 +115,8 @@ burrowat = [4, 2]
 mh = [10, 7]
 yardat = [22, 2]
 [goal]
-en = "Goal: two shafts stand until clock 0"
-da = "Mål: to skakter står til uret er nul"
+en = "Two shafts stand until the clock is at 0"
+da = "To skakter står til uret er nul"
 [task]
 en = "Keep at least two field shafts|standing until the clock is at 0.|The rim by the field opens."
 da = "Hold mindst to skakter under feltet|til uret er nul.|Randen ved marken åbner sig."

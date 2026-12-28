@@ -88,8 +88,8 @@ northW = [2, 2]
 en = "Goal: stand 12 seconds on the switch"
 da = "Mål: stå 12 sekunder på afbryderen"
 [task]
-en = "Bulwarks to the gallery first.|Stand twelve seconds on the switch.|The switch wakes when we say so."
-da = "Bolværkerne til galleriet først.|Stå tolv sekunder på afbryderen.|Afbryderen vågner, når vi siger det."
+en = "Bulwarks to the gallery first.|Stand twelve seconds on the switch.|Before the clock is at 0."
+da = "Bolværkerne til galleriet først.|Stå tolv sekunder på afbryderen.|Før uret er nul."
 [won]
 en = "Nine hundred votes. Say it again.|The count stops."
 da = "Ni hundrede stemmer. Sig det igen.|Tællingen stopper."

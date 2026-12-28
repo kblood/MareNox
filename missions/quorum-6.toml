@@ -103,8 +103,8 @@ gate = [29, 13]
 shaft = [24, 20]
 
 [goal]
-en = "Goal: Core A holds; clock at 0"
-da = "Mål: Kerne A står; uret er nul"
+en = "Core A holds until the clock is at 0"
+da = "Kerne A står, til uret er nul"
 [task]
 en = "Keep the army by Core A.|Core A holds the signal: keep it.|Hold until the clock is at 0."
 da = "Hold hæren hos Kerne A.|Kerne A holder signalet: hold det.|Hold til uret er nul."
@@ -119,10 +119,10 @@ en = "Stand the army in the middle.|We count 450 for, 450 against.|Core A holds 
 da = "Vi tæller 450 for, 450 imod.|Kerne A holder signalet. Hold det.|Hæren står midt på marken."
 [say.ridge]
 en = "The Mandate comes up the ridge.|Two bulwarks and four troopers.|They count the core."
-da = "Mandatet kommer op ad ryggen.|To bolværker og fire soldater.|De tæller kernen."
+da = "Mandatet kommer op ad ryggen.|To bolværker og fire astronauter.|De tæller kernen."
 [say.hop]
 en = "A hopper flies in from the ridge.|Two troopers come with it.|Stand the army between."
-da = "En hopper flyver ind fra ryggen.|To soldater kommer med den.|Stil hæren imellem."
+da = "En hopper flyver ind fra ryggen.|To astronauter kommer med den.|Stil hæren imellem."
 [say.shadow]
 en = "The shadow lies over Core A now.|Quorum shoots faster in it.|Hold the army by the core."
 da = "Skyggen ligger nu over Kerne A.|Kvorum skyder hurtigere i den.|Hold hæren ved kernen."
@@ -139,5 +139,5 @@ da = "Klippen i øst er en mur.|Den åbnes til støv om lidt.|Bolværker venter 
 en = "The east wall is dust now.|Bulwarks come through the gap.|Hold the army by the core."
 da = "Muren i øst er støv nu.|Bolværker kommer gennem hullet.|Hold hæren ved kernen."
 [say.back]
-en = "Core A is in the band again.|It closes when the clock is 0.|Tally waits for the last vote."
+en = "The shadow is over Core A again.|It closes when the clock is at 0.|Tally waits for the last vote."
 da = "Kerne A er i skyggen igen.|Tællingen lukkes til sidst.|Optælleren venter på stemmen."

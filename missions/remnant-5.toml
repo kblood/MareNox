@@ -66,8 +66,8 @@ s1 = [8, 10]
 s2 = [24, 10]
 north = [12, 10]
 [goal]
-en = "Goal: ledger in a shaft before clock 0"
-da = "Mål: hovedbogen i skakt før uret er nul"
+en = "Ledger in shaft before the clock is at 0"
+da = "Hovedbogen i skakt før uret er nul"
 [task]
 en = "Clear the bulwark north of the rim.|The rim gap will open. Wait for it.|Then the ledger goes into shaft 1."
 da = "Ryd bolværket nord for randen.|Randåbningen åbner. Vent på den.|Så går hovedbogen ind i skakt 1."
@@ -87,5 +87,5 @@ da = "Randåbningen åbner snart.|Hold hovedbogen på rampen."
 en = "The rim gap is open.|Take the ledger north now."
 da = "Randåbningen er åben.|Før hovedbogen nordpå nu."
 [say.lagune]
-en = "The Lagune starts loading.|The clock is nearly at 0."
-da = "Lagunen begynder at laste.|Uret er næsten nul."
+en = "The Lagune starts loading.|Little time is left on the clock."
+da = "Lagunen begynder at laste.|Der er lidt tid tilbage."
