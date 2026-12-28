@@ -36,8 +36,8 @@ One file for both machines, 880 KB, DD. `layout.py` says where everything is; `m
   offset, packed size, unpacked size, method (0 stored, 1 packed). 127 files at most. Read by the loader from byte 1024.
 - Then the A500's program (0x40000), the A1200's (0x100000), then the files. Every start is a multiple of 512 bytes.
 - **Sizes** (`make.py game` prints them): the two programs 322 560 bytes together (`make.py` adds both); the
-  files 58 of them, 435 085 bytes unpacked and 162 810 bytes on the disk (pictures, parts, faces, the font, the story's scenes and
-  the mission texts); 490 490 of the 901 120 bytes used in all, 61 440 kept for the sound (`SOUND_ROOM`), 410 630 bytes free for the
+  files 58 of them, 435 905 bytes unpacked and 163 138 bytes on the disk (pictures, parts, faces, the font, the story's scenes and
+  the mission texts); 490 818 of the 901 120 bytes used in all, 61 440 kept for the sound (`SOUND_ROOM`), 410 302 bytes free for the
   unit and building pictures and whatever comes later.
 - **Files** (`disk/assets.py`, from `pc/pack_story.py`, so the PC and the Amiga have the same story): `palette` (16 colours as OCS
   words `$0RGB`), `pic-00`..`pic-19` (film and story pictures: 160 x 152 dots of the 16 colours, four planes, a row 20 bytes, two
@@ -193,7 +193,7 @@ is read in the hold now (see the war below).
   8 KB stack), linked at `$40000`; the A500's chip memory above `$40000` is 262 144 bytes, so there are 2 024 bytes to spare. The
   build refuses a program that does not fit. Sound's chip data (about 11.5 KB) does not fit there, so it has to go to slow memory.
 - **What 512 KB of chip alone lacks**: the data area. Without slow memory at `$C00000` there is nowhere for the words, the
-  missions, the scenes, the logo and the title picture (106 329 bytes unpacked, plus a 12 164-byte buffer for one story picture),
+  missions, the scenes, the logo and the title picture (107 149 bytes unpacked, plus a 12 164-byte buffer for one story picture),
   so the campaign cannot run; the war can (`war-check.adf` loads nothing).
   Every A500 test in CI has 512 KB of slow memory at `$C00000` (`look.h`, `MEM_SLOW_RAM` 512), and the one-megabyte test has no
   fast memory. The campaign runs on the one-megabyte setting and on the A1200.
