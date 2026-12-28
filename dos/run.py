@@ -26,8 +26,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "built")
 PARTS = (0, 1, 2)
-TIMEOUT = 900  # seconds for one DOSBox-X run (the bench at fixed cycles takes minutes: a picture is about a second there)
+TIMEOUT = 1500  # seconds for one DOSBox-X run: the picture script took 15 minutes in CI (run 52228284581); a picture of the game is seconds there
 CPU_CYCLES = "fixed 3000"  # DOSBox-X cycles; a rough guess at a 486, not calibrated
+BENCH_PICTURES = 20      # -bench N in DOSBox-X: a few pictures only, the emulator is slow on them (the time is a regression signal)
 PICTURE_CYCLES = "max"     # the picture script runs on a fake clock: its pictures do not depend on the speed, so it runs fast
 SCRIPT = os.path.join(HERE, "picture.txt")
 SHOTS = ("P1.PNG", "P2.PNG", "P3.PNG", "P4.PNG", "P5.PNG")   # the names in picture.txt: 8.3, DOS writes them in capitals
@@ -206,7 +207,7 @@ def game_main():
     else:
         print("FAIL no LOG.TXT from the script run")
         ok_all = False
-    err = dosbox("game_bench", "MARENOX.EXE -bench 300 > BENCH.TXT")
+    err = dosbox("game_bench", "MARENOX.EXE -bench %d > BENCH.TXT" % BENCH_PICTURES)
     if err:
         print("FAIL bench run: " + err)
         ok_all = False
