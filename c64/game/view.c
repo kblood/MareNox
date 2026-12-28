@@ -693,8 +693,8 @@ void view_night(void)
     }
     new_ready = 0;
     new_line = line;
-    new_top_bg = dark ? 6 : 12;
-    new_top_mc = dark ? 12 : 15;
+    new_top_bg = dark ? 11 : 12;            /* the night: dark grey with blue marks: the best contrast of three looks */
+    new_top_mc = dark ? 6 : 15;
     if (big_flash) {
         new_top_bg = 1;
     }
