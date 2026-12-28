@@ -181,7 +181,7 @@ def check_mission(tag, side, name, m, section, roster, faults):
         elif ids or "none" not in line:
             faults.append(f"{tag}: {lab} must say none, the file has no {key}")
 
-    got_places = {n: [int(x), int(y)] for n, x, y in re.findall(r"`([a-z0-9]+)` \((\d+), (\d+)\)", one("Places"))}
+    got_places = {n: [int(x), int(y)] for n, x, y in re.findall(r"`([A-Za-z0-9]+)` \((\d+), (\d+)\)", one("Places"))}
     if got_places != {k: list(v) for k, v in m.get("places", {}).items()}:
         faults.append(f"{tag}: Places line differs from the file's [places]")
 
