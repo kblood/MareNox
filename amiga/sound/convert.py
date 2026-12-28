@@ -1,5 +1,6 @@
 """Build the resident Amiga sound bank from the game's scores and effect recipes."""
 import argparse
+from functools import lru_cache
 import math
 import struct
 import sys
@@ -25,7 +26,8 @@ OUTPUT_GAIN = 0.65
 PCUT_BIAS = 32
 FILTER_ZERO = 64
 FILTER_SIZE = 128
-ENV_PAGE = 16
+BLOCK_FRAMES = 16
+CLOCKS = np.arange(music.PER_FRAME) * music.FRAME_CLOCKS // music.PER_FRAME
 
 
 def inputs():
@@ -35,128 +37,6 @@ def inputs():
         if tune.faults:
             raise music.MusicError(f"{name}: {tune.faults}")
     return tunes, effects
-
-
-class Envelopes:
-    """Intern pages of exact SID frame-end level and rounded in-frame RMS."""
-
-    def __init__(self):
-        self.clocks = np.arange(music.PER_FRAME) * music.FRAME_CLOCKS // music.PER_FRAME
-        self.curves = {}
-        self.pages = {}
-        self.directory = []
-
-    def curve(self, phase, ad, sr):
-        # Unused ADSR fields cannot affect the result. Share across scores.
-        if phase == 1:
-            ad &= 15
-            sr &= 240
-        elif phase == 2:
-            ad = 0
-            sr &= 15
-        else:
-            sr &= 240
-        key = phase, ad, sr
-        if key in self.curves:
-            return self.curves[key]
-        at = len(self.directory)
-        self.curves[key] = at
-        table = bytearray()
-        for level in range(256):
-            env, (next_level, _) = music._env((level, phase), phase != 2, ad, sr, self.clocks)
-            rms = round(np.sqrt(np.mean(env * env)))
-            table.extend((next_level, rms))
-        for first in range(0, len(table), 2 * ENV_PAGE):
-            page = bytes(table[first:first + 2 * ENV_PAGE])
-            offset = self.pages.setdefault(page, len(self.pages) * ENV_PAGE)
-            self.directory.append(offset)
-        return at
-
-    def instrument(self, inst, length):
-        head = bytearray(music.inst_bytes(inst))
-        attack, decay, release = (self.curve(phase, *head[:2]) for phase in range(3))
-        # Attack can cross the top within a frame, so the phase transition is
-        # decided from the initial level and the attack clock count.
-        at_top = max(0, 255 - music.FRAME_CLOCKS // music.PACE[head[0] >> 4])
-        head[0] = at_top
-        head[4] = length if not head[4] else length | 128
-        head[1] = (head[1] >> 4) * 17
-        if inst.filt and inst.filt[0] != music.FILTER_BITS["lp"]:
-            raise music.MusicError("Paula bank supports low-pass filter recipes")
-        waves = [RING if w & 4 and w & 16 else {0: OFF, 16: TRI, 32: SAW, 64: PULSE, 128: NOISE}[w & 240]
-                 for w in inst.waves]
-        if any(w & 2 for w in inst.waves):
-            raise music.MusicError("Paula bank does not support oscillator sync")
-        head[music.INST_HEAD:music.INST_HEAD + len(waves)] = bytes(waves)
-        return struct.pack(">3H", attack, decay, release) + head
-
-    def words(self):
-        return struct.unpack(f">{len(self.pages) * ENV_PAGE}H", b"".join(self.pages))
-
-
-def song_block(tune, envelopes, effect=False):
-    """Each play entry points to shared sparse tracks, as in the C64 bank."""
-    channel_count = 1 if effect else 3
-    instruments = {name: index for index, name in enumerate(tune.inst_order)}
-    highs = dict.fromkeys(instruments, 0)
-    highest_note = max((code - 2 for pat in tune.patterns.values() for row in pat.rows
-                        for code, _, _ in row if code > 1), default=0)
-    for pat in tune.patterns.values():
-        for row in pat.rows:
-            for code, name, _ in row:
-                if name:
-                    highs[name] = max(highs[name], code - 2)
-    pitch_words, _ = pitch()
-    tracks = {}
-    entries = []
-    for name, _ in tune.play:
-        pattern = tune.patterns[name]
-        entry = []
-        for cells in list(zip(*pattern.rows))[:channel_count]:
-            track = bytearray()
-            empty = 0
-            for code, inst, gate in cells:
-                if not code:
-                    empty += 1
-                    continue
-                if empty:
-                    track.append(127 + empty)
-                    empty = 0
-                track.append(code - 1)
-                if code > 1:
-                    track.extend((2 * instruments[inst], gate))
-            if empty:
-                track.append(127 + empty)
-            track = bytes(track)
-            entry.append(track)
-            tracks[track] = 0
-        entries.append(entry)
-
-    play_at = 8
-    inst_at = play_at + 2 * channel_count * len(entries)
-    at = inst_at + 2 * len(instruments)
-    for track in tracks:
-        tracks[track] = at
-        at += len(track)
-    instrument_data = bytearray()
-    instrument_offsets = []
-    for name in instruments:
-        instrument_offsets.append(at + len(instrument_data))
-        inst = tune.instruments[name]
-        # Keeping the playback length stable across an instrument's glide,
-        # arpeggio and vibrato avoids a DMA restart every time pitch crosses
-        # a length boundary. The register still changes on every such frame.
-        hi = highest_note if inst.slide else highs[name]
-        hi += max(inst.arps, default=0)
-        vb = music.inst_bytes(inst)
-        top = min(music.PITCH_MAX, max(0, 256 * hi + vb[13] * vb[14]))
-        length = pitch_words[top >> 4] >> 12
-        instrument_data.extend(envelopes.instrument(inst, length))
-    play = pack_words(tracks[track] for entry in entries for track in entry)
-    assert at + len(instrument_data) < 65536
-    return (bytes((tune.speed, tune.rows, tune.volume, int(tune.once), tune.loop, len(entries)))
-            + pack_words([inst_at]) + play + pack_words(instrument_offsets) + b"".join(tracks)
-            + instrument_data)
 
 
 def pack_words(words):
@@ -243,6 +123,210 @@ def gain_tables(resonances):
     return dry, filt
 
 
+@lru_cache(maxsize=None)
+def envelope(state, gate, ad, sr):
+    levels, next_state = music._env(state, gate, ad, sr, CLOCKS)
+    return next_state, round(np.sqrt(np.mean(levels * levels)))
+
+
+class ScoreFrames:
+    """Resolve the SID register timeline to Paula sample and volume commands."""
+
+    def __init__(self, tune, effect, tables):
+        self.tune = tune
+        self.voices = 1 if effect else 3
+        self.model = music.Model()
+        self.data = music.encode(tune)
+        self.model.start(self.data)
+        self.env = [(0, 0)] * self.voices
+        self.wave_offsets, self.dry, self.filters, self.periods = tables
+        highest = 0
+        highs = dict.fromkeys(tune.inst_order, 0)
+        for name, _ in tune.play:
+            for row in tune.patterns[name].rows:
+                for code, inst, _ in row[:self.voices]:
+                    if inst:
+                        highest = max(highest, code - 2)
+                        highs[inst] = max(highs[inst], code - 2)
+        self.lengths = {}
+        for index, name in enumerate(tune.inst_order):
+            inst = tune.instruments[name]
+            if inst.filt and inst.filt[0] != music.FILTER_BITS["lp"]:
+                raise music.MusicError(f"{tune.name}: Paula bank supports low-pass recipes")
+            if any(w & 2 for w in inst.waves):
+                raise music.MusicError(f"{tune.name}: Paula bank does not support oscillator sync")
+            ad = music.inst_bytes(inst)
+            high = (highest if inst.slide else highs[name]) + max(inst.arps, default=0)
+            top = min(music.PITCH_MAX, max(0, high * 256 + ad[13] * ad[14]))
+            ip = music.u16(self.data, self.model.itab + index * 2)
+            self.lengths[ip] = self.periods[self.model.ft[top >> 4]][0]
+
+    def state(self):
+        return tuple(tuple(getattr(rec, field) for field in music.Rec.FIELDS) for rec in self.model.recs), tuple(self.env)
+
+    def frame(self):
+        model = self.model
+        notes = [not model.ended and model.fr == model.rf[v] and self.data[model.rp + 3*v] > 1
+                 for v in range(self.voices)]
+        regs = model.frame()
+        return tuple(self.channel(regs, v, marker) for v, marker in enumerate(notes))
+
+    def channel(self, regs, v, marker):
+        lo, hi, pw_lo, pw_hi, ctrl, ad, sr = regs[7*v:7*v+7]
+        self.env[v], rms = envelope(self.env[v], ctrl & 1, ad, sr)
+        if not (ctrl & 0xf0 and rms and self.tune.volume):
+            return 0, 0, 0, 0, marker
+        length, per, log_hz = self.periods[lo | hi << 8]
+        fixed = self.lengths[self.model.recs[v].ip]
+        if fixed > length:
+            per <<= fixed - length
+            length = fixed
+        if ctrl & 64:
+            duty = (pw_hi << 8) | pw_lo
+            width = max(1, (min(duty, 4096 - duty) + 256) >> 9)
+            family = PULSE + width - 1
+        elif ctrl & 128:
+            family = NOISE
+        elif ctrl & 32:
+            family = SAW
+        else:
+            family = RING if ctrl & 4 else TRI
+        band = len(BANDS) - 1
+        gain = self.dry[family]
+        if regs[23] & (1 << v):
+            diff = max(0, min(FILTER_SIZE - 1, regs[22] - log_hz + FILTER_ZERO + PCUT_BIAS))
+            filt = self.filters[(regs[23] >> 4) * FILTER_SIZE + diff]
+            band, multiplier = filt >> 8, filt & 255
+            gain = gain * multiplier >> 6
+        scale = self.tune.volume * 17
+        level = (rms * scale + 128) >> 8
+        volume = max(1, min(64, (level * gain + 128) >> 8))
+        words = (128 if family == NOISE else 64) >> length
+        at = self.wave_offsets[(family * len(BANDS) + band) * len(LENGTHS) + length]
+        return at, words, per, volume, marker
+
+    def frames(self, count):
+        return [self.frame() for _ in range(count)]
+
+
+def score_tables(wave_offsets, scores):
+    periods, cutoff = pitch()
+    pitch_ids = music.fine_table(*music.freq_tables())
+    by_freq = {f: (periods[i] >> 12, periods[i] & 4095, cutoff[i])
+               for i, f in enumerate(pitch_ids[:len(periods)])}
+    resonances = 1 + max(i.filt[4] for _, t in scores for i in t.instruments.values() if i.filt)
+    dry, filt = gain_tables(resonances)
+    return wave_offsets, dry, filt, by_freq
+
+
+class FrameBank:
+    """Share fixed-size phrases and their track lists across all scores."""
+
+    def __init__(self):
+        self.phrases = bytearray()
+        self.phrase_offsets = {}
+
+    def phrase(self, frames, previous, first):
+        out = bytearray()
+        wait = 0
+        for i, (*fields, note) in enumerate(frames):
+            wave, words, per, vol = fields
+            curr = (wave, words, per, vol) if vol else previous[:3] + (0,)
+            flags = 16 if note else 0
+            restart = bool(vol and (not previous[3] or (first and i == 0)))
+            for j, (new, old) in enumerate(zip(curr, previous)):
+                if new != old or restart or (first and i == 0 and j == 3):
+                    flags |= 1 << j
+            if not flags:
+                wait += 1
+                continue
+            if wait:
+                out.append(64 + wait)
+                wait = 0
+            if flags == 8:
+                out.append(vol)
+            else:
+                out.append(128 + flags)
+                for j, value in enumerate(curr):
+                    if flags & (1 << j):
+                        out.extend(value.to_bytes(2 if j in (0, 2) else 1, "big"))
+            previous = curr
+        if wait:
+            out.append(64 + wait)
+        phrase = bytes(out)
+        if phrase not in self.phrase_offsets:
+            self.phrase_offsets[phrase] = len(self.phrases)
+            self.phrases.extend(phrase)
+        return self.phrase_offsets[phrase], previous
+
+    def score(self, source):
+        t = source.tune
+        duration = t.speed * t.rows
+        patterns = [source.frames(duration) for _ in t.play]
+        loop = 0
+        once = 0
+        if t.once:
+            once = len(patterns)
+            tail = []
+            states = {}
+            while len(tail) < 4096:
+                before = source.state()
+                if before in states:
+                    stable = states[before]
+                    if stable:
+                        patterns.append(tail[:stable])
+                    loop = len(patterns)
+                    patterns.append(tail[stable:])
+                    break
+                states[before] = len(tail)
+                tail.append(source.frame())
+                if all(frame[3] == 0 for frame in tail[-1]) and all(
+                        state == (0, 2) for state in source.env):
+                    patterns.append(tail)
+                    loop = len(patterns)
+                    patterns.append(tail[-1:])
+                    break
+            else:
+                raise music.MusicError(f"{t.name}: once-only tail does not settle")
+        else:
+            # Begin the repeating loop after the first pass, which may have
+            # entered its loop point with a different releasing envelope.
+            loop = len(patterns)
+            extra = len(t.play) - t.loop
+            last = [source.frames(duration) for _ in range(extra)]
+            for _ in range(8):
+                after = [source.frames(duration) for _ in range(extra)]
+                if last == after:
+                    patterns.extend(last)
+                    break
+                patterns.extend(last)
+                loop += extra
+                last = after
+            else:
+                raise music.MusicError(f"{t.name}: repeat does not settle")
+        tracks = {}
+        entries = []
+        stride = 2 + 2 * source.voices
+        directory_end = 6 + stride * len(patterns)
+        track_data = bytearray()
+        for pattern in patterns:
+            entry = [len(pattern)]
+            for voice in zip(*pattern):
+                previous = (0, 0, 0, 0)
+                track = []
+                for at in range(0, len(voice), BLOCK_FRAMES):
+                    offset, previous = self.phrase(voice[at:at+BLOCK_FRAMES], previous, at == 0)
+                    track.append(offset)
+                key = pack_words(track)
+                if key not in tracks:
+                    tracks[key] = directory_end + len(track_data)
+                    track_data.extend(key)
+                entry.append(tracks[key])
+            entries.extend(entry)
+        header = (directory_end, 6 + loop * stride, 6 + once * stride if once else 0)
+        return pack_words(header) + pack_words(entries) + track_data
+
+
 def write_array(ctype, name, data, prefix=""):
     lines = [", ".join(str(x) for x in data[i:i+16]) + "," for i in range(0, len(data), 16)]
     return f"const {ctype} {name}[{len(data)}]{prefix} = {{\n    " + "\n    ".join(lines) + "\n};\n"
@@ -250,37 +334,25 @@ def write_array(ctype, name, data, prefix=""):
 
 def build(out):
     tunes, effects = inputs()
-    env = Envelopes()
+    frame_bank = FrameBank()
     blob = bytearray()
     sizes, offsets = {}, []
+    wave, wave_offsets = waves()
+    tables = score_tables(wave_offsets, tunes + effects)
     for effect, scores in enumerate((tunes, effects)):
         for name, tune in scores:
-            block = song_block(tune, env, effect=bool(effect))
+            block = frame_bank.score(ScoreFrames(tune, effect, tables))
             sizes[name] = len(block)
             offsets.append(len(blob))
             blob.extend(block)
-    wave, wave_offsets = waves()
-    periods, cutoff = pitch()
-    resonances = 1 + max(i.filt[4] for _, t in tunes + effects for i in t.instruments.values() if i.filt)
-    dry, filt = gain_tables(resonances)
     out.mkdir(parents=True, exist_ok=True)
     fields = [
         ("unsigned char", "snd_wave", wave),
-        ("unsigned short", "snd_wave_at", wave_offsets),
-        ("unsigned short", "snd_pitch", periods),
-        ("unsigned char", "snd_pcut", cutoff),
-        ("unsigned char", "snd_dry", dry),
-        ("unsigned short", "snd_filter", filt),
-        ("unsigned short", "snd_env_dir", env.directory),
-        ("unsigned short", "snd_env", env.words()),
+        ("unsigned char", "snd_phrases", bytes(frame_bank.phrases)),
         ("unsigned char", "snd_songs", bytes(blob)),
         ("unsigned short", "snd_song_at", offsets),
     ]
-    defs = {"SND_FILTER_ZERO": FILTER_ZERO, "SND_FILTER_SIZE": FILTER_SIZE, "SND_PCUT_BIAS": PCUT_BIAS}
-    for name in ("TRI", "SAW", "PULSE", "NOISE", "RING", "OFF"):
-        defs["SND_W_" + name] = globals()[name]
-    defs["SND_BANDS"] = len(BANDS)
-    defs["SND_LENGTHS"] = len(LENGTHS)
+    defs = {"SND_BLOCK_FRAMES": BLOCK_FRAMES}
     ids = {f"SND_{kind}_COUNT": len(scores) for kind, scores in (("TUNE", tunes), ("FX", effects))}
     for kind, scores in (("TUNE", tunes), ("FX", effects)):
         ids.update((f"SND_{kind}_{name.upper().replace('-', '_')}", i) for i, (name, _) in enumerate(scores))

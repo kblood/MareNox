@@ -18,11 +18,6 @@ void snd_note(unsigned int ch)
     printf("n %u\n", ch);
 }
 
-void snd_envelope(unsigned int ch, unsigned int level, unsigned int rms)
-{
-    printf("e %u %u %u\n", ch, level, rms);
-}
-
 int main(int argc, char **argv)
 {
     int frame, at = 2;

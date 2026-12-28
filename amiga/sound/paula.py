@@ -87,7 +87,6 @@ class Paula:
     def run(self, trace, audio):
         n = len(trace)
         registers = np.zeros((n, 4, 4), dtype=int)
-        envelope = np.zeros((n, 4, 2), dtype=int)
         notes = []
         onset = np.full((n, 4), np.nan)
         signal = np.zeros((4, n * SAMPLES)) if audio else None
@@ -100,9 +99,6 @@ class Paula:
                     t += values[0] * LINE
                 elif tag == 'n':
                     notes.append((f, values[0]))
-                elif tag == 'e':
-                    v, level, rms = values
-                    envelope[f, v] = level, rms
                 else:
                     reg, val = values
                     if reg == 0x096:
@@ -152,7 +148,7 @@ class Paula:
                     ch.tick += ch.period
                 j = np.searchsorted(ticks, t0 + time_grid, side="right")
                 signal[v, f*SAMPLES:(f+1)*SAMPLES] = np.asarray(samples)[j] * (ch.vol / 64)
-        return registers, envelope, notes, onset, signal
+        return registers, notes, onset, signal
 
 
 def reference(tune, n):
@@ -195,17 +191,23 @@ def nominal_lengths():
     return wave, nominal
 
 
-def verify_registers(name, tune, n, trace, bank, nominal, effect, audio):
+def verify_registers(name, tune, n, trace, bank, nominal, tables, effect, audio):
     sid, env, notes, waveform = reference(tune, n)
-    regs, lev, starts, onset, signal = Paula(bank).run(trace, audio)
+    regs, starts, onset, signal = Paula(bank).run(trace, audio)
     base, voices = (3, 1) if effect else (0, 3)
     starts = [(f, v - base) for f, v in starts]
     assert notes == starts, f"{name}: score onset events differ from the player's consumed notes"
-    assert np.array_equal(env[:, :voices], lev[:, base:base+voices]), f"{name}: envelope state or RMS differs"
     expected = (env[:, :voices, 1] > 0) & waveform[:, :voices] & bool(tune.volume)
     actual = regs[:, base:base+voices, 3] > 0
     assert np.array_equal(actual, expected), f"{name}: an unexpected audible/silent frame"
     reference_hz = (sid[:, :voices*7:7] + 256 * sid[:, 1:voices*7:7]) * music.CLOCK / 2**24
+    # The converter applies the reference frame's envelope RMS to the sample
+    # gain. Compare every resulting volume register, and the sample bank/length
+    # while that voice is audible. Pitch is checked independently below.
+    resolved = np.asarray(convert.ScoreFrames(tune, effect, tables).frames(n), dtype=int)
+    physical = regs[:, base:base+voices]
+    assert np.array_equal(physical[:, :, 3], resolved[:, :, 3]), f"{name}: volume-register envelope differs"
+    assert np.array_equal(physical[expected, :2], resolved[expected, :2] * (1, 2)), f"{name}: sample pointer or length differs"
     errors = []
     for f, v in zip(*np.nonzero(expected)):
         addr, size, per, vol = regs[f, base + v]
@@ -273,7 +275,7 @@ def loudness(sid, signal, voices):
 def check_api(exe, bank):
     # Queue and cancel, then switch at the next title pattern. Music keeps
     # running at master 0. Effect replacement, stop, and restart are independent.
-    _, env, notes, _, _ = Paula(bank).run(run_harness(exe, 165, [
+    regs, notes, _, _ = Paula(bank).run(run_harness(exe, 165, [
         (0, 't', 11), (1, 't', 0), (2, 't', 11), (51, 't', 0),
         (80, 'v', 0), (81, 'e', 0), (85, 'v', 4), (90, 'e', 0),
         (123, 't', 255), (124, 'e', 1), (125, 's', 0), (126, 'b', 0), (126, 't', 0)
@@ -285,8 +287,8 @@ def check_api(exe, bank):
     want += [(126 + f, v) for f, v in briefing if f < 39]
     assert [(f, v) for f, v in notes if v < 3] == want
     assert (81, 3) in notes and (90, 3) in notes and (124, 3) in notes
-    assert np.all(env[[81, 90, 124], 3, 1] > 0) and env[125].sum() == 0
-    regs, _, _, _, _ = Paula(bank).run(run_harness(exe, 22, [
+    assert regs[81, 3, 3] == 0 and np.all(regs[[90, 124], 3, 3] > 0) and regs[125, :, 3].sum() == 0
+    regs, _, _, _ = Paula(bank).run(run_harness(exe, 22, [
         (0, 't', 0), (5, 'v', 0), (10, 'v', 4), (15, 'v', 8), (20, 't', 255)
     ]), False)
     assert np.all(regs[5:10, :, 3] == 0) and np.all(regs[20:, :3, 3] == 0)
@@ -304,6 +306,8 @@ def main():
     exe = compile_harness()
     bank, nominal = nominal_lengths()
     tunes, effects = convert.inputs()
+    _, wave_offsets = convert.waves()
+    tables = convert.score_tables(wave_offsets, tunes + effects)
     check_api(exe, bank)
     failed = []
     for is_effect, scores in enumerate((tunes, effects)):
@@ -314,7 +318,7 @@ def main():
             n = first + (60 if tune.once else tune.speed * tune.rows)
             trace = run_harness(exe, n, [(0, 'e' if is_effect else 't', index)])
             audio = args.wav or not (args.registers_only or is_effect)
-            sid, signal, (notes, pitches, cents, late) = verify_registers(name, tune, n, trace, bank, nominal, is_effect, audio)
+            sid, signal, (notes, pitches, cents, late) = verify_registers(name, tune, n, trace, bank, nominal, tables, is_effect, audio)
             print(f"{name:16s} {sizes[name]:4d} B  {notes:4d} notes  {pitches:5d} pitches  {cents:5.2f} cents  {late:5.2f} ms",
                   end="", flush=True)
             if audio and not is_effect:
