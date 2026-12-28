@@ -74,6 +74,27 @@ def compare(expected, got):
     return bad, mapping, one_to_one, first
 
 
+def best_offset(expected, got, reach=6):
+    """The shift (dy, dx) of the shown picture that agrees best with the expected screen: (differing dots, dy, dx)."""
+    idx = S.palette_index(expected).astype(np.int64)
+    best = None
+    for dy in range(-reach, reach + 1):
+        for dx in range(-reach, reach + 1):
+            ey = slice(max(0, -dy), min(200, 200 - dy))
+            ex = slice(max(0, -dx), min(320, 320 - dx))
+            gy = slice(max(0, dy), min(200, 200 + dy))
+            gx = slice(max(0, dx), min(320, 320 + dx))
+            e = idx[ey, ex].ravel()
+            g = got[gy, gx].reshape(-1, 3)
+            bad = 0
+            for c in np.unique(e):
+                values, counts = np.unique(g[e == c], axis=0, return_counts=True)
+                bad += int(counts.sum() - counts.max())
+            if best is None or bad < best[0]:
+                best = (bad, dy, dx)
+    return best
+
+
 def annotate(level, lines):
     """GitHub's workflow command: the text is kept with the job's check run, where the public API shows it."""
     text = "\n".join(lines).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
@@ -148,6 +169,8 @@ def main() -> int:
                 diag.append(f"sample {k}: frame {at} ({at / FRAME_RATE:.2f} s) picture {name}: "
                             f"{'SAME' if ok else 'DIFFERENT'}, {bad} dots differ, one to one {one_to_one}")
                 if not ok:
+                    bad_shift, dy, dx = best_offset(expected, got)
+                    diag.append(f"  best offset of the shown picture: dy {dy} dx {dx}: {bad_shift} dots differ")
                     diag.append(f"  colours scene -> shown: {mapping}")
                     for x, y, e, shown_rgb in first:
                         diag.append(f"  dot x {x} y {y}: scene colour {e}, shown {shown_rgb}")
