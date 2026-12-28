@@ -341,7 +341,31 @@ def saves_pages(name, lang):
     return s
 
 
-CORE_SAVE = {"saves-da": "lang 1\nvol 0\nintro 1\n", "saves-en": "lang 0\nvol 0\nintro 1\n",
+def clock_pages(lang):
+    """the clock of a mission with a hold (quorum-3: its clock says "Hold ud" / "Hold out"): at the start, at one minute on and
+    in its last minute, where the clock is red. The mission is reached with the first two won (save_for)."""
+    s = Script("clock-da" if lang == 1 else "clock-en")
+    s.wait(5)
+    s.click(100, 113)                            # title: campaign (row 0)
+    s.wait(3)
+    s.click(160, 54)                             # the sides: the Quorum
+    s.wait(3)
+    s.click(160, 54 + 16 * 2)                    # the missions: quorum-3 (row 2)
+    s.wait(3)
+    s.key("ESC")                                 # leave the briefing: the war begins
+    s.wait(3)
+    s.war_begins()
+    s.shot("start")
+    s.at(60)
+    s.shot("hold")
+    s.at(545)
+    s.shot("last-minute")
+    s.quit()
+    return s
+
+
+CORE_SAVE = {"clock-da": save_for(0, 2, 1), "clock-en": save_for(0, 2, 0),
+             "saves-da": "lang 1\nvol 0\nintro 1\n", "saves-en": "lang 0\nvol 0\nintro 1\n",
              "saves-damaged-da": "lang 1\nvol 0\nintro 1\n"}
 # files a script's data folder gets before it runs: a damaged save for the damaged-file picture
 CORE_FILES = {"saves-damaged-da": {"NOX1.SAV": b"MNSV\x01\x00" + bytes(range(64)) + b"not a save"}}
@@ -387,6 +411,7 @@ def generated():
         keys_test(),
         howto_pages(),
         remnant_war(),
+        clock_pages(1), clock_pages(0),
         signs_war(1), signs_war(0),
         free_lost(0, 1), free_lost(1, 0), free_lost(2, 0),
         free_army(0, 1, 0),

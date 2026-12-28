@@ -1,0 +1,15 @@
+wait 5
+click 100 113
+wait 3
+click 160 54
+wait 3
+click 160 86
+wait 3
+key ESC
+wait 3
+shot test-results/pc/clock-en-00m00s-start.png
+wait 3000
+shot test-results/pc/clock-en-01m00s-hold.png
+wait 24250
+shot test-results/pc/clock-en-09m05s-last-minute.png
+quit
