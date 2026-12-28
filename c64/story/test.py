@@ -51,26 +51,38 @@ def expected_screen(layout, sample_t):
     return S.render(tl["events"], sample_t, S.Assets(rep))
 
 
-def compare(expected, got):
-    """Dots that differ from the expected screen, with the mapping of the colours; and whether it is one to one.
-    Also the first differing dots (x, y, expected colour, shown colour), for the report."""
+# The shown picture starts this many lines above the scene's first line: measured on CI (run 52216479612): VICE's
+# picture() starts 4 lines above the VIC's display line 51. The top and bottom 4 lines of the scene are not compared.
+SHIFT_Y = -4
+
+
+def compare(expected, got, dy=SHIFT_Y, dx=0):
+    """Dots that differ, with the colour mapping (scene colour -> shown), whether it is one to one, and the first
+    differing dots (x, y, scene colour, shown colour), in the scene's coordinates. The shown picture is compared
+    shifted by (dy, dx): got[y + dy, x + dx] is expected[y, x]."""
     idx = S.palette_index(expected).astype(np.int64)
-    flat = got.reshape(-1, 3)
+    ey = slice(max(0, -dy), min(200, 200 - dy))
+    ex = slice(max(0, -dx), min(320, 320 - dx))
+    gy = slice(max(0, dy), min(200, 200 + dy))
+    gx = slice(max(0, dx), min(320, 320 + dx))
+    e = idx[ey, ex]
+    g = got[gy, gx]
+    flat = g.reshape(-1, 3)
     mapping = {}
-    for e in np.unique(idx):
-        values, counts = np.unique(flat[idx.ravel() == e], axis=0, return_counts=True)
-        mapping[int(e)] = tuple(int(x) for x in values[np.argmax(counts)])
+    for c in np.unique(e):
+        values, counts = np.unique(flat[e.ravel() == c], axis=0, return_counts=True)
+        mapping[int(c)] = tuple(int(x) for x in values[np.argmax(counts)])
     one_to_one = len(set(mapping.values())) == len(mapping)
     lut = np.zeros((16, 3), dtype=np.int64)
-    for e, rgb in mapping.items():
-        lut[e] = rgb
-    wrong = np.any(got.astype(np.int64) != lut[idx], axis=2)
+    for c, rgb in mapping.items():
+        lut[c] = rgb
+    wrong = np.any(g.astype(np.int64) != lut[e], axis=2)
     bad = int(wrong.sum())
     first = []
     for y, x in zip(*np.nonzero(wrong)):
         if len(first) >= 4:
             break
-        first.append((int(x), int(y), int(idx[y, x]), tuple(int(c) for c in got[y, x])))
+        first.append((int(x) + max(0, -dx), int(y) + max(0, -dy), int(e[y, x]), tuple(int(c) for c in g[y, x])))
     return bad, mapping, one_to_one, first
 
 
