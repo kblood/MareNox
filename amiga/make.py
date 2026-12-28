@@ -195,10 +195,14 @@ def build_boot(entries):
     return bytes(block)
 
 
+programs_bytes = 0                 # the two programs' disk sizes of the last make_adf (for size_table)
+
+
 def make_adf(name, sources, defines, files=()):
     """One disk for both machines: name.adf. The layout is disk/layout.py: the boot block and the directory first, then the
     A500's program, the A1200's program and the files (layout.pack_file's tuples), each at a multiple of 512 bytes.
     Returns (adf, the A500's file size, the A500's memory)."""
+    global programs_bytes
     position = layout.BOOT + layout.DIRECTORY
     images, entries = [], []
     for machine, base in MACHINES.items():
@@ -208,6 +212,7 @@ def make_adf(name, sources, defines, files=()):
         position += file_size
         if machine == "a500":
             first = (file_size, memory)
+    programs_bytes = sum(entry[1] for entry in entries)     # both programs on this disk (size_table reads it)
     placed, image = layout.place(files, position)
     images.append(image)
     position += len(image)
@@ -428,7 +433,6 @@ def game():
     long_values = reference_war(WAR_LONG_TICKS)
     packed = [layout.pack_file(name, data) for name, data in assets.files() + campaign_files.files()]
     war_adf, war_size, war_memory = make_adf("war-check", game_sources(False), ["-DWAR_TEST"], packed)
-    size_table(packed, 2 * war_size)
     (OUT / "war.orders").write_text(war_orders(values))
     long_adf, _, _ = make_adf("war-long", game_sources(False), ["-DWAR_TEST", "-DWAR_CHECK_TICKS=%d" % WAR_LONG_TICKS], packed)
     (OUT / "war-long.orders").write_text(war_orders(long_values, WAR_LONG_TICKS, walk=True))
@@ -442,6 +446,7 @@ def game():
     adf, file_size, memory = make_adf("campaign-test", game_sources(True), ["-DCAMP_TEST", "-DNOX_MISSIONS"], packed)
     print("campaign test: %s, the A500's program %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(True), ["-DNOX_MISSIONS"], packed)
+    size_table(packed, programs_bytes)           # the game's disk, the one that ships: both programs as they are on it
     print("game: %s, the A500's program %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
 
 
