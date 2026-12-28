@@ -5,6 +5,7 @@
 #include "banks.h"
 
 #define DROP 0xFFFF
+#define SLOT_MINE 57                      /* a letter of the black ones (56..59) that no cell shows: our mine's dot */
 
 u8 vx, vy;
 u8 sel[NOX_UPS];
@@ -180,6 +181,9 @@ static u8 cell_at(u8 mx, u8 my)
         }
     }
     s = tile_base[t] + k;
+    if (!k && g_side[ME] == NOX_SIDE_REMNANT && (m_ground[t] & NOX_MINE) && (m_ground[t] & 7) != NOX_G_BOULDER) {
+        s = SLOT_MINE;                     /* a mine of ours: the mark on the ground */
+    }
     cc = slot_col[s];
     return s;
 }
@@ -479,13 +483,16 @@ static void events(void)
             if (!sfx && near(x, y)) {
                 sfx = SFX_SHOT;
             }
-        } else if (w == NOX_EV_DIE) {
+        } else if (w == NOX_EV_DIE || w == NOX_EV_MINE) {    /* a mine is gone after its boom */
             x = (u8)(e[2] << 1);
             y = (u8)(e[3] << 1);
             fx_new(x, y, SPR_BOOM, 6);
             if (near(x, y)) {
                 sfx = SFX_BOOM;
             }
+            restore4(x, y);
+        } else if (w == NOX_EV_DOWN || w == NOX_EV_BLOW) {   /* under or up: a puff; a blow on a boulder: a spark */
+            fx_new((u8)(e[2] << 1), (u8)(e[3] << 1), w == NOX_EV_BLOW ? SPR_SPARK : SPR_BOOM, 3);
         } else if (w == NOX_EV_BLD) {
             if (b_kind[a] == NOX_NONE) {
                 x = (u8)((e[2] << 1) + 1);
@@ -513,13 +520,15 @@ static void units(void)
     u8 u, k, tx, ty, x, y, n = 0, r, changed, i;
     for (u = 0; u < NOX_UNITS; u++) {
         k = u_kind[u];
-        if (k == NOX_NONE) {
+        if (k == NOX_NONE || u_mode[u] == NOX_UNDER || (u >= NOX_UPS && NOX_HIDDEN(u))) {   /* not there: none, under, an enemy's hidden */
             if (v_on[u]) {
                 v_on[u] = 0;
                 restore4(v_x[u], v_y[u]);
             }
             v_mid[u] = 0;
-            v_base[u] = NOX_NONE;
+            if (k == NOX_NONE) {
+                v_base[u] = NOX_NONE;
+            }
             continue;
         }
         tx = (u8)(u_x[u] << 1);
@@ -721,6 +730,10 @@ COLD void view_start(void)
         CHARSET[(u16)(SLOT_BLACK * 8) + x] = 0x55;
         slot_col[(u8)(SLOT_BLACK + (x & 3))] = MC;
     }
+    for (x = 0; x < 8; x++) {              /* our mine: the letter after the black ones, its dot red */
+        CHARSET[(u16)(SLOT_MINE * 8) + x] = x > 5 ? 0x0F : 0;
+    }
+    slot_col[SLOT_MINE] = MC | 2;
     for (i = 0; i < N_RECS; i++) {
         rec_group[i] = NOX_NONE;
     }

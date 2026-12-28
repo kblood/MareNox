@@ -26,6 +26,7 @@
 #define DO_LANGUAGE 8
 #define DO_END 9
 #define DO_MODE 10
+#define DO_MINE 11
 
 u8 bld_now, n_sel;
 static u8 item_do[ITEMS], item_arg[ITEMS], n_items;
@@ -37,6 +38,7 @@ static u8 last_unit, last_time;           /* for the second press */
 static u8 dragging, over;
 static u8 quiet;                          /* ticks until the next cry of alarm */
 extern u8 g_alarm[2];                     /* core/nox_int.h: a building was hit */
+static u8 chosen_kinds(void);
 
 static void message(u8 text, u8 col, u8 sound)
 {
@@ -124,6 +126,9 @@ static void menu(void)
         item(T_STOP, DO_STOP, 0);
         item(T_ALL, DO_ALL, 0);
         item(T_LET_GO, DO_LET_GO, 0);
+        if (chosen_kinds() & 2) {
+            item(T_LAY_MINE, DO_MINE, 0);
+        }
     } else {
         k = bld_now == NOX_NONE ? NOX_NONE : b_kind[bld_now];
         if (k != NOX_NONE) {
@@ -206,6 +211,43 @@ static u8 unit_at(u8 mx, u8 my, u8 from, u8 to)
     return NOX_NONE;
 }
 
+/* Remnant units chosen: they go in at our shafts; riders only: they lay mines. */
+/* What is chosen: bit 0, a Remnant unit (it goes in at our shafts); bit 1, only riders (they lay mines). */
+static __attribute__((noinline)) u8 chosen_kinds(void)
+{
+    u8 u, rem = 0, other = 0, any = 0;
+    for (u = 0; u < NOX_UPS; u++) {
+        if (sel[u] && u_kind[u] != NOX_NONE) {
+            any = 1;
+            rem |= nox_u_side[u_kind[u]] == NOX_SIDE_REMNANT;
+            other |= u_kind[u] != NOX_U_RIDER;
+        }
+    }
+    return rem | (any && !other ? 2 : 0);
+}
+
+/* A finished shaft or minehead of ours: building b, or the building under m_occ's letter o. */
+static __attribute__((noinline)) u8 shaft_b(u8 b)
+{
+    return b < NOX_BPS && (b_kind[b] == NOX_B_SHAFT || b_kind[b] == NOX_B_MINEHEAD) && !b_left[b];
+}
+
+static __attribute__((noinline)) u8 shaft_at(u8 o)
+{
+    return (o & NOX_BLD) && shaft_b(o & 0x7F);
+}
+
+static __attribute__((noinline)) void lay_mines(void)
+{
+    u8 u;
+    for (u = 0; u < NOX_UPS; u++) {
+        if (sel[u]) {
+            nox_order(u, NOX_MOVE, u_x[u], u_y[u]);
+        }
+    }
+    sfx = SFX_CLICK;
+}
+
 static void press_menu(u8 i)
 {
     u8 a = item_arg[i], u;
@@ -261,6 +303,9 @@ static void press_menu(u8 i)
         free_war ^= 1;
         sfx = SFX_CLICK;
         break;
+    case DO_MINE:
+        lay_mines();
+        break;
     case DO_END:
         war_new(0, 1, 1);
         break;
@@ -269,7 +314,7 @@ static void press_menu(u8 i)
 
 static void press_map(u8 mx, u8 my)
 {
-    u8 tx = mx >> 1, ty = my >> 1, u, o, any = 0, fight;
+    u8 tx = mx >> 1, ty = my >> 1, u, o, k, boulder, any = 0, fight;
     if (placing != NOX_NONE) {
         if (nox_build(placing, tx, ty) != NOX_NONE) {
             placing = NOX_NONE;
@@ -289,6 +334,10 @@ static void press_map(u8 mx, u8 my)
         return;
     }
     u = unit_at(mx, my, 0, NOX_UPS);
+    if (u != NOX_NONE && sel[u] && (chosen_kinds() & 2)) {     /* riders only: fire on one of them lays a mine */
+        lay_mines();
+        return;
+    }
     if (u != NOX_NONE) {
         if (u == last_unit && (u8)(frames - last_time) < 30) {     /* twice: all of its kind in sight */
             for (o = 0; o < NOX_UPS; o++) {
@@ -306,6 +355,15 @@ static void press_map(u8 mx, u8 my)
         return;
     }
     o = m_occ[NOX_TILE(tx, ty)];
+    if (shaft_at(o) && (chosen_kinds() & 1)) {        /* Remnant units go in at the shaft by themselves */
+        for (u = 0; u < NOX_UPS; u++) {
+            if (sel[u] && u_kind[u] != NOX_NONE && nox_u_side[u_kind[u]] == NOX_SIDE_REMNANT) {
+                nox_order(u, NOX_MOVE, b_x[o & 0x7F], b_y[o & 0x7F]);
+            }
+        }
+        sfx = SFX_CLICK;
+        return;
+    }
     if ((o & NOX_BLD) && (u8)(o & 0x7F) < NOX_BPS) {
         let_go();
         bld_now = o & 0x7F;
@@ -320,12 +378,14 @@ static void press_map(u8 mx, u8 my)
     if (fight == NOX_NONE && (o & NOX_BLD)) {
         fight = o;
     }
+    boulder = (m_ground[NOX_TILE(tx, ty)] & 7) == NOX_G_BOULDER;
     for (u = 0; u < NOX_UPS; u++) {
         if (sel[u] && u_kind[u] != NOX_NONE) {
             if (fight != NOX_NONE) {
                 nox_hit(u, fight);
-            } else {
-                nox_order(u, nox_u_damage[u_kind[u]] ? NOX_ATTACK : NOX_MOVE, tx, ty);
+            } else {                           /* troopers and oxen break a boulder: they attack it */
+                k = u_kind[u];
+                nox_order(u, nox_u_damage[k] || (boulder && (k == NOX_U_TROOPER || k == NOX_U_OX)) ? NOX_ATTACK : NOX_MOVE, tx, ty);
             }
             any = 1;
         }
@@ -467,7 +527,8 @@ void hand_tick(void)
     }
     over = item_at(hand_x, hand_y);
     for (i = 0; i < n_items; i++) {
-        item_col[i] = i == over ? (colour_of(i) == WHITE || demo ? YELLOW : colour_of(i)) : colour_of(i);
+        k = colour_of(i);
+        item_col[i] = i == over && (k == WHITE || demo) ? YELLOW : k;
     }
     if (quiet) {
         quiet--;
@@ -528,6 +589,8 @@ void hand_tick(void)
             look = nox_can_build(placing, tx, ty) ? SPR_CURSOR + 3 : SPR_CURSOR + 2;
         } else if (aiming != NOX_NONE) {
             look = SPR_CURSOR + 2;
+        } else if ((chosen_kinds() & 1) && shaft_at(m_occ[NOX_TILE(tx, ty)])) {   /* green: Remnant units go in here */
+            look = SPR_CURSOR + 3;
         }
     }
     SPRITE_PTR[0] = (u8)(SPRITE_0 + look);

@@ -62,6 +62,9 @@ da = "For lidt sand"
 [needs]
 en = "Needs"
 da = "Kræver"
+[lay_mine]
+en = "Lay mine"
+da = "Læg mine"
 [attack]
 en = "Our base is attacked!"
 da = "Basen bliver angrebet!"

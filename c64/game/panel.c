@@ -140,7 +140,7 @@ void panel_mini(void)
                 } else if ((u8)(o - 1) < NOX_UPS) {
                     v |= 3;
                 } else {
-                    v |= c > 1 ? 2 : 1;
+                    v |= c > 1 && !NOX_HIDDEN(o - 1) ? 2 : 1;     /* an enemy's hidden rider is not on the map */
                 }
             }
             x++;

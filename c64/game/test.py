@@ -409,6 +409,81 @@ def part_rich():
     check(p.late < 60, f"no colour is written while its line is shown ({p.late})")
 
 
+def poke(p, name, i, v):
+    p.m.ram[p.sym[name] + i] = v & 255
+
+
+def cell_of(x, y):
+    return ((y >> 4) << 4) | (x >> 4)
+
+
+def put_unit(p, u, kind, x, y):
+    """A unit of a kind put on a tile by hand: what the rules would have made."""
+    for name, v in (("u_kind", kind), ("u_x", x), ("u_y", y), ("u_hp", 50), ("u_mode", 0), ("u_wake", 0), ("u_dark", 0),
+                    ("u_load", 0), ("u_tgt", NONE), ("u_kills", 0), ("u_cell", cell_of(x, y))):
+        poke(p, name, u, v)
+    poke(p, "m_occ", 32 * y + x, u + 1)
+
+
+def screen_at(p, tx, ty):
+    """The letter of a tile's upper left in the window, or None."""
+    r, c = 2 * ty - p.at("vy"), 2 * tx - p.at("vx")
+    return p.ram[0xC400 + 40 * r + c] if 0 <= r < 20 and 0 <= c < 40 else None
+
+
+def redraw(p):
+    """The window as it is again: a press on the small map draws every letter."""
+    vx, vy = p.at("vx"), p.at("vy")
+    p.press(10, 165)
+    p.press(vx // 2 + 10, 165 + vy // 2)
+
+
+def part_rules():
+    """The rules' new things on the screen and in the hand: under the ground, an enemy's hidden rider, our mines, the tunnel and
+    the mine from the joystick. Units are put by hand where the rules would have put them."""
+    p = start(2)
+    redraw(p)
+    t = next(k for k in (8, 9, 10, 11, 12) if p.at("m_occ", 32 * k + k) == 0 and (p.at("m_ground", 32 * k + k) & 7) != 4)   # free, not a boulder
+    poke(p, "s_fog", cell_of(t, t), 2)
+    poke(p, "m_ground", 32 * t + t, p.at("m_ground", 32 * t + t) | 8)
+    redraw(p)
+    check(screen_at(p, t, t) == 57, "our own mine is shown on the ground")
+    poke(p, "m_ground", 32 * t + t, p.at("m_ground", 32 * t + t) & ~8)
+    put_unit(p, 0, 13, 6, 5)
+    p.m.frames(20)
+    check(p.at("v_on", 0) == 1, "our rider stands on the screen")
+    poke(p, "u_mode", 0, 3)
+    p.m.frames(20)
+    check(p.at("v_on", 0) == 0 and clean(p), "a unit under the ground is not on the screen")
+    poke(p, "u_mode", 0, 0)
+    poke(p, "s_fog", 0, 2)
+    put_unit(p, 40, 13, 9, 9)
+    p.m.frames(20)
+    check(p.at("v_on", 40) == 1, "an enemy rider in sight is on the screen")
+    poke(p, "u_dark", 40, 4)
+    p.m.frames(20)
+    check(p.at("v_on", 40) == 0 and clean(p), "an enemy's hidden rider is not on the screen")
+    poke(p, "u_dark", 40, 0)
+    p.m.frames(20)
+    check(p.at("v_on", 40) == 1, "the enemy's rider comes back when it moves")
+    sh = [i for i in range(9) if p.text(2 + i // 3, 9 + 10 * (i % 3), 10) == "Skakt"]     # the shaft's place in the menu
+    shaft = build(p, sh[0], NEAR) if sh else None
+    check(shaft is not None, "a shaft of ours is built")
+    if shaft is None:
+        return
+    bx, by = p.at("b_x", shaft), p.at("b_y", shaft)
+    put_unit(p, 0, 13, bx, by + 3)
+    p.press_tile(bx, by + 3)
+    check(p.at("sel", 0) == 1, "a rider is chosen")
+    p.press_tile(bx, by)
+    check(p.at("u_mode", 0) == 1 and (p.at("u_tx", 0), p.at("u_ty", 0)) == (bx, by), "a press on our shaft sends the rider to its tile: the tunnel order")
+    check(p.at("bld_now") == NONE, "the shaft is not chosen by it")
+    put_unit(p, 1, 13, bx - 3, by + 3)
+    p.press_tile(bx - 3, by + 3)
+    p.press_tile(bx - 3, by + 3)
+    check(p.at("u_load", 1) == 1 and p.at("m_ground", 32 * (by + 3) + bx - 3) & 8, "the mine from the joystick is laid")
+
+
 def main():
     parts = {n[5:]: f for n, f in globals().items() if n.startswith("part_")}
     if len(sys.argv) != 2:                # each in a process of its own, at the same time
