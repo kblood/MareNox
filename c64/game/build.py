@@ -8,7 +8,9 @@ Makes c64/game/built/marenox.crt, an EasyFlash cartridge, and marenox.map. The b
   4-..   the pictures (pack.py), 256 records a bank
   then   one bank of words, letters, maps and sprites, one of the routines that move the map a letter
   then   one bank a tune: the player at $8000, the tune at $A000 (music.ld)
-  then   the film player (../film), $0800 to $3FFF, and what it shows (../film/pack.py)"""
+  then   the film player (../film), $0800 to $3FFF, and what it shows (../film/pack.py)
+  bank 47 the flash driver (flashdrv.s): the save sectors 6 and 7 of both chips (banks 48 to 63) are kept free for records
+         (store.c); the build fails when a bank of the game lies in one of them"""
 import os
 import subprocess
 import sys
@@ -30,6 +32,9 @@ BANK = 0x4000
 TUNE_MAX = 0x2000                         # a tune: 8 KB, the second half of its bank
 STACK = 0xC400                            # the C stack grows down from here (link.ld)
 STACK_BYTES = 192                         # what it may use: 69 at most in test.py; the rest is the program's memory
+FLASH_DRV_BANK = 47                       # flash.h: the driver's bank, after the game's
+FLASH_DRV_SIZE = 240                      # flash.h: $0200 to $02EF
+SAVE_SECTORS = (6, 7)                     # 64 KB sectors of both chips: 8 banks each (sector s is banks 8s to 8s+7)
 
 
 def tool(name):
@@ -140,6 +145,27 @@ def program(name, entries, link, srcs, *flags):
     return (OUT / f"{name}.bin").read_bytes(), sym
 
 
+def flash_driver():
+    """flashdrv.s at $0200, padded to FLASH_DRV_SIZE bytes: the bank's bytes from $8000 on."""
+    run(tool("clang"), "--target=mos", "-c", HERE / "flashdrv.s", "-o", OUT / "flashdrv.o")
+    run(tool("ld.lld"), "-e", "flashdrv", "-T", HERE / "flashdrv.ld", OUT / "flashdrv.o", "-o", OUT / "flashdrv.elf")
+    run(tool("llvm-objcopy"), "-O", "binary", OUT / "flashdrv.elf", OUT / "flashdrv.bin")
+    b = (OUT / "flashdrv.bin").read_bytes()
+    if len(b) > FLASH_DRV_SIZE:
+        raise SystemExit(f"flashdrv.s has {len(b)} bytes; $0200 to $02EF takes {FLASH_DRV_SIZE}")
+    print(f"flash driver: {len(b)} of {FLASH_DRV_SIZE} bytes ({FLASH_DRV_SIZE - len(b)} free)")
+    return b.ljust(FLASH_DRV_SIZE, b"\0")
+
+
+def save_sectors(used):
+    """Which 64 KB sectors of both chips hold no bank of the game: the save sectors must be among them."""
+    free = [s for s in range(8) if all(b >= used for b in range(8 * s, 8 * s + 8))]
+    for s in SAVE_SECTORS:
+        if s not in free:
+            raise SystemExit(f"game data lies in save sector {s} (banks {8 * s} to {8 * s + 7}): the game has {used} banks")
+    print(f"free sectors of both chips: {free} (banks {used} to 63 are not used); the saves take {list(SAVE_SECTORS)}")
+
+
 def boot(**names):
     (OUT / "begin.s").write_text("".join(f".globl {n}\n.set {n}, {v}\n" for n, v in names.items()), encoding="ascii")
     for s, o in ((HERE / "boot.s", "boot.o"), (OUT / "begin.s", "begin.o")):
@@ -194,6 +220,10 @@ def main():
     assert len(full) == 0xB800, f"the program has {len(image)} bytes"
     banks = [full[:0x2000] + b, full[0x2000:0x6000], full[0x6000:0xA000], full[0xA000:]]
     banks += pics + [(PACK / "misc.bin").read_bytes(), shifts] + tunes + [film_image.ljust(BANK, b"\0")] + missions + [(cold.ljust(0x1800, b"\0") + late).ljust(BANK, b"\0")] + films
+    assert len(banks) <= FLASH_DRV_BANK, f"{len(banks)} banks: the flash driver's bank is {FLASH_DRV_BANK}"
+    banks += [b"\xff" * BANK] * (FLASH_DRV_BANK - len(banks))
+    banks.append(flash_driver().ljust(BANK, b"\xff"))
+    save_sectors(len(banks))
     assert len(banks) <= 64, f"{len(banks)} banks"
     (OUT / "marenox.crt").write_bytes(crt(banks, "MARE NOX"))
     ends = {}
