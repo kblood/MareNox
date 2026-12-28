@@ -18,6 +18,7 @@
 #define BPL1MOD 0x108
 #define BPL2MOD 0x10A
 #define BPL1PTH 0x0E0
+#define SPR0PTH 0x120
 #define COLOR00 0x180
 #define DIWSTRT 0x08E
 #define DIWSTOP 0x090
@@ -33,6 +34,7 @@
 
 nox_u16 scr_bits[SCR_PLANES][SCR_ROW_WORDS * SCR_H];
 static nox_u16 copper[COPPER_WORDS];
+static nox_u16 blank_sprite[2];
 static nox_u16 dbl[256];              /* a byte of dots to the word of the two points each dot takes (first dot in the top bit) */
 static unsigned long frames;
 
@@ -89,6 +91,11 @@ void scr_start(void)
     copper[151] = 0xFFFE;
     copper[216] = 0xFFFF;
     copper[217] = 0xFFFE;
+    a = (unsigned long)blank_sprite;
+    for (i = 0; i < 8; i++) {
+        REG(SPR0PTH + 4 * i) = (nox_u16)(a >> 16);
+        REG(SPR0PTH + 4 * i + 2) = (nox_u16)a;
+    }
     REG(BPLCON0) = 0x5200;            /* five planes, colour */
     REG(BPLCON1) = 0;
     REG(BPLCON2) = 0;

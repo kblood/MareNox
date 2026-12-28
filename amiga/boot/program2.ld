@@ -24,7 +24,7 @@ SECTIONS
   .chip.bss (NOLOAD) : {
     . = ALIGN(4);
     __chip_bss_start = .;
-    *(.bss.scr_bits) *(.bss.copper) *(.bss.pointer_data) *(.bss.raw_words) *(.bss.frame_dots) *(.chip.bss)
+    *(.bss.scr_bits) *(.bss.copper) *(.bss.pointer_data) *(.bss.raw_words) *(.bss.frame_dots) *(.bss.blank_sprite) *(.chip.bss)
     . = ALIGN(4);
     __chip_bss_end = .;
   } > chip

@@ -67,7 +67,7 @@ DATA_ROOM = 0x40000
 # places them by name, the sources are compiled with -fdata-sections)
 CHIP_SYMS = ["scr_bits", "copper", "pointer_data", "raw_words", "bld_planes", "unit_planes", "bld_masks", "unit_masks",
              "ground_planes", "ground_dim", "ground_mask", "zero16", "sel_mask", "sel_zero", "frame_mask",
-             "frame_dots"]
+             "frame_dots", "blank_sprite"]
 LAST_PARTS = {}                                   # the parts of the last game programs, for the memory report
 
 
@@ -498,7 +498,7 @@ def war_input_orders():
             "told 0 %d %d\ntold 11 %d %d\npicture pointer 12\nmove %d %d\nrun 2\npicture pointed 12\nleft\nrun 10\n"
             "move %d %d\nrun 5\nright\nrun 10\npicture ordered 12\nleft\nrun 10\nword 43 1\nword 44 2\n"
             "move %d 0\nrun 300\npicture scrolled 4\n"      # the window is over unseen fog at the edge: few colours (6 and 7 in CI)
-            "told 8 1 %d\npicture end 4\npicture time 99\n"
+            "told 8 1 %d\npicture end 4\nrun 1\npicture time 99\n"
             % (INPUT_TICK, MARK0, WAIT_PICTURES, INPUT_TICK, WAIT_PICTURES, to_unit[0], to_unit[1], to_ground[0], to_ground[1],
                to_edge, WAIT_PICTURES))
 

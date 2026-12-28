@@ -37,7 +37,8 @@ int main(void)
     war_frame();                     /* the last tick is drawn too, before the end */
     told[TELL_COUNT] = WAR_CHECK_TICKS / 100;
     tell_done();                     /* sets told word 8: the test then reads the registers in war_hold */
+    war_hold();
     for (;;)
-        war_hold();
+        ;
     return 0;
 }
