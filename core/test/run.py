@@ -105,8 +105,10 @@ def missions(_):
     opts = ["-DNOX_MISSIONS", "-DTICKS=600", os.path.join(CORE, "mission.c")]
     _, a = sh([pc("mission.c", "mission", *opts)])
     _, b = sh([MOS + "/mos-sim.exe", mos("mission.c", "mission", *opts)])
-    ok = a == b and a.count(" ends ") > 0
-    return ok, "missions: %d, checksums %s" % (a.count(" ends "), "same" if ok else "DIFFER\n%s\n%s" % (a[-300:], b[-300:]))
+    same = a == b and a.count(" ends ") > 0
+    words = subprocess.run([sys.executable, os.path.join(CORE, "missions.py"), "words"], capture_output=True, text=True).returncode == 0
+    ok = same and words
+    return ok, "missions: %d, checksums %s, words %s" % (a.count(" ends "), "same" if same else "DIFFER\n%s\n%s" % (a[-300:], b[-300:]), "ok" if words else "FAIL")
 
 
 def games(exe, seeds):

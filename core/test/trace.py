@@ -102,6 +102,8 @@ def main(argv):
     if a.child:                               # the core's half, started by this program
         core_child(a.name, a.seed)
         return 0
+    for step in ("words.py", "pack.py"):       # the headers and the data file the headless program needs (pc/build.py head does the first)
+        subprocess.run([sys.executable, str(ROOT / "pc" / step)], check=True, stdout=subprocess.DEVNULL)
     bld = load(ROOT / "pc" / "build.py", "pc_build_trace")
     exe = ROOT / "pc" / "built" / "head-dump.exe" if os.name == "nt" else ROOT / "pc" / "built" / "head-dump"
     bld.build("head-dump", bld.CORE + bld.GAME + [bld.HERE / "head.c"], flags=["-DNOX_DUMP"], exe=exe)

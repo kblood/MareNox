@@ -499,6 +499,19 @@ def play(m, seed, idle, verbose=False):
     return None if won == 255 else won == m.me, w.tick / 10
 
 
+def words_check():
+    """the opening words: a click is refused while they are up (12 s) and given after; a plan that clicks at 0 s fails without this"""
+    m = Mission("quorum-1")
+    w = War(m, 1)
+    p = Play(w, "build hive 10,20")
+    early = p.do(p.lines[0])
+    w.advance(WORDS_TICKS + 10)
+    late = p.do(p.lines[0])
+    ok = not early and late and w.tick >= WORDS_TICKS
+    print(f"{'ok  ' if ok else 'FAIL'} words: a click at 0 s {'given' if early else 'refused'}, at {w.tick / 10:.1f} s {'given' if late else 'refused'}")
+    return not ok
+
+
 def test(name, verbose, idle):
     try:
         m = Mission(name)
@@ -530,6 +543,9 @@ def main(args):
         FORCE = float(args[i + 1])
         args = args[:i] + args[i + 2:]
     have = [n for n in NAMES if (SRC / f"{n}.toml").exists()]
+    if args[:1] == ["words"]:
+        library()
+        return words_check()
     if args[:1] == ["test"]:
         opts = [a for a in args[1:] if a.startswith("-")]
         names = [a for a in args[1:] if not a.startswith("-")] or have
