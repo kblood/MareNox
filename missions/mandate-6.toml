@@ -88,14 +88,14 @@ northW = [2, 2]
 en = "Goal: stand 12 seconds on the switch"
 da = "Mål: stå 12 sekunder på afbryderen"
 [task]
-en = "Bulwarks to the gallery first.|Stand twelve seconds on the switch.|Before the clock is at 0."
-da = "Bolværkerne til galleriet først.|Stå tolv sekunder på afbryderen.|Før uret er nul."
+en = "Bulwarks to the gallery first.|Once it wakes, stand 12 s on it.|Before the clock is at 0."
+da = "Bolværkerne til galleriet først.|Når den vågner: stå 12 s på den.|Før uret er nul."
 [won]
-en = "Nine hundred votes. Say it again.|The count stops."
-da = "Ni hundrede stemmer. Sig det igen.|Tællingen stopper."
+en = "The switch is ours.|450 for, 450 against. Say it again.|The count stops."
+da = "Afbryderen er vores.|450 for, 450 imod. Sig det igen.|Tællingen stopper."
 [lost]
-en = "Troops gone, or the vote fell.|The count stands."
-da = "Troppen er væk, eller stemmen faldt.|Tællingen står."
+en = "No fighters left. The vote fell.|The count stands."
+da = "Ingen kæmper. Stemmen faldt.|Tællingen står."
 [say.tally]
 en = "Tally: 450 for, 450 against."
 da = "Tally: 450 for, 450 imod."
@@ -109,5 +109,5 @@ da = "Afbryderen vågner snart.|Saml astronauterne i galleriet."
 en = "The switch is live now.|Stand twelve seconds on it."
 da = "Afbryderen er tændt nu.|Stå tolv sekunder på den."
 [say.stone]
-en = "A stone falls on the bay.|The bay will live, barely."
+en = "A stone falls on the Vehicle Bay.|It will live, barely."
 da = "En sten falder på værkstedet.|Værkstedet lever, knap."

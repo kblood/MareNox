@@ -60,7 +60,7 @@ en = "200 helium before the clock is at 0"
 da = "200 helium før uret er nul"
 [task]
 en = "Raise a hive on dust, by the field.|Motes work it: bank 200 helium|before the clock is at 0."
-da = "Rejs en bistade på støv ved marken.|Fnuggene arbejder: 200 helium|før uret er nul."
+da = "Rejs en bistade på støv ved marken.|Støvfnuggene arbejder: 200 helium|før uret er nul."
 [won]
 en = "Two hundred helium in the bank.|We count it."
 da = "200 helium i banken.|Vi tæller det."
@@ -69,16 +69,16 @@ en = "The count is short.|We count again."
 da = "Tællingen er for lav.|Vi tæller igen."
 [say.start]
 en = "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive makes three motes."
-da = "Bistaden inden for kernens signal.|Marken uden for, på mørk sand.|Bistaden laver tre fnug."
+da = "Bistaden inden for kernens signal.|Marken uden for, på mørk sand.|Bistaden laver tre støvfnug."
 [say.signal]
 en = "Beyond the signal, motes are slow.|Three motes: each carries 6 sand.|Each 4 sand is 1 helium."
-da = "Uden for signal er fnug langsomme.|Tre fnug: hvert bærer 6 sand.|Pr. 4 sand er der 1 helium."
+da = "Uden signal går støvfnug langsomt.|Tre støvfnug: hvert bærer 6 sand.|Pr. 4 sand er der 1 helium."
 [say.field]
 en = "Field: 12 x 8 tiles of dark sand.|Keep the motes on it.|Helium is what we bank."
-da = "Marken: 12 x 8 felter mørk sand.|Hold fnuggene på den.|Helium er det, banken tæller."
+da = "Marken: 12 x 8 felter mørk sand.|Hold støvfnuggene på den.|Helium er det, banken tæller."
 [say.north]
-en = "The south rows are dust now.|The hauler still stands on the edge.|Count the north half, and fast."
-da = "De sydlige rækker er støv nu.|Høsteren står stadig ved kanten.|Tæl den nordlige halvdel, hurtigt."
+en = "The hauler still stands on the edge.|Count the north half, and fast."
+da = "Høsteren står stadig ved kanten.|Tæl den nordlige halvdel, hurtigt."
 [say.hauler]
 en = "A Mandate hauler comes up south.|It takes sand at the field's edge.|Nothing here can stop it yet."
 da = "En høster fra Mandatet kommer op.|Den tager sand ved marken.|Intet her kan stoppe den endnu."
@@ -87,4 +87,4 @@ en = "The south rows are dust now.|The hauler has taken them.|Work the north hal
 da = "De sydligste rækker er støv nu.|Høsteren har taget dem.|Arbejd på den nordlige halvdel."
 [say.shadow]
 en = "The shadow is on the field's south.|Petals give nothing in it.|Motes see one tile less."
-da = "Skyggen er nu over markens syd.|Solblade giver intet der.|Fnuggene ser et felt mindre."
+da = "Skyggen er nu over markens syd.|Solblade giver intet der.|Støvfnuggene ser et felt mindre."

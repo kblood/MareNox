@@ -90,33 +90,33 @@ da = "Brænd fragten Lagune i solen.|Stop den før sydkanten.|Gør det, før ure
 en = "Lagune is burnt. The ledger is lost.|We count one freight less."
 da = "Lagune er brændt. Hovedbogen tabt.|Vi tæller en fragt mindre."
 [lost]
-en = "Lagune is gone with the ledger.|We will be billed for it, again."
-da = "Lagune er væk med hovedbogen.|Vi bliver faktureret for det igen."
+en = "Lagune got away with the ledger.|We will be billed for it, again."
+da = "Lagune slap væk med hovedbogen.|Vi bliver faktureret for det igen."
 [say.start]
-en = "Keep the glass in the sun.|It charges in three minutes.|Watch the west: the escort comes."
-da = "Hold glasset i solen.|Det lader op på tre minutter.|Hold øje mod vest: eskorten kommer."
+en = "Keep the Burning Glass in the sun.|It charges in three minutes.|Watch the west: the escort comes."
+da = "Hold Brændglasset i solen.|Det lader op på tre minutter.|Hold øje mod vest: eskorten kommer."
 [say.charged]
-en = "The glass is charged.|It fires 160 on 3 by 3, in sun.|Three troopers come from the west."
-da = "Glasset er ladet op.|Det skyder 160 på 3 x 3, i solen.|Tre astronauter kommer fra vest."
+en = "The Burning Glass is charged.|It fires 160 on 3 by 3, in sun.|Three troopers come from the west."
+da = "Brændglasset er ladet op.|Det skyder 160 på 3 x 3, i solen.|Tre astronauter kommer fra vest."
 [say.shadow]
-en = "The shadow covers the glass now.|The glass cannot fire into shadow.|It will be back in the sun soon."
-da = "Skyggen dækker glasset nu.|Glasset skyder ikke ind i skyggen.|Det kommer snart tilbage i solen."
+en = "The shadow covers the Burning Glass.|It cannot fire into shadow.|It will be back in the sun soon."
+da = "Skyggen dækker Brændglasset nu.|Det skyder ikke ind i skyggen.|Det kommer snart tilbage i solen."
 [say.raid]
-en = "A second raid comes at the glass.|Four troopers, two bulwarks.|A petrel flies behind them."
-da = "En ny styrke går mod glasset.|Fire astronauter, to bolværker.|En stormsvale flyver bagved."
+en = "A second raid comes at it.|Four troopers, two bulwarks.|A petrel flies behind them."
+da = "En ny styrke går mod den.|Fire astronauter, to bolværker.|En stormsvale flyver bagved."
 
 [say.sun]
-en = "The glass is in the sun again.|It can fire now, at what is in sun."
-da = "Glasset er i solen igen.|Det kan skyde nu, på alt i solen."
+en = "The Burning Glass is in sun again.|It can fire now, at what is in sun."
+da = "Brændglasset er i solen igen.|Det kan skyde nu, på alt i solen."
 [say.landed]
-en = "Lagune is down on the sand edge.|It loads for 90 s, then goes south.|The ledger box is in it."
+en = "Lagune is down on the sand edge.|It loads for 90 s, then goes south.|The ledger is in it."
 da = "Lagune er landet ved kanten.|Den laster i 90 sekunder, så sydpå.|Hovedbogen er i kassen."
 [say.escort]
-en = "Two bulwarks and a petrel come in.|From the west, with the freight.|The glass does not wait for them."
-da = "Eskorten kommer fra vest nu.|De kører med fragten sydpå.|Glasset venter ikke på dem."
+en = "Two bulwarks and a petrel come in.|From the west, with the freight.|The Burning Glass does not wait."
+da = "Eskorten kommer fra vest nu.|De kører med fragten sydpå.|Brændglasset venter ikke på dem."
 [say.leaves]
 en = "Lagune moves south with the ledger.|A moving freight is hard to burn.|Stop it now if you can."
 da = "Lagune kører sydpå med hovedbogen.|Et bevægeligt mål er svært at ramme.|Stop den, mens du kan."
 [say.south]
-en = "The shadow is on the glass again.|The glass cannot fire into shadow.|The freight must burn before."
-da = "Skyggen er på glasset igen.|Glasset skyder ikke ind i skyggen.|Fragten må brændes før."
+en = "The shadow is on the Burning Glass.|It cannot fire into shadow.|The freight must burn before."
+da = "Skyggen er på Brændglasset igen.|Det skyder ikke ind i skyggen.|Fragten må brændes før."

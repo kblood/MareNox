@@ -8,14 +8,14 @@ part ship 130 110 to 130 8 in 10.0
 say da "Hovedbogen står på rampen.|Corvane skriver os ned også.|Vi tager den."
 say en "The ledger sits on the ramp.|Corvane writes us down too.|We take it."
 wait 3.4
-say da "Adu har fire mand ved rampen.|Han lovede: ingen skud mod skakter.|Vi ser, om han holder."
-say en "Adu has four men at the ramp.|He promised: no fire at shafts.|We shall see if he keeps it."
+say da "Sergent Adu: fire mand ved rampen.|Han lovede: ingen skud mod skakter.|Vi ser, om han holder."
+say en "Sergeant Adu: four men at the ramp.|He promised: no fire at shafts.|We shall see if he keeps it."
 wait 3.4
 say da "En okse bærer hovedbogen.|Hold den i live hele vejen.|Så ind i skakten."
 say en "An ox carries the ledger.|Keep it alive the whole way.|Then into the shaft."
 wait 3.4
-say da "Hovedbogen skal væk før Lagunen.|Tiden går, og sandet kommer hjem.|Lad borerne arbejde."
-say en "Ledger gone before Lagune leaves.|Time runs, and the sand comes home.|Let the borers work."
+say da "Hovedbogen i skakten før Lagunen.|Tiden går, og sandet kommer hjem.|Lad borerne arbejde."
+say en "Into the shaft before Lagune leaves.|Time runs, and the sand comes home.|Let the borers work."
 wait 3.4
 clear
 end

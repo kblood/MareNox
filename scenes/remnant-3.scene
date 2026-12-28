@@ -11,8 +11,8 @@ wait 3.2
 say da "Muldvarpen tager Signe.|To ryttere graver med den.|Den graver til skjul i sydvest."
 say en "The mole takes Signe.|Two riders dig with it.|It digs to the hide, south-west."
 wait 3.2
-say da "Venner kommer op i sydvest.|Astronauter holder øståbningen.|Brug ikke den korte vej."
-say en "Friends come up in the south-west.|Troopers hold the east gap.|Do not take the short way."
+say da "To kastere og en okse kommer op.|Astronauter holder øståbningen.|Brug ikke den korte vej."
+say en "Two throwers and an ox come up.|Troopers hold the east gap.|Do not take the short way."
 wait 3.2
 say da "Astronauter vogter pladsen.|Et bolværk står der også.|Vent på vennerne."
 say en "Mandate troopers guard the pad.|A bulwark stands there too.|Wait for the friends."

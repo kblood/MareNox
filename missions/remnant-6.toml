@@ -196,12 +196,12 @@ sandat = [8, 18]
 mid = [17, 12]
 
 [goal]
-en = "Ring clear before the clock is at 0"
-da = "Ringen fri før uret er nul"
+en = "Rock ring clear before the clock is 0"
+da = "Klippe-ringen fri før uret er nul"
 
 [task]
-en = "Build an army first.|When the ship is over the ring, keep|its three places clear for a minute."
-da = "Byg en hær først.|Når skibet er over ringen, hold|dets tre pladser fri i et minut."
+en = "Build an army first.|Keep the ring's three places clear.|When the ship is over: one minute."
+da = "Byg en hær først.|Hold ringens tre pladser fri.|Når skibet er over: et minut."
 
 [won]
 en = "The three places are ours.|The names are read."

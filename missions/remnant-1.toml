@@ -88,8 +88,8 @@ behind = [9, 9]
 en = "Minehead until the clock is at 0"
 da = "Minen står, til uret er nul"
 [task]
-en = "Send the riders to the gate first.|Hold it until the clock is at 0.|The minehead must not fall."
-da = "Send rytterne til porten først.|Hold porten, til uret er nul.|Minen må ikke falde."
+en = "Riders to the gate first.|The gate is the rock gap in the rim.|Hold it until the clock is at 0."
+da = "Ryttere til porten først.|Porten er klippegabet i randen.|Hold den, til uret er nul."
 [won]
 en = "The shade has crossed the sea.|The minehead stands."
 da = "Skyggen er gået over havet.|Minen står."

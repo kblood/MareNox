@@ -72,28 +72,28 @@ sh3 = [20, 4]
 sh4 = [20, 24]
 exit = [27, 22]
 [goal]
-en = "Eye and two out before the clock is at 0"
+en = "Watcher and 2 out before the clock is 0"
 da = "Øje og to ud, før uret er nul"
 [task]
-en = "Go round the rim's end to the east.|Get Øje and two more out there.|Øje must live. Hold the exit 200 s."
+en = "Go round the rim's end to the east.|Get the watcher and two out there.|Keep it alive. Hold the exit 200 s."
 da = "Gå rundt om randens ende mod øst.|Få Øje og to andre ud der.|Øje må ikke dø. Hold udgangen 200 s."
 [won]
-en = "Øje and two more are out.|East, past the rim."
+en = "The watcher and two are out.|East, past the rim."
 da = "Øje og to andre er ude.|Mod øst, forbi randen."
 [lost]
-en = "Øje is lost.|Or the clock runs out first."
+en = "The watcher is lost.|Or the clock runs out first."
 da = "Øje er tabt.|Eller uret løber ud først."
 [say.start]
-en = "Øje sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east through the gap in the ring."
-da = "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst gennem åbningen i ringen."
+en = "The watcher sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east round the end of the rim."
+da = "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst om enden af randen."
 [say.riders]
 en = "A rider comes up out of shaft 3.|It is fast, and goes for the exit.|Let the sparks meet it there."
 da = "En rytter kommer op af skakt 3.|Den er hurtig, mod udgangen.|Lad gnisterne møde den der."
 [say.guard]
-en = "A trooper stands north of the path.|Sparks shoot it; Øje stays behind."
+en = "A trooper stands north of the path.|Sparks shoot it. The watcher waits."
 da = "En astronaut står nord for stien.|Gnister skyder den; Øje bliver bag."
 [say.hold]
-en = "Øje and two stand at the exit now.|Hold them there for 200 s.|Then Øje and two are out."
+en = "The watcher and two reach the exit.|Hold them there for 200 s.|Then the watcher and two are out."
 da = "Øje og to står nu ved udgangen.|Hold dem der i 200 s.|Så er Øje og to ude."
 [say.four]
 en = "Two troopers rise: shafts 3 and 4.|They come to the exit too.|Hold it until they are down."

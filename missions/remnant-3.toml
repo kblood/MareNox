@@ -81,8 +81,8 @@ ne = [27, 6]
 en = "Goal: Signe on the pad, clear 60 s"
 da = "Mål: Signe på pladsen, ryd i 60 s"
 [task]
-en = "First: mole and riders dig to Hide.|Friends come up in the south-west.|Clear the pad. The mole comes last."
-da = "Først: muldvarp og ryttere til Skjul|Venner kommer op i sydvest.|Ryd pladsen. Muldvarp kommer sidst."
+en = "Mole and riders dig to Hide.|Hide is in the south-west corner.|Clear the pad, south-east corner."
+da = "Muldvarp og ryttere til Skjul.|Skjul er i sydvest-hjørnet.|Ryd pladsen i sydøst."
 [won]
 en = "Signe is on the Last Pad.|She is alive, and the names go on."
 da = "Signe står på Sidste Plads.|Hun lever, og navnene fortsætter."
@@ -90,17 +90,17 @@ da = "Signe står på Sidste Plads.|Hun lever, og navnene fortsætter."
 en = "The mole is lost, and Signe with it.|The names are not read."
 da = "Muldvarpen er tabt, og Signe med.|Navnene bliver ikke læst."
 [say.pad]
-en = "Troopers and a bulwark hold the pad.|A Quorum eye watches from the north."
-da = "Astronauter og bolværk har pladsen.|Et Kvorum-øje ser fra nord."
+en = "Troopers and a bulwark hold the pad.|A Quorum watcher sees from north."
+da = "Astronauter og bolværk har pladsen.|Et Øje fra Kvorum ser fra nord."
 [say.friends]
-en = "Friends come up south-west soon.|Wait for them. Keep the mole hidden."
-da = "Venner kommer op i sydvest snart.|Vent på dem. Hold muldvarpen skjult."
+en = "Two throwers and an ox come up soon.|Wait for them. Keep the mole hidden."
+da = "To kastere og en okse kommer snart.|Vent på dem. Hold muldvarpen skjult."
 [say.fetch]
-en = "Friends are at the south-west.|Fetch them."
-da = "Venner er i sydvest.|Hent dem."
+en = "Throwers and the ox are south-west.|Fetch them."
+da = "Kastere og okse er i sydvest.|Hent dem."
 [say.eastgap]
-en = "Troopers walk to the east gap.|The short way to the pad is watched."
-da = "Astronauter går til øståbningen.|Den korte vej til pladsen er set."
+en = "Troopers walk to the east gap.|It is in the east wall, mid-map.|The short way to the pad is watched."
+da = "Astronauter går til øståbningen.|Den ligger midt i østmuren.|Den korte vej til pladsen er set."
 [say.hold]
 en = "The pad is not free yet. Clear it.|Hold the pad for one minute.|Two waves come to it."
 da = "Pladsen er ikke fri endnu. Ryd den.|Hold pladsen i et minut.|To bølger kommer."

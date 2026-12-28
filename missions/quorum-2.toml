@@ -89,7 +89,7 @@ en = "The Mandate's refinery goes up.|It is their store of sand.|Take it down: i
 da = "Mandatets raffinaderi bygges nu.|Det er deres lager af sand.|Tag det: det tæller for dem."
 [say.borer]
 en = "Something digs under the field.|Nothing is seen. No cause counted.|The motes come back light."
-da = "Noget graver under marken.|Intet ses. Ingen årsag tælles.|Fnuggene kommer halvtomme tilbage."
+da = "Noget graver under marken.|Intet ses. Ingen årsag tælles.|Støvfnuggene kommer halvtomme hjem."
 [say.sand]
 en = "Sand goes missing under the field.|A borer takes it from 2 tiles off.|Find it, and shoot it."
 da = "Sand forsvinder under marken.|En bor tager den fra 2 felter væk.|Find den, og skyd den."
