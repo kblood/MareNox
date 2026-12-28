@@ -69,12 +69,13 @@ function probe({ kind, vw, vh }) {
       facts.widthShare = Math.round(share * 100);
       const need = vw >= 1600 ? 0.5 : 0.6;
       if (share < need) problems.push('uses ' + Math.round(share * 100) + ' % of the width (at least ' + Math.round(need * 100) + ' % here)');
-    }
+    } else problems.push('no menu, side or briefing part to measure the width by');
   }
 
   // 5. the war: the top line in one row; on a phone the bars above and below the map at most 45 % of the height
   if (kind === 'war' || kind === 'end') {
     const bar = app.querySelector('.game-bar');
+    if (!bar && kind === 'war') problems.push('the war has no top bar to measure');
     if (bar) {
       const kids = [...bar.children].filter((k) => shown(k) && !k.classList.contains('game-clock'));   // the clock on a phone sits under the bar
       // one row: every part of the bar reaches the same line (the lowest top is above the highest bottom)
@@ -96,6 +97,7 @@ function probe({ kind, vw, vh }) {
     const panel = app.querySelector('.mn-panel');
     const root = app.querySelector('.mn-root');
     const canvas = app.querySelector('.mn-root > canvas:not(.mn-overlay)');
+    if (!(panel && root && canvas)) problems.push('the war has no panel or no map to measure');
     if (panel && root && canvas) {
       const pr = rect(panel), rr = rect(root), cr = rect(canvas);
       facts.panelPx = Math.round(portrait ? pr.height : pr.width);
@@ -123,7 +125,7 @@ function probe({ kind, vw, vh }) {
         const cost = row.querySelector('.mn-cost');
         const name = row.querySelector('.mn-name');
         const pic = row.querySelector('.mn-pic');
-        if (!name || !cost || !/\d/.test(cost.textContent) || !/\d\s*\S+\s*$/.test(cost.textContent)) {
+        if (!name || !cost || !/\d/.test(cost.textContent) || !/\d\s*s\s*$/.test(cost.textContent.trim())) {
           problems.push('build row without its price and time: "' + label(row) + '"');
           break;
         }
