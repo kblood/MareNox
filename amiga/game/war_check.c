@@ -10,6 +10,7 @@
 #include "profile.h"
 #include "screen.h"
 #include "setup.h"
+#include "sfx.h"
 #include "war.h"
 
 #ifndef WAR_CHECK_TICKS
@@ -23,6 +24,7 @@ int main(void)
     scr_start();
     in_start();
     dk_start();                      /* the disk: the panel reads its files (war_begin) */
+    sfx_start();
 #ifdef WAR_UNITS
     if (!war_start_many())
         return 1;

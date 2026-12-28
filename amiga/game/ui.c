@@ -3,7 +3,6 @@
 #include "../bench/tell.h"
 #include "input.h"
 #include "screen.h"
-#include "sfx.h"
 #include "text.h"
 #include "ui.h"
 
@@ -23,7 +22,6 @@ void ui_frame(void)
 {
     scr_frame();
     in_frame();
-    sfx_frame();
 }
 
 void ui_clear_text(void)

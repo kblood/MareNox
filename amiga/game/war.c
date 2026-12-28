@@ -24,6 +24,7 @@
 #include "panel.h"
 #include "profile.h"
 #include "screen.h"
+#include "sfx.h"
 #include "text.h"
 #include "war.h"
 
@@ -576,6 +577,7 @@ void war_begin(unsigned long tick_limit)
     pnl_set_cam(0, 0);
     pnl_cam(&cam_x, &cam_y);
     hand_start();
+    sfx_war_start();
     last_field = scr_fields();
 }
 
@@ -607,6 +609,7 @@ void war_keep_key(int k)
 static void tick(void)
 {
     WAR_TICK();
+    sfx_tick();
     ticks++;
 #ifdef WAR_TEST
     if (ticks % CHECK_EVERY == 0)

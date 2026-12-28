@@ -56,6 +56,7 @@ allocate:
         jsr     -648(%a6)               | CacheControl: turn off caches on the A1200
 takeover:
         jsr     -120(%a6)               | Disable: there are no more ROM calls
+        jsr     -150(%a6)               | SuperState: the game installs its own interrupt vector
         move.w  #0x7FFF,0xdff09a
         move.w  #0x7FFF,0xdff096
         move.l  28(%a2),%a3

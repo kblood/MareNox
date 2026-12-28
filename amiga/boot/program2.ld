@@ -19,6 +19,7 @@ SECTIONS
     *(.rodata.bld_planes) *(.rodata.unit_planes) *(.rodata.bld_masks) *(.rodata.unit_masks)
     *(.rodata.ground_planes) *(.rodata.ground_dim) *(.rodata.ground_mask)
     *(.rodata.zero16) *(.rodata.sel_mask) *(.rodata.sel_zero) *(.rodata.frame_mask)
+    *(.chip.sound)
   } > chip
   __chip_image_end = .;
   .chip.bss (NOLOAD) : {

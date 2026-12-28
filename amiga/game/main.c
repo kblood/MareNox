@@ -19,6 +19,7 @@
 #define LOGO_Y 6                     /* the logo on the picture */
 
 static const char *const SIDE_KEY[3] = {"quorum", "mandate", "remnant"};
+static const char *const VICTORY[3] = {"quorum-victory", "mandate-victory", "remnant-victory"};
 
 static int lang;                     /* 0 English, 1 Danish */
 static int intro_seen, scenes_ready;
@@ -219,7 +220,6 @@ static void play_from(int side, int k)
         ui_clear_text();
         if (s && ui_page(s, n, ST_GOAL))
             return;
-        sfx_tune("calm");
         r = camp_mission_war(blob, (nox_u16)scr_frames());
         full_paint = 1;
         menu_screen();
@@ -231,7 +231,7 @@ static void play_from(int side, int k)
             return;
         }
         won[side][k] = 1;
-        sfx_tune("victory");
+        sfx_tune(VICTORY[side]);
         scene_name(name, "win", SIDE_KEY[side]);
         scene(name, ST_WON);
         if (k == 5) {
@@ -310,7 +310,6 @@ static void free_menu(void)
         if (r == UI_BACK)
             return;
         if (r == UI_CHOSEN && at == 4) {
-            sfx_tune("battle");
             camp_free_war(free_side, free_foe, free_map, free_level, (nox_u16)scr_frames());
             full_paint = 1;
             menu_screen();
@@ -342,7 +341,8 @@ static void how_to(void)
 
 static void title_menu(void)
 {
-    struct ui_row rows[4];
+    struct ui_row rows[5];
+    struct txt_arg volume;
     int at = 0, r;
 
     for (;;) {
@@ -352,9 +352,19 @@ static void title_menu(void)
         row_word(&rows[1], AW_M_FREE, 1);
         row_word(&rows[2], AW_M_HOWTO, 1);
         row_word(&rows[3], AW_M_LANG, 1);
+        row_word(&rows[4], AW_M_SOUND, 1);
+        volume.is_text = 0;
+        volume.num = sfx_volume();
+        volume.s = 0;
+        volume.sn = 0;
+        rows[4].n = txt_format(text[4], sizeof text[4], rows[4].s, rows[4].n, &volume, 1);
+        rows[4].s = text[4];
         told[TELL_LANG] = (nox_u16)lang;
-        r = ui_menu(rows, 4, &at, ROW_Y, ST_TITLE);
-        if (r == UI_CHOSEN) {
+        r = ui_menu(rows, 5, &at, ROW_Y, ST_TITLE);
+        if (at == 4 && (r == UI_CHOSEN || r == UI_LEFT || r == UI_RIGHT)) {
+            int change = r == UI_LEFT ? -1 : 1;
+            sfx_set_volume((sfx_volume() + change + 9) % 9);
+        } else if (r == UI_CHOSEN) {
             if (at == 0)
                 campaign_menu();
             else if (at == 1)
@@ -375,6 +385,7 @@ int main(void)
     scr_start();
     in_start();
     dk_start();
+    sfx_start();
     /* while the files load: a stripe for each file that came (stripe n is colour n + 1); a failure stops it there */
     pal[1] = 0x0FFF;
     pal[2] = 0x0F00;

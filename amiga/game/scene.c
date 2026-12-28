@@ -228,7 +228,7 @@ int scene_play(const char *name, int lang, int state)
                 break;
             }
             case OP_SOUND:
-                sfx_effect(e[1]);
+                sfx_scene(e[1]);
                 break;
             default:
                 break;

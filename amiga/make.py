@@ -45,7 +45,6 @@ OUT = HERE / "built"
 # Where the boot block puts each machine's program. The A500's chip memory at 0x40000 is free for AROS; on the A1200 that
 # place is taken (AllocAbs fails there: probe in CI, run 52251136553), 0x100000 is free. One disk holds both programs.
 DISK = layout.DISK                 # bytes of a DD disk (880 KB)
-SOUND_ROOM = 60 * 1024             # kept on the disk for the sound (the music and effects of amiga/sound/)
 TABLE = 960                        # the boot block's table at its end: four entries of four longs (chip and slow part, A500 and A1200)
 E_CLOCK = 709379                   # Hz: the CIA's clock on a PAL machine (the emulator is PAL)
 PARTS = {"fight": (0, 300), "walk": (1, 300), "game": (2, 1500)}   # part number and ticks, as bench.c takes them
@@ -68,7 +67,7 @@ DATA_ROOM = 0x40000
 # places them by name, the sources are compiled with -fdata-sections)
 CHIP_SYMS = ["scr_bits", "copper", "pointer_data", "raw_words", "bld_planes", "unit_planes", "bld_masks", "unit_masks",
              "ground_planes", "ground_dim", "ground_mask", "zero16", "sel_mask", "sel_zero", "frame_mask",
-             "frame_dots", "blank_sprite"]
+             "frame_dots", "blank_sprite", "snd_wave"]
 LAST_PARTS = {}                                   # the parts of the last game programs, for the memory report
 
 
@@ -383,18 +382,20 @@ def check_bench(part, text):
           % (part, ticks, spent // ticks, micro))
 
 
-def game_sources(campaign):
+def game_sources(campaign, sound=False):
     """The sources shared by the war checks and player game, and their entry points."""
     game = HERE / "game"
     stub = [HERE / "boot" / "nomem.s", OUT / "nomem_text.s"]
     common = [HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", game / "screen.c",
               game / "input.c", game / "war.c", game / "hand.c", game / "setup.c", game / "panel.c", game / "minimap.c",
               OUT / "warart.c"]
+    if sound:
+        common += [game / "sfx.c", game / "sfx_irq.s", HERE / "sound" / "music.c", OUT / "sound-bank" / "sound_data.c"]
     loader = [HERE / "disk" / name for name in ("loader.c", "floppy.c", "floppy_hw.c", "unpack.c", "unpack.s")]
     loader += [game / "disk.c", game / "text.c"]
     if not campaign:
         return stub + common + loader + [game / "war_check.c", CORE / "mission.c"] + core_sources()
-    return (stub + common + loader + [game / "ui.c", game / "scene.c", game / "sfx.c",
+    return (stub + common + loader + [game / "ui.c", game / "scene.c",
                                game / "campaign.c", game / "main.c", CORE / "mission.c"] + core_sources())
 
 
@@ -484,7 +485,7 @@ def war_orders(values, ticks=WAR_TICKS, walk=False):
     return "\n".join(lines) + "\n"
 
 
-def load_orders(values, profile):
+def load_orders(values, profile, sound=False):
     lines = [f"told 11 1 {WAIT_PICTURES}"]
     if profile:
         lines += ["word 80 1"]
@@ -492,6 +493,8 @@ def load_orders(values, profile):
               f"told 8 1 {WAIT_PICTURES}", "picture end 1",
               f"word 11 {WAR_TICKS}", f"word 12 {len(values)}"]
     lines += [f"word {13 + i} {value}" for i, value in enumerate(values)]
+    if sound:
+        lines += ["word 87 15"]   # music and effect DMA all started during the war
     lines += ["run 1", "picture time 99"]
     return "\n".join(lines) + "\n"
 
@@ -736,15 +739,13 @@ def diag_orders():
 
 
 def size_table(packed):
-    """Prints what is on the disk: each file's size unpacked and packed, the parts of the programs, the room left for the sound."""
+    """Prints the size of the packed files and the room left on the disk."""
     print("%-16s %9s %9s  %s" % ("file", "unpacked", "on disk", "method"))
     for name, packed_data, unpacked, method in packed:
         print("%-16s %9d %9d  %s" % (name, unpacked, len(packed_data), "packed" if method else "stored"))
     used = DISK_USED["used"]
-    print("boot and directory %d, parts and files %d: %d bytes of %d used; %d kept for the sound (%d bytes free)"
-          % (layout.BOOT + layout.DIRECTORY, used - layout.BOOT - layout.DIRECTORY, used, DISK, SOUND_ROOM, DISK - used))
-    if used + SOUND_ROOM > DISK:
-        sys.exit("the disk has no room kept for the sound: %d bytes used" % used)
+    print("boot and directory %d, parts and files %d: %d bytes of %d used (%d bytes free)"
+          % (layout.BOOT + layout.DIRECTORY, used - layout.BOOT - layout.DIRECTORY, used, DISK, DISK - used))
 
 
 def game():
@@ -761,6 +762,9 @@ def game():
     pieces = title_first(assets.files() + campaign_files.files() + panel)
     (OUT / "nomem_text.s").write_text(nomem_text_source(dict(pieces)["font"]))
     packed = [layout.pack_file(name, data) for name, data in pieces]
+    sound_bank = OUT / "sound-bank"
+    run(sys.executable, HERE / "sound" / "convert.py", sound_bank)
+    sound_flags = ["-DGAME_SOUND", "-I", str(sound_bank)]
     war_adf, war_size, war_memory = make_adf("war-check", game_sources(False), ["-DWAR_TEST"], packed, two=True)
     for units in (20, 40):
         load_values = reference_war(units=units)
@@ -771,6 +775,10 @@ def game():
                 defines += ["-DWAR_PROFILE"]
             make_adf(name, game_sources(False), defines, packed, two=True)
             (OUT / f"{name}.orders").write_text(load_orders(load_values, test == "profile"))
+        name = f"war-sound-{units}"
+        make_adf(name, game_sources(False, sound=True), ["-DWAR_TEST", f"-DWAR_UNITS={units}", *sound_flags],
+                 packed, two=True)
+        (OUT / f"{name}.orders").write_text(load_orders(load_values, False, sound=True))
     panel_sources = [HERE / "game" / "panel_check.c" if src.name == "war_check.c" else src
                      for src in game_sources(False)]
     make_adf("panel-check", panel_sources, [], packed, two=True)
@@ -792,9 +800,11 @@ def game():
     (OUT / "title-goal.orders").write_text(title_orders(TITLE_GOAL * 50))
     print("war: %s, the A500's chip part %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (war_adf.name, war_size, war_memory, len(values)))
-    adf, file_size, memory = make_adf("campaign-test", game_sources(True), ["-DCAMP_TEST", "-DNOX_MISSIONS"], packed, two=True)
+    adf, file_size, memory = make_adf("campaign-test", game_sources(True, sound=True),
+                                      ["-DCAMP_TEST", "-DNOX_MISSIONS", *sound_flags], packed, two=True)
     print("campaign test: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
-    adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(True), ["-DNOX_MISSIONS"], packed, two=True)
+    adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(True, sound=True),
+                                      ["-DNOX_MISSIONS", *sound_flags], packed, two=True)
     print("game: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     memory_report("mare-nox-amiga-a500")
     size_table(packed)
@@ -1144,18 +1154,20 @@ def main(argv):
         return
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "input":
         return check_input(Path(argv[3]).read_text(errors="replace"))
-    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] in ("panel", "gallery", "mission-win"):
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] in ("panel", "gallery", "mission-win", "sound-menu"):
         test = argv[2]
         pictures = {
             "panel": ["power", "producer", "units", "orders"],
             "gallery": [f"{side}-{lang}" for side in ("quorum", "mandate", "remnant") for lang in ("en", "da")],
             "mission-win": ["gathering", "quorum-1-won"],
+            "sound-menu": ["sound-menu"],
         }
         check_pictures(Path(argv[3]).read_text(errors="replace"), pictures[test])
         print({
             "panel": "panel: host and Amiga core counts match (power 1, producer 1, units 2, attacking 2)",
             "gallery": "panel: all three sides captured in English and Danish",
             "mission-win": "campaign: Quorum 1 won on the player disk by mouse and keyboard",
+            "sound-menu": "sound: title music used three Paula channels; the menu muted and restored sound",
         }[test])
         return
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "campaign":

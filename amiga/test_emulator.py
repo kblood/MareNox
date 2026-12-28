@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -124,8 +125,19 @@ def panel_orders():
     (BUILT / "panel.orders").write_text(text)
 
 
+def sound_menu_orders():
+    text = wait_state("title") + "told 85 11 600\ntold 87 7 600\n"
+    for row in range(1, 5):
+        text += press("4D") + f"told 63 {row} 600\n"
+    for volume in range(4, -1, -1):
+        text += press("4F") + f"told 84 {volume} 600\n"
+    text += press("4E") + "told 84 1 600\npicture sound-menu 1\n"
+    (BUILT / "sound-menu.orders").write_text(text)
+
+
 def main():
     panel_orders()
+    sound_menu_orders()
     cases = []
     cases += [(config, "war", "war-check", "war", ["game"]) for config in (*DEFAULT, "a500-1mb")]
     cases += [(config, "input", "war-check", "war-input", ["input"]) for config in DEFAULT]
@@ -134,12 +146,15 @@ def main():
                ["profile", str(units)]) for units in (20, 40)]
     cases += [("a500-1mb", f"war-load-{units}", f"war-load-{units}", f"war-load-{units}",
                ["war-load", str(units)]) for units in (20, 40)]
+    cases += [("a500-1mb", f"war-sound-{units}", f"war-sound-{units}", f"war-sound-{units}",
+               ["war-load", str(units)]) for units in (20, 40)]
     cases += [
         ("a500", "war-long", "war-long", "war-long", ["war-long"]),
         ("a500-1mb", "panel", "panel-check", "panel", ["panel"]),
         ("aga", "panel", "panel-check", "panel", ["panel"]),
         ("a500-1mb", "panel-gallery", "mare-nox-amiga", "panel-gallery", ["gallery"]),
         ("a500-1mb", "mission-win", "mare-nox-amiga", "mission-win", ["mission-win"]),
+        ("a500-1mb", "sound-menu", "mare-nox-amiga", "sound-menu", ["sound-menu"]),
         ("a500-512kb", "nomem", "mare-nox-amiga", "nomem", ["nomem"]),
         ("a500-512kb-aros", "nomem-probe", "mare-nox-amiga", "nomem-probe", []),
         ("a500-512kb-new-rom", "nomem-probe", "mare-nox-amiga", "nomem-probe", []),
@@ -156,6 +171,7 @@ def main():
         for part in ("fight", "walk", "game"):
             cases.append((config, part, f"bench-{part}", f"bench-{part}", ["bench", part]))
     ok = True
+    rates = {}
     with tempfile.TemporaryDirectory() as copies:
         roms = Path(copies)
         for rom in ROMS.glob("*.bin"):
@@ -166,6 +182,15 @@ def main():
                 name, passed, report = job.result()
                 print(f"== {name}\n{report}", flush=True)
                 ok = passed and ok
+                if passed and name.startswith(("war-load-", "war-sound-")):
+                    rates[name] = float(re.search(r"([0-9.]+) ticks a second", report)[1])
+    if ok:
+        for units in (20, 40):
+            silent = rates[f"war-load-{units}-a500-1mb"]
+            audible = rates[f"war-sound-{units}-a500-1mb"]
+            cost = round(silent - audible, 2)
+            print(f"sound: {units} units a side, {silent:.2f} ticks/s silent, {audible:.2f} with sound, cost {cost:.2f}")
+            ok = cost <= 0.50 and ok
     return 0 if ok else 1
 
 
