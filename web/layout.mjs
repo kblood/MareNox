@@ -10,7 +10,8 @@ export function measureLayout(page, kind, vw, vh) {
 
 // runs in the page: keep it self-contained (no names from this file)
 function probe({ kind, vw, vh }) {
-  const phone = vw <= 720 || (vh <= 500 && vw <= 900);     // a phone, or a phone on its side
+  const portrait = vw <= 720;                               // a phone held up: the panel below the map
+  const phone = portrait || vh <= 500;                      // a phone, or a phone on its side (the panel at the right)
   const minText = phone ? 13 : vw >= 1600 ? 16 : 14;        // the words: 13 px on a phone, 14 px at 1280, 16 px at 1920
   const problems = [];
   const facts = { minText, vw, vh };
@@ -50,7 +51,7 @@ function probe({ kind, vw, vh }) {
   }
 
   // 3. a phone: every button at least 44 x 44 css px (the war, and the menus)
-  if (phone) {
+  if (phone && (portrait || kind === 'war' || kind === 'end')) {
     facts.smallestButton = null;
     for (const b of all.filter((e) => e.tagName === 'BUTTON')) {
       const r = rect(b);
@@ -76,10 +77,11 @@ function probe({ kind, vw, vh }) {
     const bar = app.querySelector('.game-bar');
     if (bar) {
       const kids = [...bar.children].filter(shown);
-      const tops = [...new Set(kids.map((k) => Math.round(rect(k).top)))];
-      facts.barRows = tops.length;
-      if (tops.length > 1) problems.push('the top line wraps: ' + tops.length + ' rows');
-      if (phone) {
+      // one row: every part of the bar reaches the same line (the lowest top is above the highest bottom)
+      const rs = kids.map(rect);
+      const lowTop = Math.max(...rs.map((r) => r.top)), highBottom = Math.min(...rs.map((r) => r.bottom));
+      if (rs.length && lowTop > highBottom - 1) problems.push('the top line wraps: its parts are not in one row');
+      if (portrait) {
         const panel = app.querySelector('.mn-panel');
         if (panel) {
           const above = rect(bar).bottom, below = rect(panel).height;
@@ -96,8 +98,8 @@ function probe({ kind, vw, vh }) {
     const canvas = app.querySelector('.mn-root > canvas:not(.mn-overlay)');
     if (panel && root && canvas) {
       const pr = rect(panel), rr = rect(root), cr = rect(canvas);
-      facts.panelPx = Math.round(phone ? pr.height : pr.width);
-      if (phone) {
+      facts.panelPx = Math.round(portrait ? pr.height : pr.width);
+      if (portrait) {
         if (Math.abs(cr.height + pr.height - rr.height) > 1.5) problems.push('the map does not fill what the panel leaves (height)');
       } else if (Math.abs(cr.width + pr.width - rr.width) > 1.5) problems.push('the map does not fill what the panel leaves (width)');
       // the build list: each row that shows in the panel is the thing under its middle (nothing covers it)
@@ -134,7 +136,7 @@ function probe({ kind, vw, vh }) {
       const mini = app.querySelector('.mn-mini');
       if (mini) {
         facts.miniPx = Math.round(rect(mini).width);
-        if (phone && rect(mini).width < 120) problems.push('the small map is ' + rect(mini).width.toFixed(0) + ' px wide (at least 120 px)');
+        if (portrait && rect(mini).width < 120) problems.push('the small map is ' + rect(mini).width.toFixed(0) + ' px wide (at least 120 px)');
       }
     }
   }

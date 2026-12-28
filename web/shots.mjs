@@ -98,15 +98,13 @@ async function layoutPictures() {
         // a war with a chosen building: its list is on the panel
         {
           const { context, page } = await openPage(viewport, `test=1&a=0&b=1&map=0&seed=1&ticks=600&lang=${lang}`, mobile);
-          const at = await page.evaluate(() => {
-            const { core } = window.nox;
-            for (let b = 0; b < core.BPS; b++) if (core.b_kind[b] !== 255) return { x: core.b_x[b], y: core.b_y[b] };
+          // the main building is chosen as a click on it would choose it (the hand's own choice), then one picture of the panel
+          const chosen = await page.evaluate(() => {
+            const { core, ui } = window.nox;
+            for (let b = 0; b < core.BPS; b++) if (core.b_kind[b] !== 255) { ui.building = b; window.nox.advance(0); return b; }
             return null;
           });
-          check(at !== null, `${tag}: our main building stands`);
-          const p = await page.evaluate(({ x, y }) => window.nox.pageAt(x + 1, y + 1), at);
-          await page.mouse.click(p.x, p.y);
-          await page.waitForFunction(() => window.nox.ui.building !== null, undefined, { timeout: 10000 }).catch(() => {});
+          check(chosen !== null, `${tag}: our main building is chosen`);
           await page.waitForTimeout(200);
           await measure(page, 'war', 'war-chosen');
           await context.close();

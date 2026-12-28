@@ -702,10 +702,25 @@ function drawFrame(alpha) {
   // a mission with a clock shows the time left ("hold out" in a mission that must be held); the last minute is red
   const limit = battle.mission && core.g_mission[0] ? core.limit() : 0;
   const left = limit ? Math.max(0, limit * 10 - core.ticks()) : 0;
-  battle.clockEl.textContent = limit
-    ? t(battle.holds ? 'campaign.hold' : 'campaign.left', { t: clock(left) })
-    : clock(core.ticks());
+  if (limit) {
+    // the word ("Time left") is a span of its own: a phone hides it, the time stays whole
+    const time = clock(left);
+    setClock(t(battle.holds ? 'campaign.hold' : 'campaign.left', { t: time }).replace(time, '').trim(), time);
+  } else {
+    setClock('', clock(core.ticks()));
+  }
   battle.clockEl.classList.toggle('warn', limit > 0 && left <= 600 && !battle.over);   // ten ticks a second: the last minute
+}
+
+// the clock of the bar: a word and the time (the DOM is changed only when the text changes)
+function setClock(word, time) {
+  const e = battle.clockEl;
+  const key = word + '|' + time;
+  if (e.dataset.key === key) return;
+  e.dataset.key = key;
+  e.textContent = '';
+  if (word) e.appendChild(el('span', 'clock-word', word + ' '));
+  e.appendChild(el('span', 'clock-time', time));
 }
 
 function stopBattle() {

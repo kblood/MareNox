@@ -44,6 +44,9 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
 @media (min-width: 1600px) {
   .mn-panel { flex-basis: 360px; font-size: 16px; }
 }
+@media (max-height: 500px) {
+  .mn-btn { min-height: 44px; }                   /* a phone on its side: 44 px buttons too */
+}
 @media (max-width: 720px) {
   .mn-root { flex-direction: column; }
   .mn-panel { flex: 0 0 auto; width: 100%; max-height: calc(45vh - 56px); font-size: 13px; border-left: 0; border-top: 3px solid #1f93a8; }   /* the top bar (6 + 44) and this panel: under 45 % of the height */

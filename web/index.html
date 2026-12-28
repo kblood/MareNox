@@ -8,7 +8,7 @@
   html, body { margin: 0; height: 100%; background: #05060c; color: #f4f8ff; overflow: hidden;
     font: 14px/1.3 Verdana, Arial, sans-serif; }
   #app { position: fixed; inset: 0; }
-  .menu { position: absolute; inset: 0; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 32px; padding: 16px; box-sizing: border-box; }
+  .menu { position: absolute; inset: 0; display: flex; flex-direction: row; align-items: safe center; justify-content: center; gap: 32px; padding: 16px; box-sizing: border-box; }
   .menu-pic { width: min(60vw, 96vh); height: auto; image-rendering: pixelated; border: 1px solid #1f93a8; }
   .menu-box { display: flex; flex-direction: column; gap: 8px; width: 260px; }
   .menu-box .mn-btn, .setup .mn-btn { width: 100%; box-sizing: border-box; font-size: 15px; padding: 8px 10px; }
@@ -47,13 +47,13 @@
   .mn-btn.story-back { width: auto; }
   /* the big screens: the words of a menu and of a war are 16 px at 1600 wide and more (the test measures) */
   @media (min-width: 1600px) {
-    .menu-box .mn-btn, .setup .mn-btn, .setup-seed, .end-line, .end-go .mn-btn, .story-hint, .setup-label { font-size: 16px; }
+    .menu-box .mn-btn, .setup .mn-btn, .setup-seed, .end-line, .end-go .mn-btn, .story-hint, .setup-label, .mn-btn.story-back { font-size: 16px; }
     .menu-box.cmp-page .cmp-note, .menu-box.cmp-page .cmp-row small, .menu-box.cmp-page .cmp-small { font-size: 16px; }
     .game-bar .mn-btn, .game-clock { font-size: 16px; }
     .cmp-goal, .cmp-task, .cmp-strip, .cmp-small, .cmp-note, .game-save-note { font-size: 16px; }
   }
   @media (max-width: 720px) {
-    .menu { flex-direction: column; justify-content: flex-start; gap: 12px; overflow-y: auto; }
+    .menu { flex-direction: column; justify-content: safe center; gap: 12px; overflow-y: auto; }
     .menu-pic { width: 100%; }
     .menu-box { width: 100%; max-width: 360px; }
     .menu-name { font-size: 24px; margin-bottom: 4px; }
@@ -72,6 +72,15 @@
     .end { width: calc(100% - 24px); max-width: 400px; min-width: 0; padding: 14px 16px; top: 60px; transform: translateX(-50%); max-height: calc(55vh - 66px); overflow-y: auto; }   /* the map's part of the screen, under the bar: not over the panel */
     .end-title { font-size: 22px; }
     .end-go .mn-btn { white-space: normal; }
+    .clock-word { display: none; }   /* a phone: the time only, the bar keeps its one row */
+    .story-bar { padding: 6px 10px; gap: 8px; }
+  }
+  /* a phone on its side (844 x 390): the desktop panel at the right, with the touch sizes */
+  @media (max-height: 500px) {
+    .menu { overflow-y: auto; }
+    .game-bar .mn-btn { min-height: 44px; min-width: 44px; padding: 0 6px; font-size: 13px; white-space: nowrap; }
+    .game-clock { min-height: 44px; padding: 0 6px; font-size: 13px; box-sizing: border-box; display: flex; align-items: center; white-space: nowrap; }
+    .end { max-height: calc(100vh - 16px); overflow-y: auto; }
   }
 </style>
 </head>
