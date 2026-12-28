@@ -777,3 +777,54 @@ Each of the 18 missions wins for the ordinary person at F 1.0 in 11 or more of 1
 
 What this means for the table of seeds 65 to 80 above: remnant-3 is met there only. On seeds 81 to 96 it falls to 1.15, so its
 margin depends on the seeds. remnant-6 moved from 1.6 (seeds 65 to 80) to 1.4 here, still above its band. remnant-2 is 1.6 here, inside its band.
+
+## Round 8 (2026-12-28, lane level): the normal computer against an ordinary person, measured; nothing landed
+
+The free war: an ordinary person (`core/test/person.c`, kind 1) against the normal computer, eight maps, all six pairs of sides (the
+person's side first). The goal is 45 to 65 % for the mean of the pairs. Tried: 50 to 58 % with no pair under 30 % or over 80 %.
+
+**Present state** (`core/ai.c` at a1d9af7; wins in percent; the holdout is 64 seeds, not used to choose anything):
+
+| pair (person-computer) | seeds 1-16 (128 games a pair) | seeds 101-164 (512 games a pair) |
+|---|---|---|
+| Quorum-Mandate | 68 | 57 |
+| Quorum-Remnant | 26 | 28 |
+| Mandate-Quorum | 36 | 31 |
+| Mandate-Remnant | 45 | 43 |
+| Remnant-Quorum | 35 | 24 |
+| Remnant-Mandate | 70 | 57 |
+| mean of the pairs | 46.7 | 40.0 |
+| games with no winner after 33 minutes | 47 of 768 | 191 of 3072 |
+
+The mean is low because of the two pairs with the Remnant against the Quorum (26 and 35 on seeds 1-16; 28 and 24 on the holdout).
+
+**Four single steps** (one number each, the same seeds 1-16, 768 games each):
+
+| step | number | was | now | mean % | lowest pair | highest pair | no winner |
+|---|---|---|---|---|---|---|---|
+| A | first wave of normal (`FIRSTT`, times 16 ticks) | 150 | 180 | 46.9 | 24 | 77 | 60 |
+| B | size of normal's first wave (`FIRSTW`) | 5 | 4 | 44.4 | 25 | 63 | 44 |
+| C | normal's sand a load brings home (`PAY`, all three sides) | 8 eighths | 7 | 44.3 | 9 | 77 | 51 |
+| D | looks before a wave gets smaller, easy and normal (the 20 in `army()`) | 20 | 10 | 44.3 | 22 | 64 | 32 |
+
+No step reaches 50 %, so none is kept: `core/ai.c` is unchanged.
+
+**Notes**
+- The table has no pause between waves. Step D is the nearest number, and it is a literal in `army()`, not in the table.
+- Step C changes the person's income too. In a normal war the person is slot 0, and no code calls `nox_level` for it (`pc/game.c`,
+  `c64/game/main.c`, `core/test/person.c`), so it pays with the normal row (`ai_reset` sets every slot to normal). A computer-only income
+  would need a code change; none was made.
+- Weaker normal computers did not raise the person's wins: steps B, C and D are lower. The cause is not found. Games with no winner rose in A (60)
+  and fell in D (32).
+- The pair floors (no pair under 30 %) fail in the present code: Quorum-Remnant and Remnant-Quorum.
+
+**Missions, before** (`python core/test/person.py --missions --seeds 16`, 864 games; seeds 1 to 16). Nothing landed, so no mission moved
+between before and after. Missed goals: quorum-2 ordinary 100 % (goal 70-95), quorum-3 ordinary 100 % (70-95), mandate-3 ordinary 100 %
+(70-95), quorum-5 ordinary 88 % (50-85), quorum-6 ordinary 94 % (35-70), mandate-4 ordinary 94 % (50-85), mandate-5 ordinary 100 % (50-85),
+remnant-4 ordinary 94 % (50-85), remnant-5 ordinary 100 % (50-85), remnant-6 ordinary 81 % (35-70). Good against remnant-6 is at 100 % (goal
+65 or more: met). The table prints `missions: some out of their goals`.
+
+**Margins, before** (`python core/test/person.py --margin --seeds 16`, the greatest enemy-fighter factor at which the ordinary person
+wins half or more): quorum-1 2.2 or more, quorum-2 2.2 or more, quorum-3 1.4, quorum-4 1.4, quorum-5 2.2 or more, quorum-6 1.25, mandate-1
+2.2 or more, mandate-2 1.6, mandate-3 2.2 or more, mandate-4 1.4, mandate-5 1.15, mandate-6 1.15, remnant-1 2.2 or more, remnant-2 1.6,
+remnant-3 1.15, remnant-4 1.6, remnant-5 1.25, remnant-6 1.4.
