@@ -2,7 +2,7 @@
 // The tunes are compared with the wav of tools/music.py (made here if test-results/music-wav lacks it).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, statSync, mkdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { encodeTune, renderFrames, toPcm16, machine } from '../sid.js';
@@ -22,7 +22,8 @@ const tuneText = (name) => readFileSync(`${ROOT}music/${name}.mus`, 'utf8');
 function pythonWav(name) {
   const dir = `${ROOT}test-results/music-wav`;
   const out = `${dir}/${name}.wav`;
-  if (!existsSync(out)) {
+  const made = existsSync(out) ? statSync(out).mtimeMs : 0;
+  if (made < Math.max(statSync(`${ROOT}music/${name}.mus`).mtimeMs, statSync(`${ROOT}tools/music.py`).mtimeMs)) {   // a new tune: render again
     mkdirSync(dir, { recursive: true });
     execFileSync(process.env.PYTHON || 'python', ['tools/music.py', 'wav', `music/${name}.mus`, out], { cwd: ROOT, stdio: 'ignore' });
   }

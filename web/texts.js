@@ -17,6 +17,7 @@ export const TEXT = {
   'ui.field': { en: 'Click the ground to set the field', da: 'Klik på jorden for at sætte feltet' },
   'ui.field_set': { en: 'Field set', da: 'Felt sat' },
   'ui.orders': { en: 'Click ground to move, an enemy to attack', da: 'Klik på jorden for at flytte, en fjende for at angribe' },
+  'ui.auto': { en: 'Drives by itself to the field you set', da: 'Kører selv til den mark, du har valgt' },
   'ui.big': { en: 'Big weapon', da: 'Stort våben' },
   'ui.ready': { en: 'Ready', da: 'Klar' },
   'ui.building': { en: 'Building {p} %', da: 'Bygges {p} %' },

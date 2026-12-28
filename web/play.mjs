@@ -295,7 +295,7 @@ if (await throughStory(120000, 'mandate')) {
   await shot('08-mandate-war-start');
   step('mandate start: landing ' + JSON.stringify(await ownBuilding('landing')) + ' haulers ' + JSON.stringify(await ownUnitsOf('hauler')) + ' ticks ' + (await page.evaluate(() => nox.core.ticks())));
   await build('refinery', 'Refinery', 6, 22);
-  await orders(1, 'hauler');
+  await orders(1, 'trooper');       // haulers drive by themselves: they take no order
   await leaveWar();
 } else {
   miss('the war of mandate-1 did not start');

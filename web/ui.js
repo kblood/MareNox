@@ -735,7 +735,7 @@ export function createUI(opt) {
         items.push({ act: 'make', b, k: id, label: nm(u), pic: { id: u.id }, cost: costText(u), reason: makeReason(b, id) });
       });
     } else if (ui.selected.size) {
-      lines.push(t('ui.orders'));
+      lines.push(t(orderable().length ? 'ui.orders' : 'ui.auto'));
       const riders = orderable().filter((u) => idOf(u) === 'rider');
       if (riders.length) {
         const laid = riders.reduce((n, u) => n + core.u_load[u], 0);
