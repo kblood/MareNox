@@ -39,10 +39,13 @@ The Deep Hammer says why it refuses an aim: "Still charging" (its charge is not 
 | $0334-$033F | what the cartridge starts next (`wish.h`) |
 | $0400-$05FF, $0600-$07FF | the music's variables, the interrupt's: never under the cartridge |
 | $0800-$BFFF (up to $C33F) | program, tables, state. The cartridge shows itself at $8000 only while bytes are fetched: what the interrupt runs lies below that |
+| $0200-$02EF | the flash driver while it writes (`flash.c`); its mailbox at $02F0-$02FA. Its code is bank 47 (`flashdrv.s`), copied in for the time of a write. $C000-$C0FF keeps the picture tables of $0200-$02FF meanwhile |
 | $C340-$C3FF | the stack of C: 192 bytes (`STACK_BYTES` in build.py; 69 at most in the tests). $C330-$C33F is a guard: test.py checks it is untouched |
 | $C400, $C800 | screen, the map's letters: 14 grounds of 4, the unseen, a store of 49 pictures of 4 |
 | $D000, $D800 | under the chips: the panel's letters, sprites |
 | $E000-$FFEF | fog, signal, ways. While a war is made, the ways' 6 KB hold the code that makes it (`COLD`, section `.cold`), fetched from the cartridge |
+
+Saves: banks 48-63 (sectors 6 and 7 of the low chip) are only for save records (`store.c`); `build.py` fails if game data lies there. The record layer is not linked into the game yet: its code (about 4.2 KB) does not fit the 902 bytes free above.
 
 Banks: 0-3 the program (copied to memory at the start), 4-7 pictures (822 of 2 x 2 letters), 8 words, letters, maps and sprites, 9 scrolling written out, 10-21 the tunes, each with the player, 22 the film player, its pictures and scenes after it, then nine for the 18 missions (8 KB each: map, rules, words in both languages) and one for the code
 that makes a war.
