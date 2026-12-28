@@ -37,6 +37,8 @@ extern Input in;
 #define K_CTRL 5
 #define K_SHIFT 6
 #define K_TAB 9
+#define K_PGUP 7                    /* Page Up, Page Down: the panel's list by a page */
+#define K_PGDN 8
 
 int plat_start(int argc, char **argv);    /* 0 when all is well */
 void plat_end(void);

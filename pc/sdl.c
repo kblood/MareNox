@@ -332,6 +332,8 @@ static int code_of(SDL_Keycode k)
     case SDLK_LCTRL: case SDLK_RCTRL: return K_CTRL;
     case SDLK_LSHIFT: case SDLK_RSHIFT: return K_SHIFT;
     case SDLK_TAB: return K_TAB;
+    case SDLK_PAGEUP: return K_PGUP;
+    case SDLK_PAGEDOWN: return K_PGDN;
     default: break;
     }
     if (k >= 'a' && k <= 'z') return (int)k - 32;

@@ -908,7 +908,7 @@ static void campaign(void)
         if (in.quit || r < 0 || r == 3) return;
         side = r;
         for (;;) {
-            char text[6][24];
+            char text[6][24], head[48];
             const char *lines[7], *tails[7];
             u8 on[7];
             int reached;
@@ -923,7 +923,8 @@ static void campaign(void)
                 else tails[k] = word(W_M_LOCKED);
             }
             lines[6] = word(W_M_BACK), tails[6] = 0, on[6] = 1;
-            k = menu(word(W_M_MISSIONS), lines, tails, on, 7, 0, 230);
+            sprintf(head, word(W_M_MISSIONS_OF), sname(side));      /* the heading names the side: "The Quorum: missions" */
+            k = menu(head, lines, tails, on, 7, 0, 230);
             if (in.quit || k < 0 || k == 6) break;
             play_from(side, k);
             if (in.quit) return;

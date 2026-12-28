@@ -76,6 +76,8 @@ static void keys_table(void)
     key_of[0x4B] = K_LEFT;
     key_of[0x4D] = K_RIGHT;
     key_of[0x50] = K_DOWN;
+    key_of[0x49] = K_PGUP;                  /* Page Up, Page Down (the extended keys, as the arrows) */
+    key_of[0x51] = K_PGDN;
     for (i = 0; row1[i]; i++) key_of[0x10 + i] = (u8)row1[i];
     for (i = 0; row2[i]; i++) key_of[0x1E + i] = (u8)row2[i];
     for (i = 0; row3[i]; i++) key_of[0x2C + i] = (u8)row3[i];
