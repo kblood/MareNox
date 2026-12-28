@@ -1,0 +1,94 @@
+# The invoice: burn the freight. docs/missions/quorum.md, Q5. Half size: 32 x 32 tiles.
+foe = "mandate"
+night = 10
+sand = 400
+clock = 720
+buildings = ["hive", "petals", "foundry", "thorn", "mast", "lattice"]
+units = ["mote", "spark", "stilt", "watcher", "relay", "lance"]
+win = ["gone 1 freight"]
+lose = ["time 720", "at 1 freight @south"]
+map = """
+................
+................
+..ss............
+..ssssssss......
+..ssdddd.sss.rr.
+..ssddddddsss.rr
+..ssddddddsr..rr
+..ssddddddss....
+..ssddddddss.bb.
+..ssddddddss....
+..ssddddddss....
+..ssddddddss....
+..ssssssssss....
+..sss...........
+....bb..........
+................
+"""
+play = ["""
+army attack @guard
+""", """
+wait 420
+fire glass @landing
+"""]
+timetable = """
+0   house core @core as core
+0   house hive @hive as hive
+0   house glass @glass as glass
+0   house petals @petal as petal
+0   unit 4 mote @hive
+0   unit 2 stilt @hive
+0   unit 2 spark @hive
+0   unit 1 watcher @hive
+0   unit 1 lance @hive
+0   say start
+112 say shadow
+208 say sun
+380 unit 1 hauler @landing as freight
+380 say landed
+400 unit 2 bulwark @west
+400 unit 1 petrel @west
+400 march @guard
+400 say escort
+464 say south
+470 say leaves
+"""
+[places]
+core = [10, 2]
+hive = [18, 4]
+glass = [16, 8]
+petal = [12, 4]
+landing = [12, 26]
+south = [14, 30]
+west = [1, 18]
+guard = [10, 18]
+[task]
+en = "Burn the freight Lagune in the sun.|Stop it before the south edge."
+da = "Brænd fragten Lagune i solen.|Stop den før sydkanten."
+[won]
+en = "Lagune is burnt. The ledger is lost.|We count one freight less."
+da = "Lagune er brændt. Hovedbogen tabt.|Vi tæller en fragt mindre."
+[lost]
+en = "Lagune is gone with the ledger.|We will be billed for it, again."
+da = "Lagune er væk med hovedbogen.|Vi bliver faktureret for det igen."
+[say.start]
+en = "Our glass is charged and standing.|It fires 160 on 3 by 3, in the sun.|Keep it in the sun. Watch the west."
+da = "Vores glas er ladet og står.|Det skyder 160 på 3 x 3, i solen.|Hold det i solen. Hold øje mod vest."
+[say.shadow]
+en = "The shadow covers the glass now.|The glass cannot fire into shadow.|It will be back in the sun soon."
+da = "Skyggen dækker glasset nu.|Glasset skyder ikke ind i skyggen.|Det kommer snart tilbage i solen."
+[say.sun]
+en = "The glass is in the sun again.|It can fire now, at what is in sun."
+da = "Glasset er i solen igen.|Det kan skyde nu, på alt i solen."
+[say.landed]
+en = "Lagune is down on the sand edge.|It loads for 90 s, then goes south.|The ledger box is in it."
+da = "Lagune er landet ved kanten.|Den laster i 90 sekunder, så sydpå.|Hovedbogen er i kassen."
+[say.escort]
+en = "Two bulwarks and a petrel come in.|From the west. Reach it in 20 s.|The glass does not wait for them."
+da = "Eskorten kommer fra vest nu.|De når fragten om ca. 20 sekunder.|Glasset venter ikke på dem."
+[say.leaves]
+en = "Lagune moves south with the ledger.|A moving freight is hard to burn.|Stop it now if you can."
+da = "Lagune kører sydpå med hovedbogen.|Et bevægeligt mål er svært at ramme.|Stop den, mens du kan."
+[say.south]
+en = "The shadow is on the glass again.|The glass cannot fire into shadow.|The freight must burn before."
+da = "Skyggen er på glasset igen.|Glasset skyder ikke ind i skyggen.|Fragten må brændes før."

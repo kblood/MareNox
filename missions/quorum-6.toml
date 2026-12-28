@@ -1,0 +1,120 @@
+# The vote: hold Core A until the count closes. docs/missions/quorum.md, Q6. Half size: 32 x 32 tiles.
+foe = "mandate"
+third = true
+night = 0
+sand = 400
+clock = 1200
+buildings = ["hive", "petals", "foundry", "thorn", "mast", "lattice"]
+units = ["mote", "spark", "stilt", "watcher", "relay", "lance"]
+win = ["time 1200"]
+lose = ["gone 1 core"]
+map = """
+................
+..........b.....
+..ssssssssssss..
+..ss.sssssssss..
+..ssddddddddssss
+..ssddddddddssss
+..ssddddddddssss
+..ssddddddddssss
+..ssddddddddssss
+..ssddddddddssss
+..ssddddddddssss
+..ssddddddddssss
+rrssddddddddsscc
+rrsssssssssssccc
+rrrrrrrrssssccc.
+rrrrrrrrr.......
+"""
+play = ["""
+army attack @core
+wait 600
+army attack @core
+""", """
+make 6 stilt
+make 4 spark
+until time 400
+make 4 lance
+until time 700
+make 6 spark
+until time 1200
+""", """
+until time 300
+build thorn 16,6
+until time 600
+build thorn 12,6
+until time 1200
+"""]
+timetable = """
+0   house core @core as core
+0   house foundry @foundry as foundry
+0   house hive @hive as hive
+0   house mast @mast5 as mast5
+0   house mast @mast6 as mast6
+0   unit 4 mote @hive
+0   unit 4 stilt @army
+0   unit 2 lance @army
+0   unit 2 spark @army
+0   unit 1 watcher @army
+0   unit 1 relay @army
+0   say start
+120 say ridge
+120 unit 2 bulwark @ridge
+120 unit 4 trooper @ridge
+120 march @core
+240 say hop
+240 unit 1 hopper @ridge
+240 unit 2 trooper @ridge
+240 march @core
+248 say shadow
+360 say mole
+360 unit 1 mole @shaft
+360 unit 4 rider @shaft
+360 march @core
+520 say south
+600 march @core
+900 unit 2 bulwark @ridge
+900 unit 2 trooper @ridge
+900 march @core
+968 say back
+"""
+[places]
+core = [14, 2]
+hive = [8, 6]
+foundry = [18, 2]
+army = [14, 12]
+mast5 = [8, 18]
+mast6 = [20, 18]
+ridge = [1, 28]
+shaft = [24, 20]
+
+[task]
+en = "Hold Core A and its signal.|Until the count closes at 16:00."
+da = "Hold Kerne A og signalet.|Til tællingen lukkes kl. 16:00."
+[won]
+en = "Core A stands at the close."
+da = "Kerne A står, da tællingen lukkes."
+[lost]
+en = "Core A is down.|The count closes without us.|Tally has no more to say."
+da = "Kerne A er nede.|Tællingen lukkes uden os.|Optælleren har intet mere at sige."
+[say.start]
+en = "We count 450 for, 450 against.|Core A holds the signal. Keep it.|The army stands in the middle."
+da = "Vi tæller 450 for, 450 imod.|Kerne A holder signalet. Hold det.|Hæren står midt på marken."
+[say.ridge]
+en = "The Mandate comes up the ridge.|Four bulwarks and six troopers.|They count the core."
+da = "Mandatet kommer op ad ryggen.|Fire bolværker og seks soldater.|De tæller kernen."
+[say.hop]
+en = "Two hoppers fly in from the ridge.|Four troopers come with them.|Stand the army between."
+da = "To hoppere flyver ind fra ryggen.|Fire soldater kommer med dem.|Stil hæren imellem."
+[say.shadow]
+en = "The shadow lies over Core A now.|Quorum shoots faster in it.|Hold the army by the core."
+da = "Skyggen ligger nu over Kerne A.|Kvorum skyder hurtigere i den.|Hold hæren ved kernen."
+[say.mole]
+en = "Two moles come up at the shaft.|Each brings two riders with it.|Watch the 20 damage of the mole."
+da = "To muldvarpe kommer op ved skakten.|Hver har to ryttere med sig.|Pas på muldvarpenes 20 skade."
+[say.south]
+en = "The shadow is back from the south.|The count is nearly closed.|Core A must stand."
+da = "Skyggen kommer op fra syd igen.|Tællingen er næsten lukket.|Kerne A må stå."
+[say.back]
+en = "Core A is in the band again.|The count closes at the end.|Tally waits for the last vote."
+da = "Kerne A er i skyggen igen.|Tællingen lukkes til sidst.|Optælleren venter på stemmen."
