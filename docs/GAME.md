@@ -6,9 +6,9 @@ roster disagree, the roster is right.
 
 ## Time and space
 - The rules count in **ticks**, 10 a second. Whole numbers only (8 and 16 bits), so that a C64 and a PC reach the same state.
-- A map is 64 x 64 tiles (big machines also 128 x 128). A unit stands on one tile; no two ground units share one. A unit moves from tile to tile
+- A map is 32 x 32 tiles in the campaign and in the default build (`NOX_WS` 5); the core can be built for 64 x 64 (`NOX_WS` 6). A unit stands on one tile; no two ground units share one. A unit moves from tile to tile
   and is drawn between them.
-- Limits on a C64 game: 40 units and 24 buildings a side, 2 sides. Big machines: 120 units, 60 buildings, up to 4 sides, on maps of their own.
+- Limits on a C64 game: 40 units and 24 buildings a side, 2 sides. Big machines: 120 units, 60 buildings, on maps of their own. The roster has three sides; the core plays two of them at a time.
 
 ## Ground
 | Ground | Meaning |
@@ -30,7 +30,7 @@ roster disagree, the roster is right.
   - **Remnant**: a borer drives to a field and digs in. From then on sand comes home under the ground, 1 every 8 ticks, whatever stands between.
     Reaches the tiles within 2. When these are empty it has to come up (6 s) and move.
 
-A main building scrapes together 1 sand every 3.2 seconds, so nobody is ever quite out of the game. Nothing can be built on sand.
+A main building scrapes together 1 sand every 3.2 seconds, so nobody is ever quite out of the game. Nothing can be built on sand or dark sand.
 
 ## The shadow
 A band of night, 40 % of the map high, moves over the map from south to north, one tile every 8 seconds, and comes in again below. It is one or two horizontal

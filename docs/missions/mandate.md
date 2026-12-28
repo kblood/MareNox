@@ -790,7 +790,7 @@ Say lines:
 
 ## Later
 
-Not in the core yet (`core/README.md`), so no mission above uses them: boulders that block the view, the kettle's use of helium, a watcher that shows mines, saved games. The mines, tunnels, the mole, the Whisper, the hopper's flight, breaking boulders and the Deep Hammer are in the core now; no timetable of the six uses them.
+Not in the core yet (`core/README.md`), so no mission above uses them: boulders that block the view, the kettle's use of helium, a watcher that shows mines. The mines, tunnels, the mole, the Whisper, the hopper's flight, breaking boulders and the Deep Hammer are in the core now; no timetable of the six uses them.
 
 Found texts: one per mission, when a player looks around. They are not in the files or the scenes yet, and the game shows none of them. WORLD 6b should take them, or they go.
 

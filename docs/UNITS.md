@@ -444,3 +444,4 @@ What the core (`core/*.c`) still does differently from this page, checked agains
 - **Hopper flight:** the core has no fuel limit. A hopper flies to its place (3 ticks a tile) and stands there; nothing ends the flight after 12 s (GAME, Q10). The 8 s wait on the ground and the pad's faster rest are in the core.
 - **Mines:** a watcher does not show them. `watch()` in `fight.c` reveals units within 5 tiles and never looks at the ground, so the rule that a watcher within 5 tiles shows a mine (Q14) is not in the core.
 - **Whisper:** the core does not take over a hopper in flight. The page does not say so.
+- **Swarm reach:** the core counts only the fighters on the 8 tiles next to the unit (1 tile), and only those that have a target (`fight.c`, swarm); the page says within 2 tiles.
