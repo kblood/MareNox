@@ -190,7 +190,8 @@ jobs:
                                           "mare-nox/music/full/music.json"] + ["mare-nox/" + x for x in licences]),
               "linux.tar.gz": (tar_names, ["mare-nox/marenox", "mare-nox/libSDL2-2.0.so.0", "mare-nox/MARENOX.DAT", "mare-nox/README.txt",
                                            "mare-nox/marenox.png", "mare-nox/music/full/music.json"] + ["mare-nox/" + x for x in licences]),
-              "dos.zip": (zip_names, ["MARENOX.EXE", "MARENOX.DAT", "README.TXT"]),
+              "dos.zip": (zip_names, ["MARENOX.EXE", "MARENOX.DAT", "README.TXT",
+                                      "licences/OPEN-WATCOM-LICENSE.txt", "licences/DOS32A-LICENSE.txt"]),
               "web.zip": (zip_names, ["mare-nox.html", "music/full/music.json"]),
           }
           problems = []
@@ -199,9 +200,6 @@ jobs:
               for w in wanted:
                   if w not in have:
                       problems.append("%s has no %s" % (name, w))
-          # the DOS package: the Open Watcom and DOS/32A notices are not in it yet (docs/DOS.md); a warning, not a failure
-          if not any(x.startswith("licences/") for x in zip_names("dos.zip")):
-              print("::warning::the DOS zip has no licences/ folder (Open Watcom, DOS/32A notices): see docs/DOS.md")
           with open(path("c64.crt"), "rb") as f:
               if f.read(16) != b"C64 CARTRIDGE   ":
                   problems.append("c64.crt has no C64 CARTRIDGE header")
