@@ -81,8 +81,8 @@ da = "Mål: hold basen til 11:04"
 en = "Keep the refinery and landing up.|Hold until the count is out.|The Quorum comes from the north."
 da = "Hold raffinaderi og landing oppe.|Hold ud, til tællingen er ude.|Kvorum kommer fra nord."
 [won]
-en = "The refinery and the landing held.|Eleven. We count it."
-da = "Raffinaderiet og landingen holdt.|Elleve. Vi tæller det."
+en = "The refinery and the landing held.|Eleven minutes and four seconds.|We count it."
+da = "Raffinaderiet og landingen holdt.|Elleve minutter og fire sekunder.|Vi tæller det."
 [lost]
 en = "The refinery or the landing fell.|We count again."
 da = "Raffinaderiet eller landingen faldt.|Vi tæller igen."

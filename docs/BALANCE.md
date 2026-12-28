@@ -483,3 +483,48 @@ Out of their targets after the change: ordinary against normal on seeds 49-56 (3
 7. The first wave of normal is 96 seconds (Round 8), not the 4 minutes asked for: at 4 minutes the computer games are unfair to the Mandate and the C64 pace falls. The lead decides whether the Mandate needs its own number.
 8. Good people against normal (48 and 47 %) and against hard (24 and 22 %) miss their targets (65 and 40-70 %).
 9. The fight-beside-a-building rule (Round 8, attacks): a long unit one tile from a building hits it. The lead confirms it.
+
+## Round 8 (2026-12-28, lane check-missions-mandate): the Mandate, checked from outside
+
+A lane that did not write the Mandate checked its six missions: the PC head played (`pc/test/play.py` scripts, `pc/built/head`), the
+made-up people ran on seeds 1-16, and the words were read against the rules. Nothing here is a new owner decision.
+
+### Changed
+- mandate-3: the watcher Øje stood alone at its place, and a made-up beginner won in about 36 s (100 %, median 0.6 minutes); the ordinary won 88 % at 0.5. Now three sparks and a stilt stand beside it at 0 s (`missions/mandate-3.toml`, the doc and the scene say so). Seeds 1-16: beginner 94 % (median 1.2 min), ordinary 75 % (1.9 min, target 70-95: in it), good 100 % (1.6 min). The play still wins at 496 s. The median target for M3 (6-20 min) is missed. Two stilts beside the watcher made the play lose at 498 s: not kept.
+- mandate-2: the won line said "Eleven" for 11:04. It now says "Eleven minutes and four seconds" (English and Danish).
+- Length lines: mandate-1 "about 12 minutes" is "about 6 minutes" (the played win is at 364 to 380 s); mandate-3 "about 12" is "about 8 minutes" (the played win is at 496 s).
+
+### Not changed, and why
+- mandate-5 (Ortiz): sending Ortiz straight to the exit wins in about 28 s (beginner, 100 %). Nothing of the timetable has come yet (the first stilts are at 180 s), so the mission has no game in it. The ordinary person dies at about 11 s: two Quorum sparks and the watcher stand at the Quorum place (22, 2), beside Ortiz's start (28, 4). Target 50-85 %: ordinary 0 %, good 0 %. Tried: the sparks at 60 s (the play then wins before the words are heard: the check fails); a rim across the gap at (16, 16), opened by `dust` at 330 s (the play loses at 359 s; the beginner and ordinary win 100 % at about 349 s; good 0 %). Both reverted. A gate that does not break the play needs a level design, not a number.
+- mandate-2 ordinary 100 % (target 70-95) and mandate-4 ordinary 94 % (target 50-85): too easy; the waves are in the words, so the counts were not moved.
+- mandate-6: ordinary 69 % (ok), good 100 % with median 5.1 minutes (the target asks for 6 or more): not moved.
+- PC win scripts: `mission-mandate-2-win` and `mission-mandate-4-win` stop with "the war is over before the tile click"; `mission-mandate-5` has no PC win script (`play.py` does not know `until free`). Not fixed in this round.
+
+### Made-up people, the Mandate, seeds 1-16 (after the change)
+| mission | made-up person | wins | games | wins % | war minutes (median) | lost: core, time, died, other |
+|---|---|---|---|---|---|---|
+| mandate-1 | beginner | 16 | 16 | 100 ok | 2.9 | 0, 0, 0, 0 |
+| mandate-1 | ordinary | 16 | 16 | 100 | 3.5 | 0, 0, 0, 0 |
+| mandate-1 | good | 16 | 16 | 100 | 3.7 | 0, 0, 0, 0 |
+| mandate-2 | beginner | 16 | 16 | 100 | 11.1 | 0, 0, 0, 0 |
+| mandate-2 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 11.1 | 0, 0, 0, 0 |
+| mandate-2 | good | 16 | 16 | 100 | 11.1 | 0, 0, 0, 0 |
+| mandate-3 | beginner | 15 | 16 | 94 | 1.2 | 1, 0, 0, 0 |
+| mandate-3 | ordinary | 12 | 16 | 75 ok | 1.9 | 0, 4, 0, 0 |
+| mandate-3 | good | 16 | 16 | 100 | 1.6 | 0, 0, 0, 0 |
+| mandate-4 | beginner | 16 | 16 | 100 | 8.3 | 0, 0, 0, 0 |
+| mandate-4 | ordinary | 15 | 16 | 94 OUT (want 50-85) | 8.3 | 1, 0, 0, 0 |
+| mandate-4 | good | 16 | 16 | 100 | 8.3 | 0, 0, 0, 0 |
+| mandate-5 | beginner | 16 | 16 | 100 | 0.5 | 0, 0, 0, 0 |
+| mandate-5 | ordinary | 0 | 16 | 0 OUT (want 50-85) | 0.2 | 0, 0, 16, 0 |
+| mandate-5 | good | 0 | 16 | 0 | 0.1 | 0, 0, 16, 0 |
+| mandate-6 | beginner | 16 | 16 | 100 | 5.1 | 0, 0, 0, 0 |
+| mandate-6 | ordinary | 11 | 16 | 69 ok | 7.7 | 0, 1, 4, 0 |
+| mandate-6 | good | 16 | 16 | 100 ok | 5.1 | 0, 0, 0, 0 |
+
+Mission scripts played in the PC head (seeds: one each): mandate-1 won at about 6:15 (the win picture shows 5:46 left), mandate-6 won at 4:55 with its end scenes; the idle scripts of all six lose (the words of the loss and the box are shown).
+
+### Open, for the lead
+1. mandate-5 needs a design: the escort must meet the threats before the exit, and a person must have a chance.
+2. mandate-2 and mandate-4 are too easy for the ordinary person; the M3 median target needs more than a guard.
+3. The PC win scripts for mandate-2 and mandate-4 (timing), and `until free` / `stand` in `pc/test/play.py`.

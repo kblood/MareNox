@@ -56,7 +56,7 @@ New items in bold.
 ## M1 Første lod / The First Lot
 
 - Day and hour: D1 06:30. Place: Landing Ridge and the south edge of the dark sand.
-- Clock: 720 s, counting down. Length: about 12 minutes.
+- Clock: 720 s, counting down. Length: about 6 minutes (the played win is at 6:04 to 6:20).
 - Start: `landing` x1, `panels` x1, `trooper` x3, `hauler` x2; 400 sand, 0 helium.
 - Quorum start: the core (named core) stands at Core B, with 0 sand and 0 helium. Nothing else until the timetable.
 - Allowed units: none.
@@ -272,8 +272,8 @@ Timetable, in words (seconds from the start):
 
 Won and lost:
 
-- Won en: "The refinery and the landing held.|Eleven. We count it."
-- Won da: "Raffinaderiet og landingen holdt.|Elleve. Vi tæller det."
+- Won en: "The refinery and the landing held.|Eleven minutes and four seconds.|We count it."
+- Won da: "Raffinaderiet og landingen holdt.|Elleve minutter og fire sekunder.|Vi tæller det."
 - Lost en: "The refinery or the landing fell.|We count again."
 - Lost da: "Raffinaderiet eller landingen faldt.|Vi tæller igen."
 
@@ -291,15 +291,15 @@ Say lines:
 ## M3 Øjet i randen / The Eye on the Rim
 
 - Day and hour: D3 12:00. Place: the Boulder Field and the Rim (Stenmarken and Randen).
-- Clock: 904 s, counting down (the limit is 15 minutes). Length: about 12 minutes.
+- Clock: 904 s, counting down (the limit is 15 minutes). Length: about 8 minutes (the played win is at 8:16).
 - Start: `landing` x1, `refinery` x1, `barracks` x1, `panels` x1, `trooper` x3, `bulwark` x1, `hauler` x2; 400 sand, 0 helium.
-- Quorum start: the watcher Øje (named eye) at its place; the mast (named mast) at its place, with 2 sparks and 1 stilt beside it; 0 sand and 0 helium.
+- Quorum start: the watcher Øje (named eye) at its place, with 3 sparks and 1 stilt beside it; the mast (named mast) at its place, with 2 sparks and 1 stilt beside it; 0 sand and 0 helium.
 - Allowed units: `bulwark`, `mender`, `hauler`, `trooper`.
 - Allowed buildings: `bay`, `barracks`, `gatekeeper`, `refinery`, `panels`.
 - Places: `landing` (2, 24), `refinery` (6, 20), `barracks` (6, 26), `panels` (2, 28), `field` (4, 8), `eye` (20, 4), `mast` (24, 16), `shaft` (14, 12), `gapEast` (18, 12).
 - Win: `gone 1 eye`: the watcher Øje is destroyed.
 - Lose: `time 904`, `gone 1 landing`, `no-fighters us`: the clock runs out at 904 s; or the landing is destroyed; or no fighter of ours is left.
-- Units at the start: 6 Mandate and 4 Quorum, plus 2 Remnant riders at 150 s; at most 40 a side.
+- Units at the start: 6 Mandate and 8 Quorum (the watcher included), plus 2 Remnant riders at 150 s; at most 40 a side.
 
 ```toml
 foe = "quorum"
@@ -337,6 +337,8 @@ timetable = """
 0   unit 2 hauler @field
 0   move @field
 0   unit 1 watcher @eye as eye
+0   unit 3 spark @eye
+0   unit 1 stilt @eye
 0   move @eye
 0   house mast @mast as mast
 0   unit 2 spark @mast
@@ -373,14 +375,14 @@ Briefing, Commander Ines Okafor-Lund (`scenes/mandate-3.scene`):
 - Screen 1 da: "Vi er ved randen. Den stopper hjul|og ben. Åbningen er vores vej.|Sten stopper alt."
 - Screen 2 en: "Øje is a watcher on a hover frame.|It sees 9 tiles. Troopers see 5.|Find it, kill it."
 - Screen 2 da: "Øje er en vagt på et svævende stel.|Den ser 9 felter. Astronauter ser 5.|Find den og ødelæg den."
-- Screen 3 en: "A mast with a stilt and two sparks|stands south-east of the watcher.|Keep the bulwark in front of us."
-- Screen 3 da: "En mast med en stylte og to gnister|står sydøst for vagten.|Hold bolværket mellem os og dem."
+- Screen 3 en: "Three sparks and a stilt guard it.|A mast south-east has two sparks.|Keep the bulwark in front of us."
+- Screen 3 da: "Tre gnister og en stylte vogter den.|En mast sydøst har to gnister.|Hold bolværket mellem os og dem."
 - Screen 4 en: "A vehicle bay can be built now.|Bulwarks, menders and haulers|come from it."
 - Screen 4 da: "Nu kan vi bygge et værksted.|Bolværk, lappere og høstere|kommer derfra."
 
 Timetable, in words (seconds from the start):
 
-- 0: the watcher stands at its place and moves there; the mast stands; 2 sparks and 1 stilt stand at the mast; ours are at the field place.
+- 0: the watcher stands at its place and moves there, with 3 sparks and 1 stilt beside it; the mast stands; 2 sparks and 1 stilt stand at the mast; ours are at the field place.
 - 150: 2 Remnant riders come out at the shaft place and attack towards the east gap; `say riders`.
 - 300: 2 sparks and 1 stilt come out of the mast and attack towards the east gap; `say north`.
 

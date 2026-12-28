@@ -43,6 +43,8 @@ timetable = """
 0   unit 2 hauler @field
 0   move @field
 0   unit 1 watcher @eye as eye
+0   unit 3 spark @eye
+0   unit 1 stilt @eye
 0   move @eye
 0   house mast @mast as mast
 0   unit 2 spark @mast

@@ -11,8 +11,8 @@ effect tint red 2.0
 say da "Øje er en vagt på et svævende stel.|Den ser 9 felter. Astronauter ser 5.|Find den og ødelæg den."
 say en "Øje is a watcher on a hover frame.|It sees 9 tiles. Troopers see 5.|Find it, kill it."
 wait 3.0
-say da "En mast med en stylte og to gnister|står sydøst for vagten.|Hold bolværket mellem os og dem."
-say en "A mast with a stilt and two sparks|stands south-east of the watcher.|Keep the bulwark in front of us."
+say da "Tre gnister og en stylte vogter den.|En mast sydøst har to gnister.|Hold bolværket mellem os og dem."
+say en "Three sparks and a stilt guard it.|A mast south-east has two sparks.|Keep the bulwark in front of us."
 wait 3.0
 say da "Nu kan vi bygge et værksted.|Bolværk, lappere og høstere|kommer derfra."
 say en "A vehicle bay can be built now.|Bulwarks, menders and haulers|come from it."

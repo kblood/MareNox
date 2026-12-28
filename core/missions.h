@@ -318,7 +318,7 @@ static const nox_u8 msn_map_mandate_2[256] = {
 /* words of mandate-2: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_mandate_2[] = {
     "Keep the refinery and landing up.|Hold until the count is out.|The Quorum comes from the north.", "Hold raffinaderi og landing oppe.|Hold ud, til t\303\246llingen er ude.|Kvorum kommer fra nord.",
-    "The refinery and the landing held.|Eleven. We count it.", "Raffinaderiet og landingen holdt.|Elleve. Vi t\303\246ller det.",
+    "The refinery and the landing held.|Eleven minutes and four seconds.|We count it.", "Raffinaderiet og landingen holdt.|Elleve minutter og fire sekunder.|Vi t\303\246ller det.",
     "The refinery or the landing fell.|We count again.", "Raffinaderiet eller landingen faldt.|Vi t\303\246ller igen.",
     "A foundry goes up in their reach.", "Et st\303\270beri rejses i deres r\303\246kke.",
     "Sparks from north-east. Gatekeepers!", "Gnister fra nord\303\270st. Portvagter, nu.",
@@ -328,12 +328,13 @@ static const char *const msn_words_mandate_2[] = {
 /* the goal of mandate-2: English, Danish */
 static const char *const msn_goal_mandate_2[] = {
     "Goal: hold the base to 11:04", "Mål: hold basen til 11:04", 0};
-static const nox_u8 msn_rules_mandate_3[218] = {
+static const nox_u8 msn_rules_mandate_3[242] = {
     1, 0, 2, 0, 40, 0, 0, 0, 113, 1, 0, 94, 0, 192, 5, 0, 24, 31, 50, 0, 1, 0, 0, 0,
     4, 4, 1, 0, 0, 0, 0, 1, 136, 3, 0, 0, 0, 4, 1, 1, 0, 0, 0, 7, 0, 0, 0, 0,
     0, 0, 0, 2, 8, 0, 2, 24, 0, 2, 10, 1, 6, 20, 0, 2, 11, 255, 6, 26, 0, 2, 9, 255,
     2, 28, 0, 1, 7, 255, 4, 8, 0, 1, 7, 255, 4, 8, 0, 1, 7, 255, 4, 8, 0, 1, 8, 255,
     4, 8, 0, 1, 6, 255, 4, 8, 0, 1, 6, 255, 4, 8, 0, 4, 1, 0, 4, 8, 0, 1, 4, 2,
+    20, 4, 0, 1, 1, 255, 20, 4, 0, 1, 1, 255, 20, 4, 0, 1, 1, 255, 20, 4, 0, 1, 2, 255,
     20, 4, 0, 4, 1, 0, 20, 4, 0, 2, 1, 3, 24, 16, 0, 1, 1, 255, 24, 16, 0, 1, 1, 255,
     24, 16, 0, 1, 2, 255, 24, 16, 150, 4, 2, 0, 18, 12, 0, 1, 13, 255, 14, 12, 0, 1, 13, 255,
     14, 12, 0, 4, 2, 0, 18, 12, 0, 6, 3, 0, 0, 0, 150, 1, 1, 255, 24, 16, 0, 1, 1, 255,
