@@ -45,6 +45,8 @@ jobs:
       - name: The films beside what tools/scene.py draws
         run: python3 c64/film/test.py
       - name: The save records and the flash driver, on the test C64
+        env:
+          MOS_BIN: /home/runner/llvm-mos/bin
         run: python3 c64/test/flash_test.py && python3 c64/test/store_test.py
       - name: Played in VICE, no sound
         run: timeout 400 python3 c64/game/vice_test.py   # vice.py starts its own 24-bit display
