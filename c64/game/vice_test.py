@@ -69,6 +69,13 @@ class Game:
         (self.out / f"{name}.png").write_bytes(vice.png(w, rows, colours))
 
 
+def state(g, what):
+    """What the game is at when a press did not do its work, for the log."""
+    items = [g.at(g.sym["item_do"] + i) for i in range(g.at("n_items"))]
+    print(what, "| free", g.at("free_war"), "demo", g.at("demo"), "stage", g.at(0x340),
+          "hand", g.at("hand_x"), g.at("hand_y"), "items", items, flush=True)
+
+
 def until(g, stage, seconds):
     """Until the game (3) or the film player (9) is there."""
     for _ in range(seconds):
@@ -138,7 +145,15 @@ def play(g):
     time.sleep(4)
     check(g.at("demo") == 1, "after it the choice of a side is there again")
     g.menu(4)                                                    # the campaign again
+    time.sleep(1)                                                # the menu is made again before the next press
+    if g.at("free_war"):                                         # a press that did not register (VICE runs in real time): once more
+        state(g, "the campaign press did not register")
+        g.menu(4)
+        time.sleep(1)
     g.menu(1)
+    if not until(g, 9, 6):                                       # the side did not register either: once more, and say so
+        state(g, "the side press did not register")
+        g.menu(1)
     check(until(g, 9, 20), "a press on a side starts its first story")
     time.sleep(8)
     g.shot("6-story")
