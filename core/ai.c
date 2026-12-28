@@ -1,7 +1,7 @@
 /* The computer player: one look at one side every 8 ticks. It builds from a list, keeps its houses
  * making units, answers an alarm and sends waves. It pays as a player pays. Its level sets a few
- * numbers (below); normal is the game as it was. It is not fogged where it aims: army() and
- * big_weapon() take any enemy building from the whole list, and aim_place() puts a turret towards the
+ * numbers (below); normal is the game as it was, but its first wave waits 96 seconds (FIRSTT). It is not fogged where it
+ * aims: army() and big_weapon() take any enemy building from the whole list, and aim_place() puts a turret towards the
  * enemy's main building, at any level. Normal's games depend on this, so it stays until the owner
  * decides (docs/BALANCE.md, Round 5 and Round 7). */
 #include "nox_int.h"
@@ -30,11 +30,13 @@ static u8 a_level[2];                    /* 0 easy, 1 normal, 2 hard */
 static u8 a_idle[2];                     /* looks since then: who never gets so many goes with fewer */
 static u8 a_hx[2], a_hy[2], a_known[2];  /* its own main building */
 
-/* The levels: easy 0, normal 1, hard 2; the computer's side: Quorum 0, Mandate 1, Remnant 2. Normal is the game as it was.
+/* The levels: easy 0, normal 1, hard 2; the computer's side: Quorum 0, Mandate 1, Remnant 2. Normal is the game as it was,
+ * but its first wave waits (FIRSTT).
  *   PAY    the sand a load brings home, in eighths (8 pays the whole load), by level and side
  *   DIG    ticks a Remnant digger waits between two grains of sand it digs home (8: the pace it always had), by level
  *   MAXW   the largest wave: a wave grows by two while it stays under this, by level
  *   FIRSTW the size of the first wave, by level
+ *   FIRSTT the first wave goes no sooner than this many 16 ticks (1.6 s) into the war, by level: easy 6 minutes, normal 96 seconds
  * Easy looks an eighth as often (ai_tick). The test build (-DNOX_TUNE) sets these with MN_TUNE (person.c, nox_tune). */
 #ifdef NOX_TUNE
 #define TAB static u8
@@ -45,6 +47,7 @@ TAB PAY[3][3] = {{3, 3, 3}, {8, 8, 8}, {10, 10, 8}};
 TAB DIG[3] = {21, 8, 8};
 TAB MAXW[3] = {7, 15, 15};
 TAB FIRSTW[3] = {5, 5, 3};
+TAB FIRSTT[3] = {225, 60, 0};
 
 void ai_reset(void)
 {
@@ -79,7 +82,7 @@ NOX_COLD void nox_level(nox_u8 slot, nox_u8 level)
 }
 
 #ifdef NOX_TUNE
-/* the test build: sets one number of the table; i 0..8 PAY (level * 3 + side), 9..11 DIG, 12..14 MAXW, 15..17 FIRSTW */
+/* the test build: sets one number of the table; i 0..8 PAY (level * 3 + side), 9..11 DIG, 12..14 MAXW, 15..17 FIRSTW, 18..20 FIRSTT */
 void nox_tune(nox_u8 i, nox_u16 v)
 {
     if (i < 9) {
@@ -88,8 +91,10 @@ void nox_tune(nox_u8 i, nox_u16 v)
         DIG[i - 9] = (u8)v;
     } else if (i < 15) {
         MAXW[i - 12] = (u8)v;
-    } else {
+    } else if (i < 18) {
         FIRSTW[i - 15] = (u8)v;
+    } else {
+        FIRSTT[i - 18] = (u8)v;
     }
 }
 #endif
@@ -283,6 +288,9 @@ static void army(u8 slot)
             return;
         }
         big_weapon(slot, x, y);
+        if (g_tick < ((nox_u16)FIRSTT[a_level[slot]] << 4)) {
+            return;
+        }
         if (n < a_wave[slot]) {
             if (++a_idle[slot] == (a_level[slot] == 2 ? 10 : 20)) {
                 a_idle[slot] = 0;

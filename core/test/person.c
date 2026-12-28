@@ -1055,7 +1055,7 @@ static void act(void)
 }
 
 #ifdef NOX_TUNE
-/* MN_TUNE, for sweeps: "t=a,b,..." sets the table of ai.c in order: PAY (9: level, then side), DIG (3), MAXW (3), FIRSTW (3) */
+/* MN_TUNE, for sweeps: "t=a,b,..." sets the table of ai.c in order: PAY (9: level, then side), DIG (3), MAXW (3), FIRSTW (3), FIRSTT (3) */
 static void tune(void)
 {
     const char *env = getenv("MN_TUNE"), *p;
@@ -1065,7 +1065,7 @@ static void tune(void)
         return;
     }
     p += 2;
-    for (i = 0; i < 18 && *p; i++) {
+    for (i = 0; i < 21 && *p; i++) {
         nox_tune((nox_u8)i, (nox_u16)strtol(p, &e, 10));
         p = e;
         if (*p == ',') {

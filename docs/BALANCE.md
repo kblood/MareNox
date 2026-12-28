@@ -414,6 +414,64 @@ Not checked in detail: quorum-2 "borer takes it from 2 tiles off" and "come out 
 4. Made-up people miss their targets on fresh seeds for normal and hard levels (table above), and several missions in the list above.
 5. The fight and walk cycle limits are 62000; the README target is 45 000.
 
+## Round 8 (2026-12-28, lane opening): the first wave waits
+
+Decided by the project's lead: normal may change now. The lead asked that the computer's first attack on a person come later than minute 2, and that the made-up people meet their targets. Only part of that is met (below).
+
+### The change
+- `core/ai.c`: `FIRSTT` is the time before which a level's first wave does not go, in 16 ticks (1.6 s): easy 225 (6 minutes), normal 60 (96 seconds), hard 0 (as before). The wait is checked after the big weapon, so the big weapon is not held back. The alarm at home still answers at any time. No new state is saved: the table is by level.
+- The test build sets it as the last three numbers of `MN_TUNE` (`core/test/person.c`).
+- Normal wars change: they are not the same games as in Round 7.
+
+### Why 96 seconds and not 4 minutes
+Four minutes (150) was the first try. Each gate below was checked on it:
+- Computer games (`core/test/run.py`: each side wins a fifth or more against each other) fail: Quorum 43-4 Mandate, Quorum 19-25 Remnant, Mandate 6-39 Remnant. The Mandate is nearly wiped out by the Remnant.
+- Normal at other ticks, the same games (`run.py` rule, 144 games): 60 Quorum 26-19 Mandate, Quorum 28-18 Remnant, Mandate 25-21 Remnant (passes); 100 passes; 110 and 120 pass (120: Mandate 14-33 Remnant); 130 fails (Mandate 12-34 Remnant, Quorum 41-6 Mandate); 150 fails.
+- The C64 pace (`c64/game/test.py rich`, normal's worst ticks a second in the test's 100 s steps; the lead asked 8.5 or better): normal 0: 8.5, at most 35 units; 60: 8.9, 40 units (chosen); 90: 8.3, 32 units; 120: 6.8, 58 units. Bigger normal armies from a later wave cost pace on the C64.
+
+So the largest tick that keeps both gates is 60. It is a small change; the owner may want a different fix (for example a Mandate number of its own) to reach 4 minutes. That is open.
+
+### Made-up people (`core/test/person.py`, win share in percent)
+Seeds 1-8, 3456 games each:
+
+| kind | level | before | normal 150 (4 min) | normal 120 (3.2 min) | normal 60 (96 s) chosen | target |
+|---|---|---|---|---|---|---|
+| beginner | easy | 81 | 81 | 81 | 81 | 60-90 |
+| beginner | normal | 18 | 18 | 18 | 17 | |
+| beginner | hard | 5 | 5 | 5 | 5 | |
+| ordinary | easy | 98 | 98 | 98 | 98 | 90-100 |
+| ordinary | normal | 45 | 56 | 51 | 45 | 45-65 |
+| ordinary | hard | 21 | 21 | 21 | 21 | 10-30 |
+| good | easy | 100 | 100 | 100 | 100 | |
+| good | normal | 47 | 60 | 57 | 48 | 65-100 |
+| good | hard | 24 | 24 | 24 | 24 | 40-70 |
+
+Seeds 49-56, 3456 games each, before and chosen:
+
+| kind | level | before | chosen (normal 60) | target |
+|---|---|---|---|---|
+| beginner | easy | 88 | 88 | 60-90 |
+| beginner | normal | 18 | 18 | |
+| beginner | hard | 6 | 6 | |
+| ordinary | easy | 98 | 99 | 90-100 |
+| ordinary | normal | 38 | 39 | 45-65 |
+| ordinary | hard | 20 | 20 | 10-30 |
+| good | easy | 99 | 99 | |
+| good | normal | 46 | 47 | 65-100 |
+| good | hard | 22 | 22 | 40-70 |
+
+Out of their targets after the change: ordinary against normal on seeds 49-56 (39; seeds 1-8 are in range at 45), good against normal (48 and 47), good against hard (24 and 22). The tick does not move good against hard at all (24 to 26 for every value tried), and it moves good against normal by 10 points only at the longer waits that fail the gates. The first-wave tick alone does not reach these targets.
+
+### Checks
+- `core/test/run.py`: the rules hold on the PC and the 6502; fight and walk cycles a tick under the limit (fight 61795, walk 61757; limit 62000); computer games Quorum 26-19 Mandate, Quorum 28-18 Remnant, Mandate 25-21 Remnant, 7 without a winner; levels: hard beats normal 81 of 100, normal beats easy 98 of 100.
+- Stored checksums: the repo keeps none for game states on other platforms. The 6502, the web core, the Amiga and the mission tests compare with the PC build at run time, so nothing was changed by hand.
+- The C64 game is 184 bytes free, the same as before this round.
+- Web: `node --test web/test/*.test.mjs` passes (127); `node web/test.mjs` four games equal the PC.
+
+### Attacks on buildings (core/test/attack.c)
+- Before the fix in `fight.c` (f6258f6), 336 of 12261 attack orders never fired: a long unit (lance, petrel, thrower) standing beside a building could not hit it, so it walked into the corner and stayed. Now 0 of 12261. The balance numbers above are measured after that change.
+- This is a rule as built: a long unit hits a building one tile away, but not a unit nearer than 2 tiles. It is written as built in `core/README.md`; the owner should confirm it.
+
 ## Open
 1. The hopper (130 sand, 30 helium) loses to everything but long units; its flight is in the core now, but these fights were run without it, so it is not judged.
 2. Mandate against Remnant swings with the seeds at the normal level (33 to 67 in one set of 96 games, 25 to 23 in another), Quorum against Mandate 26 to 74 at the hard one.
@@ -422,3 +480,6 @@ Not checked in detail: quorum-2 "borer takes it from 2 tiles off" and "come out 
 5. In big battles (1500 sand and more, 25-40 units a side) the Mandate keeps about half its army against either enemy: its range pays more the
    thicker the crowd. Computer games are even all the same, for such armies are rare on a map of 32 x 32.
 6. The duel lines ("beats", "beaten by") in `UNITS.md` were computed from the numbers of round 1.
+7. The first wave of normal is 96 seconds (Round 8), not the 4 minutes asked for: at 4 minutes the computer games are unfair to the Mandate and the C64 pace falls. The lead decides whether the Mandate needs its own number.
+8. Good people against normal (48 and 47 %) and against hard (24 and 22 %) miss their targets (65 and 40-70 %).
+9. The fight-beside-a-building rule (Round 8, attacks): a long unit one tile from a building hits it. The lead confirms it.

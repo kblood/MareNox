@@ -22,7 +22,7 @@ every machine; `nox_checksum()` tells it. A tick is a tenth of a second. `nox.h`
 
 See a game: `core/built/game.exe 0 1 0 1 20000 500` (sides 0 Quorum, 1 Mandate, 2 Remnant; map; seed; most ticks; a line every 500).
 
-Levels: `nox_level(slot, 0..2)` after the start. Easy looks an eighth as often, pays 3 eighths of the sand a load brings home (and its Remnant diggers dig at a third of normal's pace), and its waves stop growing at 7 fighters (normal 15). Normal is as it always was (it pays 8 eighths). Hard starts its waves at 3, its big weapon takes the first building on its list, and it pays 10 eighths (Quorum and Mandate; its diggers keep normal's pace). The table is at the top of `ai.c`, by level and side. `test/levels.c` plays them.
+Levels: `nox_level(slot, 0..2)` after the start. Easy looks an eighth as often, pays 3 eighths of the sand a load brings home (and its Remnant diggers dig at a third of normal's pace), and its waves stop growing at 7 fighters (normal 15). Normal pays 8 eighths, as it always did, and its first wave waits 96 seconds (easy 6 minutes, hard none: `FIRSTT`). Hard starts its waves at 3, its big weapon takes the first building on its list, and it pays 10 eighths (Quorum and Mandate; its diggers keep normal's pace). The table is at the top of `ai.c`, by level and side. `test/levels.c` plays them.
 
 ## How it stays cheap
 - **Nothing happens, nothing costs.** A unit has a wake time (`u_wake`); the tick only compares a byte. At most 6 units of a side act in one
