@@ -50,7 +50,7 @@ New items in bold.
 | M2 | troopers come from barracks | **barracks**, **gatekeeper**; refinery, panels | **trooper** |
 | M3 | vehicles come from a bay; the rim stops wheels | **bay**; barracks, gatekeeper, refinery, panels | **bulwark**, **mender**, **hauler**; trooper |
 | M4 | the pad, the driver, the hopper and the petrel | **pad**, **driver**; bay, barracks, gatekeeper, panels, refinery | **hopper**, **petrel**; bulwark, mender, hauler, trooper |
-| M5 | no base: what you bring is all you have | none | none |
+| M5 | no base: an escort (a civilian mender, no gun) that the team must clear the way for | none | none |
 | M6 | the switch: stand 12 s on it, under fire | the same as M4; the driver is allowed but not standing | the same as M4 |
 
 ## M1 Første lod / The First Lot
@@ -580,16 +580,19 @@ Say lines:
 
 ## M5 Ud med Ortiz / Ortiz Out
 
-- Day and hour: D7 14:00. The freight Lagune is at the start, with Ortiz on its ramp. Place: the freight's ramp, the Landing Ridge exit, and the Mandate drop zone east of the rim. The map has no dark sand (see open points).
-- Clock: 904 s, counting down (the limit is 15 minutes). Length: about 12 minutes.
-- Start: `trooper` x4, `hopper` x2; 0 sand, 0 helium. Ortiz is one of the four troopers, named ortiz, at the ortizplace place. There is no base.
-- Quorum start: 2 sparks and 1 watcher at the quorum place; no Quorum building, so no signal reaches them.
+- Day and hour: D7 14:00. Place: a crater ring in the north-east, the road west of it, and the Landing Ridge gate in the south-west. Ortiz hides in the crater; the team lands in the south and clears the way. The map has no dark sand.
+- Clock: 904 s, counting down (the limit is 15 minutes). Length: about 7 minutes (the played win is at 6:52).
+- Start: `mender` x1 (Ortiz, named ortiz, in the crater), `trooper` x4, `bulwark` x1, `hopper` x2; 0 sand, 0 helium. There is no base.
+- Quorum start: 2 sparks at the quorum place and a watcher at the watch place, both 8 tiles or more from the ring; no Quorum building, so no signal reaches them.
 - Allowed units: none.
 - Allowed buildings: none.
-- Places: `freight` (28, 4), `ortizplace` (28, 4), `exit` (2, 26), `drop` (22, 26), `gap` (16, 16), `quorum` (22, 2), `roadW` (2, 20), `westN` (2, 2), `road` (8, 20).
+- Places: `ortizring` (25, 7), `drop` (22, 26), `exit` (2, 26), `quorum` (19, 19), `watch` (19, 21), `rally` (22, 18), `road` (14, 13), `roadgap` (16, 13), `riderW` (2, 13), `stiltN` (6, 4), `guard` (4, 18), `gate` (2, 20), `behind` (28, 22).
 - Win: `at 1 ortiz @exit`: Ortiz, alive, stands within 2 tiles of the exit.
-- Lose: `gone 1 ortiz`, `time 904`: Ortiz dies, or the clock runs out.
-- Units at the start: 6 Mandate (Ortiz among them) and 3 Quorum, plus 2 Remnant riders at 300 s; at most 40 a side.
+- Lose: `gone 1 ortiz`, `time 904`: Ortiz dies, or the clock runs out at 904 s.
+- Units at the start: 8 Mandate (Ortiz among them) and 3 Quorum; 2 Remnant riders at 210 s; at most 40 a side.
+- Ortiz is a mender: a civilian with no gun, so the `army` orders leave her out. She walks at the speed of a wheel, and a rim stops her.
+
+Map: the ring's walls are crater rim (`c`): nothing that walks can go in or out. Hovering sparks and watchers fly over a rim, so the ring keeps out walkers only. The road gap in the boulder wall (`b`) is the short way west; the long way is the south gap, lower down. The gate is a rim across the south-west pocket. A tile search (the rim and the boulders stop walkers) finds the exit only when both the lock and the gate are open.
 
 ```toml
 foe = "quorum"
@@ -600,81 +603,97 @@ win = ["at 1 ortiz @exit"]
 hold = 0                     # the file gives none: 0
 lose = ["gone 1 ortiz", "time 904"]
 map = """
-ssssssssc.......
-ssssssssc.......
-ssssssssc.......
-ssssssssc.......
-..ssssssc.......
-........c.......
-........c.......
-........c.......
+........b.......
+........b.......
+........b..cccc.
+........b..c..c.
+........b..c..c.
+........b..cccc.
 ................
 ................
-..bbb...c.......
-..b.bb..c.......
-rrrrrr..crrrrrrr
-rrrrrr..crrrrrrr
-rrrrrr..crrrrrrr
-rrrrrr..crrrrrrr
+........b.......
+........b.......
+........b.......
+ccccc...b.......
+....c...........
+....c...........
+....c...b.......
+....c...b.......
 """
 timetable = """
-0   unit 1 trooper @ortizplace as ortiz
-0   move @ortizplace
-0   unit 3 trooper @drop
+0   unit 1 mender @ortizring as ortiz
+0   move @ortizring
+0   unit 4 trooper @drop
+0   unit 1 bulwark @drop
 0   unit 2 hopper @drop
 0   move @drop
 0   unit 2 spark @quorum
-0   unit 1 watcher @quorum
 0   move @quorum
-180 unit 2 stilt @westN
-180 attack @drop
-180 say stilts
-300 unit 2 rider @westN
-300 attack @drop
-300 say riders
-330 stone 90 @road
-330 say mines
-420 unit 3 spark @westN
-420 attack @drop
-600 unit 1 stilt @westN
-600 attack @exit
+0   unit 1 watcher @watch
+0   move @watch
+90  say lock
+150 dust 24,10
+150 say out
+210 unit 2 rider @riderW
+210 attack @road
+210 say riders
+270 unit 2 stilt @stiltN
+270 attack @road
+270 say stilts
+330 stone 90 @roadgap
+330 say stone
+360 say gate
+380 unit 3 spark @guard
+380 attack @guard
+400 dust 2,22
+400 say open
+430 unit 3 spark @behind
+430 attack @gate
+430 say wave
 """
 [places]
-freight = [28, 4]
-ortizplace = [28, 4]
-exit = [2, 26]
+ortizring = [25, 7]
 drop = [22, 26]
-gap = [16, 16]
-quorum = [22, 2]
-roadW = [2, 20]
-westN = [2, 2]
-road = [8, 20]
+exit = [2, 26]
+quorum = [19, 19]
+watch = [19, 21]
+rally = [22, 18]
+road = [14, 13]
+roadgap = [16, 13]
+riderW = [2, 13]
+stiltN = [6, 4]
+guard = [4, 18]
+gate = [2, 20]
+behind = [28, 22]
 ```
-
 Task:
 
-- Task en: "Get Ortiz to the Landing Ridge exit.|She walks; you choose the way.|No base here: what you have is all."
-- Task da: "Før Ortiz ud ad Landingsryggen.|Hun går; du vælger vejen.|Ingen base her. Det, du har, er alt."
+- Task en: "Clear the Quorum south of the ring.|Ortiz waits in the crater.|Then take her to the exit."
+- Task da: "Ryd Kvorum syd for ringen.|Ortiz venter i krateret.|Før hende ud ad udgangen."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-5.scene`):
 
-- Screen 1 en: "Ms. Ortiz is on the freight's ramp.|She says the ledger is in the hold.|We take her out. Nothing else."
-- Screen 1 da: "Fru Ortiz står på fragtskibets ramp.|Hun siger, at den er i lasten.|Vi henter hende. Intet andet."
-- Screen 2 en: "No base. No landing, no sand here.|Three troopers and two hoppers.|A hopper is quick and light."
-- Screen 2 da: "Ingen base. Intet sand her.|Tre astronauter og to hoppere.|En hopper er hurtig og let."
-- Screen 3 en: "The Quorum sent two sparks and a|watcher. Their stilts walk slowly.|Out here no signal reaches them."
-- Screen 3 da: "Kvorum sendte to gnister og en vagt.|Stylterne går langsomt.|Her når signalet dem ikke."
-- Screen 4 en: "Riders shoot from two tiles.|The rim is a wall for troopers.|Hoppers are quick."
-- Screen 4 da: "Ryttere skyder fra to felter.|Randen stopper ben.|Hopper er hurtig."
+- Screen 1 en: "Ms. Ortiz hid in a crater.|She holds the ledger. Quorum hunts.|We bring her out. Nothing else."
+- Screen 1 da: "Fru Ortiz gemte sig i et krater.|Hun har regnskabet. Kvorum leder.|Vi henter hende. Intet andet."
+- Screen 2 en: "No base. No sand here.|4 troopers, a bulwark, 2 hoppers.|Hoppers fly over the rim."
+- Screen 2 da: "Ingen base. Intet sand her.|4 astronauter, bolværk, 2 hoppere.|Hoppere flyver over randen."
+- Screen 3 en: "The Quorum: two sparks, a watcher.|They stand outside the ring.|The rim stops legs and wheels."
+- Screen 3 da: "Kvorum har to gnister og en vagt.|De står uden for ringen.|Randen stopper ben og hjul."
+- Screen 4 en: "Riders and stilts come by the road.|A stone falls in the road gap.|The south-west gate opens later."
+- Screen 4 da: "Ryttere og stylter kommer ad vejen.|Stenen falder i vejgabet.|Porten i sydvest åbner sig senere."
 
 Timetable, in words (seconds from the start):
 
-- 0: Ortiz is at the ortizplace place; 3 troopers and 2 hoppers are at the drop place; 2 sparks and the watcher at the quorum place.
-- 180: 2 stilts come out at the west north place and attack the drop place; `say stilts`.
-- 300: 2 Remnant riders come out at the west north place and attack the drop place; `say riders`.
-- 330: a stone of 90 damage falls on the road place (3 x 3 tiles); `say mines`.
-- 420: 3 sparks come out at the west north place and attack the drop place.
-- 600: 1 stilt comes out at the west north place and attacks the exit.
+- 0: Ortiz is in the crater ring, at ortizring. The team (4 troopers, a bulwark, 2 hoppers) stands at drop, in the south. 2 sparks stand at quorum and a watcher at watch, south-west of the ring and out of its reach.
+- 90: the words say that the lock is being cut, and that the Quorum must be cleared away (`say lock`).
+- 150: the lock opens: the 2 x 2 tiles at 24,10 become dust; `say out`.
+- 210: 2 Remnant riders come along the road from riderW and attack the road place; `say riders`.
+- 270: 2 stilts come from stiltN in the north-west and attack the road place; `say stilts`.
+- 330: a stone of 90 damage falls on the road gap (3 x 3 tiles round roadgap); `say stone`.
+- 360: the words say that the gate will open (`say gate`).
+- 380: 3 sparks stand at guard, in front of the gate, and attack there.
+- 400: the gate opens: the 2 x 2 tiles at 2,22 become dust; `say open`.
+- 430: 3 sparks come from behind, from the behind place in the east, and attack the gate; `say wave`.
 
 Won and lost:
 
@@ -685,12 +704,22 @@ Won and lost:
 
 Say lines:
 
-- Say stilts en: "Stilts north. Slow: no signal."
-- Say stilts da: "Stylter mod nord. Intet signal."
-- Say riders en: "Riders are on the road.|They shoot from two tiles.|Keep Ortiz back."
-- Say riders da: "Ryttere er på vejen.|De skyder fra to felter.|Hold Ortiz tilbage."
-- Say mines en: "A stone falls on the road.|Then take her through."
-- Say mines da: "En sten falder på vejen.|Tag hende så igennem."
+- Say lock en: "Ortiz is cutting the lock.|Clear the Quorum away."
+- Say lock da: "Ortiz skærer låsen op.|Ryd Kvorum væk."
+- Say out en: "She is out. Keep her behind you."
+- Say out da: "Hun er ude. Hold hende bag dig."
+- Say riders en: "Riders come along the road.|They shoot from two tiles.|Let them come to the troopers."
+- Say riders da: "Ryttere kommer ad vejen.|De skyder fra to felter.|Lad dem komme til astronauterne."
+- Say stilts en: "Stilts come from the north.|They walk slowly: meet them.|Keep Ortiz back until it is clear."
+- Say stilts da: "Stylter kommer fra nord.|De går langsomt: mød dem.|Hold Ortiz bag, til vejen er ren."
+- Say stone en: "A stone falls on the road gap.|The short way is a trap now.|The long way is south."
+- Say stone da: "En sten falder i vejgabet.|Den korte vej er en fælde nu.|Den lange vej går syd om."
+- Say gate en: "The landing gate will open.|Sparks guard it, in front.|Be ready to go through."
+- Say gate da: "Landingsporten vil åbne.|Gnister vagter den, forrest.|Vær klar til at gå igennem."
+- Say open en: "The gate is open.|Take her through, now."
+- Say open da: "Porten er åben.|Før hende igennem nu."
+- Say wave en: "A wave comes from behind.|Sparks from the east.|Hold the gate for her."
+- Say wave da: "En bølge kommer bagfra.|Gnister fra øst.|Hold porten for hende."
 
 ## M6 Afbryderen / The Switch
 
@@ -830,7 +859,7 @@ Found texts: one per mission, when a player looks around. They are not in the fi
 - Found, M2, under the crate at the refinery: "Bill: paid in advance. Corvane." / "Regning: betalt. Corvane."
 - Found, M3, at the mast: "Øje log: shade times, by Corvane." / "Øje-logbog: Corvanes tider."
 - Found, M4, on Mast 1: "Cabinet: serviced by Corvane." / "Skab: serviceret af Corvane."
-- Found, M5, in the freight's hold: "Ledger 2: sea billed twice. O." / "Hovedbog 2: havet to gange. O."
+- Found, M5, in the crater's rim: "Ledger 2: sea billed twice. O." / "Hovedbog 2: havet to gange. O."
 - Found, M6, on the switch's housing: "Sticker: Call when it is cold." / "Mærkat: Ring, når det er koldt."
 
 ## Open points
@@ -841,5 +870,5 @@ These are for the lanes that own the scenes and the missions. The page follows t
 - `scenes/mandate-6.scene` lines 11-12: "The switch is in Core A's gallery". The switch is at tile (15,7), 5 tiles south of the core at (14,2) (`missions/mandate-6.toml`, [places]). The map has no gallery.
 - `scenes/mandate-4.scene` lines 17-18: "A pad mends what stands on it". The core heals units beside a pad (core/README.md, rules as built).
 - `scenes/mandate-2.scene` lines 11-12 ("eight tiles"), `scenes/mandate-3.scene` lines 11-12 ("9 tiles", "5 tiles"), `scenes/mandate-4.scene` lines 11-12 ("90 damage for 100 sand, once a minute"): roster numbers, not checked here.
-- `missions/mandate-5.toml`: the map has no dark sand, while the story puts the freight on the dark sand's south edge (WORLD). The page follows the map.
+- `missions/mandate-5.toml`: the layout is the lead's new one (a crater ring, a road gap, a south-west gate). WORLD still puts the freight on the dark sand's south edge; M5 no longer does. WORLD is not changed here.
 - `missions/mandate-6.toml`, won line: "Nine hundred votes", while the tally says 450 for and 450 against. Both are kept from the file.
