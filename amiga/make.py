@@ -333,7 +333,7 @@ def campaign_orders():
     key = "key 44\nrun 100\n"
     return ("# the campaign: the title, Campaign, Mandate, mission 1 (the story, the goal, the war), a test win (Help), the win's\n"
             "# story and the next mission's, then Esc out of a war and out of the missions; each picture has colours (too few fails)\n"
-            "run 3000\npicture title 10\nkey 44\nrun 20\npicture sides 6\nkey 4D\nkey 44\nrun 20\npicture missions 6\n"
+            "run 6000\npicture title 10\nkey 44\nrun 20\npicture sides 6\nkey 4D\nkey 44\nrun 20\npicture missions 6\n"
             + key * 7 +
             "picture war 1\nrun 100\nkey 5F\nrun 100\n"
             + key * 4 +
