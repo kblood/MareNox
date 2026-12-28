@@ -69,7 +69,7 @@ timetable = """
 660 say pass
 720 unit 2 trooper @road
 720 move @road
-780 say watch
+840 say watch
 840 march @mast2
 860 say second
 860 unit 1 rider @mast1

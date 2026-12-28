@@ -50,9 +50,9 @@ timetable = """
 60  say start
 150 say refinery
 180 house refinery @refinery as refinery
-240 say borer
+300 say borer
 300 unit 1 borer @field
-300 say sand
+330 say sand
 360 say next
 420 house barracks @barracks as barracks
 480 say barracks

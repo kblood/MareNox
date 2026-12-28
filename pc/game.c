@@ -532,6 +532,16 @@ static int main_stands(int side)
     return 0;
 }
 
+/* the mission puts a main building of our side in its timetable (a mission without one, such as the Quorum's rim or masts, has none) */
+static int main_in_timetable(int side, int idx)
+{
+    const nox_u8 *t;
+    if (idx < 0 || !nox_msn_rules[idx]) return 0;
+    for (t = nox_msn_rules[idx] + nox_msn_rules[idx][18]; t[1] != NOX_MO_END; t += 6)
+        if ((t[1] == NOX_MO_HOUSE || t[1] == NOX_MO_RAISE) && t[2] == MAIN[side]) return 1;
+    return 0;
+}
+
 /* The reason a mission was lost, in rows of the end box (one, or up to two of the mission's own lines): a give up, the clock, the
  * main building, or else the words of the mission's loss without the last line (We count again). The text is kept in why. */
 static int lost_reasons(int side, int idx, int give, char *why, const char **rows)
@@ -542,7 +552,7 @@ static int lost_reasons(int side, int idx, int give, char *why, const char **row
     u32 secs = nox_ticks() / 10;
     if (give) { rows[0] = word(W_M_WHY_GIVE); return 1; }
     if (g_limit && secs >= g_limit) { rows[0] = word(W_M_WHY_TIME); return 1; }
-    if (!w || !main_stands(side)) {          /* the main building: the core, the landing or the minehead */
+    if (!w || (main_in_timetable(side, idx) && !main_stands(side))) {   /* the main building: the core, the landing or the minehead */
         rows[0] = word(side == 1 ? W_M_WHY_LANDING : side == 2 ? W_M_WHY_MINEHEAD : W_M_WHY_CORE);
         return 1;
     }

@@ -270,14 +270,14 @@ grow goes out as it is; a field of dark sand is set for the helium; the collecto
 
 Missed goals, 16 seeds, from the table below (the lane's target is in brackets):
 
-- Ordinary in mission 2 and 3: quorum-3 0 % (70-95), mandate-2 100 % (70-95), remnant-2 100 % (70-95), remnant-3 100 % (70-95).
-- Ordinary in mission 4 and 5: quorum-4 100 % (50-85), quorum-5 0 % (50-85), mandate-4 94 % (50-85), mandate-5 0 % (50-85), remnant-5 100 % (50-85).
+- Ordinary in mission 2 and 3: quorum-3 100 % (70-95), mandate-2 100 % (70-95), remnant-2 100 % (70-95), remnant-3 100 % (70-95).
+- Ordinary in mission 4 and 5: quorum-4 100 % (50-85), quorum-5 88 % (50-85), mandate-4 94 % (50-85), mandate-5 0 % (50-85), remnant-5 100 % (50-85).
 - Mission 6: quorum-6 ordinary 100 % (35-70); remnant-6 ordinary and good 0 % (35-70, 65 or more).
 
 Why, from the traces (`person mission KIND LEVEL NR SEED LIMIT TRACE`):
 
-- quorum-3: the sparks are killed by the two riders that march on the start at 120 s and 200 s, before the Eye and two sparks reach the exit.
-- quorum-5: the freight leaves the landing at about 390 s, far from the person's fog; it is not seen until it is near the south edge, and the person has no fighter there to hit it.
+- quorum-3: the rider and the two troopers of the words (120 s and 200 s) are too few against the escape: the ordinary person wins 100 %, above the band. The escape itself is the plan's (`missions/quorum-3.toml`).
+- quorum-5: the freight lands at 380 s and leaves south at 470 s (90 s of loading); the glass must burn it in the sun in that time (the plan burns it at 420 s).
 - mandate-5: Ortiz is shot at the first contact with the Quorum's guards; the scripted player moves Ortiz with a hopper that holds the guards.
 - remnant-5: the ledger starts 3 tiles from its shaft and the goal radius is 2, so the mission is won at 2 s by any order. That is a place of
   the map, not a number, and the lane may not move it: reported, not changed.
