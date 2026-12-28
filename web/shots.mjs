@@ -480,7 +480,8 @@ async function tipPictures() {
             return null;
           });
           check(far !== null, `a place with no signal ${tag}`);
-          await page.evaluate((p) => { window.nox.ui.hover = { x: p.x, y: p.y }; }, far);
+          // a picture-only war (ticks) draws no frames: the hint is made by the frame, as the war's own loop would make it
+          await page.evaluate((p) => { window.nox.ui.hover = { x: p.x, y: p.y }; window.nox.ui.frame(); }, far);
           await page.waitForTimeout(200);
           const hint = await page.evaluate(() => {
             const h = document.querySelector('.mn-hint');
@@ -515,7 +516,8 @@ async function tipPictures() {
   }
   // English on the desktop: the war stands still while How to play is open, the advice switch is kept
   try {
-    const { context, page } = await openPage(DESK, 'test=1&lang=en&a=0&b=1&map=0&seed=1&ticks=0');
+    // a mission without ticks: the war runs in real time (a trial with ticks stands still, a picture only)
+    const { context, page } = await openPage(DESK, 'test=1&lang=en&mission=quorum-1&seed=1', false, PROGRESS_INTRO_SEEN);
     await page.getByRole('button', { name: 'How to play', exact: true }).click();
     await page.waitForFunction(() => !!document.querySelector('.howto-over'), undefined, { timeout: 10000 });
     const before = await page.evaluate(() => window.nox.core.ticks());

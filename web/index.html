@@ -44,7 +44,7 @@
   .stage { display: block; width: min(100vw, calc((100vh - 52px) * 1.6)); height: auto; image-rendering: pixelated; }
   .story-bar { display: flex; gap: 12px; align-items: center; width: min(100vw, calc((100vh - 52px) * 1.6)); padding: 6px 4px; box-sizing: border-box; }
   .story-hint { flex: 1; color: #b7c2d1; font-size: 14px; }
-  .mn-btn.story-back { width: auto; }
+  .mn-btn.story-back { width: auto; min-width: 44px; }
   /* the big screens: the words of a menu and of a war are 16 px at 1600 wide and more (the test measures) */
   @media (min-width: 1600px) {
     .menu-box .mn-btn, .setup .mn-btn, .setup-seed, .end-line, .end-go .mn-btn, .story-hint, .setup-label, .mn-btn.story-back { font-size: 16px; }
@@ -57,6 +57,8 @@
     /* the scene picture is small: the title's seven or eight buttons, the logo and the picture fit 640 px high */
     .menu-pic { width: auto; max-width: 100%; height: min(15vh, 120px); }
     .menu-box { width: 100%; max-width: 360px; gap: 6px; }
+    /* a short phone (360 x 640): the title's ten buttons and the logo fit without scrolling */
+    @media (max-height: 700px) { .menu { padding: 8px 16px; } .menu-box { gap: 4px; } .menu .menu-logo { margin-bottom: 6px; } }
     .menu-name { font-size: 24px; margin-bottom: 4px; }
     .menu.cmp-menu .menu-pic { height: min(13vh, 100px); }
     /* the sides and the missions: as wide as the title's buttons (360 px at most) */
