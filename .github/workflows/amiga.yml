@@ -66,13 +66,18 @@ jobs:
         run: |
           mkdir -p test-results/amiga
           failed=0
+          rm -f test-results/amiga/aga-ok
           # The war (step 1): 600 ticks against the PC's checksums, on the A500 and the A1200 with the test's memory ...
           for machine in a500 aga; do
             python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
               amiga/built/war.adf amiga/built/war.orders test-results/amiga/war-$machine \
               > test-results/amiga/war-$machine.txt 2>&1 || true
             echo "== war on $machine"
-            python3 amiga/make.py check game test-results/amiga/war-$machine.txt || failed=1
+            if python3 amiga/make.py check game test-results/amiga/war-$machine.txt; then
+              if [ $machine = aga ]; then touch test-results/amiga/aga-ok; fi
+            else
+              failed=1
+            fi
           done
           # ... and on an A500 with one megabyte only: 512 KB of chip and 512 KB of slow memory, no fast memory (the older AROS starts on it)
           python3 - <<'PYEOF'
@@ -87,8 +92,27 @@ jobs:
           PYEOF
           echo "== war on a500 with one megabyte"
           python3 amiga/make.py check game test-results/amiga/war-a500-1mb.txt || failed=1
+          # The A1200 with the default AROS did not reach its marks: the older AROS (the one that starts on one megabyte) is tried as an
+          # experiment. Its result is printed and kept; it does not fail the job.
+          python3 - <<'PYEOF'
+          import sys
+          from pathlib import Path
+          if Path("test-results/amiga/aga-ok").exists():
+              sys.exit(0)
+          sys.path.insert(0, str(Path.home() / "rust-amiga" / "bare" / "test"))
+          import emulate
+          try:
+              code, said = emulate.look(str(Path.home() / "tools" / "look"), "aga", Path.home() / "tools" / "roms", "amiga/built/war.adf",
+                                        "amiga/built/war.orders", Path("test-results/amiga/war-aga-svn55696"), rom="aros-svn55696", fast=0)
+          except Exception as e:
+              said = "experiment failed: %s" % e
+          Path("test-results/amiga/war-aga-svn55696.txt").write_text(said)
+          print("== experiment: war on the A1200 with the older AROS")
+          print(said)
+          PYEOF
           # The pointer and the orders (step 2): the mouse moves, two clicks, orders, the window at the edge; the pictures are kept
           for machine in a500 aga; do
+            if [ $machine = aga ] && [ ! -f test-results/amiga/aga-ok ]; then continue; fi
             python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
               amiga/built/war.adf amiga/built/war-input.orders test-results/amiga/input-$machine \
               > test-results/amiga/input-$machine.txt 2>&1 || true
@@ -101,26 +125,33 @@ jobs:
         if: always()
         run: |
           mkdir -p test-results/amiga
+          failed=0
           # A probe first: where the processor is, and a watch of the places it runs in (for a bench that does not end). Never fails.
           python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms a500 \
             amiga/built/bench-fight.adf amiga/built/probe-fight.orders test-results/amiga/probe-fight-a500 \
             > test-results/amiga/probe-fight-a500.txt 2>&1 || true
           cp amiga/built/bench-fight.elf test-results/amiga/
           ~/tools/gcc-src/extension/bin/linux/opt/m68k-amiga-elf/bin/nm -n amiga/built/bench-fight.elf > test-results/amiga/bench-fight.map || true
-          for part in fight walk game; do for machine in a500 aga; do
-            python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
-              amiga/built/bench-$part.adf amiga/built/bench-$part.orders test-results/amiga/$part-$machine \
-              > test-results/amiga/$part-$machine.txt 2>&1 || true
-            echo "== bench $part on $machine"
-            python3 amiga/make.py check bench $part test-results/amiga/$part-$machine.txt
-          done; done
+          for part in fight walk game; do
+            for machine in a500 aga; do
+              # the A1200 only when the war got its marks on it (else each run waits 20 minutes for them)
+              if [ $machine = aga ] && [ ! -f test-results/amiga/aga-ok ]; then continue; fi
+              python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
+                amiga/built/bench-$part.adf amiga/built/bench-$part.orders test-results/amiga/$part-$machine \
+                > test-results/amiga/$part-$machine.txt 2>&1 || true
+              echo "== bench $part on $machine"
+              python3 amiga/make.py check bench $part test-results/amiga/$part-$machine.txt || failed=1
+            done
+          done
           for machine in a500 aga; do
+            if [ $machine = aga ] && [ ! -f test-results/amiga/aga-ok ]; then continue; fi
             python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
               amiga/built/view.adf amiga/built/view.orders test-results/amiga/view-$machine \
               > test-results/amiga/view-$machine.txt 2>&1 || true
             echo "== view on $machine"
-            python3 amiga/make.py check view test-results/amiga/view-$machine.txt
+            python3 amiga/make.py check view test-results/amiga/view-$machine.txt || failed=1
           done
+          exit $failed
 
       - if: always()
         uses: actions/upload-artifact@v4

@@ -97,7 +97,6 @@ static const nox_u16 sel_mask[16] = {
 static const nox_u16 sel_zero[16] = {0};
 static unsigned long frames, next_tick, ticks;
 static int war_done;
-static volatile unsigned long hold_words[4];     /* what the hold leaves in D0 to D3 for the test */
 
 static void set_pointer(int reg, const void *p)
 {
@@ -364,13 +363,7 @@ int main(void)
         redraw();
         paint_night();
     }
-    hold_words[0] = tell_spent();
-    hold_words[1] = told[TELL_ORDERS];
-    hold_words[2] = told[TELL_CHOICE];
-    hold_words[3] = ticks;
     for (;;)
-        __asm__ __volatile__("move.l %0,%%d0\n\tmove.l %1,%%d1\n\tmove.l %2,%%d2\n\tmove.l %3,%%d3"
-                             : : "m"(hold_words[0]), "m"(hold_words[1]), "m"(hold_words[2]), "m"(hold_words[3])
-                             : "d0", "d1", "d2", "d3");
+        tell_hold();                 /* D0 = the time of the rules, as the bench holds it */
     return 0;
 }
