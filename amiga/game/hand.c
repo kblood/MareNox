@@ -18,10 +18,6 @@
 #include "screen.h"
 #include "war.h"
 
-#define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
-#define SPR0PTH 0x120
-#define SPR0PTL 0x122
-
 #define EDGE 6                       /* dots from the edge of the window where it moves on */
 #define EDGE_STEP 4                  /* pictures between two steps of the window at the edge */
 #define DRAG 4                       /* dots the pointer may move between press and release: a click, not a box */
@@ -32,7 +28,7 @@
 #define WIN_BOTTOM (PNL_WIN_Y + PNL_WIN_H * PNL_TILE)     /* 240: the window's bottom edge */
 
 /* The pointer, 16 x 16: '#' the outline (value 3: both planes), 'o' the fill (value 2: plane 1), '.' transparent. */
-static const char *const POINTER[16] = {
+static const char *const POINTER[SCR_POINTER_H] = {
     "#...............",
     "##..............",
     "#o#.............",
@@ -51,10 +47,6 @@ static const char *const POINTER[16] = {
     "......##........"
 };
 
-/* The sprite's data as the DMA reads it: POS and CTL (the CPU writes them each picture), then for each line the words of
-   the two planes, then two zero words that end the sprite. */
-static nox_u16 pointer_data[2 + 2 * 16 + 2];
-
 static int mx, my;                    /* the pointer, in dots of the screen (input.c) */
 static int press_on, press_x, press_y;
 static int last_x = -1000, last_y = -1000;
@@ -71,7 +63,7 @@ void hand_start(void)
 {
     int line;
 
-    for (line = 0; line < 16; line++) {
+    for (line = 0; line < SCR_POINTER_H; line++) {
         nox_u16 a = 0, b = 0;
         const char *row = POINTER[line];
         int x;
@@ -97,18 +89,14 @@ void hand_start(void)
     pnl_point(mx, my);
 }
 
-/* The sprite: its place this picture (its control words are in its data: the DMA reads them at the top of the sprite), and
-   its data pointer, which the DMA reads from the start each picture. */
+/* The Copper reloads the sprite address each field. The DMA reads these control words before drawing it. */
 static void place_pointer(void)
 {
-    int top = SPRITE_TOP + my, bottom = top + 16, left = SPRITE_LEFT + mx;
-    unsigned long a = (unsigned long)pointer_data;
+    int top = SPRITE_TOP + my, bottom = top + SCR_POINTER_H, left = SPRITE_LEFT + mx;
 
     pointer_data[0] = (nox_u16)(((top & 0xFF) << 8) | ((left >> 1) & 0xFF));
     pointer_data[1] = (nox_u16)(((bottom & 0xFF) << 8)
                                 | ((top >> 8) & 1) << 2 | ((bottom >> 8) & 1) << 1 | (left & 1));
-    REG(SPR0PTH) = (nox_u16)(a >> 16);
-    REG(SPR0PTL) = (nox_u16)(a & 0xFFFF);
 }
 
 static int on_window(int x, int y)

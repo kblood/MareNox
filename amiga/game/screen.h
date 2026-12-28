@@ -15,9 +15,14 @@
 #define SCR_PIC_H 152                 /* the picture's lines, at the top */
 #define SCR_TEXT_Y 152                /* the text area: lines 152 to 255 */
 #define SCR_COLOURS 32
+#define SCR_POINTER_H 16
 
 /* The screen's bits: plane p, word w of the screen (line y is words y * 20 .. y * 20 + 19). The war draws into it too. */
 extern nox_u16 scr_bits[SCR_PLANES][SCR_ROW_WORDS * SCR_H];
+
+/* Sprite 0: two control words, two words per line, then two zero words. */
+extern volatile nox_u16 pointer_data[2 + 2 * SCR_POINTER_H + 2];
+void scr_hide_pointer(void);
 
 /* Sets the copper list and the display registers, with the colours of the first picture. Call once, before anything is drawn. */
 void scr_start(void);

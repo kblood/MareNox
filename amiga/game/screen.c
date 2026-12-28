@@ -1,8 +1,8 @@
 /* The screen of the game (screen.h): the planes, the copper list with the colours and the night band, the story's pictures
    expanded to two points a dot, the logo, the glyphs and the boxes. Plain C89, no operating system.
 
-   The copper list: the plane pointers (20 words), then the day colours (32 pairs), the night band's top wait, the night
-   colours, the band's bottom wait, the day colours again, and the end. Writing the colours changes the next picture. */
+   The copper list reloads the plane and sprite pointers every field, then sets the day colours above and below the night
+   band. Writing the colours changes the next picture. */
 #include "screen.h"
 
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
@@ -30,12 +30,19 @@
 
 #define SCR_FIRST_LINE 44             /* the first line of the screen (DIWSTRT $2C81) */
 #define LAST_BAND_LINE 211            /* the copper's waits are 8 bits: lines past 255 cannot change colour */
-#define COPPER_WORDS 218
+#define DAY_WORD (4 * (SCR_PLANES + 8))
+#define TOP_WAIT (DAY_WORD + 64)
+#define NIGHT_WORD (TOP_WAIT + 2)
+#define BOTTOM_WAIT (NIGHT_WORD + 64)
+#define LOWER_DAY_WORD (BOTTOM_WAIT + 2)
+#define END_WAIT (LOWER_DAY_WORD + 64)
+#define COPPER_WORDS (END_WAIT + 2)
 #define SCREEN_DMA 0x83E0             /* DMA on, bitplanes, copper, blitter, sprites */
 #define PIC_W 160
 #define PIC_BYTES 20                  /* a row of a plane of a picture: 160 dots */
 
 nox_u16 scr_bits[SCR_PLANES][SCR_ROW_WORDS * SCR_H];
+volatile nox_u16 pointer_data[2 + 2 * SCR_POINTER_H + 2];
 static nox_u16 copper[COPPER_WORDS];
 static nox_u16 blank_sprite[2];
 static nox_u16 dbl[256];              /* a byte of dots to the word of the two points each dot takes (first dot in the top bit) */
@@ -83,25 +90,27 @@ void scr_start(void)
         copper[c++] = (nox_u16)(BPL1PTH + 4 * p + 2);
         copper[c++] = (nox_u16)(a & 0xFFFF);
     }
-    for (i = 0; i < 32; i++) {
-        copper[20 + 2 * i] = (nox_u16)(COLOR00 + 2 * i);
-        copper[86 + 2 * i] = (nox_u16)(COLOR00 + 2 * i);
-        copper[152 + 2 * i] = (nox_u16)(COLOR00 + 2 * i);
-        copper[21 + 2 * i] = 0;
-        copper[87 + 2 * i] = 0;
-        copper[153 + 2 * i] = 0;
-    }
-    copper[84] = (nox_u16)(((SCR_FIRST_LINE + LAST_BAND_LINE) << 8) | 1);
-    copper[85] = 0xFFFE;
-    copper[150] = (nox_u16)(((SCR_FIRST_LINE + LAST_BAND_LINE) << 8) | 1);
-    copper[151] = 0xFFFE;
-    copper[216] = 0xFFFF;
-    copper[217] = 0xFFFE;
-    a = (unsigned long)blank_sprite;
     for (i = 0; i < 8; i++) {
-        REG(SPR0PTH + 4 * i) = (nox_u16)(a >> 16);
-        REG(SPR0PTH + 4 * i + 2) = (nox_u16)a;
+        a = (unsigned long)(i ? blank_sprite : pointer_data);
+        copper[c++] = (nox_u16)(SPR0PTH + 4 * i);
+        copper[c++] = (nox_u16)(a >> 16);
+        copper[c++] = (nox_u16)(SPR0PTH + 4 * i + 2);
+        copper[c++] = (nox_u16)a;
     }
+    for (i = 0; i < 32; i++) {
+        copper[DAY_WORD + 2 * i] = (nox_u16)(COLOR00 + 2 * i);
+        copper[NIGHT_WORD + 2 * i] = (nox_u16)(COLOR00 + 2 * i);
+        copper[LOWER_DAY_WORD + 2 * i] = (nox_u16)(COLOR00 + 2 * i);
+        copper[DAY_WORD + 2 * i + 1] = 0;
+        copper[NIGHT_WORD + 2 * i + 1] = 0;
+        copper[LOWER_DAY_WORD + 2 * i + 1] = 0;
+    }
+    copper[TOP_WAIT] = (nox_u16)(((SCR_FIRST_LINE + LAST_BAND_LINE) << 8) | 1);
+    copper[TOP_WAIT + 1] = 0xFFFE;
+    copper[BOTTOM_WAIT] = copper[TOP_WAIT];
+    copper[BOTTOM_WAIT + 1] = 0xFFFE;
+    copper[END_WAIT] = 0xFFFF;
+    copper[END_WAIT + 1] = 0xFFFE;
     REG(BPLCON0) = 0x5200;            /* five planes, colour */
     REG(BPLCON1) = 0;
     REG(BPLCON2) = 0;
@@ -121,9 +130,9 @@ void scr_palette(const nox_u16 *day, const nox_u16 *night)
 {
     int i;
     for (i = 0; i < 32; i++) {
-        copper[21 + 2 * i] = day[i];
-        copper[153 + 2 * i] = day[i];
-        copper[87 + 2 * i] = night ? night[i] : day[i];
+        copper[DAY_WORD + 2 * i + 1] = day[i];
+        copper[LOWER_DAY_WORD + 2 * i + 1] = day[i];
+        copper[NIGHT_WORD + 2 * i + 1] = night ? night[i] : day[i];
         REG(COLOR00 + 2 * i) = day[i];
     }
 }
@@ -138,8 +147,13 @@ void scr_night(int top, int bottom)
         bottom = LAST_BAND_LINE;
     if (bottom < top)
         bottom = top;
-    copper[84] = (nox_u16)(((SCR_FIRST_LINE + top) << 8) | 1);
-    copper[150] = (nox_u16)(((SCR_FIRST_LINE + bottom) << 8) | 1);
+    copper[TOP_WAIT] = (nox_u16)(((SCR_FIRST_LINE + top) << 8) | 1);
+    copper[BOTTOM_WAIT] = (nox_u16)(((SCR_FIRST_LINE + bottom) << 8) | 1);
+}
+
+void scr_hide_pointer(void)
+{
+    pointer_data[0] = pointer_data[1] = 0;
 }
 
 void scr_on(void)

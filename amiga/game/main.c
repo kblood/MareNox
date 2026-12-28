@@ -101,6 +101,7 @@ static int full_paint = 1;
 static void menu_screen(void)
 {
     told[TELL_STATE] = 0;
+    scr_hide_pointer();
     scr_palette(pal, 0);
     scr_night(0, 0);
     if (full_paint) {
