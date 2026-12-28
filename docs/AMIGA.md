@@ -152,19 +152,14 @@ is read in the hold now (see the war below).
   matched line 257 and ran twice a picture. The line is 9 bits now (`VPOSR` bit 0 gives bit 8). The `view` has the same loop
   (`amiga/view/view.c`, `wait_frame`): changed the same way (9 bits, `vline()`), so a frame of the view is counted once. The
   view's numbers per frame are the work in `frame()` and are not changed by the wait; the frames a second are.
-- **Ticks a second** (the goal is 10): run 52268649156, the first and last tick's pictures: A500 **7.56** (79.2 s for 599 ticks),
-  A1200 **9.82** (61.0 s). The A500 does not hold 10 yet. A/B on the same code with the redraw scan every picture (run 52270308422):
-  7.54 on the A500, so the scan was not the cost; the redraws of the tick and of the unit step every 8 pictures are. The war in the
-  test has about 4 units a side; the 40-unit war is **not measured** yet.
-- **The long war** (`war-long.adf`, `war-long.orders`, `make.py check war-long`; CI run 52300784914, A500 only): 3000 ticks,
-  the 30 checksums equal the PC's (`ref.c` built with `WAR_CHECK_TICKS` 3000), and the pointer goes round the window all the
-  time (no clicks, so the rules do not change). Result: `war: 3000 ticks, all checksums equal the PC's; a tick took 3296
-  E-clock units, 4647 us on a 68000 at 7.09 MHz; 2999 ticks took 594.0 s of Amiga time, 5.05 ticks a second (10 is the goal)`.
-  The moving pointer and the scrolls cost about a third of a tick (600 ticks with no pointer: 8.25 a second on the same A500).
-  Not run on the A1200 or with a 40-unit war.
+- **The rules clock** counts physical video fields with CIA-A. One tick is due every five PAL fields at normal speed. The
+  renderer can carry up to three late ticks and runs at most one per picture so the hand still handles clicks between ticks.
+- **The long war** (`war-long.adf`, `war-long.orders`, `make.py check war-long`, A500 only) runs 3000 ticks. It checks all 30
+  PC checksums and moves the pointer while the war runs. The end picture follows the pointer script. The benchmark uses
+  the elapsed CIA time from tick 1 to the last tick, so any script time after the war is excluded.
 - **Redraw only what changed**: the picture scans its tiles only after a tick, a click, a move of the window or a turn of the unit
-  step (fog, ground, buildings, units and selection are the only things a key holds). A picture with none of them costs a few
-  dozen instructions.
+  step. A one-tile scroll copies the overlap with the blitter and keeps the keys of those tiles. The profile disks check the
+  copy's eight directions, including every screen word outside the playfield. The Copper reloads the mouse sprite each field.
 
 ### A500 war profile
 
@@ -189,7 +184,18 @@ send them into combat. They retain the panel and minimap. Both ran 600 ticks wit
 
 The top bar is measured separately from the panel. Blitter wait is included in the draw times.
 The instrumentation reads CIA-A around each measured part and adds work to the test disks.
-The regular short and long wars in the same run reached 5.38 and 4.74 ticks per second on the A500.
+The baseline short and long wars printed 5.38 and 4.74 ticks per second on the A500. That run timed the first and last
+pictures. The old long-war number includes the time left in the pointer script after the last tick.
+
+After the clock, scroll and renderer changes, the A500 ran the short war at 10.02 ticks per second and the long war at 9.99.
+The A1200 ran the short war at 10.05. Every checksum matched the PC. The two load tests use the same starting armies and
+orders as the profile disks without reading the timer around each part of the renderer.
+[GitHub Actions run 52399945530](https://github.com/kblood/MareNox/actions/runs/52399945530).
+
+| Units a side at the start | Full war, ticks/s | Opening 99 ticks, ticks/s | Full war with instrumentation, ticks/s |
+| ---: | ---: | ---: | ---: |
+| 20 | 10.03 | 10.25 | 8.55 |
+| 40 | 9.90 | 9.20 | 7.96 |
 
 ## The game (step 3): title, campaign, free war (`amiga/game/`, campaign)
 - Three disks from `make.py game`: `war-check.adf` (the war test of the section above, `-DWAR_TEST`), `campaign-test.adf`
