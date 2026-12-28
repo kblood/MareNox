@@ -38,9 +38,14 @@ export function playOrder(e) {
   return [{ from: 0, to: e.start + e.loop, then: e.start }];
 }
 
+// fetch as a plain function: the browser's fetch refuses to run with another object as its "this" (Illegal invocation)
+function defaultFetch() {
+  return typeof fetch !== 'undefined' ? (url, opt) => fetch(url, opt) : null;
+}
+
 export class FullMusic {
   // ctx: an AudioContext (or a stand-in); base: the folder's address (ends with /); fetchFn: fetch by default
-  constructor({ ctx, base, fetchFn = (typeof fetch !== 'undefined' ? fetch : null), log = () => {} }) {
+  constructor({ ctx, base, fetchFn = defaultFetch(), log = () => {} }) {
     this.ctx = ctx;
     this.base = base;
     this.fetchFn = fetchFn;

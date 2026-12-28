@@ -207,3 +207,20 @@ test('muted: the recorded tune stops and starts again when sound comes back; fin
   assert.equal(sound.timers.length, 0, 'the timers that ran are not kept');
   sound.close();
 });
+
+test('the default fetch is called as a plain function: the browser refuses another "this" (Illegal invocation)', async () => {
+  const saved = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = function (url) {
+    seen.push(this);
+    if (this !== undefined && this !== globalThis) throw new TypeError("Failed to execute 'fetch': Illegal invocation");
+    return Promise.resolve({ ok: true, json: async () => JSON_OK, arrayBuffer: async () => MP3 });
+  };
+  try {
+    const full = new FullMusic({ ctx: fakeCtx(), base: BASE });          // no fetchFn given: the default one
+    assert.ok(await full.load('quorum-battle'), 'the tune loads with the default fetch');
+    assert.ok(seen.length >= 2 && seen.every((t) => t === undefined || t === globalThis));
+  } finally {
+    globalThis.fetch = saved;
+  }
+});
