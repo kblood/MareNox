@@ -11,7 +11,6 @@
 #define CIAA_PRA (*(volatile nox_u8 *)0xBFE001UL)
 #define CIAA_SDR (*(volatile nox_u8 *)0xBFEC01UL)
 #define CIAA_ICR (*(volatile nox_u8 *)0xBFED01UL)      /* reading it clears the flags: bit 3 is the serial port's */
-#define CIAA_DDRA (*(volatile nox_u8 *)0xBFE201UL)     /* the direction of CIA-A port A's lines: bit 6, the left button, must be an input */
 #define CIAA_CRA (*(volatile nox_u8 *)0xBFEE01UL)      /* bit 6: SPMODE, 1 the serial line is an output (the handshake) */
 
 #define SCREEN_W 320
@@ -22,6 +21,8 @@
 static int mx, my;
 static nox_u8 prev_jx, prev_jy;
 static int left, right;
+static unsigned long last_poll;   /* the E-clock count at the last poll: the gaps between polls are the slow stretches */
+static int polled;
 struct edge {
     int x, y, ready;
 };
@@ -83,7 +84,16 @@ void in_poll(void)
     told[TELL_POLLS] = (nox_u16)(told[TELL_POLLS] + 1);
     if (now_left)
         told[TELL_DOWN] = (nox_u16)(told[TELL_DOWN] + 1);
-    told[TELL_PRA] = (nox_u16)(((nox_u16)CIAA_PRA << 8) | CIAA_DDRA);
+    {
+        unsigned long t = tell_clock();
+        if (polled) {
+            unsigned long gap = (t - last_poll) >> 4;
+            if (gap > told[TELL_GAP])
+                told[TELL_GAP] = (nox_u16)(gap > 0xFFFF ? 0xFFFF : gap);
+        }
+        last_poll = t;
+        polled = 1;
+    }
 
     if (dx > 127)
         dx -= 256;

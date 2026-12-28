@@ -25,7 +25,7 @@
 #define TELL_SPEED 68
 #define TELL_POLLS 80              /* the mouse polls of input.c (in_poll), and those that found the left button down */
 #define TELL_DOWN 81
-#define TELL_PRA 82                /* the last mouse poll: the CIA-A port A byte in the high byte, its direction byte in the low */
+#define TELL_GAP 82                /* the longest time between two mouse polls, in 16 E-clock counts (input.c) */
 
 enum {
     ST_LOADING = 1, ST_TITLE, ST_SIDES, ST_MISSIONS, ST_STORY, ST_GOAL, ST_WAR,
@@ -36,6 +36,7 @@ extern nox_u16 told[TELL_WORDS];
 
 void tell_start(void);       /* stops interrupts and DMA, starts CIA-A timer A counting E-clock pulses */
 void tell_done(void);
+unsigned long tell_clock(void);   /* the E-clock count now, for the time between two events */
 void tell_hold(void);        /* leaves the time in D0, for the picture order of the test that prints the registers */
 void amiga_tick(void);       /* nox_tick, timed */
 int tell_printf(const char *fmt, ...);

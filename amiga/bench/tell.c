@@ -38,6 +38,11 @@ static unsigned long now(void)
     return ((unsigned long)(0xFFFFu - b1) << 16) | (0xFFFFu - a);
 }
 
+unsigned long tell_clock(void)
+{
+    return now();
+}
+
 void tell_start(void)
 {
     CUSTOM_INTENA = 0x7FFF;        /* no interrupts: the operating system must not take a share */
