@@ -51,7 +51,7 @@ jobs:
         with:
           name: c64-view
           path: |
-            c64/view/shots/*.png
+            c64/view/shots/*
             c64/view/built/view.crt
             c64/view/built/view.prg
             vice-*.log

@@ -40,6 +40,17 @@ def write_pics_c() -> Path:
     return path
 
 
+def sys_target(prg: bytes) -> int:
+    """The address of SYS in the .prg's BASIC line, which is where the program starts."""
+    at = prg.index(0x9E, 2)                       # the SYS token
+    digits = b""
+    i = at + 1
+    while 0x30 <= prg[i] <= 0x39:
+        digits += bytes([prg[i]])
+        i += 1
+    return int(digits)
+
+
 def build_cart(bin_dir: Path, clang: Path, prg: Path, to: Path) -> None:
     """The EasyFlash cartridge. Bank 0: RAM image $0800 to $27FF and the boot code at $E000; banks 1 and 2: the rest.
     The copier in boot.s reads the image from $8000 on, so byte k of the image is RAM $0800 + k."""
@@ -49,7 +60,10 @@ def build_cart(bin_dir: Path, clang: Path, prg: Path, to: Path) -> None:
     work.mkdir(exist_ok=True)
     ld = bin_dir / ("ld.lld.exe" if (bin_dir / "ld.lld.exe").exists() else "ld.lld")
     objcopy = bin_dir / ("llvm-objcopy.exe" if (bin_dir / "llvm-objcopy.exe").exists() else "llvm-objcopy")
-    for src, obj in ((LIB / "start" / "boot.s", work / "boot.o"), (HERE / "cart" / "begin.s", work / "begin.o")):
+    start = sys_target(prg.read_bytes())
+    (work / "begin.s").write_text(f"; Written by c64/view/build.py: the program's start, as its BASIC line says it.\n"
+                                  f".globl begin\n.set begin, 0x{start:04x}\n", encoding="ascii")
+    for src, obj in ((LIB / "start" / "boot.s", work / "boot.o"), (work / "begin.s", work / "begin.o")):
         subprocess.run([str(clang), "--target=mos", "-c", str(src), "-o", str(obj)], check=True)
     subprocess.run([str(ld), "-T", str(HERE / "cart" / "boot.ld"), str(work / "boot.o"), str(work / "begin.o"),
                     "-o", str(work / "boot.elf")], check=True)
