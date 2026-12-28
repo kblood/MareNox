@@ -1,0 +1,551 @@
+/* The PC game: main, the title menu, the campaign (briefing, war, win or lose), free war, watch, the war's clock and its
+ * end. The rules are the core's; the hand, view, sound and story are the other parts'. C89, whole numbers, no allocation.
+ * Ten ticks a second by plat_ms whatever the picture rate; the war speed (1, 2, 4) is hand's `speed`. Progress and settings
+ * go to MARENOX.SAV beside the data (plat_file): delete it for a clean run of a script. */
+#include <stdio.h>
+#include <string.h>
+#include "pc.h"
+#include "../core/missions.h"             /* nox_msn_rules, nox_msn_map, nox_msn_words: made by core/missions.py */
+#include "../core/maps/maps.h"            /* map_open .. map_poor: the eight free maps */
+
+int story_still(const char *name, int l, u32 combo, u32 t);     /* story.c: one frame of a scene at that time (not in pc.h) */
+
+/* ---- the menu's colours: 208..215 (the menu's own range of pc.h), set by main ---- */
+#define MN_BACK 208
+#define MN_LINE 209
+#define MN_TEXT 210
+#define MN_HI 211
+#define MN_DIM 212
+#define MN_TITLE 213
+#define MN_WHITE 214
+#define MN_OK 215
+
+#define G_SAVE "MARENOX.SAV"
+#define G_TICK 100                        /* the clock: 100 units make a tick; a unit is a speed step of a millisecond */
+#define G_LAG 300                         /* most units kept when a picture took too long */
+#define G_END_MS 3000                     /* the words of the end show this long before the end screen */
+#define G_BATTLE 120                      /* ticks without a shot before the calm tune comes back (12 s) */
+#define G_ROW 16
+#define G_TOP 46
+
+enum { WAR_WON = 1, WAR_LOST, WAR_QUIT };
+
+typedef struct {
+    int idx;                              /* mission number in the tables, -1 for a free war */
+    int side;                             /* our side */
+    int battle, wait, made, lost;         /* the tune, its countdown, our made and lost things */
+} Fight;
+
+static u8 back[SCR_W * SCR_H];            /* the picture behind the menus */
+static int won[3][6];                     /* the campaign: missions won, by side and number - 1 */
+static int intro_seen, volume = 5;
+static int menu_dir;                      /* left or right pressed on the row that was picked: -1, 1 */
+
+static const u8 MENU_RGB[8 * 3] = {
+    0x0b, 0x0f, 0x14,  0xc9, 0xa2, 0x4a,  0xd8, 0xe6, 0xf0,  0x1f, 0x5f, 0x73,
+    0x5a, 0x66, 0x70,  0xff, 0xc6, 0x48,  0xff, 0xff, 0xff,  0x5c, 0xc4, 0x5a
+};
+static const u8 *const MAPS[8] = {map_open, map_crater, map_strait, map_islands, map_rims, map_plain, map_boulders, map_poor};
+static const char *const SIDE_KEY[3] = {"quorum", "mandate", "remnant"};
+static const u8 MAIN[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
+
+/* ---- the platform's sound is locked while snd.c changes its state (pc.h) ---- */
+static void tune_now(const char *name)
+{
+    plat_sound(0);
+    snd_tune(name);
+    plat_sound(1);
+}
+
+static void effect(int sfx, int near)
+{
+    plat_sound(0);
+    snd_effect(sfx, near);
+    plat_sound(1);
+}
+
+static const char *side_tune(int side, const char *kind)
+{
+    static char name[24];
+    sprintf(name, "%s-%s", SIDE_KEY[side], kind);
+    return name;
+}
+
+static const char *sname(int side) { return word(W_SIDE_QUORUM + side); }
+
+/* the words of a mission's number a in our language: the table holds English, Danish pairs; 0 when there are none */
+static const char *say_of(int idx, int a)
+{
+    const char *const *w;
+    int i, k = 2 * a + lang;
+    if (idx < 0 || !nox_msn_words[idx]) return 0;
+    w = nox_msn_words[idx];
+    for (i = 0; w[i]; i++) if (i == k) return w[i];
+    return 0;
+}
+
+static int mission_made(int idx) { return nox_msn_rules[idx] != 0; }
+
+/* ---- progress and settings: a short text file beside the data ---- */
+static void save_game(void)
+{
+    FILE *f = fopen(plat_file(G_SAVE), "w");
+    int s, k;
+    if (!f) return;
+    fprintf(f, "lang %d\nvol %d\nintro %d\n", lang, volume, intro_seen);
+    for (s = 0; s < 3; s++) for (k = 0; k < 6; k++) if (won[s][k]) fprintf(f, "won %d %d\n", s, k);
+    fclose(f);
+}
+
+static void load_game(void)
+{
+    FILE *f = fopen(plat_file(G_SAVE), "r");
+    char w[16];
+    int v, s, k;
+    if (!f) return;
+    while (fscanf(f, "%15s", w) == 1) {
+        if (!strcmp(w, "lang") && fscanf(f, "%d", &v) == 1) lang = v ? 1 : 0;
+        else if (!strcmp(w, "vol") && fscanf(f, "%d", &v) == 1) volume = v < 0 ? 0 : v > 8 ? 8 : v;
+        else if (!strcmp(w, "intro") && fscanf(f, "%d", &v) == 1) intro_seen = v != 0;
+        else if (!strcmp(w, "won") && fscanf(f, "%d %d", &s, &k) == 2) {
+            if (s >= 0 && s < 3 && k >= 0 && k < 6) won[s][k] = 1;
+        }
+        else break;
+    }
+    fclose(f);
+}
+
+static void set_volume(int v)
+{
+    volume = v < 0 ? 0 : v > 8 ? 8 : v;
+    plat_sound(0);
+    vol_tune = vol_effect = volume;
+    plat_sound(1);
+}
+
+/* ---- keys and the pointer ---- */
+static int take(int key)                  /* removes this key from the picture's keys: 1 when it was there */
+{
+    int i;
+    for (i = 0; i < in.n_hit; i++) {
+        if (in.hit[i] == key) {
+            for (; i + 1 < in.n_hit; i++) in.hit[i] = in.hit[i + 1];
+            in.n_hit--;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void cursor(void)
+{
+    box(in.x - 3, in.y, 7, 1, MN_WHITE);
+    box(in.x, in.y - 3, 1, 7, MN_WHITE);
+}
+
+static int step(int at, int dir, const u8 *ok, int n)   /* the next row that may be picked, -1 when none may */
+{
+    int i;
+    for (i = 1; i <= n; i++) {
+        int r = ((at + dir * i) % n + n) % n;
+        if (ok[r] == 1) return r;
+    }
+    return -1;
+}
+
+/* A menu: rows of text (tails at the right when given), the picked row or -1 for Esc and a right click.
+ * ok per row: 1 may be picked, 0 is locked (dim), 2 is information (plain text, never picked).
+ * Left and right on a row return it with menu_dir -1 or 1. The backdrop is `back`. */
+static int menu(const char *head, const char *const *rows, const char *const *tails, const u8 *ok, int n, int at, int w)
+{
+    int px = (SCR_W - w) / 2, py = 12, top = G_TOP, ph = top - py + G_ROW * n + 8, hi = at, i, k, r;
+    menu_dir = 0;
+    if (hi < 0 || hi >= n || ok[hi] != 1) hi = step(0, 1, ok, n);
+    for (;;) {
+        memcpy(scr, back, sizeof back);
+        box(px, py, w, ph, MN_BACK);
+        frame(px, py, w, ph, MN_LINE);
+        txt(px + (w - txt_w(head)) / 2, py + 6, head, MN_TITLE);
+        for (i = 0; i < n; i++) {
+            int y = top + G_ROW * i, on = i == hi && ok[i] == 1;
+            if (on) box(px + 6, y, w - 12, G_ROW - 2, MN_HI);
+            txt(px + 12, y + 3, rows[i], ok[i] == 0 ? MN_DIM : on ? MN_WHITE : MN_TEXT);
+            if (tails && tails[i]) txt(px + w - 12 - txt_w(tails[i]), y + 3, tails[i], ok[i] == 0 ? MN_DIM : MN_LINE);
+        }
+        cursor();
+        plat_frame();
+        if (in.quit) return -1;
+        for (k = 0; k < in.n_hit; k++) {
+            int key = in.hit[k];
+            if (key == K_UP || key == K_DOWN) {
+                r = step(hi < 0 ? 0 : hi, key == K_UP ? -1 : 1, ok, n);
+                if (r >= 0) hi = r;
+            } else if (key == K_ENTER || key == K_SPACE) {
+                if (hi >= 0 && ok[hi] == 1) return hi;
+            } else if (key == K_ESC) {
+                return -1;
+            } else if ((key == K_LEFT || key == K_RIGHT) && hi >= 0 && ok[hi] == 1) {
+                menu_dir = key == K_LEFT ? -1 : 1;
+                return hi;
+            }
+        }
+        if (in.x >= px && in.x < px + w && in.y >= top && in.y < top + G_ROW * n) {
+            r = (in.y - top) / G_ROW;
+            if (ok[r] == 1) {
+                hi = r;
+                if (in.left_hit) return r;
+            }
+        }
+        if (in.right_hit) return -1;
+    }
+}
+
+/* the title picture behind the menus: the intro's first picture as the story draws it */
+static void backdrop(void)
+{
+    if (story_still("intro", lang, 0, 2400)) box(0, 0, SCR_W, SCR_H, MN_BACK);
+    memcpy(back, scr, sizeof back);
+}
+
+/* ---- the picture and the words of a story ---- */
+static void story(const char *name)
+{
+    tune_now(0);
+    story_play(name);
+}
+
+/* ---- the war ---- */
+static int mine(int code)                 /* a unit or building of our slot (the core's codes; NOX_BLD for buildings) */
+{
+    if (code == NOX_NONE) return 0;
+    if (code & NOX_BLD) {
+        int k = code & 0x7F;
+        return k < NOX_BLDS && !NOX_BSLOT(k);
+    }
+    return code < NOX_UNITS && !NOX_USLOT(code);
+}
+
+/* the menu of the war (Esc): 0 go on, 1 the task, 2 give up */
+static int war_menu(int idx)
+{
+    const char *rows[3];
+    u8 ok[3] = {1, 1, 1};
+    int n = 0, task = -1, give, r;
+    rows[n++] = word(W_M_GO_ON);
+    if (idx >= 0) { task = n; rows[n++] = word(W_M_TASK); }
+    give = n;
+    rows[n++] = word(W_M_GIVE_UP);
+    r = menu(word(W_M_MENU), rows, 0, ok, n, 0, 160);
+    if (r == give) return 2;
+    if (task >= 0 && r == task) return 1;
+    return 0;
+}
+
+/* what the core's events of the last tick mean for the player: words, sounds, the tune, our counts */
+static void after_tick(Fight *f)
+{
+    int i, a, b, c, shot = 0;
+    const char *s;
+    for (i = 0; i < g_nev && i < NOX_EVENTS; i++) {
+        a = g_ev[i][1];
+        b = g_ev[i][2];
+        c = g_ev[i][3];
+        switch (g_ev[i][0]) {
+        case NOX_EV_SAY:
+            s = say_of(f->idx, a);
+            if (s) hand_say(s);
+            break;
+        case NOX_EV_SHOT:
+            if (mine(a) || mine(b)) shot = 1;
+            if (a & NOX_BLD) {
+                if ((a & 0x7F) < NOX_BLDS && b_kind[a & 0x7F] != NOX_NONE) effect(SFX_SHOT0 + 18, view_near(b_x[a & 0x7F], b_y[a & 0x7F]));
+            } else if (a < NOX_UNITS && u_kind[a] != NOX_NONE) {
+                effect(SFX_SHOT0 + u_kind[a], view_near(u_x[a], u_y[a]));
+            }
+            break;
+        case NOX_EV_DIE:
+            if (mine(a)) f->lost++;
+            effect(a & NOX_BLD ? SFX_BIGBOOM : SFX_BOOM, view_near(b, c));
+            break;
+        case NOX_EV_BORN:
+            if (mine(a)) f->made++;
+            break;
+        case NOX_EV_BLD:
+            if (a < NOX_BLDS && NOX_BSLOT(a) == 0 && b_left[a] == 0) effect(SFX_DONE, view_near(b, c));
+            break;
+        case NOX_EV_BIG:
+            effect(SFX_BIGBOOM, view_near(b, c));
+            break;
+        default:
+            break;
+        }
+    }
+    if (shot) {
+        f->wait = G_BATTLE;
+        if (!f->battle) {
+            f->battle = 1;
+            tune_now(side_tune(f->side, "battle"));
+        }
+    } else if (f->battle && f->wait > 0 && --f->wait == 0) {
+        f->battle = 0;
+        tune_now(side_tune(f->side, "calm"));
+    }
+}
+
+/* The end: the stats of the war on a screen, Go on to leave. */
+static void end_screen(Fight *f, int res, int watch)
+{
+    static char t_time[40], t_made[40], t_lost[40];
+    const char *rows[4], *head;
+    u8 ok[4] = {2, 2, 2, 1};
+    u32 secs = nox_ticks() / 10;
+    int n = 0;
+    if (res == WAR_WON) tune_now(side_tune(f->side, "victory"));
+    else tune_now("defeat");
+    head = watch ? word(W_M_OVER) : res == WAR_WON ? word(W_M_VICTORY) : word(W_M_DEFEAT);
+    sprintf(t_time, word(W_M_TIME), (int)(secs / 60), (int)(secs % 60));
+    sprintf(t_made, word(W_M_MADE), f->made);
+    sprintf(t_lost, word(W_M_LOST), f->lost);
+    rows[n++] = t_time;
+    rows[n++] = t_made;
+    rows[n++] = t_lost;
+    rows[n++] = word(W_M_GO_ON);
+    menu(head, rows, 0, ok, n, 3, 180);
+}
+
+/* One war: a mission (idx >= 0) or a free war (sides a and b, the map, the seed). Returns WAR_WON, WAR_LOST or WAR_QUIT. */
+static int war(int idx, int side, int foe, int watch, int map, u16 seed)
+{
+    Fight f;
+    int res = 0, acc = 0, ended = 0, give = 0, alpha, k, cut;
+    u32 last, now, dt, end_at = 0;
+    f.idx = idx, f.side = side, f.battle = 0, f.wait = 0, f.made = 0, f.lost = 0;
+    if (idx >= 0) {
+        if (nox_mission(nox_msn_rules[idx], nox_msn_map[idx], seed)) return WAR_LOST;
+    } else {
+        nox_start(MAPS[map], (nox_u8)side, (nox_u8)foe, (nox_u8)(seed % NOX_SUN_LOOP), seed);
+        nox_put_bld(MAIN[side], 3, 3);
+        nox_put_bld(MAIN[foe], 26, 27);
+        nox_computer(1);
+        if (watch) nox_computer(0);
+    }
+    me = 0;
+    view_start();
+    hand_start();
+    if (b_kind[0] != NOX_NONE) view_look(b_x[0], b_y[0]);
+    else if (u_kind[0] != NOX_NONE) view_look(u_x[0], u_y[0]);
+    if (idx >= 0) hand_say(say_of(idx, 0));
+    tune_now(side_tune(side, "calm"));
+    last = plat_ms();
+    for (;;) {
+        plat_frame();
+        if (in.quit) return WAR_QUIT;
+        if (!ended && take(K_ESC)) {
+            memcpy(back, scr, sizeof back);   /* the battle as it stands, dimmed by the menu's panel */
+            k = war_menu(idx);
+            if (k == 1) hand_say(say_of(idx, 0));
+            if (k == 2) give = 1;
+            last = plat_ms();
+            acc = 0;
+        }
+        hand_frame();
+        now = plat_ms();
+        dt = now - last;
+        last = now;
+        if (dt > 400) dt = 400;
+        if (!ended) {
+            if (give) {
+                ended = 1, res = WAR_LOST, end_at = now;
+            } else {
+                acc = speed ? acc + (int)dt * speed : 0;
+                if (acc > G_LAG) acc = G_LAG;
+                for (cut = 0; acc >= G_TICK && cut < 8 && !ended; cut++) {
+                    nox_tick();
+                    view_events();
+                    hand_tick();
+                    acc -= G_TICK;
+                    after_tick(&f);
+                    k = nox_winner();
+                    if (k != NOX_NONE) {
+                        ended = 1;
+                        res = k == g_side[0] ? WAR_WON : WAR_LOST;
+                        end_at = now + G_END_MS;
+                        if (idx >= 0) hand_say(say_of(idx, res == WAR_WON ? 1 : 2));
+                    }
+                }
+            }
+        }
+        if (ended && (now >= end_at || in.left_hit || in.right_hit || in.n_hit)) break;
+        alpha = speed && !ended ? acc * 255 / G_TICK : 0;
+        view_draw(alpha);
+        hand_draw();
+    }
+    memcpy(back, scr, sizeof back);
+    end_screen(&f, res, watch);
+    if (in.quit) return WAR_QUIT;
+    return res;
+}
+
+/* The war's own sides: the free war's setup (sides, map, start), and watch. */
+static void free_game(int watch)
+{
+    int a = 0, b = 1, map = 0, r, at = 0;
+    for (;;) {
+        char t0[48], t1[48], t2[48];
+        const char *rows[5];
+        u8 ok[5] = {1, 1, 1, 1, 1};
+        sprintf(t0, word(watch ? W_M_FIRST : W_M_YOU), sname(a));
+        sprintf(t1, word(watch ? W_M_SECOND : W_M_ENEMY), sname(b));
+        sprintf(t2, word(W_M_MAP), word(W_MAP_0 + map));
+        rows[0] = t0, rows[1] = t1, rows[2] = t2, rows[3] = word(W_M_START), rows[4] = word(W_M_BACK);
+        r = menu(word(watch ? W_M_WATCH : W_M_FREE), rows, 0, ok, 5, at, 230);
+        if (in.quit || r < 0 || r == 4) return;
+        at = r;
+        if (r == 0) {
+            a = (a + 1) % 3;
+            if (a == b) b = (b + 1) % 3;
+        } else if (r == 1) {
+            b = (b + 1) % 3;
+            if (b == a) b = (b + 1) % 3;
+        } else if (r == 2) {
+            map = (map + 1) % 8;
+        } else {
+            r = war(-1, a, b, watch, map, (u16)(plat_ms() & 0xFFFF));
+            if (r == WAR_QUIT || in.quit) return;
+            backdrop();
+            tune_now("title");
+        }
+    }
+}
+
+/* One campaign mission from its briefing on: the next one follows a win; a loss goes back to the list. */
+static void play_from(int side, int k)
+{
+    int r;
+    for (;;) {
+        char scene[24];
+        if (!intro_seen) {
+            intro_seen = 1;
+            story("intro");
+            save_game();
+            if (in.quit) return;
+        }
+        sprintf(scene, "%s-%d", SIDE_KEY[side], k + 1);
+        story(scene);
+        if (in.quit) return;
+        r = war(side * 6 + k, side, 0, 0, 0, (u16)(plat_ms() & 0xFFFF));
+        if (r == WAR_QUIT || in.quit) return;
+        if (r != WAR_WON) {
+            story("defeat");
+            return;
+        }
+        won[side][k] = 1;
+        save_game();
+        sprintf(scene, "win-%s", SIDE_KEY[side]);
+        story(scene);
+        if (in.quit) return;
+        if (k == 5) {
+            sprintf(scene, "end-%s", SIDE_KEY[side]);
+            story(scene);
+            if (won[0][5] && won[1][5] && won[2][5]) story("end-hidden");
+            return;
+        }
+        if (!mission_made(side * 6 + k + 1)) return;
+        k++;
+    }
+}
+
+static void campaign(void)
+{
+    int side = 0, r, k;
+    for (;;) {
+        const char *rows[4];
+        u8 ok[4] = {1, 1, 1, 1};
+        rows[0] = sname(0), rows[1] = sname(1), rows[2] = sname(2), rows[3] = word(W_M_BACK);
+        r = menu(word(W_M_PICK), rows, 0, ok, 4, side, 230);
+        if (in.quit || r < 0 || r == 3) return;
+        side = r;
+        for (;;) {
+            char text[6][24];
+            const char *lines[7], *tails[7];
+            u8 on[7];
+            int reached;
+            for (k = 0; k < 6; k++) {
+                sprintf(text[k], word(W_M_MISSION), k + 1);
+                lines[k] = text[k];
+                reached = k == 0 || won[side][k - 1] || won[side][k];
+                on[k] = mission_made(side * 6 + k) && reached;
+                if (!mission_made(side * 6 + k)) tails[k] = word(W_M_NOTYET);
+                else if (won[side][k]) tails[k] = word(W_M_WON);
+                else if (reached) tails[k] = word(W_M_TODO);
+                else tails[k] = word(W_M_LOCKED);
+            }
+            lines[6] = word(W_M_BACK), tails[6] = 0, on[6] = 1;
+            k = menu(word(W_M_MISSIONS), lines, tails, on, 7, 0, 230);
+            if (in.quit || k < 0 || k == 6) break;
+            play_from(side, k);
+            if (in.quit) return;
+        }
+    }
+}
+
+/* the title: campaign, free war, watch, language, sound, quit */
+static void title(void)
+{
+    for (;;) {
+        char sound[32];
+        const char *rows[6];
+        u8 ok[6] = {1, 1, 1, 1, 1, 1};
+        int r;
+        sprintf(sound, word(W_M_SOUND), volume);
+        rows[0] = word(W_M_CAMPAIGN), rows[1] = word(W_M_FREE), rows[2] = word(W_M_WATCH);
+        rows[3] = word(W_M_LANG), rows[4] = sound, rows[5] = word(W_M_QUIT);
+        r = menu(word(W_TITLE), rows, 0, ok, 6, 0, 230);
+        if (in.quit || r < 0) {
+            if (in.quit) return;
+            continue;
+        }
+        if (r == 3) {
+            lang = lang ? 0 : 1;
+            backdrop();
+            save_game();
+        } else if (r == 4) {
+            set_volume(volume + (menu_dir < 0 ? -1 : 1));
+            save_game();
+        } else if (r == 5) {
+            return;
+        } else {
+            if (r == 0) campaign();
+            else if (r == 1) free_game(0);
+            else free_game(1);
+            if (in.quit) return;
+            tune_now("title");
+        }
+    }
+}
+
+void game_run(void)
+{
+    backdrop();
+    tune_now("title");
+    title();
+    tune_now(0);
+}
+
+int main(int argc, char **argv)
+{
+    if (plat_start(argc, argv)) return 1;
+    if (pak_start()) {
+        printf("no MARENOX.DAT beside the program: python pc/pack.py\n");
+        plat_end();
+        return 1;
+    }
+    base_palette();
+    plat_palette(MENU_RGB, MN_BACK, 8);
+    load_game();
+    set_volume(volume);
+    game_run();
+    save_game();
+    plat_end();
+    return 0;
+}
