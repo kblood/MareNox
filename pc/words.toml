@@ -11,3 +11,126 @@ da = "Helium"
 [power]
 en = "Power"
 da = "Strøm"
+[time]
+en = "Time"
+da = "Tid"
+[hp]
+en = "HP"
+da = "Liv"
+[kills]
+en = "Kills"
+da = "Drab"
+[ready]
+en = "Ready"
+da = "Klar"
+[building]
+en = "Building"
+da = "Bygges"
+[making]
+en = "Making"
+da = "Laver"
+[build]
+en = "Build"
+da = "Byg"
+[speed]
+en = "Speed %d"
+da = "Fart %d"
+[paused]
+en = "Paused"
+da = "På pause"
+[chosen]
+en = "%d chosen"
+da = "%d valgt"
+[power_short]
+en = "Power short: half pace"
+da = "Lidt strøm: halv fart"
+[hint_place]
+en = "Click a green square to build"
+da = "Klik på et grønt felt for at bygge"
+[hint_aim]
+en = "Click the target for the big weapon"
+da = "Klik på målet for det store våben"
+[hint_field]
+en = "Click the ground to set the field"
+da = "Klik på jorden for at sætte feltet"
+[hint_orders]
+en = "Click ground to move, enemy to attack"
+da = "Klik jord: gå hen. Fjende: angreb"
+[attack_mode]
+en = "Attack: click ground or enemy"
+da = "Angreb: klik på jord eller fjende"
+[say_again]
+en = "T: the words again"
+da = "T: ordene igen"
+[say_go]
+en = "Click or key to go on"
+da = "Klik eller tast for at fortsætte"
+[field_set]
+en = "Field set"
+da = "Felt sat"
+[started]
+en = "Building started"
+da = "Byggeriet er i gang"
+[queued]
+en = "Queued: %s"
+da = "I køen: %s"
+[group_set]
+en = "Group %d made"
+da = "Gruppe %d gemt"
+[attack]
+en = "Under attack"
+da = "Under angreb"
+[made]
+en = "%s ready"
+da = "%s er klar"
+[lost]
+en = "%s lost"
+da = "%s tabt"
+[built]
+en = "%s is done"
+da = "%s er færdig"
+[big_mine]
+en = "Our %s has fired"
+da = "Vores %s har skudt"
+[big_enemy]
+en = "Enemy %s has fired"
+da = "Fjendens %s har skudt"
+[r_sand]
+en = "Too little sand"
+da = "For lidt sand"
+[r_helium]
+en = "Too little helium"
+da = "For lidt helium"
+[r_needs]
+en = "Needs %s"
+da = "Kræver %s"
+[r_signal]
+en = "No signal here"
+da = "Intet signal her"
+[r_far]
+en = "Too far from base"
+da = "For langt fra basen"
+[r_sand_below]
+en = "Sand below"
+da = "Sand under"
+[r_blocked]
+en = "Blocked"
+da = "Spærret"
+[r_max]
+en = "No room for more"
+da = "Ingen plads til flere"
+[r_building]
+en = "Not finished yet"
+da = "Ikke færdig endnu"
+[r_queue_full]
+en = "Queue full"
+da = "Køen er fuld"
+[r_queue_other]
+en = "Queue holds another kind"
+da = "Køen har en anden slags"
+[r_charging]
+en = "Still charging"
+da = "Lader stadig op"
+[r_cant]
+en = "Cannot be built here"
+da = "Kan ikke bygges her"
