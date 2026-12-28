@@ -12,7 +12,9 @@ Python 3 is needed for the build and the data file.
     python pc/build.py head            pc/built/head(.exe): the game without a window, used by the tests
     python pc/package.py               the zip packages for Windows and Linux
 
-Linux needs `libsdl2-dev` (SDL2 from pkg-config). Windows downloads the SDL2 development package once (checked by sha256) into the build cache, never into the repository. The compiler is clang, or gcc when clang is missing; `CC` chooses another one. The code is C89 with `-Wall -Wextra -pedantic -Werror`; it must also compile for Open Watcom on the DOS side (see `dos/`).
+Linux needs `libsdl2-dev` (SDL2 from pkg-config). Windows downloads the SDL2 development package once (checked by sha256) into the build cache, never into the repository.
+
+The recorded tunes (`music.c`, `music/`): the MP3 decoder is dr_mp3 (`pc/music/dr_mp3.h`, copied unchanged from github.com/mackron/dr_libs at commit 7f032b984ae5dd3ab8a58721375aca9200f91965; its licence is public domain or MIT-0, the text is in `pc/music/LICENSE-dr_mp3.txt`). `pc/music/mp3.c` is the only file that includes it; it is not C89, so `build.py` compiles it alone with `-std=gnu99 -w`. The game's own code stays C89. The SDL builds (`sdl`, `win64`) copy `music/full` (the MP3s and `music.json`) into `pc/built/music/full` beside the program. DOS never has any of it: the music files are not in its build. The compiler is clang, or gcc when clang is missing; `CC` chooses another one. The code is C89 with `-Wall -Wextra -pedantic -Werror`; it must also compile for Open Watcom on the DOS side (see `dos/`).
 
 To run the program with an AddressSanitizer and UBSan build on Linux:
 
@@ -26,10 +28,12 @@ Start `marenox` (Windows: `marenox.exe`). The title menu has:
 - Watch two computers - two computer sides play each other: choose any two of the three sides, the map and start.
 - Free war - choose your side and the side against you (the Quorum, the Mandate or the Remnant; the two must differ), one of the eight maps, and start.
 - Language - switches between Dansk and English (the title menu shows the other language's name).
-- Volume - the sound level (Lyd 1 to 8 af 8).
+- Volume - the sound level (Lyd 1 to 8 af 8). Volume 0 is music off.
 - Free war also has its computer level (easy first, then normal and hard; easy is kept).
 - Continue (title) - the newest saved game; Load (title) - any of the four saved places: the side, mission or free war, the game time and the date are shown for each.
 - In a war, Esc opens the war menu, which has Save and Load (not in a computer against computer war). The game also saves itself every 2 minutes in a war and when the window is closed in a war. A damaged or foreign save is refused with a sentence, and the game goes on.
+
+The tunes: the Windows and Linux programs play the recorded tunes of `music/full` (the MP3s, read from the folder `music/full` beside the program) with a cross-fade of about a second, and the notes of `music/*.mus` for any tune with no usable file (a missing, empty, cut or non-MP3 file falls back to the notes without a message). A tune that loops jumps back at its loop's end from a second decoder that is kept at the loop's start. Decoding happens in a thread of its own (`pc/music.c`); the sound callback only reads the rings. DOS, C64 and Amiga play the notes only.
 
 In a war, the left mouse button selects units and buildings (drag a box to select several) and orders them: a click on the ground moves, a click on an enemy attacks. The right mouse button sends the chosen units to the place clicked, and cancels a building or aim being placed. A building is placed from its panel on the right: pick it, then click on the ground where it goes. The map scrolls with the arrow keys or WASD, and the minimap in the top right jumps the view. `p` pauses, `+` and `-` change the speed, and `1`-`9` set control groups (Ctrl+number sets, number recalls). Esc deselects first; with nothing chosen it opens the war menu (go on, give up).
 
@@ -44,7 +48,7 @@ Settings (language, sound, advice, the free war's computer level) and the progre
 - `python pc/build.py head` builds the headless program.
 - `python pc/test/play.py` writes the generated scripts in `pc/test/` (the menus, the keys, the how-to pages, the free wars). CI checks that they are committed and up to date.
 - `python pc/test/play.py run` writes and then runs every script: those in `pc/test/` and the campaign missions (each side's six, the first two also given up, mission 1 run out of its clock, the first mission of each side in English) in `test-results/pc/scripts/`. Pictures go to `test-results/pc/`, named by the game time. Each run uses its own save folder under `test-results/pc/data/`, so a clean run does not need a fresh `MARENOX.SAV`. The last line says how many scripts ran to the end; a script line longer than 399 bytes (a picture name that would be cut) or a script that says it cannot read a line fails the run.
-- `pc/test/NAME.c` files are unit checks built with `python pc/build.py test NAME`.
+- `pc/test/NAME.c` files are unit checks built with `python pc/build.py test NAME`. The music ones (`music-jump`, `music-fade`, `music-missing`, `music-volume`, `music-mem`, `music-time`) run from the repository folder (they read `music/full`) and open no device: the jump (the samples after the loop's jump are the samples at its start, straight through and by seek), the cross-fade (calm, battle, calm in quick order, then a victory), missing, empty, cut and junk files, volume and music off, the memory, and the decoding time (it must be at least ten times the speed of the music).
 
 The headless program makes no sound at all (its sound call does nothing). The window tests in CI run on the dummy audio driver, so nothing is played on the CI machine.
 

@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """The packages for players, in pc/built/:
-  mare-nox-windows.zip   mare-nox/: marenox.exe (icon inside), SDL2.dll, MARENOX.DAT, README.txt, licences/
+  mare-nox-windows.zip   mare-nox/: marenox.exe (icon inside), SDL2.dll, MARENOX.DAT, music/full/ (the recorded tunes),
+                         README.txt, licences/
   mare-nox-linux.tar.gz  mare-nox/: marenox (looks for libSDL2 beside itself), libSDL2-2.0.so.0 when this system has it,
-                         MARENOX.DAT, marenox.desktop, marenox.png, README.txt, licences/
-Usage: python pc/package.py [windows] [linux]     (both by default)
+                         MARENOX.DAT, music/full/, marenox.desktop, marenox.png, README.txt, licences/
+The tunes are music/full from the repository (the MP3s and music.json); their licence is ours. dr_mp3 (the MP3 decoder,
+public domain or MIT-0) has its licence text in licences/.
+Usage: python pc/package.py [windows] [linux]     (both by default; the sizes are printed)
 Needs MARENOX.DAT (python pc/pack.py), the Windows program from python pc/build.py win64, the Linux one from python pc/build.py sdl."""
 import os
 import shutil
@@ -20,7 +23,9 @@ OUT = HERE / "built"
 sys.path.insert(0, str(HERE))
 import build                              # the SDL2 package and the icon, as build.py makes them
 
-LICENCES = [(ROOT / "LICENSE-MIT", "LICENSE-MIT"), (ROOT / "LICENSE-APACHE", "LICENSE-APACHE")]
+LICENCES = [(ROOT / "LICENSE-MIT", "LICENSE-MIT"), (ROOT / "LICENSE-APACHE", "LICENSE-APACHE"),
+            (HERE / "music" / "LICENSE-dr_mp3.txt", "dr_mp3-LICENSE.txt")]
+TUNES = ROOT / "music" / "full"           # the recorded tunes: the MP3s and music.json (their folder is music/full beside the program)
 DESKTOP = """[Desktop Entry]
 Type=Application
 Name=Mare Nox
@@ -33,13 +38,15 @@ Categories=Game;StrategyGame;
 README = """MARE NOX
 A war for the Moon: three sides, one map, one shadow that moves.
 
-Keep MARENOX.DAT beside the program: it holds the pictures, the letters and the music.
+Keep MARENOX.DAT and the music folder beside the program: MARENOX.DAT holds the pictures, the letters and the notes of
+the tunes; music/full holds the recorded tunes (MP3). Without music/full the game plays the notes.
 Windows: run marenox.exe.
 Linux: run ./marenox from this folder. The SDL2 library is in this folder when the package had it;
 otherwise install SDL2 on the system.
 Full screen: F11 or Alt+Enter. Quit: close the window. --mute: no sound.
 
-Licences are in licences/: Mare Nox is MIT or Apache-2.0, as you like; SDL2 is under the zlib licence.
+Licences are in licences/: Mare Nox is MIT or Apache-2.0, as you like; SDL2 is under the zlib licence; dr_mp3 (the MP3
+decoder) is public domain or MIT-0.
 """
 
 
@@ -54,6 +61,12 @@ def licence_files():
     yield build.sdl_files("VC") / "LICENSE.txt", "SDL2-LICENSE.txt"
 
 
+def tunes():
+    """the recorded tunes as (file, name in the package): music/full/ with the MP3s and music.json"""
+    for f in sorted(TUNES.glob("*.mp3")) + [TUNES / "music.json"]:
+        yield f, "music/full/" + f.name
+
+
 def windows():
     exe = need(OUT / "win64" / "marenox.exe", "python pc/build.py win64")
     dll = need(OUT / "win64" / "SDL2.dll", "python pc/build.py win64")
@@ -62,10 +75,12 @@ def windows():
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for src, name in [(exe, "marenox.exe"), (dll, "SDL2.dll"), (dat, "MARENOX.DAT")]:
             z.write(src, "mare-nox/" + name)
+        for src, name in tunes():
+            z.write(src, "mare-nox/" + name)
         z.writestr("mare-nox/README.txt", README)
         for src, name in licence_files():
             z.write(src, "mare-nox/licences/" + name)
-    print(path.relative_to(ROOT).as_posix())
+    print(path.relative_to(ROOT).as_posix(), f"{path.stat().st_size / 1048576:.2f} MB")
 
 
 def system_sdl():
@@ -95,6 +110,8 @@ def linux():
     with tarfile.open(path, "w:gz") as t:
         add(t, "marenox", exe.read_bytes(), 0o755)
         add(t, "MARENOX.DAT", dat.read_bytes())
+        for src, name in tunes():
+            add(t, name, src.read_bytes())
         lib = system_sdl()
         if lib:
             add(t, "libSDL2-2.0.so.0", lib.read_bytes(), 0o755)
@@ -105,7 +122,7 @@ def linux():
         add(t, "README.txt", README.encode("ascii"))
         for src, name in licence_files():
             add(t, "licences/" + name, src.read_bytes())
-    print(path.relative_to(ROOT).as_posix())
+    print(path.relative_to(ROOT).as_posix(), f"{path.stat().st_size / 1048576:.2f} MB")
 
 
 def main(argv):

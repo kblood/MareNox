@@ -54,6 +54,10 @@ static int fall_end(const int *D, int x, int floor, int t)
 
 int vol_tune = 8, vol_effect = 8;       /* 0..8 */
 
+/* the recorded tunes (pc/music.c) for the platforms that have them: set by the platform; 0: the notes only. Returns 1
+ * when the tune plays from its file, and then the notes of that tune stay silent; 0 means the notes play as before. */
+int (*snd_music)(const char *name);
+
 /* ---- the data: the tables and the directories, read from the data file when it is there ---- */
 static int rate;                        /* 0: no sound */
 static int ready;                       /* the tables are read */
@@ -599,6 +603,14 @@ void snd_tune(const char *name)
     char nm[16];
     tables();
     if (!ready || !rate) return;
+    if (snd_music) {
+        if (name && *name && snd_music(name)) {     /* the recorded tune: the notes of this one are off */
+            tune_mod.on = 0, tune_g = 0, tune_gt = 0, pend_on = 0;
+            strncpy(cur_name, name, 15), cur_name[15] = 0;
+            return;
+        }
+        snd_music(0);                   /* no file: a recorded tune fades out and the notes play, as before */
+    }
     if (name && *name) {
         d = dir_find(tunes_blob, tunes_size, name, &len, &index);
         if (!d) return;                 /* no such tune: what plays goes on */

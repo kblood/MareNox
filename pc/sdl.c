@@ -2,7 +2,8 @@
  *   window   3 x 320 x 200 dots, whole multiples only, black round it, resizable; F11 or Alt+Enter: full screen
  *   pointer  hidden; in game dots, clamped to the picture; the wheel
  *   keys     K_* names, letters as capitals, digits as digits; keys that come in and go out in one picture are still seen
- *   sound    44100 mono 16 bit, snd_mix in SDL's callback; plat_sound(0) locks it (the callback stands still)
+ *   sound    44100 stereo 16 bit: snd_mix (effects and notes) and the recorded tunes (music.c, a thread of its own) in SDL's
+ *            callback; plat_sound(0) locks it (the callback stands still)
  *   frame    the picture is shown, the program waits for the vertical blank and never runs above 70 a second
  *   window closed: in.quit
  * Options:
@@ -16,6 +17,7 @@
 #include <string.h>
 #include "SDL.h"
 #include "pc.h"
+#include "music.h"
 
 #define RATE 44100                        /* the window's sound; a script's sound is the same */
 #define FRAME_MS 20                       /* a script's clock: 20 ms a picture */
@@ -29,6 +31,10 @@ static SDL_Renderer *ren;
 static SDL_Texture *tex;
 static SDL_AudioDeviceID dev;
 static int rate = RATE;
+static int chans = 1;                     /* the device's channels: 2 with music (stereo), else the effects alone */
+#define MIX_CHUNK 2048                    /* frames mixed at a time in the callback */
+static i16 mono_mix[MIX_CHUNK];
+extern int (*snd_music)(const char *name);   /* snd.c: the recorded tunes (music.c) */
 static int scripted, muted, full, shot_done;
 static const char *script_name, *shot_name;
 static FILE *script, *wav;
@@ -112,8 +118,20 @@ static void wav_head(u32 n)
 /* ---- the sound device: the callback is SDL's thread; plat_sound(0) keeps it from running ---- */
 static void audio_cb(void *ud, Uint8 *stream, int len)
 {
+    i16 *out = (i16 *)stream;
+    int n, k;
     (void)ud;
-    snd_mix((i16 *)stream, len / 2);
+    if (chans != 2) {
+        snd_mix(out, len / 2);
+        return;
+    }
+    n = len / 4;                          /* stereo frames */
+    while (n > 0) {
+        k = n < MIX_CHUNK ? n : MIX_CHUNK;
+        snd_mix(mono_mix, k);             /* the effects and the notes */
+        music_mix(out, mono_mix, k, vol_tune);
+        out += 2 * k, n -= k;
+    }
 }
 
 static void open_sound(void)
@@ -122,13 +140,23 @@ static void open_sound(void)
     if (scripted || muted) return;
     if (SDL_InitSubSystem(SDL_INIT_AUDIO)) { printf("no sound: %s\n", SDL_GetError()); return; }
     memset(&want, 0, sizeof want);
-    want.freq = RATE, want.format = AUDIO_S16SYS, want.channels = 1, want.samples = 1024, want.callback = audio_cb;
+    want.freq = RATE, want.format = AUDIO_S16SYS, want.channels = 2, want.samples = 1024, want.callback = audio_cb;
     dev = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
     if (!dev) { printf("no sound: %s\n", SDL_GetError()); return; }
     rate = have.freq;
+    chans = have.channels == 2 ? 2 : 1;
 }
 
 /* ---- the program's start and end ---- */
+/* the recorded tunes: music/full beside the program (pc/music.c reads its music.json and the MP3s there) */
+static const char *folder_of_tunes(void)
+{
+    static char f[480];
+    strcpy(f, dir);
+    strcat(f, "music/full");
+    return f;
+}
+
 int plat_start(int argc, char **argv)
 {
     int i;
@@ -168,12 +196,15 @@ int plat_start(int argc, char **argv)
     in.x = 160, in.y = 100;
     open_sound();
     snd_start(rate);
+    if (dev && music_start(folder_of_tunes(), rate)) snd_music = music_tune;
     if (dev) SDL_PauseAudioDevice(dev, 0);
     return 0;
 }
 
 void plat_end(void)
 {
+    snd_music = 0;
+    music_stop();
     if (wav) wav_head(wav_n), fclose(wav), wav = 0;
     if (shot_name && !shot_done) png(shot_name), shot_done = 1;
     if (script) fclose(script), script = 0;

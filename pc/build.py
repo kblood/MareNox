@@ -31,6 +31,9 @@ OUT = HERE / "built"
 CORE = [ROOT / "core" / f"{n}.c" for n in ("nox", "see", "way", "move", "fight", "work", "ai", "tables", "mission", "save")]
 GAME = [HERE / f"{n}.c" for n in ("base", "view", "hand", "snd", "story", "game", "saves")]
 FLAGS = ["-std=c89", "-O2", "-Wall", "-Wextra", "-pedantic", "-Werror", "-DNOX_MISSIONS", "-DNOX_SAVE"]
+# third-party code (pc/music/mp3.c holds dr_mp3, which is not C89): its own translation unit, its own flags, no warnings
+THIRD = ["-std=gnu99", "-O2", "-w"]
+TUNES = ROOT / "music" / "full"           # the recorded tunes (music.json and the MP3s): copied beside a program for local runs
 # MARENOX_SANITIZE=1: AddressSanitizer and UBSan (CI runs the scripts with them on Linux; any report stops the run)
 SAN = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-fno-omit-frame-pointer", "-g"] if os.environ.get("MARENOX_SANITIZE") else []
 SDL_VERSION = "2.32.10"
@@ -66,7 +69,8 @@ def build(name, sources, flags=(), links=(), exe=None, cc=None):
     def one(src):
         o = obj / ("_".join(src.resolve().relative_to(ROOT).parts)[:-2] + ".o")     # pc_test_hand.c and pc_hand.c stay apart
         more = ["-D_CRT_SECURE_NO_WARNINGS"] if os.name == "nt" else []
-        r = subprocess.run([cc, *FLAGS, *SAN, *more, *flags, "-I", str(HERE), "-c", str(src), "-o", str(o)], capture_output=True, text=True)
+        fl = THIRD if src.parent.name == "music" and src.name == "mp3.c" else FLAGS
+        r = subprocess.run([cc, *fl, *SAN, *more, *flags, "-I", str(HERE), "-c", str(src), "-o", str(o)], capture_output=True, text=True)
         return str(o), r.returncode, r.stdout + r.stderr
 
     with ThreadPoolExecutor(8) as pool:
@@ -225,8 +229,20 @@ def sdl_program(target):
     folder.mkdir(parents=True, exist_ok=True)
     if dll:
         shutil.copy2(dll, folder / "SDL2.dll")
-    sources = CORE + [HERE / "base.c", HERE / "sdl.c"] + game_sources()
-    return build(name, sources, flags=cflags, links=links + ([icon] if icon else []), exe=exe, cc=cc)
+    copy_tunes(folder)
+    sources = CORE + [HERE / "base.c", HERE / "sdl.c"] + game_sources() + MUSIC
+    return build(name, sources, flags=cflags + ["-DMUSIC_SDL"], links=links + ([icon] if icon else []), exe=exe, cc=cc)
+
+
+def copy_tunes(folder):
+    """music/full (the MP3s and music.json) beside the program, as the program looks for them; the packages carry them too"""
+    dest = folder / "music" / "full"
+    dest.mkdir(parents=True, exist_ok=True)
+    for f in sorted(TUNES.glob("*.mp3")) + [TUNES / "music.json"]:
+        shutil.copy2(f, dest / f.name)
+
+
+MUSIC = [HERE / "music.c", HERE / "music" / "mp3.c"]      # the recorded tunes: SDL builds only (DOS never has them)
 
 
 def game_sources():
