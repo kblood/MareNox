@@ -435,7 +435,7 @@ static void after_tick(Fight *f)
  * WAR_LOST); the other wars end with Go on. Returns res when the war goes on to the next thing. */
 static int end_screen(Fight *f, int res, int watch, int idx)
 {
-    static char t_time[40], t_made[40], t_lost[40];
+    static char t_time[40], t_made[40], t_lost[40], t_next[40];
     const char *rows[6], *head;
     u8 ok[6];
     u32 secs = nox_ticks() / 10;
@@ -449,6 +449,10 @@ static int end_screen(Fight *f, int res, int watch, int idx)
     rows[n] = t_time, ok[n++] = 2;
     rows[n] = t_made, ok[n++] = 2;
     rows[n] = t_lost, ok[n++] = 2;
+    if (res == WAR_WON && idx >= 0 && idx % 6 < 5 && mission_made(idx + 1)) {    /* the next one of this side, before the cards */
+        sprintf(t_next, word(W_M_NEXT_MISSION), idx % 6 + 2);
+        rows[n] = t_next, ok[n++] = 2;
+    }
     if (out) {
         rows[n] = word(g_limit && secs >= g_limit ? W_M_WHY_TIME : W_M_WHY_CORE), ok[n++] = 2;
         rows[n] = word(W_M_RETRY), ok[n++] = 1;

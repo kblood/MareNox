@@ -80,6 +80,33 @@ da = "Gruppe %d gemt"
 [attack]
 en = "Under attack"
 da = "Under angreb"
+[attack_from]
+en = "Attack from %s!"
+da = "Angreb fra %s!"
+[dir_n]
+en = "north"
+da = "nord"
+[dir_ne]
+en = "north-east"
+da = "nordøst"
+[dir_e]
+en = "east"
+da = "øst"
+[dir_se]
+en = "south-east"
+da = "sydøst"
+[dir_s]
+en = "south"
+da = "syd"
+[dir_sw]
+en = "south-west"
+da = "sydvest"
+[dir_w]
+en = "west"
+da = "vest"
+[dir_nw]
+en = "north-west"
+da = "nordvest"
 [made]
 en = "%s ready"
 da = "%s er klar"
@@ -176,6 +203,9 @@ da = "Kort: %s"
 [m_mission]
 en = "Mission %d"
 da = "Opgave %d"
+[m_next_mission]
+en = "Next: mission %d"
+da = "Næste: Opgave %d"
 [m_won]
 en = "won"
 da = "vundet"
