@@ -111,8 +111,8 @@ da = "Intet signal her"
 en = "Too far from base"
 da = "For langt fra basen"
 [r_sand_below]
-en = "Sand below"
-da = "Sand under"
+en = "Needs dark sand"
+da = "Kræver mørk sand"
 [r_blocked]
 en = "Blocked"
 da = "Spærret"
