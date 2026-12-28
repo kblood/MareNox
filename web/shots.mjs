@@ -100,7 +100,7 @@ async function playWithMouse() {
 
     // 1. place a building: pick one from the build list, then a green square
     const before = await page.evaluate(() => window.nox.core.g_nb[0]);
-    await page.locator('.mn-build .mn-item:not(.mn-off)').first().click();
+    await page.locator('.mn-build .mn-item:not(.mn-off)', { hasText: 'Hive' }).first().click();
     await page.waitForFunction(() => window.nox.ui.placing !== null, undefined, { timeout: 10000 });
     const spot = await page.evaluate(() => {
       const { core, ui } = window.nox;
@@ -120,9 +120,24 @@ async function playWithMouse() {
     await page.waitForFunction((n) => window.nox.core.g_nb[0] > n, before, { timeout: 10000 });
     check(true, 'a building is placed by a click (count ' + before + ' to more)');
 
-    // 2. choose our main building and make a unit from its list
-    await page.evaluate(({ x, y }) => window.nox.centre(x, y), { x: main.x, y: main.y });
-    const mainAt = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: main.x + 1, y: main.y + 1 });
+    // the hive takes 18 s to stand; it makes the motes (the core makes none)
+    await page.waitForFunction(() => {
+      const { core } = window.nox;
+      const hive = core.roster.buildings.findIndex((b) => b.id === 'hive');
+      for (let b = 0; b < core.BPS; b++) if (core.b_kind[b] === hive && core.b_left[b] === 0) return true;
+      return false;
+    }, undefined, { timeout: 90000 });
+    const hiveAt = await page.evaluate(() => {
+      const { core } = window.nox;
+      const hive = core.roster.buildings.findIndex((b) => b.id === 'hive');
+      for (let b = 0; b < core.BPS; b++) if (core.b_kind[b] === hive) return { b, x: core.b_x[b], y: core.b_y[b] };
+      return null;
+    });
+    check(hiveAt !== null, 'a hive stands, finished (building ' + (hiveAt && hiveAt.b) + ')');
+
+    // 2. choose the hive and make a mote from its list
+    await page.evaluate(({ x, y }) => window.nox.centre(x, y), { x: hiveAt.x, y: hiveAt.y });
+    const mainAt = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: hiveAt.x + 1, y: hiveAt.y + 1 });
     await page.mouse.click(mainAt.x, mainAt.y);
     await page.waitForFunction(() => window.nox.ui.building !== null, undefined, { timeout: 10000 });
     const alive = () => page.evaluate(() => {
@@ -138,7 +153,7 @@ async function playWithMouse() {
       for (let u = 0; u < window.nox.core.UPS; u++) if (window.nox.core.u_kind[u] !== 255) k++;
       return k > n;
     }, aliveBefore, { timeout: 120000 });
-    check(true, 'a unit is made from the building list (alive ' + aliveBefore + ' to more)');
+    check(true, 'a unit is made from the hive list (alive ' + aliveBefore + ' to more)');
     await page.waitForTimeout(500);
 
     // 3. drag a box round our first unit
