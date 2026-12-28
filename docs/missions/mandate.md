@@ -296,12 +296,12 @@ Say lines:
 ## M3 Øjet i randen / The Eye on the Rim
 
 - Day and hour: D3 12:00. Place: the Boulder Field and the Rim (Stenmarken and Randen).
-- Clock: 1200 s, counting down (the limit is 20 minutes). Length: about 7 minutes (the played win is at 7:01).
+- Clock: 1200 s, counting down (the limit is 20 minutes). Length: about 7 minutes (the played win is at 6:53).
 - Start: `landing` x1, `refinery` x1, `barracks` x1, `panels` x1, `trooper` x3, `bulwark` x1, `hauler` x2; 400 sand, 0 helium.
 - Quorum start: the mast (named mast) at its place, with 2 sparks and 1 stilt beside it; 0 sand and 0 helium. The watcher Øje is not there yet: it comes up on the rim at 240 s, with its guard.
 - Allowed units: `bulwark`, `mender`, `hauler`, `trooper`.
 - Allowed buildings: `bay`, `barracks`, `gatekeeper`, `refinery`, `panels`.
-- Places: `landing` (2, 24), `refinery` (6, 20), `barracks` (6, 26), `panels` (2, 28), `field` (4, 8), `base` (4, 24), `mast` (24, 16), `shaft` (14, 12), `rim` (16, 3).
+- Places: `landing` (2, 24), `refinery` (6, 20), `barracks` (6, 26), `panels` (2, 28), `field` (4, 8), `base` (4, 24), `mast` (24, 16), `shaft` (14, 12), `rim` (16, 3), `mid` (12, 13).
 - Win: `gone 1 eye`: the watcher Øje is destroyed.
 - Lose: `time 1200`, `gone 1 landing`, `no-fighters us`: the clock runs out at 1200 s; or the landing is destroyed; or no fighter of ours is left.
 - Units at the start: 6 Mandate and 3 Quorum (the mast's two sparks and a stilt). The watcher and its guard come at 240 s, the waves from 330 s, the 2 Remnant riders at 150 s; at most 40 a side.
@@ -353,24 +353,27 @@ timetable = """
 210 attack @base
 210 say north
 240 unit 1 watcher @rim as eye
-240 unit 5 spark @rim
-240 unit 2 stilt @rim
 240 move @rim
+240 unit 8 spark @rim
+240 move @mid
+240 unit 6 stilt @rim
+240 unit 1 lance @rim
+240 move @mid
 240 say eye
 330 unit 1 spark @rim
 330 attack @base
 330 say wave
-420 unit 2 spark @rim
+420 unit 3 spark @rim
 420 attack @base
-510 unit 3 spark @rim
+510 unit 4 spark @rim
 510 attack @base
-600 unit 4 spark @rim
+600 unit 5 spark @rim
 600 attack @base
-690 unit 5 spark @rim
+690 unit 6 spark @rim
 690 attack @base
-780 unit 6 spark @rim
+780 unit 7 spark @rim
 780 attack @base
-870 unit 7 spark @rim
+870 unit 8 spark @rim
 870 attack @base
 960 unit 8 spark @rim
 960 attack @base
@@ -389,6 +392,7 @@ base = [4, 24]
 mast = [24, 16]
 shaft = [14, 12]
 rim = [16, 3]
+mid = [12, 13]
 ```
 
 Task:
@@ -412,8 +416,8 @@ Timetable, in words (seconds from the start):
 - 0: the mast stands with 2 sparks and 1 stilt beside it, and they hold there; ours are at the field place.
 - 150: 2 Remnant riders come out at the shaft place and attack the base; `say riders`.
 - 210: a stilt and two sparks come out of the mast and attack the base; `say north`.
-- 240: the watcher Øje comes up on the rim in the north-east, with 5 sparks and 2 stilts beside it; `say eye`.
-- 330, then every 90 s: Øje calls a wave to the base: one spark at 330 s, one more each time, up to 8 (the waves go on as long as Øje lives; `say wave` at 330).
+- 240: the watcher Øje comes up on the rim in the north-east, with 8 sparks, 6 stilts and a lance beside it. The guard walks to the middle of the field (12, 13) and stands there, so the rim has only Øje; `say eye`.
+- 330, then every 90 s: Øje calls a wave to the base: one spark at 330 s, then 3 sparks at 420 s, then one more each time, up to 8 (the waves go on as long as Øje lives; `say wave` at 330).
 
 Won and lost:
 
@@ -428,10 +432,10 @@ Say lines:
 - Say riders da: "To ryttere kommer mod basen|fra skaftet. De skyder fra|to felter. Hold bolværket helt."
 - Say north en: "A stilt and two sparks come|from the mast, to the base."
 - Say north da: "En stylte og to gnister kommer|fra masten, mod basen."
-- Say eye en: "Øje is on the rim, north-east.|Five sparks and two stilts guard it.|It sees our base. It calls waves."
-- Say eye da: "Øje er på randen i nordøst.|Fem gnister og to stylter vogter.|Den ser basen. Den kalder bølger."
-- Say wave en: "The first wave is on its way|to the base: one spark. Then one|more every 90 seconds."
-- Say wave da: "Første bølge er på vej mod basen:|en gnist. Så en mere|hvert 90. sekund."
+- Say eye en: "Øje is on the rim, north-east.|Eight sparks, six stilts, a lance.|It sees our base. It calls waves."
+- Say eye da: "Øje er på randen i nordøst.|8 gnister, 6 stylter og en lanse.|Den ser basen. Den kalder bølger."
+- Say wave en: "The first wave is on its way|to the base: one spark. Then two|more, and one more every 90 s."
+- Say wave da: "Første bølge er på vej mod basen:|en gnist. Så to mere, og en|mere hvert 90. sekund."
 
 ## M4 Mastenes nat / The Night of the Masts
 

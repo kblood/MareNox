@@ -887,3 +887,31 @@ Wins of a person in percent, the mean of the six pairs (8 maps; a pair in bracke
 At the edge or just outside on some seeds: good against hard (38 on seeds 1-8) and good against normal (64 on seeds 33-36, 74 on seeds 1-3).
 Mandate against Remnant and Remnant against Mandate stay under 25 % on hard. `core/test/run.py`: hard beats normal in 67 of 100 (at least 60),
 normal beats easy in 97 of 100 (at least 75). The margins of the 18 missions (seeds 97-112) are in the same bands as before the change.
+
+
+## Missions, lane missions (2026-12-28): mandate-3, the guard at mid
+
+The Eye on the rim (M3) had a margin of 2.2 or more: its eight-spark army reached the rim in one order and the ordinary person won at
+every F. Its band is 1.4 to 1.9.
+
+### Changed (`missions/mandate-3.toml`, `docs/missions/mandate.md`)
+- At 240 s the watcher Øje comes up on the rim with its own move order (it stays on the rim); the guard of eight sparks, six stilts and a
+  lance comes up beside it and walks to the middle of the field, (12, 13), between the base and the rim. The place `mid` is new.
+- The waves: one spark at 330 s, three at 420 s, then one more each time up to eight (was one, then one more each time).
+- Words: the eye line says eight sparks, six stilts and a lance (en and da); the wave line says one spark, then two more (en and da).
+- The guard is 15 units, two orders of at most eight. A group of nine would not fit in one order (the first attempt broke the C64 build by 2 bytes).
+
+### Margin, ordinary person, normal computer (`core/test/person.py --margin --only mandate-3`)
+| seeds | F 0.8 | F 1 | F 1.15 | F 1.25 | F 1.4 | F 1.6 | F 1.8 | F 2.0 | F 2.2 | margin |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 65-96 (32 games each) | 31 | 30 | 32 | 28 | 28 | 18 | 13 | 11 | 13 | 1.6 (band 1.4-1.9: met) |
+
+Before this change: 2.2 or more. Other numbers, `--missions --seeds 16 --first 65` at F 1: this version ordinary 15 of 16 (94 %, target 70-95: met), good 15 of 16 (94 %, at least 75: met), beginner 16 of 16 (100 %, not judged). Two earlier versions, for the record: nine sparks, six stilts and a lance with the watcher walking to the middle with them gave a margin of 1.4 and ordinary 16 of 16 (100 %, out of the target); nine sparks with the watcher alone on the rim gave a margin of 2.2 or more.
+Play script: the win at 413 s (6:53), idle lost at 277 s.
+
+### Checks (mandate-3)
+- `python core/missions.py test mandate-3`: ok, played won 413 s, won 413 s, won 413 s, won 413 s, won 413 s; idle lost 277 s, lost 277 s; 740 bytes.
+- `python core/test/rush.py mandate-3`: ok, goal @rim (the thing eye); no win before 240 s; all lost 215 s, lost 215 s, lost 215 s.
+- `python core/test/run.py`: exit 0; `ok missions: 18, checksums same, words ok`; PC 42 cases, 0 wrong; 6502 8 cases, 0 wrong.
+- `python pc/test/play.py run` (headless, 113 scripts): 113 of 113 scripts ran to the end; mission-mandate-3 and -win, -idle, -idle-en ok.
+- `python c64/game/build.py`: 64 of 64 banks. `python c64/game/test.py rules mission`: all well.
