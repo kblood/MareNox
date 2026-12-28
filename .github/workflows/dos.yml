@@ -52,7 +52,7 @@ jobs:
         env:
           WATCOM_ROOT: /home/runner/ow
         run: python3 dos/build.py game
-      - name: Host reference: pc/head.c's build of the same stand-in game, for the pictures
+      - name: Host reference (pc/head.c build of the same stand-in game) for the pictures
         env:
           CC: gcc
         run: python3 pc/build.py test ground
