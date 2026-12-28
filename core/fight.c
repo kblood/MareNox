@@ -188,7 +188,7 @@ static u8 look(u8 slot, u8 x, u8 y, u8 r, u8 r2, u8 least)
             continue;
         }
         d = (u8)(SQ[d] + SQ[dx]);
-        if (d < r2 && d >= least && seen(slot, (u8)(j | NOX_BLD))) {
+        if (d < r2 && seen(slot, (u8)(j | NOX_BLD))) {
             r2 = d;
             best = (u8)(j | NOX_BLD);
         }
@@ -326,7 +326,7 @@ void unit_act(u8 u)
         }
         if (tg != NOX_NONE) {
             d = dist(u_x[u], u_y[u], tg);
-            if (d > R2[r] || d < least || !seen(NOX_USLOT(u), tg)) {
+            if (d > R2[r] || (d < least && !(tg & NOX_BLD)) || !seen(NOX_USLOT(u), tg)) {
                 tg = NOX_NONE;
             }
         }

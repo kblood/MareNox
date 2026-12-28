@@ -7,6 +7,7 @@
   - cycles a tick on the 6502 stay under the limits below;
   - the hard computer beats the normal one in 60 of 100 games or more, the normal one the easy one in 75;
   - at least 9 of 10 computer games on the PC have a winner within 33 minutes, and each side wins a fifth or more against each other;
+  - attack orders (attack.c): every unit that hits buildings shoots within a minute at each enemy building, from eight sides;
   - saved games (save.c, -DNOX_SAVE): every round trip gives the same checksums, every damaged file is refused, on the PC (also with
     the address and undefined-behaviour sanitizers, when clang has them, and with a file read by a second process) and on the 6502.
 
@@ -79,6 +80,15 @@ def bench(part):
         size = dict(re.findall(r"^\.(text|rodata|bss)\S*\s+(\d+)", s, re.M))
         text += "\n     bytes with the test's own printf: " + ", ".join("%s %s" % kv for kv in size.items())
     return ok, text
+
+
+def attacks(_):
+    """Attack orders (test/attack.c): every unit that hits buildings, sent at each enemy building from eight sides, shoots within a minute."""
+    code, text = sh([pc("attack.c", "attack")], limit=300)
+    _, out = sh([os.path.join(OUT, "attack.exe")], limit=300)
+    ok = "ok   attacks" in out and code == 0
+    line = [x for x in out.splitlines() if x.startswith("attack orders")]
+    return ok, "attack orders: %s" % (line[0][len("attack orders: "):] if line else "FAILED\n" + out[-400:])
 
 
 def missions(_):
@@ -191,6 +201,7 @@ def main():
     with ThreadPoolExecutor(6) as pool:
         jobs = [pool.submit(rules, "PC"), pool.submit(rules, "6502")]
         jobs += [pool.submit(bench, p) for p in PARTS] + [pool.submit(missions, 0), pool.submit(games, exe, seeds), pool.submit(levels, lev)]
+        jobs.append(pool.submit(attacks, 0))
         jobs.append(pool.submit(saves, 0))
         res = [j.result() for j in jobs]
     for ok, text in res:

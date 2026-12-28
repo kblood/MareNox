@@ -56,7 +56,8 @@ without touching the war; a file that is cut, damaged or longer ends in an empty
 rows (`nox_save_mission`); the rows are not in the file. `test/save.c` plays the round trips and the damaged files.
 
 ## Rules as built, where the plan left them open
-- Range is a circle: `dx*dx + dy*dy <= r*r + r`. Long units cannot hit nearer than 2 tiles.
+- Range is a circle: `dx*dx + dy*dy <= r*r + r`. Long units cannot hit a unit nearer than 2 tiles. A long unit beside a building (its
+  edge, 1 tile off) does hit it: the attack order it stood beside could not be carried out otherwise (`test/attack.c`).
 - Building on sand is forbidden. A building's queue holds one kind.
 - A veteran (2 kills) heals 1 hp every 16 ticks. A pad heals units beside it.
 - Units who were sent to the same place rest beside those who got there first.
