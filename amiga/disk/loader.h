@@ -24,6 +24,11 @@ void nox_load_use(nox_track_reader reader);
 /* The size of a file in memory (its unpacked size) into *size. */
 int nox_file_size(const char *name, unsigned long *size);
 
+/* The file's bytes as they are on the disk (packed, or stored): into dest, which has room bytes. packed gets their number,
+   unpacked the file's size and method the method (0 stored, 1 packed). For the tests of the unpacker. */
+int nox_file_raw(const char *name, void *dest, unsigned long room, unsigned long *packed, unsigned long *unpacked,
+                 unsigned long *method);
+
 /* Loads a file into dest, which has room bytes. Its size goes to *size (when the result is NOX_LOAD_OK). */
 int nox_file_load(const char *name, void *dest, unsigned long room, unsigned long *size);
 

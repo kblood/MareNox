@@ -1,0 +1,183 @@
+/* The unpacker's test on the Amiga (make.py unpack, unpacktest.adf). Every packed file of the disk is read as it is on the disk
+   (nox_file_raw) and unpacked three ways: by the 68000 unpacker (unpack.s) from memory, by the C one (nox_unpack_src) from
+   chunks, and by the C reference (nox_unpack, a getter). The three must give the same bytes. Then the loader's own read
+   (nox_file_load: the 68000 unpacker on the Amiga, through the track reader) must give the same bytes too. Broken streams
+   (broken below) must be refused by all three, and the bytes from size on must stay as they were (no write past the target).
+
+   Told words: 120 the packed files tested, 121 the files that differ, 122 the files that failed to read or unpack,
+   123 the 68000 unpacker's time, 124 the C reference's and 125 the C chunk unpacker's (milliseconds, all the files),
+   126 the unpacked bytes (KB), 127 the broken streams that were not refused or that wrote past the target. Then word 8 is 1. */
+#include "../bench/tell.h"
+#include "floppy_hw.h"
+#include "loader.h"
+#include "unpack.h"
+#include "unpack_names.h"
+
+#define PACKED_MAX 24000UL
+#define UNPACKED_MAX 37000UL
+#define GUARD 16UL
+#define MS 709UL                     /* E-clock counts in a millisecond */
+
+static nox_u8 packed[PACKED_MAX];
+static nox_u8 out_asm[UNPACKED_MAX + GUARD];
+static nox_u8 out_c[UNPACKED_MAX + GUARD];
+static nox_u8 out_ref[UNPACKED_MAX + GUARD];
+
+struct mem_get {
+    const nox_u8 *p;
+    unsigned long n;
+    unsigned long at;
+};
+
+/* The reference reads its bytes through this getter (the same as the packer's stream from memory). */
+static int mem_get_byte(void *from)
+{
+    struct mem_get *m = (struct mem_get *)from;
+    if (m->at >= m->n)
+        return -1;
+    return m->p[m->at++];
+}
+
+/* A source with no more bytes than it was given. */
+static int no_more(struct nox_src *s)
+{
+    (void)s;
+    return -1;
+}
+
+static unsigned long same(const nox_u8 *a, const nox_u8 *b, unsigned long n)
+{
+    unsigned long i, diff = 0;
+    for (i = 0; i < n; i++)
+        if (a[i] != b[i])
+            diff++;
+    return diff;
+}
+
+/* Broken streams and the size they are asked for: each must be refused. */
+static const nox_u8 b0[] = { 0x00 };                                   /* a literal byte, then no more */
+static const nox_u8 b1[] = { 0x80, 0x00, 0x00 };                       /* a copy before the start */
+static const nox_u8 b2[] = { 0x00, 0x41, 0x80, 0x00, 0x05 };           /* a copy 6 back from 1 byte */
+static const nox_u8 b3[] = { 0x02, 0x41, 0x42, 0x43 };                 /* 3 literals for a size of 2 */
+static const nox_u8 b4[] = { 0x00, 0x41, 0x80, 0x00, 0x00 };           /* a copy of 3 past a size of 2 */
+static const nox_u8 b5[] = { 0x00, 0x41 };                             /* the stream ends before the size */
+static const nox_u8 b6[] = { 0x00, 0x41, 0x80, 0x00 };                 /* a copy with no distance byte */
+static const nox_u8 b7[] = { 0x01 };                                   /* a size of 1 with no stream */
+static const nox_u8 b8[] = { 0x80, 0x00 };                             /* a copy with one distance byte only */
+static const struct {
+    const nox_u8 *s;
+    unsigned long n;
+    unsigned long size;
+} broken[] = {
+    { b0, sizeof b0, 2 }, { b1, sizeof b1, 3 }, { b2, sizeof b2, 3 }, { b3, sizeof b3, 2 }, { b4, sizeof b4, 2 },
+    { b5, sizeof b5, 2 }, { b6, sizeof b6, 4 }, { b7, sizeof b7, 1 }, { b8, sizeof b8, 3 },
+};
+#define BROKEN (sizeof broken / sizeof broken[0])
+
+static nox_u8 guard_out[UNPACKED_MAX + GUARD];
+
+/* Whether the unpackers refuse a broken stream, and whether they keep to the target (no byte from size on is written).
+   Returns the number of failures. */
+static unsigned long check_broken(unsigned long k)
+{
+    unsigned long i, fails = 0;
+    struct nox_src src;
+    struct mem_get g;
+    int r1, r2, r3;
+    for (i = 0; i < UNPACKED_MAX + GUARD; i++)
+        guard_out[i] = 0xA5;
+    src.p = broken[k].s;
+    src.left = broken[k].n;
+    src.refill = no_more;
+    r1 = nox_unpack_src_asm(&src, guard_out, broken[k].size);
+    src.p = broken[k].s;
+    src.left = broken[k].n;
+    r2 = nox_unpack_src(&src, guard_out, broken[k].size);
+    g.p = broken[k].s;
+    g.n = broken[k].n;
+    g.at = 0;
+    r3 = nox_unpack(mem_get_byte, &g, guard_out, broken[k].size);
+    if (r1 == 0 || r2 == 0 || r3 == 0)
+        fails++;
+    for (i = broken[k].size; i < UNPACKED_MAX + GUARD; i++)
+        if (guard_out[i] != 0xA5) {
+            fails++;
+            break;
+        }
+    return fails;
+}
+
+int main(void)
+{
+    unsigned long k, n, u, method, size, asm_clk = 0, c_clk = 0, ref_clk = 0, total = 0;
+    unsigned long files = 0, differ = 0, failed = 0, broken_fails = 0, t0;
+    unsigned long packed_n, unpacked_n;
+    struct nox_src src;
+    struct mem_get g;
+    int r1, r2, r3;
+
+    tell_start();
+    nox_load_use(nox_floppy_track);
+    for (k = 0; k < NAME_COUNT; k++) {
+        if (nox_file_raw(NAMES[k], packed, PACKED_MAX, &packed_n, &unpacked_n, &method) != NOX_LOAD_OK) {
+            failed++;
+            continue;
+        }
+        if (method != 1)
+            continue;                              /* a stored file is not unpacked */
+        u = unpacked_n;
+        if (u > UNPACKED_MAX) {
+            failed++;
+            continue;
+        }
+        files++;
+        total += u;
+
+        src.p = packed;
+        src.left = packed_n;
+        src.refill = no_more;
+        t0 = tell_clock();
+        r1 = nox_unpack_src_asm(&src, out_asm, u);
+        asm_clk += tell_clock() - t0;
+
+        src.p = packed;
+        src.left = packed_n;
+        src.refill = no_more;
+        t0 = tell_clock();
+        r2 = nox_unpack_src(&src, out_c, u);
+        c_clk += tell_clock() - t0;
+
+        g.p = packed;
+        g.n = packed_n;
+        g.at = 0;
+        t0 = tell_clock();
+        r3 = nox_unpack(mem_get_byte, &g, out_ref, u);
+        ref_clk += tell_clock() - t0;
+
+        if (r1 != 0 || r2 != 0 || r3 != 0) {
+            failed++;
+            continue;
+        }
+        if (same(out_asm, out_ref, u) != 0 || same(out_c, out_ref, u) != 0)
+            differ++;
+        /* the loader's own read: the same bytes as the reference (out_c is free now) */
+        if (nox_file_load(NAMES[k], out_c, UNPACKED_MAX, &size) != NOX_LOAD_OK || size != u
+            || same(out_c, out_ref, u) != 0)
+            differ++;
+    }
+    for (k = 0; k < BROKEN; k++)
+        broken_fails += check_broken(k);
+    n = files;
+    told[120] = (nox_u16)n;
+    told[121] = (nox_u16)differ;
+    told[122] = (nox_u16)failed;
+    told[123] = (nox_u16)(asm_clk / MS);
+    told[124] = (nox_u16)(ref_clk / MS);
+    told[125] = (nox_u16)(c_clk / MS);
+    told[126] = (nox_u16)(total / 1024);
+    told[127] = (nox_u16)broken_fails;
+    told[TELL_DONE] = 1;
+    for (;;)
+        ;
+    return 0;
+}

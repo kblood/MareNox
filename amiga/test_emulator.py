@@ -144,6 +144,8 @@ def main():
     # the title: its time from the program's start (the times are told), and the goal of 25 s from power on
     cases += [(config, "title", "mare-nox-amiga", "title", ["title"]) for config in ("a500-1mb", "aga")]
     cases += [(config, "title-goal", "mare-nox-amiga", "title-goal", ["title-goal"]) for config in ("a500-1mb", "aga")]
+    # the unpacker: every packed file of the disk by the 68000 unpacker, the C ones and the reference (equal bytes), the times
+    cases += [(config, "unpack", "unpacktest", "unpacktest", ["unpack"]) for config in ("a500-1mb", "aga")]
     for config in DEFAULT:
         cases += [(config, "loader", "loadtest", "loadtest", ["loader"]),
                   (config, "view", "view", "view", ["view"])]
