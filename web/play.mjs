@@ -52,7 +52,7 @@ async function press(role, name, opts = {}) {
 }
 
 // the story (the introduction and the briefings): a click on the picture goes on; a person reads a while first
-async function throughStory(maxMs) {
+async function throughStory(maxMs, tag) {
   const until = Date.now() + maxMs;
   let n = 0;
   while (Date.now() < until) {
@@ -60,7 +60,7 @@ async function throughStory(maxMs) {
     if (await page.locator('canvas.stage').count()) {
       n++;
       await page.waitForTimeout(4000);
-      if (n <= 6) await shot('story-' + String(n).padStart(2, '0'));
+      if (n <= 6) await shot('story-' + tag + '-' + String(n).padStart(2, '0'));
       await page.locator('canvas.stage').click().catch(() => {});
       await page.waitForTimeout(400);
     } else {
@@ -101,20 +101,21 @@ const ownUnitsOf = (id) => page.evaluate((id) => {
   return out;
 }, id);
 // a free square for a building, the nearest to (x0, y0) by rings
-const freeSquare = (id, x0, y0) => page.evaluate(({ id, x0, y0 }) => {
+const freeSquares = (id, x0, y0, n) => page.evaluate(({ id, x0, y0, n }) => {
   const c = nox.core;
   const k = c.roster.buildings.findIndex((b) => b.id === id);
-  for (let r = 0; r < 14; r++) {
+  const out = [];
+  for (let r = 0; r < 14 && out.length < n; r++) {
     for (let y = y0 - r; y <= y0 + r; y++) {
       for (let x = x0 - r; x <= x0 + r; x++) {
         if (Math.max(Math.abs(x - x0), Math.abs(y - y0)) !== r) continue;
         if (x < 0 || y < 0 || x >= c.W || y >= c.W) continue;
-        if (c.canBuild(k, x, y)) return { x, y };
+        if (c.canBuild(k, x, y)) out.push({ x, y });
       }
     }
   }
-  return null;
-}, { id, x0, y0 });
+  return out.slice(0, n);
+}, { id, x0, y0, n });
 // the screen place of a tile (after the camera is brought there: a person scrolls the map)
 async function clickTile(x, y, button = 'left') {
   await page.evaluate(({ x, y }) => nox.centre(x, y), { x, y });
@@ -130,18 +131,23 @@ async function pickItem(panel, name) {
   await page.waitForTimeout(250);
   return true;
 }
-// a building from the build list, then a green square near (x0, y0)
+// a building from the build list, then a green square near (x0, y0): the next one is tried when a click does not place
 async function build(id, label, x0, y0) {
-  const before = await page.evaluate(() => nox.core.g_nb[0]);
   if (!(await pickItem('.mn-build', label))) return miss('no ' + label + ' in the build list');
   await page.waitForFunction(() => nox.ui.placing !== null, undefined, { timeout: 10000 }).catch(() => {});
-  const s = await freeSquare(id, x0, y0);
-  if (!s) return miss('no free square for ' + label + ' near ' + x0 + ',' + y0);
-  await clickTile(s.x, s.y);
-  const placed = await page.waitForFunction((n) => nox.core.g_nb[0] > n, before, { timeout: 8000 }).then(() => true, () => false);
-  if (placed) ok(label + ' placed at ' + s.x + ',' + s.y);
-  else miss(label + ' not placed at ' + s.x + ',' + s.y);
-  return placed;
+  const cands = await freeSquares(id, x0, y0, 4);
+  if (!cands.length) { await page.keyboard.press('Escape'); return miss('no free square for ' + label + ' near ' + x0 + ',' + y0); }
+  for (const s of cands) {
+    const before = await page.evaluate(() => nox.core.g_nb[0]);
+    await clickTile(s.x, s.y);
+    const placed = await page.waitForFunction((n) => nox.core.g_nb[0] > n, before, { timeout: 4000 }).then(() => true, () => false);
+    if (placed) { ok(label + ' placed at ' + s.x + ',' + s.y); return true; }
+    const why = await page.locator('.mn-msgs').innerText().catch(() => '');
+    step('try ' + label + ' at ' + s.x + ',' + s.y + ' did not place; the panel says: ' + why.replace(/\s+/g, ' ').slice(0, 140));
+  }
+  await page.keyboard.press('Escape');
+  miss(label + ' not placed near ' + x0 + ',' + y0);
+  return false;
 }
 // the first thing of the list of a selected building: makes one unit, and waits until it is out
 async function makeUnit(label, id, waitMs) {
@@ -164,13 +170,13 @@ await page.waitForTimeout(400);
 await shot('02-quorum-missions');
 await page.locator('.cmp-row').nth(0).click();
 // the introduction once (this browser has not seen it), then the briefing, then the war
-const quorumIn = await throughStory(240000);
+const quorumIn = await throughStory(240000, 'quorum');
 if (!quorumIn) miss('the war of quorum-1 did not start');
 await warStarted(60000);
-await page.waitForTimeout(800);
 await shot('03-quorum-war-start');
 const taskText = await page.locator('.cmp-task').innerText().catch(() => '');
-ok('task box: ' + taskText.replace(/\s+/g, ' ').slice(0, 120));
+const topText = await page.evaluate(() => document.querySelector('.game-speed').parentElement.innerText);
+ok('task box: ' + taskText.replace(/\s+/g, ' ').slice(0, 120) + ' | top bar: ' + topText.replace(/\s+/g, ' '));
 await fast();
 
 // the hive at 10,20 as the mission says (a green square; the nearest free one if that is taken)
@@ -234,11 +240,13 @@ async function orders(sideIndex, unitId) {
   if (!units.length) return miss('no ' + unitId + ' of ours to move');
   const u = units[0];
   await clickTile(u.x, u.y);
+  const sel = await page.evaluate(() => nox.ui.selected.size);
   await clickTile(u.x + 3, u.y + 2);
   await page.waitForTimeout(3000);
   const now = (await ownUnitsOf(unitId))[0];
+  const msgs = await page.locator('.mn-msgs').innerText().catch(() => '');
   if (now && (now.x !== u.x || now.y !== u.y)) ok(unitId + ' moved on the ground from ' + u.x + ',' + u.y + ' to ' + now.x + ',' + now.y);
-  else miss(unitId + ' did not move');
+  else miss(unitId + ' did not move from ' + u.x + ',' + u.y + ' (' + units.length + ' of them, ' + sel + ' selected; the panel says: ' + msgs.replace(/\s+/g, ' ').slice(0, 120) + ')');
   await shot('10-' + SIDE_NAMES[sideIndex].replace(/\W+/g, '').toLowerCase() + '-orders');
 }
 async function leaveWar() {
@@ -250,7 +258,7 @@ await page.getByRole('button', { name: 'Back', exact: true }).first().click();  
 await page.getByRole('button', { name: 'The Mandate' }).first().click();
 await page.waitForTimeout(400);
 await page.locator('.cmp-row').nth(0).click();
-if (await throughStory(120000)) {
+if (await throughStory(120000, 'mandate')) {
   await warStarted(60000);
   await fast();
   await page.waitForTimeout(600);
@@ -266,7 +274,7 @@ await page.getByRole('button', { name: 'Back', exact: true }).first().click();  
 await page.getByRole('button', { name: 'The Remnant' }).first().click();
 await page.waitForTimeout(400);
 await page.locator('.cmp-row').nth(0).click();
-if (await throughStory(120000)) {
+if (await throughStory(120000, 'remnant')) {
   await warStarted(60000);
   await fast();
   await page.waitForTimeout(600);
@@ -340,12 +348,19 @@ if (riders.length && shafts.length >= 2) {
   const before = await ownUnitsOf('rider');
   const s = shafts[1];   // the second shaft (the first is the minehead, or the other way round: any two)
   await clickTile(s.x + 1, s.y + 1);
-  await page.waitForTimeout(6000);
+  // the way the rider goes, a tile each second (it must walk: no jump), and a picture each second
+  const path = [];
+  for (let i = 0; i < 6; i++) {
+    await page.waitForTimeout(1000);
+    const at = (await ownUnitsOf('rider'))[0];
+    if (at) path.push(at.x + ',' + at.y);
+    if (i < 4) await shot('14-trial-tunnel-' + i);
+  }
   const after = await ownUnitsOf('rider');
   const moved = before[0] && after[0] && (before[0].x !== after[0].x || before[0].y !== after[0].y);
+  step('tunnel path (a tile a second): ' + [before[0] ? before[0].x + ',' + before[0].y : '?'].concat(path).join(' > '));
   if (moved) ok('a rider goes through the tunnel (from ' + before[0].x + ',' + before[0].y + ' to ' + after[0].x + ',' + after[0].y + ')');
   else miss('no rider moved after the click on the shaft');
-  await shot('14-trial-tunnel');
 } else {
   miss('no rider or no two shafts for the tunnel (riders ' + riders.length + ', shafts ' + shafts.length + ')');
 }
