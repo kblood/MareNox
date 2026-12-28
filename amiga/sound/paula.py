@@ -82,6 +82,7 @@ class Paula:
         self.wave = np.frombuffer(wave, dtype=np.int8).astype(float) / 128
         self.channels = [Channel() for _ in range(4)]
         self.dma = 0
+        self.wave_lead = {}
 
     def run(self, trace, audio):
         n = len(trace)
@@ -114,7 +115,12 @@ class Paula:
                                 ch.active_addr, ch.active_size, ch.pos = ch.addr, ch.size, -1
                                 ch.sample = 0
                                 ch.tick = t + 2 * LINE
-                                onset[f, v] = ch.tick - t0
+                                key = ch.addr, ch.size
+                                if key not in self.wave_lead:
+                                    sounding = np.flatnonzero(self.wave[ch.addr:ch.addr+ch.size])
+                                    assert len(sounding), key
+                                    self.wave_lead[key] = int(sounding[0])
+                                onset[f, v] = ch.tick - t0 + self.wave_lead[key] * ch.period
                             ch.live = live
                     elif reg >= 0x0a0:
                         ch = self.channels[(reg - 0x0a0) >> 4]

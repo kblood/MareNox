@@ -315,7 +315,7 @@ static void output(Player *p, Channel *next, unsigned int count, unsigned int ga
         band = DRY_BAND;
         g = snd_dry[family];
         if (p->route == v + 1) {
-            int diff = p->cutoff - snd_pcut[x->pitch] + SND_FILTER_ZERO;
+            int diff = p->cutoff - snd_pcut[x->pitch] + SND_FILTER_ZERO + SND_PCUT_BIAS;
             unsigned int filter;
             if (diff < 0) diff = 0;
             if (diff >= SND_FILTER_SIZE) diff = SND_FILTER_SIZE - 1;

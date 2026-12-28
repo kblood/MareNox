@@ -13,7 +13,7 @@ The PAL player uses Paula channels 0 through 2 for the three scored voices and c
 
 ## Memory in the game
 
-Only `.chip.sound` (8,948 bytes) must lie in chip RAM. On the A500 the game must not load the sound as one block with the program: the war program reserves 226,584 bytes from `$40000`, and all 59,068 bytes of sound behind it would end about 23.5 KB past the 512 KB of chip RAM. Link and load the constants of `sound_data.o` (`.rodata`, read by the CPU only) into the slow RAM at `$C00000`. The A1200 loads its program at `$100000` in its 2 MB of chip RAM; check its map in the same way when the campaign's pictures are added.
+Only `.chip.sound` (8,948 bytes) must lie in chip RAM. On the A500 the game must not load the sound as one block with the program: the war program reserves 226,584 bytes from `$40000`, and all 59,072 bytes of sound behind it would end about 23.5 KB past the 512 KB of chip RAM. Link and load the constants of `sound_data.o` (`.rodata`, read by the CPU only) into the slow RAM at `$C00000`. The A1200 loads its program at `$100000` in its 2 MB of chip RAM; check its map in the same way when the campaign's pictures are added.
 
 ## Bank format
 
@@ -23,7 +23,7 @@ Tracks use the C64 scheme. `0` releases the voice, `1..96` starts a note and is 
 
 The global envelope bank shares 16-level pages across instruments. Each word stores the next envelope level and the rounded RMS level across the SID frame. The pitch lookup converts the exact PAL SID register frequency to a cycle size and the nearest Paula period. Each instrument keeps its prepared cycle length stable over its expected pitch range, with period changes still written every frame. This keeps vibrato and arpeggios from repeatedly restarting DMA. Four pulse widths and four low-pass bands use Fourier-prepared waves. Noise uses a two-cycle prepared table and triangle ring uses a bell-like sample. Only the wave bank is read by DMA.
 
-The A500 build has 59,068 resident bytes including player state and both score directories, plus a 256-byte stack allowance. The generated data includes 8,948 bytes of chip waves and 13,265 bytes of score blocks. The link needs no C library or compiler runtime helpers.
+The A500 build has 59,072 resident bytes including player state and both score directories, plus a 256-byte stack allowance. The generated data includes 8,948 bytes of chip waves and 13,265 bytes of score blocks. The link needs no C library or compiler runtime helpers.
 
 ## Reference comparison
 

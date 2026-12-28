@@ -22,6 +22,7 @@ TRI, SAW, PULSE, NOISE, RING, OFF = 0, 1, 2, 6, 7, 8
 FAMILIES = OFF
 WAVE_RMS = 0.48
 OUTPUT_GAIN = 0.65
+PCUT_BIAS = 32
 FILTER_ZERO = 64
 FILTER_SIZE = 128
 ENV_PAGE = 16
@@ -218,7 +219,7 @@ def pitch():
                              for index, length in enumerate(LENGTHS)
                              if CLOCK / (length * hz) >= MIN_PERIOD - 0.5)
         words.append(index << 12 | period)
-        cutoff.append(round(255 / 8 * math.log2(hz / 30)))
+        cutoff.append(PCUT_BIAS + round(255 / 8 * math.log2(hz / 30)))
     return words, cutoff
 
 
@@ -267,7 +268,7 @@ def build(out):
         ("unsigned char", "snd_wave", wave),
         ("unsigned short", "snd_wave_at", wave_offsets),
         ("unsigned short", "snd_pitch", periods),
-        ("signed char", "snd_pcut", cutoff),
+        ("unsigned char", "snd_pcut", cutoff),
         ("unsigned char", "snd_dry", dry),
         ("unsigned short", "snd_filter", filt),
         ("unsigned short", "snd_env_dir", env.directory),
@@ -275,7 +276,7 @@ def build(out):
         ("unsigned char", "snd_songs", bytes(blob)),
         ("unsigned short", "snd_song_at", offsets),
     ]
-    defs = {"SND_FILTER_ZERO": FILTER_ZERO, "SND_FILTER_SIZE": FILTER_SIZE}
+    defs = {"SND_FILTER_ZERO": FILTER_ZERO, "SND_FILTER_SIZE": FILTER_SIZE, "SND_PCUT_BIAS": PCUT_BIAS}
     for name in ("TRI", "SAW", "PULSE", "NOISE", "RING", "OFF"):
         defs["SND_W_" + name] = globals()[name]
     defs["SND_BANDS"] = len(BANDS)
