@@ -955,7 +955,7 @@ def test_rom():
     name = OUT / "test-512kb"
     sources = [boot / "test512_start.s", boot / "test512.c", boot / "rt.c",
                disk / "floppy_hw.c", disk / "floppy.c"]
-    objects = compile_sources(OUT / "obj" / name.name, sources, [])
+    objects = compile_sources(OUT / "obj" / name.name, sources, ["-DNOX_NO_CLOCK"])
     elf, rom = name.with_suffix(".elf"), name.with_suffix(".rom")
     gcc = tool("m68k-amiga-elf-gcc")
     run(gcc, "-m68000", "-nostdlib", "-static", "-T", boot / "test512.ld", "-o", elf, *objects)
