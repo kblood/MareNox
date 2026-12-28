@@ -51,17 +51,29 @@ def expected_screen(layout, sample_t):
 
 
 def compare(expected, got):
-    """Dots that differ from the expected screen, with the mapping of the colours; and whether it is one to one."""
-    idx = S.palette_index(expected).astype(np.int64).ravel()
+    """Dots that differ from the expected screen, with the mapping of the colours; and whether it is one to one.
+    Also the first differing dots (x, y, expected colour, shown colour), for the report."""
+    idx = S.palette_index(expected).astype(np.int64)
     flat = got.reshape(-1, 3)
     mapping, bad = {}, 0
     for e in np.unique(idx):
-        seen = flat[idx == e]
+        seen = flat[idx.ravel() == e]
         values, counts = np.unique(seen, axis=0, return_counts=True)
         mapping[int(e)] = tuple(int(x) for x in values[np.argmax(counts)])
         bad += int(len(seen) - counts.max())
     one_to_one = len(set(mapping.values())) == len(mapping)
-    return bad, mapping, one_to_one
+    first = []
+    for y, x in zip(*np.nonzero(np.any(got != np.array([mapping.get(int(v), (-1, -1, -1)) for v in idx.ravel()]).reshape(got.shape), axis=2))):
+        if len(first) >= 4:
+            break
+        first.append((int(x), int(y), int(idx[y, x]), tuple(int(c) for c in got[y, x])))
+    return bad, mapping, one_to_one, first
+
+
+def annotate(level, lines):
+    """GitHub's workflow command: the text is kept with the job's check run, where the public API shows it."""
+    text = "\n".join(lines).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    print(f"::{level} title=C64 story verdict::{text}", flush=True)
 
 
 def main() -> int:
@@ -111,10 +123,14 @@ def main() -> int:
                     continue
                 name = layout["schedule"][shown][1] if shown < len(layout["schedule"]) else f"#{shown}"
                 expected = expected_screen(layout, at / FRAME_RATE)
-                bad, mapping, one_to_one = compare(expected, got)
+                bad, mapping, one_to_one, first = compare(expected, got)
                 ok = bad == 0 and one_to_one
                 diag.append(f"sample {k}: frame {at} ({at / FRAME_RATE:.2f} s) picture {name}: "
                             f"{'SAME' if ok else 'DIFFERENT'}, {bad} dots differ, one to one {one_to_one}")
+                if not ok:
+                    diag.append(f"  colours scene -> shown: {mapping}")
+                    for x, y, e, shown_rgb in first:
+                        diag.append(f"  dot x {x} y {y}: scene colour {e}, shown {shown_rgb}")
                 if ok:
                     matched[name] = matched.get(name, 0) + 1
                 else:
@@ -127,9 +143,13 @@ def main() -> int:
     (out / "diag.txt").write_text("\n".join(diag) + "\n", encoding="utf-8")
     print("\n".join(diag), flush=True)
     if missing or failed:
-        print(f"FAILED: pictures not seen the same: {missing}; samples that differ: {failed}", flush=True)
+        verdict = f"FAILED: pictures not seen the same: {missing}; samples that differ: {failed}"
+        print(verdict, flush=True)
+        annotate("error", [verdict] + diag)
         return 1
-    print("PASSED: every picture of the schedule is on the screen dot for dot", flush=True)
+    verdict = "PASSED: every picture of the schedule is on the screen dot for dot"
+    print(verdict, flush=True)
+    annotate("notice", [verdict] + diag)
     return 0
 
 
