@@ -501,8 +501,6 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
   nox.centre = centre;
   nox.speed = (s) => setSpeed(s);
   nox.end = (won) => { if (battle && !battle.over) endBattle(won ? battle.side : (battle.side + 1) % 3); };
-  nox.mission = (side, k, seed) => startMission(side, k, seed);
-  nox.progress = progress;
   // the test's fast forward: n ticks at once and one picture (a human waits for the same ticks at x4)
   nox.advance = (n) => { if (battle && !battle.over) { doTicks(n); drawFrame(0); } return core.ticks(); };
   setSpeed(1);
@@ -757,6 +755,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) autos
 // the test hooks: the page's one screen is the menu, the battle or the story
 nox.screen = () => screen;
 nox.start = startBattle;
+nox.mission = (side, k, seed) => startMission(side, k, seed);   // the test hooks of web/ends.mjs and web/play.mjs: any time
+nox.progress = progress;
 nox.saveNow = () => currentRecord();
 nox.continueText = (text) => continueText(text);
 
