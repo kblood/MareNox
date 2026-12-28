@@ -60,6 +60,16 @@ def dump(v, to: Path, prg: Path) -> None:
             lines.append(f"{name} {got.hex()} {'same as prg' if got == want else 'DIFFERS from prg ' + want.hex()}")
         except Exception as e:
             lines.append(f"{name} fault {e}")
+    boot = HERE / "built" / "cart" / "boot.bin"
+    if boot.exists():
+        b = boot.read_bytes()
+        i = b.find(bytes([0xA9, 0x37, 0x85, 0x01, 0xA9, 0x87]))      # the copier in boot.s, as the boot code copies it to $0400
+        if i >= 0:
+            want = b[i:i + 0x100]
+            got = v.ram(0x0400, 0x100)
+            first = next((k for k in range(0x100) if got[k] != want[k]), None)
+            lines.append(f"COPIER $0400 {'same as boot.bin' if first is None else f'DIFFERS first at ${0x400 + first:04x}: {got[first]:02x} not {want[first]:02x}'}")
+            lines.append(f"COPIER $0400-$043F {got[:0x40].hex()}")
     symbols = map_symbols(HERE / "built" / "view.map")
     for name in ("frame_flag", "ev_idx", "pending", "vx", "vy", "sc_phase", "shown_on", "sh_on", "cur", "nxt", "moved"):
         if name in symbols:
