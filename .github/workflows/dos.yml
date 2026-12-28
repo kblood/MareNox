@@ -1,13 +1,15 @@
-# The Mare Nox rules core on DOS: built with Open Watcom v2 (32-bit, DOS/32A extender), run in DOSBox-X
-# without a window or sound, and compared with the same bench built for this host. The picture of the
-# screen is taken from video memory by the program itself (step 2, when dos/view exists).
+# The DOS version on Open Watcom v2 (32-bit, DOS/32A extender), run in DOSBox-X without a window or sound:
+#  - the rules core's bench, compared with the same bench built for this host (checksums);
+#  - MARENOX.EXE plays dos/picture.txt (-mute -script); its pictures must equal the host's pc/head.c pictures, dot for dot;
+#  - MARENOX.EXE -bench 300 gives the time of a picture in DOSBox-X (fixed cycles: a regression signal, not a 486 time).
+# dos/built/marenox-dos.zip is the program with its data file for a MiSTer ao486 (docs/DOS.md).
 name: DOS
 
 on:
   push:
-    paths: ["dos/**", "core/**", ".github/workflows/dos.yml"]
+    paths: ["dos/**", "core/**", "pc/**", "art/**", "tools/**", "rules/**", "scenes/**", "music/**", "missions/**", ".github/workflows/dos.yml"]
   pull_request:
-    paths: ["dos/**", "core/**", ".github/workflows/dos.yml"]
+    paths: ["dos/**", "core/**", "pc/**", "art/**", "tools/**", "rules/**", "scenes/**", "music/**", "missions/**", ".github/workflows/dos.yml"]
   workflow_dispatch:
 
 permissions:
@@ -24,9 +26,9 @@ env:
   OW_SHA256: 30d72e7ce7012c47e13d45a0b03776ecc49ca2d7ca7a30bc990331d902947a7d
 
 jobs:
-  bench:
+  dos:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -38,7 +40,7 @@ jobs:
           tar -xJf "$RUNNER_TEMP/ow.tar.xz" -C "$HOME/ow" ./binl64 ./binw ./h ./lib386 ./license.txt
           chmod +x "$HOME"/ow/binl64/* "$HOME"/ow/binw/dos32a.exe
           rm -f "$RUNNER_TEMP/ow.tar.xz"
-      - run: sudo apt-get update -q && sudo apt-get install -yq dosbox-x xvfb
+      - run: sudo apt-get update -q && sudo apt-get install -yq dosbox-x xvfb python3-numpy python3-pil
       - name: Build the bench for DOS and for this host
         env:
           WATCOM_ROOT: /home/runner/ow
@@ -46,12 +48,28 @@ jobs:
         run: python3 dos/build.py bench
       - name: Run the bench in DOSBox-X and compare with the host
         run: timeout 900 python3 dos/run.py bench
+      - name: Build the game for DOS (pc/ parts, data file, zip for ao486)
+        env:
+          WATCOM_ROOT: /home/runner/ow
+        run: python3 dos/build.py game
+      - name: Host reference: pc/head.c's build of the same stand-in game, for the pictures
+        env:
+          CC: gcc
+        run: python3 pc/build.py test ground
+      - name: Play the script in DOSBox-X, compare its pictures; time a picture
+        run: timeout 900 python3 dos/run.py game
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: dos-bench
+          name: dos
           path: |
             dos/built/*.exe
+            dos/built/*.zip
+            dos/built/*.DAT
             dos/built/B*.TXT
             dos/built/host*.txt
+            dos/built/LOG.TXT
+            dos/built/BENCH.TXT
+            dos/built/P*.PNG
+            dos/built/ref/*.PNG
           if-no-files-found: ignore
