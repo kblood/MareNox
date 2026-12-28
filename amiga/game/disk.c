@@ -1,7 +1,10 @@
 /* The files of the disk for the game, and the memory they are read into (disk.h). Plain C89. */
 #include "../disk/floppy_hw.h"
 #include "../disk/loader.h"
+#include "../bench/tell.h"
 #include "disk.h"
+
+#define TELL_BUSY 62                 /* told word: 1 while a file is being read from the disk (the test waits for 0) */
 
 #ifndef DATA_BASE
 #define DATA_BASE 0xC10000UL          /* the A500's slow memory above its Kickstart part; make.py passes each machine's place */
@@ -38,7 +41,10 @@ int dk_size(const char *name, unsigned long *size)
 int dk_load(const char *name, void *dest, unsigned long room, unsigned long *size)
 {
     unsigned long got = 0;
-    int r = nox_file_load(name, dest, room, &got);
+    int r;
+    told[TELL_BUSY] = 1;
+    r = nox_file_load(name, dest, room, &got);
+    told[TELL_BUSY] = 0;
     if (size)
         *size = got;
     return r;

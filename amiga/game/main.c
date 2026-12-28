@@ -20,6 +20,21 @@
 static const char *const SIDE_KEY[3] = {"quorum", "mandate", "remnant"};
 
 static int lang;                     /* 0 English, 1 Danish */
+
+/* The told words of the screen (the test waits for them, then takes the picture; see boot/tell.h for the others). */
+#define TELL_STATE 60                /* the state of the screen: one of the ST_ codes */
+#define TELL_LANG 61                 /* the language: 0 English, 1 Danish */
+enum {
+    ST_LOADING = 1, ST_TITLE, ST_SIDES, ST_MISSIONS, ST_STORY, ST_GOAL, ST_WAR, ST_WON, ST_LOST, ST_FREE, ST_FREEWAR, ST_HELP
+};
+
+/* Says the state of the screen. Set after the screen is drawn (where a menu waits for a key), so a picture taken on the word
+   is the screen named by it; the story and the pages draw as they wait, so the test also waits for the loading word (disk.c). */
+static void say(int state)
+{
+    told[TELL_STATE] = (nox_u16)state;
+    told[TELL_LANG] = (nox_u16)lang;
+}
 static int intro_seen;
 static int free_side = 0, free_foe = 1, free_map = 0, free_level = 0;
 static nox_u16 pal[32];              /* 0..15 the story's colours, 16..20 the logo's, the rest black */
@@ -171,36 +186,45 @@ static void play_from(int side, int k)
 
         if (!intro_seen) {
             intro_seen = 1;
+            say(ST_STORY);
             scene_play("intro", lang);
         }
         scene_mission(name, side, k + 1);
+        say(ST_STORY);
         scene_play(name, lang);
         if (!blob)
             return;
         sfx_tune("briefing");
         s = camp_text(blob, camp_count(blob), lang, &n);
         ui_clear_text();
+        say(ST_GOAL);
         if (s && ui_page(s, n))
             return;
         sfx_tune("calm");
+        say(ST_WAR);
         r = camp_mission_war(blob, (nox_u16)scr_frames());
         menu_screen();
         if (r == CAMP_QUIT)
             return;
         if (r == CAMP_LOST) {
             sfx_tune("defeat");
+            say(ST_LOST);
             scene_play("defeat", lang);
             return;
         }
         won[side][k] = 1;
         sfx_tune("victory");
+        say(ST_WON);
         scene_name(name, "win", SIDE_KEY[side]);
         scene_play(name, lang);
         if (k == 5) {
             scene_name(name, "end", SIDE_KEY[side]);
+            say(ST_STORY);
             scene_play(name, lang);
-            if (won[0][5] && won[1][5] && won[2][5])
+            if (won[0][5] && won[1][5] && won[2][5]) {
+                say(ST_STORY);
                 scene_play("end-hidden", lang);
+            }
             return;
         }
         if (!camp_mission(side * 6 + k + 1))
@@ -226,6 +250,7 @@ static void side_menu(int side)
             rows[k].n = len;
             rows[k].ok = made && (won[side][k] || reached);
         }
+        say(ST_MISSIONS);
         r = ui_menu(rows, 6, &at, ROW_Y);
         if (r == UI_BACK)
             return;
@@ -241,8 +266,10 @@ static void campaign_menu(void)
 
     for (;;) {
         menu_screen();
+        say(ST_SIDES);
         for (i = 0; i < 3; i++)
             row_word(&rows[i], AW_SIDE_QUORUM + i, 1);
+        say(ST_SIDES);
         r = ui_menu(rows, 3, &at, ROW_Y);
         if (r == UI_BACK)
             return;
@@ -268,11 +295,13 @@ static void free_menu(void)
         len = row_with(text[3], sizeof text[3], AW_M_LEVEL, AW_LVL_0 + free_level);
         rows[3].s = text[3], rows[3].n = len, rows[3].ok = 1;
         row_word(&rows[4], AW_M_START, 1);
+        say(ST_FREE);
         r = ui_menu(rows, 5, &at, FREE_Y);
         if (r == UI_BACK)
             return;
         if (r == UI_CHOSEN && at == 4) {
             sfx_tune("battle");
+            say(ST_FREEWAR);
             camp_free_war(free_side, free_foe, free_map, free_level, (nox_u16)scr_frames());
             menu_screen();
         } else if (r == UI_CHOSEN || r == UI_LEFT || r == UI_RIGHT) {
@@ -293,6 +322,7 @@ static void how_to(void)
     int i, n;
     const nox_u8 *s;
 
+    say(ST_HELP);
     for (i = 0; i <= 7; i++) {
         s = txt_word(i < 7 ? AW_HOW_1 + i : AW_HOW_KEYS, lang, &n);
         ui_clear_text();
@@ -313,6 +343,7 @@ static void title_menu(void)
         row_word(&rows[1], AW_M_FREE, 1);
         row_word(&rows[2], AW_M_HOWTO, 1);
         row_word(&rows[3], AW_M_LANG, 1);
+        say(ST_TITLE);
         r = ui_menu(rows, 4, &at, ROW_Y);
         if (r == UI_CHOSEN) {
             if (at == 0)
@@ -343,6 +374,7 @@ int main(void)
     scr_palette(pal, 0);
     scr_fill(0, 0, SCR_W, SCR_H, 0);
     scr_on();
+    say(ST_LOADING);
     if (!load_all())
         for (;;)
             scr_frame();

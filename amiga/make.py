@@ -14,6 +14,7 @@
   python amiga/make.py check input <output of the test with war-input.orders>
   python amiga/make.py check bench <part> <output of the test>
   python amiga/make.py check view <output of the test>
+  python amiga/make.py check nomem <output of the test with nomem.orders (no slow memory)>
                                         reads what the emulator said: no fault, and the counts
 
 The bench's numbers must be those the PC prints for the same bench (core/test/bench.c): made here by a host build,
@@ -495,20 +496,85 @@ def war_input_orders():
                WAIT_PICTURES))
 
 
+TELL_STATE, TELL_LANG, TELL_BUSY = 60, 61, 62     # the told words of the game (game/main.c: the screen's state and the language;
+                                                 # game/disk.c: 1 while a file is read)
+STATES = {"loading": 1, "title": 2, "sides": 3, "missions": 4, "story": 5, "goal": 6, "war": 7, "won": 8, "lost": 9,
+          "free": 10, "freewar": 11, "help": 12}                   # the ST_ codes of game/main.c
+WAIT_STATE = 6000                  # pictures a wait may take for a state or a file (2 minutes at 50 a second)
+KEY_RUN = 10                       # pictures run after a key, so the screen can change before the next wait
+SETTLE = 30                        # pictures run after a state is seen, before its picture: a page draws while it waits
+
+
+def wait_idle():
+    """No file is being read: a key pressed while a file loads is lost (the first run's cause of late pictures)."""
+    return "told %d 0 %d\n" % (TELL_BUSY, WAIT_STATE)
+
+
+def wait_state(name, lang=None):
+    """Waits for the screen to be in the state name (and the language, when given), with no file being read."""
+    text = wait_idle() + "told %d %d %d\n" % (TELL_STATE, STATES[name], WAIT_STATE)
+    if lang is not None:
+        text += "told %d %d %d\n" % (TELL_LANG, lang, WAIT_STATE)
+    return text
+
+
+def press(key):
+    """A key (Amiga code, as text) after the loads: a file read in progress would take it."""
+    return wait_idle() + "key %s\nrun %d\n" % (key, KEY_RUN)
+
+
+def shot(name, colours, state=None, lang=None):
+    """A picture of the screen at its state (waited for) with at least colours of them."""
+    text = wait_state(state, lang) if state else wait_idle()
+    return text + "run %d\npicture %s %d\n" % (SETTLE, name, colours)
+
+
 def campaign_orders():
-    """The campaign test (campaign-test.adf, CAMP_TEST: Help wins a war): the title, Campaign, Mandate, mission 1 (the story, the
-    goal, the war), a win by Help, the win's story and the next mission's, then Esc out of the war and out of the missions. Keys
-    are Amiga codes: Return 44, Esc 45, Down 4D, Help 5F. Return skips a scene and passes a page; in the war it does nothing.
-    Each picture has colours at least as asked (too few is a failure)."""
-    key = "key 44\nrun 100\n"
-    return ("# the campaign: the title, Campaign, Mandate, mission 1 (the story, the goal, the war), a test win (Help), the win's\n"
-            "# story and the next mission's, then Esc out of a war and out of the missions; each picture has colours (too few fails)\n"
-            "run 6000\npicture title 10\nkey 44\nrun 20\npicture sides 6\nkey 4D\nkey 44\nrun 20\npicture missions 6\n"
-            + key * 7 +
-            "picture war 1\nrun 100\nkey 5F\nrun 100\n"
-            + key * 4 +
-            "key 45\nrun 60\npicture missions_again 6\nkey 45\nrun 60\nkey 45\nrun 60\npicture title_again 10\n"
-            "picture time 99\n")
+    """The campaign test (campaign-test.adf, CAMP_TEST: Help wins a war). The keys and the pictures wait for the screen's state
+    (told word 60), the language (61) and for no file to be read (62 = 0): a picture is taken of the screen it is named for.
+    The title (English and Danish), the help page, the sides, a mission (its story, the goal page, the war), a win by Help,
+    the next mission's story, goal and war, Esc out of the war and the menus, a free war's menu, and the title again.
+    Return passes a page and skips a scene; in a war Return does nothing; Esc leaves a war or a page. Amiga codes: Up 4C,
+    Down 4D, Return 44, Esc 45, Help 5F. Each picture has colours at least as asked (too few is a failure)."""
+    return ("# the campaign: each picture is taken when the screen is in its state (told word 60), in the language (61), with no\n"
+            "# file being read (62 = 0); each key waits the same way. Too few colours is a failure, a wait too long is a failure.\n"
+            "told 0 %d %d\n" % (MARK0, WAIT_PICTURES)
+            + "run 1500\npicture loading 2\n"
+            + shot("title", 10, "title", 0)
+            + press("4D") + press("4D") + press("44") + shot("help", 4, "help")
+            + press("45") + wait_state("title")
+            + press("4D") + press("44") + shot("title_da", 10, "title", 1)
+            + press("44") + wait_state("title", 0)
+            + press("4C") + press("4C") + press("4C") + press("44") + shot("sides", 6, "sides")
+            + press("4D") + press("44") + shot("missions", 6, "missions")
+            + press("44") + shot("story", 2, "story")        # the intro (the first mission's story): Return skips it
+            + press("44") + press("44") + shot("goal", 2, "goal")   # the mission's scene, then the goal page
+            + press("44") + shot("war", 1, "war")
+            + press("5F") + shot("won", 2, "won")            # Help wins the war (the test's key)
+            + press("44") + shot("next_story", 2, "story")  # the win's scene skipped: the next mission's story
+            + press("44") + shot("next_goal", 2, "goal")     # its scene skipped: the goal page
+            + press("44") + shot("next_war", 1, "war")
+            + press("45") + shot("missions_again", 6, "missions")  # Esc out of the war: the won mark
+            + press("45") + shot("sides_again", 6, "sides")
+            + press("45") + shot("title_again", 10, "title")
+            + press("4D") + press("44") + shot("free", 6, "free")   # the free war's menu
+            + press("45") + shot("title_end", 10, "title")
+            + "picture time 99\n")
+
+
+def nomem_orders():
+    """The message of a machine with 512 KB only (the disk mare-nox-amiga.adf, no slow memory): after the boot the stub's
+    picture has two colours at least (black and white text), and the picture is kept."""
+    return ("# no slow memory: the boot runs the chip part's stub, which shows the message; the picture needs two colours\n"
+            "run 1200\npicture message 2\nrun 100\npicture message_later 2\npicture time 99\n")
+
+
+def check_nomem(text):
+    """The message ran (no fault, the end came) and the picture had its two colours; a blank screen is too few colours."""
+    short = [int(n) for n in re.findall(r"too few, at least (\d+) were asked for", text)]
+    if "fault:" in text or "of the Amiga in" not in text or "waited too long" in text or any(n != 99 for n in short):
+        sys.exit("the message test failed (no message, or a blank screen):\n" + text)
+    print("nomem: with 512 KB and no slow memory the program shows its message (the pictures are in the artifact)")
 
 
 def size_table(packed):
@@ -543,6 +609,7 @@ def game():
     print("long war: %s, %d checksums for the test" % (adf.name, len(long_values)))
     (OUT / "war-input.orders").write_text(war_input_orders())
     (OUT / "campaign.orders").write_text(campaign_orders())
+    (OUT / "nomem.orders").write_text(nomem_orders())
     print("war: %s, the A500's chip part %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (adf.name, file_size, memory, len(values)))
     adf, file_size, memory = make_adf("campaign-test", game_sources(True), ["-DCAMP_TEST", "-DNOX_MISSIONS"], packed, two=True)
@@ -702,6 +769,8 @@ def main(argv):
         return check_campaign(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 5 and argv[2] == "bench":
         return check_bench(argv[3], Path(argv[4]).read_text(errors="replace"))
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "nomem":
+        return check_nomem(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "view":
         return check_view(Path(argv[3]).read_text(errors="replace"))
     sys.exit(__doc__)
