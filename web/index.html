@@ -55,9 +55,10 @@
     .menu-box.cmp-page .mn-btn { font-size: 16px; padding: 10px 12px; }
     .mn-btn { min-height: 40px; }   /* a phone's buttons are at least 40 px high */
     .game-bar { left: 6px; right: 6px; top: 6px; flex-wrap: wrap; gap: 4px; }   /* the bar wraps on a phone, the words stay whole */
-    .game-bar .mn-btn { padding: 4px 8px; font-size: 13px; }
-    .game-clock { padding: 3px 6px; font-size: 13px; min-height: 40px; box-sizing: border-box; display: flex; align-items: center; }
-    .mn-root .cmp-goal { left: 8px; top: 98px; max-width: calc(100% - 16px); font-size: 13px; }   /* under the bar (two rows of 40 px), even when it wraps */
+    .game-bar .mn-btn { padding: 4px 8px; font-size: 13px; min-height: 44px; }   /* a finger's target: 44 px high */
+    .game-bar .mn-btn.game-speed { min-width: 44px; }                           /* x1 x2 x4: 44 px wide as well */
+    .game-clock { padding: 3px 6px; font-size: 13px; min-height: 44px; box-sizing: border-box; display: flex; align-items: center; }
+    .mn-root .cmp-goal { left: 8px; top: 98px; max-width: calc(100% - 16px); font-size: 13px; }   /* under the bar (two rows of 44 px: 6 + 44 + 4 + 44), even when it wraps */
     .mn-root .cmp-task { left: 8px; top: 122px; max-width: calc(100% - 16px); font-size: 13px; }
     .mn-root .cmp-strip { width: calc(100% - 16px); max-width: 360px; font-size: 14px; }
     .end { width: calc(100% - 24px); max-width: 400px; min-width: 0; padding: 14px 16px; top: 98px; transform: translateX(-50%); max-height: calc(55vh - 104px); overflow-y: auto; }   /* the map's part of the screen, under the bar: not over the panel */

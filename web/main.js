@@ -627,10 +627,12 @@ function endBattle(winner) {
   const won = winner === me;
   battle.over = won ? 'victory' : 'defeat';
   battle.running = false;
-  // the words and the task leave the map: the end box is open
+  // the words, the goal line and the task leave the map: the end box is open
   if (battle.strip) battle.strip.el.classList.add('off');
   if (battle.words) battle.words.clear();
   if (battle.taskEl) battle.taskEl.classList.add('off');
+  const goal = battle.root.querySelector('.cmp-goal');
+  if (goal) goal.classList.add('off');
   battle.ui.finish();
   if (sound) sound.music(won ? SIDE_KEYS[me] + '-victory' : 'defeat', { fade: 0.5 });
   const made = battle.made;      // units of ours that came out (g_made is the power, not units)
