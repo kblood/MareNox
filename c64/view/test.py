@@ -116,13 +116,7 @@ def main() -> int:
         vice.roms(rom_dir)
         v = vice.Vice(crt, rom_dir, more=("-sound",), system="-pal")
         try:
-            try:
-                v.go()                                  # the monitor may hold the machine still until it is told to run
-            except vice.Fault as e:
-                print(f"go: {e}", flush=True)
-            took = wait_stage(v, 8, 150)                # the boot, the copy, the start-up of the view (main's stage 8)
-            print(f"stage 8 reached after {took:.1f} s", flush=True)
-            time.sleep(2)                               # the first frames
+            time.sleep(20)                              # the boot, the copy, the start-up of the view (no polling: it stalled VICE)
             dump(v, out, HERE / "built" / "view.prg")
             shot(v, out, "01-start")
             press(v, RIGHT)                             # the cursor walks right, then the view scrolls
