@@ -330,19 +330,19 @@ the C64 films (`c64/film/test.py`); the old-save check across builds.
 | remnant-1 | beginner | 16 | 16 | 100 ok | 12.0 | 0, 0, 0, 0 |
 | remnant-1 | ordinary | 16 | 16 | 100 | 12.0 | 0, 0, 0, 0 |
 | remnant-1 | good | 16 | 16 | 100 | 12.0 | 0, 0, 0, 0 |
-| remnant-2 | beginner | 16 | 16 | 100 | 2.8 | 0, 0, 0, 0 |
-| remnant-2 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 2.6 | 0, 0, 0, 0 |
-| remnant-2 | good | 16 | 16 | 100 | 2.5 | 0, 0, 0, 0 |
-| remnant-3 | beginner | 16 | 16 | 100 | 1.6 | 0, 0, 0, 0 |
-| remnant-3 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 1.5 | 0, 0, 0, 0 |
-| remnant-3 | good | 16 | 16 | 100 | 1.5 | 0, 0, 0, 0 |
+| remnant-2 | beginner | 5 | 16 | 31 | 10.6 | 11, 0, 0, 0 |
+| remnant-2 | ordinary | 15 | 16 | 94 ok | 9.0 | 1, 0, 0, 0 |
+| remnant-2 | good | 16 | 16 | 100 | 4.9 | 0, 0, 0, 0 |
+| remnant-3 | beginner | 16 | 16 | 100 | 5.0 | 0, 0, 0, 0 |
+| remnant-3 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 5.0 | 0, 0, 0, 0 |
+| remnant-3 | good | 16 | 16 | 100 | 5.0 | 0, 0, 0, 0 |
 | remnant-4 | beginner | 5 | 16 | 31 | 13.8 | 11, 0, 0, 0 |
-| remnant-4 | ordinary | 10 | 16 | 62 ok | 24.0 | 6, 0, 0, 0 |
-| remnant-4 | good | 11 | 16 | 69 | 24.0 | 5, 0, 0, 0 |
-| remnant-5 | beginner | 16 | 16 | 100 | 0.2 | 0, 0, 0, 0 |
-| remnant-5 | ordinary | 16 | 16 | 100 OUT (want 50-85) | 0.2 | 0, 0, 0, 0 |
-| remnant-5 | good | 16 | 16 | 100 | 0.2 | 0, 0, 0, 0 |
-| remnant-6 | beginner | 1 | 16 | 6 | 15.1 | 0, 15, 0, 0 |
+| remnant-4 | ordinary | 11 | 16 | 69 ok | 19.2 | 5, 0, 0, 0 |
+| remnant-4 | good | 13 | 16 | 81 | 19.2 | 3, 0, 0, 0 |
+| remnant-5 | beginner | 16 | 16 | 100 | 6.6 | 0, 0, 0, 0 |
+| remnant-5 | ordinary | 13 | 16 | 81 ok | 6.7 | 0, 0, 3, 0 |
+| remnant-5 | good | 16 | 16 | 100 | 6.6 | 0, 0, 0, 0 |
+| remnant-6 | beginner | 2 | 16 | 12 | 15.1 | 0, 14, 0, 0 |
 | remnant-6 | ordinary | 0 | 16 | 0 OUT (want 35-70) | 15.1 | 0, 16, 0, 0 |
 | remnant-6 | good | 0 | 16 | 0 OUT (want 65-100) | 15.1 | 0, 16, 0, 0 |
 
@@ -383,19 +383,18 @@ Out of their goals (games won out of 16):
 - quorum-5 beginner and ordinary 0 (the freight leaves south; lost to "other")
 - mandate-2 ordinary 16 (want 70-95); mandate-4 ordinary 16 (want 50-85)
 - mandate-5 ordinary and good 0 (Ortiz dies)
-- remnant-2 ordinary 16 (want 70-95); remnant-3 ordinary 16 (want 70-95)
-- remnant-5 ordinary 16 (want 50-85); the ledger walks two tiles to the shaft and the person wins at tick 93 in the trace
-- remnant-6 ordinary 2 of 16 (want 35-70) and good 2 of 16 (want 65-100)
-- remnant-4 beginner 0 of 16 (lost to the core); no target given for beginner
+- remnant-3 ordinary 16 (want 70-95): the garrison and the east group are all or nothing in person's tests
+- remnant-6 ordinary 0 of 16 (want 35-70) and good 0 of 16 (want 65-100): the person does not clear the north ring place
+- remnant-4 beginner 5 of 16 (lost to the core); no target given for beginner
 
-Inside their goals: quorum-1 all; quorum-6 good; mandate-1 beginner; mandate-3 ordinary 81; mandate-6 ordinary 62 and good all; remnant-1 all; remnant-4 ordinary 69.
+Inside their goals: quorum-1 all; quorum-6 good; mandate-1 beginner; mandate-3 ordinary 81; mandate-6 ordinary 62 and good all; remnant-1 all; remnant-2 ordinary 94; remnant-4 ordinary 69 and good 81; remnant-5 ordinary 81.
 
 ### Words against the rules (all 18 missions, English and Danish)
 The English and Danish numbers agree in every mission. These words did not match the rules and are fixed:
 - quorum-1: "keeps four motes" at the start; the timetable gives none, so the start line now says three motes, which the play text makes.
 - quorum-6: the count closes at 20:00 (win time 1200 s); the words said 16:00, which is the start hour. Also `scenes/quorum-6.scene`.
 - remnant-5: the Lagune leaves at 20:00 (lose time 1200 s); the words said 18:00.
-- remnant-4: the words said 03:00; the clock is 24 minutes (1440 s), so the text now says "dawn, 24 minutes". The owner may want to pick a clock hour for this mission.
+- remnant-4: the clock is 1152 s (19 minutes 12 seconds); the words say "19 minutes". The old clock was 1440 s (24 minutes), which lost 6 of 16 ordinary and was over the 20 minute limit.
 - mandate-6: the win needs 280 s; the words did not say so and now do.
 - remnant-3: the win needs the signet held 60 s; the words did not say so and now do.
 - The docs in `docs/missions/` follow the same words.
@@ -410,7 +409,7 @@ Not checked in detail: quorum-2 "borer takes it from 2 tiles off" and "come out 
 ### Open
 1. The computer's fog cheat (above) at all levels. Normal's games depend on it; the owner decides.
 2. The made-up person reads the exact win-line tiles. Either the view should draw them or the person should lose that knowledge.
-3. The remnant-4 clock hour (24 minutes now; the sea time in WORLD.md is 03:00) and the remnant-5 and remnant-6 story hours.
+3. The remnant-4 clock hour (19 minutes now; the sea time in WORLD.md is 03:00) and the remnant-5 and remnant-6 story hours.
 4. Made-up people miss their targets on fresh seeds for normal and hard levels (table above), and several missions in the list above.
 5. The fight and walk cycle limits are 62000; the README target is 45 000.
 

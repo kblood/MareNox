@@ -177,17 +177,22 @@ map = """
 ...cssssssssssss
 """
 timetable = """
+0    unit 4 trooper @refspot
+0    attack @refspot
 0    house minehead @base as minehead
 0    house burrow @burrowat as burrow
 0    unit 3 borer @fsand
 0    unit 2 rider @gate
 0    house refinery @refinery as refinery
 0    house barracks @barracks as barracks
+0    house gatekeeper @gk1
+0    house gatekeeper @gk2
+0    house gatekeeper @gk3
 0    unit 2 hauler @haulers
-0    unit 4 trooper @refspot
 0    unit 2 mote @motes
 60   say haulers
 150  unit 2 trooper @barracks
+150  march @refinery
 150  say barracks
 240  say yard
 300  unit 1 bulwark @barracks as bulwark
@@ -212,6 +217,9 @@ refspot = [18, 9]
 barracks = [14, 25]
 haulers = [19, 15]
 motes = [16, 3]
+gk1 = [20, 13]
+gk2 = [23, 20]
+gk3 = [13, 9]
 behind = [4, 8]
 ```
 
@@ -219,13 +227,13 @@ behind = [4, 8]
 - Start: `borer` x3, `rider` x2, `minehead` x1, `burrow` x1, 400 sand.
 - Allowed units: `borer`, `rider`, `ox`.
 - Allowed buildings: `minehead`, `shaft`, `burrow`, `kettle`, `yard`.
-- Places: `base` (2, 13), `burrowat` (2, 18), `yardat` (2, 22), `gate` (5, 15), `fsand` (10, 20), `refinery` (17, 11), `refspot` (18, 9), `barracks` (14, 25), `haulers` (19, 15), `motes` (16, 3), `behind` (4, 8)
+- Places: `base` (2, 13), `burrowat` (2, 18), `yardat` (2, 22), `gate` (5, 15), `fsand` (10, 20), `refinery` (17, 11), `refspot` (18, 9), `barracks` (14, 25), `haulers` (19, 15), `motes` (16, 3), `gk1` (20, 13), `gk2` (23, 20), `gk3` (13, 9), `behind` (4, 8)
 - Win: `no-houses foe`: no Mandate building stands.
 - Lose: `gone 1 minehead`, `time 1232`: the minehead falls, or the clock ends first.
 - Day and hour: D2 12:00, Dark Sand, the Mandate refinery on the field. Night 0. The Quorum motes are the third side (`third = true`).
 - Task
-  - da: "Ødelæg alle Mandatets bygninger|på Mørksandet."
-  - en: "Destroy every Mandate building|on the Dark Sand."
+  - da: "Byg skrotplads først.|Okser bryder portvagterne.|Så ødelæg Mandatets huse."
+  - en: "Build a yard first.|Its oxen break gatekeepers.|Then raze all Mandate houses."
 - Briefing (Signe Marr)
   - screen 1, da: "Det mørke sand er deres nu.|Vi har gravet under dem.|Helium kommer hjem."
   - screen 1, en: "The dark sand is theirs now.|We dug under them.|The helium comes home."
@@ -272,7 +280,7 @@ foe = "mandate"
 clock = 1200
 buildings = []
 units = ["mole", "rider"]
-win = ["at 1 mole @pad"]
+win = ["at 1 mole @pad", "time 240"]
 hold = 60
 lose = ["gone 1 mole", "time 1200"]
 map = """
@@ -294,9 +302,9 @@ cc..ccc..ccc..cc
 ................
 """
 timetable = """
+0    unit 3 trooper @patrol
 0    unit 1 mole @start as mole
 0    unit 2 rider @start
-0    unit 3 trooper @patrol
 60   say signe
 120  unit 1 watcher @eye as watcher
 120  say watcher
@@ -306,11 +314,11 @@ timetable = """
 180  unit 2 trooper @road
 180  say eastgap
 200  say shade
-280  unit 2 trooper @pad
-280  say pad
+290  unit 2 trooper @pad
+290  say pad
 """
 [places]
-start = [5, 12]
+start = [5, 5]
 pad = [25, 23]
 patrol = [10, 20]
 landing = [15, 28]
@@ -324,8 +332,8 @@ mid = [21, 17]
 - Start: `mole` x1, `rider` x2, 0 sand. No base: nothing may be built. The file has the mole alone; Signe is in the story only (see the last section).
 - Allowed units: `mole`, `rider`.
 - Allowed buildings: none.
-- Places: `start` (5, 12), `pad` (25, 23), `patrol` (10, 20), `landing` (15, 28), `eye` (26, 10), `eastgap` (26, 16), `road` (8, 26), `mid` (21, 17)
-- Win: `at 1 mole @pad`, held for 60 s: the mole stands at the Last Pad for 60 seconds before the clock ends.
+- Places: `start` (5, 5), `pad` (25, 23), `patrol` (10, 20), `landing` (15, 28), `eye` (26, 10), `eastgap` (26, 16), `road` (8, 26), `mid` (21, 17)
+- Win: `at 1 mole @pad`, `time 240`, held for 60 s: the mole stands at the Last Pad for 60 seconds, and not before 240 s of the clock.
 - Lose: `gone 1 mole`, `time 1200`: the mole dies, with Signe in it, or the clock ends first.
 - Day and hour: D3 18:00, Minehome and the Rim. Night 37. The Quorum's watcher and the Mandate are the enemy (`third = true`). The mole is sent with move orders; the scene says it digs under the rim, and the core digs (10 ticks a tile).
 - Task
@@ -360,8 +368,8 @@ mid = [21, 17]
   - 180 s, en: "Troopers walk to the east gap.|They stand there and watch."
   - 200 s, da: "Skyggen er over randen.|Gå nu."
   - 200 s, en: "The shade is over the rim.|Go now."
-  - 280 s, da: "To astronauter står på Sidste Plads.|Hold muldvarpen væk."
-  - 280 s, en: "Two troopers wait at the Last Pad.|Keep the mole off them."
+  - 290 s, da: "To astronauter står på Sidste Plads.|Hold muldvarpen væk."
+  - 290 s, en: "Two troopers wait at the Last Pad.|Keep the mole off them."
 - Surprise (120 s): the watcher sees the east gap, so the road there is watched.
 - Shade: the scene says that in the shade the Mandate sees 2 tiles less, and it says: wait for the shade.
 
@@ -371,10 +379,10 @@ mid = [21, 17]
 
 ```toml
 foe = "quorum"
-clock = 1440
+clock = 1152
 buildings = ["minehead", "shaft", "burrow", "yard", "kettle"]
 units = ["borer", "rider", "ox"]
-win = ["time 1440"]
+win = ["time 1152"]
 hold = 0                     # the file gives none: 0
 lose = ["gone 2 sh4 sh5 sh6"]
 map = """
@@ -427,13 +435,13 @@ timetable = """
 554  stone 90 @p3
 554  say stone
 800  unit 4 spark @p7
-800  unit 2 lance @p7 as lances
+800  unit 1 lance @p7 as lances
 800  attack @p4
 800  say wave
 1000 unit 2 stilt @p7 as stilts
 1000 attack @p6
 1000 say stilts
-1400 say dawn
+1144 say dawn
 """
 [places]
 p1 = [6, 3]
@@ -452,17 +460,17 @@ mh = [10, 7]
 yardat = [22, 2]
 ```
 
-- Clock: 1440 s (0 s = 22:40, so 1440 s is 03:00). The clock ends nothing; the win line does.
+- Clock: 1152 s (19 minutes 12 seconds). The clock ends nothing; the win line does.
 - Start: `borer` x2, `ox` x2, `rider` x2, `shaft` x3, `minehead` x1, `burrow` x1, `yard` x1, 800 sand.
 - Allowed units: `borer`, `rider`, `ox`.
 - Allowed buildings: `minehead`, `shaft`, `kettle`, `burrow`, `yard`.
 - Places: `p1` (6, 3), `p2` (16, 3), `p3` (26, 3), `p4` (6, 7), `sandat` (19, 8), `p5` (16, 7), `p6` (26, 7), `p7` (16, 28), `p8` (16, 14), `field` (16, 9), `lat` (18, 27), `burrowat` (4, 2), `mh` (10, 7), `yardat` (22, 2)
-- Win: `time 1440`: at 1440 s the clock ends and the mission is won.
+- Win: `time 1152`: at 1152 s the clock ends and the mission is won.
 - Lose: `gone 2 sh4 sh5 sh6`: two of the three field shafts are destroyed.
-- Day and hour: D5 22:40 to D6 03:00, the Masts Field on the north side. Night 0. The enemy is the Quorum; the Mandate stone is the third side (`third = true`). One mission second is 10.83 sea seconds.
+- Day and hour: D5 22:40 to D6 03:00, the Masts Field on the north side. Night 0. The enemy is the Quorum; the Mandate stone is the third side (`third = true`). The clock is 1152 s here, so dawn is 1152 s on the mission clock.
 - Task
-  - da: "Hold mindst to skakter under feltet|til daggry, om 24 minutter."
-  - en: "Keep at least two field shafts|standing until dawn, 24 minutes."
+  - da: "Hold mindst to skakter under feltet|til daggry, om 19 minutter."
+  - en: "Keep at least two field shafts|standing until dawn, 19 minutes."
 - Briefing (Old Bo)
   - screen 1, da: "Denne her tæller navnene.|I natten ser alle et felt mindre."
   - screen 1, en: "This one counts the names.|At night everybody sees|one tile less."
@@ -524,7 +532,7 @@ map = """
 ..dddddddd......
 ..dddddddd.bb...
 ..dddddddd......
-cccc.ccccccc.ccc
+cccccccccccccccc
 ................
 ....rrrr........
 ....rrrr........
@@ -546,9 +554,12 @@ timetable = """
 0    unit 2 rider @base
 0    move @base
 0    unit 1 ox @ramp as ledger
+0    move @ramp
+0    unit 3 trooper @north
+0    attack @north
 60   say ortiz
-400  unit 2 trooper @road
-400  say road
+390  dust 8,14
+390  say gap
 1000 say lagune
 """
 [places]
@@ -556,22 +567,22 @@ base = [4, 2]
 burrowat = [8, 2]
 sand = [10, 6]
 ramp = [10, 18]
-s1 = [8, 14]
-s2 = [24, 14]
-road = [20, 20]
+s1 = [8, 10]
+s2 = [24, 10]
+north = [12, 10]
 ```
 
 - Clock: 1200 s. The Lagune leaves at 18:00 (one mission second is 12 sea seconds). The clock ends nothing; the win line does.
 - Start: `borer` x2, `rider` x2, `ox` x1, `minehead` x1, `burrow` x1, `shaft` x2, 400 sand.
 - Allowed units: `borer`, `rider`, `ox`.
 - Allowed buildings: `minehead`, `shaft`, `burrow`, `yard`, `kettle`, `den`.
-- Places: `base` (4, 2), `burrowat` (8, 2), `sand` (10, 6), `ramp` (10, 18), `s1` (8, 14), `s2` (24, 14), `road` (20, 20)
+- Places: `base` (4, 2), `burrowat` (8, 2), `sand` (10, 6), `ramp` (10, 18), `s1` (8, 10), `s2` (24, 10), `north` (12, 10)
 - Win: `at 1 ledger @s1`: the ledger is within 2 tiles of shaft 1 before the clock ends.
 - Lose: `gone 1 ledger`, `time 1200`: the ledger is lost, or the clock ends first.
 - Day and hour: D7 14:00, Dark Sand edge, the Corvane ramp. Night 0. Third side: `third = true`.
 - Task
-  - da: "Få hovedbogen ned i en skakt|før Lagunen går kl. 20."
-  - en: "Get the ledger into a shaft|before the Lagune leaves at 20:00."
+  - da: "Ryd astronauterne nord for randen.|Åbningen står efter seks minutter.|Så går hovedbogen ind i en skakt."
+  - en: "Clear the troopers north of the rim.|The gap opens after six minutes.|Then the ledger goes into a shaft."
 - Briefing (Signe Marr)
   - screen 1, da: "Hovedbogen står på rampen.|Corvane skriver os ned også.|Vi tager den."
   - screen 1, en: "The ledger sits on the ramp.|Corvane writes us down too.|We take it."
@@ -587,17 +598,17 @@ road = [20, 20]
 - Text when lost
   - da: "Hovedbogen er tabt.|Den bliver hos Corvane."
   - en: "The ledger is lost.|It stays with Corvane."
-- What the places are: `base` the minehead; `burrowat` the burrow; `sand` where the borers are sent; `ramp` the Corvane ramp, held by the Mandate's four troopers, where the ledger starts; `s1` shaft 1 on the rim, west, the goal; `s2` shaft 2 on the rim, east; `road` the Mandate road.
-- Start, Mandate, at 0 s: `trooper` 4 at `ramp`, attacking. The ledger is an ox in the file, named `ledger`.
-- Enemy (Mandate): the timetable above gives the times. The troopers hold the ramp; two more come to `road` at 400 s. The crate that a hauler carries is not in the core. The Hammer is in the core; this file does not use it.
+- What the places are: `base` the minehead; `burrowat` the burrow; `sand` where the borers are sent; `ramp` the Corvane ramp, held by the Mandate's four troopers, where the ledger starts; `s1` shaft 1 north of the rim gap, the goal; `s2` shaft 2 north of the rim, east; `north` the Mandate guard north of the rim gap.
+- Start, Mandate, at 0 s: `trooper` 4 at `ramp`, attacking, and `trooper` 3 at `north`, attacking. The ledger is an ox in the file, named `ledger`.
+- Enemy (Mandate): the timetable above gives the times. The four troopers hold the ramp. The three at `north` stand on the far side of the rim, where the rim gap is closed until 390 s; our army has to clear them first. The crate that a hauler carries is not in the core. The Hammer is in the core; this file does not use it.
 - Events (the words said, from the timetable)
   - 60 s, da: "Ortiz: I henhold til aftalen|faktureres havet."
   - 60 s, en: "Ortiz: As per our agreement,|the sea is billed."
-  - 400 s, da: "To astronauter kommer op ad vejen.|De holder øje med skakten."
-  - 400 s, en: "Two troopers come up the road.|They watch the shaft."
+  - 390 s, da: "Randen åbner sig.|Før hovedbogen nordpå nu."
+  - 390 s, en: "The rim gap opens.|Take the ledger north now."
   - 1000 s, da: "Lagunen begynder at laste.|Ca. 200 sekunder tilbage."
   - 1000 s, en: "The Lagune starts loading.|About 200 seconds left."
-- Play (shows that it can be won): the army attacks the ramp until no Mandate unit is within 4 tiles of it; then, at 420 s, the ledger is sent to `s1`.
+- Play (shows that it can be won): the army attacks the north guard until no Mandate unit is within 4 tiles of it; then, at 390 s, the ledger is sent to `s1`.
 - Found in the Corvane ledger (page 14)
   - da: `Hovedbog s. 14: Minen, aktiv, 2049. | Pladser: 60, usolgt.`
   - en: `Ledger p. 14: Minehome, asset, 2049. | Seats: 60, unsold.`

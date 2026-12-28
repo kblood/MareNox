@@ -585,6 +585,12 @@ static int retreat(void)
 static int scout(void)
 {
     int u, i, best, bd, d;
+#ifdef NOX_MISSIONS
+    /* the Remnant's missions with a place to hold: the fast units stay with the named unit, they do not explore */
+    if (in_mission && side_ == NOX_SIDE_REMNANT && (gl_at_mask || gl_free_n)) {
+        return 0;
+    }
+#endif
     if (sc < 0 || u_kind[sc] == NOX_NONE || nox_u_role[u_kind[sc]] != NOX_ROLE_FAST) {
         sc = -1;
         sci = -1;
@@ -813,6 +819,49 @@ static int gather(int x, int y)
     return send_group(NOX_STOP, NOX_ATTACK, x, y) > 0;
 }
 
+/* The Remnant's missions: the plans of their own (only for the Remnant's goals, with the same numbers in every build).
+ * A named unit that stands at its place: the idle fighters go there and hold it, when it has come up (not while it digs in,
+ * which hurts those beside it), and at once when the fog shows an enemy within 5 tiles of the place. */
+static int rem_last = -1000;
+static int rem_hold(void)
+{
+    int i, t, here = 0;
+    if (side_ != NOX_SIDE_REMNANT || !gl_at_mask || (int)nox_ticks() - rem_last < 25) {
+        return 0;
+    }
+    for (i = 0; i < 8; i++) {
+        if (!((gl_at_mask >> i) & 1)) {
+            continue;
+        }
+        t = g_tag[i];
+        if (t < NOX_BLD && u_kind[t] != NOX_NONE && u_mode[t] == NOX_STOP && dist(u_x[t], u_y[t], gl_at_x, gl_at_y) <= 2) {
+            here = 1;
+        }
+    }
+    if (!here && !enemy_near(5, gl_at_x, gl_at_y)) {
+        return 0;
+    }
+    rem_last = (int)nox_ticks();
+    return gather(gl_at_x, gl_at_y);
+}
+
+/* The Remnant's escort waits 4 tiles off its place, on the home side: a mole that comes up hurts all within 1 tile. Elsewhere it is the place. */
+static int rem_stage_x(void)
+{
+    if (side_ != NOX_SIDE_REMNANT) {
+        return gl_at_x;
+    }
+    return gl_at_x + (hx > gl_at_x ? 4 : hx < gl_at_x ? -4 : 0);
+}
+
+static int rem_stage_y(void)
+{
+    if (side_ != NOX_SIDE_REMNANT) {
+        return gl_at_y;
+    }
+    return gl_at_y + (hy > gl_at_y ? 4 : hy < gl_at_y ? -4 : 0);
+}
+
 /* One order for the goal: a named unit of ours goes to its place with an escort first, the fighters hold the stand place or clear
  * a ring, and the fighters hit a named thing of the enemy's when the fog shows it. */
 static int goal_order(void)
@@ -850,7 +899,7 @@ static int goal_order(void)
             /* the escort first: the fighters go to the place, and the named one follows when they are there or 15 s have gone */
             if (gl_escort < -999) {
                 gl_escort = (int)nox_ticks();
-                if (gather(gl_at_x, gl_at_y)) {
+                if (gather(rem_stage_x(), rem_stage_y())) {
                     return 1;
                 }
             }
@@ -1135,6 +1184,9 @@ static void act(void)
     if (in_mission && goal_order()) {
         return;
     }
+    if (in_mission && rem_hold()) {
+        return;
+    }
 #endif
     if (scout()) {
         return;
@@ -1322,6 +1374,18 @@ static int mission_main(int argc, char **argv)
                     printf(" %d=b%d", i, g_tag[i] & 127);
                 } else if (g_tag[i] == NOX_GONE) {
                     printf(" %d=gone", i);
+                }
+            }
+            if (getenv("MN_TRACE_ALL")) {
+                for (u = 0; u < NOX_UPS; u++) {
+                    if (u_kind[u] != NOX_NONE) {
+                        printf(" [u%d k%d %d,%d m%d hp%d]", u, u_kind[u], u_x[u], u_y[u], u_mode[u], u_hp[u]);
+                    }
+                }
+                for (u = NOX_UPS; u < NOX_UNITS; u++) {
+                    if (u_kind[u] != NOX_NONE && seen(u_x[u], u_y[u])) {
+                        printf(" <e%d k%d %d,%d>", u, u_kind[u], u_x[u], u_y[u]);
+                    }
                 }
             }
             printf("\n");

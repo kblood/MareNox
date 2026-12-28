@@ -37,6 +37,10 @@ wait 650
 send ox attack @refinery
 wait 800
 send ox attack @barracks
+wait 900
+send ox attack @gk1
+wait 960
+send ox attack @gk2
 """, """
 make 4 rider
 wait 40
@@ -47,17 +51,22 @@ wait 700
 send rider attack @gate
 """]
 timetable = """
+0    unit 4 trooper @refspot
+0    attack @refspot
 0    house minehead @base as minehead
 0    house burrow @burrowat as burrow
 0    unit 3 borer @fsand
 0    unit 2 rider @gate
 0    house refinery @refinery as refinery
 0    house barracks @barracks as barracks
+0    house gatekeeper @gk1
+0    house gatekeeper @gk2
+0    house gatekeeper @gk3
 0    unit 2 hauler @haulers
-0    unit 4 trooper @refspot
 0    unit 2 mote @motes
 60   say haulers
 150  unit 2 trooper @barracks
+150  march @refinery
 150  say barracks
 240  say yard
 300  unit 1 bulwark @barracks as bulwark
@@ -82,13 +91,16 @@ refspot = [18, 9]
 barracks = [14, 25]
 haulers = [19, 15]
 motes = [16, 3]
+gk1 = [20, 13]
+gk2 = [23, 20]
+gk3 = [13, 9]
 behind = [4, 8]
 [goal]
 en = "Goal: no Mandate base, before 20:32"
 da = "Mål: intet Mandat, før 20:32"
 [task]
-en = "Destroy every Mandate building|on the Dark Sand."
-da = "Ødelæg alle Mandatets bygninger|på Mørksandet."
+en = "Build a yard first.|Its oxen break gatekeepers.|Then raze all Mandate houses."
+da = "Byg skrotplads først.|Okser bryder portvagterne.|Så ødelæg Mandatets huse."
 [won]
 en = "The refinery and barracks are down.|The helium comes home."
 da = "Raffinaderiet og kasernen er nede.|Helium kommer hjem."

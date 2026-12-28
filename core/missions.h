@@ -532,19 +532,20 @@ static const char *const msn_words_remnant_1[] = {
 /* the goal of remnant-1: English, Danish */
 static const char *const msn_goal_remnant_1[] = {
     "Goal: hold the minehead to 12:00", "Mål: hold minen til 12:00", 0};
-static const nox_u8 msn_rules_remnant_2[266] = {
-    2, 1, 2, 0, 40, 0, 0, 0, 154, 1, 0, 0, 31, 0, 112, 0, 24, 31, 44, 0, 2, 0, 0, 0,
-    6, 1, 0, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 1, 208, 4, 0, 0, 0, 0, 0, 2, 16, 0,
-    2, 13, 0, 2, 19, 1, 2, 18, 0, 1, 12, 255, 10, 20, 0, 1, 12, 255, 10, 20, 0, 1, 12, 255,
-    10, 20, 0, 1, 13, 255, 5, 15, 0, 1, 13, 255, 5, 15, 0, 2, 10, 2, 17, 11, 0, 2, 11, 3,
-    14, 25, 0, 1, 6, 255, 19, 15, 0, 1, 6, 255, 19, 15, 0, 1, 7, 255, 18, 9, 0, 1, 7, 255,
-    18, 9, 0, 1, 7, 255, 18, 9, 0, 1, 7, 255, 18, 9, 0, 1, 0, 255, 16, 3, 0, 1, 0, 255,
-    16, 3, 60, 6, 3, 0, 0, 0, 90, 1, 7, 255, 14, 25, 0, 1, 7, 255, 14, 25, 0, 6, 4, 0,
-    0, 0, 90, 6, 5, 0, 0, 0, 60, 1, 8, 4, 14, 25, 0, 12, 2, 0, 17, 11, 0, 6, 6, 0,
-    0, 0, 255, 9, 0, 0, 0, 0, 45, 1, 11, 5, 4, 8, 0, 1, 7, 255, 4, 8, 0, 1, 7, 255,
-    4, 8, 0, 12, 2, 0, 2, 13, 0, 6, 7, 0, 0, 0, 255, 9, 0, 0, 0, 0, 45, 1, 7, 255,
-    14, 25, 0, 1, 7, 255, 14, 25, 0, 12, 2, 0, 2, 13, 0, 6, 8, 0, 0, 0, 0, 0, 0, 0,
-    0, 0,
+static const nox_u8 msn_rules_remnant_2[296] = {
+    2, 1, 2, 0, 40, 0, 0, 0, 154, 1, 0, 0, 31, 0, 112, 0, 24, 31, 44, 0, 5, 0, 0, 0,
+    6, 1, 0, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 1, 208, 4, 0, 0, 0, 0, 0, 1, 7, 255,
+    18, 9, 0, 1, 7, 255, 18, 9, 0, 1, 7, 255, 18, 9, 0, 1, 7, 255, 18, 9, 0, 4, 2, 0,
+    18, 9, 0, 2, 16, 0, 2, 13, 0, 2, 19, 1, 2, 18, 0, 1, 12, 255, 10, 20, 0, 1, 12, 255,
+    10, 20, 0, 1, 12, 255, 10, 20, 0, 1, 13, 255, 5, 15, 0, 1, 13, 255, 5, 15, 0, 2, 10, 2,
+    17, 11, 0, 2, 11, 3, 14, 25, 0, 2, 14, 255, 20, 13, 0, 2, 14, 255, 23, 20, 0, 2, 14, 255,
+    13, 9, 0, 1, 6, 255, 19, 15, 0, 1, 6, 255, 19, 15, 0, 1, 0, 255, 16, 3, 0, 1, 0, 255,
+    16, 3, 60, 6, 3, 0, 0, 0, 90, 1, 7, 255, 14, 25, 0, 1, 7, 255, 14, 25, 0, 12, 2, 0,
+    17, 11, 0, 6, 4, 0, 0, 0, 90, 6, 5, 0, 0, 0, 60, 1, 8, 4, 14, 25, 0, 12, 2, 0,
+    17, 11, 0, 6, 6, 0, 0, 0, 255, 9, 0, 0, 0, 0, 45, 1, 11, 5, 4, 8, 0, 1, 7, 255,
+    4, 8, 0, 1, 7, 255, 4, 8, 0, 12, 2, 0, 2, 13, 0, 6, 7, 0, 0, 0, 255, 9, 0, 0,
+    0, 0, 45, 1, 7, 255, 14, 25, 0, 1, 7, 255, 14, 25, 0, 12, 2, 0, 2, 13, 0, 6, 8, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_remnant_2[256] = {
     46, 46, 46, 99, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 46, 46, 46, 99, 115, 115, 115, 115,
@@ -561,7 +562,7 @@ static const nox_u8 msn_map_remnant_2[256] = {
 };
 /* words of remnant-2: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_2[] = {
-    "Destroy every Mandate building|on the Dark Sand.", "\303\230del\303\246g alle Mandatets bygninger|p\303\245 M\303\270rksandet.",
+    "Build a yard first.|Its oxen break gatekeepers.|Then raze all Mandate houses.", "Byg skrotplads f\303\270rst.|Okser bryder portvagterne.|S\303\245 \303\270del\303\246g Mandatets huse.",
     "The refinery and barracks are down.|The helium comes home.", "Raffinaderiet og kasernen er nede.|Helium kommer hjem.",
     "The minehead has fallen.|The Mandate holds the dark sand.", "Minen er faldet.|Mandatet holder M\303\270rksandet.",
     "Haulers on the dark sand.|Our borers are under them.", "H\303\270stere p\303\245 M\303\270rksandet.|Vores borere er under dem.",
@@ -574,15 +575,15 @@ static const char *const msn_words_remnant_2[] = {
 /* the goal of remnant-2: English, Danish */
 static const char *const msn_goal_remnant_2[] = {
     "Goal: no Mandate base, before 20:32", "Mål: intet Mandat, før 20:32", 0};
-static const nox_u8 msn_rules_remnant_3[182] = {
-    2, 1, 2, 37, 0, 0, 0, 0, 150, 75, 0, 0, 0, 0, 32, 1, 24, 31, 44, 0, 0, 0, 0, 0,
-    5, 1, 1, 25, 23, 0, 0, 4, 1, 1, 0, 0, 0, 1, 176, 4, 0, 0, 0, 0, 0, 1, 16, 0,
-    5, 12, 0, 1, 13, 255, 5, 12, 0, 1, 13, 255, 5, 12, 0, 1, 7, 255, 10, 20, 0, 1, 7, 255,
-    10, 20, 0, 1, 7, 255, 10, 20, 60, 6, 3, 0, 0, 0, 60, 1, 4, 1, 26, 10, 0, 6, 5, 0,
-    0, 0, 30, 1, 7, 255, 15, 28, 0, 1, 7, 255, 15, 28, 0, 6, 4, 0, 0, 0, 30, 1, 7, 255,
-    26, 16, 0, 1, 7, 255, 26, 16, 0, 1, 7, 255, 26, 16, 0, 1, 7, 255, 8, 26, 0, 1, 7, 255,
-    8, 26, 0, 6, 6, 0, 0, 0, 20, 6, 7, 0, 0, 0, 80, 1, 7, 255, 25, 23, 0, 1, 7, 255,
-    25, 23, 0, 6, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+static const nox_u8 msn_rules_remnant_3[188] = {
+    2, 1, 2, 37, 0, 0, 0, 0, 150, 75, 0, 0, 0, 0, 32, 1, 24, 37, 50, 0, 0, 0, 0, 0,
+    5, 1, 1, 25, 23, 0, 1, 240, 0, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 1, 176, 4, 0, 0,
+    0, 0, 0, 1, 7, 255, 10, 20, 0, 1, 7, 255, 10, 20, 0, 1, 7, 255, 10, 20, 0, 1, 16, 0,
+    5, 5, 0, 1, 13, 255, 5, 5, 0, 1, 13, 255, 5, 5, 60, 6, 3, 0, 0, 0, 60, 1, 4, 1,
+    26, 10, 0, 6, 5, 0, 0, 0, 30, 1, 7, 255, 15, 28, 0, 1, 7, 255, 15, 28, 0, 6, 4, 0,
+    0, 0, 30, 1, 7, 255, 26, 16, 0, 1, 7, 255, 26, 16, 0, 1, 7, 255, 26, 16, 0, 1, 7, 255,
+    8, 26, 0, 1, 7, 255, 8, 26, 0, 6, 6, 0, 0, 0, 20, 6, 7, 0, 0, 0, 90, 1, 7, 255,
+    25, 23, 0, 1, 7, 255, 25, 23, 0, 6, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_remnant_3[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 115, 115, 115, 115, 46,
@@ -612,9 +613,9 @@ static const char *const msn_words_remnant_3[] = {
 /* the goal of remnant-3: English, Danish */
 static const char *const msn_goal_remnant_3[] = {
     "Goal: Signe on the pad 60 s, by 20:00", "Mål: Signe på pladsen 60 s, før 20:00", 0};
-static const nox_u8 msn_rules_remnant_4[356] = {
-    2, 0, 2, 0, 80, 0, 0, 0, 180, 1, 0, 0, 31, 0, 112, 0, 24, 31, 38, 0, 5, 0, 0, 0,
-    1, 160, 5, 0, 0, 0, 0, 4, 14, 2, 0, 0, 0, 0, 0, 2, 16, 0, 10, 7, 0, 2, 19, 255,
+static const nox_u8 msn_rules_remnant_4[344] = {
+    2, 0, 2, 0, 80, 0, 0, 0, 144, 1, 0, 0, 31, 0, 112, 0, 24, 31, 38, 0, 5, 0, 0, 0,
+    1, 128, 4, 0, 0, 0, 0, 4, 14, 2, 0, 0, 0, 0, 0, 2, 16, 0, 10, 7, 0, 2, 19, 255,
     4, 2, 0, 2, 20, 255, 22, 2, 0, 2, 17, 1, 6, 7, 0, 2, 17, 2, 16, 7, 0, 2, 17, 3,
     26, 7, 0, 2, 1, 255, 6, 3, 0, 2, 1, 255, 16, 3, 0, 2, 1, 255, 26, 3, 0, 2, 1, 255,
     16, 28, 0, 2, 5, 255, 18, 27, 0, 1, 12, 255, 19, 8, 0, 1, 12, 255, 19, 8, 0, 1, 14, 255,
@@ -625,9 +626,9 @@ static const nox_u8 msn_rules_remnant_4[356] = {
     16, 10, 0, 6, 4, 0, 0, 0, 61, 1, 4, 255, 16, 14, 0, 6, 5, 0, 0, 0, 100, 4, 2, 0,
     16, 9, 0, 1, 5, 255, 16, 14, 0, 6, 6, 0, 0, 0, 254, 8, 90, 0, 26, 3, 0, 6, 7, 0,
     0, 0, 246, 1, 1, 255, 16, 28, 0, 1, 1, 255, 16, 28, 0, 1, 1, 255, 16, 28, 0, 1, 1, 255,
-    16, 28, 0, 1, 3, 5, 16, 28, 0, 1, 3, 255, 16, 28, 0, 4, 2, 0, 6, 7, 0, 6, 8, 0,
-    0, 0, 200, 1, 2, 6, 16, 28, 0, 1, 2, 255, 16, 28, 0, 4, 2, 0, 26, 7, 0, 6, 9, 0,
-    0, 0, 255, 9, 0, 0, 0, 0, 145, 6, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    16, 28, 0, 1, 3, 5, 16, 28, 0, 4, 2, 0, 6, 7, 0, 6, 8, 0, 0, 0, 200, 1, 2, 6,
+    16, 28, 0, 1, 2, 255, 16, 28, 0, 4, 2, 0, 26, 7, 0, 6, 9, 0, 0, 0, 144, 6, 10, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_remnant_4[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 98, 46, 46, 46, 46, 98, 46, 46, 46, 46, 98, 46, 46, 98, 46, 46,
@@ -644,7 +645,7 @@ static const nox_u8 msn_map_remnant_4[256] = {
 };
 /* words of remnant-4: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_4[] = {
-    "Keep at least two field shafts|standing until dawn, 24 minutes.", "Hold mindst to skakter under feltet|til daggry, om 24 minutter.",
+    "Keep at least two field shafts|standing until dawn, 19 minutes.", "Hold mindst to skakter under feltet|til daggry, om 19 minutter.",
     "Dawn. Two shafts stand.|The names go on.", "Daggry. To skakter st\303\245r.|Navnene forts\303\246tter.",
     "Fewer than two shafts stand.|The names are not counted.", "F\303\246rre end to skakter st\303\245r.|Navnene bliver ikke talt.",
     "The masts are the Quorum's army.|Break the signal, and they crawl.", "Masterne er Kvorums eneste h\303\246r.|Bryd signalet, s\303\245 kravler de.",
@@ -658,16 +659,17 @@ static const char *const msn_words_remnant_4[] = {
     0};
 /* the goal of remnant-4: English, Danish */
 static const char *const msn_goal_remnant_4[] = {
-    "Goal: two field shafts stand to 24:00", "Mål: to skakter står til 24:00", 0};
-static const nox_u8 msn_rules_remnant_5[194] = {
+    "Goal: two shafts stand to dawn, 19 min", "Mål: to skakter står til daggry, 19 min", 0};
+static const nox_u8 msn_rules_remnant_5[218] = {
     2, 1, 2, 0, 40, 0, 0, 0, 150, 1, 0, 0, 63, 0, 112, 0, 24, 31, 44, 0, 0, 0, 0, 0,
-    5, 4, 1, 8, 14, 0, 0, 4, 4, 1, 0, 0, 0, 1, 176, 4, 0, 0, 0, 0, 0, 2, 16, 0,
-    4, 2, 0, 2, 19, 1, 8, 2, 0, 2, 17, 255, 8, 14, 0, 2, 17, 255, 24, 14, 0, 1, 7, 255,
+    5, 4, 1, 8, 10, 0, 0, 4, 4, 1, 0, 0, 0, 1, 176, 4, 0, 0, 0, 0, 0, 2, 16, 0,
+    4, 2, 0, 2, 19, 1, 8, 2, 0, 2, 17, 255, 8, 10, 0, 2, 17, 255, 24, 10, 0, 1, 7, 255,
     10, 18, 0, 1, 7, 255, 10, 18, 0, 1, 7, 255, 10, 18, 0, 1, 7, 255, 10, 18, 0, 4, 2, 0,
     10, 18, 0, 1, 12, 255, 10, 6, 0, 1, 12, 255, 10, 6, 0, 4, 1, 0, 10, 6, 0, 1, 13, 255,
-    4, 2, 0, 1, 13, 255, 4, 2, 0, 4, 1, 0, 4, 2, 0, 1, 14, 2, 10, 18, 60, 6, 3, 0,
-    0, 0, 255, 9, 0, 0, 0, 0, 85, 1, 7, 255, 20, 20, 0, 1, 7, 255, 20, 20, 0, 6, 4, 0,
-    0, 0, 255, 9, 0, 0, 0, 0, 255, 9, 0, 0, 0, 0, 90, 6, 5, 0, 0, 0, 0, 0, 0, 0,
+    4, 2, 0, 1, 13, 255, 4, 2, 0, 4, 1, 0, 4, 2, 0, 1, 14, 2, 10, 18, 0, 4, 1, 0,
+    10, 18, 0, 1, 7, 255, 12, 10, 0, 1, 7, 255, 12, 10, 0, 1, 7, 255, 12, 10, 0, 4, 2, 0,
+    12, 10, 60, 6, 3, 0, 0, 0, 255, 9, 0, 0, 0, 0, 75, 10, 0, 0, 8, 14, 0, 6, 4, 0,
+    0, 0, 255, 9, 0, 0, 0, 0, 255, 9, 0, 0, 0, 0, 100, 6, 5, 0, 0, 0, 0, 0, 0, 0,
     0, 0,
 };
 static const nox_u8 msn_map_remnant_5[256] = {
@@ -675,8 +677,8 @@ static const nox_u8 msn_map_remnant_5[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 115, 115, 115, 115, 115, 115, 46, 46, 46, 46, 46, 46,
     46, 46, 46, 46, 115, 115, 115, 115, 115, 115, 46, 46, 46, 46, 46, 46, 46, 46, 100, 100, 100, 100, 100, 100,
     100, 100, 46, 46, 46, 46, 46, 46, 46, 46, 100, 100, 100, 100, 100, 100, 100, 100, 46, 98, 98, 46, 46, 46,
-    46, 46, 100, 100, 100, 100, 100, 100, 100, 100, 46, 46, 46, 46, 46, 46, 99, 99, 99, 99, 46, 99, 99, 99,
-    99, 99, 99, 99, 46, 99, 99, 99, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46,
+    46, 46, 100, 100, 100, 100, 100, 100, 100, 100, 46, 46, 46, 46, 46, 46, 99, 99, 99, 99, 99, 99, 99, 99,
+    99, 99, 99, 99, 99, 99, 99, 99, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46,
     46, 46, 46, 46, 114, 114, 114, 114, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 114, 114, 114, 114,
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46,
     46, 46, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 46, 46, 46, 46, 46, 46, 100, 100, 100, 100, 100, 100,
@@ -685,11 +687,11 @@ static const nox_u8 msn_map_remnant_5[256] = {
 };
 /* words of remnant-5: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_5[] = {
-    "Get the ledger into a shaft|before the Lagune leaves at 20:00.", "F\303\245 hovedbogen ned i en skakt|f\303\270r Lagunen g\303\245r kl. 20.",
+    "Clear the troopers north of the rim.|The gap opens after six minutes.|Then the ledger goes into a shaft.", "Ryd astronauterne nord for randen.|\303\205bningen st\303\245r efter seks minutter.|S\303\245 g\303\245r hovedbogen ind i en skakt.",
     "The ledger is in the shaft.|The Lagune goes without it.", "Hovedbogen er i skakten.|Lagunen g\303\245r uden den.",
     "The ledger is lost.|It stays with Corvane.", "Hovedbogen er tabt.|Den bliver hos Corvane.",
     "Ortiz: As per our agreement,|the sea is billed.", "Ortiz: I henhold til aftalen|faktureres havet.",
-    "Two troopers come up the road.|They watch the shaft.", "To astronauter kommer op ad vejen.|De holder \303\270je med skakten.",
+    "The rim gap opens.|Take the ledger north now.", "Randen \303\245bner sig.|F\303\270r hovedbogen nordp\303\245 nu.",
     "The Lagune starts loading.|About 200 seconds left.", "Lagunen begynder at laste.|Ca. 200 sekunder tilbage.",
     0};
 /* the goal of remnant-5: English, Danish */

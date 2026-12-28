@@ -1,5 +1,3 @@
-# The last pad: a mole takes Signe under the rim to the Last Pad, without a base. docs/missions/remnant.md, R3
-# The mole walks through the rim gaps: the gaps stand open for both sides.
 foe = "mandate"
 third = true
 night = 37
@@ -7,7 +5,7 @@ sand = 0
 clock = 1200
 buildings = []
 units = ["mole", "rider"]
-win = ["at 1 mole @pad"]
+win = ["at 1 mole @pad", "time 240"]
 hold = 60
 lose = ["gone 1 mole", "time 1200"]
 map = """
@@ -30,17 +28,15 @@ cc..ccc..ccc..cc
 """
 play = ["""
 wait 200
-send mole move @mid
-wait 226
 send mole move @pad
 """, """
-wait 260
+wait 240
 send rider attack @pad
 """]
 timetable = """
+0    unit 3 trooper @patrol
 0    unit 1 mole @start as mole
 0    unit 2 rider @start
-0    unit 3 trooper @patrol
 60   say signe
 120  unit 1 watcher @eye as watcher
 120  say watcher
@@ -50,11 +46,11 @@ timetable = """
 180  unit 2 trooper @road
 180  say eastgap
 200  say shade
-280  unit 2 trooper @pad
-280  say pad
+290  unit 2 trooper @pad
+290  say pad
 """
 [places]
-start = [5, 12]
+start = [5, 5]
 pad = [25, 23]
 patrol = [10, 20]
 landing = [15, 28]
@@ -62,6 +58,7 @@ eye = [26, 10]
 eastgap = [26, 16]
 road = [8, 26]
 mid = [21, 17]
+
 [goal]
 en = "Goal: Signe on the pad 60 s, by 20:00"
 da = "Mål: Signe på pladsen 60 s, før 20:00"
