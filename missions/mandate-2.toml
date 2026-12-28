@@ -1,0 +1,97 @@
+# M2 Raffinaderiet holder / The Refinery Holds. docs/missions/mandate.md, M2. Half-size map: 16 x 16 letters.
+foe = "quorum"
+night = 0
+sand = 400
+clock = 664
+computer = false
+buildings = ["barracks", "gatekeeper", "refinery", "panels"]
+units = ["trooper"]
+win = ["time 664", "houses 1 refinery", "houses 1 landing"]
+lose = ["gone 1 refinery", "gone 1 landing"]
+map = """
+................
+..bb...b.bb.....
+..bbbb...bbb....
+...........c....
+..........c.....
+..sddddddd.c....
+..sddddddddc....
+..sdddddddd.c...
+..sdddddddd.c...
+.sdddddddd..c...
+.sddddddddd.c...
+..sssssssss.c...
+...........c....
+rrrrrrrrrrrrr...
+rrrrrrrrrrrrr...
+rrrrrrrrrrrrr...
+"""
+play = ["""
+build barracks 6,26
+wait 60
+make 4 trooper
+until houses 1 barracks
+build gatekeeper 12,24
+build gatekeeper 14,22
+field 8,16
+wait 300
+army move @refinery
+""", """
+until units 4 trooper
+army attack @refinery
+"""]
+timetable = """
+0   house landing @landing as landing
+0   house refinery @refinery as refinery
+0   house panels @panels
+0   unit 2 trooper @refinery
+0   unit 1 hauler @refinery
+0   house hive @hive as hive
+0   house mast @mast as mast
+0   unit 2 mote @north
+0   move @north
+60  unit 2 mote @hive
+60  move @north
+150 raise foundry @foundry as foundry
+150 say foundry
+220 unit 2 spark @ne
+220 attack @refinery
+220 say sparks
+300 dust 8,18
+300 say tiles
+380 unit 1 stilt @foundry
+380 unit 2 spark @ne
+380 attack @refinery
+380 say wave
+"""
+[places]
+landing = [2, 28]
+refinery = [8, 24]
+panels = [6, 30]
+barracks = [6, 26]
+hive = [10, 6]
+mast = [16, 2]
+foundry = [18, 6]
+north = [12, 4]
+ne = [22, 4]
+[task]
+en = "Keep the refinery and landing up.|Hold until the count is out.|The Quorum comes from the north."
+da = "Hold raffinaderi og landing oppe.|Hold ud, til tællingen er ude.|Kvorum kommer fra nord."
+[won]
+en = "The refinery and the landing held.|Eleven. We count it."
+da = "Raffinaderiet og landingen holdt.|Elleve. Vi tæller det."
+[lost]
+en = "The refinery or the landing fell.|We count again."
+da = "Raffinaderiet eller landingen faldt.|Vi tæller igen."
+[say.foundry]
+en = "A foundry goes up in their reach."
+da = "Et støberi rejses i deres række."
+[say.sparks]
+en = "Sparks from north-east. Gatekeepers!"
+da = "Gnister fra nordøst. Portvagter, nu."
+[say.tiles]
+en = "Tiles by the refinery run empty.|Find the next field: the west edge.|Choose quickly."
+da = "Felterne ved raffinaderiet tømmes.|Find næste felt: den vestlige kant.|Vælg hurtigt."
+[say.wave]
+en = "Wave two: a stilt and two sparks."
+da = "Bølge to: en stylte og to gnister."

@@ -1,0 +1,92 @@
+# M1 Første lod / The First Lot. docs/missions/mandate.md, M1. Half-size map: 16 x 16 letters.
+foe = "quorum"
+night = 0
+sand = 400
+clock = 720
+computer = false
+buildings = ["refinery"]
+units = []
+win = ["no-houses foe"]
+lose = ["time 720", "gone 1 landing"]
+map = """
+................
+................
+..........rrrrrr
+..........rrrrrr
+..ssssssssssssss
+..sddddddddddsss
+..sddddddddddsss
+..sddddddddddsss
+..sddddddddddsss
+..sddddddddddsss
+..ssssssssssssss
+......c.........
+rrrrrrc.........
+rrrrrr..........
+rrrrrr..........
+rrrrrrc.........
+"""
+play = ["""
+build refinery 6,22
+field 8,14
+wait 170
+army attack @refinery
+wait 280
+army attack @coreB
+wait 330
+army attack @hive
+""", """
+wait 200
+army attack @refinery
+"""]
+timetable = """
+0   house landing @landing as landing
+0   house panels @panels
+0   house core @coreB as core
+0   unit 3 trooper @landing
+0   unit 2 hauler @landing
+0   move @landing
+60  raise hive @hive as hive
+60  unit 2 mote @hive
+60  move @hive
+120 raise foundry @foundry as foundry
+120 say motes
+180 unit 2 spark @foundry
+180 attack @refinery
+240 unit 2 mote @motes
+240 move @motes
+240 say west
+300 say counts
+420 unit 1 stilt @foundry
+420 attack @foundry
+420 say stilt
+"""
+[places]
+landing = [2, 24]
+panels = [2, 28]
+refinery = [6, 22]
+coreB = [18, 24]
+hive = [22, 24]
+foundry = [14, 28]
+motes = [8, 10]
+[task]
+en = "Build the refinery by the dark sand.|Haulers bring helium home.|Destroy Core B and what it builds."
+da = "Byg raffinaderi ved mørkt sand.|Høstere henter helium hjem.|Ødelæg Kerne B og det, den bygger."
+[won]
+en = "Core B, hive and foundry: gone.|We count it."
+da = "Kerne B, bistade og støberi: væk.|Vi tæller det."
+[lost]
+en = "The landing fell or time ran out.|We count again."
+da = "Landingen faldt, eller tiden løb ud.|Vi tæller igen."
+[say.motes]
+en = "Motes on the sand. They take helium."
+da = "Støvfnug tager helium på mørkt sand."
+[say.west]
+en = "The west field is theirs now.|Clear it, or send the haulers far.|Choose quickly."
+da = "Det vestlige felt er deres nu.|Ryd det, eller send høstere langt.|Vælg hurtigt."
+[say.counts]
+en = "The core counts our haulers.|Keep them alive."
+da = "Kernen tæller vore høstere.|Hold dem i live."
+[say.stilt]
+en = "A stilt by the foundry door. Heavy.|Keep the troopers out of its reach.|It walks slowly."
+da = "En stylte ved støberiets dør. Tung.|Hold astronauterne væk fra den.|Den går langsomt."
