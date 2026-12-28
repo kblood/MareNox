@@ -56,6 +56,7 @@ async function throughStory(maxMs, tag, done) {
       n++;
       if (n <= 6) await shot('story-' + tag + '-' + String(n).padStart(2, '0'));
       await page.locator('canvas.stage').click({ timeout: 1000 }).catch(() => {});
+      await page.keyboard.press('1');            // at a choice the answer is 1 (a key goes on too)
     }
     await page.waitForTimeout(300);
   }
@@ -139,7 +140,8 @@ const hidden = await throughStory(120000, 'hidden', inMenuList);
 await shot('hidden-ending-after');
 if (hidden) ok('the hidden ending played and the list came back'); else miss('the hidden ending did not end');
 
-// ---- 4. Save in a war, a reload of the page, Continue ----
+// ---- 4. Save in a war, a reload of the page, Continue (in English: the labels are asked for in English) ----
+await open('en');
 await page.evaluate(() => nox.start({ a: 0, b: 1, map: 0, seed: 3 }));
 await page.waitForFunction(() => !!document.querySelector('.game-speed'), undefined, { timeout: 60000 });
 await page.waitForTimeout(1200);

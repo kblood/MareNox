@@ -256,7 +256,7 @@ async function campaignPictures() {
     }
   }
   for (const [won, name] of [[true, 'won'], [false, 'lost']]) {
-    const { context, page } = await openPage(DESK, 'test=1&mission=quorum-1&seed=1&ticks=0', false, PROGRESS_INTRO_SEEN);
+    const { context, page } = await openPage(DESK, 'test=1&mission=quorum-1&seed=1&ticks=600', false, PROGRESS_INTRO_SEEN);   // a minute first: the box has numbers
     try {
       await page.evaluate((w) => window.nox.end(w), won);
       await page.waitForFunction(() => document.querySelector('.end') !== null, undefined, { timeout: 10000 });
