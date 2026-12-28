@@ -68,7 +68,8 @@ No operating system: the drive is DF0 only. CIA-B's port B selects the motor (bi
 the side (bit 2, 0 = upper head) and the step (bit 0, a pulse); CIA-A's port A reads ready (bit 5) and track 0 (bit 4). The head
 goes back to track 0 when its place is not known, then to the cylinder. The read is by the disk DMA: `DSKSYNC` `$4489`, WORDSYNC
 on, 0x1900 words from the first sync, polled on DSKBLK in INTREQR. A track that does not decode with all eleven sectors good is
-read again, four tries in all. The motor and the select are off after each call. The interrupts and the DMA of the system must
+read again, four tries in all. A read covers one turn of the track, so a sector cut at the edge of the buffer is missed; the
+good sectors of the tries are kept together (`got` in `nox_floppy_decode`), so the tries add up. The motor and the select are off after each call. The interrupts and the DMA of the system must
 be off first (the programs do `INTENA` and `DMACON` = `$7FFF`, as tell.c does).
 
 ### Tests

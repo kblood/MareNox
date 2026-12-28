@@ -231,7 +231,11 @@ static void motor(int on)
 int nox_floppy_track(unsigned long track, unsigned char *out)
 {
     unsigned long cyl = track / 2;
-    int try, good = 0;
+    unsigned char got[NOX_SECTORS];
+    int try, s, good = 0;
+
+    for (s = 0; s < NOX_SECTORS; s++)
+        got[s] = 0;
 
     CIAB_DDRB = 0xFF;
     motor(1);
@@ -243,7 +247,7 @@ int nox_floppy_track(unsigned long track, unsigned char *out)
         return -1;
     }
     delay_ms(300);                                            /* the motor is at speed */
-    for (try = 0; try < TRIES && good != 11; try++) {
+    for (try = 0; try < TRIES && good != NOX_SECTORS; try++) {
         nox_diag[D_SEEK] = (unsigned short)(seek(cyl) == 0);
         if (!nox_diag[D_SEEK])
             break;
@@ -257,11 +261,11 @@ int nox_floppy_track(unsigned long track, unsigned char *out)
         nox_diag[D_DSKBLK] = (unsigned short)(dma_read() == 0);
         look_at_syncs();
         if (nox_diag[D_DSKBLK]) {
-            good = nox_floppy_decode(raw, track, out);
+            good = nox_floppy_decode(raw, track, out, got);
             nox_diag[D_GOOD] = (unsigned short)good;
         }
     }
     nox_diag[D_PRA] = CIAA_PRA;
     motor(0);
-    return good == 11 ? 0 : -1;
+    return good == NOX_SECTORS ? 0 : -1;
 }

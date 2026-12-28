@@ -3,7 +3,6 @@
    masking with 0x55555555 and shifting the odd part left. */
 #include "floppy.h"
 
-#define NOX_SECTORS 11
 #define NOX_SYNC 0x4489
 #define NOX_SECTOR_WORDS 542        /* sync and 270 longs */
 
@@ -23,15 +22,12 @@ static unsigned long decode_long(const unsigned char *odd, const unsigned char *
     return ((long_at(odd) & 0x55555555UL) << 1) | (long_at(even) & 0x55555555UL);
 }
 
-int nox_floppy_decode(const unsigned char *raw, unsigned long track, unsigned char *out)
+int nox_floppy_decode(const unsigned char *raw, unsigned long track, unsigned char *out, unsigned char *got)
 {
-    unsigned long w, info, sum, i, value, sector, good = 0;
-    unsigned char got[NOX_SECTORS], data[512];
+    unsigned long w, info, sum, i, value, sector;
+    unsigned char data[512];
     const unsigned char *p;
-    int s;
-
-    for (s = 0; s < NOX_SECTORS; s++)
-        got[s] = 0;
+    int s, count = 0;
     for (w = 0; w + NOX_SECTOR_WORDS <= NOX_RAW_BYTES / 2; w++) {
         if (word_at(raw + 2 * w) != NOX_SYNC || word_at(raw + 2 * w + 2) != NOX_SYNC)
             continue;
@@ -64,7 +60,9 @@ int nox_floppy_decode(const unsigned char *raw, unsigned long track, unsigned ch
         for (i = 0; i < 512; i++)
             out[sector * 512 + i] = data[i];
         got[sector] = 1;
-        good++;
     }
-    return (int)good;
+    for (s = 0; s < NOX_SECTORS; s++)
+        if (got[s])
+            count++;
+    return count;
 }

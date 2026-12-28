@@ -17,8 +17,11 @@ static int reads;
 
 static int read_track(unsigned long track, unsigned char *out)
 {
-    unsigned char raw[NOX_RAW_BYTES];
-    int try, good = 0;
+    unsigned char raw[NOX_RAW_BYTES], got[NOX_SECTORS];
+    int try, s, good = 0;
+
+    for (s = 0; s < NOX_SECTORS; s++)
+        got[s] = 0;
     for (try = 0; try < 3 && good != 11; try++) {
         if ((long)track == dead_track)
             continue;
@@ -30,7 +33,7 @@ static int read_track(unsigned long track, unsigned char *out)
             flaked = 1;
         }
         reads++;
-        good = nox_floppy_decode(raw, track, out);
+        good = nox_floppy_decode(raw, track, out, got);
     }
     return good == 11 ? 0 : -1;
 }
