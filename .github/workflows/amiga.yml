@@ -154,7 +154,8 @@ jobs:
           echo "== long war on a500"
           python3 amiga/make.py check war-long test-results/amiga/war-long-a500.txt
 
-      - name: The war of 40 units a side in vAmiga, A500 (the PC's checksums, the parts of the picture timed)
+      - name: The war of 40 units a side in vAmiga, A500 (the PC's checksums, the parts of the picture timed; also after a failure)
+        if: always()
         run: |
           mkdir -p test-results/amiga
           python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms a500 \

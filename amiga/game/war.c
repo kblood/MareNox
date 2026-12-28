@@ -23,6 +23,7 @@
 #define PLANES SCR_PLANES
 #define LAST_BAND_LINE 211           /* the copper waits are 8 bits: lines past 255 cannot change colour */
 #define TICK_FRAMES 5                /* 10 ticks a second at 50 pictures */
+#define CATCH_UP 3                   /* ticks a picture may run at once to catch up with the clock */
 #define UNIT_STEP 8                  /* pictures between two steps of a unit's walk */
 #define CHECK_EVERY 100              /* test builds: a checksum told every 100 ticks */
 #define SHOWN_NONE 0xFFFFFFFFUL      /* a key no tile has: the tile is drawn */
@@ -486,7 +487,9 @@ static void tick(void)
     if (ticks % CHECK_EVERY == 0)
         told[TELL_FIRST + ticks / CHECK_EVERY - 1] = nox_checksum();
 #endif
-    next_tick = scr_frames() + TICK_FRAMES;
+    next_tick += TICK_FRAMES;        /* the clock keeps its pace: a late tick is caught up by the next pictures */
+    if (next_tick + CATCH_UP * TICK_FRAMES < scr_frames())
+        next_tick = scr_frames();    /* more than CATCH_UP ticks late (a slow picture): the war goes on at its own pace */
     need_draw = 1;
 }
 
@@ -499,8 +502,13 @@ void war_frame(void)
     in_frame();
     hand_frame();
     PART_ADD(PART_HAND, t0);
-    if ((!limit || ticks < limit) && scr_frames() >= next_tick)
-        tick();
+    {
+        int n = 0;
+        while ((!limit || ticks < limit) && scr_frames() >= next_tick && n < CATCH_UP) {
+            tick();
+            n++;
+        }
+    }
     redraw();                        /* a tick's change is drawn in the same picture */
     t0 = PART_NOW();
     paint_night();

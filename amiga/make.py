@@ -329,9 +329,10 @@ def war_input_orders():
             "# chooses nothing, the window scrolls at the edge; the war's end holds with the counts in D1 and D2\n"
             "told 0 %d %d\ntold 11 %d %d\npicture pointer 12\nmove %d %d\nrun 2\npicture pointed 12\nleft\nrun 10\n"
             "move %d %d\nrun 5\nright\nrun 10\npicture ordered 12\nleft\nrun 10\nword 19 1\nword 20 2\n"
-            "move 200 0\nrun 300\npicture scrolled 4\n"      # the window is over unseen fog at the edge: few colours (6 and 7 in CI)
+            # the window scrolls 4 tiles (the edge steps every 4 pictures); further it is over unseen fog, which is black
+            "move 200 0\nrun 16\npicture scrolled 4\n"
             "move -400 0\nrun 300\npicture scrolled_back 2\n"  # back to the left edge: the window scrolls to the left (DESC blits)
-            "move 0 200\nrun 300\npicture scrolled_down 2\nmove 0 -400\nrun 300\npicture scrolled_up 2\n"
+            "move 0 200\nrun 16\npicture scrolled_down 2\nmove 0 -400\nrun 300\npicture scrolled_up 2\n"
             "told 8 1 %d\npicture end 4\npicture time 99\n"
             % (INPUT_TICK, MARK0, WAIT_PICTURES, INPUT_TICK, WAIT_PICTURES, to_unit[0], to_unit[1], to_ground[0], to_ground[1],
                WAIT_PICTURES))
