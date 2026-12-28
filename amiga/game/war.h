@@ -19,8 +19,15 @@ void cam_move(int dx, int dy);
 /* Something the picture shows has changed (a click chose units): the next picture scans its tiles. */
 void picture_changed(void);
 
-/* The hand: pointer and mouse, the choice of units, the orders. Once at the start, then once a picture. */
+/* The hand: pointer and mouse, the choice of units, the orders (hand.c). Once at the start, then once a picture. */
 void hand_start(void);
 void hand_frame(void);
+
+/* The picture of the war. war_begin once, after the rules are started (setup.c, or a mission): tick_limit is the number of
+   ticks the rules run in the picture (0: no limit). war_frame waits for a picture, reads the mouse and keys, does the hand,
+   ticks when due and draws. war_ticks: the ticks so far. */
+void war_begin(unsigned long tick_limit);
+void war_frame(void);
+unsigned long war_ticks(void);
 
 #endif
