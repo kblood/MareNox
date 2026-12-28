@@ -86,6 +86,9 @@ Not tried on a MiSTer yet: this is the plan. The image is not in the repository.
 (a Windows 98 image) and not our floppy, neither with the floppy as file index 0 nor 1. The floppy cannot be chosen from outside
 (the core's menu is not in the screenshots). So no title, no mission, no `-bench` figure yet. Log and pictures: `mister/log.md` in the lane's test-results folder (git-ignored, not in the repository).
 Next try: choose the floppy in the core's menu by hand (or a hard disk image of ours with DOS on it), then `MARENOX -bench 300`.
+- The zip alone is not a boot disk: with a hard disk image in the core, the core starts that image first, so the floppy must be
+  mounted and booted from the core's menu before the power-up.
+- Without a mouse driver the program still starts and prints `mouse none` (`dos/dos.c`); the README asks for int 33h. Try both by hand.
 
 ## Judging speed
 - The budget (`docs/PC.md`): 25 pictures a second is 40 ms a picture, the wish of 35 is 28.6 ms. `-bench N` prints the mean.

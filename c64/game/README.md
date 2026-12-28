@@ -51,6 +51,13 @@ that makes a war.
 The cartridge did not start on the FPGA core: BASIC "READY." each time (three ways of loading, the owner's plain 8 KB cartridge the same).
 Not reached: the intro, the menu, a war, the speed. Pictures and the suspected causes (no reset after the cartridge, slot index, EasyFlash in Ultimax mode):
 `mister/log.md` in the test-results folder (git-ignored, not in the repository).
+- The same `marenox.crt` runs in VICE in CI (`vice_test.py`: intro, menu, war), and its header and 90 chip packets read back as written
+  (type 32, 47 banks). So the fault is in the core or in how the file is loaded, not in the file as far as the emulator shows.
+- The reference picture is the intro film line "Mare Nox. Et hav uden van" (`built/shots/campaign-intro.png`). The MiSTer pictures show BASIC.
+- Caution: two pairs of the MiSTer pictures are byte-identical (cartridge tries 1 and 3, 2 and 4), so one of each pair may be an older
+  picture. The screenshot helper takes the newest PNG and does not check that it is new. Compare the file time on the core's screenshot folder before trusting a picture.
+- To try by hand: start the core, put the cartridge in its slot from the core's own menu (not only from a load list), reset the core after
+  the insert, and look for the cartridge entry in the OSD. Note the index the OSD uses.
 
 ## What was learnt
 - A tick is five pictures. With up to 20 units in play about three quarters of the time is used, the small map (drawn in what is left) included. The largest fights
