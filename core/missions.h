@@ -577,7 +577,7 @@ static const char *const msn_words_remnant_1[] = {
 /* the goal of remnant-1: English, Danish */
 static const char *const msn_goal_remnant_1[] = {
     "Minehead until the clock is at 0", "Minen står, til uret er nul", 0};
-static const nox_u8 msn_rules_remnant_2[284] = {
+static const nox_u8 msn_rules_remnant_2[278] = {
     2, 1, 2, 0, 40, 0, 0, 0, 154, 1, 0, 0, 31, 0, 112, 0, 24, 31, 44, 0, 5, 0, 0, 0,
     6, 1, 0, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 1, 208, 4, 0, 0, 0, 0, 0, 1, 7, 255,
     18, 9, 0, 1, 7, 255, 18, 9, 0, 4, 2, 0, 18, 9, 0, 2, 16, 0, 2, 13, 0, 2, 19, 1,
@@ -585,11 +585,11 @@ static const nox_u8 msn_rules_remnant_2[284] = {
     5, 15, 0, 1, 13, 255, 5, 15, 0, 2, 10, 2, 17, 11, 0, 2, 11, 3, 14, 25, 0, 2, 14, 255,
     20, 13, 0, 2, 14, 255, 23, 20, 0, 2, 14, 255, 13, 9, 0, 1, 6, 255, 19, 15, 0, 1, 6, 255,
     19, 15, 0, 1, 0, 255, 16, 3, 0, 1, 0, 255, 16, 3, 60, 6, 3, 0, 0, 0, 90, 1, 7, 255,
-    14, 25, 0, 1, 7, 255, 14, 25, 0, 12, 2, 0, 17, 11, 0, 6, 4, 0, 0, 0, 90, 6, 5, 0,
-    0, 0, 60, 1, 8, 4, 14, 25, 0, 12, 2, 0, 17, 11, 0, 6, 6, 0, 0, 0, 255, 9, 0, 0,
-    0, 0, 45, 1, 11, 5, 4, 8, 0, 1, 7, 255, 4, 8, 0, 1, 7, 255, 4, 8, 0, 12, 2, 0,
-    2, 13, 0, 6, 7, 0, 0, 0, 255, 9, 0, 0, 0, 0, 45, 1, 7, 255, 14, 25, 0, 1, 7, 255,
-    14, 25, 0, 12, 2, 0, 2, 13, 0, 6, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    14, 25, 0, 12, 2, 0, 17, 11, 0, 6, 4, 0, 0, 0, 90, 6, 5, 0, 0, 0, 60, 1, 8, 4,
+    14, 25, 0, 12, 2, 0, 17, 11, 0, 6, 6, 0, 0, 0, 255, 9, 0, 0, 0, 0, 45, 1, 11, 5,
+    4, 8, 0, 1, 7, 255, 4, 8, 0, 1, 7, 255, 4, 8, 0, 12, 2, 0, 2, 13, 0, 6, 7, 0,
+    0, 0, 255, 9, 0, 0, 0, 0, 45, 1, 7, 255, 14, 25, 0, 1, 7, 255, 14, 25, 0, 12, 2, 0,
+    2, 13, 0, 6, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_remnant_2[256] = {
     46, 46, 46, 99, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 46, 46, 46, 99, 115, 115, 115, 115,
@@ -610,7 +610,7 @@ static const char *const msn_words_remnant_2[] = {
     "No Mandate house is left.|The helium comes home.", "Intet Mandat-hus st\303\245r tilbage.|Helium kommer hjem.",
     "The minehead has fallen.|The Mandate holds the dark sand.", "Minen er faldet.|Mandatet holder M\303\270rksandet.",
     "Haulers on the dark sand.|Our borers are under them.", "H\303\270stere p\303\245 M\303\270rksandet.|Vores borere er under dem.",
-    "The barracks makes two troopers.|They come out beside it.", "Kasernen laver to astronauter.|De kommer ud ved siden af den.",
+    "The barracks makes a trooper.|It comes out beside it.", "Kasernen laver en astronaut.|Den kommer ud ved siden af den.",
     "The yard makes oxen.|An ox hits a building hard.", "Skrotpladsen laver okser.|En okse sl\303\245r et hus h\303\245rdt.",
     "A bulwark leaves the barracks.|It goes for the dark sand.", "Et bolv\303\246rk forlader kasernen.|Det g\303\245r mod M\303\270rksandet.",
     "Two troopers come up|behind the minehead. Turn round.", "To astronauter kommer op|bag minen. Vend dig om.",

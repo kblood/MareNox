@@ -183,7 +183,7 @@ timetable = """
 0    unit 2 hauler @haulers
 0    unit 2 mote @motes
 60   say haulers
-150  unit 2 trooper @barracks
+150  unit 1 trooper @barracks
 150  march @refinery
 150  say barracks
 240  say yard
@@ -244,12 +244,12 @@ behind = [4, 8]
 - What the places are: `base` the minehead; `burrowat` the burrow; `yardat` where the yard is built in the play; `gate` the riders at the start; `fsand` the dark sand where the borers start; `refinery` and `refspot` the Mandate refinery and its troopers; `barracks` the Mandate barracks; `haulers` the Mandate haulers; `motes` the Quorum motes at the north edge; `behind` the landing behind the minehead.
 - Start, Mandate, at 0 s: `hauler` 2 at `haulers`, `trooper` 2 at `refspot`, `mote` 2 (third side) at `motes`, `refinery` at `refinery`, `barracks` at `barracks`.
 - Play (shows that it can be won): build a yard at `yardat`, make 6 oxen, send them at the refinery and the barracks; the riders attack at the gate.
-- Enemy (Mandate): two troopers stand at `barracks` at 150 s, and a bulwark leaves `barracks` at 300 s for `refinery`. At 600 s a hopper and two troopers are set down at `behind` and march to `base`. At 900 s two troopers march from `barracks` to `base`. The timetable sets the hopper down; its flight is not played.
+- Enemy (Mandate): one trooper stands at `barracks` at 150 s, and a bulwark leaves `barracks` at 300 s for `refinery`. At 600 s a hopper and two troopers are set down at `behind` and march to `base`. At 900 s two troopers march from `barracks` to `base`. The timetable sets the hopper down; its flight is not played.
 - Events (the words said, from the timetable)
   - 60 s, da: "Høstere på Mørksandet.|Vores borere er under dem."
   - 60 s, en: "Haulers on the dark sand.|Our borers are under them."
-  - 150 s, da: "Kasernen laver to astronauter.|De kommer ud ved siden af den."
-  - 150 s, en: "The barracks makes two troopers.|They come out beside it."
+  - 150 s, da: "Kasernen laver en astronaut.|Den kommer ud ved siden af den."
+  - 150 s, en: "The barracks makes a trooper.|It comes out beside it."
   - 240 s, da: "Skrotpladsen laver okser.|En okse slår et hus hårdt."
   - 240 s, en: "The yard makes oxen.|An ox hits a building hard."
   - 300 s, da: "Et bolværk forlader kasernen.|Det går mod Mørksandet."
