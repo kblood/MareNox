@@ -289,62 +289,7 @@ Why, from the traces (`person mission KIND LEVEL NR SEED LIMIT TRACE`):
 Not checked: the PC game's mission scripts (`pc/test/play.py`) and the mission endings on a window, which need the PC game (CI runs them);
 the C64 films (`c64/film/test.py`); the old-save check across builds.
 
-| mission | made-up person | wins | games | wins % | war minutes (median) | lost: core, time, died, other |
-|---|---|---|---|---|---|---|
-| quorum-1 | beginner | 15 | 16 | 94 ok | 9.4 | 0, 1, 0, 0 |
-| quorum-1 | ordinary | 16 | 16 | 100 | 7.6 | 0, 0, 0, 0 |
-| quorum-1 | good | 16 | 16 | 100 | 8.6 | 0, 0, 0, 0 |
-| quorum-2 | beginner | 16 | 16 | 100 | 15.0 | 0, 0, 0, 0 |
-| quorum-2 | ordinary | 14 | 16 | 88 ok | 15.0 | 0, 2, 0, 0 |
-| quorum-2 | good | 16 | 16 | 100 | 15.0 | 0, 0, 0, 0 |
-| quorum-3 | beginner | 0 | 16 | 0 | 1.3 | 0, 0, 16, 0 |
-| quorum-3 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 6.9 | 0, 0, 0, 0 |
-| quorum-3 | good | 16 | 16 | 100 | 4.4 | 0, 0, 0, 0 |
-| quorum-4 | beginner | 11 | 16 | 69 | 15.0 | 5, 0, 0, 0 |
-| quorum-4 | ordinary | 16 | 16 | 100 OUT (want 50-85) | 15.0 | 0, 0, 0, 0 |
-| quorum-4 | good | 16 | 16 | 100 | 15.0 | 0, 0, 0, 0 |
-| quorum-5 | beginner | 16 | 16 | 100 | 6.7 | 0, 0, 0, 0 |
-| quorum-5 | ordinary | 14 | 16 | 88 OUT (want 50-85) | 6.6 | 0, 0, 0, 2 |
-| quorum-5 | good | 15 | 16 | 94 | 6.6 | 0, 0, 0, 1 |
-| quorum-6 | beginner | 15 | 16 | 94 | 20.0 | 1, 0, 0, 0 |
-| quorum-6 | ordinary | 16 | 16 | 100 OUT (want 35-70) | 20.0 | 0, 0, 0, 0 |
-| quorum-6 | good | 16 | 16 | 100 ok | 20.0 | 0, 0, 0, 0 |
-| mandate-1 | beginner | 16 | 16 | 100 ok | 2.9 | 0, 0, 0, 0 |
-| mandate-1 | ordinary | 16 | 16 | 100 | 3.5 | 0, 0, 0, 0 |
-| mandate-1 | good | 16 | 16 | 100 | 3.7 | 0, 0, 0, 0 |
-| mandate-2 | beginner | 16 | 16 | 100 | 11.1 | 0, 0, 0, 0 |
-| mandate-2 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 11.1 | 0, 0, 0, 0 |
-| mandate-2 | good | 16 | 16 | 100 | 11.1 | 0, 0, 0, 0 |
-| mandate-3 | beginner | 16 | 16 | 100 | 0.6 | 0, 0, 0, 0 |
-| mandate-3 | ordinary | 14 | 16 | 88 ok | 0.5 | 0, 2, 0, 0 |
-| mandate-3 | good | 16 | 16 | 100 | 0.5 | 0, 0, 0, 0 |
-| mandate-4 | beginner | 16 | 16 | 100 | 8.3 | 0, 0, 0, 0 |
-| mandate-4 | ordinary | 15 | 16 | 94 OUT (want 50-85) | 8.3 | 1, 0, 0, 0 |
-| mandate-4 | good | 16 | 16 | 100 | 8.3 | 0, 0, 0, 0 |
-| mandate-5 | beginner | 16 | 16 | 100 | 0.5 | 0, 0, 0, 0 |
-| mandate-5 | ordinary | 0 | 16 | 0 OUT (want 50-85) | 0.2 | 0, 0, 16, 0 |
-| mandate-5 | good | 0 | 16 | 0 | 0.1 | 0, 0, 16, 0 |
-| mandate-6 | beginner | 16 | 16 | 100 | 5.1 | 0, 0, 0, 0 |
-| mandate-6 | ordinary | 11 | 16 | 69 ok | 7.7 | 0, 1, 4, 0 |
-| mandate-6 | good | 16 | 16 | 100 ok | 5.1 | 0, 0, 0, 0 |
-| remnant-1 | beginner | 16 | 16 | 100 ok | 12.0 | 0, 0, 0, 0 |
-| remnant-1 | ordinary | 16 | 16 | 100 | 12.0 | 0, 0, 0, 0 |
-| remnant-1 | good | 16 | 16 | 100 | 12.0 | 0, 0, 0, 0 |
-| remnant-2 | beginner | 5 | 16 | 31 | 10.6 | 11, 0, 0, 0 |
-| remnant-2 | ordinary | 15 | 16 | 94 ok | 9.0 | 1, 0, 0, 0 |
-| remnant-2 | good | 16 | 16 | 100 | 4.9 | 0, 0, 0, 0 |
-| remnant-3 | beginner | 16 | 16 | 100 | 5.0 | 0, 0, 0, 0 |
-| remnant-3 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 5.0 | 0, 0, 0, 0 |
-| remnant-3 | good | 16 | 16 | 100 | 5.0 | 0, 0, 0, 0 |
-| remnant-4 | beginner | 5 | 16 | 31 | 13.8 | 11, 0, 0, 0 |
-| remnant-4 | ordinary | 11 | 16 | 69 ok | 19.2 | 5, 0, 0, 0 |
-| remnant-4 | good | 13 | 16 | 81 | 19.2 | 3, 0, 0, 0 |
-| remnant-5 | beginner | 16 | 16 | 100 | 6.6 | 0, 0, 0, 0 |
-| remnant-5 | ordinary | 13 | 16 | 81 ok | 6.7 | 0, 0, 3, 0 |
-| remnant-5 | good | 16 | 16 | 100 | 6.6 | 0, 0, 0, 0 |
-| remnant-6 | beginner | 2 | 16 | 12 | 15.1 | 0, 14, 0, 0 |
-| remnant-6 | ordinary | 0 | 16 | 0 OUT (want 35-70) | 15.1 | 0, 16, 0, 0 |
-| remnant-6 | good | 0 | 16 | 0 OUT (want 65-100) | 15.1 | 0, 16, 0, 0 |
+The mission table of this round is at the end of this file (## Missions, check-missions 2026-12-28); the older tables were removed.
 
 ## Round 7 (2026-12-28, lane check-sides): an independent check
 
@@ -499,26 +444,7 @@ made-up people ran on seeds 1-16, and the words were read against the rules. Not
 - PC win scripts: `mission-mandate-2-win` and `mission-mandate-4-win` stop with "the war is over before the tile click"; `mission-mandate-5` has no PC win script (`play.py` does not know `until free`). Not fixed in this round.
 
 ### Made-up people, the Mandate, seeds 1-16 (after the change)
-| mission | made-up person | wins | games | wins % | war minutes (median) | lost: core, time, died, other |
-|---|---|---|---|---|---|---|
-| mandate-1 | beginner | 16 | 16 | 100 ok | 2.9 | 0, 0, 0, 0 |
-| mandate-1 | ordinary | 16 | 16 | 100 | 3.5 | 0, 0, 0, 0 |
-| mandate-1 | good | 16 | 16 | 100 | 3.7 | 0, 0, 0, 0 |
-| mandate-2 | beginner | 16 | 16 | 100 | 11.1 | 0, 0, 0, 0 |
-| mandate-2 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 11.1 | 0, 0, 0, 0 |
-| mandate-2 | good | 16 | 16 | 100 | 11.1 | 0, 0, 0, 0 |
-| mandate-3 | beginner | 15 | 16 | 94 | 1.2 | 1, 0, 0, 0 |
-| mandate-3 | ordinary | 12 | 16 | 75 ok | 1.9 | 0, 4, 0, 0 |
-| mandate-3 | good | 16 | 16 | 100 | 1.6 | 0, 0, 0, 0 |
-| mandate-4 | beginner | 16 | 16 | 100 | 8.3 | 0, 0, 0, 0 |
-| mandate-4 | ordinary | 15 | 16 | 94 OUT (want 50-85) | 8.3 | 1, 0, 0, 0 |
-| mandate-4 | good | 16 | 16 | 100 | 8.3 | 0, 0, 0, 0 |
-| mandate-5 | beginner | 16 | 16 | 100 | 0.5 | 0, 0, 0, 0 |
-| mandate-5 | ordinary | 0 | 16 | 0 OUT (want 50-85) | 0.2 | 0, 0, 16, 0 |
-| mandate-5 | good | 0 | 16 | 0 | 0.1 | 0, 0, 16, 0 |
-| mandate-6 | beginner | 16 | 16 | 100 | 5.1 | 0, 0, 0, 0 |
-| mandate-6 | ordinary | 11 | 16 | 69 ok | 7.7 | 0, 1, 4, 0 |
-| mandate-6 | good | 16 | 16 | 100 ok | 5.1 | 0, 0, 0, 0 |
+The mission table of this round is at the end of this file (## Missions, check-missions 2026-12-28); the older tables were removed.
 
 Mission scripts played in the PC head (seeds: one each): mandate-1 won at about 6:15 (the win picture shows 5:46 left), mandate-6 won at 4:55 with its end scenes; the idle scripts of all six lose (the words of the loss and the box are shown).
 
@@ -549,26 +475,7 @@ the missions above (Round 8, lane check-missions-mandate): quorum-2 14 of 16 (88
 
 Wins out of 16 games each, ordinary person, normal computer, seeds 1 to 16:
 
-| mission | F 0.8 | F 1 | F 1.15 | F 1.25 | F 1.4 | F 1.6 | F 1.8 | F 2 | F 2.2 | margin |
-|---|---|---|---|---|---|---|---|---|---|---|
-| quorum-1 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
-| quorum-2 | 15 | 14 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
-| quorum-3 | 16 | 16 | 16 | 16 | 16 | 0 | 0 | 0 | 0 | 1.4 |
-| quorum-4 | 16 | 16 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 1.15 |
-| quorum-5 | 14 | 14 | 14 | 15 | 15 | 15 | 15 | 15 | 15 | 2.2 or more |
-| quorum-6 | 16 | 16 | 16 | 16 | 16 | 16 | 5 | 3 | 3 | 1.6 |
-| mandate-1 | 16 | 16 | 16 | 15 | 15 | 15 | 15 | 15 | 15 | 2.2 or more |
-| mandate-2 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
-| mandate-3 | 16 | 12 | 12 | 8 | 8 | 5 | 6 | 6 | 6 | 1.4 |
-| mandate-4 | 15 | 15 | 15 | 13 | 13 | 8 | 0 | 0 | 0 | 1.6 |
-| mandate-5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | below 0.8 |
-| mandate-6 | 11 | 11 | 11 | 3 | 3 | 3 | 2 | 2 | 2 | 1.15 |
-| remnant-1 | 16 | 16 | 16 | 16 | 16 | 6 | 9 | 8 | 8 | 2.2 or more |
-| remnant-2 | 16 | 15 | 15 | 15 | 15 | 0 | 0 | 0 | 0 | 1.4 |
-| remnant-3 | 16 | 16 | 16 | 16 | 16 | 16 | 0 | 13 | 0 | 2 |
-| remnant-4 | 7 | 11 | 10 | 3 | 3 | 1 | 0 | 0 | 0 | 1.15 |
-| remnant-5 | 16 | 13 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| remnant-6 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | below 0.8 |
+The mission table of this round is at the end of this file (## Missions, check-missions 2026-12-28); the older tables were removed.
 
 Notes on the table:
 - The wins do not always fall as F rises: remnant-3 wins 16 at F 1.6, 0 at 1.8, 13 at 2.0 and 0 at 2.2. Its margin is the greatest
@@ -637,26 +544,7 @@ Ten lost games of good against normal and of good against hard were traced (`cor
 ### Missions, after this round (`core/test/person.py --margin`, F 1 is the mission as it is)
 The per-game person also plays the missions, so the mission table moved as well. Ordinary person, 16 seeds, wins out of 16:
 
-| mission | F 0.8 | F 1 | F 1.15 | F 1.25 | F 1.4 | F 1.6 | F 1.8 | F 2 | F 2.2 | margin |
-|---|---|---|---|---|---|---|---|---|---|---|
-| quorum-1 | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 2.2 or more |
-| quorum-2 | 16 | 16 | 16 | 16 | 15 | 15 | 16 | 16 | 16 | 2.2 or more |
-| quorum-3 | 13 | 13 | 13 | 13 | 13 | 0 | 0 | 0 | 0 | 1.4 |
-| quorum-4 | 6 | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | below 0.8 |
-| quorum-5 | 14 | 14 | 14 | 15 | 15 | 15 | 15 | 15 | 15 | 2.2 or more |
-| quorum-6 | 16 | 15 | 15 | 13 | 10 | 10 | 1 | 2 | 2 | 1.6 |
-| mandate-1 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 2.2 or more |
-| mandate-2 | 15 | 15 | 15 | 15 | 15 | 15 | 14 | 14 | 14 | 2.2 or more |
-| mandate-3 | 15 | 15 | 15 | 14 | 14 | 7 | 8 | 8 | 8 | 2.2 or more |
-| mandate-4 | 14 | 15 | 15 | 8 | 8 | 3 | 0 | 0 | 0 | 1.4 |
-| mandate-5 | 6 | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | below 0.8 |
-| mandate-6 | 10 | 10 | 10 | 5 | 5 | 5 | 4 | 4 | 4 | 1.15 |
-| remnant-1 | 16 | 16 | 16 | 14 | 14 | 0 | 0 | 0 | 0 | 1.4 |
-| remnant-2 | 11 | 9 | 7 | 3 | 3 | 1 | 0 | 0 | 0 | 1 |
-| remnant-3 | 16 | 16 | 16 | 6 | 6 | 15 | 0 | 3 | 0 | 1.6 |
-| remnant-4 | 4 | 4 | 3 | 2 | 2 | 1 | 0 | 0 | 0 | below 0.8 |
-| remnant-5 | 16 | 16 | 15 | 9 | 6 | 3 | 0 | 0 | 0 | 1.25 |
-| remnant-6 | 2 | 2 | 2 | 2 | 2 | 0 | 0 | 2 | 2 | below 0.8 |
+The mission table of this round is at the end of this file (## Missions, check-missions 2026-12-28); the older tables were removed.
 
 Against the Round 8 table (`--missions`, same seeds) the ordinary person lost most: quorum-4 16 to 6, remnant-4 11 to 4, remnant-2 15 to 9,
 mandate-5 0 to 6 (now above 0 but still under the 50-85 target), quorum-2 14 to 16 and remnant-5 13 to 16 rose. The mission targets
@@ -678,3 +566,121 @@ mandate-5 0 to 6 (now above 0 but still under the 50-85 target), quorum-2 14 to 
 2. The good against hard: the hard's first wave at 2 minutes takes the good's collectors. A good person would keep more fighters back.
 3. The chance numbers of `persona()` are the test's choice (above); the lead may give them.
 4. `core/README.md` still says the normal's first wave waits 96 seconds; it is not in this lane's files, so it is not changed here.
+
+## Missions (check-missions, 2026-12-28)
+
+The made-up people (`core/test/person.py`) play the 18 missions on seeds 65 to 80 (16 games each, 864 games per table), after the last mission change of this round. The goals are the task's: the margin is the greatest F at which the ordinary person wins half or more (`--margin`); at F 1.0 the ordinary person wins 60 % or more, the good 75 % or more, and the beginner 75 % or more in mission 1; the median war lasts 5 to 20 minutes (mission 1 from 4). The margin bands: m1 2.0 or more; m2 1.6 to 2.2; m3 1.4 to 1.9; m4 1.25 to 1.7; m5 1.15 to 1.5; m6 1.05 to 1.35. The table of the earlier rounds used per-row bands (70-95 %, 50-85 %, 35-70 %); the `OUT` marks in the table below are those old bands and are not the goals.
+
+`python core/test/person.py --missions --first 65 --seeds 16`:
+
+| mission | made-up person | wins | games | wins % | war minutes (median) | lost: core, time, died, other |
+|---|---|---|---|---|---|---|
+| quorum-1 | beginner | 15 | 16 | 94 ok | 10.6 | 0, 1, 0, 0 |
+| quorum-1 | ordinary | 16 | 16 | 100 | 8.7 | 0, 0, 0, 0 |
+| quorum-1 | good | 16 | 16 | 100 | 9.0 | 0, 0, 0, 0 |
+| quorum-2 | beginner | 16 | 16 | 100 | 16.0 | 0, 0, 0, 0 |
+| quorum-2 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 16.0 | 0, 0, 0, 0 |
+| quorum-2 | good | 16 | 16 | 100 | 16.0 | 0, 0, 0, 0 |
+| quorum-3 | beginner | 14 | 16 | 88 | 7.1 | 0, 2, 0, 0 |
+| quorum-3 | ordinary | 14 | 16 | 88 ok | 7.0 | 0, 2, 0, 0 |
+| quorum-3 | good | 12 | 16 | 75 | 7.0 | 0, 4, 0, 0 |
+| quorum-4 | beginner | 9 | 16 | 56 | 16.0 | 7, 0, 0, 0 |
+| quorum-4 | ordinary | 14 | 16 | 88 OUT (want 50-85) | 16.0 | 2, 0, 0, 0 |
+| quorum-4 | good | 16 | 16 | 100 | 16.0 | 0, 0, 0, 0 |
+| quorum-5 | beginner | 8 | 16 | 50 | 7.9 | 0, 0, 0, 8 |
+| quorum-5 | ordinary | 15 | 16 | 94 OUT (want 50-85) | 6.7 | 0, 0, 0, 1 |
+| quorum-5 | good | 15 | 16 | 94 | 6.6 | 0, 0, 0, 1 |
+| quorum-6 | beginner | 5 | 16 | 31 | 17.3 | 11, 0, 0, 0 |
+| quorum-6 | ordinary | 16 | 16 | 100 OUT (want 35-70) | 20.0 | 0, 0, 0, 0 |
+| quorum-6 | good | 16 | 16 | 100 ok | 20.0 | 0, 0, 0, 0 |
+| mandate-1 | beginner | 16 | 16 | 100 ok | 4.6 | 0, 0, 0, 0 |
+| mandate-1 | ordinary | 16 | 16 | 100 | 6.3 | 0, 0, 0, 0 |
+| mandate-1 | good | 16 | 16 | 100 | 6.1 | 0, 0, 0, 0 |
+| mandate-2 | beginner | 5 | 16 | 31 | 3.0 | 11, 0, 0, 0 |
+| mandate-2 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 11.1 | 0, 0, 0, 0 |
+| mandate-2 | good | 16 | 16 | 100 | 11.1 | 0, 0, 0, 0 |
+| mandate-3 | beginner | 16 | 16 | 100 | 4.6 | 0, 0, 0, 0 |
+| mandate-3 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 5.0 | 0, 0, 0, 0 |
+| mandate-3 | good | 16 | 16 | 100 | 6.2 | 0, 0, 0, 0 |
+| mandate-4 | beginner | 14 | 16 | 88 | 8.3 | 2, 0, 0, 0 |
+| mandate-4 | ordinary | 15 | 16 | 94 OUT (want 50-85) | 8.3 | 1, 0, 0, 0 |
+| mandate-4 | good | 16 | 16 | 100 | 8.3 | 0, 0, 0, 0 |
+| mandate-5 | beginner | 16 | 16 | 100 | 7.0 | 0, 0, 0, 0 |
+| mandate-5 | ordinary | 16 | 16 | 100 OUT (want 50-85) | 7.0 | 0, 0, 0, 0 |
+| mandate-5 | good | 16 | 16 | 100 | 7.0 | 0, 0, 0, 0 |
+| mandate-6 | beginner | 16 | 16 | 100 | 4.9 | 0, 0, 0, 0 |
+| mandate-6 | ordinary | 13 | 16 | 81 OUT (want 35-70) | 8.3 | 0, 0, 3, 0 |
+| mandate-6 | good | 16 | 16 | 100 ok | 4.9 | 0, 0, 0, 0 |
+| remnant-1 | beginner | 15 | 16 | 94 ok | 10.0 | 1, 0, 0, 0 |
+| remnant-1 | ordinary | 15 | 16 | 94 | 10.0 | 1, 0, 0, 0 |
+| remnant-1 | good | 16 | 16 | 100 | 10.0 | 0, 0, 0, 0 |
+| remnant-2 | beginner | 15 | 16 | 94 | 3.9 | 0, 1, 0, 0 |
+| remnant-2 | ordinary | 11 | 16 | 69 OUT (want 70-95) | 8.1 | 5, 0, 0, 0 |
+| remnant-2 | good | 11 | 16 | 69 | 10.2 | 5, 0, 0, 0 |
+| remnant-3 | beginner | 2 | 16 | 12 | 5.4 | 0, 1, 13, 0 |
+| remnant-3 | ordinary | 12 | 16 | 75 ok | 6.2 | 0, 0, 4, 0 |
+| remnant-3 | good | 8 | 16 | 50 | 6.2 | 0, 2, 6, 0 |
+| remnant-4 | beginner | 13 | 16 | 81 | 19.2 | 3, 0, 0, 0 |
+| remnant-4 | ordinary | 13 | 16 | 81 ok | 19.2 | 3, 0, 0, 0 |
+| remnant-4 | good | 15 | 16 | 94 | 19.2 | 1, 0, 0, 0 |
+| remnant-5 | beginner | 16 | 16 | 100 | 6.7 | 0, 0, 0, 0 |
+| remnant-5 | ordinary | 11 | 16 | 69 ok | 6.6 | 0, 0, 5, 0 |
+| remnant-5 | good | 16 | 16 | 100 | 6.6 | 0, 0, 0, 0 |
+| remnant-6 | beginner | 2 | 16 | 12 | 13.1 | 12, 2, 0, 0 |
+| remnant-6 | ordinary | 13 | 16 | 81 OUT (want 35-70) | 13.2 | 1, 2, 0, 0 |
+| remnant-6 | good | 16 | 16 | 100 ok | 13.0 | 0, 0, 0, 0 |
+
+`python core/test/person.py --margin --first 65 --seeds 16` (wins out of 16 for each F; the margin is the greatest F with 8 or more):
+
+| mission | F 0.8 | F 1 | F 1.15 | F 1.25 | F 1.4 | F 1.6 | F 1.8 | F 2 | F 2.2 | margin |
+|---|---|---|---|---|---|---|---|---|---|---|
+| quorum-1 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
+| quorum-2 | 16 | 16 | 16 | 16 | 15 | 15 | 16 | 16 | 16 | 2.2 or more |
+| quorum-3 | 14 | 14 | 14 | 14 | 14 | 0 | 0 | 0 | 0 | 1.4 |
+| quorum-4 | 14 | 14 | 14 | 7 | 7 | 0 | 0 | 0 | 0 | 1.15 |
+| quorum-5 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 2.2 or more |
+| quorum-6 | 15 | 16 | 13 | 6 | 4 | 0 | 0 | 0 | 0 | 1.15 |
+| mandate-1 | 16 | 16 | 16 | 16 | 16 | 16 | 12 | 12 | 12 | 2.2 or more |
+| mandate-2 | 16 | 16 | 16 | 12 | 12 | 11 | 3 | 3 | 3 | 1.6 |
+| mandate-3 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
+| mandate-4 | 15 | 15 | 15 | 5 | 5 | 3 | 0 | 0 | 0 | 1.15 |
+| mandate-5 | 16 | 16 | 16 | 3 | 3 | 3 | 0 | 0 | 0 | 1.15 |
+| mandate-6 | 13 | 13 | 13 | 4 | 4 | 4 | 4 | 4 | 4 | 1.15 |
+| remnant-1 | 15 | 15 | 15 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
+| remnant-2 | 11 | 11 | 11 | 9 | 9 | 4 | 4 | 4 | 4 | 1.4 |
+| remnant-3 | 16 | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 1.15 |
+| remnant-4 | 16 | 13 | 12 | 11 | 11 | 9 | 10 | 9 | 9 | 2.2 or more |
+| remnant-5 | 16 | 11 | 6 | 6 | 0 | 2 | 0 | 0 | 0 | 1 |
+| remnant-6 | 16 | 13 | 11 | 6 | 10 | 8 | 1 | 1 | 2 | 1.6 |
+
+Goals met and missed (seeds 65-80):
+- Margin met: quorum-1 (2.2 or more; the test stops at 2.2), quorum-2 (2.2 or more, at the top of its 1.6-2.2 band), quorum-3 (1.4), quorum-6 (1.15), mandate-1 (2.2 or more), mandate-2 (1.6), mandate-5 (1.15), mandate-6 (1.15), remnant-1 (2.2 or more).
+- Margin missed: quorum-4 (1.15, band 1.25-1.7); quorum-5 (2.2 or more, band 1.15-1.5); mandate-3 (2.2 or more, band 1.4-1.9); mandate-4 (1.15, band 1.25-1.7); remnant-2 (1.4, band 1.6-2.2); remnant-3 (1.15, band 1.4-1.9); remnant-4 (2.2 or more, band 1.25-1.7); remnant-5 (1.0, band 1.15-1.5); remnant-6 (1.6, band 1.05-1.35). Not tuned in this round: a number change is a balance decision for the owner.
+- F 1.0, ordinary 60 % or more: met in all 18 (lowest remnant-2 and remnant-5, 69 %).
+- F 1.0, good 75 % or more: missed by remnant-3 (50 %) and remnant-2 (69 %).
+- F 1.0, beginner 75 % or more in mission 1: met (quorum-1 94 %, mandate-1 100 %, remnant-1 94 %).
+- Median war length 5 to 20 minutes: met in all; the shortest is mandate-3 ordinary (5.0 minutes), the longest quorum-6 ordinary (20.0). Mission 1 from 4 minutes: met (mandate-1 beginner 4.6).
+- Not played to the end on the PC: remnant-6 (the scripted win loses to the Mandate attack at about 6 to 7 minutes; the core test wins it).
+
+What the player lives through (one sentence each, from the goal and task lines):
+- quorum-1: you raise a hive on the dust by the field, the motes bank 200 helium before the clock is at 0.
+- quorum-2: you build a foundry on the dust, destroy every Mandate building and hold the core until the clock is at 0.
+- quorum-3: you go round the rim's end to the east, bring Øje and two more out through the exit, and hold it while the clock runs down.
+- quorum-4: you keep masts 1 and 2 standing, power them with petals by the masts, and hold until the clock is at 0.
+- quorum-5: you burn the freight Lagune in the sun before it leaves south, before the clock is at 0.
+- quorum-6: you keep the army by Core A through the vote, since Core A holds the signal, until the clock is at 0.
+- mandate-1: you build the refinery on the dark sand, haulers bring helium home, and you destroy Core B before the clock is at 0.
+- mandate-2: you build a barracks and gatekeepers, keep the refinery and the landing up, and hold until the clock is at 0.
+- mandate-3: you build eight fighters first, then kill Øje when it comes up on the rim after four minutes, before the clock is at 0.
+- mandate-4: you build panels in the shadow, where they give nothing, and hold the landing and the ridge road until the clock is at 0.
+- mandate-5: you clear the Quorum south of the ring, then take Ortiz from the crater to the exit before the clock is at 0.
+- mandate-6: you bring bulwarks up to the gallery and stand twelve seconds on the switch, before the clock is at 0.
+- remnant-1: you send the riders to the gate first and hold it and the minehead until the clock is at 0.
+- remnant-2: you build a yard for the oxen, which break gatekeepers, then raze every Mandate house before the clock is at 0.
+- remnant-3: you dig with the mole and riders to Hide, wait for the friends in the south-west, and clear the pad for 60 seconds with no base.
+- remnant-4: you keep at least two field shafts standing until the clock is at 0, while the rim by the field opens.
+- remnant-5: you clear the bulwark north of the rim, wait for the gap to open, and put the ledger into the shaft before the clock is at 0.
+- remnant-6: you build an army, and when the ship is over the ring you keep its three places clear for a minute before the clock is at 0.
+
+History: the mission tables of Rounds 6, 8 and 9 (seeds 1-16, the Mandate on 1-16, the margin on 1-16) were removed from this file; their numbers are in the git history of this file.
+The per-row bands of those tables are replaced by the goals above; the mission rules and words of this round are in `missions/*.toml` and `docs/missions/*.md`.
