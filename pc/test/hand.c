@@ -27,6 +27,7 @@ static void map_box(int x, int y, int w, int h, u8 colour)
 
 void view_start(void) {}
 void view_events(void) {}
+int view_came_up(int u) { return u < 0; }     /* nothing goes under in this test */
 
 void view_look(int tx, int ty)
 {
