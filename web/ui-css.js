@@ -19,6 +19,7 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
 .mn-hint { min-height: 2.5em; color: #ffc648; }
 .mn-what { min-height: 1.4em; color: #f4f8ff; }
 .mn-sel { display: flex; flex-direction: column; gap: 3px; min-height: 0; }
+.mn-sel-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .mn-title { font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
 .mn-line { color: #b7c2d1; }
 .mn-head { font-weight: bold; border-bottom: 1px solid #56617d; padding-bottom: 2px; }
@@ -55,10 +56,7 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
   .mn-mini { width: 120px; height: 120px; grid-row: 1 / span 3; grid-column: 1; align-self: start; }
   .mn-stock, .mn-hint, .mn-what { grid-column: 2; }
   .mn-sel, .mn-cmd, .mn-build, .mn-msgs, .mn-tools { grid-column: 1 / -1; }
-  .mn-sel { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-auto-rows: 32px; gap: 0 8px; align-items: center; }
-  .mn-sel > .mn-pic { grid-row: 1 / span 3; grid-column: 1; }   /* the picture (96 px at most) beside three rows of words */
-  .mn-sel > .mn-title, .mn-sel > .mn-line { grid-column: 2; }
-  .mn-sel > .mn-bar { grid-column: 1 / -1; }
+  .mn-sel { flex-direction: row; align-items: center; gap: 8px; }   /* the picture beside its words */
   .mn-hint { min-height: 1.3em; }                  /* no empty line kept for a hint on a phone */
   .mn-what { min-height: 0; }
   .mn-btn { min-height: 44px; }                    /* a phone's buttons are at least 44 px high */

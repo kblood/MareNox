@@ -859,10 +859,13 @@ export function createUI(opt) {
     sel.textContent = '';
     if (!m.title) return;
     if (m.pic) sel.appendChild(picEl(m.pic));
-    sel.appendChild(el('div', 'mn-title', m.title));
-    for (const line of m.lines) sel.appendChild(el('div', 'mn-line', line));
-    if (m.bar != null) sel.appendChild(bar(m.bar));
-    if (m.bar2 != null) sel.appendChild(bar(m.bar2));
+    // the words in one column beside the picture (a phone puts them in a row with it)
+    const txt = el('div', 'mn-sel-txt');
+    txt.appendChild(el('div', 'mn-title', m.title));
+    for (const line of m.lines) txt.appendChild(el('div', 'mn-line', line));
+    if (m.bar != null) txt.appendChild(bar(m.bar));
+    if (m.bar2 != null) txt.appendChild(bar(m.bar2));
+    sel.appendChild(txt);
   }
   function refreshSelModel() {
     const m = modelSel();
