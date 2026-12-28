@@ -132,6 +132,7 @@ const char *plat_save_file(const char *name) { return plat_file(name); }   /* th
 
 static void press(int k) { in.held[k & 127] = 1; if (in.n_hit < 16) in.hit[in.n_hit++] = (u8)k; }
 
+static int queued_moved;                   /* the queued line comes after a small map click: the view is moved */
 static char queued[400];                  /* a line done before the next line of the file: a tile click after the view moved, or a line
                                              that waits for the words of a mission to be read */
 static char until_c[120];                 /* the condition an until waits for; waiting: an until is on */
@@ -144,34 +145,33 @@ static void fail_script(const char *why)
     exit(1);
 }
 
-/* the dot of the middle of tile tx, ty as the view stands; 0 when it is not on the map window */
-static int tile_dot(int tx, int ty, int *x, int *y)
+/* the dot of the middle of tile tx, ty once the small map has centred the view on it (view_look: the same sums, the view kept on
+ * the map). The head does not read the view: the small map click always centres it first */
+static void tile_dot(int tx, int ty, int *x, int *y)
 {
-    *x = TILE * tx + TILE / 2 - cam_x + MAP_X;
-    *y = TILE * ty + TILE / 2 - cam_y + MAP_Y;
-    return *x >= MAP_X && *x < MAP_X + MAP_WW && *y >= MAP_Y && *y < MAP_Y + MAP_HH;
+    int mx = NOX_W * TILE - MAP_WW, my = NOX_W * TILE - MAP_HH;
+    int cx = TILE * tx + TILE / 2 - MAP_WW / 2, cy = TILE * ty + TILE / 2 - MAP_HH / 2;
+    cx = cx < 0 ? 0 : cx > mx ? mx : cx;
+    cy = cy < 0 ? 0 : cy > my ? my : cy;
+    *x = TILE * tx + TILE / 2 - cx + MAP_X;
+    *y = TILE * ty + TILE / 2 - cy + MAP_Y;
 }
 
-/* a click (right: the right button) on the ground at a tile. Off the window: a click on the small map first, which centres the view
- * there; the tile click is queued and comes after it. moved: the view has been moved already (the queued click) */
+/* a click (right: the right button) on the ground at a tile: a click on the small map first, which centres the view there, and the
+ * tile click is queued and comes after it (queued_moved: the view has been moved already) */
 static void tile_click(int right, int tx, int ty, int moved)
 {
-    static int tries;                     /* small map clicks that did not bring the tile into view yet */
     int x, y;
     if (tx < 0 || ty < 0 || tx >= NOX_W || ty >= NOX_W) fail_script("a tile outside the map");
     if (nox_winner() != NOX_NONE) fail_script("the war is over before the tile click");
-    if (!tile_dot(tx, ty, &x, &y)) {
-        if (moved && ++tries > 3) {       /* the small map click is applied a frame or two late: a few tries */
-            printf("the script says: the view did not move to tile %d %d (cam %d %d)\n", tx, ty, cam_x, cam_y);
-            exit(1);
-        }
-        if (!moved) tries = 0;
+    if (!moved) {
         sprintf(queued, "%s %d %d", right ? "rtile" : "tile", tx, ty);
+        queued_moved = 1;
         in.x = SMALL_X + 2 * tx + 1, in.y = SMALL_Y + 2 * ty + 1;
         in.left = in.left_hit = 1, after = 1, pause_ = 3;
         return;
     }
-    tries = 0;
+    tile_dot(tx, ty, &x, &y);
     in.x = x, in.y = y;
     if (right) in.right = in.right_hit = 1;
     else in.left = in.left_hit = 1;
@@ -274,7 +274,8 @@ void plat_frame(void)
         if (queued[0]) {
             strcpy(line, queued);
             queued[0] = 0;
-            moved = 1;
+            moved = queued_moved;
+            queued_moved = 0;
         } else {
             if (!fgets(line, sizeof line, script)) break;
             if (!strchr(line, '\n') && !feof(script)) { printf("the script says: a line is longer than 399 bytes: %.40s\n", line); exit(1); }
