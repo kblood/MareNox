@@ -1,110 +1,240 @@
-# Quorum victory. The vote is counted in nines, and one tone is missing: the raised fourth never comes.
-# Key and instruments as quorum-calm: D minor, G# is the tone that is missing.
-# Chord: Dm all the way. Counting: D F A D A F D, then the place of the G# is silent.
-# Form: W1 counting, W2 the count again with glitter, W3 the count breaks off, W4 holds the chord and ends.
-# Voices: lead = voice 1, pad = voice 2 (arp counting in nines), glass = voice 3 (glitter).
+# Quorum / Resolution / D minor, PAL
+# 16 rows per bar. Voice 3 can be borrowed anywhere.
 tune quorum-victory
-speed 10
+speed 6
 rows 16
-volume 7
 once
+volume 12
 
-instrument lead
+instrument signal
   wave pul
-  pulse 2048 step 5 from 1024 to 3072
-  adsr 3 9 9 9
-  vibrato 14 speed 12 after 40
-  slide 25
+  adsr 2 3 5 4
+  pulse 1152 step 35 from 832 to 2800
+  vibrato 19 speed 4 after 16
 end
 
-instrument pad
+instrument bend
   wave pul
-  pulse 1200 step 2 from 600 to 2800
-  adsr 6 10 10 9
-  arp 0 3 7 12 7 3 0 3 7
-  filter lp from 40 to 120 step 1 res 6 round
+  adsr 2 3 5 4
+  slide 82
 end
 
-instrument glass
-  wave tri+ring
-  adsr 2 9 8 10
-  vibrato 30 speed 8 after 24
+instrument low
+  wave saw
+  adsr 0 5 11 3
+  filter lp from 27 to 109 step 9 res 4
 end
 
-pattern W1
-  D-4 lead | D-3 pad | ...
+instrument thud
+  wave tri saw
+  adsr 0 5 12 3
+  arp 18 7 0 stay
+  filter lp from 24 to 90 step 6 res 4
+end
+
+instrument kick
+  wave pul tri
+  adsr 0 7 11 3
+  arp 22 10 3 0 stay
+end
+
+instrument snare
+  wave noi noi tri noi
+  adsr 0 5 0 2
+  arp 10 0 7 stay
+end
+
+instrument hat
+  wave noi
+  adsr 0 1 0 1
+  arp 12 0 stay
+end
+
+instrument ice
+  wave tri
+  adsr 1 3 3 2
+end
+
+instrument frost
+  wave pul
+  pulse 1800 step 14 from 1500 to 2150
+  adsr 4 2 4 3
+end
+
+instrument crown
+  wave tri
+  adsr 2 8 11 6
+end
+
+pattern call1
+  D-5 signal /15   | D-2 thud /10     | G-1 kick /8
+  ...              | ...              | ...
+  ...              | D-3 low /10      | C-5 hat /2
+  F-5 signal /15   | ...              | F-4 ice /4
+  ...              | D-2 thud /10     | D-3 snare /4
+  ...              | ...              | A-4 ice /4
+  E-5 signal /9    | D-3 low /10      | C-5 hat /2
+  ...              | ...              | D-5 ice /4
+  D-5 signal /24   | D-2 thud /10     | G-1 kick /8
+  ...              | ...              | ...
+  ...              | D-3 low /10      | C-5 hat /2
+  ...              | ...              | F-4 ice /4
+  ...              | D-2 thud /10     | D-3 snare /4
+  A-4 signal /15   | ...              | A-4 ice /4
+  ...              | D-3 low /10      | C-5 hat /2
+  ...              | ...              | D-5 ice /4
+end
+
+pattern call2
+  C-5 signal /15   | A#1 thud /10     | G-1 kick /8
+  ...              | ...              | ...
+  ...              | A#2 low /10      | C-5 hat /2
+  D-5 signal /15   | ...              | D-4 ice /4
+  ...              | A#1 thud /10     | D-3 snare /4
+  ...              | ...              | F-4 ice /4
+  F-5 signal /18   | A#2 low /10      | C-5 hat /2
+  ...              | ...              | A#4 ice /4
+  ...              | A#1 thud /10     | G-1 kick /8
+  ...              | ...              | ...
+  D-5 signal /18   | A#2 low /10      | C-5 hat /2
+  ...              | ...              | D-4 ice /4
+  ...              | A#1 thud /10     | D-3 snare /4
+  ...              | ...              | F-4 ice /4
+  C-5 signal /9    | A#2 low /10      | C-5 hat /2
+  ...              | ...              | A#4 ice /4
+end
+
+pattern rise3
+  G-4 signal /18   | G-1 thud /10     | G-1 kick /8
+  ...              | ...              | G-3 ice /4
+  ...              | G-2 low /10      | C-5 hat /2
+  ...              | ...              | A#3 ice /4
+  A#4 signal /18   | G-1 thud /10     | D-3 snare /4
+  ...              | ...              | D-4 ice /4
+  ...              | G-2 low /10      | C-5 hat /2
+  ...              | ...              | G-4 ice /4
+  D-5 signal /18   | G-1 thud /10     | G-1 kick /8
+  ...              | ...              | G-3 ice /4
+  ...              | G-2 low /10      | C-5 hat /2
+  ...              | ...              | A#3 ice /4
+  G-5 signal /18   | G-1 thud /10     | D-3 snare /4
+  ...              | ...              | D-4 ice /4
+  ...              | G-2 low /10      | C-5 hat /2
+  ...              | ...              | G-4 ice /4
+end
+
+pattern rise4
+  A-4 signal /15   | A-1 thud /10     | G-1 kick /8
+  ...              | ...              | A-3 ice /4
+  ...              | A-2 low /10      | C-5 hat /2
+  C#5 signal /15   | ...              | C#4 ice /4
+  ...              | A-1 thud /10     | D-3 snare /4
+  ...              | ...              | E-4 ice /4
+  E-5 signal /15   | A-2 low /10      | E-3 snare /3
+  ...              | ...              | A-4 ice /4
+  ...              | A-1 thud /10     | G-1 kick /8
+  A-5 frost  /15   | ...              | A-3 ice /4
+  ...              | A-2 low /10      | E-3 snare /3
+  ...              | ...              | C#4 ice /4
+  G-5 signal /9    | A-1 thud /10     | D-3 snare /4
+  ...              | ...              | E-3 snare /3
+  E-5 signal /9    | A-2 low /10      | E-3 snare /3
+  ...              | ...              | E-3 snare /3
+end
+
+pattern return1
+  D-5 signal /15   | D-2 thud /10     | G-1 kick /8
+  ...              | ...              | D-4 ice /4
+  ...              | D-3 low /10      | C-5 hat /2
+  F-5 signal /15   | ...              | F-4 ice /4
+  ...              | D-2 thud /10     | D-3 snare /4
+  ...              | ...              | A-4 ice /4
+  E-5 signal /9    | D-3 low /10      | C-5 hat /2
+  ...              | ...              | D-5 ice /4
+  D-5 signal /24   | D-2 thud /10     | G-1 kick /8
+  ...              | ...              | D-4 ice /4
+  ...              | D-3 low /10      | C-5 hat /2
+  ...              | ...              | F-4 ice /4
+  ...              | D-2 thud /10     | D-3 snare /4
+  A-4 signal /15   | ...              | A-4 ice /4
+  ...              | D-3 low /10      | C-5 hat /2
+  ...              | ...              | D-5 ice /4
+end
+
+pattern return2
+  C-5 signal /15   | A#1 thud /10     | G-1 kick /8
+  ...              | ...              | A#3 ice /4
+  ...              | A#2 low /10      | C-5 hat /2
+  D-5 signal /15   | ...              | D-4 ice /4
+  ...              | A#1 thud /10     | D-3 snare /4
+  ...              | ...              | F-4 ice /4
+  F-5 signal /18   | A#2 low /10      | C-5 hat /2
+  ...              | ...              | A#4 ice /4
+  ...              | A#1 thud /10     | G-1 kick /8
+  ...              | ...              | A#3 ice /4
+  D-5 signal /18   | A#2 low /10      | C-5 hat /2
+  ...              | ...              | D-4 ice /4
+  ...              | A#1 thud /10     | D-3 snare /4
+  ...              | ...              | F-4 ice /4
+  C-5 signal /9    | A#2 low /10      | C-5 hat /2
+  ...              | ...              | A#4 ice /4
+end
+
+pattern answer
+  G-4 signal /20   | G-1 thud /10     | G-1 kick /8
+  ...              | ...              | G-3 ice /4
+  ...              | G-2 low /10      | C-5 hat /2
+  ...              | ...              | A#3 ice /4
+  A#4 signal /20   | G-1 thud /10     | D-3 snare /4
+  ...              | ...              | D-4 ice /4
+  ...              | G-2 low /10      | C-5 hat /2
+  ...              | ...              | G-4 ice /4
+  D-5 signal /20   | G-1 thud /10     | G-1 kick /8
+  ...              | ...              | G-3 ice /4
+  ...              | G-2 low /10      | C-5 hat /2
+  ...              | ...              | A#3 ice /4
+  A#4 signal /20   | G-1 thud /10     | D-3 snare /4
+  ...              | ...              | D-4 ice /4
+  ...              | G-2 low /10      | C-5 hat /2
+  ...              | ...              | G-4 ice /4
+end
+
+pattern verdict
+  E-5 signal /18   | A-1 thud /10     | G-1 kick /8
+  ...              | ...              | ...
+  ...              | A-2 low /10      | ...
+  ...              | ...              | ...
+  A-4 signal /16   | A-1 thud /10     | D-3 snare /4
+  ...              | ...              | ...
+  ...              | A-2 low /10      | ...
+  ...              | ...              | ...
+  C#5 signal /16   | A-1 thud /10     | A-3 ice /6
+  ...              | ...              | ...
+  ...              | A-2 low /10      | C#4 ice /6
+  ...              | ...              | ...
+  E-5 signal /18   | A-1 thud /10     | E-4 ice /6
+  ...              | ...              | ...
+  ...              | A-2 low /10      | A-4 ice /6
+  ...              | ...              | ...
+end
+
+pattern seal
+  D-5 signal /90 | D-2 low /90 | F-4 crown /90
   ... | ... | ...
-  F-4 lead | ... | ...
   ... | ... | ...
-  A-4 lead | ... | ...
   ... | ... | ...
-  D-5 lead | ... | ...
   ... | ... | ...
-  A-4 lead | ... | ...
   ... | ... | ...
-  F-4 lead | ... | ...
   ... | ... | ...
-  D-4 lead | ... | ...
   ... | ... | ...
-  --- | ... | ...
+  ... | ... | ...
+  ... | ... | ...
+  ... | ... | ...
+  ... | ... | ...
+  ... | ... | ...
+  ... | ... | ...
+  ... | ... | ...
   ... | ... | ...
 end
 
-pattern W2
-  D-5 lead | ... | ...
-  ... | ... | ...
-  A-4 lead | ... | F-5 glass /4
-  ... | ... | ...
-  F-4 lead | ... | ...
-  ... | ... | ...
-  D-4 lead | ... | ...
-  ... | ... | A-5 glass /4
-  A-4 lead | ... | ...
-  ... | ... | ...
-  F-4 lead | ... | ...
-  ... | ... | ...
-  D-4 lead | ... | D-6 glass /4
-  ... | ... | ...
-  --- | ... | ...
-  ... | ... | ...
-end
-
-pattern W3
-  A-4 lead | ... | ...
-  ... | ... | ...
-  F-4 lead | ... | ...
-  ... | ... | ...
-  D-4 lead | ... | ...
-  ... | ... | ...
-  --- | --- | F-5 glass /3
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  D-4 lead | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-end
-
-pattern W4
-  D-4 lead | D-3 pad | F-5 glass
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-  ... | ... | ...
-end
-
-play W1 W2 W3 W4
+play call1 call2 answer rise4 return1 return2 verdict seal
