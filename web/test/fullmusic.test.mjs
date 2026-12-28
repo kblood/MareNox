@@ -123,6 +123,30 @@ test('at most two tunes are kept decoded: the others are let go', async () => {
   assert.ok(full.cached('b') && full.cached('c'));
 });
 
+test('the tune asked for is kept: a load that finishes later does not let it go, and unmute plays it again', async () => {
+  const ctx = fakeCtx();
+  const tunes = { alpha: tuneText('quorum-battle'), beta: tuneText('quorum-battle'), gamma: tuneText('quorum-battle') };
+  const { fetchFn } = folder({
+    'music.json': { alpha: PILOT, beta: PILOT, gamma: PILOT }, 'alpha.mp3': MP3, 'beta.mp3': MP3, 'gamma.mp3': MP3,
+  });
+  const sound = await createSound({ ctx, search: '', tunes, base: BASE, fetchFn, log: () => {} });
+  const settle = () => new Promise((r) => setTimeout(r, 30));
+  sound.music('beta', { fade: 0.05 });
+  await settle();                                   // beta is loaded first
+  sound.music('alpha', { fade: 0.05 });
+  await settle();                                   // then alpha: both are kept
+  sound.music('gamma', { fade: 0.05 });             // gamma is asked for and is still loading
+  sound.music('beta', { fade: 0.05 });              // beta is asked for again: from memory, it is the tune now
+  await settle();                                   // gamma arrives: the memory keeps two, beta among them
+  assert.ok(sound.full.cached('beta'), 'the tune that plays is not let go');
+  sound.muted = true;
+  sound.muted = false;
+  await settle();
+  assert.ok(sound.fullNow, 'sound back: the tune is there (from memory or loaded again)');
+  assert.equal(sound.fullNow.name, 'beta');
+  sound.close();
+});
+
 test('the sound: the notes play until the file is loaded, then the file cross-fades in with its loop', async () => {
   const ctx = fakeCtx();
   const tunes = { 'quorum-battle': tuneText('quorum-battle'), title: tuneText('title') };

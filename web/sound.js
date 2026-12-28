@@ -159,8 +159,10 @@ class Sound {
     if (this._muted && !was) {
       this._fullStop(0.05);
     } else if (!this._muted && was && this.cur && this.full) {
-      const entry = this.full.cached(this.cur);
-      if (entry) this._fullTo(this.cur, entry, 1.0);
+      const name = this.cur;
+      const entry = this.full.cached(name);
+      if (entry) this._fullTo(name, entry, 1.0);
+      else this.full.load(name).then((got) => { if (got && !this._muted && this.cur === name) this._fullTo(name, got, 1.0); });
     }
   }
 
@@ -266,6 +268,7 @@ class Sound {
   music(name, { fade = 1.5 } = {}) {
     if (name === null) {
       this.cur = null;
+      if (this.full) this.full.want(null);
       this._fullStop(fade);
       this._fadeMusic(0, fade, () => {
         if (this.cur === null) {
@@ -281,6 +284,7 @@ class Sound {
     this.cur = name;
     if (!this.ctx) return true;
     if (this.full) {
+      this.full.want(name);
       const entry = this.full.cached(name);
       if (entry) {
         this._fullTo(name, entry, fade);

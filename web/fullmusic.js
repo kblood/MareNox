@@ -7,6 +7,7 @@
 //   const entry = await full.load('quorum-battle');      {name, buffer, start, loop, seconds} or null
 //   full.cached('quorum-battle')                          the same entry, at once, once it is loaded; else undefined
 //   full.start(entry, gainNode)                           a source playing it into gainNode; returns the source
+//   full.want(name)                                       the tune the page wants now: it is not let go to make room
 //
 // Memory: the decoded buffers of at most two tunes are kept (the one playing and the one coming); the rest are dropped.
 
@@ -54,6 +55,12 @@ export class FullMusic {
     this.manifestP = null;
     this.loads = new Map();            // name -> promise of an entry or null
     this.done = new Map();             // name -> entry, once decoded
+    this.wanted = null;                // the tune the page wants now (never let go, unless nothing else can be)
+  }
+
+  // the tune the page wants now (null: none)
+  want(name) {
+    this.wanted = name;
   }
 
   // the music.json of the folder, read once: a map of valid entries; null when there is no folder or no file
@@ -123,11 +130,11 @@ export class FullMusic {
     }
   }
 
-  // keeps the newest KEEP decoded tunes (the one asked for last is always one of them)
+  // keeps the newest KEEP decoded tunes; the one just loaded and the one wanted now are kept too
   _trim(keep) {
     const names = [...this.done.keys()];
     while (names.length > KEEP) {
-      const drop = names.find((n) => n !== keep);
+      const drop = names.find((n) => n !== keep && n !== this.wanted);
       if (drop === undefined) break;
       this.done.delete(drop);
       this.loads.delete(drop);
