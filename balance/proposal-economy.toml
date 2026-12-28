@@ -1,0 +1,27 @@
+# Proposed economy numbers, laid over rules/roster.toml by balance/economy.py.
+# Not applied to the roster: the coordinator decides. The reasons are in
+# docs/BALANCE-ECONOMY.md. 10 changes, none more than 30 %.
+
+[units.mote]
+pace = 5          # ticks per tile (was 4): slower flight to the field
+carries = 6       # sand per trip (was 8)
+
+[buildings.hive]
+sand = 208        # was 160
+seconds = 23      # was 18
+
+[units.hauler]
+sand = 120        # was 150
+carries = 56      # sand per trip (was 48)
+
+[buildings.refinery]
+sand = 200        # was 250
+
+[buildings.bay]
+sand = 176        # was 220
+
+[units.borer]
+sand = 90         # was 110
+
+[buildings.driver]
+helium = 156      # was 120: keeps the mass driver after 11:00
