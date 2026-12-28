@@ -28,7 +28,7 @@ def colours(a):
     return {tuple(int(v) for v in c) for c in np.unique(seen, axis=0)} if len(seen) else set()
 
 
-def look(path, size, cell, c64, filled=0.0):
+def look(path, size, cell, c64, filled=0.0, grid=False):
     """Faults of one sheet: its size, its alpha, its colours, cells that are empty."""
     if not path.exists():
         return ["missing"]
@@ -46,6 +46,8 @@ def look(path, size, cell, c64, filled=0.0):
             bad.append(f"{len(clash)} cells of 4 x 8 with more than one free colour, first at {clash[:4]}")
     elif wrong := colours(a) - FINE:
         bad.append(f"{len(wrong)} colours that are not in art/palette.json, such as {sorted(wrong)[:3]}")
+    if grid and (a != a[::2, ::2].repeat(2, 0).repeat(2, 1)).any():
+        bad.append("does not lie on the grid of 2 x 2 dots")
     for y in range(0, size[1], cell[1]):
         for x in range(0, size[0], cell[0]):
             if (a[y : y + cell[1], x : x + cell[0], 3] > 0).mean() < filled:
@@ -55,11 +57,11 @@ def look(path, size, cell, c64, filled=0.0):
 
 def all_sheets():
     for name, u in roster["units"].items():
-        yield f"art/{u['side']}/fine/units/{name}.png", (160, 128), (32, 32), False, 0.12
+        yield f"art/{u['side']}/fine/units/{name}.png", (160, 128), (32, 32), False, 0.12, True
         yield f"art/{u['side']}/c64/units/{name}.png", (32, 48), (8, 16), True, 0.15
     for name, b in roster["buildings"].items():
         w, h = b["size"]
-        yield f"art/{b['side']}/fine/buildings/{name}.png", (w * 256, h * 32), (w * 32, h * 32), False, 0.12
+        yield f"art/{b['side']}/fine/buildings/{name}.png", (w * 256, h * 32), (w * 32, h * 32), False, 0.12, True
         yield f"art/{b['side']}/c64/buildings/{name}.png", (w * 64, h * 16), (w * 8, h * 16), True, 0.12
     for kind, sheets, least in ("ground", GROUND, 0.0), ("effects", EFFECTS, 0.01):
         for name, (w, h) in sheets.items():
@@ -67,14 +69,19 @@ def all_sheets():
             yield f"art/{kind}/c64/{name}.png", (w * 8, h * 16), (8, 16), True, least
 
 
+def sheets_in(folder):
+    """Pictures of a folder without the overviews (look*.png)."""
+    return [p for p in sorted((ROOT / folder).glob("*.png")) if not p.name.startswith("look")]
+
+
 def pictures():
-    for p in sorted((ROOT / "art/scenes").glob("*.png")):
+    for p in sheets_in("art/scenes"):
         a, size = pixels(p)
         bad = [] if size == (320, 200) else [f"is {size}, must be 320 x 200"]
         if not bad and a[152:, :, :3].max() > 12:
             bad.append("the lowest 48 rows are not black")
         yield p, bad
-    for p in sorted((ROOT / "art/scenes/faces").glob("*.png")):
+    for p in sheets_in("art/scenes/faces"):
         a, size = pixels(p)
         bad = [] if size == (256, 64) else [f"is {size}, must be 256 x 64"]
         if not bad:
@@ -84,7 +91,7 @@ def pictures():
                 if not 0.002 < part < 0.15:
                     bad.append(f"frame {i} differs from the first in {part:.1%} of its dots; only mouth or eyes may")
         yield p, bad
-    for p in sorted((ROOT / "art/scenes/parts").glob("*.png")):
+    for p in sheets_in("art/scenes/parts"):
         a, (w, h) = pixels(p)
         bad = [] if w % 24 == 0 and h % 21 == 0 else [f"is {w} x {h}: not made of 24 x 21"]
         if len(colours(a)) > 3:
