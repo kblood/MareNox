@@ -23,8 +23,6 @@
 #define EDGE_STEP 4                  /* pictures between two steps of the window at the edge */
 #define SPRITE_TOP 44                /* the first line of the screen: a sprite's line is this plus the screen's */
 #define SPRITE_LEFT 129              /* the first dot of the screen in the horizontal count */
-#define SCREEN_W 320
-#define SCREEN_H 256
 
 /* The pointer, 16 x 16: '#' the outline (value 3: both planes), 'o' the fill (value 2: plane 1), '.' transparent. */
 static const char *const POINTER[16] = {
@@ -94,8 +92,18 @@ static void place_pointer(void)
     REG(SPR0PTL) = (nox_u16)(a & 0xFFFF);
 }
 
-static int tile_x(void) { return cam_x + mx / TILE; }
-static int tile_y(void) { return cam_y + my / TILE; }
+/* The tile under the pointer, kept to the window (a pointer on the frame is at its edge tile). */
+static int tile_x(void)
+{
+    int t = (mx - WIN_X) / TILE;
+    return cam_x + (t < 0 ? 0 : t > WIN_W - 1 ? WIN_W - 1 : t);
+}
+
+static int tile_y(void)
+{
+    int t = (my - WIN_Y) / TILE;
+    return cam_y + (t < 0 ? 0 : t > WIN_H - 1 ? WIN_H - 1 : t);
+}
 
 /* One of ours in a tile, or -1. */
 static int our_unit_at(int x, int y)
@@ -169,13 +177,13 @@ static void edge_scroll(void)
         edge_wait--;
         return;
     }
-    if (mx < EDGE)
+    if (mx < WIN_X + EDGE)
         dx = -1;
-    else if (mx > SCREEN_W - 1 - EDGE)
+    else if (mx > WIN_X + WIN_W * TILE - 1 - EDGE)
         dx = 1;
-    if (my < EDGE)
+    if (my < WIN_Y + EDGE)
         dy = -1;
-    else if (my > SCREEN_H - 1 - EDGE)
+    else if (my > WIN_Y + WIN_H * TILE - 1 - EDGE)
         dy = 1;
     if (dx || dy) {
         cam_move(dx, dy);

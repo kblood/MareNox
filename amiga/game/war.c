@@ -2,7 +2,8 @@
 
    The rules run in war_frame, one tick every TICK_FRAMES pictures (ten a second when the picture keeps up; a tick that is
    late makes the war later, it never makes it wrong). The picture is a window of WIN_W x WIN_H tiles of 16 x 16 dots, the
-   whole screen (320 x 256), over the 32 x 32 tiles of the map. Every tile of the window has a key that says what it shows
+   window at (0, 16) on the screen (320 x 256: a top line of 16 dots, the panel at the right, a bottom line of 16 dots), over
+   the 32 x 32 tiles of the map. Every tile of the window has a key that says what it shows
    (its fog, its ground, a building's kind and piece, a unit's kind, direction and step); a tile is drawn only when its key
    has changed since it was drawn. When the window moves, every key is new.
 
@@ -154,7 +155,7 @@ static void blit_cookie(const nox_u16 *mask, const nox_u16 *dots, nox_u16 *dst, 
 
 static nox_u16 *cell(int plane, int tx, int ty)
 {
-    return &scr_bits[plane][(ty * TILE) * ROW_WORDS + tx];
+    return &scr_bits[plane][(WIN_Y + ty * TILE) * ROW_WORDS + WIN_X / TILE + tx];
 }
 
 /* The key of a tile of the window: what it shows now. Equal keys show the same picture. */
@@ -281,7 +282,7 @@ void cam_move(int dx, int dy)
 /* The night: the rows the core has given to the night (NOX_DARK), as a band of the copper's colours. */
 static void paint_night(void)
 {
-    int top = (NOX_W - (int)g_front - cam_y) * TILE;
+    int top = WIN_Y + (NOX_W - (int)g_front - cam_y) * TILE;
     int bottom = top + NOX_SUN_ROWS * TILE;
 
     if (top < 0)
@@ -296,6 +297,34 @@ static void paint_night(void)
 }
 
 static unsigned long next_tick, ticks, limit;
+
+/* The colour the frame of the screen is filled with (the top and bottom lines, the panel): the most used colour of the sand. */
+static int ground_colour(void)
+{
+    int count[32], i, r, p, best = 0;
+    for (i = 0; i < 32; i++)
+        count[i] = 0;
+    for (r = 0; r < TILE; r++)
+        for (i = 0; i < 16; i++) {
+            int c = 0, bit = 15 - i;
+            for (p = 0; p < PLANES; p++)
+                c |= ((ground_planes[NOX_G_SAND][p][r] >> bit) & 1) << p;
+            count[c]++;
+        }
+    for (i = 1; i < 32; i++)
+        if (count[i] > count[best])
+            best = i;
+    return best;
+}
+
+/* The frame of the screen, outside the window: a colour of the ground. The panel and the lines are drawn over it later. */
+static void frame_fill(void)
+{
+    int g = ground_colour(), right = WIN_X + WIN_W * TILE, bottom = WIN_Y + WIN_H * TILE;
+    scr_fill(0, 0, SCR_W, WIN_Y, g);
+    scr_fill(right, WIN_Y, SCR_W - right, WIN_H * TILE, g);
+    scr_fill(0, bottom, SCR_W, SCR_H - bottom, g);
+}
 
 void war_begin(unsigned long tick_limit)
 {
@@ -319,6 +348,7 @@ void war_begin(unsigned long tick_limit)
     ticks = 0;
     limit = tick_limit;
     scr_palette(palette_day, palette_night);
+    frame_fill();
     hand_start();
 }
 

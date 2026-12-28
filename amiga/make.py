@@ -313,6 +313,7 @@ def war_orders(values, ticks=WAR_TICKS, walk=False):
 
 INPUT_TICK = 183                   # the computer's first unit of slot 0 stands at tile (7, 7) from tick 183 to 188 (the PC's run)
 INPUT_UNIT = (7, 7)                # tile of that unit; the pointer starts at (160, 128), the centre of a tile is 8 dots in
+WAR_WIN_Y = 16                     # the window's top line on the screen (game/war.h WIN_Y): the tiles start below the top line
 
 
 def war_input_orders():
@@ -322,8 +323,8 @@ def war_input_orders():
     are checked as told words (19: orders, 20: clicks that chose) and printed in the registers (D1, D2) at the end."""
     ux, uy = INPUT_UNIT
     # the pointer goes from (160, 128) to the unit's centre (ux * 16 + 8, uy * 16 + 8), then to the ground at (12, 9)
-    to_unit = (ux * 16 + 8 - 160, uy * 16 + 8 - 128)
-    to_ground = (12 * 16 + 8 - (ux * 16 + 8), 9 * 16 + 8 - (uy * 16 + 8))
+    to_unit = (ux * 16 + 8 - 160, WAR_WIN_Y + uy * 16 + 8 - 128)
+    to_ground = (12 * 16 + 8 - (ux * 16 + 8), 9 * 16 - uy * 16)
     return ("# the pointer, clicks and orders: the unit at tick %d, one click chooses it, a right click orders it, a click on ground\n"
             "# chooses nothing, the window scrolls at the edge; the war's end holds with the counts in D1 and D2\n"
             "told 0 %d %d\ntold 11 %d %d\npicture pointer 12\nmove %d %d\nrun 2\npicture pointed 12\nleft\nrun 10\n"

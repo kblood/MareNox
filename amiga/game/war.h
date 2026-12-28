@@ -4,8 +4,10 @@
 
 #include "../../core/nox.h"
 
-#define WIN_W 20                     /* tiles across the screen */
-#define WIN_H 16                     /* tiles down the screen */
+#define WIN_W 15                     /* tiles across the window: 240 dots, the panel is at the right (x 240 to 319) */
+#define WIN_H 14                     /* tiles down the window: 224 lines, the top line is 16 dots and the bottom line 16 (y 240) */
+#define WIN_X 0                      /* the window's corner on the screen, in dots */
+#define WIN_Y 16
 #define TILE 16
 #define TELL_ORDERS 19              /* told words after the checksums (war.c, hand.c): the orders given, the clicks that chose */
 #define TELL_CHOICE 20
