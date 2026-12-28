@@ -1,9 +1,9 @@
 /* The hand on the Amiga: the mouse, the pointer as the hardware sprite 0, the choice of units and the orders (step 2 of
-   docs/AMIGA.md). Once at the start, then once a picture, in the vertical blank: it only reads the mouse and the buttons,
-   sets the pointer's place and the sprite's data, and gives the core its orders between two ticks.
+   docs/AMIGA.md). Once at the start, then once a picture: it sets the pointer's place and the sprite's data, and gives
+   the core its orders between two ticks.
 
-   The mouse is read from the counters of port 1 (JOY0DAT: the low byte moves across, the high byte down); the left
-   button is the CIA-A's line 6, the right one is POT bit 10. A left click chooses one of ours under the pointer (or
+   The mouse and the buttons are read by input.c, once a picture (in_frame); the hand takes the pointer and the edges
+   from it. A left click chooses one of ours under the pointer (or
    nothing, on ground); a left drag over ground chooses the units of ours in the box. A right click sends the chosen
    units to the tile under the pointer, or, on one of theirs, makes them fire at it (nox_hit). Near the edge of the
    picture the window moves on by a tile, at most every EDGE_STEP pictures.
@@ -12,14 +12,12 @@
    also uses; so the pointer is outlined in red and filled in amber, the colours those registers have in the palette. */
 #include "../../core/nox.h"
 #include "../bench/tell.h"
+#include "input.h"
 #include "war.h"
 
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
-#define JOY0DAT 0x00A
-#define POTINP 0x016
 #define SPR0PTH 0x120
 #define SPR0PTL 0x122
-#define CIA_PRA (*(volatile unsigned char *)0xBFE001)
 
 #define EDGE 6                       /* dots from the edge of the picture where the window moves on */
 #define EDGE_STEP 4                  /* pictures between two steps of the window at the edge */
@@ -52,16 +50,13 @@ static const char *const POINTER[16] = {
    the two planes, then two zero words that end the sprite. */
 static nox_u16 pointer_data[2 + 2 * 16 + 2];
 
-static int mx, my;                    /* the pointer, in dots of the screen */
-static nox_u8 prev_joy_x, prev_joy_y;
-static int left_down, right_down;     /* held now */
+static int mx, my;                    /* the pointer, in dots of the screen (input.c) */
 static int press_tx, press_ty;        /* the tile where the left button went down */
 static int edge_wait;
 
 void hand_start(void)
 {
     int line;
-    nox_u16 joy = REG(JOY0DAT);
 
     for (line = 0; line < 16; line++) {
         nox_u16 a = 0, b = 0;
@@ -78,40 +73,11 @@ void hand_start(void)
         pointer_data[2 + 2 * line] = a;
         pointer_data[3 + 2 * line] = b;
     }
-    prev_joy_x = (nox_u8)(joy & 0xFF);
-    prev_joy_y = (nox_u8)(joy >> 8);
-    mx = SCREEN_W / 2;
-    my = SCREEN_H / 2;
-    left_down = right_down = 0;
+    mx = in_x();
+    my = in_y();
     edge_wait = 0;
     for (line = 0; line < NOX_UPS; line++)
         sel[line] = 0;
-}
-
-/* The mouse: the change of the two counters since the last picture, as signed bytes. */
-static void read_mouse(void)
-{
-    nox_u16 joy = REG(JOY0DAT);
-    nox_u8 jx = (nox_u8)(joy & 0xFF), jy = (nox_u8)(joy >> 8);
-    int dx = (nox_u8)(jx - prev_joy_x), dy = (nox_u8)(jy - prev_joy_y);
-
-    if (dx > 127)
-        dx -= 256;
-    if (dy > 127)
-        dy -= 256;
-
-    prev_joy_x = jx;
-    prev_joy_y = jy;
-    mx += dx;
-    my += dy;
-    if (mx < 0)
-        mx = 0;
-    if (mx > SCREEN_W - 1)
-        mx = SCREEN_W - 1;
-    if (my < 0)
-        my = 0;
-    if (my > SCREEN_H - 1)
-        my = SCREEN_H - 1;
 }
 
 /* The sprite: its place this picture (its control words are in its data: the DMA reads them at the top of the sprite), and
@@ -219,19 +185,16 @@ static void edge_scroll(void)
 
 void hand_frame(void)
 {
-    int now_left = !(CIA_PRA & 0x40), now_right = !(REG(POTINP) & 0x0400);
-
-    read_mouse();
+    mx = in_x();
+    my = in_y();
     place_pointer();
-    if (now_left && !left_down) {
+    if (in_left_press()) {
         press_tx = tile_x();
         press_ty = tile_y();
     }
-    if (!now_left && left_down)
+    if (in_left_release())
         left_up();
-    if (now_right && !right_down)
+    if (in_right_press())
         right_down_order();
-    left_down = now_left;
-    right_down = now_right;
     edge_scroll();
 }

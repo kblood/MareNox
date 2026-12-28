@@ -260,8 +260,9 @@ def check_bench(part, text):
 
 
 def game_sources():
-    return ([HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", HERE / "game" / "war.c",
-             HERE / "game" / "hand.c", HERE / "game" / "setup.c", OUT / "warart.c"] + core_sources())
+    game = HERE / "game"
+    return ([HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", game / "screen.c", game / "input.c",
+             game / "war.c", game / "hand.c", game / "setup.c", game / "war_check.c", OUT / "warart.c"] + core_sources())
 
 
 def reference_war():
@@ -328,7 +329,7 @@ def game():
     run(sys.executable, HERE / "view" / "convert.py", OUT / "art.c", OUT / "warart.c")
     values = reference_war()
     packed = [layout.pack_file(name, data) for name, data in assets.files()]
-    adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(), [], packed)
+    adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(), ["-DWAR_TEST"], packed)
     size_table(packed, 2 * file_size)
     (OUT / "war.orders").write_text(war_orders(values))
     (OUT / "war-input.orders").write_text(war_input_orders())

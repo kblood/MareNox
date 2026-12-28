@@ -1,0 +1,242 @@
+/* The screen of the game (screen.h): the planes, the copper list with the colours and the night band, the story's pictures
+   expanded to two points a dot, the logo, the glyphs and the boxes. Plain C89, no operating system.
+
+   The copper list: the plane pointers (20 words), then the day colours (32 pairs), the night band's top wait, the night
+   colours, the band's bottom wait, the day colours again, and the end. Writing the colours changes the next picture. */
+#include "screen.h"
+
+#define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
+#define VPOSR 0x004
+#define VHPOSR 0x006
+#define COP1LCH 0x080
+#define COP1LCL 0x082
+#define DMACON 0x096
+#define BPLCON0 0x100
+#define BPLCON1 0x102
+#define BPLCON2 0x104
+#define BPL1MOD 0x108
+#define BPL2MOD 0x10A
+#define BPL1PTH 0x0E0
+#define COLOR00 0x180
+#define DIWSTRT 0x08E
+#define DIWSTOP 0x090
+#define DDFSTRT 0x092
+#define DDFSTOP 0x094
+
+#define SCR_FIRST_LINE 44             /* the first line of the screen (DIWSTRT $2C81) */
+#define LAST_BAND_LINE 211            /* the copper's waits are 8 bits: lines past 255 cannot change colour */
+#define COPPER_WORDS 218
+#define SCREEN_DMA 0x83E0             /* DMA on, bitplanes, copper, blitter, sprites */
+#define PIC_W 160
+#define PIC_BYTES 20                  /* a row of a plane of a picture: 160 dots */
+
+nox_u16 scr_bits[SCR_PLANES][SCR_ROW_WORDS * SCR_H];
+static nox_u16 copper[COPPER_WORDS];
+static nox_u16 dbl[256];              /* a byte of dots to the word of the two points each dot takes (first dot in the top bit) */
+static unsigned long frames;
+
+static nox_u8 *bytes_of(int plane)
+{
+    return (nox_u8 *)scr_bits[plane];
+}
+
+static nox_u16 vpos(void)
+{
+    return (nox_u16)(((REG(VPOSR) & 1) << 8) | ((REG(VHPOSR) >> 8) & 0xFF));
+}
+
+void scr_start(void)
+{
+    int p, i, c = 0;
+    unsigned long a;
+
+    for (i = 0; i < 256; i++) {
+        int b, bit, v = 0;
+        for (b = 0; b < 8; b++) {
+            bit = (i >> (7 - b)) & 1;
+            v |= bit << (15 - 2 * b) | bit << (14 - 2 * b);
+        }
+        dbl[i] = (nox_u16)v;
+    }
+    for (p = 0; p < SCR_PLANES; p++) {
+        a = (unsigned long)scr_bits[p];
+        copper[c++] = (nox_u16)(BPL1PTH + 4 * p);
+        copper[c++] = (nox_u16)(a >> 16);
+        copper[c++] = (nox_u16)(BPL1PTH + 4 * p + 2);
+        copper[c++] = (nox_u16)(a & 0xFFFF);
+    }
+    for (i = 0; i < 32; i++) {
+        copper[20 + 2 * i] = (nox_u16)(COLOR00 + 2 * i);
+        copper[86 + 2 * i] = (nox_u16)(COLOR00 + 2 * i);
+        copper[152 + 2 * i] = (nox_u16)(COLOR00 + 2 * i);
+        copper[21 + 2 * i] = 0;
+        copper[87 + 2 * i] = 0;
+        copper[153 + 2 * i] = 0;
+    }
+    copper[84] = (nox_u16)(((SCR_FIRST_LINE + LAST_BAND_LINE) << 8) | 1);
+    copper[85] = 0xFFFE;
+    copper[150] = (nox_u16)(((SCR_FIRST_LINE + LAST_BAND_LINE) << 8) | 1);
+    copper[151] = 0xFFFE;
+    copper[216] = 0xFFFF;
+    copper[217] = 0xFFFE;
+    REG(BPLCON0) = 0x5200;            /* five planes, colour */
+    REG(BPLCON1) = 0;
+    REG(BPLCON2) = 0;
+    REG(BPL1MOD) = 0;
+    REG(BPL2MOD) = 0;
+    REG(DIWSTRT) = 0x2C81;
+    REG(DIWSTOP) = 0x2CC1;
+    REG(DDFSTRT) = 0x0038;
+    REG(DDFSTOP) = 0x00D0;
+    a = (unsigned long)copper;
+    REG(COP1LCH) = (nox_u16)(a >> 16);
+    REG(COP1LCL) = (nox_u16)(a & 0xFFFF);
+    scr_fill(0, 0, SCR_W, SCR_H, 0);
+}
+
+void scr_palette(const nox_u16 *day, const nox_u16 *night)
+{
+    int i;
+    for (i = 0; i < 32; i++) {
+        copper[21 + 2 * i] = day[i];
+        copper[153 + 2 * i] = day[i];
+        copper[87 + 2 * i] = night ? night[i] : day[i];
+        REG(COLOR00 + 2 * i) = day[i];
+    }
+}
+
+void scr_night(int top, int bottom)
+{
+    if (top < 0)
+        top = 0;
+    if (top > LAST_BAND_LINE)
+        top = LAST_BAND_LINE;
+    if (bottom > LAST_BAND_LINE)
+        bottom = LAST_BAND_LINE;
+    if (bottom < top)
+        bottom = top;
+    copper[84] = (nox_u16)(((SCR_FIRST_LINE + top) << 8) | 1);
+    copper[150] = (nox_u16)(((SCR_FIRST_LINE + bottom) << 8) | 1);
+}
+
+void scr_on(void)
+{
+    REG(DMACON) = SCREEN_DMA;
+}
+
+void scr_fill(int x, int y, int w, int h, int colour)
+{
+    int p, line, xb0, xb1, b, x1 = x + w - 1, y1 = y + h - 1;
+
+    if (x < 0)
+        x = 0;
+    if (y < 0)
+        y = 0;
+    if (x1 > SCR_W - 1)
+        x1 = SCR_W - 1;
+    if (y1 > SCR_H - 1)
+        y1 = SCR_H - 1;
+    if (x > x1 || y > y1)
+        return;
+    xb0 = x >> 3;
+    xb1 = x1 >> 3;
+    for (p = 0; p < SCR_PLANES; p++) {
+        nox_u8 *m = bytes_of(p);
+        int on = (colour >> p) & 1;
+        for (line = y; line <= y1; line++) {
+            nox_u8 *row = m + line * 2 * SCR_ROW_WORDS;
+            for (b = xb0; b <= xb1; b++) {
+                nox_u8 mask = 0xFF;
+                if (b == xb0)
+                    mask &= (nox_u8)(0xFF >> (x & 7));
+                if (b == xb1)
+                    mask &= (nox_u8)(0xFF << (7 - (x1 & 7)));
+                if (on)
+                    row[b] |= mask;
+                else
+                    row[b] &= (nox_u8)~mask;
+            }
+        }
+    }
+}
+
+void scr_picture(const nox_u8 *file)
+{
+    int p, y, k, w = (file[0] << 8) | file[1], h = (file[2] << 8) | file[3];
+    const nox_u8 *planes = file + 4;
+
+    if (w != PIC_W || h != SCR_PIC_H)
+        return;
+    for (y = 0; y < SCR_PIC_H; y++) {
+        for (p = 0; p < 4; p++) {
+            const nox_u8 *src = planes + p * PIC_BYTES * h + y * PIC_BYTES;
+            nox_u16 *dst = scr_bits[p] + y * SCR_ROW_WORDS;
+            for (k = 0; k < PIC_BYTES; k++)
+                dst[k] = dbl[src[k]];
+        }
+        for (k = 0; k < SCR_ROW_WORDS; k++)
+            scr_bits[4][y * SCR_ROW_WORDS + k] = 0;
+    }
+    scr_fill(0, SCR_TEXT_Y, SCR_W, SCR_H - SCR_TEXT_Y, 0);
+}
+
+void scr_logo(const nox_u8 *file, int x0, int y0)
+{
+    int i, j, p, w = (file[0] << 8) | file[1], h = (file[2] << 8) | file[3];
+    const nox_u8 *dots = file + 4;
+
+    for (i = 0; i < h; i++) {
+        int y = y0 + i;
+        if (y < 0 || y > SCR_H - 1)
+            continue;
+        for (j = 0; j < w; j++) {
+            int x = x0 + j, v;
+            nox_u8 mask;
+            if (x < 0 || x > SCR_W - 1)
+                continue;
+            v = dots[i * w + j];
+            if (!v)
+                continue;
+            mask = (nox_u8)(0x80 >> (x & 7));
+            for (p = 0; p < SCR_PLANES; p++) {
+                nox_u8 *at = bytes_of(p) + y * 2 * SCR_ROW_WORDS + (x >> 3);
+                if (((15 + v) >> p) & 1)
+                    *at |= mask;
+                else
+                    *at &= (nox_u8)~mask;
+            }
+        }
+    }
+}
+
+void scr_glyph(int x, int y, const nox_u8 *rows, int colour)
+{
+    int r, p, s = x & 7;
+    if (x < 0 || x > SCR_W - 8 || y < 0 || y > SCR_H - 8)
+        return;
+    for (r = 0; r < 8; r++) {
+        nox_u8 b = rows[r];
+        nox_u8 hi = (nox_u8)(b >> s), lo = (nox_u8)((b << (8 - s)) & 0xFF);
+        int at = (y + r) * 2 * SCR_ROW_WORDS + (x >> 3);
+        for (p = 0; p < SCR_PLANES; p++) {
+            if (!((colour >> p) & 1))
+                continue;
+            bytes_of(p)[at] |= hi;
+            bytes_of(p)[at + 1] |= lo;
+        }
+    }
+}
+
+void scr_frame(void)
+{
+    while (vpos() != 1)
+        ;
+    while (vpos() == 1)
+        ;
+    frames++;
+}
+
+unsigned long scr_frames(void)
+{
+    return frames;
+}
