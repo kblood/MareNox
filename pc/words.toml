@@ -134,3 +134,126 @@ da = "Lader stadig op"
 [r_cant]
 en = "Cannot be built here"
 da = "Kan ikke bygges her"
+[m_campaign]
+en = "Campaign"
+da = "Kampagne"
+[m_free]
+en = "Free war"
+da = "Fri krig"
+[m_watch]
+en = "Watch two computers"
+da = "Se to computere"
+[m_lang]
+en = "Language: English"
+da = "Sprog: Dansk"
+[m_sound]
+en = "Sound %d of 8"
+da = "Lyd %d af 8"
+[m_quit]
+en = "Quit"
+da = "Afslut"
+[m_back]
+en = "Back"
+da = "Tilbage"
+[m_start]
+en = "Start"
+da = "Start"
+[m_you]
+en = "You play: %s"
+da = "Du spiller: %s"
+[m_enemy]
+en = "Against: %s"
+da = "Mod: %s"
+[m_first]
+en = "First side: %s"
+da = "Første side: %s"
+[m_second]
+en = "Second side: %s"
+da = "Anden side: %s"
+[m_map]
+en = "Map: %s"
+da = "Kort: %s"
+[m_mission]
+en = "Mission %d"
+da = "Opgave %d"
+[m_won]
+en = "won"
+da = "vundet"
+[m_todo]
+en = "to play"
+da = "at spille"
+[m_locked]
+en = "locked"
+da = "låst"
+[m_notyet]
+en = "not made yet"
+da = "ikke lavet endnu"
+[m_go_on]
+en = "Go on"
+da = "Fortsæt"
+[m_task]
+en = "Task"
+da = "Opgaven"
+[m_give_up]
+en = "Give up"
+da = "Giv op"
+[m_victory]
+en = "Victory"
+da = "Sejr"
+[m_defeat]
+en = "Defeat"
+da = "Nederlag"
+[m_over]
+en = "The war is over"
+da = "Krigen er slut"
+[m_pick]
+en = "Choose a side"
+da = "Vælg en side"
+[m_missions]
+en = "Missions"
+da = "Opgaver"
+[m_menu]
+en = "Menu"
+da = "Hovedmenu"
+[m_time]
+en = "Time %d:%02d"
+da = "Tid %d:%02d"
+[m_made]
+en = "Made %d"
+da = "Lavet %d"
+[m_lost]
+en = "Lost %d"
+da = "Tabt %d"
+[side_quorum]
+en = "The Quorum"
+da = "Kvorum"
+[side_mandate]
+en = "The Mandate"
+da = "Mandatet"
+[side_remnant]
+en = "The Remnant"
+da = "De Efterladte"
+[map_0]
+en = "Open ground"
+da = "Åben slette"
+[map_1]
+en = "Crater"
+da = "Krater"
+[map_2]
+en = "Strait"
+da = "Sundet"
+[map_3]
+en = "Islands"
+da = "Øerne"
+[map_4]
+en = "Rims"
+da = "Kanter"
+[map_5]
+en = "Plain"
+da = "Sletten"
+[map_6]
+en = "Boulders"
+da = "Klipper"
+[map_7]
+en = "Poor ground"
+da = "Fattig jord"
