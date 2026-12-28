@@ -8,7 +8,6 @@
 #include "../core/missions.h"             /* nox_msn_rules, nox_msn_map, nox_msn_words: made by core/missions.py */
 #include "../core/maps/maps.h"            /* map_open .. map_poor: the eight free maps */
 
-int story_still(const char *name, int l, u32 combo, u32 t);     /* story.c: one frame of a scene at that time (not in pc.h) */
 
 /* ---- the menu's colours: 208..215 (the menu's own range of pc.h), set by main ---- */
 #define MN_BACK 208
@@ -124,6 +123,13 @@ static void set_volume(int v)
 }
 
 /* ---- keys and the pointer ---- */
+static int has(int key)                   /* 1 when this key was pressed in the picture (it stays there) */
+{
+    int i;
+    for (i = 0; i < in.n_hit; i++) if (in.hit[i] == key) return 1;
+    return 0;
+}
+
 static int take(int key)                  /* removes this key from the picture's keys: 1 when it was there */
 {
     int i;
@@ -340,7 +346,7 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed)
     for (;;) {
         plat_frame();
         if (in.quit) return WAR_QUIT;
-        if (!ended && take(K_ESC)) {
+        if (!ended && has(K_ESC) && !hand_chosen() && take(K_ESC)) {   /* Esc with something chosen: hand lets go of it */
             memcpy(back, scr, sizeof back);   /* the battle as it stands, dimmed by the menu's panel */
             k = war_menu(idx);
             if (k == 1) hand_say(say_of(idx, 0));
@@ -546,6 +552,7 @@ int main(int argc, char **argv)
     set_volume(volume);
     game_run();
     save_game();
+    pak_end();
     plat_end();
     return 0;
 }

@@ -1,0 +1,75 @@
+wait 5
+click 100 68
+wait 3
+click 160 100
+wait 3
+click 300 164
+click 104 112
+wait 900
+click 104 112
+wait 3
+click 300 128
+wait 150
+click 300 128
+wait 700
+shot test-results/pc/keys-00m35s-watchers.png
+move 84 100
+down
+wait 2
+move 150 170
+wait 2
+up
+wait 2
+wait 3
+shot test-results/pc/keys-00m35s-chosen.png
+hold CTRL
+wait 2
+key 1
+wait 3
+free CTRL
+key ESC
+wait 3
+click 104 156
+click 104 156
+wait 3
+shot test-results/pc/keys-00m36s-double-click.png
+key ESC
+wait 3
+key 1
+wait 3
+shot test-results/pc/keys-00m36s-group-called.png
+key 1
+wait 3
+key p
+wait 10
+shot test-results/pc/keys-00m36s-paused.png
+key p
+key +
+wait 100
+key -
+key t
+hold d
+wait 20
+free d
+hold s
+wait 4
+free s
+hold RIGHT
+wait 20
+free RIGHT
+hold LEFT
+wait 40
+free LEFT
+key a
+key a
+key SPACE
+move 300 150
+key DOWN
+key UP
+wait 3
+shot test-results/pc/keys-00m40s-keys-done.png
+key ESC
+wait 3
+wait 3969
+shot test-results/pc/keys-02m00s-end.png
+quit

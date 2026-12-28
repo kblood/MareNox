@@ -31,6 +31,8 @@ OUT = HERE / "built"
 CORE = [ROOT / "core" / f"{n}.c" for n in ("nox", "see", "way", "move", "fight", "work", "ai", "tables", "mission")]
 GAME = [HERE / f"{n}.c" for n in ("base", "view", "hand", "snd", "story", "game")]
 FLAGS = ["-std=c89", "-O2", "-Wall", "-Wextra", "-pedantic", "-Werror", "-DNOX_MISSIONS"]
+# MARENOX_SANITIZE=1: AddressSanitizer and UBSan (CI runs the scripts with them on Linux; any report stops the run)
+SAN = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-fno-omit-frame-pointer", "-g"] if os.environ.get("MARENOX_SANITIZE") else []
 SDL_VERSION = "2.32.10"
 SDL_URL = f"https://github.com/libsdl-org/SDL/releases/download/release-{SDL_VERSION}/"
 SDL_PACKS = {                             # the official packages of SDL2 (libsdl.org, GitHub releases), pinned by sha256
@@ -62,9 +64,9 @@ def build(name, sources, flags=(), links=(), exe=None, cc=None):
     obj.mkdir(parents=True, exist_ok=True)
 
     def one(src):
-        o = obj / (src.stem + ".o")
+        o = obj / ("_".join(src.resolve().relative_to(ROOT).parts)[:-2] + ".o")     # pc_test_hand.c and pc_hand.c stay apart
         more = ["-D_CRT_SECURE_NO_WARNINGS"] if os.name == "nt" else []
-        r = subprocess.run([cc, *FLAGS, *more, *flags, "-I", str(HERE), "-c", str(src), "-o", str(o)], capture_output=True, text=True)
+        r = subprocess.run([cc, *FLAGS, *SAN, *more, *flags, "-I", str(HERE), "-c", str(src), "-o", str(o)], capture_output=True, text=True)
         return str(o), r.returncode, r.stdout + r.stderr
 
     with ThreadPoolExecutor(8) as pool:
@@ -73,7 +75,7 @@ def build(name, sources, flags=(), links=(), exe=None, cc=None):
         sys.exit("".join(text for _, _, text in done))
     exe = exe or OUT / (name + (".exe" if os.name == "nt" else ""))
     exe.parent.mkdir(parents=True, exist_ok=True)
-    r = subprocess.run([cc, *(o for o, _, _ in done), *links, "-o", str(exe)], capture_output=True, text=True)
+    r = subprocess.run([cc, *(o for o, _, _ in done), *SAN, *links, "-o", str(exe)], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stdout + r.stderr)
     print(exe.relative_to(ROOT).as_posix())

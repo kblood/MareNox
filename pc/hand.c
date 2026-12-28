@@ -73,6 +73,14 @@ static nox_u16 attack_t;
 static int field_x[NOX_BLDS], field_y[NOX_BLDS];    /* the fields we set: -1 for none */
 
 /* ---- small things ---- */
+/* a sound effect while the platform's sound is locked (pc.h: plat_sound) */
+static void effect(int sfx, int near)
+{
+    plat_sound(0);
+    snd_effect(sfx, near);
+    plat_sound(1);
+}
+
 static int lower(int k) { return k >= 'A' && k <= 'Z' ? k + 32 : k; }
 
 static int down(int c)                      /* held now: a letter in either case */
@@ -410,14 +418,14 @@ static void order_ground(int x, int y)
 {
     int u, mode = order_mode();
     for (u = 0; u < NOX_UNITS; u++) if (orderable(u)) nox_order((nox_u8)u, (nox_u8)mode, (nox_u8)x, (nox_u8)y);
-    snd_effect(SFX_ORDER, 255);
+    effect(SFX_ORDER, 255);
 }
 
 static void order_hit(int eu, int eb)
 {
     int u, code = eu >= 0 ? eu : (eb | NOX_BLD);
     for (u = 0; u < NOX_UNITS; u++) if (orderable(u)) nox_hit((nox_u8)u, (nox_u8)code);
-    snd_effect(SFX_ORDER, 255);
+    effect(SFX_ORDER, 255);
 }
 
 static void order_stop(void)
@@ -432,11 +440,11 @@ static void place_at(int x, int y)
     if (r == RS_NONE && nox_build((nox_u8)placing, (nox_u8)x, (nox_u8)y) != NOX_NONE) {
         msg_plain(W_STARTED);
         placing = -1;
-        snd_effect(SFX_PLACE, 255);
+        effect(SFX_PLACE, 255);
         return;
     }
     msg_add(reason_text(r, arg));
-    snd_effect(SFX_NO, 255);
+    effect(SFX_NO, 255);
 }
 
 static void fire_at(int x, int y)
@@ -445,7 +453,7 @@ static void fire_at(int x, int y)
     aiming = -1;
     if (!nox_fire((nox_u8)b, (nox_u8)x, (nox_u8)y)) {
         msg_plain(W_R_CHARGING);
-        snd_effect(SFX_NO, 255);
+        effect(SFX_NO, 255);
     }
 }
 
@@ -479,7 +487,7 @@ static void box_choose(int sx0, int sy0, int sx1, int sy1, int add)
     lo_y = ay < by ? ay : by;
     hi_y = ay < by ? by : ay;
     for (u = 0; u < NOX_UNITS; u++) {
-        if (own_u(u) && u_x[u] >= lo_x && u_x[u] <= hi_x && u_y[u] >= lo_y && u_y[u] <= hi_y) {
+        if (own_u(u) && !is_auto(u) && u_x[u] >= lo_x && u_x[u] <= hi_x && u_y[u] >= lo_y && u_y[u] <= hi_y) {   /* motes and haulers run themselves */
             if (!found && !add) clear_sel();
             sel[u] = 1;
             found = 1;
@@ -487,7 +495,7 @@ static void box_choose(int sx0, int sy0, int sx1, int sy1, int add)
     }
     if (found) sel_bld = -1;
     else if (!add) clear_sel();
-    if (found) snd_effect(SFX_CHOOSE, 255);
+    if (found) effect(SFX_CHOOSE, 255);
 }
 
 static void make_group(int d)
@@ -495,7 +503,7 @@ static void make_group(int d)
     int u;
     for (u = 0; u < NOX_UNITS; u++) group[d][u] = (u8)(sel[u] && own_u(u));
     msg_number(W_GROUP_SET, d);
-    snd_effect(SFX_CHOOSE, 255);
+    effect(SFX_CHOOSE, 255);
 }
 
 static void recall_group(int d)
@@ -509,7 +517,7 @@ static void recall_group(int d)
     if (group_n == d && plat_ms() - group_ms < (u32)HAND_GROUP_MS) view_look(u_x[first], u_y[first]);
     group_n = d;
     group_ms = plat_ms();
-    snd_effect(SFX_CHOOSE, 255);
+    effect(SFX_CHOOSE, 255);
 }
 
 static void map_left(int tx, int ty, int shift, int dbl)
@@ -523,14 +531,14 @@ static void map_left(int tx, int ty, int shift, int dbl)
         if (shift) sel[u] = !sel[u];
         else { clear_sel(); sel[u] = 1; }
         sel_bld = -1;
-        snd_effect(SFX_CHOOSE, 255);
+        effect(SFX_CHOOSE, 255);
         return;
     }
     b = bld_at(tx, ty, 0);
     if (b >= 0) {
         clear_sel();
         sel_bld = b;
-        snd_effect(SFX_CHOOSE, 255);
+        effect(SFX_CHOOSE, 255);
         return;
     }
     eu = unit_at(tx, ty, 1);
@@ -573,19 +581,19 @@ static void item_click(const Item *it)
 {
     if (it->reason != RS_NONE) {
         msg_add(reason_text(it->reason, it->arg));
-        snd_effect(SFX_NO, 255);
+        effect(SFX_NO, 255);
         return;
     }
     if (it->act == ACT_PLACE) {
         placing = placing == it->kind ? -1 : it->kind;
         aiming = -1;
-        snd_effect(SFX_CHOOSE, 255);
+        effect(SFX_CHOOSE, 255);
     } else if (it->act == ACT_AIM) {
         aiming = it->bld;
-        snd_effect(SFX_CHOOSE, 255);
+        effect(SFX_CHOOSE, 255);
     } else if (nox_make((nox_u8)it->bld, (nox_u8)it->kind)) {
         msg_name(W_QUEUED, NAME_UNIT(it->kind));
-        snd_effect(SFX_READY, 255);
+        effect(SFX_READY, 255);
     }
 }
 
@@ -684,8 +692,8 @@ static void strip(void)
     int used = g_used[me], made = g_made[me], rem, x;
     char t[40];
     box(0, 0, SCR_W, MAP_Y, PN_BACK);
-    label(2, 0, W_SAND, COL(P_AMBER0), g_sand[me], COL(P_WHITE));
-    label(72, 0, W_HELIUM, COL(P_HELIUM0), g_he4[me] / 4, COL(P_WHITE));
+    label(2, 0, W_SAND, COL(P_AMBER2), g_sand[me], COL(P_WHITE));          /* bright on the team's dark ramp: readable on every side */
+    label(72, 0, W_HELIUM, COL(P_HELIUM1), g_he4[me] / 4, COL(P_WHITE));
     x = txt(140, 0, word(W_POWER), used > made ? COL(P_RED0) : COL(P_GREEN1));
     x = txt(x, 0, " ", COL(P_GREEN1));
     x = num(x, 0, made, COL(P_WHITE));
@@ -770,6 +778,12 @@ static void chosen_block(void)
         } else {
             txt(270, 102, word(W_READY), COL(P_WHITE));
         }
+    } else if (hover_item >= 0 && hover_item < n_items) {
+        const Item *it = &items[hover_item];          /* the name of what the pointer is on, in the panel's head (the hint line has the price) */
+        txt(244, 77, it->act == ACT_MAKE ? NAME_UNIT(it->kind) : NAME_BLD(it->kind), it->reason != RS_NONE ? COL(P_RED1) : COL(P_WHITE));
+        if (speed) sprintf(t, word(W_SPEED), speed);
+        else sprintf(t, "%s", word(W_PAUSED));
+        txt(244, 86, t, COL(P_WHITE));
     } else {
         txt(244, 77, word(W_BUILD), COL(P_WHITE));
         if (speed) sprintf(t, word(W_SPEED), speed);
@@ -954,6 +968,11 @@ static void draw_pointer(void)
 }
 
 /* ---- panel colours, start and the three things the game calls ---- */
+int hand_chosen(void)
+{
+    return placing >= 0 || aiming >= 0 || sel_bld >= 0 || n_sel() > 0;
+}
+
 void hand_start(void)
 {
     int b;
@@ -1157,7 +1176,7 @@ void hand_tick(void)
                 alarm_on = 1;
                 alarm_x = tx;
                 alarm_y = ty;
-                snd_effect(SFX_ALARM, view_near(tx, ty));
+                effect(SFX_ALARM, view_near(tx, ty));
                 if ((nox_u16)(now - attack_t) >= HAND_ALARM_GAP) {
                     attack_t = now;
                     msg_plain(W_ATTACK);

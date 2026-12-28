@@ -1,0 +1,80 @@
+wait 5
+click 100 68
+wait 3
+click 160 100
+wait 3
+click 300 164
+click 104 112
+wait 900
+click 104 112
+wait 3
+click 260 128
+wait 60
+click 260 128
+wait 60
+click 260 128
+wait 60
+click 260 128
+wait 60
+click 88 176
+key ESC
+click 260 164
+click 152 112
+wait 600
+shot test-results/pc/free-quorum-00m35s-hive-motes.png
+wait 1216
+shot test-results/pc/free-quorum-01m00s-economy.png
+click 300 128
+click 136 144
+wait 1992
+move 300 150
+key DOWN
+wait 2
+click 260 164
+click 200 112
+wait 988
+shot test-results/pc/free-quorum-02m00s-foundry-site.png
+wait 1500
+click 216 112
+wait 3
+move 300 150
+key UP
+wait 2
+click 260 128
+wait 60
+click 260 128
+wait 3
+key ESC
+key ENTER
+wait 1416
+shot test-results/pc/free-quorum-03m00s-army.png
+wait 1500
+shot test-results/pc/free-quorum-03m30s-army.png
+wait 1500
+shot test-results/pc/free-quorum-04m00s-army.png
+wait 1500
+shot test-results/pc/free-quorum-04m30s-army.png
+wait 1500
+shot test-results/pc/free-quorum-05m00s-army.png
+click 216 112
+wait 3
+click 260 128
+wait 60
+key ESC
+key ENTER
+wait 1427
+shot test-results/pc/free-quorum-05m30s-ten.png
+move 144 88
+down
+wait 2
+move 290 196
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+wait 1475
+shot test-results/pc/free-quorum-06m00s-attack.png

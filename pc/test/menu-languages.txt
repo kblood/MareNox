@@ -1,0 +1,28 @@
+wait 5
+shot test-results/pc/menu-languages-00m00s-title-da.png
+click 100 102
+wait 3
+shot test-results/pc/menu-languages-00m00s-title-en.png
+click 100 54
+wait 3
+shot test-results/pc/menu-languages-00m00s-sides-en.png
+click 160 54
+wait 3
+shot test-results/pc/menu-languages-00m00s-missions-en.png
+key ESC
+wait 2
+key ESC
+wait 2
+click 100 70
+wait 3
+shot test-results/pc/menu-languages-00m00s-setup-en.png
+click 160 100
+wait 3
+wait 1000
+shot test-results/pc/menu-languages-00m20s-war-en.png
+key ESC
+wait 3
+shot test-results/pc/menu-languages-00m20s-warmenu-en.png
+key ENTER
+wait 3
+quit

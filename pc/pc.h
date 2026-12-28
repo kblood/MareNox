@@ -47,6 +47,7 @@ const char *plat_file(const char *name);  /* where a file of the game lies */
 
 /* ---- base.c: the data file, letters, simple drawing ---- */
 int pak_start(void);                      /* reads MARENOX.DAT; 0 when all is well */
+void pak_end(void);                       /* gives it back: the last thing the program does */
 const u8 *pak(const char *name, u32 *size);                /* 0 when it is not there; size may be 0 */
 void box(int x, int y, int w, int h, u8 colour);           /* all of these clip at the edges of the screen */
 void frame(int x, int y, int w, int h, u8 colour);
@@ -104,6 +105,7 @@ extern int drag_on, drag_x0, drag_y0, drag_x1, drag_y1;    /* the box being pull
 extern int want_end;                      /* the player gives up */
 extern int speed;                         /* 0 stands still, 1, 2 or 4 */
 void hand_start(void);
+int hand_chosen(void);                   /* something is chosen or being placed: Esc lets go of it before it opens the war menu */
 void hand_frame(void);                    /* once a picture, after plat_frame: input, scrolling */
 void hand_tick(void);                     /* once after every nox_tick: messages, alarms, the dead leave the choice */
 void hand_draw(void);                     /* strip, panel, messages, pointer; after view_draw */
@@ -121,6 +123,7 @@ extern int vol_tune, vol_effect;          /* 0..8 */
 
 /* ---- story.c ---- */
 int story_play(const char *name);         /* plays scenes/<name>.scene to its end; returns the last answer (1, 2) or 0 */
+int story_still(const char *name, int l, u32 combo, u32 t);   /* one frame of a scene as story_play draws it at that time (tests, the title) */
 
 /* ---- game.c: main, menus, the war's clock, campaign ---- */
 void game_run(void);

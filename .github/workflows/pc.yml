@@ -49,6 +49,13 @@ jobs:
             fi
             timeout 120 "./pc/built/test-$n" "$s"
           done
+      - name: Scripts - the game without a window plays pc/test/*.txt and every campaign mission (pictures in test-results/pc/)
+        run: |
+          set -eu
+          python3 pc/build.py head
+          python3 pc/test/play.py
+          git diff --exit-code -- pc/test/
+          python3 pc/test/play.py run
       - name: The window - a script under Xvfb (pointer, a click, keys), the picture at the end and at exit
         run: |
           set -eu
@@ -78,6 +85,16 @@ jobs:
           rc=$?
           echo "exit $rc"
           test $rc -eq 0 -o $rc -eq 124
+      - name: The window - the menus in both languages from a fresh save; the pictures go to Windows for comparison
+        run: |
+          set -eu
+          rm -f pc/built/MARENOX.SAV
+          xvfb-run -a env SDL_AUDIODRIVER=dummy ./pc/built/marenox --script pc/test/menu-languages.txt
+          rm -f pc/built/MARENOX.SAV
+          mkdir -p dist/menus
+          cp test-results/pc/menu-languages-*.png dist/menus/
+          cp pc/test/menu-languages.txt dist/menu-languages.txt
+          test "$(ls dist/menus | wc -l)" -eq 8
       - name: Packages
         run: python3 pc/package.py
       - name: Gather what the Windows job and the artifact need
@@ -89,7 +106,10 @@ jobs:
           cp test-results/pc/window.png dist/linux-window.png
           cp test-results/pc/exit.png dist/linux-exit.png
           for p in test-results/pc/*.png; do
-            case "$p" in */window.png|*/exit.png) ;; *) cp "$p" dist/ ;; esac
+            case "$p" in
+              */window.png|*/exit.png|*/mission-*|*/free-*|*/keys-*|*/menu-languages-*|*/menus-*) ;;
+              *) cp "$p" dist/ ;;
+            esac
           done
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -127,6 +147,27 @@ jobs:
             echo "$f: linux $a windows $b"
             test "$a" = "$b"
           done
+      - name: The menus in both languages on Windows - each picture must have the same sha256 as on Linux
+        shell: bash
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: |
+          set -eu
+          rm -f win/mare-nox/MARENOX.SAV
+          mkdir -p out/menus
+          sed 's#test-results/pc/#out/menus/#' linux/menu-languages.txt > menu-languages.txt
+          ./win/mare-nox/marenox.exe --script menu-languages.txt
+          rm -f win/mare-nox/MARENOX.SAV
+          n=0
+          for f in linux/menus/*.png; do
+            b=$(basename "$f")
+            a=$(sha256sum "$f" | cut -d' ' -f1)
+            w=$(sha256sum "out/menus/$b" | cut -d' ' -f1)
+            test "$a" = "$w" || { echo "differs: $b"; exit 1; }
+            n=$((n + 1))
+          done
+          echo "$n menu pictures are the same on Linux and Windows"
       - name: The window for 6 seconds, no script - a timeout or a quit is fine
         shell: bash
         env:
@@ -144,3 +185,24 @@ jobs:
           name: pc-windows
           path: out/
           if-no-files-found: ignore
+
+  sanitize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Tools - clang, Python libraries for the data file
+        run: sudo apt-get update -q && sudo apt-get install -yq clang python3-numpy python3-pil
+      - name: Data file
+        run: python3 pc/pack.py
+      - name: The game with AddressSanitizer and UBSan - any report stops the run - every script and every campaign mission
+        env:
+          CC: clang
+          MARENOX_SANITIZE: "1"
+          ASAN_OPTIONS: "detect_leaks=1:halt_on_error=1:abort_on_error=0"
+          UBSAN_OPTIONS: "halt_on_error=1:print_stacktrace=1"
+        run: |
+          set -eu
+          python3 pc/build.py head
+          python3 pc/test/play.py run

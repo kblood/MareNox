@@ -31,6 +31,13 @@ int pak_start(void)
     return 0;
 }
 
+void pak_end(void)                        /* the data file is given back at the end of the program */
+{
+    free(data);
+    data = 0;
+    data_n = 0;
+}
+
 const u8 *pak(const char *name, u32 *size)
 {
     u32 i, n = data ? le(data + 4) : 0;
