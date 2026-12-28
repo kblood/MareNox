@@ -36,18 +36,57 @@ def banks_of(crt):
     return bytes(rom)
 
 
+FLASH = 64 * 16384                      # both chips: the 64 banks of 16 KB, as rom[] holds them
+
+
 class M64:
-    def __init__(self, crt, symbols=None):
+    """A small C64 with an EasyFlash cartridge. `crt` is a .crt file, or None with `flash`: the bytes of both chips as an earlier
+    machine left them (a power cycle: the RAM is cleared, the flash keeps what it had)."""
+
+    def __init__(self, crt=None, symbols=None, flash=None):
         self.lib = library()
         self.sym = symbols or {}
         self.ram = (ctypes.c_uint8 * 65536).in_dll(self.lib, "ram")
         self.vic = (ctypes.c_uint8 * 64).in_dll(self.lib, "vic")
         self.prof = (ctypes.c_uint32 * 65536).in_dll(self.lib, "prof")
         self.dots = (ctypes.c_uint8 * 64000).in_dll(self.lib, "picture")
+        self.rom = (ctypes.c_uint8 * FLASH).in_dll(self.lib, "rom")
         self._joy = ctypes.c_uint8.in_dll(self.lib, "joystick")
         self._cycles = ctypes.c_uint64.in_dll(self.lib, "cycles")
         self._late = ctypes.c_uint32.in_dll(self.lib, "late")
-        self.lib.m64_reset(banks_of(Path(crt).read_bytes()))
+        self._prog = ctypes.c_uint32.in_dll(self.lib, "prog_ops")
+        self._erase = ctypes.c_uint32.in_dll(self.lib, "erase_ops")
+        self.lib.m64_reset(flash if flash is not None else banks_of(Path(crt).read_bytes()))
+
+    @property
+    def flash(self):
+        """Both chips as bytes: give it to M64(flash=...) after a power cut."""
+        return bytes(self.rom)
+
+    @property
+    def programs(self):
+        """Bytes programmed since the power came."""
+        return self._prog.value
+
+    @property
+    def erases(self):
+        """Sectors (and chips) erased since the power came."""
+        return self._erase.value
+
+    def write(self, addr, value):
+        """A write as the CPU makes it (banks, chips, RAM)."""
+        self.lib.m64_write(addr, value)
+
+    def read(self, addr):
+        return self.lib.m64_read(addr)
+
+    def wait(self, cycles):
+        """Time goes on without the CPU: for the chips' busy times."""
+        self.lib.m64_wait(cycles)
+
+    def cut(self, kind, n):
+        """A power cut with the n-th op from now on: kind 0 a byte programmed, kind 1 a sector erased. `run` then returns 3."""
+        self.lib.m64_cut(kind, n)
 
     @property
     def cycles(self):
@@ -62,6 +101,7 @@ class M64:
         return self._late.value
 
     def run(self, cycles, stop=-1):
+        """0: the cycles are done; 2: stop was reached; 3: the power was cut (see cut)."""
         r = self.lib.m64_run(ctypes.c_uint32(cycles), stop)
         if r == 1:
             raise RuntimeError(f"no instruction at ${ctypes.c_uint16.in_dll(self.lib, 'pc_').value:04x}")

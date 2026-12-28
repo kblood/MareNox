@@ -29,9 +29,126 @@ static int line, dot, irq_line;
 static int stall;
 static u8 port;                          /* $DD00: which 16 KB the VIC sees */
 
+/* The cartridge's two flash chips, AM29F040 (512 KB: 8 sectors of 64 KB). Chip 0 answers at $8000 (ROML), chip 1 at $A000 when
+ * the cartridge is in 16 KB mode and at $E000 in Ultimax. Chip byte i is bank * 8 KB + the low 13 address bits; rom[] holds the
+ * same bytes in 16 KB banks: chip 0 is the lower half of each bank, chip 1 the upper half. Commands as the data sheet has them:
+ * AA at 555 and 55 at 2AA, then A0 (program: a bit goes from 1 to 0 only), 80 with AA 555 55 2AA and 30 at a sector or 10 (erase),
+ * 90 (ID: 01, A4), F0 (back to reading). Commands look at the low 11 address bits, as the chip does. While a byte is programmed or
+ * a sector erased, a read gives DQ7 (the inverted bit 7, or 0 while erasing) and DQ6 toggling. A power cut in the middle of a byte
+ * leaves it garbled (old AND (new OR 0x0F)); in the middle of an erase the first half of the sector is erased and the rest is as it
+ * was (the sector's bytes are kept until the erase is over). Counted: programs and erases. */
+enum { CHIP_BYTES = 1 << 19, SECTOR_BYTES = 1 << 16 };
+#define PROG_CYCLES 20u
+#define SECTOR_CYCLES 1000000u
+static u8 fst[2], fauto[2], fbusy_erase[2], fdata[2], ftoggle[2], fback[SECTOR_BYTES];
+static u64 fbusy[2];
+static u8 fback_chip;                   /* the chip and sector of the last erase: its bytes before it, in fback */
+API u32 prog_ops, erase_ops;
+static u32 cut_prog, cut_erase;        /* 0: none; else the power is cut with the n-th op counted from the arming */
+static int cut_now;
+
 enum { FC = 1, FZ = 2, FI = 4, FD = 8, FB = 16, FU = 32, FV = 64, FN = 128 };
 
 static void line_shown(void);
+
+static u32 rom_of(int c, u32 i) { return (i >> 13) * 16384 + (i & 8191) + (c ? 8192 : 0); }
+
+static u8 chip_status(int c)
+{
+    ftoggle[c] ^= 0x40;
+    return (u8)((fbusy_erase[c] ? 0 : (~fdata[c] & 0x80)) | ftoggle[c]);
+}
+
+/* the cartridge's bytes as the chip gives them: busy, autoselect or the data */
+static u8 cart_read(int c, u16 a)
+{
+    u32 i = (u32)bank << 13 | (a & 0x1FFF);
+    if (cycles < fbusy[c]) return chip_status(c);
+    if (fauto[c]) return (i & 0x7FF) == 0 ? 0x01 : (i & 0x7FF) == 1 ? 0xA4 : 0x00;
+    return rom[rom_of(c, i)];
+}
+
+static void sector_erase(int c, u32 chip_i)
+{
+    u32 s = chip_i >> 16, k, n = SECTOR_BYTES, at = s << 16, cut = 0;
+    for (k = 0; k < SECTOR_BYTES; k++) fback[k] = rom[rom_of(c, at + k)];
+    fback_chip = (u8)c;
+    erase_ops++;
+    if (cut_erase && --cut_erase == 0) {
+        cut = 1;
+        n = SECTOR_BYTES / 2;
+        cut_now = 1;
+    }
+    for (k = 0; k < n; k++) rom[rom_of(c, at + k)] = 0xFF;
+    if (cut) for (k = n; k < SECTOR_BYTES; k++) rom[rom_of(c, at + k)] = fback[k];
+    fbusy[c] = cycles + SECTOR_CYCLES;
+    fbusy_erase[c] = 1;
+}
+
+static void chip_write(int c, u32 i, u8 v)
+{
+    u32 k = i & 0x7FF;
+    if (cycles < fbusy[c]) return;
+    if (v == 0xF0 && fst[c] != 3) {
+        fst[c] = 0;
+        fauto[c] = 0;
+        return;
+    }
+    switch (fst[c]) {
+    case 0:
+        if (k == 0x555 && v == 0xAA) fst[c] = 1;
+        return;
+    case 1:
+        fst[c] = (u8)(k == 0x2AA && v == 0x55 ? 2 : 0);
+        return;
+    case 2:
+        fst[c] = 0;
+        if (k != 0x555) return;
+        if (v == 0xA0) fst[c] = 3;
+        else if (v == 0x80) fst[c] = 4;
+        else if (v == 0x90) fauto[c] = 1;
+        return;
+    case 3: {
+        u32 at = rom_of(c, i);
+        u8 old = rom[at];
+        rom[at] = (u8)(old & v);
+        prog_ops++;
+        fdata[c] = v;
+        fbusy[c] = cycles + PROG_CYCLES;
+        fbusy_erase[c] = 0;
+        fst[c] = 0;
+        if (cut_prog && --cut_prog == 0) {
+            rom[at] = (u8)(old & (v | 0x0F));
+            cut_now = 1;
+        }
+        return;
+    }
+    case 4:
+        fst[c] = (u8)(k == 0x555 && v == 0xAA ? 5 : 0);
+        return;
+    case 5:
+        fst[c] = (u8)(k == 0x2AA && v == 0x55 ? 6 : 0);
+        return;
+    case 6:
+        fst[c] = 0;
+        if (k == 0x555 && v == 0x10) {               /* the whole chip: 8 sectors, all at once */
+            u32 s;
+            for (s = 0; s < 8; s++) {
+                u32 n;
+                for (n = 0; n < SECTOR_BYTES; n++) rom[rom_of(c, (s << 16) + n)] = 0xFF;
+            }
+            erase_ops++;
+            fbusy[c] = cycles + 8 * SECTOR_CYCLES;
+            fbusy_erase[c] = 1;
+        } else if (v == 0x30) {
+            sector_erase(c, i);
+        }
+        return;
+    }
+}
+
+API void m64_write(u16 a, u8 v);
+API u8 m64_read(u16 a);
 
 static u8 io_read(u16 a)
 {
@@ -79,12 +196,12 @@ static u8 rd(u16 a)
     u8 p = ram[1];
     if (a < 0x8000) return ram[a];
     if (mode != 7 && mode != 4) {
-        if (a < 0xA000) return rom[bank * 16384 + (a & 0x1FFF)];
-        if (a >= 0xE000) return rom[bank * 16384 + 8192 + (a & 0x1FFF)];
+        if (a < 0xA000) return cart_read(0, a);
+        if (a >= 0xE000) return cart_read(1, a);
         return a >= 0xD000 && a < 0xE000 ? io_read(a) : 0xFF;
     }
-    if (a < 0xA000) return mode == 7 && (p & 3) == 3 ? rom[bank * 16384 + (a & 0x1FFF)] : ram[a];
-    if (a < 0xC000) return mode == 7 && (p & 2) ? rom[bank * 16384 + 8192 + (a & 0x1FFF)] : ram[a];
+    if (a < 0xA000) return mode == 7 && (p & 3) == 3 ? cart_read(0, a) : ram[a];
+    if (a < 0xC000) return mode == 7 && (p & 2) ? cart_read(1, a) : ram[a];
     if (a < 0xD000) return ram[a];
     if (a < 0xE000) return (p & 3) && (p & 4) ? io_read(a) : (p & 3) ? 0 : ram[a];
     return (p & 2) ? kernal[a & 0x1FFF] : ram[a];
@@ -95,6 +212,15 @@ static void wr(u16 a, u8 v)
     if (a >= 0xD000 && a < 0xE000 && ((mode != 7 && mode != 4) || ((ram[1] & 3) && (ram[1] & 4)))) {
         io_write(a, v);
         return;
+    }
+    /* The chips hear what is written where they are seen. In 16 KB mode the RAM under them is written as well (as on a C64);
+     * in Ultimax there is no RAM there. */
+    if (mode != 7 && mode != 4) {
+        if (a >= 0x8000 && a < 0xA000) { chip_write(0, (u32)bank << 13 | (a & 0x1FFF), v); return; }
+        if (a >= 0xE000) { chip_write(1, (u32)bank << 13 | (a & 0x1FFF), v); return; }
+    } else if (mode == 7) {
+        if (a >= 0x8000 && a < 0xA000 && (ram[1] & 3) == 3) chip_write(0, (u32)bank << 13 | (a & 0x1FFF), v);
+        if (a >= 0xA000 && a < 0xC000 && (ram[1] & 2)) chip_write(1, (u32)bank << 13 | (a & 0x1FFF), v);
     }
     ram[a] = v;
 }
@@ -366,6 +492,13 @@ API void m64_reset(const u8 *cart)
     bank = mode = 0;
     port = 3;
     cycles = shown = late = 0;
+    memset(fst, 0, sizeof fst);
+    memset(fauto, 0, sizeof fauto);
+    memset(fbusy_erase, 0, sizeof fbusy_erase);
+    memset(fbusy, 0, sizeof fbusy);
+    prog_ops = erase_ops = 0;
+    cut_prog = cut_erase = 0;
+    cut_now = 0;
     line = dot = stall = 0;
     joystick = 0;
     S = 0xFF;
@@ -410,7 +543,36 @@ API int m64_run(u32 n, int stop)
         }
         go(t);
         prof[at] += (u32)(cycles - before);
+        if (cut_now) {
+            cut_now = 0;
+            pc_ = PC;
+            return 3;
+        }
     }
     pc_ = PC;
     return 0;
 }
+
+/* For the flash tests: the bus from outside (as the CPU sees it), time without the CPU, a power cut as the n-th op from now on
+ * (kind 0: program, 1: sector erase), and the counts. A power cut stops m64_run with 3; the chips keep what they had. */
+API void m64_write(u16 a, u8 v)
+{
+    wr(a, v);
+}
+
+API u8 m64_read(u16 a)
+{
+    return rd(a);
+}
+
+API void m64_wait(u32 n)
+{
+    cycles += n;
+}
+
+API void m64_cut(int kind, u32 n)
+{
+    if (kind == 0) cut_prog = n;
+    else cut_erase = n;
+}
+
