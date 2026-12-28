@@ -39,7 +39,7 @@ function probe({ kind, vw, vh }) {
   const menu = app.querySelector('.menu');
   m.menu = menu && shown(menu) ? { scrollH: menu.scrollHeight, clientH: menu.clientHeight, scrollW: menu.scrollWidth, clientW: menu.clientWidth } : null;
   m.buttons = [...app.querySelectorAll('button')].filter(shown)
-    .map((b) => ({ label: label(b), menu: !!b.closest('.menu, .story'), ...R(b) }));
+    .map((b) => ({ label: label(b), menu: !!b.closest('.menu, .story'), end: !!b.closest('.end'), ...R(b) }));
   const box = app.querySelector('.menu-box');
   m.box = box && shown(box) ? R(box) : null;
   m.parts = [...app.querySelectorAll('.menu-pic, .menu-box, .stage')].filter(shown).map(R);
@@ -205,7 +205,11 @@ export function judgeLayout(kind, vw, vh, m) {
     const e = m.endBox;
     if (!e) problems.push('no end box on the page');
     else {
+      facts.endPx = Math.round(e.height);
       if (e.left < 0 || e.right > vw || e.top < 0 || e.bottom > vh) problems.push('the end box is not whole in the window');
+      for (const b of (m.buttons || []).filter((x) => x.end && (x.left < -0.5 || x.right > vw + 0.5 || x.top < -0.5 || x.bottom > vh + 0.5)).slice(0, 3)) {
+        problems.push('end button not whole in the window: "' + b.label + '"');
+      }
       if (m.panel && overlaps(e, m.panel)) problems.push('the end box covers the panel (its words for sand and power)');
       if (m.bar && overlaps(e, m.bar.rect)) problems.push('the end box covers the top bar');
     }

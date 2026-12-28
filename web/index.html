@@ -96,8 +96,9 @@
     /* the six missions: two columns, the name across, Back across */
     .menu-box.cmp-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     .menu-box.cmp-list > .menu-name, .menu-box.cmp-list > .cmp-back { grid-column: 1 / -1; }
-    /* the victory box is over the map only: the panel at the right (300 px) keeps its words */
-    .end { left: calc((100% - 300px) / 2); max-width: calc(100% - 316px); }
+    .menu-box.cmp-page .mn-btn { font-size: 15px; padding: 8px 10px; }   /* one line each: the side's name and its count */
+    /* the victory box is over the map only (the panel at the right, 300 px, keeps its words) and under the top bar (6 + 44 + 10) */
+    .end { left: calc((100% - 300px) / 2); max-width: calc(100% - 316px); top: 60px; transform: translateX(-50%); max-height: calc(100vh - 68px); overflow-y: auto; }
     .game-bar .mn-btn { min-height: 44px; min-width: 44px; padding: 0 6px; font-size: 13px; white-space: nowrap; }
     .game-clock { min-height: 44px; padding: 0 6px; font-size: 13px; box-sizing: border-box; display: flex; align-items: center; white-space: nowrap; }
     .end { max-height: calc(100vh - 16px); overflow-y: auto; }

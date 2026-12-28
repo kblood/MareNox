@@ -141,6 +141,16 @@ test('a victory at 844 x 390 over the map only passes; over the panel fails', ()
   expectProblem(judgeLayout('end', 844, 390, endAt(844, 390, box(400, 80, 320, 230))), /end box covers the panel/);
 });
 
+test('the victory box\'s buttons are whole in the window too', () => {
+  const ok = endAt(844, 390, box(120, 60, 320, 230));
+  ok.buttons = [{ ...btn('Next', 130, 250, 80, 44, false), end: true }];
+  expectOk(judgeLayout('end', 844, 390, ok));
+  const cut = endAt(844, 390, box(120, 60, 320, 230));
+  cut.buttons = [btn('Next', 130, 360, 80, 44, false)];
+  cut.buttons[0].end = true;
+  expectProblem(judgeLayout('end', 844, 390, cut), /end button not whole in the window: "Next"/);
+});
+
 test('a victory box covering the top bar fails; one outside the window fails', () => {
   expectProblem(judgeLayout('end', 844, 390, endAt(844, 390, box(120, 20, 320, 230))), /end box covers the top bar/);
   expectProblem(judgeLayout('end', 844, 390, endAt(844, 390, box(120, 200, 320, 230))), /not whole in the window/);
