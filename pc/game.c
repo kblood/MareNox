@@ -176,9 +176,10 @@ static int step(int at, int dir, const u8 *ok, int n)   /* the next row that may
 #define MN_NOTE 9                         /* a line of a note: 9 dots, the font is 7 high */
 #define MN_NOTE_MAX 3                     /* lines at most under a row */
 #define MN_NOTE_LEN 64
+#define MN_ROWS 12                        /* rows of a menu at most (the title has 10) */
 static const char *const *menu_notes;     /* per row: the note's text or 0 */
-static char note_txt[8][MN_NOTE_MAX][MN_NOTE_LEN];
-static int note_n[8];                     /* the lines of each row's note */
+static char note_txt[MN_ROWS][MN_NOTE_MAX][MN_NOTE_LEN];
+static int note_n[MN_ROWS];               /* the lines of each row's note */
 
 /* the note of a row, wrapped into lines no wider than width dots; the words stay whole */
 static void note_wrap(int r, const char *s, int width)
@@ -210,7 +211,7 @@ static void note_wrap(int r, const char *s, int width)
 static int menu(const char *head, const char *const *rows, const char *const *tails, const u8 *ok, int n, int at, int w)
 {
     int px = (SCR_W - w) / 2, py = m_py, top = m_top, row = m_row, toff = row == G_ROW ? 3 : 1;
-    int ys[9], hi = at, i, k, r, ph;
+    int ys[MN_ROWS + 1], hi = at, i, k, r, ph;
     menu_dir = 0;
     for (i = 0; i < n; i++) {
         ys[i] = i == 0 ? top : ys[i - 1] + (menu_notes && menu_notes[i - 1] ? row + MN_NOTE * note_n[i - 1] : row);
@@ -509,8 +510,8 @@ static int goal_progress(int idx, char *out)
 static int end_screen(Fight *f, int res, int watch, int idx)
 {
     static char t_time[40], t_made[40], t_lost[40], t_next[40], t_goal[40];
-    const char *rows[6], *head;
-    u8 ok[6];
+    const char *rows[8], *head;     /* a lost one: time, made, lost, the reason, the goal, Try again, To missions */
+    u8 ok[8];
     u32 secs = nox_ticks() / 10;
     int n = 0, r, out = res != WAR_WON && !watch && idx >= 0;
     if (res == WAR_WON) tune_now(side_tune(f->side, "victory"));
