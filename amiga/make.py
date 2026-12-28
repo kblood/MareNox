@@ -437,7 +437,7 @@ def game_sources(campaign, sound=False):
     stub = [HERE / "boot" / "nomem.s", OUT / "nomem_text.s"]
     common = [HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", game / "screen.c",
               game / "input.c", game / "war.c", game / "hand.c", game / "setup.c", game / "panel.c", game / "minimap.c",
-              OUT / "warart.c"]
+              game / "mission_blob.c", game / "box.c", OUT / "warart.c"]
     if sound:
         common += [game / "sfx.c", game / "sfx_irq.s", HERE / "sound" / "music.c", OUT / "sound-bank" / "sound_data.c"]
     loader = [HERE / "disk" / name for name in ("loader.c", "floppy.c", "floppy_hw.c", "unpack.c", "unpack.s")]

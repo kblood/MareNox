@@ -50,6 +50,22 @@ int war_take_key(int *k);
 void war_begin(unsigned long tick_limit);
 void war_frame(void);
 unsigned long war_ticks(void);
+
+/* The mission of the war (campaign.c; NULL for a free war), after war_begin: its places (the goal's frames and dots in green,
+   the places to keep in red, blinking), its goal line on the panel, and its task words in the say box. */
+void war_mission(const nox_u8 *blob);
+/* The say box: the mission's words again (T), or taken away (Esc, a click, a key; or after 12 s by itself). */
+void war_say_again(void);
+void war_say_close(void);
+int war_saying(void);
+/* Space: the window goes to the alarm's place. 1 when there is an alarm (and the window moved). */
+int war_alarm_look(void);
+/* The map is drawn again on the next picture (after a box was drawn over it). */
+void war_redraw(void);
+/* The units made and lost by our side in this war, so far (the end box). */
+void war_counts(unsigned long *made, unsigned long *lost);
+/* The language of the war's words (0 English, 1 Danish). */
+int war_get_lang(void);
 #ifdef WAR_PROFILE
 int war_check_scroll(void);
 #endif

@@ -18,6 +18,8 @@
 #include "../../core/nox.h"
 #include "../../core/mission.h"
 #include "../bench/tell.h"
+#include "box.h"
+#include "campaign.h"
 #include "disk.h"
 #include "input.h"
 #include "minimap.h"
@@ -27,6 +29,7 @@
 #include "sfx.h"
 #include "text.h"
 #include "war.h"
+#include "words_ids.h"
 
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
 #define DMACONR 0x002
@@ -44,6 +47,9 @@
 #define K_SEL 0x4000000UL            /* one of ours that is chosen: the corners of the selection */
 #define K_PLACE 0x8000000UL          /* a building is being placed and the pointer is on this tile: the square */
 #define K_PLACE_OK 0x10000000UL      /* the placing is allowed here (green); without it the square is red */
+#define K_FRAME 0x20000000UL         /* a goal frame on this tile (its edges come from the places when drawn) */
+#define K_LOSE 0x40000000UL          /* that frame is the red one, of a place to keep */
+#define K_ALARM 0x80000000UL         /* the alarm dot on this tile (it blinks with the frames) */
 
 #ifdef WAR_TEST
 #define WAR_TICK amiga_tick          /* timed by the CIA (tell.c) */
@@ -104,6 +110,32 @@ static const nox_u16 sel_mask[16] = {
     0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0xFFFF
 };
 static const nox_u16 sel_zero[16] = {0};
+
+/* The PC's goal frames and dots, the alarm and the say box (hand.c and view.c there). */
+#define PL_MAX 16                    /* goal and lose places together */
+#define BLINK_PICS 40                /* pictures in one half of the blink (0.8 s) */
+#define ALARM_TICKS 100              /* ticks the alarm dot stays after the last shot on one of ours (10 s) */
+#define ATTACK_GAP 30                /* ticks between two lines "Attack from ..." (the PC's HAND_ALARM_GAP) */
+#define SAY_TICKS 120                /* ticks the say box stays (12 s, as the PC's HAND_SAY_TICKS) */
+#define SAY_CHARS 27                 /* glyphs in a row of the say box */
+#define SAY_ROWS 12                  /* rows of the say box at most */
+#define SAY_W 230                    /* the say box's width in dots: the rows, a frame, and a margin */
+#define MAP_TOP PNL_WIN_Y
+#define MAP_H (PNL_WIN_H * PNL_TILE)
+#define MAP_W (PNL_WIN_W * PNL_TILE)
+static int pl_n, pl_x[PL_MAX], pl_y[PL_MAX], pl_r[PL_MAX], pl_lose[PL_MAX];
+static int blink_on, blink_mm, blink_busy, blink_mm_drawn;  /* the frames and dots show (the blink); the minimap's last state */
+static int alarm_on, alarm_x, alarm_y;
+static nox_u16 alarm_t, attack_t;
+static int night_said;
+static unsigned long war_made, war_lost;   /* the units made and lost by slot 0 in this war */
+static const nox_u8 *mission_blob;          /* the mission's words (camp_text); 0 in a free war */
+static const nox_u8 *say_s;                 /* the say box: its text (glyphs), its length, the ticks it began at */
+static int say_n, say_on, say_new;
+static nox_u16 say_t0;
+/* a 4 x 4 dot at the middle of a tile (the alarm), and the frame's scratch mask */
+static const nox_u16 dot_mask[16] = {0, 0, 0, 0, 0, 0, 0x03C0, 0x03C0, 0x03C0, 0x03C0, 0, 0, 0, 0, 0, 0};
+static nox_u16 fr_mask[16];
 
 /* the panel's files: read once (the data area), kept for the wars that follow */
 static const nox_u8 *font_file, *words_file, *side_file[3];
@@ -176,6 +208,42 @@ static nox_u16 *cell(int plane, int tx, int ty)
     return &scr_bits[plane][(PNL_WIN_Y + ty * TILE) * ROW_WORDS + tx];
 }
 
+/* The goal's frame on a tile: the outer edges of the square of each place that the tile lies on (radius r round the place).
+   colour: the red one of a place to keep, else green. The edges are worked out here, so a key only needs the frame's bit. */
+static void frame_draw(int tx, int ty, int ax, int ay, int lose)
+{
+    int i, line, top = 0, bottom = 0, left = 0, right = 0, p;
+    for (i = 0; i < pl_n; i++) {
+        int dx = ax - pl_x[i], dy = ay - pl_y[i], r = pl_r[i];
+        if (pl_lose[i] != lose || dx < -r || dx > r || dy < -r || dy > r)
+            continue;
+        if (dy == -r) top = 1;
+        if (dy == r) bottom = 1;
+        if (dx == -r) left = 1;
+        if (dx == r) right = 1;
+    }
+    for (line = 0; line < TILE; line++) {
+        nox_u16 m = 0;
+        if (line == 0 && top) m |= 0xFFFF;
+        if (line == TILE - 1 && bottom) m |= 0xFFFF;
+        if (left) m |= 0x8000;
+        if (right) m |= 0x0001;
+        fr_mask[line] = m;
+    }
+    for (p = 0; p < PLANES; p++) {
+        int bit = lose ? PC_RED1 : PC_GREEN1;
+        blit_cookie(fr_mask, ((bit >> p) & 1) ? fr_mask : zero16, cell(p, tx, ty), 0);
+    }
+}
+
+/* The alarm: a red dot at the middle of the tile. */
+static void alarm_draw(int tx, int ty)
+{
+    int p;
+    for (p = 0; p < PLANES; p++)
+        blit_cookie(dot_mask, ((PC_RED1 >> p) & 1) ? dot_mask : zero16, cell(p, tx, ty), 0);
+}
+
 /* The key of a tile of the window: what it shows now. Equal keys show the same picture. */
 static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsigned long step)
 {
@@ -198,6 +266,20 @@ static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsign
             if (u < NOX_UPS && pnl_chosen_unit(u))
                 k |= K_SEL;
         }
+    }
+    if (blink_on) {
+        int i;
+        for (i = 0; i < pl_n; i++) {
+            int dx = x - pl_x[i], dy = y - pl_y[i], r = pl_r[i];
+            int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+            if (ax <= r && ay <= r && (ax == r || ay == r)) {
+                k |= K_FRAME;
+                if (pl_lose[i])
+                    k |= K_LOSE;
+            }
+        }
+        if (alarm_on && x == alarm_x && y == alarm_y)
+            k |= K_ALARM;
     }
     if (place_state) {
         int dx = x - ptile_x, dy = y - ptile_y;
@@ -232,7 +314,7 @@ static void draw(int tx, int ty, unsigned long k)
     PROFILE_ADD(PROFILE_TERRAIN, before);
     before = PROFILE_CLOCK();
     if (fog && (k & K_BLD)) {
-        int kind = (int)((k >> 6) & 31), piece = (int)((k >> 11) & 7);
+        int kind = (int)((k >> 6) & 31), piece = (int)((k >> 11) & 15);
         int wide = nox_b_w[kind], px = piece % 3, py = piece / 3;
         int off = py * TILE * wide + px;
         for (p = 0; p < PLANES; p++)
@@ -252,6 +334,10 @@ static void draw(int tx, int ty, unsigned long k)
         for (p = 0; p < PLANES; p++)
             blit_cookie(frame_mask, frame_dots[ok ? 0 : 1][p], cell(p, tx, ty), 0);
     }
+    if (fog && (k & K_FRAME))
+        frame_draw(tx, ty, cam_x + tx, cam_y + ty, (k & K_LOSE) != 0);
+    if (fog && (k & K_ALARM))
+        alarm_draw(tx, ty);
     PROFILE_ADD(PROFILE_UNITS, before);
 }
 
@@ -289,16 +375,16 @@ static void find_place_state(void)
     place_state = pnl_place_ok(ptile_x, ptile_y) ? 1 : 2;
 }
 
-static void redraw(void)
+static int redraw(void)
 {
-    int tx, ty;
+    int tx, ty, any = 0;
     unsigned long step = ((scr_frames() / UNIT_STEP) & 1) << 24;
     unsigned long *last = shown;
-
-    if (!need_draw && step == drawn_step)
-        return;
+    if (!need_draw && step == drawn_step && blink_on == blink_mm_drawn)
+        return 0;
     need_draw = 0;
     drawn_step = step;
+    blink_mm_drawn = blink_on;
     find_place_state();
     for (ty = 0; ty < WIN_H; ty++) {
         int y = cam_y + ty;
@@ -311,10 +397,12 @@ static void redraw(void)
             if (k != *last) {
                 draw(tx, ty, k);
                 *last = k;
+                any = 1;
             }
         }
         in_poll();
     }
+    return any;
 }
 
 static void forget_all(void)
@@ -418,6 +506,8 @@ int war_check_scroll(void)
 /* The window goes to the player's own ground (slot 0): its first building (the core), else its first unit. A mission puts its
    buildings in the first ticks, so the campaign calls this until the first tick is done (the free war has the core at once).
    The window's corner is kept on the map; the picture is drawn again. */
+static void look_at(int x, int y);
+
 void war_look_at_ours(void)
 {
     int i, x = -1, y = -1;
@@ -434,6 +524,12 @@ void war_look_at_ours(void)
         }
     if (x < 0)
         return;
+    look_at(x, y);
+}
+
+/* The window on the tile (x, y), kept on the map; the picture is drawn again. */
+static void look_at(int x, int y)
+{
     cam_x = x - WIN_W / 2;
     cam_y = y - WIN_H / 2;
     if (cam_x < 0)
@@ -572,6 +668,16 @@ void war_begin(unsigned long tick_limit)
     limit = tick_limit;
     scr_palette(palette_day, palette_night);
     panel_begin();
+    pnl_goal(0, 0);
+    pl_n = 0;
+    blink_on = blink_mm = blink_busy = blink_mm_drawn = 0;
+    alarm_on = night_said = 0;
+    say_on = say_new = 0;
+    say_s = 0;
+    mission_blob = 0;
+    war_made = war_lost = 0;
+    attack_t = (nox_u16)(nox_ticks() - ATTACK_GAP - 1);
+    mm_places(0, pl_x, pl_y, pl_lose, 0);
     keyq_n = 0;
     cam_x = cam_y = 0;
     pnl_set_cam(0, 0);
@@ -605,10 +711,160 @@ void war_keep_key(int k)
         keyq[keyq_n++] = k;
 }
 
+/* The side a shot comes from, seen from the target: 0 north, then clockwise (1 north-east .. 7 north-west), the W_DIR_ words'
+   order (the PC's hand.c from_side). */
+static int from_side(int dx, int dy)
+{
+    int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+    int v = dy < 0 ? -1 : dy > 0 ? 1 : 0, h = dx < 0 ? -1 : dx > 0 ? 1 : 0;
+    if (2 * ax < ay) h = 0;
+    if (2 * ay < ax) v = 0;
+    if (v < 0 && h == 0) return 0;
+    if (v < 0 && h > 0) return 1;
+    if (h > 0) return v == 0 ? 2 : 3;
+    if (v > 0 && h == 0) return 4;
+    if (v > 0) return h < 0 ? 5 : 4;
+    return 7;
+}
+
+/* a unit or building of slot 0 (the core's codes; NOX_BLD for buildings) */
+static int mine_code(int code)
+{
+    if (code == NOX_NONE)
+        return 0;
+    if (code & NOX_BLD)
+        return (code & 0x7F) < NOX_BLDS && !NOX_BSLOT(code & 0x7F);
+    return code < NOX_UNITS && !NOX_USLOT(code);
+}
+
+/* the line "Attack from south-east!" for a shot on one of ours from `from`, seen from the target (tx, ty); "Under attack"
+   when the shooter is gone */
+static void attack_line(int from, int tx, int ty)
+{
+    static nox_u8 buf[48];
+    struct txt_arg arg;
+    const nox_u8 *s, *d;
+    int sx = 0, sy = 0, ok = 0, k, dn = 0, sn = 0, m;
+    if (from & NOX_BLD) {
+        k = from & 0x7F;
+        if (k < NOX_BLDS && b_kind[k] != NOX_NONE) {
+            sx = b_x[k], sy = b_y[k], ok = 1;
+        }
+    } else if (from < NOX_UNITS && u_kind[from] != NOX_NONE) {
+        sx = u_x[from], sy = u_y[from], ok = 1;
+    }
+    if (!ok) {
+        pnl_msg_word(AW_ATTACK);
+        return;
+    }
+    d = txt_word(AW_DIR_N + from_side(sx - tx, sy - ty), war_lang, &dn);
+    s = txt_word(AW_ATTACK_FROM, war_lang, &sn);
+    arg.is_text = 1;
+    arg.num = 0;
+    arg.s = d;
+    arg.sn = dn;
+    m = txt_format(buf, sizeof buf, s, sn, &arg, 1);
+    pnl_msg(buf, m);
+}
+
+/* A shot at one of ours: the alarm dot goes to the target, and a line says where the shot came from (not more than one line
+   in ATTACK_GAP ticks). */
+static void attacked(int from, int target)
+{
+    int tx = 0, ty = 0, k;
+    if (target & NOX_BLD) {
+        k = target & 0x7F;
+        if (k >= NOX_BLDS || b_kind[k] == NOX_NONE)
+            return;
+        tx = b_x[k], ty = b_y[k];
+    } else {
+        if (target >= NOX_UNITS || u_kind[target] == NOX_NONE)
+            return;
+        tx = u_x[target], ty = u_y[target];
+    }
+    alarm_on = 1;
+    alarm_x = tx;
+    alarm_y = ty;
+    alarm_t = nox_ticks();
+    if ((nox_u16)(nox_ticks() - attack_t) >= ATTACK_GAP) {
+        attack_t = nox_ticks();
+        attack_line(from, tx, ty);
+    }
+}
+
+/* The mission's say: word a of its words (0 the task, 1 won, 2 lost, then the radio words) in the box, for SAY_TICKS. */
+static void say_set(const nox_u8 *s, int n)
+{
+    if (!s || n <= 0)
+        return;
+    say_s = s;
+    say_n = n;
+    say_on = 1;
+    say_new = 1;
+    say_t0 = nox_ticks();
+}
+
+static void say_mission(int a)
+{
+    int n = 0;
+    const nox_u8 *s;
+    if (!mission_blob || a < 0)
+        return;
+    s = camp_text(mission_blob, a, war_lang, &n);
+    say_set(s, n);
+}
+
+/* What the tick's events mean for the player: our units made and lost, the words of the mission, the alarm, the night over our
+   buildings (once in a war). */
+static void events(void)
+{
+    int i, a, b;
+    for (i = 0; i < g_nev && i < NOX_EVENTS; i++) {
+        a = g_ev[i][1];
+        b = g_ev[i][2];
+        switch (g_ev[i][0]) {
+        case NOX_EV_BORN:
+            if (mine_code(a))
+                war_made++;
+            break;
+        case NOX_EV_DIE:
+            if (mine_code(a))
+                war_lost++;
+            break;
+        case NOX_EV_SAY:
+            say_mission(a);
+            break;
+        case NOX_EV_SHOT:
+            if (b != NOX_NONE && mine_code(b))
+                attacked(a, b);
+            break;
+        default:
+            break;
+        }
+    }
+    if (!night_said) {
+        int k, y;
+        for (k = 0; k < NOX_BPS && !night_said; k++) {
+            if (b_kind[k] == NOX_NONE)
+                continue;
+            for (y = b_y[k]; y < b_y[k] + nox_b_h[b_kind[k]] && !night_said; y++)
+                if (NOX_DARK(y)) {
+                    night_said = 1;
+                    pnl_msg_word(AW_HINT_NIGHT);
+                }
+        }
+    }
+}
+
 /* A tick of the rules, and (test builds) what the told words keep of it. */
 static void tick(void)
 {
     WAR_TICK();
+    events();
+    if (alarm_on && (nox_u16)(nox_ticks() - alarm_t) >= ALARM_TICKS) {
+        alarm_on = 0;
+        need_draw = 1;
+    }
     sfx_tick();
     ticks++;
 #ifdef WAR_TEST
@@ -618,9 +874,11 @@ static void tick(void)
     need_draw = 1;
 }
 
+static void say_draw(void);
+
 void war_frame(void)
 {
-    int spd, nx, ny, dirty, x, y;
+    int spd, nx, ny, dirty, x, y, drawn, blink, blink_changed;
     unsigned long field, interval;
     unsigned long before = PROFILE_CLOCK();
     scr_frame();
@@ -647,8 +905,17 @@ void war_frame(void)
         if (war_fields > next_tick + CATCH_UP * interval)
             next_tick = war_fields - CATCH_UP * interval;
     }
+    if (say_on && (nox_u16)(nox_ticks() - say_t0) >= SAY_TICKS)
+        war_say_close();
+    blink = (pl_n || alarm_on) && ((scr_frames() / BLINK_PICS) & 1) ? 1 : 0;
+    blink_on = blink;
+    blink_changed = blink != blink_mm;
+    blink_mm = blink;
     dirty = need_draw;
-    redraw();
+    drawn = redraw();
+    if (say_on && (drawn || say_new))
+        say_draw();
+    say_new = 0;
     if (panel_on) {
         x = in_x();
         y = in_y();
@@ -660,16 +927,127 @@ void war_frame(void)
             panel_x = x;
             panel_y = y;
         }
+        if (blink_changed && pl_n) {
+            mm_places(pl_n, pl_x, pl_y, pl_lose, blink_on);
+            mini_rows_left = MM_DOTS;
+            blink_busy = 1;
+        }
         if (dirty)
             mini_rows_left = MM_DOTS;
-        if (dirty || (!spd && mini_rows_left > 0)) {
+        if (dirty || (!spd && mini_rows_left > 0) || (blink_busy && mini_rows_left > 0)) {
             before = PROFILE_CLOCK();
             mm_frame(&cv, 0, MM_ROWS, cam_x, cam_y);
             PROFILE_ADD(PROFILE_MAP, before);
             mini_rows_left -= MM_ROWS;
+            if (mini_rows_left <= 0)
+                blink_busy = 0;
         }
     }
     before = PROFILE_CLOCK();
     paint_night();
     PROFILE_ADD(PROFILE_NIGHT, before);
+}
+
+/* ---- for the rest of the game: the mission's places, goal and words; the say box; the alarm; the counts ---- */
+
+/* The say box: the words in rows of SAY_CHARS glyphs (a '|' breaks a row), centred on the map in a cyan frame; the line under
+   them says how to go on. */
+static void say_draw(void)
+{
+    int start[SAY_ROWS], len[SAY_ROWS], n, i, h, x, y, gn = 0;
+    const nox_u8 *go = txt_word(AW_SAY_GO, war_lang, &gn);
+    n = txt_wrap(say_s, say_n, SAY_CHARS, start, len, SAY_ROWS);
+    h = n * 9 + 24;
+    x = (MAP_W - SAY_W) / 2;
+    y = MAP_TOP + (MAP_H - h) / 2;
+    if (y < MAP_TOP)
+        y = MAP_TOP;
+    box_paint(x, y, SAY_W, h, PC_CYAN2);
+    for (i = 0; i < n; i++)
+        txt_draw(x + 7, y + 7 + 9 * i, PC_WHITE, say_s + start[i], len[i]);
+    txt_draw(x + 7, y + 9 * n + 14, PC_CYAN2, go, gn);
+}
+
+/* The say box goes; the map under it is drawn again. */
+void war_say_close(void)
+{
+    if (say_on) {
+        say_on = 0;
+        forget_all();
+    }
+}
+
+int war_saying(void)
+{
+    return say_on;
+}
+
+/* T: the words said last again (the box for SAY_TICKS). */
+void war_say_again(void)
+{
+    if (say_s) {
+        say_on = 1;
+        say_new = 1;
+        say_t0 = nox_ticks();
+    }
+}
+
+/* Space: the window goes to the alarm's place when there is one. 1 when it did. */
+int war_alarm_look(void)
+{
+    if (!alarm_on)
+        return 0;
+    look_at(alarm_x, alarm_y);
+    return 1;
+}
+
+/* A box of the window was drawn over the map: the map is drawn again on the next picture. */
+void war_redraw(void)
+{
+    forget_all();
+}
+
+void war_counts(unsigned long *made, unsigned long *lost)
+{
+    *made = war_made;
+    *lost = war_lost;
+}
+
+int war_get_lang(void)
+{
+    return war_lang;
+}
+
+/* The mission's places (its win list: goals, and its lose list: places to keep), its goal line and its task words. NULL: a free
+   war (no places, no goal). Call after war_begin. */
+void war_mission(const nox_u8 *blob)
+{
+    const nox_u8 *rules, *map, *c;
+    int n = 0, k = 0, list;
+    mission_blob = 0;
+    pl_n = 0;
+    if (blob && camp_parts(blob, &rules, &map)) {
+        mission_blob = blob;
+        for (list = 0; list < 2; list++) {
+            int cnt = 0;
+            for (c = rules + rules[16 + list]; *c && cnt < 8 && k < PL_MAX; c += 6) {
+                int r;
+                if (c[0] != NOX_MC_AT && c[0] != NOX_MC_FREE && c[0] != NOX_MC_STAND)
+                    continue;
+                r = c[0] == NOX_MC_AT ? 2 : c[2];
+                pl_x[k] = c[3];
+                pl_y[k] = c[4];
+                pl_r[k] = r ? r : 1;
+                pl_lose[k] = list;
+                k++;
+                cnt++;
+            }
+        }
+        pl_n = k;
+        pnl_goal(camp_text(blob, camp_count(blob), war_lang, &n), n);
+        say_set(camp_text(blob, 0, war_lang, &n), n);
+    }
+    mm_places(pl_n, pl_x, pl_y, pl_lose, 0);
+    blink_mm = -1;
+    forget_all();
 }
