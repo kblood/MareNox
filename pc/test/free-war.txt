@@ -1,0 +1,45 @@
+wait 5
+click 100 68
+wait 3
+click 160 100
+wait 3
+click 293 163
+wait 3
+move 150 70
+wait 3
+click 150 70
+wait 1500
+click 250 163
+wait 3
+move 150 90
+wait 3
+click 150 90
+wait 1500
+click 250 163
+wait 3
+move 130 70
+wait 3
+click 130 70
+wait 1500
+click 250 163
+wait 3
+move 130 90
+wait 3
+click 130 90
+wait 1500
+shot test-results/pc/free-five.png
+click 176 24
+wait 3
+click 256 128
+wait 3
+click 256 128
+wait 3
+click 256 128
+wait 3
+click 256 128
+wait 3
+click 256 128
+wait 3
+wait 1500
+shot test-results/pc/free-units.png
+quit

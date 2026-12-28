@@ -1,0 +1,15 @@
+wait 5
+shot test-results/pc/menu-title.png
+click 100 52
+wait 3
+shot test-results/pc/menu-campaign.png
+key ESC
+wait 3
+key ESC
+wait 3
+click 100 68
+wait 3
+shot test-results/pc/menu-free.png
+key ESC
+wait 3
+quit
