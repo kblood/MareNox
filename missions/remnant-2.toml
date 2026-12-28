@@ -29,7 +29,7 @@ map = """
 play = ["""
 build yard 2,22
 make 6 ox
-wait 540
+wait 570
 send ox attack @refinery
 wait 606
 send ox attack @behind
