@@ -1,0 +1,149 @@
+# A test tune for the player, not music: all three voices busy, every frame of a row changing.
+tune stress
+speed 2
+rows 16
+volume 15
+once
+
+instrument sweep
+  wave saw
+  pulse 1024 step 40 from 256 to 3000
+  adsr 0 6 9 5
+  arp 0 2 4 5
+  vibrato 60 speed 2 after 0
+  slide 60
+  filter hp from 0 to 255 step 9 round
+end
+
+instrument buzz
+  wave pul noi+sync
+  pulse 3000 step 100 from 300 to 3800
+  adsr 0 5 7 4
+  arp -12 0 12
+  vibrato 99 speed 1 after 1
+  slide 99
+end
+
+instrument bell
+  wave tri+ring saw
+  adsr 3 8 6 6
+  vibrato 10 speed 7
+  slide 10
+  filter bp from 10 to 240 step 13 round res 15
+end
+
+pattern A
+  A-2 sweep | ... | G-2 bell
+  ... | D-2 buzz /5 | F-3 bell /5
+  G-5 sweep /5 | G-5 buzz | F-4 bell /5
+  E-5 sweep | A-2 buzz | E-5 bell
+  G-5 sweep | G-2 buzz | ...
+  ... | E-5 buzz | G-5 bell
+  F-3 sweep | F-3 buzz /5 | C-5 bell
+  A-3 sweep | ... | C-3 bell
+  --- | D-2 buzz | ...
+  C-4 sweep | C-5 buzz | E-2 bell
+  E-2 sweep /5 | G-5 buzz | A-3 bell
+  D#4 sweep /5 | C-3 buzz | D-3 bell
+  --- | F-4 buzz | C-3 bell
+  A-2 sweep | G-3 buzz | F-4 bell
+  --- | F-3 buzz | ...
+  C-3 sweep | ... | D#4 bell
+end
+
+pattern B
+  A-2 sweep | A#4 buzz | A-4 bell
+  E-5 sweep | G-2 buzz | D-3 bell /5
+  C-3 sweep /5 | G-2 buzz /5 | ---
+  ... | C-2 buzz /5 | F-4 bell /5
+  D#4 sweep | G-2 buzz | A-4 bell
+  A-2 sweep /5 | G-3 buzz | D-5 bell /5
+  D-5 sweep | C-2 buzz | E-2 bell
+  D#4 sweep | F-3 buzz | C-4 bell
+  D-3 sweep | F-3 buzz /5 | C-2 bell
+  C-5 sweep | D#4 buzz | D#4 bell
+  F-3 sweep /5 | C-4 buzz | A#4 bell
+  D#4 sweep | ... | F-4 bell
+  C-5 sweep | C-4 buzz /5 | F-4 bell
+  E-2 sweep | A-2 buzz /5 | A-4 bell
+  --- | C-5 buzz | E-5 bell
+  ... | G-2 buzz | G-4 bell
+end
+
+pattern C
+  D-3 sweep /5 | D-5 buzz | G-3 bell
+  D-2 sweep | A-4 buzz | D-5 bell
+  D-5 sweep /5 | --- | A-4 bell
+  A-2 sweep /5 | G-2 buzz | D-5 bell
+  G-2 sweep | ... | D-2 bell
+  E-5 sweep /5 | E-2 buzz | D-5 bell
+  G-3 sweep | C-5 buzz | D-5 bell
+  G-3 sweep | D-3 buzz | ---
+  --- | E-2 buzz | D-3 bell
+  A-2 sweep | D#4 buzz /5 | A-4 bell
+  F-4 sweep | F-3 buzz /5 | D-5 bell
+  D#4 sweep | C-2 buzz | C-2 bell
+  A-3 sweep | ... | F-3 bell
+  ... | D-2 buzz | A-2 bell
+  G-3 sweep | D-5 buzz | E-2 bell
+  C-3 sweep | ... | E-2 bell
+end
+
+pattern D
+  ... | E-2 buzz | ---
+  ... | G-4 buzz | A-2 bell /5
+  G-2 sweep | C-3 buzz | A-3 bell
+  A-4 sweep | D#4 buzz | D-2 bell /5
+  E-5 sweep | F-3 buzz | ...
+  G-4 sweep | F-4 buzz | D-3 bell
+  A-2 sweep | D-2 buzz | ...
+  G-3 sweep | ... | F-4 bell
+  A-3 sweep | D-2 buzz | ---
+  G-3 sweep | E-5 buzz | ...
+  D-3 sweep | ... | C-5 bell
+  F-3 sweep | ... | E-2 bell /5
+  F-4 sweep /5 | F-3 buzz /5 | A-2 bell
+  A#4 sweep | C-5 buzz /5 | A-2 bell /5
+  D-5 sweep | D-5 buzz /5 | D-5 bell
+  C-2 sweep | F-3 buzz /5 | ...
+end
+
+pattern E
+  G-2 sweep | D-2 buzz | F-3 bell
+  ... | D-5 buzz | ...
+  C-5 sweep | ... | D-3 bell
+  A-4 sweep | C-5 buzz | D-2 bell
+  E-2 sweep | A-3 buzz | ---
+  C-5 sweep | D-3 buzz | D-5 bell
+  G-2 sweep | A-3 buzz | C-2 bell
+  ... | A-4 buzz | D-3 bell /5
+  ... | G-3 buzz | ---
+  D-5 sweep | ... | C-5 bell
+  C-2 sweep /5 | A-4 buzz | G-4 bell
+  C-4 sweep /5 | F-4 buzz /5 | C-2 bell
+  D#4 sweep /5 | G-5 buzz /5 | G-3 bell
+  D-2 sweep | A-2 buzz | D-5 bell
+  G-4 sweep | F-4 buzz | E-5 bell
+  ... | G-4 buzz | A-3 bell
+end
+
+pattern F
+  E-5 sweep /5 | C-4 buzz | G-3 bell
+  C-5 sweep | C-3 buzz | ...
+  C-5 sweep | C-4 buzz | A-2 bell
+  C-3 sweep | ... | G-3 bell
+  C-2 sweep | G-4 buzz | G-3 bell
+  ... | D#4 buzz /5 | D-3 bell /5
+  F-4 sweep | A-3 buzz | C-2 bell /5
+  C-5 sweep | E-2 buzz | D-5 bell
+  F-3 sweep | A-2 buzz | A-4 bell /5
+  C-2 sweep | D-2 buzz | A-2 bell
+  G-4 sweep | ... | ...
+  G-5 sweep /5 | A#4 buzz /5 | A-4 bell
+  F-3 sweep | F-3 buzz /5 | A-3 bell /5
+  G-4 sweep /5 | G-4 buzz | D-2 bell
+  D#4 sweep | A-3 buzz | D-3 bell
+  D-3 sweep | A-3 buzz /5 | A#4 bell /5
+end
+
+play A B C D E F

@@ -1,0 +1,80 @@
+# A test tune for the player, not music: every line of the format at least once.
+tune features
+speed 5                 # frames a row
+rows 8                  # rows a pattern
+volume 12
+loop 0                  # begins again at the first entry of play
+
+instrument saw1
+  wave saw
+  adsr 0 9 10 6
+end
+
+instrument pulsy
+  wave pul+sync noi tri+ring
+  pulse 2048 step 24 from 512 to 3584
+  adsr 2 9 8 10
+  arp 0 3 7
+  vibrato 20 speed 5 after 4
+  slide 30
+end
+
+instrument arpy
+  wave tri
+  adsr 0 6 6 4
+  arp 12 0 stay
+end
+
+instrument glass
+  wave tri+ring
+  adsr 2 9 8 10
+  vibrato 40 speed 3 after 2
+  filter lp from 20 to 90 step 1 res 8 round
+end
+
+instrument low
+  wave off saw
+  adsr 1 4 12 8
+  filter bp from 60 to 200 step 3 res 4
+end
+
+instrument airy
+  wave noi
+  adsr 4 8 3 9
+  filter hp from 200 to 40 step 2 res 2
+end
+
+pattern A
+  C-2 saw1 | ...          | G-4 glass
+  ...      | D#3 pulsy    | ---
+  C-2 saw1 /3 | ...       | ...
+  ...      | ...          | A-4 arpy
+  F-2 low  | ...          | ...
+  ...      | ...          | ...
+  ...      | D#3 pulsy    | ...
+  ---      | ---          | ---
+end
+
+pattern B
+  G-2 pulsy | C-4 arpy     | ...
+  ...       | ...          | ...
+  A#2 low   | ...          | E-5 glass /6
+  ...       | ...          | ...
+  ...       | F-3 airy     | ...
+  ...       | ...          | ...
+  C-3 saw1 /2 | ...        | ...
+  ...       | ...          | ---
+end
+
+pattern C
+  D-3 airy  | G-3 pulsy    | ...
+  ...       | ...          | B-4 glass
+  ...       | ...          | ...
+  E-3 arpy /4 | ...        | ...
+  ...       | ...          | ...
+  ...       | ...          | ...
+  C-2 low   | ...          | ...
+  ---       | ---          | ---
+end
+
+play A B A C
