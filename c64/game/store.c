@@ -1,55 +1,40 @@
-/* Records in the cartridge's save sectors: sector 6 of both chips (banks 48 to 55) and sector 7 (banks 56 to 63), as build.py
- * keeps the game out of them. Only the chip at $8000 is written here. A record is
+/* Records in the cartridge's save sectors: sector 6 and sector 7 of the low chip (banks 48 to 63, which build.py keeps free of
+ * the game). Only the chip at $8000 is written here. A record is
  *   kind (1), number (2, low byte first), length (2), payload, checksum (2)
- * and the checksum is written last, so a record that was cut off before it never counts. Bytes that are $FF are not written.
+ * and the checksum is written last, so a record cut off before it never counts. Bytes that are $FF are not written.
  * The records of a sector go one after the other. A save goes after the newest record if it fits there; otherwise the other
- * sector is erased (only then: it holds nothing newer) and the record goes to its start. So the newest record is always in a
- * sector that is not erased, and a power cut leaves at least that one. A head cut off by a power cut that cannot be read past
- * makes its sector full, so nothing is written over it. A new record's number is above every number of a head that can be read
- * past. */
+ * sector is erased (only then: it holds only older records) and the record goes to its start. So the newest record is always in
+ * a sector that is not erased, and a power cut leaves at least that one. A head that cannot be read past (a cut one) makes its
+ * sector full, so nothing is written over it. A new record's number is above every number of a head that was read.
+ * Before the erase, the newest progress record (STORE_KIND_PROGRESS) of the sector to erase is written again at the start of
+ * the erased sector, so that it is kept. Writing a save streams it: begin, pieces, end; the flash driver stays in place
+ * from begin to end. */
 #include <stdbool.h>
 #include "flash.h"
 #include "store.h"
 
-#define SAVE_BANK0 48
-#define SECTOR 0x10000UL
+#define BANK0 48
 #define HEAD 5
 #define TAIL 2
-#define ANY 255
+#define KEEP 32                      /* the most of a progress record that is written again at an erase */
+#define ANY 0
 
 typedef struct {
-    uint8_t found, s, kind;
-    uint32_t off;
-    uint16_t seq, len;
-} find_t;
+    uint8_t s, kind;
+    uint16_t off, seq, len;
+} rec_t;
 
-static uint32_t end_at[2];           /* where the free part of each sector begins, as the last scan found it */
-static bool damaged[2];              /* the last scan found a head it cannot read past: that sector counts as full */
-static uint16_t top_seq;             /* the highest number of any head the last scan found, damaged or not */
-
-static uint8_t bank_of(uint8_t s, uint32_t off)
-{
-    return (uint8_t)(SAVE_BANK0 + 8 * s + (off >> 13));
-}
-
-static void read_at(uint8_t s, uint32_t off, uint8_t *to, uint16_t n)
-{
-    while (n) {
-        uint16_t room = (uint16_t)(0x2000 - (off & 0x1FFF)), k = n < room ? n : room;
-        if (k > 128) k = 128;
-        flash_read(to, bank_of(s, off), (uint16_t)(0x8000 + (off & 0x1FFF)), (uint8_t)k);
-        to += k;
-        off += k;
-        n -= k;
-    }
-}
-
-static uint8_t byte_at(uint8_t s, uint32_t off)
-{
-    uint8_t b;
-    read_at(s, off, &b, 1);
-    return b;
-}
+static uint8_t cur;                  /* the sector of the newest head read */
+static uint8_t have;                 /* a head was read */
+static uint8_t damaged[2];           /* a head there cannot be read past: that sector counts as full */
+static uint16_t end_of[2];           /* where the free part of each sector begins */
+static uint16_t top;                 /* the highest number of a head read */
+static uint8_t w_ok, w_s;            /* the record being written: whether all of it went in; its sector */
+static uint16_t w_at, w_sum;         /* where its next byte goes; the checksum so far */
+static uint8_t r_left_s;             /* the record being read: its sector */
+static uint16_t r_at, r_left;        /* where the next byte of its payload is, and how many are left */
+static uint8_t keep[KEEP];
+static uint16_t keep_n;
 
 static uint16_t add_to(uint16_t sum, uint8_t b)
 {
@@ -62,133 +47,238 @@ static uint16_t fix(uint16_t sum)
     return sum == 0xFFFF ? 0xFFFE : sum;
 }
 
-/* the record's head (read) and payload and checksum make a whole one */
-static bool whole(uint8_t s, uint32_t off, const uint8_t *head, uint16_t len)
+/* n bytes at off of sector s (a read may cross banks) */
+static void rd(uint8_t s, uint16_t off, uint8_t *to, uint16_t n)
 {
-    uint16_t sum = 0, i;
-    uint8_t b, tail[TAIL];
-    for (i = 0; i < HEAD; i++) sum = add_to(sum, head[i]);
-    for (i = 0; i < len; i++) {
-        read_at(s, off + HEAD + i, &b, 1);
-        sum = add_to(sum, b);
+    while (n) {
+        uint16_t k = (uint16_t)(0x2000 - (off & 0x1FFF));
+        if (k > n) k = n;
+        if (k > 255) k = 255;
+        flash_read(to, (uint8_t)(BANK0 + 8 * s + (off >> 13)), (uint16_t)(0x8000 + (off & 0x1FFF)), (uint8_t)k);
+        to += k;
+        off += k;
+        n -= k;
     }
-    read_at(s, off + HEAD + len, tail, TAIL);
-    return (uint16_t)(tail[0] | tail[1] << 8) == fix(sum);
 }
 
-/* Walks both sectors: where each one's records end (end_at). The newest record of `kind` (ANY: of any kind) that is whole is
- * `best`. Headers are read for every record, the payload only of the newest by number: one that is not whole is passed over
- * and the next newest is tried. */
-static void scan(uint8_t kind, find_t *best)
+/* the head at off: 0 when it is free ($FF), 1 when it is read (kind, number, length), 2 when it cannot be read past */
+static uint8_t head_at(uint8_t s, uint16_t off, rec_t *r)
 {
-    uint8_t s, pass, head[HEAD];
-    bool capped = false;
-    uint16_t cap = 0;
-    best->found = 0;
-    top_seq = 0;
-    damaged[0] = damaged[1] = false;
-    for (pass = 0;; pass++) {
-        find_t c;
-        c.found = 0;
-        for (s = 0; s < 2; s++) {
-            uint32_t off = 0;
-            while (off + HEAD + TAIL <= SECTOR) {
-                uint16_t len, seq;
-                read_at(s, off, head, HEAD);
-                if (head[0] == 0xFF) break;
-                len = (uint16_t)(head[3] | head[4] << 8);
-                seq = (uint16_t)(head[1] | head[2] << 8);
-                if (off + HEAD + TAIL + len > SECTOR) {
-                    if (pass == 0) damaged[s] = true;
-                    break;
-                }
-                if (pass == 0 && seq > top_seq) top_seq = seq;   /* a head that cannot be read past is not counted */
-                if ((kind == ANY || head[0] == kind) && (!capped || seq < cap) && (!c.found || seq > c.seq)) {
-                    c.found = 1;
-                    c.s = s;
-                    c.off = off;
-                    c.seq = seq;
-                    c.len = len;
-                }
-                off += HEAD + TAIL + len;
+    uint8_t h[HEAD];
+    rd(s, off, h, HEAD);
+    if (h[0] == 0xFF) return 0;
+    r->s = s;
+    r->off = off;
+    r->kind = h[0];
+    r->seq = (uint16_t)(h[1] | (uint16_t)h[2] << 8);
+    r->len = (uint16_t)(h[3] | (uint16_t)h[4] << 8);
+    if (r->seq == 0xFFFF || r->len > 0xFFFF - HEAD - TAIL - off) return 2;
+    return 1;
+}
+
+/* Walks both sectors: where each one's records end, what is damaged, the newest number and the sector of the newest head. */
+static void walk(void)
+{
+    uint8_t s;
+    rec_t r;
+    uint16_t off;
+    have = 0;
+    top = 0;
+    cur = 0;
+    damaged[0] = damaged[1] = 0;
+    for (s = 0; s < 2; s++) {
+        off = 0;
+        for (;;) {
+            uint8_t k = head_at(s, off, &r);
+            if (k == 0) break;
+            if (k == 2) {
+                damaged[s] = 1;
+                break;
             }
-            if (pass == 0) end_at[s] = off;
+            if (r.seq > top) top = r.seq;
+            if (!have || r.seq == top) {
+                have = 1;
+                cur = s;
+            }
+            off = (uint16_t)(off + HEAD + TAIL + r.len);
         }
-        if (!c.found) break;
-        read_at(c.s, c.off, head, HEAD);
-        if (whole(c.s, c.off, head, c.len)) {
-            best->found = 1;
-            best->s = c.s;
-            best->off = c.off;
-            best->kind = head[0];
-            best->seq = c.seq;
-            best->len = c.len;
-            break;
+        end_of[s] = off;
+    }
+}
+
+/* The newest whole record of kind (ANY: of any kind) whose number is below cap when capped; false when none. */
+static bool pick(uint8_t kind, uint8_t capped, uint16_t cap, rec_t *best)
+{
+    uint8_t s, found = 0;
+    rec_t r;
+    uint16_t off;
+    for (s = 0; s < 2; s++) {
+        off = 0;
+        for (;;) {
+            uint8_t k = head_at(s, off, &r);
+            if (k != 1) break;
+            if ((kind == ANY || r.kind == kind) && (!capped || r.seq < cap) && (!found || r.seq > best->seq)) {
+                found = 1;
+                *best = r;
+            }
+            off = (uint16_t)(off + HEAD + TAIL + r.len);
         }
-        capped = true;
-        cap = c.seq;
+    }
+    return found != 0;
+}
+
+/* the record's head, payload and checksum make a whole one */
+static bool whole(const rec_t *c)
+{
+    uint8_t h[HEAD], buf[32], tail[TAIL];
+    uint16_t sum = 0, off = (uint16_t)(c->off + HEAD), n = c->len, k, i;
+    h[0] = c->kind;
+    h[1] = (uint8_t)c->seq;
+    h[2] = (uint8_t)(c->seq >> 8);
+    h[3] = (uint8_t)c->len;
+    h[4] = (uint8_t)(c->len >> 8);
+    for (i = 0; i < HEAD; i++) sum = add_to(sum, h[i]);
+    while (n) {
+        k = n < 32 ? n : 32;
+        rd(c->s, off, buf, k);
+        for (i = 0; i < k; i++) sum = add_to(sum, buf[i]);
+        off = (uint16_t)(off + k);
+        n = (uint16_t)(n - k);
+    }
+    rd(c->s, off, tail, TAIL);
+    return (uint16_t)(tail[0] | (uint16_t)tail[1] << 8) == fix(sum);
+}
+
+/* Programs n bytes at w_at (not the $FF ones) and adds them to the checksum. */
+static void put_piece(const uint8_t *b, uint16_t n)
+{
+    while (n && w_ok) {
+        uint8_t v = *b++;
+        w_sum = add_to(w_sum, v);
+        if (v != 0xFF && !flash_program((uint8_t)(BANK0 + 8 * w_s + (w_at >> 13)), (uint16_t)(w_at & 0x1FFF), v)) {
+            w_ok = 0;
+        }
+        w_at++;
+        n--;
     }
 }
 
-static bool free_at(uint8_t s, uint32_t off, uint32_t n)
+static void put_raw(const uint8_t *b, uint16_t n)
 {
-    uint32_t i;
-    for (i = 0; i < n; i++)
-        if (byte_at(s, off + i) != 0xFF) return false;
-    return true;
+    uint16_t sum = w_sum;
+    put_piece(b, n);
+    w_sum = sum;
 }
 
-static bool put_bytes(uint8_t s, uint32_t off, const uint8_t *b, uint16_t n)
+/* a record's head at the place w_at of sector s; the checksum starts over */
+static void put_head(uint8_t kind, uint16_t seq, uint16_t n)
 {
-    uint16_t i;
-    for (i = 0; i < n; i++) {
-        if (b[i] == 0xFF) continue;
-        if (!flash_program(bank_of(s, off + i), (uint16_t)((off + i) & 0x1FFF), b[i])) return false;
-    }
-    return true;
+    uint8_t h[HEAD];
+    h[0] = kind;
+    h[1] = (uint8_t)seq;
+    h[2] = (uint8_t)(seq >> 8);
+    h[3] = (uint8_t)n;
+    h[4] = (uint8_t)(n >> 8);
+    w_sum = 0;
+    put_piece(h, HEAD);
 }
 
-uint8_t store_put(uint8_t kind, const uint8_t *data, uint16_t n)
+static void put_tail(void)
 {
-    find_t last;
-    uint8_t cur, s, head[HEAD], tail[TAIL];
-    uint16_t seq, i, sum = 0;
-    uint32_t need = HEAD + TAIL + n, at;
-    bool ok = true;
+    uint8_t t[TAIL];
+    t[0] = (uint8_t)fix(w_sum);
+    t[1] = (uint8_t)(fix(w_sum) >> 8);
+    put_raw(t, TAIL);
+}
 
-    scan(ANY, &last);
-    cur = last.found ? last.s : 0;
-    seq = (uint16_t)(top_seq + 1);
-    if (!damaged[cur] && end_at[cur] + need <= SECTOR && free_at(cur, end_at[cur], need)) {
-        s = cur;
-        at = end_at[cur];
-    } else {
-        s = (uint8_t)(1 - cur);              /* cur is full: the other one holds only older records */
-        at = 0;
+uint8_t store_begin(uint8_t kind, uint16_t n)
+{
+    rec_t p;
+    uint16_t need = (uint16_t)(HEAD + TAIL + n), seq;
+    uint8_t s;
+    walk();
+    s = cur;
+    keep_n = 0;
+    if (damaged[cur] || end_of[cur] > 0xFFFF - need) {
+        s = (uint8_t)(1 - cur);
     }
-
-    head[0] = kind;
-    head[1] = (uint8_t)seq;
-    head[2] = (uint8_t)(seq >> 8);
-    head[3] = (uint8_t)n;
-    head[4] = (uint8_t)(n >> 8);
-    for (i = 0; i < HEAD; i++) sum = add_to(sum, head[i]);
-    for (i = 0; i < n; i++) sum = add_to(sum, data[i]);
-    tail[0] = (uint8_t)fix(sum);
-    tail[1] = (uint8_t)(fix(sum) >> 8);
-
+    w_ok = 1;
     flash_load();
-    if (s != cur) ok = flash_erase(SAVE_BANK0 + 8 * s);
-    ok = ok && put_bytes(s, at, head, HEAD) && put_bytes(s, at + HEAD, data, n) && put_bytes(s, at + HEAD + n, tail, TAIL);
-    flash_unload();
-    return ok ? 1 : 0;
+    if (s != cur) {
+        /* the other sector is erased: the newest progress record there is written again first */
+        if (pick(STORE_KIND_PROGRESS, 0, 0, &p) && p.s == s && p.len <= KEEP) {
+            rd(p.s, (uint16_t)(p.off + HEAD), keep, p.len);
+            keep_n = p.len;
+        }
+        w_ok = flash_erase((uint8_t)(BANK0 + 8 * s));
+        w_s = s;
+        w_at = 0;
+        seq = (uint16_t)(top + 1);
+        if (keep_n) {
+            put_head(STORE_KIND_PROGRESS, seq, keep_n);
+            put_piece(keep, keep_n);
+            put_tail();
+            seq++;
+        }
+    } else {
+        w_s = s;
+        w_at = end_of[s];
+        seq = (uint16_t)(top + 1);
+    }
+    put_head(kind, seq, n);
+    return w_ok;
 }
 
-int store_get(uint8_t kind, uint8_t *buf, uint16_t max)
+uint8_t store_piece(const void *data, uint16_t n)
 {
-    find_t f;
-    scan(kind, &f);
-    if (!f.found || f.len > max) return -1;
-    read_at(f.s, f.off + HEAD, buf, f.len);
-    return f.len;
+    put_piece((const uint8_t *)data, n);
+    return w_ok;
+}
+
+uint8_t store_end(void)
+{
+    put_tail();
+    flash_unload();
+    return w_ok;
+}
+
+uint8_t store_put(uint8_t kind, const void *data, uint16_t n)
+{
+    store_begin(kind, n);
+    store_piece(data, n);
+    return store_end();
+}
+
+int16_t store_read_begin(uint8_t kind)
+{
+    rec_t r;
+    uint8_t capped = 0;
+    uint16_t cap = 0;
+    for (;;) {
+        if (!pick(kind, capped, cap, &r)) return -1;
+        if (whole(&r)) break;
+        capped = 1;
+        cap = r.seq;
+    }
+    r_left_s = r.s;
+    r_at = (uint16_t)(r.off + HEAD);
+    r_left = r.len;
+    return (int16_t)r.len;
+}
+
+uint16_t store_read_piece(void *buf, uint16_t n)
+{
+    uint16_t k = n < r_left ? n : r_left;
+    rd(r_left_s, r_at, (uint8_t *)buf, k);
+    r_at = (uint16_t)(r_at + k);
+    r_left = (uint16_t)(r_left - k);
+    return k;
+}
+
+int store_get(uint8_t kind, void *buf, uint16_t max)
+{
+    int16_t n = store_read_begin(kind);
+    if (n < 0 || (uint16_t)n > max) return -1;
+    store_read_piece(buf, (uint16_t)n);
+    return n;
 }

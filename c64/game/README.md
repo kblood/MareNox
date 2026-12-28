@@ -45,7 +45,7 @@ The Deep Hammer says why it refuses an aim: "Still charging" (its charge is not 
 | $D000, $D800 | under the chips: the panel's letters, sprites |
 | $E000-$FFEF | fog, signal, ways. While a war is made, the ways' 6 KB hold the code that makes it (`COLD`, section `.cold`), fetched from the cartridge |
 
-Saves: banks 48-63 (sectors 6 and 7 of the low chip) are only for save records (`store.c`); `build.py` fails if game data lies there. The record layer is not linked into the game yet: its code (about 4.2 KB) does not fit the 902 bytes free above.
+Saves: banks 48-63 (sectors 6 and 7 of the low chip) are only for save records (`store.c`); `build.py` fails if game data lies there. The record layer is not linked into the game yet: its code (about 3.6 KB at -Oz, `store.c`, and 0.6 KB of flash code) does not fit the 902 bytes free above.
 
 Banks: 0-3 the program (copied to memory at the start), 4-7 pictures (822 of 2 x 2 letters), 8 words, letters, maps and sprites, 9 scrolling written out, 10-21 the tunes, each with the player, 22 the film player, its pictures and scenes after it, then nine for the 18 missions (8 KB each: map, rules, words in both languages) and one for the code
 that makes a war.
