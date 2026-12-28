@@ -1,0 +1,7 @@
+work/
+*.exe
+*.lib
+*.exp
+*.o
+*.pdb
+*.ilk

@@ -5,6 +5,8 @@
   python amiga/make.py view             amiga/built/view.adf and view.orders (the picture, 600 frames; one disk, both machines)
   python amiga/make.py game             amiga/built/mare-nox-amiga.adf (the disk, both machines) and war.orders (the war of
                                         600 ticks, the PC's checksums)
+  python amiga/make.py loader           amiga/built/loadtest.adf and loadtest.orders (the loader's test, four files)
+  python amiga/make.py check loader <output of the test>
   python amiga/make.py check game <output of the test>
   python amiga/make.py check input <output of the test with war-input.orders>
   python amiga/make.py check bench <part> <output of the test>
@@ -26,16 +28,17 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE / "disk"))
+import layout  # noqa: E402  the disk's layout (disk/layout.py), shared with the loader's tests
+import testfiles  # noqa: E402
+
 CORE = HERE.parent / "core"
 OUT = HERE / "built"
 # Where the boot block puts each machine's program. The A500's chip memory at 0x40000 is free for AROS; on the A1200 that
 # place is taken (AllocAbs fails there: probe in CI, run 52251136553), 0x100000 is free. One disk holds both programs.
 MACHINES = {"a500": 0x40000, "a1200": 0x100000}
-DISK = 901120                      # bytes of a DD disk (880 KB)
-BOOT = 1024                        # the boot block: track 0, sectors 0 and 1
-DIRECTORY = 1024                   # the loader's directory: track 0, sectors 2 and 3 (boot/ and disk/ say how it is read)
+DISK = layout.DISK                 # bytes of a DD disk (880 KB)
 TABLE = 992                        # the boot block's table at its end: one entry of four longs for each machine (boot.s)
-SECTOR = 512
 E_CLOCK = 709379                   # Hz: the CIA's clock on a PAL machine (the emulator is PAL)
 PARTS = {"fight": (0, 300), "walk": (1, 300), "game": (2, 1500)}   # part number and ticks, as bench.c takes them
 CORE_SRC = ["nox", "see", "way", "move", "fight", "work", "ai", "tables"]
@@ -168,8 +171,8 @@ def build_boot(entries):
     raw = OUT / "boot.bin"
     run(tool("m68k-amiga-elf-objcopy"), "-O", "binary", obj, raw)
     block = bytearray(raw.read_bytes())
-    if len(block) != BOOT:
-        sys.exit("the boot block is %d bytes, not %d" % (len(block), BOOT))
+    if len(block) != layout.BOOT:
+        sys.exit("the boot block is %d bytes, not %d" % (len(block), layout.BOOT))
     for i, entry in enumerate(entries):
         for j, value in enumerate(entry):
             at = TABLE + 16 * i + 4 * j
@@ -178,30 +181,11 @@ def build_boot(entries):
     return bytes(block)
 
 
-def directory(files):
-    """The loader's directory (512 bytes a sector, two sectors): 'MNX1', the count, then for each file its name (16 bytes,
-    zero padded), its place on the disk, its packed size, its unpacked size and its method (0 stored, 1 packed; disk/lz.py).
-    files: (name, offset, packed size, unpacked size, method)."""
-    if len(files) > (DIRECTORY - 8) // 32:
-        sys.exit("the directory has room for %d files, not %d" % ((DIRECTORY - 8) // 32, len(files)))
-    block = bytearray(DIRECTORY)
-    block[0:8] = b"MNX1" + len(files).to_bytes(4, "big")
-    for i, (name, offset, packed, unpacked, method) in enumerate(files):
-        raw = name.encode("ascii")
-        if len(raw) > 16 or b"\0" in raw:
-            sys.exit("a file name must be at most 16 characters: %r" % name)
-        at = 8 + 32 * i
-        block[at:at + 16] = raw.ljust(16, b"\0")
-        for j, value in enumerate((offset, packed, unpacked, method)):
-            block[at + 16 + 4 * j:at + 20 + 4 * j] = value.to_bytes(4, "big")
-    return bytes(block)
-
-
 def make_adf(name, sources, defines, files=()):
-    """One disk for both machines: name.adf. The boot block and the directory come first (track 0), then the A500's program,
-    the A1200's program and the files, each at a multiple of 512 bytes. files: (name, packed bytes, unpacked size, method).
+    """One disk for both machines: name.adf. The layout is disk/layout.py: the boot block and the directory first, then the
+    A500's program, the A1200's program and the files (layout.pack_file's tuples), each at a multiple of 512 bytes.
     Returns (adf, the A500's file size, the A500's memory)."""
-    position = BOOT + DIRECTORY
+    position = layout.BOOT + layout.DIRECTORY
     images, entries = [], []
     for machine, base in MACHINES.items():
         data, file_size, memory = build_program(name + "-" + machine, sources, defines, base)
@@ -210,20 +194,18 @@ def make_adf(name, sources, defines, files=()):
         position += file_size
         if machine == "a500":
             first = (file_size, memory)
-    placed = []
-    for fname, packed, unpacked, method in files:
-        placed.append((fname, position, len(packed), unpacked, method))
-        images.append(packed.ljust((len(packed) + SECTOR - 1) // SECTOR * SECTOR, b"\0"))
-        position += (len(packed) + SECTOR - 1) // SECTOR * SECTOR
-    if position > DISK:
-        sys.exit("the disk is too full: %d bytes, the disk has %d" % (position, DISK))
-    disk = bytearray(DISK)
-    disk[0:BOOT] = build_boot(entries)
-    disk[BOOT:BOOT + DIRECTORY] = directory(placed)
-    at = BOOT + DIRECTORY
-    for image in images:
-        disk[at:at + len(image)] = image
-        at += len(image)
+    placed, image = layout.place(files, position)
+    images.append(image)
+    position += len(image)
+    if position > layout.DISK:
+        sys.exit("the disk is too full: %d bytes, the disk has %d" % (position, layout.DISK))
+    disk = bytearray(layout.DISK)
+    disk[0:layout.BOOT] = build_boot(entries)
+    disk[layout.BOOT:layout.BOOT + layout.DIRECTORY] = layout.directory(placed)
+    at = layout.BOOT + layout.DIRECTORY
+    for part in images:
+        disk[at:at + len(part)] = part
+        at += len(part)
     adf = OUT / (name + ".adf")
     adf.write_bytes(bytes(disk))
     return adf, first[0], first[1]
@@ -360,6 +342,36 @@ def check_view(text):
           "%.2f ms each)" % (frames, per(all_work), per(units), moves, scroll_work / max(moves, 1) / E_CLOCK * 1e3))
 
 
+def loader_sources():
+    return ([HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", HERE / "disk" / "loadtest.c",
+             HERE / "disk" / "loader.c", HERE / "disk" / "floppy.c", HERE / "disk" / "floppy_hw.c", HERE / "disk" / "unpack.c"]
+            + core_sources())
+
+
+def loader():
+    """loadtest.adf: the four test files (disk/testfiles.py) packed on the disk, and the orders that check the loader's
+    words: the status, size and sum of each file, as the PC has them."""
+    files = testfiles.test_files()
+    packed = [layout.pack_file(name, data) for name, data in files.items()]
+    adf, file_size, memory = make_adf("loadtest", loader_sources(), [], packed)
+    lines = ["# the loader on the Amiga: four files from the disk; for each, the status, size and sum (high and low word) are told",
+             "told 0 %d %d" % (MARK0, WAIT_PICTURES), "told 8 1 %d" % WAIT_PICTURES]
+    for k, (name, data) in enumerate(files.items()):
+        total = sum(data)
+        words = [0, len(data), (total >> 16) & 0xFFFF, total & 0xFFFF]
+        lines += ["word %d %d" % (13 + 4 * k + j, v) for j, v in enumerate(words)]
+    lines.append("picture end 99")
+    (OUT / "loadtest.orders").write_text("\n".join(lines) + "\n")
+    print("loader: %s, program %d bytes on the disk, %d files packed as %s"
+          % (adf.name, file_size, len(packed), [(p[0], len(p[1]), p[3]) for p in packed]))
+
+
+def check_loader(text):
+    if "fault:" in text or "of the Amiga in" not in text or re.search(r"`[^`]*`: (it is|waited too long|there are no)", text):
+        sys.exit("the loader differs from the PC's, or the test failed:\n" + text)
+    print("loader: the four test files load from the disk with the PC's sizes and sums")
+
+
 def main(argv):
     if argv[1:2] == ["bench"]:
         return bench()
@@ -367,6 +379,10 @@ def main(argv):
         return view()
     if argv[1:2] == ["game"]:
         return game()
+    if argv[1:2] == ["loader"]:
+        return loader()
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "loader":
+        return check_loader(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "game":
         return check_game(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "input":

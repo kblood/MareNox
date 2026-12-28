@@ -61,6 +61,7 @@ jobs:
           python3 amiga/make.py bench
           python3 amiga/make.py view
           python3 amiga/make.py game
+          python3 amiga/make.py loader
 
       - name: Run the war in vAmiga, A500 and A1200 (no sound, no window)
         run: |
@@ -121,6 +122,32 @@ jobs:
           done
           exit $failed
 
+      - name: Run the loader in vAmiga, A500 and A1200 (four files from the disk, their sums)
+        run: |
+          mkdir -p test-results/amiga
+          failed=0
+          for machine in a500 aga; do
+            if [ $machine = aga ] && [ ! -f test-results/amiga/aga-ok ]; then continue; fi
+            python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
+              amiga/built/loadtest.adf amiga/built/loadtest.orders test-results/amiga/loader-$machine \
+              > test-results/amiga/loader-$machine.txt 2>&1 || true
+            echo "== loader on $machine"
+            python3 amiga/make.py check loader test-results/amiga/loader-$machine.txt || failed=1
+          done
+          exit $failed
+
+      - name: The loader's tests on the PC (the track decoder, the unpacker, the loader; with sanitizers)
+        run: |
+          cd amiga/disk/test
+          python3 make_floppy_test.py
+          gcc -std=c89 -Wall -Wextra -pedantic -Werror -fsanitize=address,undefined -o work/floppy_test ../floppy.c floppy_test.c
+          gcc -std=c89 -Wall -Wextra -pedantic -Werror -fsanitize=address,undefined -o work/loader_test ../floppy.c ../loader.c ../unpack.c loader_test.c
+          gcc -std=c89 -Wall -Wextra -pedantic -Werror -fsanitize=address,undefined -o work/unpack_test ../unpack.c unpack_test.c
+          ./work/floppy_test work/disk.mfm work/disk.adf
+          ./work/loader_test work
+          python3 -c "import sys; sys.path.insert(0, '..'); import lz; open('work/u.bin','wb').write(bytes(i*i % 251 for i in range(30000))); open('work/u.pk','wb').write(lz.pack(bytes(i*i % 251 for i in range(30000))))"
+          ./work/unpack_test work/u.pk work/u.bin 30000
+
       - name: Run the bench and the view in vAmiga (after the war; also when the war failed)
         if: always()
         run: |
@@ -130,8 +157,8 @@ jobs:
           python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms a500 \
             amiga/built/bench-fight.adf amiga/built/probe-fight.orders test-results/amiga/probe-fight-a500 \
             > test-results/amiga/probe-fight-a500.txt 2>&1 || true
-          cp amiga/built/bench-fight.elf test-results/amiga/
-          ~/tools/gcc-src/extension/bin/linux/opt/m68k-amiga-elf/bin/nm -n amiga/built/bench-fight.elf > test-results/amiga/bench-fight.map || true
+          cp amiga/built/bench-fight-a500.elf test-results/amiga/
+          ~/tools/gcc-src/extension/bin/linux/opt/m68k-amiga-elf/bin/nm -n amiga/built/bench-fight-a500.elf > test-results/amiga/bench-fight.map || true
           for part in fight walk game; do
             for machine in a500 aga; do
               # the A1200 only when the war got its marks on it (else each run waits 20 minutes for them)
