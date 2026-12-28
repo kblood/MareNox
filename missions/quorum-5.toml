@@ -39,18 +39,20 @@ timetable = """
 0   unit 4 mote @hive
 0   unit 2 stilt @hive
 0   unit 2 spark @hive
+0   move @hive
 0   unit 1 watcher @hive
 0   unit 1 lance @hive
 0   say start
 112 say shadow
 208 say sun
+379 move @hive
 380 unit 1 hauler @landing as freight
 380 say landed
 400 unit 2 bulwark @west
 400 unit 1 petrel @west
-400 march @guard
 400 say escort
 464 say south
+470 move @south
 470 say leaves
 """
 [places]
@@ -84,8 +86,8 @@ da = "Glasset er i solen igen.|Det kan skyde nu, på alt i solen."
 en = "Lagune is down on the sand edge.|It loads for 90 s, then goes south.|The ledger box is in it."
 da = "Lagune er landet ved kanten.|Den laster i 90 sekunder, så sydpå.|Hovedbogen er i kassen."
 [say.escort]
-en = "Two bulwarks and a petrel come in.|From the west. Reach it in 20 s.|The glass does not wait for them."
-da = "Eskorten kommer fra vest nu.|De når fragten om ca. 20 sekunder.|Glasset venter ikke på dem."
+en = "Two bulwarks and a petrel come in.|From the west, with the freight.|The glass does not wait for them."
+da = "Eskorten kommer fra vest nu.|De kører med fragten sydpå.|Glasset venter ikke på dem."
 [say.leaves]
 en = "Lagune moves south with the ledger.|A moving freight is hard to burn.|Stop it now if you can."
 da = "Lagune kører sydpå med hovedbogen.|Et bevægeligt mål er svært at ramme.|Stop den, mens du kan."

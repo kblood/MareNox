@@ -74,8 +74,8 @@ da = "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst genne
 en = "A rider comes up out of shaft 3.|It is fast, and comes to our start.|Leave the start to it."
 da = "En rytter kommer op af skakt 3.|Den er hurtig, mod vores start.|Forlad starten til den."
 [say.guard]
-en = "A trooper stood by the exit.|Sparks shoot it; Øje stays behind.|Then the way east is open."
-da = "En astronaut stod ved udgangen.|Gnister skyder den; Øje bliver bag.|Så er vejen mod øst åben."
+en = "A trooper stood by the exit.|Sparks shoot it; Øje stays behind."
+da = "En astronaut stod ved udgangen.|Gnister skyder den; Øje bliver bag."
 [say.four]
 en = "Another rider comes out of shaft 4.|It comes to the same place.|Hold the exit until it passes."
 da = "En rytter kommer op af skakt 4.|Den kommer til samme sted.|Hold udgangen, til den er forbi."

@@ -6,7 +6,7 @@ sand = 400
 clock = 904
 buildings = ["hive", "petals", "foundry", "thorn"]
 units = ["mote", "spark", "stilt"]
-win = ["no-houses foe"]
+win = ["no-houses foe", "time 900"]
 lose = ["time 904", "gone 1 core"]
 map = """
 ................
@@ -66,7 +66,7 @@ timetable = """
 core = [24, 4]
 landing = [2, 12]
 refinery = [18, 22]
-barracks = [6, 26]
+barracks = [2, 15]
 field = [12, 16]
 hive = [24, 12]
 [task]

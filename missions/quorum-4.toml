@@ -54,10 +54,11 @@ timetable = """
 240 unit 2 trooper @hop
 240 march @mid
 320 say wait
-320 unit 2 trooper @road
+330 unit 2 trooper @road
 400 say road
 400 march @mid
 460 say rider
+460 unit 1 rider @mast1
 600 unit 1 bulwark @road
 600 march @mid
 660 say pass
@@ -65,6 +66,7 @@ timetable = """
 780 say watch
 840 march @mid
 900 say second
+900 unit 1 rider @mast1
 960 say watch
 1072 say third
 1200 unit 1 bulwark @road

@@ -28,7 +28,43 @@ rrrrrrrrr.......
 """
 play = ["""
 army attack @core
+wait 60
+army attack @core
+wait 120
+army attack @core
+wait 180
+army attack @core
+wait 240
+army attack @core
+wait 300
+army attack @core
+wait 360
+army attack @core
+wait 420
+army attack @core
+wait 480
+army attack @core
+wait 540
+army attack @core
 wait 600
+army attack @core
+wait 660
+army attack @core
+wait 720
+army attack @core
+wait 780
+army attack @core
+wait 840
+army attack @core
+wait 900
+army attack @core
+wait 960
+army attack @core
+wait 1020
+army attack @core
+wait 1080
+army attack @core
+wait 1140
 army attack @core
 """, """
 make 6 stilt
@@ -67,16 +103,18 @@ timetable = """
 240 unit 2 trooper @ridge
 240 march @core
 248 say shadow
-360 say mole
-360 unit 1 mole @shaft
+360 say shaft
 360 unit 4 rider @shaft
 360 march @core
+500 unit 1 bulwark @ridge
+500 unit 1 trooper @ridge
+500 march @core
 520 say south
 600 march @core
-900 unit 2 bulwark @ridge
-900 unit 2 trooper @ridge
-900 march @core
 968 say back
+1000 unit 2 bulwark @ridge
+1000 unit 2 trooper @ridge
+1000 march @core
 """
 [places]
 core = [14, 2]
@@ -101,17 +139,17 @@ da = "Kerne A er nede.|Tællingen lukkes uden os.|Optælleren har intet mere at 
 en = "We count 450 for, 450 against.|Core A holds the signal. Keep it.|The army stands in the middle."
 da = "Vi tæller 450 for, 450 imod.|Kerne A holder signalet. Hold det.|Hæren står midt på marken."
 [say.ridge]
-en = "The Mandate comes up the ridge.|Four bulwarks and six troopers.|They count the core."
-da = "Mandatet kommer op ad ryggen.|Fire bolværker og seks soldater.|De tæller kernen."
+en = "The Mandate comes up the ridge.|Two bulwarks and four troopers.|They count the core."
+da = "Mandatet kommer op ad ryggen.|To bolværker og fire soldater.|De tæller kernen."
 [say.hop]
-en = "Two hoppers fly in from the ridge.|Four troopers come with them.|Stand the army between."
-da = "To hoppere flyver ind fra ryggen.|Fire soldater kommer med dem.|Stil hæren imellem."
+en = "A hopper flies in from the ridge.|Two troopers come with it.|Stand the army between."
+da = "En hopper flyver ind fra ryggen.|To soldater kommer med den.|Stil hæren imellem."
 [say.shadow]
 en = "The shadow lies over Core A now.|Quorum shoots faster in it.|Hold the army by the core."
 da = "Skyggen ligger nu over Kerne A.|Kvorum skyder hurtigere i den.|Hold hæren ved kernen."
-[say.mole]
-en = "Two moles come up at the shaft.|Each brings two riders with it.|Watch the 20 damage of the mole."
-da = "To muldvarpe kommer op ved skakten.|Hver har to ryttere med sig.|Pas på muldvarpenes 20 skade."
+[say.shaft]
+en = "Four riders come up at the shaft.|They come out of the ground there.|Hold the army by the core."
+da = "Fire ryttere kommer op ved skakten.|De kommer op af jorden der.|Hold hæren ved kernen."
 [say.south]
 en = "The shadow is back from the south.|The count is nearly closed.|Core A must stand."
 da = "Skyggen kommer op fra syd igen.|Tællingen er næsten lukket.|Kerne A må stå."
