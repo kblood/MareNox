@@ -64,6 +64,7 @@ jobs:
           name: dos
           path: |
             dos/built/*.exe
+            dos/built/*.EXE
             dos/built/*.zip
             dos/built/*.DAT
             dos/built/B*.TXT
