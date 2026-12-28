@@ -22,6 +22,7 @@
 #include "input.h"
 #include "minimap.h"
 #include "panel.h"
+#include "profile.h"
 #include "screen.h"
 #include "text.h"
 #include "war.h"
@@ -118,10 +119,17 @@ static void set_pointer(int reg, const void *p)
     REG(reg + 2) = (nox_u16)(a & 0xFFFF);
 }
 
+#ifdef WAR_PROFILE
+unsigned long war_profile[PROFILE_COUNT];
+unsigned long war_profile_overhead;
+#endif
+
 static void blit_wait(void)
 {
+    unsigned long before = PROFILE_CLOCK();
     while (REG(DMACONR) & 0x4000)  /* BBUSY */
         ;
+    PROFILE_ADD(PROFILE_BLITTER, before);
 }
 
 /* One word wide and sixteen lines high, from memory to the screen: a plane of a tile. */
@@ -207,6 +215,7 @@ static void draw(int tx, int ty, unsigned long k)
 {
     int p, g = (int)((k >> K_GROUND_SHIFT) & 7), fog = (int)(k & K_FOG);
     int base = g == NOX_G_BOULDER ? NOX_G_DUST : g;
+    unsigned long before = PROFILE_CLOCK();
 
     for (p = 0; p < PLANES; p++) {
         const nox_u16 *src;
@@ -221,6 +230,8 @@ static void draw(int tx, int ty, unsigned long k)
     if (fog && g == NOX_G_BOULDER)
         for (p = 0; p < PLANES; p++)
             blit_cookie(ground_mask[g], fog == 1 ? ground_dim[g][p] : ground_planes[g][p], cell(p, tx, ty), 0);
+    PROFILE_ADD(PROFILE_TERRAIN, before);
+    before = PROFILE_CLOCK();
     if (fog && (k & K_BLD)) {
         int kind = (int)((k >> 6) & 31), piece = (int)((k >> 11) & 7);
         int wide = nox_b_w[kind], px = piece % 3, py = piece / 3;
@@ -242,6 +253,7 @@ static void draw(int tx, int ty, unsigned long k)
         for (p = 0; p < PLANES; p++)
             blit_cookie(frame_mask, frame_dots[ok ? 0 : 1][p], cell(p, tx, ty), 0);
     }
+    PROFILE_ADD(PROFILE_UNITS, before);
 }
 
 /* Something a tile's key depends on has changed since the last scan: a tick (fog, ground, buildings, units), a click (the
@@ -290,7 +302,9 @@ static void redraw(void)
     find_place_state();
     for (ty = 0; ty < WIN_H; ty++) {
         for (tx = 0; tx < WIN_W; tx++) {
+            unsigned long before = PROFILE_CLOCK();
             unsigned long k = want(tx, ty);
+            PROFILE_ADD(PROFILE_SCAN, before);
             if (k != shown[ty * WIN_W + tx]) {
                 draw(tx, ty, k);
                 shown[ty * WIN_W + tx] = k;
@@ -454,6 +468,14 @@ void war_set_lang(int lang)
 
 void war_begin(unsigned long tick_limit)
 {
+#ifdef WAR_PROFILE
+    int i;
+    for (i = 0; i < 64; i++) {
+        unsigned long before = tell_clock();
+        war_profile_overhead += tell_clock() - before;
+    }
+    war_profile_overhead /= 64;
+#endif
     forget_all();
     night_top = night_bottom = -1;
     next_tick = scr_frames();
@@ -509,9 +531,13 @@ static void tick(int spd)
 void war_frame(void)
 {
     int spd, nx, ny, dirty, x, y;
+    unsigned long before = PROFILE_CLOCK();
     scr_frame();
+    PROFILE_ADD(PROFILE_VBLANK, before);
+    before = PROFILE_CLOCK();
     in_frame();
     hand_frame();
+    PROFILE_ADD(PROFILE_INPUT, before);
     if (panel_on) {
         pnl_cam(&nx, &ny);
         if (nx != cam_x || ny != cam_y) {
@@ -533,16 +559,22 @@ void war_frame(void)
         y = in_y();
         if (dirty || x != panel_x || y != panel_y) {
             pnl_time_left(g_limit ? (long)g_limit * 10 - nox_ticks() : -1);
+            before = PROFILE_CLOCK();
             pnl_draw(&cv);
+            PROFILE_ADD(PROFILE_PANEL, before);
             panel_x = x;
             panel_y = y;
         }
         if (dirty)
             mini_rows_left = MM_DOTS;
         if (dirty || (!spd && mini_rows_left > 0)) {
+            before = PROFILE_CLOCK();
             mm_frame(&cv, 0, MM_ROWS, cam_x, cam_y);
+            PROFILE_ADD(PROFILE_MAP, before);
             mini_rows_left -= MM_ROWS;
         }
     }
+    before = PROFILE_CLOCK();
     paint_night();
+    PROFILE_ADD(PROFILE_NIGHT, before);
 }

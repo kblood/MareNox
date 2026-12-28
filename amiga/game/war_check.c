@@ -7,6 +7,7 @@
 #include "../bench/tell.h"
 #include "disk.h"
 #include "input.h"
+#include "profile.h"
 #include "screen.h"
 #include "setup.h"
 #include "war.h"
@@ -16,6 +17,7 @@
 #endif
 
 /* The end: the time is final, and the processor holds at once, so the test reads the registers in the hold. */
+#ifndef WAR_PROFILE
 static void war_hold(void)
 {
     __asm__ __volatile__("moveq #0,%%d1\n\tmove.w %0,%%d1\n\tmoveq #0,%%d2\n\tmove.w %1,%%d2"
@@ -23,21 +25,37 @@ static void war_hold(void)
     tell_hold();
 }
 
+#endif
+
 int main(void)
 {
     tell_start();                    /* no operating system: its interrupts and DMA are off, the CIA counts */
     scr_start();
     in_start();
     dk_start();                      /* the disk: the panel reads its files (war_begin) */
+#ifdef WAR_UNITS
+    if (!war_start_many())
+        return 1;
+#else
     war_start();
+#endif
     war_begin(WAR_CHECK_TICKS);
     scr_on();
+#ifdef WAR_UNITS
+    cam_move(8, 3);                   /* show where the two sides meet */
+#endif
     while (war_ticks() < WAR_CHECK_TICKS)
         war_frame();
     war_frame();                     /* the last tick is drawn too, before the end */
     told[TELL_COUNT] = WAR_CHECK_TICKS / 100;
     tell_done();                     /* sets told word 8: the test then reads the registers in war_hold */
+#ifdef WAR_PROFILE
+    tell_hold();
+    __asm__ __volatile__("movem.l war_profile,%%d1-%%d7/%%a0-%%a2"
+                         : : : "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2");
+#else
     war_hold();
+#endif
     for (;;)
         ;
     return 0;

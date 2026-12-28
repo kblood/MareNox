@@ -451,11 +451,14 @@ def memory_report(name_a500):
     print("A500 chip free %d bytes, slow free %d bytes (60 KB each wanted)" % (chip_free, slow_free))
 
 
-def reference_war(ticks=WAR_TICKS):
+def reference_war(ticks=WAR_TICKS, units=0):
     """The PC's checksums of the same war (game/ref.c with game/setup.c), every 100 ticks."""
     OUT.mkdir(parents=True, exist_ok=True)
-    exe = OUT / ("pc-war-%d%s" % (ticks, ".exe" if os.name == "nt" else ""))
-    run(pc_compiler(), "-std=c89", "-O2", "-DWAR_CHECK_TICKS=%d" % ticks, *core_sources(), HERE / "game" / "setup.c",
+    exe = OUT / ("pc-war-%d-%d%s" % (ticks, units, ".exe" if os.name == "nt" else ""))
+    defines = [f"-DWAR_CHECK_TICKS={ticks}"]
+    if units:
+        defines.append(f"-DWAR_UNITS={units}")
+    run(pc_compiler(), "-std=c89", "-O2", *defines, *core_sources(), HERE / "game" / "setup.c",
         HERE / "game" / "ref.c", "-o", exe)
     values = [int(m.group(2), 16) for m in re.finditer(r"sum (\d+) ([0-9a-f]{4})", run(exe))]
     if len(values) != ticks // 100:
@@ -478,6 +481,16 @@ def war_orders(values, ticks=WAR_TICKS, walk=False):
               "word 11 %d" % ticks, "word 12 %d" % len(values)]
     lines += ["word %d %d" % (13 + i, v) for i, v in enumerate(values)]
     lines.append("picture time 99")   # too few colours on purpose: the registers are printed, D0 holds the time of the rules
+    return "\n".join(lines) + "\n"
+
+
+def profile_orders(values):
+    lines = [f"told 11 1 {WAIT_PICTURES}", "picture first 1",
+             "told 11 100 6000", "picture fighting 1",
+             f"told 8 1 {WAIT_PICTURES}", "picture end 1",
+             f"word 11 {WAR_TICKS}", f"word 12 {len(values)}"]
+    lines += [f"word {13 + i} {value}" for i, value in enumerate(values)]
+    lines += ["run 1", "picture time 99"]
     return "\n".join(lines) + "\n"
 
 
@@ -747,6 +760,11 @@ def game():
     (OUT / "nomem_text.s").write_text(nomem_text_source(dict(pieces)["font"]))
     packed = [layout.pack_file(name, data) for name, data in pieces]
     war_adf, war_size, war_memory = make_adf("war-check", game_sources(False), ["-DWAR_TEST"], packed, two=True)
+    for units in (20, 40):
+        name = f"war-profile-{units}"
+        make_adf(name, game_sources(False), ["-DWAR_TEST", "-DWAR_PROFILE", f"-DWAR_UNITS={units}"],
+                 packed, two=True)
+        (OUT / f"{name}.orders").write_text(profile_orders(reference_war(units=units)))
     panel_sources = [HERE / "game" / "panel_check.c" if src.name == "war_check.c" else src
                      for src in game_sources(False)]
     make_adf("panel-check", panel_sources, [], packed, two=True)
@@ -843,6 +861,21 @@ def check_game(text, ticks=WAR_TICKS):
     print("war: %d ticks, all checksums equal the PC's; a tick took %d E-clock units, %.0f us on a 68000 at 7.09 MHz; "
           "%d ticks took %.1f s of Amiga time, %.2f ticks a second (10 is the goal)"
           % (ticks, spent // ticks, spent / ticks / E_CLOCK * 1e6, ticks - 1, seconds, (ticks - 1) / seconds))
+
+
+def check_profile(text, units):
+    check_game(text)
+    registers = re.search(r"D0 to D7, A0 to A7: ((?:[0-9a-f]+ ?){16})", text)
+    if not registers:
+        sys.exit("no profiling registers:\n" + text)
+    names = ("rules", "tile check", "terrain blits", "units and overlays", "panel", "top bar",
+             "small map", "night", "input", "VBlank wait", "blitter wait")
+    values = [int(value, 16) for value in registers.group(1).split()]
+    # The panel timer encloses the time of the top bar. Blitter wait is also reported as a subset.
+    values[4] = max(0, values[4] - values[5])
+    print(f"profile: {units} units a side, E-clock counts per tick (instrumented)")
+    for name, value in zip(names, values):
+        print(f"  {name}: {value / WAR_TICKS:.1f}")
 
 
 def check_input(text):
@@ -1090,6 +1123,8 @@ def main(argv):
         return check_loader(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "game":
         return check_game(Path(argv[3]).read_text(errors="replace"))
+    if argv[1:2] == ["check"] and len(argv) == 5 and argv[2] == "profile":
+        return check_profile(Path(argv[4]).read_text(errors="replace"), int(argv[3]))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "war-long":
         return check_game(Path(argv[3]).read_text(errors="replace"), WAR_LONG_TICKS)
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "input":

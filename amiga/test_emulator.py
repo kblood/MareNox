@@ -130,6 +130,8 @@ def main():
     cases += [(config, "war", "war-check", "war", ["game"]) for config in (*DEFAULT, "a500-1mb")]
     cases += [(config, "input", "war-check", "war-input", ["input"]) for config in DEFAULT]
     cases += [(config, "campaign", "campaign-test", "campaign", ["campaign"]) for config in ("a500-1mb", "aga")]
+    cases += [("a500-1mb", f"war-profile-{units}", f"war-profile-{units}", f"war-profile-{units}",
+               ["profile", str(units)]) for units in (20, 40)]
     cases += [
         ("a500", "war-long", "war-long", "war-long", ["war-long"]),
         ("a500-1mb", "panel", "panel-check", "panel", ["panel"]),

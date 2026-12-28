@@ -10,6 +10,7 @@
      124..223          the cells: two columns (x 0 and 42, 38 wide), three rows (33 high): a picture, its price */
 #include "../../core/mission.h"
 #include "panel.h"
+#include "profile.h"
 #include "minimap.h"
 #include "words_ids.h"
 
@@ -1444,7 +1445,11 @@ void pnl_draw(pnl_canvas *cv)
             if (idx < n_items) hover_item = idx;
         }
     }
-    draw_top(cv);
+    {
+        unsigned long before = PROFILE_CLOCK();
+        draw_top(cv);
+        PROFILE_ADD(PROFILE_TOP, before);
+    }
     if (cv->poll) cv->poll();
     draw_msgs(cv);
     if (cv->poll) cv->poll();

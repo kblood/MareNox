@@ -17,3 +17,29 @@ void war_start(void)
     nox_computer(0);
     nox_computer(1);
 }
+
+#if defined(WAR_UNITS)
+int war_start_many(void)
+{
+    static const nox_u8 kinds[2][4] = {
+        {NOX_U_LANCE, NOX_U_SPARK, NOX_U_STILT, NOX_U_WATCHER},
+        {NOX_U_TROOPER, NOX_U_BULWARK, NOX_U_PETREL, NOX_U_MENDER}
+    };
+    int side, i, dy;
+
+    nox_start(war_map(0), 0, 1, 20, 77);
+    for (side = 0; side < 2; side++)
+        for (i = 0; i < WAR_UNITS; i++) {
+            int col = i % 4, row = 4 + (i / 4) * 2;
+            int x = side ? 28 - col : 3 + col;
+            nox_u8 unit = NOX_NONE;
+
+            for (dy = 0; dy < 8 && unit == NOX_NONE; dy++)
+                unit = nox_put_unit(kinds[side][col], (nox_u8)x, (nox_u8)(row + dy));
+            if (unit == NOX_NONE)
+                return 0;
+            nox_order(unit, NOX_ATTACK, (nox_u8)(side ? 3 : 28), (nox_u8)row);
+        }
+    return 1;
+}
+#endif
