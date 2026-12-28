@@ -50,6 +50,8 @@ timetable = """
 0   unit 1 hauler @landing
 0   unit 1 mender @landing
 0   move @landing
+0   unit 1 mender @landing
+0   move @landing
 0   house core @core as core
 0   unit 2 spark @core
 0   unit 1 watcher @core
@@ -59,9 +61,11 @@ timetable = """
 150 attack @landing
 240 unit 2 spark @northW
 240 attack @landing
+240 say soon
 250 stone 160 @bay
 250 say stone
 272 say shadow
+280 say live
 330 unit 2 lance @northW
 330 attack @landing
 420 unit 2 stilt @northW
@@ -84,8 +88,8 @@ northW = [2, 2]
 en = "Goal: stand 12 seconds on the switch"
 da = "Mål: stå 12 sekunder på afbryderen"
 [task]
-en = "Stand twelve seconds on the switch.|Not before 280 seconds.|The vote closes in 15 minutes."
-da = "Stå tolv sekunder på afbryderen.|Ikke før 280 sekunder.|Afstemningen lukkes om 15 minutter."
+en = "Bulwarks to the gallery first.|Stand twelve seconds on the switch.|The switch wakes when we say so."
+da = "Bolværkerne til galleriet først.|Stå tolv sekunder på afbryderen.|Afbryderen vågner, når vi siger det."
 [won]
 en = "Nine hundred votes. Say it again.|The count stops."
 da = "Ni hundrede stemmer. Sig det igen.|Tællingen stopper."
@@ -98,6 +102,12 @@ da = "Tally: 450 for, 450 imod."
 [say.shadow]
 en = "Shadow on the gallery now."
 da = "Skyggen over galleriet nu."
+[say.soon]
+en = "The switch wakes soon.|Gather the troopers at the gallery."
+da = "Afbryderen vågner snart.|Saml astronauterne i galleriet."
+[say.live]
+en = "The switch is live now.|Stand twelve seconds on it."
+da = "Afbryderen er tændt nu.|Stå tolv sekunder på den."
 [say.stone]
 en = "A stone falls on the bay.|The bay will live, barely."
 da = "En sten falder på værkstedet.|Værkstedet lever, knap."

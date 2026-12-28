@@ -33,7 +33,7 @@ A building does not stand on sand. A Mandate building stands within 6 tiles of a
 
 | Mission | Win | Lose |
 |---|---|---|
-| M1 | no Quorum building stands and the timetable brings none more | the clock runs out at 720 s; or the landing is destroyed |
+| M1 | no Quorum building stands and the timetable brings none more, not before 180 s | the clock runs out at 720 s; or the landing is destroyed |
 | M2 | at 664 s the refinery and the landing both stand | the refinery or the landing is destroyed |
 | M3 | the watcher Øje is destroyed (it comes up at 240 s) | the clock runs out at 1200 s; or the landing is destroyed; or no fighter of ours is left |
 | M4 | at 496 s the landing stands | the landing is destroyed |
@@ -56,13 +56,13 @@ New items in bold.
 ## M1 Første lod / The First Lot
 
 - Day and hour: D1 06:30. Place: Landing Ridge and the south edge of the dark sand.
-- Clock: 720 s, counting down. Length: about 6 minutes (the played win is at 6:04 to 6:20).
+- Clock: 720 s, counting down. Length: about 6 minutes (the played win is at 6:31).
 - Start: `landing` x1, `panels` x1, `trooper` x3, `hauler` x2; 400 sand, 0 helium.
 - Quorum start: the core (named core) stands at Core B, with 0 sand and 0 helium. Nothing else until the timetable.
 - Allowed units: none.
 - Allowed buildings: `refinery`.
 - Places: `landing` (2, 24), `panels` (2, 28), `refinery` (6, 22), `coreB` (18, 24), `hive` (22, 24), `foundry` (14, 28), `motes` (8, 10).
-- Win: `no-houses foe`: Core B, the hive and the foundry are gone, and the timetable brings no more.
+- Win: `no-houses foe`, `time 180`: Core B, the hive and the foundry are gone, and the timetable brings no more; not before 3 minutes.
 - Lose: `time 720`, `gone 1 landing`: the clock runs out, or the landing is destroyed.
 - Units at the start: 5 Mandate; the Quorum none. At most 40 a side.
 
@@ -71,7 +71,7 @@ foe = "quorum"
 clock = 720
 buildings = ["refinery"]
 units = []
-win = ["no-houses foe"]
+win = ["no-houses foe", "time 180"]
 hold = 0                     # the file gives none: 0
 lose = ["time 720", "gone 1 landing"]
 map = """
@@ -102,17 +102,17 @@ timetable = """
 60  raise hive @hive as hive
 60  unit 2 mote @hive
 60  move @hive
-120 raise foundry @foundry as foundry
 120 say motes
-180 unit 2 spark @foundry
-180 attack @refinery
+240 raise foundry @foundry as foundry
+240 say west
 240 unit 2 mote @motes
 240 move @motes
-240 say west
 300 say counts
-420 unit 1 stilt @foundry
-420 attack @foundry
-420 say stilt
+330 unit 2 spark @foundry
+330 attack @refinery
+480 unit 1 stilt @foundry
+480 attack @foundry
+480 say stilt
 """
 [places]
 landing = [2, 24]
@@ -146,11 +146,11 @@ Timetable, in words (seconds from the start):
 
 - 0: the core stands at Core B; the landing and the panels stand; 3 troopers and 2 haulers are at the landing.
 - 60: the Quorum raises a hive at its place and makes 2 motes there.
-- 120: the Quorum raises a foundry at its place; `say motes`.
-- 180: 2 sparks come out of the foundry and attack the refinery.
-- 240: 2 motes go to the motes place (8,10), on the dark sand north of the refinery; `say west`.
+- 120: `say motes`.
+- 240: the Quorum raises a foundry at its place; 2 motes go to the motes place (8,10), on the dark sand north of the refinery; `say west`.
 - 300: `say counts`.
-- 420: a stilt comes out of the foundry and attacks the foundry; `say stilt`.
+- 330: 2 sparks come out of the foundry and attack the refinery.
+- 480: a stilt comes out of the foundry and attacks the foundry; `say stilt`.
 
 Won and lost:
 
@@ -224,11 +224,13 @@ timetable = """
 90 raise foundry @foundry as foundry
 90 say foundry
 100 unit 2 spark @ne
+100 unit 1 stilt @ne
 100 attack @refinery
 100 say sparks
+240 say soon
 300 dust 8,18
 300 say tiles
-380 unit 1 stilt @foundry
+380 unit 2 stilt @foundry
 380 unit 2 spark @ne
 380 attack @refinery
 380 say wave
@@ -247,8 +249,8 @@ ne = [22, 4]
 
 Task:
 
-- Task en: "Keep the refinery and landing up.|Hold until the count is out.|The Quorum comes from the north."
-- Task da: "Hold raffinaderi og landing oppe.|Hold ud, til tællingen er ude.|Kvorum kommer fra nord."
+- Task en: "Build a barracks, then gatekeepers.|Keep the refinery and landing up.|Hold until the clock is at 0."
+- Task da: "Byg en kaserne, så portvagter.|Hold raffinaderi og landing oppe.|Hold ud, til uret er nul."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-2.scene`):
 
@@ -266,14 +268,15 @@ Timetable, in words (seconds from the start):
 - 0: the hive and the mast stand; 2 motes at the north place.
 - 60: 2 more motes come from the hive and go north.
 - 90: the Quorum raises a foundry at its place; `say foundry`.
-- 100: 2 sparks from the north-east place attack the refinery; `say sparks`.
+- 100: 2 sparks and a stilt from the north-east place attack the refinery; `say sparks`.
+- 240: `say soon`.
 - 300: the 2 x 2 tiles at (8,18) become dust; `say tiles`.
-- 380: a stilt comes out of the foundry and 2 more sparks come from the north-east place; all attack the refinery; `say wave`.
+- 380: 2 stilts come out of the foundry and 2 sparks come from the north-east place; all attack the refinery; `say wave`.
 
 Won and lost:
 
-- Won en: "The refinery and the landing held.|Eleven minutes and four seconds.|We count it."
-- Won da: "Raffinaderiet og landingen holdt.|Elleve minutter og fire sekunder.|Vi tæller det."
+- Won en: "The clock is at 0.|The refinery and the landing held.|We count it."
+- Won da: "Uret er nul.|Raffinaderiet og landingen holdt.|Vi tæller det."
 - Lost en: "The refinery or the landing fell.|We count again."
 - Lost da: "Raffinaderiet eller landingen faldt.|Vi tæller igen."
 
@@ -281,12 +284,14 @@ Say lines:
 
 - Say foundry en: "A foundry goes up in their reach."
 - Say foundry da: "Et støberi rejses i deres række."
-- Say sparks en: "Sparks from north-east. Gatekeepers!"
-- Say sparks da: "Gnister fra nordøst. Portvagter, nu."
+- Say sparks en: "Sparks and a stilt from north-east.|Gatekeepers!"
+- Say sparks da: "Gnister og en stylte fra nordøst.|Portvagter, nu."
 - Say tiles en: "Tiles by the refinery run empty.|Find the next field: the west edge.|Choose quickly."
 - Say tiles da: "Felterne ved raffinaderiet tømmes.|Find næste felt: den vestlige kant.|Vælg hurtigt."
-- Say wave en: "Wave two: a stilt and two sparks."
-- Say wave da: "Bølge to: en stylte og to gnister."
+- Say wave en: "Wave two: two stilts and two sparks."
+- Say wave da: "Bølge to: to stylter og to gnister."
+- Say soon en: "Soon the refinery's tiles run out.|Look west for the next field."
+- Say soon da: "Snart er felterne tomme.|Se mod vest efter felt."
 
 ## M3 Øjet i randen / The Eye on the Rim
 
@@ -532,8 +537,8 @@ foundry = [12, 4]
 
 Task:
 
-- Task en: "Hold the landing and the ridge road.|Survive the shadow till night ends.|The driver hits once a minute."
-- Task da: "Hold landingen og vejen.|Overlev skyggen til natten er slut.|Stenkasteren rammer hvert minut."
+- Task en: "Power is 20 of 50: build panels.|Panels give nothing in the shadow.|Hold the landing and the ridge road."
+- Task da: "Strøm er 20 af 50: byg solpaneler.|Solpaneler giver intet i skyggen.|Hold landingen og vejen."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-4.scene`):
 
@@ -560,8 +565,8 @@ Timetable, in words (seconds from the start):
 
 Won and lost:
 
-- Won en: "The landing stands. Morning comes.|We count it."
-- Won da: "Landingen står. Morgen kommer.|Vi tæller det."
+- Won en: "The clock is at 0. Morning comes.|The landing stands.|We count it."
+- Won da: "Uret er nul. Morgen kommer.|Landingen står.|Vi tæller det."
 - Lost en: "The landing is down.|We count again."
 - Lost da: "Landingen er nede.|Vi tæller igen."
 
@@ -724,15 +729,15 @@ Say lines:
 ## M6 Afbryderen / The Switch
 
 - Day and hour: D9 16:00. Place: Core A on the north edge of the dark sand, with its gallery; the landing and the refinery on the dust to the south. The vote falls when the clock runs out (904 s).
-- Clock: 904 s, counting down. Length: about 15 minutes (limit 15).
-- Start: `landing` x1, `refinery` x1, `barracks` x1, `bay` x1, `panels` x1, `pad` x1, `trooper` x4, `bulwark` x2, `hauler` x1, `mender` x1; 400 sand, 120 helium. One trooper is the Commander, named ines.
+- Clock: 904 s, counting down. Length: about 8 minutes for the ordinary person, about 5 for the good one (the played win is at 4:55).
+- Start: `landing` x1, `refinery` x1, `barracks` x1, `bay` x1, `panels` x1, `pad` x1, `trooper` x4, `bulwark` x2, `hauler` x1, `mender` x2; 400 sand, 120 helium. One trooper is the Commander, named ines.
 - Quorum start: the core (named core) stands; 2 sparks and 1 watcher are at the core; 0 sand and 0 helium.
 - Allowed units: `hopper`, `bulwark`, `mender`, `hauler`, `trooper`, `petrel`.
 - Allowed buildings: `pad`, `bay`, `barracks`, `gatekeeper`, `panels`, `refinery`, `driver`.
 - Places: `landing` (8, 24), `refinery` (12, 22), `barracks` (6, 24), `bay` (2, 22), `panels` (2, 28), `pad` (8, 22), `driver` (26, 16), `core` (14, 2), `switch` (15, 7), `northW` (2, 2).
 - Win: `stand 1 @switch`, `time 280`: a fighter of ours stands within 1 tile of the switch, from 280 s on, for 12 s (held 12 s).
 - Lose: `time 904`, `no-fighters us`: the clock runs out at 904 s, or no fighter of ours is left.
-- Units at the start: 8 Mandate and 3 Quorum; at most 40 a side.
+- Units at the start: 9 Mandate and 3 Quorum; at most 40 a side.
 
 ```toml
 foe = "quorum"
@@ -773,6 +778,8 @@ timetable = """
 0   unit 1 hauler @landing
 0   unit 1 mender @landing
 0   move @landing
+0   unit 1 mender @landing
+0   move @landing
 0   house core @core as core
 0   unit 2 spark @core
 0   unit 1 watcher @core
@@ -782,9 +789,11 @@ timetable = """
 150 attack @landing
 240 unit 2 spark @northW
 240 attack @landing
+240 say soon
 250 stone 160 @bay
 250 say stone
 272 say shadow
+280 say live
 330 unit 2 lance @northW
 330 attack @landing
 420 unit 2 stilt @northW
@@ -807,8 +816,8 @@ northW = [2, 2]
 
 Task:
 
-- Task en: "Stand twelve seconds on the switch.|Not before 280 seconds.|The vote closes in 15 minutes."
-- Task da: "Stå tolv sekunder på afbryderen.|Ikke før 280 sekunder.|Afstemningen lukkes om 15 minutter."
+- Task en: "Bulwarks to the gallery first.|Stand twelve seconds on the switch.|The switch wakes when we say so."
+- Task da: "Bolværkerne til galleriet først.|Stå tolv sekunder på afbryderen.|Afbryderen vågner, når vi siger det."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-6.scene`):
 
@@ -826,9 +835,10 @@ Timetable, in words (seconds from the start):
 - 0: as above; the Quorum units work at the core.
 - 120: `say tally`.
 - 150: 2 stilts come out at the north-west place and attack the landing.
-- 240: 2 sparks come out at the north-west place and attack the landing.
+- 240: 2 sparks come out at the north-west place and attack the landing; `say soon`.
 - 250: a stone of 160 damage falls on the bay (3 x 3 tiles); `say stone`.
 - 272: `say shadow`.
+- 280: `say live`.
 - 330: 2 lances come out at the north-west place and attack the landing.
 - 420: 2 stilts come out at the north-west place and attack the landing.
 - 600: 2 lances come out at the north-west place and attack the landing.
@@ -848,6 +858,10 @@ Say lines:
 - Say shadow da: "Skyggen over galleriet nu."
 - Say stone en: "A stone falls on the bay.|The bay will live, barely."
 - Say stone da: "En sten falder på værkstedet.|Værkstedet lever, knap."
+- Say soon en: "The switch wakes soon.|Gather the troopers at the gallery."
+- Say soon da: "Afbryderen vågner snart.|Saml astronauterne i galleriet."
+- Say live en: "The switch is live now.|Stand twelve seconds on it."
+- Say live da: "Afbryderen er tændt nu.|Stå tolv sekunder på den."
 
 ## Later
 

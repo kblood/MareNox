@@ -29,7 +29,7 @@ rrrrrrrrrrrrr...
 play = ["""
 build barracks 6,26
 wait 60
-make 4 trooper
+make 6 trooper
 until houses 1 barracks
 build gatekeeper 12,24
 build gatekeeper 14,24
@@ -37,7 +37,7 @@ field 8,16
 wait 300
 army move @refinery
 """, """
-until units 4 trooper
+until units 6 trooper
 army attack @refinery
 """]
 timetable = """
@@ -55,11 +55,13 @@ timetable = """
 90 raise foundry @foundry as foundry
 90 say foundry
 100 unit 2 spark @ne
+100 unit 1 stilt @ne
 100 attack @refinery
 100 say sparks
+240 say soon
 300 dust 8,18
 300 say tiles
-380 unit 1 stilt @foundry
+380 unit 2 stilt @foundry
 380 unit 2 spark @ne
 380 attack @refinery
 380 say wave
@@ -75,14 +77,14 @@ foundry = [18, 6]
 north = [12, 4]
 ne = [22, 4]
 [goal]
-en = "Goal: hold the base to 11:04"
-da = "Mål: hold basen til 11:04"
+en = "Hold the base until the clock is at 0"
+da = "Hold basen, til uret er nul"
 [task]
-en = "Keep the refinery and landing up.|Hold until the count is out.|The Quorum comes from the north."
-da = "Hold raffinaderi og landing oppe.|Hold ud, til tællingen er ude.|Kvorum kommer fra nord."
+en = "Build a barracks, then gatekeepers.|Keep the refinery and landing up.|Hold until the clock is at 0."
+da = "Byg en kaserne, så portvagter.|Hold raffinaderi og landing oppe.|Hold ud, til uret er nul."
 [won]
-en = "The refinery and the landing held.|Eleven minutes and four seconds.|We count it."
-da = "Raffinaderiet og landingen holdt.|Elleve minutter og fire sekunder.|Vi tæller det."
+en = "The clock is at 0.|The refinery and the landing held.|We count it."
+da = "Uret er nul.|Raffinaderiet og landingen holdt.|Vi tæller det."
 [lost]
 en = "The refinery or the landing fell.|We count again."
 da = "Raffinaderiet eller landingen faldt.|Vi tæller igen."
@@ -90,11 +92,14 @@ da = "Raffinaderiet eller landingen faldt.|Vi tæller igen."
 en = "A foundry goes up in their reach."
 da = "Et støberi rejses i deres række."
 [say.sparks]
-en = "Sparks from north-east. Gatekeepers!"
-da = "Gnister fra nordøst. Portvagter, nu."
+en = "Sparks and a stilt from north-east.|Gatekeepers!"
+da = "Gnister og en stylte fra nordøst.|Portvagter, nu."
 [say.tiles]
 en = "Tiles by the refinery run empty.|Find the next field: the west edge.|Choose quickly."
 da = "Felterne ved raffinaderiet tømmes.|Find næste felt: den vestlige kant.|Vælg hurtigt."
 [say.wave]
-en = "Wave two: a stilt and two sparks."
-da = "Bølge to: en stylte og to gnister."
+en = "Wave two: two stilts and two sparks."
+da = "Bølge to: to stylter og to gnister."
+[say.soon]
+en = "Soon the refinery's tiles run out.|Look west for the next field."
+da = "Snart er felterne tomme.|Se mod vest efter felt."

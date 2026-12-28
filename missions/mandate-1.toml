@@ -6,7 +6,7 @@ clock = 720
 computer = false
 buildings = ["refinery"]
 units = []
-win = ["no-houses foe"]
+win = ["no-houses foe", "time 180"]
 lose = ["time 720", "gone 1 landing"]
 map = """
 ................
@@ -31,9 +31,11 @@ build refinery 6,22
 field 8,14
 wait 170
 army attack @refinery
-wait 280
+wait 260
+army attack @foundry
+wait 300
 army attack @coreB
-wait 330
+wait 360
 army attack @hive
 """, """
 wait 200
@@ -49,17 +51,17 @@ timetable = """
 60  raise hive @hive as hive
 60  unit 2 mote @hive
 60  move @hive
-120 raise foundry @foundry as foundry
 120 say motes
-180 unit 2 spark @foundry
-180 attack @refinery
+240 raise foundry @foundry as foundry
+240 say west
 240 unit 2 mote @motes
 240 move @motes
-240 say west
 300 say counts
-420 unit 1 stilt @foundry
-420 attack @foundry
-420 say stilt
+330 unit 2 spark @foundry
+330 attack @refinery
+480 unit 1 stilt @foundry
+480 attack @foundry
+480 say stilt
 """
 [places]
 landing = [2, 24]
@@ -70,8 +72,8 @@ hive = [22, 24]
 foundry = [14, 28]
 motes = [8, 10]
 [goal]
-en = "Goal: the enemy's buildings, by 12:00"
-da = "Mål: fjendens bygninger væk før 12:00"
+en = "Foe houses gone before the clock is at 0"
+da = "Fjendens huse væk, før uret er nul"
 [task]
 en = "Build the refinery by the dark sand.|Haulers bring helium home.|Destroy Core B and what it builds."
 da = "Byg raffinaderi ved mørkt sand.|Høstere henter helium hjem.|Ødelæg Kerne B og det, den bygger."
