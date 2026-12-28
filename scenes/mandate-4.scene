@@ -14,8 +14,8 @@ wait 2.9
 say da "I skyggen skyder Kvorum hurtigere,|og vi ser to felter mindre.|Solpanelerne giver intet i den."
 say en "In the shadow the Quorum shoots|faster, and we see two tiles less.|Solar panels give nothing in it."
 wait 2.9
-say da "Servicedæk kan nu bygges. Med det|laver værkstedet hoppere. De flyver|over randen i tolv sekunder."
-say en "Pads can be built now. With a pad,|the bay makes hoppers. They fly|over the rim for twelve seconds."
+say da "Servicedæk kan nu bygges. Med det|laver værkstedet stormsvaler|og hoppere. Dækket lapper."
+say en "Pads can be built now. With a pad,|the bay makes petrels and hoppers.|A pad mends what stands on it."
 wait 2.9
 clear
 end

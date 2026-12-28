@@ -1,0 +1,87 @@
+# M3 Øjet i randen / The Eye on the Rim. docs/missions/mandate.md, M3. Half-size map: 16 x 16 letters.
+foe = "quorum"
+third = true
+night = 0
+sand = 400
+clock = 904
+computer = false
+buildings = ["bay", "barracks", "gatekeeper", "refinery", "panels"]
+units = ["bulwark", "mender", "hauler", "trooper"]
+win = ["gone 1 eye"]
+lose = ["time 904", "gone 1 landing", "no-fighters us"]
+map = """
+.......c........
+.......c........
+ssssss.c.b..b...
+ssssss.c...b..b.
+ssssss.c.......b
+ssssss.c..bbb...
+ssssss..........
+ssssss..........
+ssssss.c........
+......c.b..bbb..
+rrrrrr.c........
+rrrrrr.c..b.....
+rrrrrr.c........
+rrrrrr.c........
+rrrrrr.c........
+rrrrrr.c........
+"""
+play = ["""
+field 4,8
+build bay 8,28
+wait 430
+army attack @eye
+"""]
+timetable = """
+0   house landing @landing as landing
+0   house refinery @refinery as refinery
+0   house barracks @barracks
+0   house panels @panels
+0   unit 3 trooper @field
+0   unit 1 bulwark @field
+0   unit 2 hauler @field
+0   move @field
+0   unit 1 watcher @eye as eye
+0   move @eye
+0   house mast @mast as mast
+0   unit 2 spark @mast
+0   unit 1 stilt @mast
+0   move @mast
+180 say see
+420 unit 2 rider @shaft
+420 attack @gapEast
+420 say riders
+600 unit 2 spark @mast
+600 unit 1 stilt @mast
+600 attack @gapEast
+600 say north
+"""
+[places]
+landing = [2, 24]
+refinery = [6, 20]
+barracks = [6, 26]
+panels = [2, 28]
+field = [4, 8]
+eye = [20, 4]
+mast = [24, 16]
+shaft = [14, 12]
+gapEast = [18, 12]
+[task]
+en = "Destroy the watcher Øje.|It must not see the shaft.|Go round the boulders with wheels."
+da = "Ødelæg vagten Øje.|Den må ikke se skakten.|Gå uden om stenene med hjul."
+[won]
+en = "Øje is down. The shaft is dark.|We count it."
+da = "Øje er nede. Skakten er mørk.|Vi tæller det."
+[lost]
+en = "Øje saw the shaft, or we fell.|We count again."
+da = "Øje så skakten, eller vi faldt.|Vi tæller igen."
+[say.see]
+en = "Øje sees us standing still. Move."
+da = "Øje ser os stå stille. Bevæg dig."
+[say.riders]
+en = "Riders come through the gap.|They shoot from two tiles.|Keep the bulwark whole."
+da = "Ryttere kommer gennem åbningen.|De skyder fra to felter.|Hold bolværket helt."
+[say.north]
+en = "A stilt and two sparks, north path.|Keep the bulwark whole."
+da = "En stylte og to gnister, nordstien.|Hold bolværket helt."
