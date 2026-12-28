@@ -483,19 +483,18 @@ static void box(u8 x0, u8 y0, u8 x1, u8 y1)   /* in letters of the map */
 
 extern u8 m_head[], g_tag[];              /* core/mission.c: the mission's lines, the things it names */
 static u8 goal_tags;                      /* which of them the task wants gone; 0: its place is fixed, or it has none */
+static u8 goal_n, goal_i, goal_px[3], goal_py[3];     /* the fixed places: the three of the ring are shown by turns */
 
 /* Where the task is: nox_goal (core/mission.c) in two halves. The first runs at the start of a war or of a saved one. */
 COLD2 void goal_start(void)
 {
     const u8 *c;
-    goal_on = goal_tags = 0;
+    goal_on = goal_tags = goal_n = goal_i = 0;
     for (c = m_head + m_head[16]; *c; c += 6) {
-        if (c[0] == NOX_MC_AT) {
-            goal_x = c[3];
-            goal_y = c[4];
+        if (goal_n < 3 && (c[0] == NOX_MC_AT || c[0] == NOX_MC_FREE || c[0] == NOX_MC_STAND)) {
+            goal_px[goal_n] = goal_x = c[3];       /* a pad to stand on and to keep free is named twice: no harm */
+            goal_py[goal_n++] = goal_y = c[4];
             goal_on = 1;
-            goal_tags = 0;
-            break;
         }
         if (c[0] == NOX_MC_GONE) {
             goal_tags |= c[1];
@@ -504,12 +503,19 @@ COLD2 void goal_start(void)
     view_goal();
 }
 
-/* The second: the first of the things to be gone that we have ever seen. No mission has more than one such line. */
+/* The second, each 2 seconds: the next of the places, or the first of the things to be gone that we have ever seen. No mission has
+ * more than one such line, nor more than three places. */
 static void goal_look(void)
 {
     u8 i, t, x, y, m = goal_tags;
     if (m) {
         goal_on = 0;
+    } else if (goal_n) {
+        goal_x = goal_px[goal_i];
+        goal_y = goal_py[goal_i];
+        if (++goal_i == goal_n) {
+            goal_i = 0;
+        }
     }
     for (i = 0; m; i++, m >>= 1) {
         t = g_tag[i];

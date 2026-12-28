@@ -698,6 +698,22 @@ def part_goal():
                 said.add(p.text(1))
             check(len(said) > 1, f"the line says a unit's numbers and what it is for by turns: {sorted(said)}")
             p.snap("goal-line")
+    for side, war, places in ((1, 5, 1), (2, 5, 3)):      # Mandate 6: the switch to stand on; Remnant 6: the ring's three places to keep clear
+        p = Player(side=side, war=war)
+        p.m.frames(100)
+        check((p.at("g_side"), p.at("war"), p.at("g_mission")) == (side, war, 1), f"war {war + 1} of side {side} has begun")
+        seen = set()
+        for _ in range(60):
+            p.m.frames(20)
+            if p.at("goal_on"):
+                seen.add((p.at("goal_x"), p.at("goal_y")))
+        head = p.sym["m_head"]
+        c, want = head + p.m.read(head + 16), set()
+        while p.m.read(c):
+            if p.m.read(c) in (5, 8, 9):  # NOX_MC_AT, FREE, STAND
+                want.add((p.m.read(c + 3), p.m.read(c + 4)))
+            c += 6
+        check(seen == want and len(want) == places, f"the frame goes to each place of the task: {sorted(seen)}, wanted {sorted(want)}")
 
 
 def main():
