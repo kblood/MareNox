@@ -17,6 +17,8 @@ SEEN = 0.5                                # how much is left of a colour where n
 
 # the PC's capital A-ring: the shared font's one is a plain A with a one-dot ring (Aben slette read as Aben). Only this program's font.
 RING_A = ("..##....", ".#..#...", "..##....", ".#..#...", ".####...", ".#..#...", ".#..#...", "........")
+# the PC's small ae: the shared one reads as an e (a stroke missing). Rows 2 to 6 of the 5 x 7 cell, one more in the bottom row. Only this program's font.
+AE_LOWER = (".####", "#....", "####.", "#...#", ".####")
 
 
 def base():
@@ -25,6 +27,11 @@ def base():
     from scene import FONT, GLYPH_ORDER
     FONT = dict(FONT)
     FONT["Å"] = np.array([[c == "#" for c in row] for row in RING_A], dtype=bool)
+    ae = np.zeros((8, 8), dtype=bool)
+    for y, row in enumerate(AE_LOWER):
+        for x, c in enumerate(row):
+            ae[2 + y, 1 + x] = c == "#"
+    FONT["æ"] = ae
     rgb = lambda t: tuple(bytes.fromhex(t[1:]))
     day = list(json.loads((ROOT / "art" / "palette.json").read_text())["colours"].values())
     night = [NIGHT_COLOURS.get(c, c) for c in day]

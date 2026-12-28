@@ -108,6 +108,7 @@ extern int want_end;                      /* the player gives up */
 extern int speed;                         /* 0 stands still, 1, 2 or 4 */
 void hand_start(void);
 int hand_chosen(void);                   /* something is chosen or being placed: Esc lets go of it before it opens the war menu */
+int hand_saying(void);                   /* a story box is up: the end of a war waits for it to be read */
 void hand_frame(void);                    /* once a picture, after plat_frame: input, scrolling */
 void hand_tick(void);                     /* once after every nox_tick: messages, alarms, the dead leave the choice */
 void hand_draw(void);                     /* strip, panel, messages, pointer; after view_draw */

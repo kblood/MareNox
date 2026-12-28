@@ -366,7 +366,7 @@ def keys_test():
     s.wait(3)
     s.shot("chosen")
     s.rclick(200, 60)                            # the right button on the map with units chosen orders them there (hand.c map_right);
-    s.wait(3)                                    # the howto and the README say it cancels: that is a mismatch, see pc/README.md
+    s.wait(3)                                    # the howto and the README say so too
     s.shot("right-click-orders")
     s.drag(84, 100, 150, 170)                    # and the box again, for the group
     s.wait(3)

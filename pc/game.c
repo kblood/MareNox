@@ -329,7 +329,7 @@ static void end_screen(Fight *f, int res, int watch)
     rows[n++] = t_made;
     rows[n++] = t_lost;
     rows[n++] = word(W_M_GO_ON);
-    menu(head, rows, 0, ok, n, 3, 180);
+    menu(head, rows, 0, ok, n, 3, 170);   /* 75 to 245 dots: the small map starts at 248 */
 }
 
 /* One war: a mission (idx >= 0) or a free war (sides a and b, the map, the seed). Returns WAR_WON, WAR_LOST or WAR_QUIT. */
@@ -399,11 +399,14 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed)
                 }
             }
         }
-        if (ended && (now >= end_at || in.left_hit || in.right_hit || in.n_hit)) break;
+        /* the words of the end stay up until they are read: the battle is frozen then, so the clock does not close them */
+        if (ended && ((now >= end_at && !hand_saying()) || in.left_hit || in.right_hit || in.n_hit)) break;
         alpha = speed && !ended ? acc * 255 / G_TICK : 0;
         view_draw(alpha);
         hand_draw();
     }
+    view_draw(0);   /* the battle without the words: the end box is drawn over this */
+    hand_draw();
     memcpy(back, scr, sizeof back);
     hand_advice(0);
     if (idx < 0 && !watch && !free_done) {

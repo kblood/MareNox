@@ -40,7 +40,7 @@ Keys (as in the Windows and Linux program; not yet tried on a real 486 keyboard)
 Mouse
   left button   select a unit or a building (drag a box to select several); on the ground: move;
                 on an enemy: attack. A building is placed from its panel: pick it, then click the ground.
-  right button  cancel a choice
+  right button  order the chosen units there (or cancel a building or aim being placed)
   The mouse is needed to play a war. Without one only the menus can be used; this is not tested yet.
 
 Packages and checks

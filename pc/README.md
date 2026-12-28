@@ -28,7 +28,7 @@ Start `marenox` (Windows: `marenox.exe`). The title menu has:
 - Language - switches between Dansk and English (the title menu shows the other language's name).
 - Volume - the sound level (Lyd 1 to 8 af 8).
 
-In a war, the left mouse button selects units and buildings (drag a box to select several) and orders them: a click on the ground moves, a click on an enemy attacks. The right mouse button cancels a choice. A building is placed from its panel on the right: pick it, then click on the ground where it goes. The map scrolls with the arrow keys or WASD, and the minimap in the top right jumps the view. `p` pauses, `+` and `-` change the speed, and `1`-`9` set control groups (Ctrl+number sets, number recalls). Esc deselects first; with nothing chosen it opens the war menu (go on, give up).
+In a war, the left mouse button selects units and buildings (drag a box to select several) and orders them: a click on the ground moves, a click on an enemy attacks. The right mouse button sends the chosen units to the place clicked, and cancels a building or aim being placed. A building is placed from its panel on the right: pick it, then click on the ground where it goes. The map scrolls with the arrow keys or WASD, and the minimap in the top right jumps the view. `p` pauses, `+` and `-` change the speed, and `1`-`9` set control groups (Ctrl+number sets, number recalls). Esc deselects first; with nothing chosen it opens the war menu (go on, give up).
 
 The keys listed in `docs/WEB.md` are the ones the PC program is checked against.
 
@@ -50,7 +50,6 @@ CI (`.github/workflows/pc.yml`) builds both programs, runs all the scripts on Li
 ## Not there yet
 
 - No free war or campaign mission is won by a script. The free war against the computer is lost by giving up (the war menu) or by the core falling (`free-army-quorum`: the Quorum's army is lost at about 8 minutes). Mission 1 of the Quorum needs 200 helium in the bank by the 12-minute clock; no script builds that yet.
-- The right button on the map with units chosen orders them to move there (hand.c `map_right`); the howto pages and the README say it cancels the choice. The code or the words need a decision; the keys script shows the order (`keys-...-right-click-orders.png`).
 - The head program has no middle mouse button and no wheel, so zoom and middle-button drag can only be tested by hand.
 - The Open Watcom build of `game.c` for DOS is wired into `dos.yml`; it is run there, not on a 486.
-- The PC font's lowercase `æ` is drawn like an `e` at 5 by 7 dots, so "Ødelæg" reads "Ødeleg" in the boxes. The shared glyph table is in `tools/scene.py`; a new design needs a look at the pictures.
+- The PC font's lowercase `æ` is a PC-only design in `pc/pack.py` (`AE_LOWER`), drawn to show both halves at 5 by 7 dots; the shared glyph table in `tools/scene.py` is unchanged. Not yet seen in the pictures: the glyph needs a look in the screenshots.
