@@ -10,7 +10,11 @@
 #include "floppy.h"
 #include "floppy_hw.h"
 #include "loader.h"
+#ifdef NOX_NO_CLOCK                 /* the 512 KB test ROM has no timer of its tell.c: the times are 0 there */
+#define tell_clock() 0UL
+#else
 #include "../bench/tell.h"
+#endif
 
 #define D_READY 0          /* 1 when the drive was ready */
 #define D_SEEK 1           /* 1 when the head found its track */
