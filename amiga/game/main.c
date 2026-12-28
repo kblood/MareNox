@@ -79,15 +79,30 @@ static int load_all(void)
     return logo_pic != 0;
 }
 
-/* The menus' screen: the title's picture and logo, the story's colours, no night, no keys waiting. */
+/* A scene or a war has drawn over the title's picture: the next menu draws it again (the logo takes seconds on a 68000,
+   so the menus do not redraw it on every key). */
+static int full_paint = 1;
+
+/* The menus' screen: the title's picture and logo, the story's colours, no night, no keys waiting. The text area is
+   cleared; the rows are drawn by ui_menu. */
 static void menu_screen(void)
 {
     scr_palette(pal, 0);
     scr_night(0, 0);
-    scr_picture(title_pic);
-    scr_logo(logo_pic, (SCR_W - 256) / 2, LOGO_Y);
+    if (full_paint) {
+        scr_picture(title_pic);
+        scr_logo(logo_pic, (SCR_W - 256) / 2, LOGO_Y);
+        full_paint = 0;
+    }
     in_flush();
     ui_clear_text();
+}
+
+/* A scene: it draws over the menus' screen, so the next menu paints it all again. */
+static void scene(const char *name)
+{
+    scene_play(name, lang);
+    full_paint = 1;
 }
 
 static void row_word(struct ui_row *row, int id, int ok)
@@ -171,36 +186,41 @@ static void play_from(int side, int k)
 
         if (!intro_seen) {
             intro_seen = 1;
-            scene_play("intro", lang);
+            scene("intro");
         }
         scene_mission(name, side, k + 1);
-        scene_play(name, lang);
+        scene(name);
         if (!blob)
             return;
         sfx_tune("briefing");
-        s = camp_text(blob, camp_count(blob), lang, &n);
+        s = camp_text(blob, 0, lang, &n);        /* the task: word 0 */
+        ui_clear_text();
+        if (s && n && ui_page(s, n))
+            return;
+        s = camp_text(blob, camp_count(blob), lang, &n);   /* the goal */
         ui_clear_text();
         if (s && ui_page(s, n))
             return;
         sfx_tune("calm");
         r = camp_mission_war(blob, (nox_u16)scr_frames());
+        full_paint = 1;
         menu_screen();
         if (r == CAMP_QUIT)
             return;
         if (r == CAMP_LOST) {
             sfx_tune("defeat");
-            scene_play("defeat", lang);
+            scene("defeat");
             return;
         }
         won[side][k] = 1;
         sfx_tune("victory");
         scene_name(name, "win", SIDE_KEY[side]);
-        scene_play(name, lang);
+        scene(name);
         if (k == 5) {
             scene_name(name, "end", SIDE_KEY[side]);
-            scene_play(name, lang);
+            scene(name);
             if (won[0][5] && won[1][5] && won[2][5])
-                scene_play("end-hidden", lang);
+                scene("end-hidden");
             return;
         }
         if (!camp_mission(side * 6 + k + 1))
@@ -274,6 +294,7 @@ static void free_menu(void)
         if (r == UI_CHOSEN && at == 4) {
             sfx_tune("battle");
             camp_free_war(free_side, free_foe, free_map, free_level, (nox_u16)scr_frames());
+            full_paint = 1;
             menu_screen();
         } else if (r == UI_CHOSEN || r == UI_LEFT || r == UI_RIGHT) {
             if (at == 0)
