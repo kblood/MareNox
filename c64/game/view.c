@@ -673,7 +673,11 @@ static void fog(void)
 }
 
 /* The night: NOX_SUN_ROWS tiles high, from row W - front on, a tile in 80 ticks. It never lies wholly inside
- * the window, so one line in the picture is enough. */
+ * the window, so one line in the picture is enough. Dark grey with blue marks: the best contrast of three looks. */
+#define DAY_BG 12
+#define DAY_MC 15
+#define NIGHT_BG 11
+#define NIGHT_MC 6
 void view_night(void)
 {
     i16 top = (i16)((i16)(NOX_W - g_front) * 16) - sun16 - (i16)(vy * 8), low = top + NOX_SUN_ROWS * 16;
@@ -693,13 +697,13 @@ void view_night(void)
     }
     new_ready = 0;
     new_line = line;
-    new_top_bg = dark ? 11 : 12;            /* the night: dark grey with blue marks: the best contrast of three looks */
-    new_top_mc = dark ? 6 : 15;
+    new_top_bg = dark ? NIGHT_BG : DAY_BG;
+    new_top_mc = dark ? NIGHT_MC : DAY_MC;
     if (big_flash) {
         new_top_bg = 1;
     }
-    new_low_bg = dark ? 12 : 6;
-    new_low_mc = dark ? 15 : 12;
+    new_low_bg = dark ? DAY_BG : NIGHT_BG;
+    new_low_mc = dark ? DAY_MC : NIGHT_MC;
     new_ready = 1;
 }
 
