@@ -1,7 +1,8 @@
 /* The Amiga's floppy in DF0, without the operating system: the drive by CIA-B, the MFM read by the disk DMA (the buffer must be
    in chip memory: the program is, its bss is). The loader's reader is nox_floppy_track. Plain C89 with volatile registers.
    Nothing here is used by the PC tests. The interrupts and the DMA of the system must be off before the first read
-   (the program does INTENA and DMACON = $7FFF); this file leaves the drive off (motor and select) after each read.
+   (the program does INTENA and DMACON = $7FFF). The motor stays on from one read to the next (a spin-up is about a second
+   on a 68000, so a load of many tracks paid it for each track); nox_floppy_idle turns it off (dk_load does, after each file).
 
    The registers: CIA-A PRA ($BFE001) reads DSKRDY (bit 5), DSKTRACK0 (bit 4), all active low. CIA-B PRB ($BFD100) writes
    DSKMOTOR (bit 7, active low), DSKSEL0 (bit 3, active low), DSKSIDE (bit 2, 0 for the upper head), DSKDIR (bit 1, 1 towards
@@ -226,12 +227,20 @@ void nox_floppy_look(unsigned long *out)
     out[14] = nox_diag[D_SYNCS];
 }
 
+static int motor_running;            /* 1 from a read's spin-up until nox_floppy_idle */
+
 static void motor(int on)
 {
     if (on)
         port(prb & (unsigned char)~(PRB_MOTOR | PRB_SEL0));
     else
         port(prb | PRB_MOTOR | PRB_SEL0);
+}
+
+void nox_floppy_idle(void)
+{
+    motor(0);
+    motor_running = 0;
 }
 
 /* The reader for the loader: track t (cylinder t / 2, head t % 2) decoded into out. The drive is switched on for the call
@@ -252,14 +261,17 @@ int nox_floppy_track(unsigned long track, unsigned char *out)
     nox_diag[D_READY] = (unsigned short)ready();
     nox_diag[D_TRIES] = 0;
     if (!nox_diag[D_READY]) {
-        motor(0);
+        nox_floppy_idle();
         nox_diag[D_PRA] = CIAA_PRA;
         nox_time[NOX_T_READER] += tell_clock() - start;
         return -1;
     }
-    t0 = tell_clock();
-    delay_ms(300);                                            /* the motor is at speed */
-    nox_time[NOX_T_SPIN] += tell_clock() - t0;
+    if (!motor_running) {
+        t0 = tell_clock();
+        delay_ms(300);                                        /* the motor is at speed */
+        nox_time[NOX_T_SPIN] += tell_clock() - t0;
+        motor_running = 1;
+    }
     for (try = 0; try < TRIES && good != NOX_SECTORS; try++) {
         t0 = tell_clock();
         nox_diag[D_SEEK] = (unsigned short)(seek(cyl) == 0);
@@ -286,7 +298,6 @@ int nox_floppy_track(unsigned long track, unsigned char *out)
         }
     }
     nox_diag[D_PRA] = CIAA_PRA;
-    motor(0);
     nox_time[NOX_T_READER] += tell_clock() - start;
     return good == NOX_SECTORS ? 0 : -1;
 }

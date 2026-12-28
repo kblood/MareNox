@@ -18,6 +18,9 @@ int dk_size(const char *name, unsigned long *size);
 /* Loads a file into dest, which has room bytes. Returns the loader's code (0 is NOX_LOAD_OK); the size is set when it is 0. */
 int dk_load(const char *name, void *dest, unsigned long room, unsigned long *size);
 
+/* A group of loads (1) keeps the motor on between its files; 0 ends it (disk.c). */
+void dk_hold(int on);
+
 /* Tells a time mark (centiseconds since tell_start) in told word word (tell.h). */
 void dk_mark(int word);
 

@@ -35,7 +35,19 @@ static void stripe(int n)
 
 /* Takes the fonts, the words, the palettes and the title's pictures from the disk. 0 when one is missing: then the screen
    shows the stripes up to the one that failed (its colour is the next one). Data memory is checked first. */
+static int load_files(void);
+
+/* The title's files, the motor on while they load (one spin-up for all of them). */
 static int load_all(void)
+{
+    int r;
+    dk_hold(1);
+    r = load_files();
+    dk_hold(0);
+    return r;
+}
+
+static int load_files(void)
 {
     unsigned long size;
     const nox_u8 *f;

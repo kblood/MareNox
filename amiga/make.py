@@ -305,7 +305,11 @@ def make_adf(name, sources, defines, files=(), two=False):
     each), then the files (layout.pack_file's tuples), each at a multiple of 512 bytes.
     Returns (adf, the A500's chip part's file size, its memory)."""
     position = layout.BOOT + layout.DIRECTORY
-    images, entries = [], []
+    # the files come first, right after the directory: the title's are then the first tracks the loader reads (the programs
+    # follow; the boot block reads them by their offsets in its table)
+    placed, image = layout.place(files, position)
+    images, entries = [image], []
+    position += len(image)
     first = None
     for machine in MACHINES:
         chip, slow = build_program_parts(name + "-" + machine, sources, defines, machine, two)
@@ -319,9 +323,6 @@ def make_adf(name, sources, defines, files=(), two=False):
             entries.append((position, file_size, memory, base))
             images.append(data.ljust(file_size, b"\0"))
             position += file_size
-    placed, image = layout.place(files, position)
-    images.append(image)
-    position += len(image)
     if position > layout.DISK:
         sys.exit("the disk is too full: %d bytes, the disk has %d" % (position, layout.DISK))
     disk = bytearray(layout.DISK)
@@ -745,7 +746,7 @@ def game():
     values = reference_war()
     long_values = reference_war(WAR_LONG_TICKS)
     panel = [(name, (OUT / (name + ".bin")).read_bytes()) for name in ("panel-quorum", "panel-mandate", "panel-remnant")]
-    pieces = assets.files() + campaign_files.files() + panel
+    pieces = title_first(assets.files() + campaign_files.files() + panel)
     (OUT / "nomem_text.s").write_text(nomem_text_source(dict(pieces)["font"]))
     packed = [layout.pack_file(name, data) for name, data in pieces]
     war_adf, war_size, war_memory = make_adf("war-check", game_sources(False), ["-DWAR_TEST"], packed, two=True)
@@ -924,6 +925,20 @@ def loader_sources():
              HERE / "disk" / "unpack.s"] + core_sources())
 
 
+TITLE_FILES = ["font", "words", "palette", "logo-palette", "pic-00", "logo"]   # in the order the title loads them (main.c)
+
+
+def title_first(pieces):
+    """The pieces with the title's files first, in the order they load: the title is then a few tracks in a row, not all over
+    the disk. The rest keep their order."""
+    names = [name for name, _ in pieces]
+    for name in TITLE_FILES:
+        if name not in names:
+            sys.exit("the title needs the file %s" % name)
+    first = sorted((p for p in pieces if p[0] in TITLE_FILES), key=lambda p: TITLE_FILES.index(p[0]))
+    return first + [p for p in pieces if p[0] not in TITLE_FILES]
+
+
 def unpack_sources():
     return ([HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", HERE / "disk" / "unpacktest.c",
              HERE / "disk" / "loader.c", HERE / "disk" / "floppy.c", HERE / "disk" / "floppy_hw.c", HERE / "disk" / "unpack.c",
@@ -936,7 +951,7 @@ def unpack():
     OUT.mkdir(parents=True, exist_ok=True)
     run(sys.executable, HERE / "view" / "convert.py", "--panel", OUT)
     panel = [(name, (OUT / (name + ".bin")).read_bytes()) for name in ("panel-quorum", "panel-mandate", "panel-remnant")]
-    pieces = assets.files() + campaign_files.files() + panel
+    pieces = title_first(assets.files() + campaign_files.files() + panel)
     packed = [layout.pack_file(name, data) for name, data in pieces]
     names = ", ".join('"%s"' % name for name, *_ in packed)
     (OUT / "unpack_names.h").write_text("static const char *const NAMES[] = { %s };\n#define NAME_COUNT %d\n"

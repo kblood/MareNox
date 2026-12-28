@@ -16,6 +16,9 @@ extern unsigned short nox_diag[NOX_DIAG];
 enum { NOX_T_READER, NOX_T_SPIN, NOX_T_SEEK, NOX_T_DMA, NOX_T_DECODE, NOX_T_READS, NOX_T_TRIES, NOX_T_COUNT };
 extern unsigned long nox_time[NOX_T_COUNT];
 
+/* Turns the drive's motor off (after a load: the reads leave it on, so that they do not each wait for a spin-up). */
+void nox_floppy_idle(void);
+
 /* Reads track t (cylinder t / 2, head t % 2) into out (NOX_TRACK_BYTES). Returns 0 when all eleven sectors are good. */
 int nox_floppy_track(unsigned long track, unsigned char *out);
 
