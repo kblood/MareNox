@@ -28,16 +28,40 @@ def press(v, bits):
     v.poke(CIA_PORT_A, bytes([0xFF & ~bits]))
 
 
+def map_symbols(path: Path) -> dict:
+    """The data symbols of the linker's map: name to address (variables of the view, from the .bss and .data sections)."""
+    import re
+    found = {}
+    pattern = re.compile(r"^\s*([0-9a-f]+)\s+[0-9a-f]+\s+[0-9a-f]+\s+\d+\s+.*:\((\.(?:bss|data|rodata|zp\.bss|zp\.data)\.\w+)\)")
+    if path.exists():
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            m = pattern.match(line)
+            if m:
+                found[m.group(2).split(".")[-1]] = int(m.group(1), 16)
+    return found
+
+
 def dump(v, to: Path, prg: Path) -> None:
     """The state of the machine in text: the registers, the chips the program sets, and the program's first bytes in RAM."""
     lines = [f"registers PC/A/X/Y/SP {v.registers()}"]
-    for name, at, n in (("D011", 0xD011, 1), ("D018", 0xD018, 1), ("D020", 0xD020, 1), ("D021", 0xD021, 1),
-                        ("D015", 0xD015, 1), ("DD00", 0xDD00, 1), ("CPU01", 0x01, 1), ("FFFE", 0xFFFE, 2),
-                        ("RAM0801", 0x0801, 16), ("RAM080D", 0x080D, 16), ("SCREEN", 0xC400, 16), ("ROML8000", 0x8000, 8)):
+    for name, at, n in (("VIC D011", 0xD011, 1), ("VIC D018", 0xD018, 1), ("VIC D016", 0xD016, 1), ("VIC D020", 0xD020, 1),
+                        ("VIC D021", 0xD021, 1), ("VIC D012", 0xD012, 1), ("VIC D01A", 0xD01A, 1), ("VIC D015", 0xD015, 1),
+                        ("CIA2 DD00", 0xDD00, 1), ("CIA1 DC0D", 0xDC0D, 1)):
         try:
-            lines.append(f"{name} {v.ram(at, n).hex()}")
+            lines.append(f"{name} {v.peek(at, n).hex()}")
         except Exception as e:  # the monitor answers with a fault for some of them
             lines.append(f"{name} fault {e}")
+    for name, at, n in (("RAM0801", 0x0801, 16), ("SCREEN", 0xC400, 16), ("ROML8000", 0x8000, 8)):
+        try:
+            lines.append(f"{name} {v.ram(at, n).hex()}")
+        except Exception as e:
+            lines.append(f"{name} fault {e}")
+    symbols = map_symbols(HERE / "built" / "view.map")
+    for name in ("frame_flag", "ev_idx", "pending", "vx", "vy", "sc_phase", "shown_on", "sh_on", "cur", "nxt", "moved"):
+        if name in symbols:
+            lines.append(f"var {name} at {symbols[name]:04x}: {v.ram(symbols[name], 8).hex()}")
+    for name, at in (("IRQ vector $FFFE", 0xFFFE), ("KERNAL IRQ hook $0314", 0x0314), ("NMI $FFFA", 0xFFFA)):
+        lines.append(f"{name}: {v.ram(at, 2).hex()}")
     want = prg.read_bytes()[2:18].hex() if prg.exists() else "?"
     lines.append(f"prg first bytes at $0801 {want}")
     (to / "diag.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")

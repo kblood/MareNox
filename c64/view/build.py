@@ -92,7 +92,8 @@ def main() -> int:
     clang = find_clang(bin_dir)
     srcs = [str(HERE / s) for s in SOURCES] + [str(PACK / "gen.c"), str(PACK / "rec_prg.c"), str(pics_c)]
     cmd = [str(clang), "--config", str(bin_dir / "mos-c64.cfg"), "-Oz", "-flto", "-Wall", "-Wextra",
-           "-fno-ident", "-I", str(HERE), "-I", str(PACK), "-o", str(OUT / "view.prg")] + srcs
+           "-fno-ident", "-I", str(HERE), "-I", str(PACK), "-o", str(OUT / "view.prg"),
+           f"-Wl,-Map,{OUT / 'view.map'}"] + srcs
     print(" ".join(cmd), flush=True)
     subprocess.run(cmd, check=True)
     size = (OUT / "view.prg").stat().st_size
