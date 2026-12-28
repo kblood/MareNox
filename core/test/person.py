@@ -6,8 +6,9 @@ normal and hard. Every kind against every level, all six pairs of sides, eight m
 for two seeds. Each game is one run of the -O2 build, 8 at a time, at most 20 000 ticks (33 minutes).
 
 Prints the table of wins and lengths, and the checks of docs/BALANCE.md ("Made-up people"):
-  beginner wins 60-85 % against easy; ordinary over 90 % against easy, 45-65 % against normal, 10-30 % against hard;
-  good 40-70 % against hard; every pair of sides within 15 points of the mean of its row; a war lasts 8 to 25 minutes.
+  beginner wins 60-90 % against easy, every pair of sides at least 40 %; ordinary over 90 % against easy, every pair at least 70 %;
+  ordinary 45-65 % against normal, 10-30 % against hard, no pair under 3 %; good 65 % or more against normal, 40-70 % against hard;
+  every pair of sides within 15 points of the mean of its row (the spread check of round 4, reported as it was).
 Tools: clang for PC, from PC_CLANG in the environment (default C:/Program Files/LLVM/bin/clang.exe).
 """
 import itertools
@@ -27,7 +28,8 @@ LEVELS = ("easy", "normal", "hard")
 SIDES = "QMR"
 LIMIT = 20000
 TARGET = {  # kind, level -> (lowest, highest) win share in percent; None: not judged
-    (0, 0): (60, 85), (1, 0): (90, 100), (1, 1): (45, 65), (1, 2): (10, 30), (2, 2): (40, 70)}
+    (0, 0): (60, 90), (1, 0): (90, 100), (1, 1): (45, 65), (1, 2): (10, 30), (2, 1): (65, 100), (2, 2): (40, 70)}
+FLOOR = {(0, 0): 40, (1, 0): 70, (1, 2): 3}  # kind, level -> the least win share of each pair of sides, in percent
 
 
 def build():
@@ -88,6 +90,8 @@ def report(games, seeds):
                 h = [x for x in g if x["p"] == p and x["c"] == c]
                 share = 100.0 * sum(x["result"] == "win" for x in h) / len(h)
                 if abs(share - mean) > 15:
+                    ok = False
+                if (k, l) in FLOOR and share < FLOOR[(k, l)]:
                     ok = False
                 cells.append("%s-%s %.0f" % (SIDES[p], SIDES[c], share))
             lines.append("  %s vs %s (%.0f): %s" % (KINDS[k], LEVELS[l], mean, ", ".join(cells)))

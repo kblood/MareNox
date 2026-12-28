@@ -153,6 +153,7 @@ void power_count(void);
 void ai_tick(u8 slot);
 void ai_reset(void);
 u16 ai_pay(u8 slot, u16 n);                  /* the sand a load of n brings home for the slot's level */
+u8 ai_dig(u8 slot);                         /* ticks a Remnant digger waits between two grains it digs home, for the slot's level */
 
 /* Saved games (save.c, -DNOX_SAVE): a state hands its variables over, one call of h for each: n items at p, each w bytes (1: bytes;
  * 2: whole numbers, written low byte first). Saving and loading go through the same calls. */

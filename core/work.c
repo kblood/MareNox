@@ -338,7 +338,7 @@ static void borer(u8 u)
                 m_ground[t] = (u8)((m_ground[t] & 0xF8) | NOX_G_DUST);
                 event(NOX_EV_GROUND, 0, x, y);
             }
-            u_wake[u] = (u8)(g_now + 8);
+            u_wake[u] = (u8)(g_now + ai_dig(slot));
             return;
         }
         u_job[u] = JOB_NONE;

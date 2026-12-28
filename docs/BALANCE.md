@@ -153,9 +153,9 @@ missions 18; levels and saves ok); `python core/missions.py test` 18 ok; `c64/ga
 
 **What each level does, in plain words**
 
-- Easy: looks at the map one time in eight. Its sand is worth a little more than a third of what it brings home, so it builds slowly. Its waves stop growing at seven fighters; normal's stop at fifteen.
+- Easy: looks at the map one time in eight. Its sand is worth 3 eighths (a little over a third) of what its collectors bring home, and of what its Remnant diggers dig, so it builds slowly (Round 6: the diggers paid in full before). Its waves stop growing at seven fighters; normal's stop at fifteen.
 - Normal: as in Round 4. Nothing changed.
-- Hard: its sand is worth almost twice normal's, so it builds faster. It starts its waves at three fighters, and its big weapon hits the first building on its list. Good people win least against it.
+- Hard: its sand is worth 10 eighths for Quorum and Mandate (a quarter more than normal; Round 5 had 14), and the Remnant's diggers keep normal's pace (Round 6). It starts its waves at three fighters, and its big weapon hits the first building on its list. Good people win least against it.
 
 **Before and after.** Before is Round 4 (the code as it was, measured in the Round 4 check and again on seeds 9 to 16). After is this round. Wins in percent of games, all three kinds, all six pairs of sides, eight maps.
 
@@ -204,6 +204,57 @@ Games without a winner after 33 minutes: 136 of 3456 in Round 4; in Round 5 41 (
 **The audit of this round (a second reader, same day).** The save test (`core/test/save.c`) played normal computers only; its wars now take easy, normal and hard in turn, so the saves of each level are tried mid-war. A save written by the build before this round loads in this build and continues with the same checksums (normal wars). 144 normal games of `game.c` give the same checksums as before this round. The sand counter is 16 bits: the highest sand a computer held in the 18 hard games tried was 1918, far from 65 535; the longest of these games ended within about 6 000 ticks, so a much longer war is not measured. The C64 game is 37 794 bytes with 800 free; the C64 test and the film test are all well on the simulator. The made-up person's fog fix is described above; its numbers were re-run on all four seed sets.
 
 **Not checked.** `c64/game/vice_test.py` (the VICE emulator) was not run, since no emulator runs on this PC. No browser test was run. The person sweeps were not run on the other two machines.
+
+## Round 6 (2026-12-28, lane sides): the levels depend on the side; the made-up people are fairer
+
+**Why the Remnant wins on easy.** Ten lost wars of the beginner (Quorum against the easy Remnant, maps 0 to 4, seeds 1 and 2, traced in the code of Round 5): the first computer attack came between minute 2.9 and 4.4, with 1 to 5 fighters. By then the Remnant had four borers, a minehead, a burrow and a nailer (a turret). The beginner had 5 or 6 buildings, two motes, under 220 sand, 4 or 5 fighters and no turret in any of the ten (its thorn was never built). By minute 8 to 10 the Remnant had 7 to 9 fighters and 6 to 8 borers, and its sand stood at 500 to 3500, while the beginner had no collectors left and no hive to rebuild. Two reasons, in plain words:
+1. A borer digs a grain every 8 ticks straight into the treasury (`borer()` in `core/work.c`). It is not paid by the level's eighths as a load is, so the easy Remnant had its full income whatever the level said.
+2. The beginner kept two motes all game and spent its sand on fighters whenever the next house was not yet affordable, so its turret (80 sand) never came: it bought fighters at 40 to 50 sand before it could save for the turret.
+
+**What changed.**
+- The beginner stands its turret before it makes a fighter (`units()` in `core/test/person.c`). This is a change of the made-up person: a beginner with no turret is not a real beginner.
+- The level numbers are a small table by level and by side in `core/ai.c` (`PAY` by level and side, `DIG`, `MAXW`, `FIRSTW` by level). `PAY` is sand paid in eighths for a load; `DIG` is the ticks a Remnant digger waits between two grains (the pace it always had is 8; easy is 21, a third of normal's rate).
+- `ai_dig()` (new) sets the digger's wait. `core/work.c` changes one line in `borer()` to use it. This is outside `ai_pay`, and it is the only change outside `core/ai.c` and `ai_pay`. Normal stays 8, so normal games are the same.
+- Hard: Quorum and Mandate pay 10 eighths (was 14); Remnant diggers keep the pace of Round 5 (8). Hard's ordinary people win 21 % instead of 7 % on seeds 1 to 8 once the diggers' pace was shortened (see below).
+- The good person: it stands its turret at home once its fighter house stands; it goes first for an enemy building with no turret within 6 tiles of it; it keeps six fighters before its houses (the ordinary keeps four). The ordinary person is unchanged.
+- The made-up person's checks now use this round's goals (`core/test/person.py`): beginner 60 to 90 % against easy, every pair of sides at least 40 %; ordinary over 90 % against easy, every pair at least 70 %; ordinary 10 to 30 % against hard, no pair under 3 %; good at least 65 % against normal; good 40 to 70 % against hard. The old check (every pair within 15 points of its row mean) is still printed, as it was.
+
+**Before and after** (made-up people, wins in percent, all six pairs of sides, eight maps; before is Round 5's code, after is this round). Seeds 1-8 were used for the choices.
+
+| made-up person | against | before (seeds 1-8) | after (seeds 1-8) | after, holdout seeds 33-40 (one run) | goal | result |
+|---|---|---|---|---|---|---|
+| beginner | easy | 66 | 81 | 85 | 60-90 | met on both sets; pairs at least 50 (holdout 56) |
+| beginner | normal | 17 | 18 | 14 | none | |
+| beginner | hard | 3 | 5 | 5 | none | |
+| ordinary | easy | 86 | 98 | 99 | over 90 | met; every pair at least 95 (holdout 97) |
+| ordinary | normal | 45 | 45 | 42 | 45-65 | met on seeds 1-8; missed on 33-40 |
+| ordinary | hard | 14 | 21 | 23 | 10-30 | met; no pair under 6 (holdout 3, the lowest pair) |
+| good | easy | 86 | 100 | 99 | none | |
+| good | normal | 44 | 47 | 52 | 65 or more | missed |
+| good | hard | 13 | 24 | 28 | 40-70 | missed |
+
+Pairs (person's side against the computer's side), seeds 1-8, before to after:
+- beginner against easy: Quorum-Remnant 9 to 86 (the goal is 40), Mandate-Remnant 25 to 50, Remnant-Quorum 100 to 100.
+- ordinary against easy: Quorum-Remnant 62 to 97, Mandate-Remnant 58 to 95.
+- ordinary against hard: Remnant-Mandate 0 to 6, Remnant-Quorum 2 to 6, Mandate-Quorum 3 to 22.
+- good against normal: Mandate-Mandate 48 to 42 (Quorum-Mandate 69 to 70, Remnant-Mandate 17 to 25; the spread is still large).
+
+**Computer levels, computer against computer, the checks of `core/test/run.py`**: hard beats normal in 79 of 100 (at least 60; Round 5 had 85), normal beats easy in 98 of 100 (at least 75; Round 5 had 84). Normal games (144 computer games, `game.c`, levels, saves) have the same checksums as in Round 5, and the fight, walk and game checksums are the same.
+
+**Missed goals, honestly.**
+- Good against normal is 47 on seeds 1-8 and 52 on the holdout; the goal is 65. Knobs of the good person were tried one at a time (period of an order, group size, collectors per house, second house sand, stale time, early fighters, the retreat at 3/4 and 2/3 of a group): none moved it more than 3 points, the retreat earlier made wars stop without a winner. The early rush of the normal computer (five fighters at about minute 2) is the first thing that beats the good person; it is not solved here.
+- Good against hard is 24 on seeds 1-8 and 28 on the holdout; the goal is 40. Hard's sand moves ordinary and good together: ordinary against hard is 21 and 23 at this setting, and good is only a few points above ordinary.
+- Ordinary against normal is 45 on seeds 1-8 (goal 45 to 65, met) and 42 on the holdout (missed, as in Round 5).
+- Beginner against easy is 85 on the holdout: inside the new goal of 60 to 90, but with 85 the beginner is near the top of its range.
+- Pair floors: ordinary against hard has a pair at 3 % on the holdout (Remnant-Mandate, 3); seeds 1-8 has its lowest pair at 6. On seeds 9 to 16 (a check, run after the last choice) the ordinary against hard is 17 and its lowest pair is 2 %: under the floor of 3 %.
+- The 15-point spread check of Round 4 still fails on most rows.
+- Median war length (normal, all kinds): the medians are 6.9 to 8.3 minutes on seeds 1-8. The goal "8 to 25 minutes on normal" is dropped. 7 to 8 minutes on average is accepted for now (decided by the project's lead), with the spread shown: 2.7 to 33.3 minutes for the ordinary against normal (median 7.3), 2.9 to 33.3 for the good against normal (median 6.9), 3.5 to 33.3 for the beginner against normal (median 8.3), and 2.6 to 33.3 for the ordinary against easy (median 4.0).
+
+**Code size and tests.** The C64 game is 37835 bytes; HEAD was 37794: 41 bytes more (limit 60). `python core/test/run.py`: exit 0 (rules 46 hold on the PC and on the 6502; fight, walk and game checksums the same; missions 18, checksums the same; computer games 144 with 4 without a winner; levels as above; saves ok). `python core/missions.py test`: 18 ok. `python c64/game/test.py`: all well. `python web/build.py` and `python web/scenes-build.py`, then `node --test web/test/*.test.mjs` with `PC_CLANG` set: 126 tests, 126 pass.
+
+**Tuning.** About 30 settings on seeds 1 to 8 (hard's sand per side, easy's diggers' pace, the good person's knobs, the retreat). Seeds 9 to 16 were run once as a check after the last choice; seeds 33 to 40 were run once for the record, with the final numbers. The levels' numbers are in `core/ai.c`; the made-up person's in `core/test/person.c`.
+
+**Not checked.** No emulator, no browser, no other machine. The old-save check is the save test of `core/test/save.c` (a save written in this build loads in this build); a save written by the HEAD build was not loaded by this build. The made-up person is still the only fair player: the computer is not fogged (see Round 5), so the computer's early rush is not a fair one for a human either. A fair computer is an owner decision.
 
 ## Open
 1. The hopper (130 sand, 30 helium) loses to everything but long units; its flight is in the core now, but these fights were run without it, so it is not judged.

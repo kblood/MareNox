@@ -28,16 +28,21 @@ static u8 a_level[2];                    /* 0 easy, 1 normal, 2 hard */
 static u8 a_idle[2];                     /* looks since then: who never gets so many goes with fewer */
 static u8 a_hx[2], a_hy[2], a_known[2];  /* its own main building */
 
-/* The levels: easy (0), normal (1), hard (2). Normal is the game as it was.
- *   INC  sand a load brings home is paid in eighths: easy 3 (a bit over a third), normal 8, hard 14 (more than normal).
- *   BIG  a wave grows by two while it is under this: easy 6 (so it stops at 7), normal and hard 14 (stops at 15).
- * Easy looks an eighth as often (ai_tick). The test build (-DNOX_TUNE) can set INC for a level with nox_tune(). */
+/* The levels: easy 0, normal 1, hard 2; the computer's side: Quorum 0, Mandate 1, Remnant 2. Normal is the game as it was.
+ *   PAY    the sand a load brings home, in eighths (8 pays the whole load), by level and side
+ *   DIG    ticks a Remnant digger waits between two grains of sand it digs home (8: the pace it always had), by level
+ *   MAXW   the largest wave: a wave grows by two while it stays under this, by level
+ *   FIRSTW the size of the first wave, by level
+ * Easy looks an eighth as often (ai_tick). The test build (-DNOX_TUNE) sets these with MN_TUNE (person.c, nox_tune). */
 #ifdef NOX_TUNE
-static u8 TUNE_INC[3] = {3, 8, 14};
-#define INC(l) TUNE_INC[l]
+#define TAB static u8
 #else
-#define INC(l) ((l) == 0 ? 3 : (l) == 2 ? 14 : 8)
+#define TAB static const u8
 #endif
+TAB PAY[3][3] = {{3, 3, 3}, {8, 8, 8}, {10, 10, 8}};
+TAB DIG[3] = {21, 8, 8};
+TAB MAXW[3] = {7, 15, 15};
+TAB FIRSTW[3] = {5, 5, 3};
 
 void ai_reset(void)
 {
@@ -53,7 +58,13 @@ void ai_reset(void)
 /* The sand a load of n brings home: the level's eighths, rounded to the nearest sand. Normal (8) pays n as it always did. */
 nox_u16 ai_pay(nox_u8 slot, nox_u16 n)
 {
-    return (nox_u16)((n * INC(a_level[slot & 1]) + 4) >> 3);
+    return (nox_u16)((n * PAY[a_level[slot & 1]][g_side[slot & 1]] + 4) >> 3);
+}
+
+/* Ticks a Remnant digger waits between two grains of sand it digs home: its pace by level (work.c, borer()). */
+u8 ai_dig(u8 slot)
+{
+    return DIG[a_level[slot & 1]];
 }
 
 /* Easy looks an eighth as often. Hard goes early, with few, straight for the enemy's main building, and does not wait long for
@@ -62,14 +73,22 @@ NOX_COLD void nox_level(nox_u8 slot, nox_u8 level)
 {
     slot &= 1;
     a_level[slot] = level;
-    a_wave[slot] = level == 2 ? 3 : 5;
+    a_wave[slot] = FIRSTW[level];
 }
 
 #ifdef NOX_TUNE
-/* the test build: sets a level's income in eighths */
-void nox_tune(nox_u8 level, nox_u16 v)
+/* the test build: sets one number of the table; i 0..8 PAY (level * 3 + side), 9..11 DIG, 12..14 MAXW, 15..17 FIRSTW */
+void nox_tune(nox_u8 i, nox_u16 v)
 {
-    TUNE_INC[level] = (u8)v;
+    if (i < 9) {
+        PAY[i / 3][i % 3] = (u8)v;
+    } else if (i < 12) {
+        DIG[i - 9] = (u8)v;
+    } else if (i < 15) {
+        MAXW[i - 12] = (u8)v;
+    } else {
+        FIRSTW[i - 15] = (u8)v;
+    }
 }
 #endif
 
@@ -272,7 +291,7 @@ static void army(u8 slot)
             return;
         }
         a_idle[slot] = 0;
-        if (a_wave[slot] < (a_level[slot] ? 14 : 6)) {
+        if (a_wave[slot] + 2 <= MAXW[a_level[slot]]) {
             a_wave[slot] += 2;
         }
     }
