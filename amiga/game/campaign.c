@@ -98,7 +98,8 @@ static int run_war(void)
         if (nox_winner() != NOX_NONE)
             break;
         war_frame();
-        k = in_key();
+        if (!war_take_key(&k))
+            k = -1;
         if (k == KEY_ESC)
             return CAMP_QUIT;
 #ifdef CAMP_TEST

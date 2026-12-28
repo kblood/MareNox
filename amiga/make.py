@@ -270,14 +270,17 @@ def check_bench(part, text):
 
 
 def game_sources(campaign):
-    """The sources of a game build: the war (war_check.c for the test, else the campaign's main and its menus)."""
+    """The sources of a game build: the war (war_check.c for the test, else the campaign's main and its menus). The war has
+    its panel (panel.c, minimap.c), which reads the disk's words, font and side files (disk.c, text.c)."""
     game = HERE / "game"
     common = [HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", game / "screen.c",
-              game / "input.c", game / "war.c", game / "hand.c", game / "setup.c", OUT / "warart.c"]
-    if not campaign:
-        return common + [game / "war_check.c"] + core_sources()
+              game / "input.c", game / "war.c", game / "hand.c", game / "setup.c", game / "panel.c", game / "minimap.c",
+              OUT / "warart.c"]
     loader = [HERE / "disk" / name for name in ("loader.c", "floppy.c", "floppy_hw.c", "unpack.c")]
-    return (common + loader + [game / "disk.c", game / "text.c", game / "ui.c", game / "scene.c", game / "sfx.c",
+    loader += [game / "disk.c", game / "text.c"]
+    if not campaign:
+        return common + loader + [game / "war_check.c", CORE / "mission.c"] + core_sources()
+    return (common + loader + [game / "ui.c", game / "scene.c", game / "sfx.c",
                                game / "campaign.c", game / "main.c", CORE / "mission.c"] + core_sources())
 
 
@@ -368,10 +371,12 @@ def game():
     and mare-nox-amiga.adf (the game). All have the same files; the words_ids.h of the words is made here for the code."""
     OUT.mkdir(parents=True, exist_ok=True)
     run(sys.executable, HERE / "view" / "convert.py", OUT / "art.c", OUT / "warart.c")
+    run(sys.executable, HERE / "view" / "convert.py", "--panel", OUT)     # the panel's side files (panel-<side>.bin)
     (OUT / "words_ids.h").write_text(campaign_files.words_header())
     values = reference_war()
     long_values = reference_war(WAR_LONG_TICKS)
-    packed = [layout.pack_file(name, data) for name, data in assets.files() + campaign_files.files()]
+    panel = [(name, (OUT / (name + ".bin")).read_bytes()) for name in ("panel-quorum", "panel-mandate", "panel-remnant")]
+    packed = [layout.pack_file(name, data) for name, data in assets.files() + campaign_files.files() + panel]
     adf, file_size, memory = make_adf("war-check", game_sources(False), ["-DWAR_TEST"], packed)
     size_table(packed, 2 * file_size)
     (OUT / "war.orders").write_text(war_orders(values))
