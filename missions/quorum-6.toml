@@ -46,8 +46,8 @@ army attack @core
 wait 990
 army attack @core
 """, """
-make 1 stilt
-make 1 spark
+make 2 stilt
+make 2 spark
 again
 """]
 timetable = """

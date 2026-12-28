@@ -1084,7 +1084,7 @@ def recorded_ops(plan, seed=1):
     while w.c.nox_winner() & 255 == 255 and w.tick < 2400 * 10:
         for r in lists:
             r.step()
-        w.c.run(5)
+        w.advance(5)
     out = []
     for r in lists:
         out.extend(r.rec)
@@ -1102,7 +1102,7 @@ def sim_module():
 
 
 def merged_ops(plan, shots=()):
-    """the ops of the mission's lists in the order the core finishes them (recorded_ops), and the shots (time, tag) at their second.
+    """the ops of the mission's lists in the order the core finishes them (recorded_ops), each after a wait for its second, and the shots (time, tag) at their second.
     The lines of the plan are marked to count only while the war goes on (a line after the war is won is skipped by the head)."""
     keyed = []
     for seq, (tick, li, text) in enumerate(recorded_ops(plan)):
@@ -1112,7 +1112,13 @@ def merged_ops(plan, shots=()):
     for seq, (t, tag) in enumerate(shots):
         keyed.append((t * 10, 1, seq, (t, "shot", tag)))
     keyed.sort(key=lambda k: (k[0], k[1], k[2]))
-    return [k[3] for k in keyed]
+    out, last = [], 0
+    for tick, _, _, op in keyed:
+        if tick > last and op[1] != "shot":
+            out.append((None, "time", -(-tick // 10)))     # the head waits for the second the core finished this line in (a click that came early would fail)
+            last = tick
+        out.append(op)
+    return out
 
 
 def plan_script(name, mission_name, setup, tail, shots=(), ops=True):

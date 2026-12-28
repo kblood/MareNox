@@ -2,6 +2,9 @@
 #include "nox_int.h"
 #ifdef NOX_MISSIONS
 #include "mission.h"
+#ifdef NOX_DUMP
+#include <stdio.h>
+#endif
 #endif
 
 /* The ring of tiles round a building, one after the other from under its south-west corner.
@@ -511,7 +514,29 @@ static u8 pay(u8 slot, u16 sand, u16 helium)
     return 1;
 }
 
+static nox_u8 build_at(nox_u8 kind, nox_u8 x, nox_u8 y);
+static nox_u8 make_at(nox_u8 bld, nox_u8 kind);
+
+/* NOX_DUMP: a build or a make that is done prints its tick (the rest are refused and print nothing; make returns 1 when queued) */
 nox_u8 nox_build(nox_u8 kind, nox_u8 x, nox_u8 y)
+{
+    nox_u8 r = build_at(kind, x, y);
+#ifdef NOX_DUMP
+    if (r != NOX_NONE) fprintf(stderr, "build tick %u kind %u x %u y %u\n", (unsigned)nox_ticks(), (unsigned)kind, (unsigned)x, (unsigned)y);
+#endif
+    return r;
+}
+
+nox_u8 nox_make(nox_u8 bld, nox_u8 kind)
+{
+    nox_u8 r = make_at(bld, kind);
+#ifdef NOX_DUMP
+    if (r) fprintf(stderr, "make tick %u bld %u kind %u\n", (unsigned)nox_ticks(), (unsigned)bld, (unsigned)kind);
+#endif
+    return r;
+}
+
+static nox_u8 build_at(nox_u8 kind, nox_u8 x, nox_u8 y)
 {
     u8 slot, b;
     if (kind >= NOX_NBLDS || !nox_can_build(kind, x, y)) {
@@ -550,7 +575,7 @@ u8 bld_put(u8 kind, u8 x, u8 y, u8 left)
 
 nox_u8 nox_put_bld(nox_u8 kind, nox_u8 x, nox_u8 y) { return bld_put(kind, x, y, 0); }
 
-nox_u8 nox_make(nox_u8 bld, nox_u8 kind)
+static nox_u8 make_at(nox_u8 bld, nox_u8 kind)
 {
     u8 need;
     if (bld >= NOX_BLDS || kind >= NOX_NUNITS || b_kind[bld] == NOX_NONE || b_left[bld] ||

@@ -3,6 +3,9 @@
 #ifdef NOX_MISSIONS
 #include "mission.h"
 #endif
+#ifdef NOX_DUMP
+#include <stdio.h>
+#endif
 
 u8 u_kind[NOX_UNITS], u_x[NOX_UNITS], u_y[NOX_UNITS], u_dir[NOX_UNITS], u_hp[NOX_UNITS];
 u8 u_mode[NOX_UNITS], u_wake[NOX_UNITS], u_tgt[NOX_UNITS], u_kills[NOX_UNITS], u_load[NOX_UNITS];
@@ -261,7 +264,18 @@ static void units_of(u8 slot)
 nox_u16 nox_ticks(void) { return g_tick; }
 nox_u8 nox_winner(void) { return g_won; }
 
+/* NOX_DUMP (core/test/trace.py only): every tick prints its checksum and winner, every order its tick, so two programs can be compared */
+#ifdef NOX_DUMP
+static void tick_body(void);
 void nox_tick(void)
+{
+    tick_body();
+    fprintf(stderr, "tick %u sum %04x won %u\n", (unsigned)g_tick, (unsigned)nox_checksum(), (unsigned)g_won);
+}
+static void tick_body(void)
+#else
+void nox_tick(void)
+#endif
 {
     u8 first;
     if (g_won != NOX_NONE) {
@@ -335,6 +349,9 @@ nox_u8 nox_put_unit(nox_u8 kind, nox_u8 x, nox_u8 y)
 
 void nox_order(nox_u8 unit, nox_u8 order, nox_u8 x, nox_u8 y)
 {
+#ifdef NOX_DUMP
+    fprintf(stderr, "order tick %u unit %u order %u x %u y %u\n", (unsigned)g_tick, (unsigned)unit, (unsigned)order, (unsigned)x, (unsigned)y);
+#endif
     if (unit >= NOX_UNITS || u_kind[unit] == NOX_NONE || u_mode[unit] >= NOX_UNDER || x >= NOX_W || y >= NOX_W) {
         return;
     }
@@ -349,6 +366,9 @@ void nox_order(nox_u8 unit, nox_u8 order, nox_u8 x, nox_u8 y)
 
 void nox_hit(nox_u8 unit, nox_u8 target)
 {
+#ifdef NOX_DUMP
+    fprintf(stderr, "hit tick %u unit %u target %u\n", (unsigned)g_tick, (unsigned)unit, (unsigned)target);
+#endif
     if (unit < NOX_UNITS && u_kind[unit] != NOX_NONE && u_mode[unit] < NOX_UNDER && nox_u_damage[u_kind[unit]]) {
         unit_goto(unit, NOX_ATTACK, u_x[unit], u_y[unit]);
         u_prey[unit] = target;

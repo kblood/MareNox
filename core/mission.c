@@ -1,6 +1,9 @@
 /* Missions: see mission.h. */
 #include "nox_int.h"
 #include "mission.h"
+#ifdef NOX_DUMP
+#include <stdio.h>
+#endif
 #ifdef NOX_SAVE
 #include "save.h"
 #endif
@@ -255,6 +258,9 @@ void mission_tick(void)
 NOX_COLD nox_u8 nox_mission(const nox_u8 *m, const nox_u8 *map, nox_u16 seed)
 {
     u8 i;
+#ifdef NOX_DUMP
+    fprintf(stderr, "mission seed %u\n", (unsigned)seed);
+#endif
 #ifdef NOX_SAVE
     m_nr = NOX_NONE;                         /* the caller gives the number again: save.h */
 #endif

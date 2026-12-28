@@ -23,6 +23,8 @@ DEFS = {n: int(v) for n, v in re.findall(r"#define NOX_([UB]_\w+) (\d+)", (CORE 
 UNITS = {n[2:].lower(): v for n, v in DEFS.items() if n.startswith("U_")}
 HOUSES = {n[2:].lower(): v for n, v in DEFS.items() if n.startswith("B_")}
 MODES = {"move": 1, "attack": 2}
+MOUSE_OPS = ("build", "make", "field", "fire")       # the orders a player gives with the mouse (the others are the core's calls in the head)
+WORDS_TICKS = 120                                    # pc/hand.c HAND_SAY_TICKS: the words are up 12 s unless a click closes them
 FORCE = None                              # --force F (person.py): the fighters of the enemy's unit lines times F, see read_table
 LETTERS = ".sdrbci"
 NAMES = [f"{s}-{i}" for s in SIDES for i in range(1, 7)]
@@ -321,9 +323,28 @@ class War:
         self.rules, self.map = ctypes.create_string_buffer(m.bytes, len(m.bytes)), ctypes.create_string_buffer(m.map, 256)
         r = self.c.nox_mission(self.rules, self.map, seed)
         need(r == 0, f"nox_mission says {r}")
+        self.words_end = WORDS_TICKS         # the task is up at the start (pc/game.c war): a player reads it before any click
 
     def arr(self, name, n, t=ctypes.c_uint8):
         return (t * n).in_dll(self.c, name)
+
+    def advance(self, n):
+        """n ticks, one at a time, as the head plays them: the words the timetable says (NOX_EV_SAY) are up for WORDS_TICKS from their tick,
+        and a click cannot be given while they are up (pc/hand.c hand_saying). Returns the words said in these ticks: (tick, number)"""
+        said = []
+        for _ in range(n):
+            if self.c.nox_winner() & 255 != 255:
+                break
+            self.c.run(1)
+            for i in range(self.arr("g_nev", 1)[0]):
+                e = self.arr("g_ev", 48 * 4)[4 * i:4 * i + 4]
+                if e[0] == 8:
+                    self.words_end = self.tick + WORDS_TICKS
+                    said.append((self.tick, e[1]))
+        return said
+
+    def words_on(self):
+        return self.tick < self.words_end
 
     @property
     def tick(self):
@@ -400,6 +421,8 @@ class Play:
 
     def do(self, w):
         c, op = self.w.c, w[0]
+        if self.w.words_on() and (op in MOUSE_OPS or (op == "send" and w[1] not in UNITS)):
+            return False                     # a click: the head waits until the words are read
         if op == "build":
             return c.nox_build(self.m.kind(w[1], HOUSES, 0), *self.m.spot(w[2])) & 255 != 255
         if op == "make":
@@ -458,12 +481,10 @@ def play(m, seed, idle, verbose=False):
     while w.c.nox_winner() & 255 == 255 and w.tick < longest * 10:
         for p in lists:
             p.step()
-        w.c.run(5)
+        said = w.advance(5)
         if verbose:
-            for i in range(w.arr("g_nev", 1)[0]):
-                e = w.arr("g_ev", 48 * 4)[4 * i:4 * i + 4]
-                if e[0] == 8:
-                    print(f"  {w.tick / 10:6.1f} s  says: {m.words[e[1]][1][0]}")
+            for t, n in said:
+                print(f"  {t / 10:6.1f} s  says: {m.words[n][1][0]}")
             now = tuple(tuple(sorted((n, sum(1 for x in xs if x[1] == k)) for n, k in of.items() if any(x[1] == k for x in xs)))
                         for s in (0, 1) for xs, of in ((w.blds(s), HOUSES), (w.units(s), UNITS)))
             if now != was or w.tick % 600 == 0:

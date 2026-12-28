@@ -34,7 +34,7 @@ until houses 1 barracks
 build gatekeeper 12,24
 build gatekeeper 14,24
 field 8,16
-wait 300
+wait 270
 army move @refinery
 """, """
 until units 6 trooper
