@@ -1,0 +1,89 @@
+{
+ "about": "sha1 of the 320 x 200 RGB screen from tools/scene.py render()",
+ "moments": [
+  {
+   "scene": "intro",
+   "lang": "da",
+   "picks": [],
+   "frame": 60,
+   "t": 4.8,
+   "sha1": "b5819323e408442e0ec3b4b6cedc8e84c79cca10"
+  },
+  {
+   "scene": "intro",
+   "lang": "en",
+   "picks": [],
+   "frame": 430,
+   "t": 34.4,
+   "sha1": "b97dcbbc526e505f1aa771bb7f75d876f36b750f"
+  },
+  {
+   "scene": "end-quorum",
+   "lang": "da",
+   "picks": [
+    1
+   ],
+   "frame": 200,
+   "t": 16.0,
+   "sha1": "296d5868d933aec143ae865978dc8da2f4ccdacc"
+  },
+  {
+   "scene": "end-quorum",
+   "lang": "da",
+   "picks": [
+    2
+   ],
+   "frame": 260,
+   "t": 20.8,
+   "sha1": "3ce357731a36964982c31aa6b085829d5245dc5b"
+  },
+  {
+   "scene": "defeat",
+   "lang": "da",
+   "picks": [],
+   "frame": 60,
+   "t": 4.8,
+   "sha1": "a27edcab6588cfe2c2fda6763ee986a697906e37"
+  },
+  {
+   "scene": "defeat",
+   "lang": "en",
+   "picks": [],
+   "frame": 30,
+   "t": 2.4,
+   "sha1": "917c5d319659af9f260559e99f4d6a96b8ebca26"
+  },
+  {
+   "scene": "quorum-2",
+   "lang": "en",
+   "picks": [],
+   "frame": 60,
+   "t": 4.8,
+   "sha1": "5d03270e11bc5c2778e8453737decee4d6301dcf"
+  },
+  {
+   "scene": "quorum-2",
+   "lang": "da",
+   "picks": [],
+   "frame": 300,
+   "t": 24.0,
+   "sha1": "f57684a02f63fae599f4b20d5bca4427ccdc737d"
+  },
+  {
+   "scene": "remnant-3",
+   "lang": "da",
+   "picks": [],
+   "frame": 90,
+   "t": 7.2,
+   "sha1": "61a2ec1c8037c269645335bc26c8be4832819846"
+  },
+  {
+   "scene": "remnant-3",
+   "lang": "en",
+   "picks": [],
+   "frame": 200,
+   "t": 16.0,
+   "sha1": "b46b31ab49e090249fc67dd2b04a7fdb0b415c33"
+  }
+ ]
+}
