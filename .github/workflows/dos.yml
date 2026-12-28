@@ -57,7 +57,7 @@ jobs:
           CC: gcc
         run: python3 pc/build.py head
       - name: Play the script in DOSBox-X, compare its pictures; time a picture
-        run: timeout 900 python3 dos/run.py game
+        run: timeout 1800 python3 dos/run.py game
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

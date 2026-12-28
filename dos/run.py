@@ -26,8 +26,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "built")
 PARTS = (0, 1, 2)
-TIMEOUT = 300  # seconds for one DOSBox-X run
+TIMEOUT = 900  # seconds for one DOSBox-X run (the bench at fixed cycles takes minutes: a picture is about a second there)
 CPU_CYCLES = "fixed 3000"  # DOSBox-X cycles; a rough guess at a 486, not calibrated
+PICTURE_CYCLES = "max"     # the picture script runs on a fake clock: its pictures do not depend on the speed, so it runs fast
 SCRIPT = os.path.join(HERE, "picture.txt")
 SHOTS = ("P1.PNG", "P2.PNG", "P3.PNG", "P4.PNG", "P5.PNG")   # the names in picture.txt: 8.3, DOS writes them in capitals
 # the save file both runs start from: English, the intro seen (no story before the first mission), volume 0
@@ -51,11 +52,11 @@ def conf_text(folder, command, cycles=CPU_CYCLES):
     ])
 
 
-def dosbox(name, command):
+def dosbox(name, command, cycles=CPU_CYCLES):
     """One DOSBox-X run of a command in dos/built; returns None when it went well, else the reason."""
     conf = os.path.join(OUT, name + ".conf")
     with open(conf, "w", newline="\n") as f:
-        f.write(conf_text(OUT, command))
+        f.write(conf_text(OUT, command, cycles))
     try:
         r = subprocess.run(["xvfb-run", "-a", "dosbox-x", "-conf", conf, "-exit"], timeout=TIMEOUT,
                            capture_output=True, text=True)
@@ -183,7 +184,7 @@ def game_main():
     with open(os.path.join(OUT, "MARENOX.SAV"), "w", newline="\n") as f:     # the program's save, as the host's run has it
         f.write(SAVE)
     ref_dir = run_host_picture(ref, SCRIPT)
-    err = dosbox("game_script", "MARENOX.EXE -mute -script SCRIPT.TXT > LOG.TXT")
+    err = dosbox("game_script", "MARENOX.EXE -mute -script SCRIPT.TXT > LOG.TXT", PICTURE_CYCLES)
     if err:
         print("FAIL script run: " + err)
         return 1
