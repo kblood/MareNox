@@ -340,6 +340,8 @@ export function sidMachine() {
   const PITCH_MAX = 94 * 256 + 255;
   const ZERO_TAIL = 0xfe;
   const TWO51 = 2251799813685248;
+  const FREQ_AT = 16;               // where the chip frequency table starts in the data
+  const INST_HEAD = 22;             // bytes of an instrument before its lists
 
   function slowStep(level) {
     if (level >= 94) return 1;
