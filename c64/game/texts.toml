@@ -56,6 +56,12 @@ da = "Vælg målet"
 [no_room]
 en = "Not there"
 da = "Ikke der"
+[charging]
+en = "Still charging"
+da = "Lader endnu"
+[not_in_line]
+en = "Not in a shaft's line"
+da = "Ikke på skaktlinjen"
 [no_sand]
 en = "Too little sand"
 da = "For lidt sand"

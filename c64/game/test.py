@@ -14,6 +14,7 @@ OUT = HERE / "built"
 SHOTS = OUT / "shots"
 UP, DOWN, LEFT, RIGHT, FIRE = 1, 2, 4, 8, 16
 NONE = 0xFF
+NOX_B_HAMMER = 23                      # core/tables.h
 
 
 class Player:
@@ -501,6 +502,66 @@ def part_rules():
     poke(p, "u_load", 1, 2)
     p.m.frames(20)
     check(11 not in [p.at("item_do", i) for i in range(p.at("n_items"))], "a rider that has laid two mines is not offered Lay mine")
+
+
+def part_hammer():
+    """The Deep Hammer's refusals say why: still charging; not in line with a shaft, and then it stays aimed. The hammer
+    is put in by hand, finished, where the rules would have put it."""
+    p = start(2)
+    redraw(p)
+    for k, v in (("g_sand", 3000), ("g_he4", 2000)):
+        poke(p, k, 0, v & 255)
+        poke(p, k, 1, v >> 8)
+    sh = [i for i in range(9) if p.text(2 + i // 3, 9 + 10 * (i % 3), 10) == "Skakt"]
+    shaft = build(p, sh[0], NEAR) if sh else None
+    check(shaft is not None, "a shaft of ours is built")
+    if shaft is None:
+        return
+    bx, by = p.at("b_x", shaft), p.at("b_y", shaft)
+    hm = 2
+    for name, v in (("b_kind", NOX_B_HAMMER), ("b_left", 0), ("b_x", bx + 6), ("b_y", by), ("b_hp", 170), ("b_chg", 0)):
+        poke(p, name, hm, v)
+    for dx in range(2):
+        for dy in range(2):
+            poke(p, "m_occ", 32 * (by + dy) + bx + 6 + dx, 0x80 | hm)
+    redraw(p)
+    p.press_tile(bx + 6, by)
+    p.menu(0)                              # Fire
+    check(p.at("aiming") == hm, "the hammer is aimed")
+    p.press_tile(bx + 3, by + 3)           # off the lines of the shaft
+    check("Lader endnu" in p.text(1), f"an aim too early says why: '{p.text(1)}'")
+    check(p.at("aiming") == NONE, "and the aim is let go")
+    poke(p, "b_chg", hm, 150)
+    p.menu(0)
+    p.press_tile(bx + 3, by + 3)
+    check("Ikke på skaktlinjen" in p.text(1), f"a charged hammer off the lines says so: '{p.text(1)}'")
+    check(p.at("aiming") == hm, "and it stays aimed")
+
+
+def part_air():
+    """A hopper in the air is drawn one letter higher; when it lands its letters are on the ground again."""
+    p = start(2)
+    redraw(p)
+    x, y = 9, 9
+    for dx in range(-2, 4):
+        for dy in range(-2, 4):
+            poke(p, "s_fog", cell_of(x + dx, y + dy), 2)
+    redraw(p)
+    put_unit(p, 0, 11, x, y)               # a hopper
+    p.m.frames(20)
+    row = 2 * y - p.at("vy")
+    col = 2 * x - p.at("vx")
+    at = lambda r: p.ram[0xC400 + 40 * r + col]
+    top = at(row)                          # the hopper's upper left letter on the ground
+    check(top != 0 and p.at("v_lift", 0) == 0, "a hopper on the ground is drawn where it stands")
+    poke(p, "u_mode", 0, 4)                # takes off: on no tile
+    poke(p, "m_occ", 32 * y + x, 0)
+    p.m.frames(40)
+    check(p.at("v_lift", 0) == 1 and at(row - 1) == top, "a hopper in the air is drawn one letter higher")
+    poke(p, "u_mode", 0, 0)                # lands again
+    poke(p, "m_occ", 32 * y + x, 1)
+    p.m.frames(40)
+    check(at(row) == top and at(row - 1) != top and p.at("v_lift", 0) == 0, "and landed it is drawn where it stands, with no letters left above")
 
 
 def main():

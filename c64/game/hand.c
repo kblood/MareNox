@@ -28,6 +28,7 @@
 #define DO_MODE 10
 #define DO_MINE 11
 #define DO_LEVEL 12
+#define HAMMER_CHG 150             /* core/nox_int.h: the charge of the Deep Hammer, 8 ticks a step (as pc/hand.c has it) */
 
 u8 bld_now, n_sel;
 static u8 item_do[ITEMS], item_arg[ITEMS], n_items;
@@ -334,10 +335,14 @@ static void press_map(u8 mx, u8 my)
         return;
     }
     if (aiming != NOX_NONE) {
+        u8 hammer = b_kind[aiming] == NOX_B_HAMMER;
         if (nox_fire(aiming, tx, ty)) {
             sfx = SFX_BOOM;
+        } else if (hammer && b_chg[aiming] >= HAMMER_CHG) {
+            message(T_NOT_IN_LINE, RED, SFX_NO);     /* a charged hammer refuses only off the lines of its shafts: it stays aimed */
+            return;
         } else {
-            message(T_NO_ROOM, RED, SFX_NO);
+            message(hammer ? T_CHARGING : T_NO_ROOM, RED, SFX_NO);
         }
         aiming = NOX_NONE;
         return;

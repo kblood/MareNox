@@ -22,6 +22,8 @@ the radio: a press on them leads to the menu. A mission with a time limit shows 
 
 White in the menu: it can be had; red: too little sand or helium; purple: another building must stand first.
 
+The Deep Hammer says why it refuses an aim: "Still charging" (its charge is not full); "Not in a shaft's line" (then it stays aimed). A hopper in the air is drawn one letter higher.
+
 ## Files
 - `low.s`: the raster interrupt (picture, edge of the night, panel), joystick, sound, bytes from the cartridge and under the chips.
 - `view.c`: the map in letters, units, buildings, fog, flashes, scrolling. `panel.c`: small map, words, numbers. `hand.c`: what the button does. `main.c`: wars, tunes, the loop.

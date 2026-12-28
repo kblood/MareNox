@@ -17,6 +17,7 @@ static u8 v_due[NOX_UNITS];               /* the tick of its next letter */
 static u8 v_foot[NOX_UNITS];              /* 0, 1: which of the two pictures of walking */
 static u8 v_fire[NOX_UNITS];              /* ticks left of the picture of shooting */
 static u8 v_base[NOX_UNITS];              /* its kind's first record */
+static u8 v_lift[NOX_UNITS];              /* 1: a hopper in the air is drawn one letter higher */
 
 static u8 vb_stage[NOX_BLDS];             /* NOX_NONE: not drawn */
 static u16 vb_rec[NOX_BLDS];              /* where the records of its stage begin in the cartridge's list, row by row */
@@ -253,13 +254,20 @@ static u8 near(u8 mx, u8 my)              /* some of its 2 x 2 letters are in th
 
 static void unit_draw(u8 u)
 {
-    u8 s;
-    if (near(v_x[u], v_y[u])) {
+    u8 s, y = (u8)(v_y[u] - v_lift[u]);
+    if (near(v_x[u], y)) {
         s = unit_slot(u);
         if (s) {
-            put4(v_x[u], v_y[u], s, u < NOX_UPS && sel[u] ? MC | 1 : u < NOX_UPS && u_dark[u] >= 4 && NOX_HIDDEN(u) ? MC | 6 : 0);   /* ours hidden: blue */
+            put4(v_x[u], y, s, u < NOX_UPS && sel[u] ? MC | 1 : u < NOX_UPS && u_dark[u] >= 4 && NOX_HIDDEN(u) ? MC | 6 : 0);   /* ours hidden: blue */
         }
     }
+}
+
+/* the letters of a unit go back to the ground, where they were drawn */
+static void unit_off(u8 u)
+{
+    restore4(v_x[u], (u8)(v_y[u] - v_lift[u]));
+    v_lift[u] = 0;
 }
 
 void view_repaint(u8 u)
@@ -525,7 +533,7 @@ static void units(void)
         if (k == NOX_NONE || u_mode[u] == NOX_UNDER || (u >= NOX_UPS && u_dark[u] >= 4 && NOX_HIDDEN(u))) {   /* not there: none, under, an enemy's hidden */
             if (v_on[u]) {
                 v_on[u] = 0;
-                restore4(v_x[u], v_y[u]);
+                unit_off(u);
             }
             v_mid[u] = 0;
             if (k == NOX_NONE) {
@@ -541,7 +549,7 @@ static void units(void)
         if (v_base[u] != kind_rec[k]) {                  /* a new one */
             if (v_on[u]) {
                 v_on[u] = 0;
-                restore4(x, y);
+                unit_off(u);
             }
             v_base[u] = kind_rec[k];
             v_x[u] = x = tx;
@@ -552,8 +560,8 @@ static void units(void)
         } else if (v_mid[u] | (tx ^ x) | (ty ^ y) | v_fire[u]) {
             ;
         } else if (((u ^ now) & 3) || u < NOX_UPS) {
-            if (v_on[u]) {
-                continue;                                /* stands still, seen and drawn */
+            if (v_on[u] && v_lift[u] == (u8)(u_mode[u] == NOX_FLY)) {
+                continue;                                /* stands still, seen and drawn, not taking off or landing */
             }
         }
         /* seen? */
@@ -561,7 +569,7 @@ static void units(void)
             if (v_on[u]) {
                 v_on[u] = 0;
                 v_mid[u] = 0;
-                restore4(x, y);
+                unit_off(u);
             }
             v_x[u] = tx;
             v_y[u] = ty;
@@ -574,6 +582,11 @@ static void units(void)
             v_on[u] = 1;
             changed = 1;
         }
+        if (v_lift[u] != (u8)(u_mode[u] == NOX_FLY)) {      /* takes off or lands: the letters move */
+            restore4(x, (u8)(y - v_lift[u]));
+            v_lift[u] = (u8)(u_mode[u] == NOX_FLY);
+            changed = 1;
+        }
         if ((tx ^ x) | (ty ^ y)) {
             if (!v_mid[u]) {
                 v_mid[u] = 1;
@@ -582,6 +595,9 @@ static void units(void)
             r = (u8)(tx - x + 2) > 4 || (u8)(ty - y + 2) > 4;    /* late: hurry */
             if (v_due[u] == now || r) {
                 u8 nx = x, ny = y, c;
+                if (v_lift[u]) {                     /* in the air: the letters one row up go too */
+                    restore4(x, (u8)(y - 1));
+                }
                 if (tx != x) {
                     nx = tx > x ? (u8)(x + 1) : (u8)(x - 1);
                 }
@@ -752,7 +768,7 @@ COLD void view_start(void)
         }
     }
     for (x = 0; x < NOX_UNITS; x++) {
-        v_on[x] = v_mid[x] = v_fire[x] = v_foot[x] = 0;
+        v_on[x] = v_mid[x] = v_fire[x] = v_foot[x] = v_lift[x] = 0;
         v_base[x] = NOX_NONE;
     }
     for (x = 0; x < NOX_UPS; x++) {
