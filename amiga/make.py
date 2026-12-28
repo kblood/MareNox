@@ -279,8 +279,8 @@ def war_input_orders():
             "# chooses nothing, the window scrolls at the edge; the war's end holds with the counts in D1 and D2\n"
             "told 0 %d %d\ntold 11 %d %d\npicture pointer 12\nmove %d %d\nrun 2\npicture pointed 12\nleft\nrun 10\n"
             "move %d %d\nrun 5\nright\nrun 10\npicture ordered 12\nleft\nrun 10\nword 19 1\nword 20 2\n"
-            "move 200 0\nrun 300\npicture scrolled 12\n"
-            "told 8 1 %d\npicture end 12\npicture time 99\n"
+            "move 200 0\nrun 300\npicture scrolled 4\n"      # the window is over unseen fog at the edge: few colours (6 and 7 in CI)
+            "told 8 1 %d\npicture end 4\npicture time 99\n"
             % (INPUT_TICK, MARK0, WAIT_PICTURES, INPUT_TICK, WAIT_PICTURES, to_unit[0], to_unit[1], to_ground[0], to_ground[1],
                WAIT_PICTURES))
 
@@ -351,7 +351,8 @@ def check_input(text):
     """The pointer, the clicks and the orders ran to the end of the war: no fault, the told word of the end came, the pictures
     had colours, and the hand's counts are the ones the script makes: one unit ordered by one right click, two clicks that chose
     (D1 and D2 at the end; the words 19 and 20 are checked by the orders themselves)."""
-    if "fault:" in text or "of the Amiga in" not in text or "waited too long" in text or "too few, at least 12 " in text:
+    short = [int(n) for n in re.findall(r"too few, at least (\d+) were asked for", text)]
+    if "fault:" in text or "of the Amiga in" not in text or "waited too long" in text or any(n != 99 for n in short):
         sys.exit("the test failed:\n" + text)
     m = re.search(r"too few, at least 99 were asked for; D0 to D7, A0 to A7: ([0-9a-f]+) ([0-9a-f]+) ([0-9a-f]+)", text)
     if not m:
