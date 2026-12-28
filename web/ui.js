@@ -2,11 +2,19 @@
 // Plain DOM and canvas, no packages. Words come from texts.js, colours from art/palette.json, look from ui.css.
 import { EV, NONE, BLD, GROUND, ORDER } from './core.js';
 import { TEXT } from './texts.js';
+import { TEXT_RULES } from './texts-rules.js';
 import { UI_CSS } from './ui-css.js';
 
+const WORDS = { ...TEXT, ...TEXT_RULES };
 const AUTO = ['mote', 'hauler'];           // driven by a hive's or a refinery's field: never ordered one by one
 const FIELD_HOSTS = ['hive', 'refinery'];  // with one of them chosen, a click on the ground sets its field
-const BIG = ['glass', 'driver'];           // big weapons the core fires now (the Deep Hammer comes later)
+const BIG = ['glass', 'driver', 'hammer']; // big weapons the core fires (nox_fire)
+const SHAFTS = ['shaft', 'minehead'];      // the tunnel's ends: Remnant units go in by themselves
+const BOULDER_FIGHTERS = ['trooper', 'ox']; // sent to a boulder with NOX_ATTACK: they break it
+const MODE_UNDER = 3, MODE_FLY = 4;        // nox.h NOX_UNDER (not on the map), NOX_FLY (a hopper in the air)
+const HIDE_TURNS = 4;                      // nox.h NOX_HIDDEN: u_dark from 4
+const MINES = 2;                           // a rider lays 2 mines in its life (u_load counts them)
+const HAMMER_CHG = 150;                    // nox_int.h HAMMER_CHG (120 s); the web core does not export it
 const QUEUE = 3;                           // NOX_QUEUE: packs a building can hold
 const NEAR = 6;                            // NEAR_BASE: Mandate and Remnant build this close to their own
 const MINI = 160;                          // minimap size, CSS pixels
@@ -28,6 +36,10 @@ export function createUI(opt) {
   const kindU = {}, kindB = {};
   UN.forEach((e, k) => { kindU[e.id] = k; });
   BD.forEach((e, k) => { kindB[e.id] = k; });
+  const REMNANT = RO.sides.findIndex((s) => s.id === 'remnant');
+  // mayBuild(kind) and mayMake(kind) take a roster index (building or unit). Absent: all allowed. What they refuse is not listed.
+  const mayBuild = opt.mayBuild || (() => true);
+  const mayMake = opt.mayMake || (() => true);
 
   let lang = opt.lang === 'da' ? 'da' : 'en';
   let unlocked = false;
@@ -45,6 +57,7 @@ export function createUI(opt) {
   let lastGroup = null;         // {d, t} for "twice centres"
   let lastKeys = {};            // last rendered signatures, by part
   const picCache = new Map();
+  const lastMode = new Uint8Array(2 * UPS).fill(0xff);   // each unit's mode at the last tick (0xff: no unit): a comeback is not new
 
   const ui = {
     selected: new Set(),        // unit numbers
@@ -62,7 +75,7 @@ export function createUI(opt) {
 
   // ---- words and small helpers ----
   const t = (key, vars) => {
-    const e = TEXT[key];
+    const e = WORDS[key];
     let s = e ? e[lang] || e.en || key : key;
     if (vars) for (const k of Object.keys(vars)) s = s.split('{' + k + '}').join(String(vars[k]));
     return s;
@@ -101,9 +114,16 @@ export function createUI(opt) {
     for (let u = me * UPS; u < me * UPS + UPS; u++) if (core.u_kind[u] !== NONE) out.push(u);
     return out;
   }
-  function orderable() {
-    return [...ui.selected].filter((u) => ownU(u) && !AUTO.includes(UN[core.u_kind[u]].id));
-  }
+  // ---- what the rules say about a unit: on the map, takes an order, hidden ----
+  const idOf = (u) => UN[core.u_kind[u]].id;
+  const underU = (u) => core.u_mode[u] === MODE_UNDER;     // not on the map: not drawn, not clicked, no order
+  const flyingU = (u) => core.u_mode[u] === MODE_FLY;      // a hopper in the air: drawn lifted, takes no order
+  const hiddenU = (u) => !!core.u_dark && core.u_kind[u] >= kindU.rider && core.u_kind[u] <= kindU.whisper && core.u_dark[u] >= HIDE_TURNS;
+  const shownU = (u) => ownU(u) && !underU(u);             // one of ours that is on the map: the choice shows it
+  const takesOrder = (u) => shownU(u) && !flyingU(u) && !AUTO.includes(idOf(u));
+  const orderable = () => [...ui.selected].filter(takesOrder);
+  const isShaft = (b) => core.b_kind[b] !== NONE && SHAFTS.includes(BD[core.b_kind[b]].id) && core.b_left[b] === 0;
+  const isHammer = (b) => core.b_kind[b] !== NONE && BD[core.b_kind[b]].id === 'hammer';
   function bldAt(x, y, enemy) {
     const lo = (enemy ? 1 - me : me) * BPS;
     for (let b = lo; b < lo + BPS; b++) {
@@ -119,9 +139,8 @@ export function createUI(opt) {
   function unitAt(x, y, enemy) {
     const lo = (enemy ? 1 - me : me) * UPS;
     for (let u = lo; u < lo + UPS; u++) {
-      if (core.u_kind[u] !== NONE && core.u_x[u] === x && core.u_y[u] === y) {
-        if (!enemy || seen(x, y)) return u;
-      }
+      if (core.u_kind[u] === NONE || core.u_x[u] !== x || core.u_y[u] !== y) continue;
+      if (enemy ? seen(x, y) && !hiddenU(u) && !underU(u) : shownU(u)) return u;
     }
     return null;
   }
@@ -150,7 +169,8 @@ export function createUI(opt) {
       for (let i = 0; i < w; i++) {
         const tt = (y + j) * W + x + i, g = core.m_ground[tt];
         if (core.m_occ[tt] || (g & 0x80)) return rs('r.blocked');
-        if (g === GROUND.SAND || g === GROUND.DARK) return rs('r.sand_below');
+        // bits 3..5 hold a mine or a boulder's blows: the kind of ground is the low 3 bits
+        if ((g & 7) === GROUND.SAND || (g & 7) === GROUND.DARK) return rs('r.sand_below');
       }
     }
     if (k !== kindB.core && e.side_index === 0) {
@@ -176,6 +196,70 @@ export function createUI(opt) {
     return price(e);
   }
 
+  // ---- tunnels, mines and the Deep Hammer: the same rules as the core, in words ----
+  const ownShafts = () => {
+    const out = [];
+    for (let b = me * BPS; b < me * BPS + BPS; b++) if (core.b_kind[b] !== NONE && isShaft(b)) out.push(b);
+    return out;
+  };
+  // Remnant units chosen go in at a shaft of ours by themselves: a click on the shaft is a move to its tile.
+  // A hopper (a Mandate unit) is only sent there the same way: it flies.
+  const goesToShaft = (u) => UN[core.u_kind[u]].side_index === REMNANT || idOf(u) === 'hopper';
+  function tunnelOrder(b) {
+    const ids = orderable().filter(goesToShaft);
+    if (!ids.length) return false;
+    for (const u of ids) core.order(u, ORDER.MOVE, core.b_x[b], core.b_y[b]);
+    if (view.mark) view.mark(core.b_x[b], core.b_y[b], 3);
+    return true;
+  }
+  // a rider lays a mine where it stands: 2 in its life, not on a boulder, not on another mine
+  function mineReason(u) {
+    const tt = core.u_y[u] * W + core.u_x[u], g = core.m_ground[tt];
+    if (core.u_load[u] >= MINES) return rs('r.mines_used');
+    if ((g & 7) === GROUND.BOULDER) return rs('r.mine_boulder');
+    if (g & 8) return rs('r.mine_here');
+    return null;
+  }
+  function layMines() {
+    const riders = orderable().filter((u) => idOf(u) === 'rider');
+    if (!riders.length) return;
+    let laid = 0, first = null;
+    for (const u of riders) {
+      const r = mineReason(u);
+      if (r) { first = first || r; continue; }
+      core.order(u, ORDER.MOVE, core.u_x[u], core.u_y[u]);
+      laid++;
+    }
+    msg(laid ? t('m.mine') : why(first));
+  }
+  // the Deep Hammer hits 8 tiles straight north, east, south or west of one of our shafts, through the tile named (work.c hammer)
+  function hammerReach(x, y) {
+    if (x < 1 || y < 1 || x >= W - 1 || y >= W - 1) return false;
+    for (const b of ownShafts()) {
+      const w = BD[core.b_kind[b]].size[0], h = BD[core.b_kind[b]].size[1], bx = core.b_x[b], by = core.b_y[b];
+      if (y - by >= 0 && y - by < h) {
+        const lo = x < bx ? (bx > 8 ? bx - 8 : 0) : bx + w;
+        if (x - lo >= 0 && x - lo < 8) return true;
+      } else if (x - bx >= 0 && x - bx < w) {
+        const lo = y < by ? (by > 8 ? by - 8 : 0) : by + h;
+        if (y - lo >= 0 && y - lo < 8) return true;
+      }
+    }
+    return false;
+  }
+  function hammerReason(b, x, y) {
+    if (!ownShafts().length) return rs('r.hammer_no_shaft', { b: nm(BD[core.b_kind[b]]) });
+    return hammerReach(x, y) ? null : rs('r.hammer_reach');
+  }
+  // what a click on this tile would do, for the hint line: through a tunnel, or break a boulder
+  function orderHint(tt) {
+    if (!inMap(tt) || !orderable().length) return '';
+    const b = bldAt(tt.x, tt.y, false);
+    if (b != null && isShaft(b) && orderable().some(goesToShaft)) return t('ui.tunnel');
+    if ((core.m_ground[tt.y * W + tt.x] & 7) === GROUND.BOULDER && orderable().some((u) => BOULDER_FIGHTERS.includes(idOf(u)))) return t('ui.break');
+    return '';
+  }
+
   // ---- messages from the core's events ----
   function msg(text) {
     msgs.push({ text, t: tnow });
@@ -194,7 +278,12 @@ export function createUI(opt) {
   function onEvent(ev) {
     const { what, a, b, c } = ev;
     if (what === EV.BORN) {
-      if (slotU(a) === me && core.u_kind[a] !== NONE) msg(t('m.made', { u: nm(UN[core.u_kind[a]]) }));
+      // a unit that comes up again from under the ground was made long ago: it is not "ready" and not counted
+      if (lastMode[a] !== MODE_UNDER && slotU(a) === me && core.u_kind[a] !== NONE) msg(t('m.made', { u: nm(UN[core.u_kind[a]]) }));
+    } else if (what === EV.BLOW) {
+      if (sound && sound.effect && seen(b, c)) sound.effect('chip', { near: 0.6 });
+    } else if (what === EV.MINE) {
+      if (sound && sound.effect && seen(b, c)) sound.effect('boom_small', { near: 0.8 });
     } else if (what === EV.DIE) {
       if (a & BLD) {
         const e = BD[a & 0x7f];
@@ -264,13 +353,13 @@ export function createUI(opt) {
   function selectOnScreen(k) {
     const g = geom(), x0 = Math.floor(g.ax), y0 = Math.floor(g.ay);
     const x1 = Math.ceil(g.ax + g.vw), y1 = Math.ceil(g.ay + g.vh);
-    ui.selected = new Set(ownUnits().filter((u) => core.u_kind[u] === k &&
+    ui.selected = new Set(ownUnits().filter(shownU).filter((u) => core.u_kind[u] === k &&
       core.u_x[u] >= x0 && core.u_x[u] <= x1 && core.u_y[u] >= y0 && core.u_y[u] <= y1));
     ui.building = null;
   }
   function boxSelect(x0, y0, x1, y1, add) {
     const lo = { x: Math.min(x0, x1), y: Math.min(y0, y1) }, hi = { x: Math.max(x0, x1), y: Math.max(y0, y1) };
-    const found = ownUnits().filter((u) => core.u_x[u] >= lo.x && core.u_x[u] <= hi.x && core.u_y[u] >= lo.y && core.u_y[u] <= hi.y);
+    const found = ownUnits().filter(shownU).filter((u) => core.u_x[u] >= lo.x && core.u_x[u] <= hi.x && core.u_y[u] >= lo.y && core.u_y[u] <= hi.y);
     if (found.length) {
       ui.selected = add ? new Set([...ui.selected, ...found]) : new Set(found);
       ui.building = null;
@@ -280,7 +369,9 @@ export function createUI(opt) {
   }
   function orderGround(tt) {
     const mode = ui.attackOn || held.a ? ORDER.ATTACK : ORDER.MOVE;
-    for (const u of orderable()) core.order(u, mode, tt.x, tt.y);
+    const boulder = (core.m_ground[tt.y * W + tt.x] & 7) === GROUND.BOULDER;
+    for (const u of orderable()) core.order(u, boulder && BOULDER_FIGHTERS.includes(idOf(u)) ? ORDER.ATTACK : mode, tt.x, tt.y);
+    if (boulder && view.mark) view.mark(tt.x, tt.y, 2);
   }
   function orderHit(eu, eb) {
     const code = eu != null ? eu : (eb | BLD);
@@ -298,6 +389,11 @@ export function createUI(opt) {
   }
   function fireAt(tt) {
     const b = ui.aim;
+    // the hammer is refused in words, and the aim stays for the next click
+    if (isHammer(b)) {
+      const r = hammerReason(b, tt.x, tt.y);
+      if (r) { msg(why(r)); return; }
+    }
     ui.aim = null;
     if (!core.fire(b, tt.x, tt.y)) msg(t('r.charging'));
   }
@@ -319,6 +415,7 @@ export function createUI(opt) {
     }
     const b = bldAt(tt.x, tt.y, false);
     if (b != null) {
+      if (isShaft(b) && tunnelOrder(b)) return;    // the Remnant units go in; the shaft is not chosen
       ui.building = b;
       ui.selected = new Set();
       return;
@@ -345,6 +442,8 @@ export function createUI(opt) {
     if (button === 2) {
       if (ui.placing != null || ui.aim != null) { ui.placing = null; ui.aim = null; return; }
       if (orderable().length && inMap(tt)) {
+        const sb = bldAt(tt.x, tt.y, false);
+        if (sb != null && isShaft(sb) && tunnelOrder(sb)) return;
         const eu = unitAt(tt.x, tt.y, true), eb = bldAt(tt.x, tt.y, true);
         if (eu != null || eb != null) orderHit(eu, eb); else orderGround(tt);
         return;
@@ -483,6 +582,7 @@ export function createUI(opt) {
   on(win, 'keydown', (e) => {
     const k = e.key;
     if (k === 'Escape') { clearAll(); return; }
+    if ((k === 'm' || k === 'M') && !e.ctrlKey && !e.metaKey) { layMines(); return; }
     if (k === ' ') {
       if (e.preventDefault) e.preventDefault();
       if (ui.alarm) centreOn(ui.alarm.x, ui.alarm.y);
@@ -603,7 +703,7 @@ export function createUI(opt) {
       }
       return m;
     }
-    const ids = [...ui.selected].filter(ownU);
+    const ids = [...ui.selected].filter(shownU);
     if (ids.length === 1) {
       const u = ids[0], e = UN[core.u_kind[u]];
       m.title = nm(e);
@@ -624,23 +724,32 @@ export function createUI(opt) {
       const b = ui.building, k = core.b_kind[b], bid = BD[k].id;
       if (FIELD_HOSTS.includes(bid)) lines.push(t('ui.field'));
       if (BIG.includes(bid)) {
-        const need = bid === 'glass' ? core.GLASS_CHG : core.DRIVER_CHG;
+        const need = bid === 'glass' ? core.GLASS_CHG : bid === 'hammer' ? HAMMER_CHG : core.DRIVER_CHG;
         const ready = core.b_chg[b] >= need;
-        items.push({ act: 'aim', b, label: t('ui.big'), pic: null, cost: '', reason: ready ? null : rs('r.charging') });
+        let reason = ready ? null : rs('r.charging');
+        if (ready && bid === 'hammer' && !ownShafts().length) reason = rs('r.hammer_no_shaft', { b: nm(BD[k]) });
+        items.push({ act: 'aim', b, label: t('ui.big'), pic: null, cost: '', reason });
       }
       RO.units.forEach((u, id) => {
-        if (u.made_at_index !== k) return;
+        if (u.made_at_index !== k || !mayMake(id)) return;
         items.push({ act: 'make', b, k: id, label: nm(u), pic: { id: u.id }, cost: costText(u), reason: makeReason(b, id) });
       });
     } else if (ui.selected.size) {
       lines.push(t('ui.orders'));
+      const riders = orderable().filter((u) => idOf(u) === 'rider');
+      if (riders.length) {
+        const laid = riders.reduce((n, u) => n + core.u_load[u], 0);
+        lines.push(t('ui.mines_laid', { n: laid, m: riders.length * MINES }));
+        const ok = riders.some((u) => !mineReason(u));
+        items.push({ act: 'mine', label: t('ui.lay_mine'), pic: null, cost: '', reason: ok ? null : mineReason(riders[0]) });
+      }
     }
     return { lines, items };
   }
   function modelBuild() {
     const out = [];
     BD.forEach((e, k) => {
-      if (e.side_index !== side()) return;
+      if (e.side_index !== side() || !mayBuild(k)) return;
       out.push({ k, label: nm(e), cost: costText(e) + ' · ' + e.seconds + ' ' + t('ui.s'), pic: { id: e.id, size: e.size }, reason: buildReason(k), placing: ui.placing === k });
     });
     return out;
@@ -653,6 +762,7 @@ export function createUI(opt) {
   function onCmd(it) {
     if (it.reason) { msg(why(it.reason)); return; }
     if (it.act === 'aim') { ui.aim = it.b; return; }
+    if (it.act === 'mine') { layMines(); return; }
     if (it.act === 'make') {
       if (core.make(it.b, it.k)) msg(t('ui.queued', { u: it.label }));
       else msg(why(makeReason(it.b, it.k)));
@@ -732,9 +842,17 @@ export function createUI(opt) {
       if (h && !core.canBuild(ui.placing, h.x, h.y)) s = why(placeReason(ui.placing, h.x, h.y)) || t('r.cant');
       else if (h && buildReason(ui.placing)) s = why(buildReason(ui.placing));
     }
-    else if (ui.aim != null) s = t('ui.aim');
+    else if (ui.aim != null) {
+      s = t('ui.aim');
+      if (isHammer(ui.aim)) {
+        const h = ui.hover;
+        s = t('ui.aim_hammer');
+        if (h) { const r = hammerReason(ui.aim, h.x, h.y); if (r) s = why(r); }
+      }
+    }
     else if (ui.paused) s = t('ui.paused');
     else if (core.g_used[me] > core.g_made[me]) s = t('ui.power_short');
+    else if (ui.hover) s = orderHint(ui.hover);
     if (hint.textContent !== s) hint.textContent = s;
     const pt = ui.paused ? t('ui.resume') : t('ui.pause');
     if (pauseBtn.textContent !== pt) pauseBtn.textContent = pt;
@@ -784,8 +902,22 @@ export function createUI(opt) {
         octx.strokeRect(px(ui.hover.x) + 1, py(ui.hover.y) + 1, w * g.s - 2, h * g.s - 2);
       }
     }
+    if (ui.aim != null && isHammer(ui.aim)) {
+      // where the Deep Hammer can be aimed: green squares, 8 tiles from a shaft of ours
+      const x0 = Math.max(1, Math.floor(g.ax)), y0 = Math.max(1, Math.floor(g.ay));
+      const x1 = Math.min(W - 2, Math.floor(g.ax + g.vw)), y1 = Math.min(W - 2, Math.floor(g.ay + g.vh));
+      octx.globalAlpha = 0.35;
+      octx.fillStyle = GREEN;
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          if (hammerReach(x, y)) octx.fillRect(px(x) + 2, py(y) + 2, g.s - 4, g.s - 4);
+        }
+      }
+      octx.globalAlpha = 1;
+    }
     if (ui.aim != null && ui.hover) {
-      octx.strokeStyle = RED;
+      const ok = !isHammer(ui.aim) || hammerReach(ui.hover.x, ui.hover.y);
+      octx.strokeStyle = ok ? GREEN : RED;
       octx.lineWidth = 2;
       octx.strokeRect(px(ui.hover.x) + 1, py(ui.hover.y) + 1, g.s - 2, g.s - 2);
     }
@@ -813,6 +945,7 @@ export function createUI(opt) {
     for (const u of [...ui.selected]) if (!ownU(u)) ui.selected.delete(u);
     if (ui.building != null && (core.b_kind[ui.building] === NONE || slotB(ui.building) !== me)) ui.building = null;
     if (ui.aim != null && core.b_kind[ui.aim] === NONE) ui.aim = null;
+    for (let u = 0; u < 2 * UPS; u++) lastMode[u] = core.u_kind[u] === NONE ? 0xff : core.u_mode[u];
   };
   ui.setLang = (l) => {
     lang = l === 'da' ? 'da' : 'en';

@@ -23,6 +23,7 @@ export const EFFECTS = {
   // the buildings and the game
   turret: { speed: 2, volume: 5, inst: ['wave pul', 'pulse 2048 step 0 from 2048 to 2048', 'adsr 0 3 0 2', 'filter lp from 200 to 200 step 0 res 2'], rows: ['C-5', '---', 'C-5', '---'] },
   hit: { speed: 2, volume: 6, inst: ['wave noi', 'adsr 0 4 0 2', 'filter lp from 150 to 150 step 0 res 2'], rows: ['G-3', '---'] },
+  chip: { speed: 2, volume: 7, inst: ['wave noi', 'adsr 0 3 0 2', 'filter lp from 110 to 110 step 0 res 2'], rows: ['D-2', '---'] },   // a blow on a boulder: dull
   boom_small: { speed: 2, volume: 11, inst: ['wave noi', 'adsr 0 10 0 8', 'filter lp from 170 to 60 step 1 res 2'], rows: ['C-3', '...', '...', '...', '...', '...', '---'] },
   boom_big: { speed: 2, volume: 13, inst: ['wave noi tri', 'adsr 0 11 0 9', 'filter lp from 140 to 40 step 1 res 2'], rows: ['C-1', '...', '...', '...', '...', '...', '...', '...', '...', '...', '...', '---'] },
   built_placed: { speed: 3, volume: 9, inst: ['wave tri', 'adsr 0 6 0 4', 'filter lp from 180 to 180 step 0 res 2'], rows: ['G-3', '---'] },

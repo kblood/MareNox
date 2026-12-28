@@ -2,6 +2,7 @@
 // clearRect, getImageData, no smoothing), a PNG reader and writer on node's zlib, and the node stand-ins that view.js and
 // images.js need: Image, a canvas factory, and the PNG imports (a loader hook gives each .png file its path).
 //   node web/test/viewshot.mjs [out.png] [ticks]   renders a real game after 1500 ticks (or ticks); default test-results/view.png
+//   node web/test/viewshot.mjs [out.png] scene    renders a fixed scene of the new rules; default test-results/viewshot-scene.png
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { inflateSync, deflateSync } from 'node:zlib';
 import { register } from 'node:module';
@@ -139,6 +140,10 @@ class SoftCtx {
     const [r, g, b] = this.fill;
     for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) this.blend((j * this.c.width + i) * 4, r, g, b, a);
   }
+  // outlines are not drawn by this canvas: rings and ellipses are left out of the picture
+  beginPath() {}
+  ellipse() {}
+  stroke() {}
   clearRect(x, y, w, h) {
     const [x0, y0, x1, y1] = this.bounds(x, y, w, h), d = this.c.data;
     for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) d.fill(0, (j * this.c.width + i) * 4, (j * this.c.width + i) * 4 + 4);
@@ -244,9 +249,75 @@ async function render(out, ticks) {
   console.log(`wrote ${out}: tick ${core.ticks()}, repainted ${view.stats.repainted} ground tiles`);
 }
 
+// ---- the scene: our Remnant on the left, the Mandate enemy in flight; the new rules in one picture ----
+// Remnant is slot 0 (we), the Mandate slot 1 (the computer). Every state set here is a rule the core keeps; the
+// hidden rider is set hidden at once (u_dark 4) because standing still takes many ticks.
+function findArea(c, w, h) {
+  for (let y = 4; y < c.W - h - 4; y++) for (let x = 4; x < c.W - w - 4; x++) {
+    let ok = true;
+    for (let j = 0; j < h && ok; j++) for (let i = 0; i < w && ok; i++) {
+      const t = (y + j) * c.W + x + i;
+      ok = !c.m_occ[t] && (c.m_ground[t] & 0xc7) === 0;
+    }
+    if (ok) return [x, y];
+  }
+  throw new Error('no open ground for the scene');
+}
+async function renderScene(out) {
+  const { makeCanvas } = setupNode();
+  const { loadImages } = await import('../images.js');
+  const { createView } = await import('../view.js');
+  const { loadCore, ORDER } = await import('../core.js');
+  const images = await loadImages();
+  const core = await loadCore();
+  const UK = (id) => core.roster.units.findIndex((e) => e.id === id);
+  core.trial({ a: 2, b: 1, map: 0, seed: 1 });
+  const view = createView(new SoftCanvas(1024, 768), core, { me: 0, images, makeCanvas });
+  const step = () => { core.tick(); view.events(core.events()); };
+  const [x0, y0] = findArea(core, 10, 4);
+  // a mine: the rider is sent to its own tile (it lays the mine there), then walks two tiles on
+  const rider = core.putUnit(UK('rider'), x0 + 1, y0 + 1);
+  core.order(rider, ORDER.MOVE, x0 + 1, y0 + 1);
+  core.order(rider, ORDER.MOVE, x0 + 3, y0 + 1);
+  // a hidden unit of ours: a rider that has stood still (dimmed when it is ours)
+  const hidden = core.putUnit(UK('rider'), x0 + 7, y0);
+  core.u_dark[hidden] = 4;
+  // a mole digging: it goes under, and the picture is taken as it comes up
+  const mole = core.putUnit(UK('mole'), x0 + 3, y0 + 2);
+  core.order(mole, ORDER.MOVE, x0 + 9, y0 + 2);
+  for (let i = 0; i < 1500 && core.u_mode[mole] !== 3; i++) step();
+  for (let i = 0; i < 1500 && core.u_mode[mole] === 3; i++) step();
+  // a Mandate hopper flying over the field (the enemy: lifted, shadow on its tile)
+  const hopper = core.putUnit(UK('hopper'), x0, y0 + 3);
+  core.order(hopper, ORDER.MOVE, x0 + 9, y0 + 3);
+  for (let i = 0; i < 600 && core.u_mode[hopper] !== 4; i++) step();
+  // a boulder half broken: three of its seven blows (m_ground bits 3..5 hold the count, see fight.c blow)
+  const bt = (y0 + 5) * core.W + x0 + 5;
+  core.m_ground[bt] = 4 | (3 << 3);
+  for (let i = 0; i < 4; i++) step();
+  const canvas = new SoftCanvas(1024, 768);
+  const picture = createView(canvas, core, { me: 0, images, makeCanvas });
+  picture.events(core.events());
+  picture.camera = { x: x0 - 1, y: y0 - 2, zoom: 2 };
+  picture.draw(0.5, { selected: new Set(), building: null, box: null, aim: null });
+  const ctx = canvas.getContext('2d');
+  picture.minimap(ctx, 1024 - 260, 8, 256, { selected: new Set() });
+  mkdirSync(path.dirname(out), { recursive: true });
+  writeFileSync(out, encodePng(canvas));
+  const list = [];
+  for (let u = 0; u < core.U; u++) {
+    if (core.u_kind[u] === 255) continue;
+    list.push(`${core.roster.units[core.u_kind[u]].id}@${core.u_x[u]},${core.u_y[u]} mode ${core.u_mode[u]} dark ${core.u_dark[u]} side ${u < core.UPS ? 'ours' : 'enemy'}`);
+  }
+  console.log(`wrote ${out}: tick ${core.ticks()}, area ${x0},${y0}; units: ${list.join('; ')}`);
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const here = path.dirname(fileURLToPath(import.meta.url));
-  render(process.argv[2] || path.join(here, '..', '..', 'test-results', 'view.png'), Number(process.argv[3]) || 1500).catch((e) => {
+  const job = process.argv[3] === 'scene'
+    ? renderScene(process.argv[2] || path.join(here, '..', '..', 'test-results', 'viewshot-scene.png'))
+    : render(process.argv[2] || path.join(here, '..', '..', 'test-results', 'view.png'), Number(process.argv[3]) || 1500);
+  job.catch((e) => {
     console.error(e);
     process.exit(1);
   });

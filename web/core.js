@@ -3,7 +3,7 @@ import { ROSTER, WASM } from './built/data.js';
 
 export const NONE = 255, BLD = 0x80;
 export const ORDER = { STOP: 0, MOVE: 1, ATTACK: 2 };
-export const EV = { STEP: 1, SHOT: 2, DIE: 3, BLD: 4, BORN: 5, GROUND: 6, BIG: 7, SAY: 8 };
+export const EV = { STEP: 1, SHOT: 2, DIE: 3, BLD: 4, BORN: 5, GROUND: 6, BIG: 7, SAY: 8, DOWN: 9, BLOW: 10, MINE: 11 };
 // the campaign, as core/mission.h has them (the numbers are in the mission files)
 export const MF = { COMPUTER: 1, THIRD: 2 };
 export const MC = { TIME: 1, HELIUM: 2, SAND: 3, GONE: 4, AT: 5, NO_HOUSES: 6, NO_FIGHTERS: 7, FREE: 8, STAND: 9, HOUSES: 10, UNITS: 11 };

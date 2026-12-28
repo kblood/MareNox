@@ -7,6 +7,7 @@ import { loadCore, ORDER, NONE, BLD, EV, GROUND } from '../core.js';
 import { ROSTER } from '../built/data.js';
 import { createUI } from '../ui.js';
 import { TEXT } from '../texts.js';
+import { TEXT_RULES } from '../texts-rules.js';
 import { UI_CSS } from '../ui-css.js';
 
 const src = fs.readFileSync(new URL('../ui.js', import.meta.url), 'utf8');
@@ -119,6 +120,7 @@ function fakeCore() {
     calls: [], t: 0, evs: [], fogFn: null,
     u_kind: new Uint8Array(2 * UPS).fill(NO), u_x: new Uint8Array(2 * UPS), u_y: new Uint8Array(2 * UPS),
     u_hp: new Uint8Array(2 * UPS), u_kills: new Uint8Array(2 * UPS),
+    u_mode: new Uint8Array(2 * UPS), u_dark: new Uint8Array(2 * UPS), u_load: new Uint8Array(2 * UPS),
     b_kind: new Uint8Array(2 * BPS).fill(NO), b_x: new Uint8Array(2 * BPS), b_y: new Uint8Array(2 * BPS),
     b_left: new Uint8Array(2 * BPS), b_qn: new Uint8Array(2 * BPS), b_qk: new Uint8Array(2 * BPS),
     b_ql: new Uint8Array(2 * BPS), b_chg: new Uint8Array(2 * BPS), b_fx: new Uint8Array(2 * BPS).fill(NO),
@@ -171,6 +173,7 @@ function setup(core, opts = {}) {
   const ui = createUI({
     root, canvas, core, view, doc, win, picture, lang: opts.lang || 'en', me: opts.me || 0,
     now: () => now, onPause: (p) => paused.push(p), sound: opts.sound || null,
+    mayBuild: opts.mayBuild, mayMake: opts.mayMake,
   });
   ui.frame();   // the panel is filled by the first picture
   return {
@@ -196,12 +199,14 @@ const hintText = (env) => byClass(env.panel, 'mn-hint').textContent;
 test('every word the panel uses is in texts.js, in English and Danish', () => {
   const keys = new Set([...src.matchAll(/\b(?:t|rs)\(\s*'([^']+)'/g)].map((m) => m[1]));
   assert.ok(keys.size > 30, 'found the keys in ui.js');
+  const WORDS = { ...TEXT, ...TEXT_RULES };
   for (const k of keys) {
-    assert.ok(TEXT[k], 'missing key ' + k);
-    assert.ok(TEXT[k].en && TEXT[k].da, 'missing language in ' + k);
+    assert.ok(WORDS[k], 'missing key ' + k);
+    assert.ok(WORDS[k].en && WORDS[k].da, 'missing language in ' + k);
   }
+  assert.ok(Object.keys(TEXT).every((k) => !(k in TEXT_RULES)), 'a key is in both texts.js and texts-rules.js');
   const same = ['ui.sand', 'ui.helium', 'ui.pause', 'ui.s'];
-  for (const [k, v] of Object.entries(TEXT)) {
+  for (const [k, v] of Object.entries(WORDS)) {
     if (!same.includes(k)) assert.notEqual(v.da, v.en, 'not translated: ' + k);
     assert.doesNotMatch(v.da, /ae|oe|aa/i, 'Danish must use æ ø å: ' + k + ' ' + v.da);
   }
@@ -568,6 +573,15 @@ function openTile(c, x0, y0) {
   return null;
 }
 
+// two open dust tiles in a row, the second two east of the first
+function openPair(c, x0, y0) {
+  for (let y = y0; y < 30; y++) for (let x = x0; x < 28; x++) {
+    const t = y * c.W + x;
+    if (!c.m_occ[t] && c.m_ground[t] === GROUND.DUST && !c.m_occ[t + 2] && c.m_ground[t + 2] === GROUND.DUST) return [x, y];
+  }
+  return null;
+}
+
 test('real core: the squares are canBuild, and a click builds and pays', async () => {
   const c = await loadCore();
   c.trial({ a: 0, b: 1, map: 0, seed: 1 });
@@ -658,4 +672,231 @@ test('real core: a few hundred ticks with frames and clicks, no error', async ()
     env.ui.frame();
   }
   assert.ok(c.ticks() >= 300);
+});
+
+// ---- the rules of the new core, on the real core: the choice, orders, tunnels, mines, boulders, the hammer, the comeback ----
+// a spy on one of the core's functions: every call is recorded, the real one still runs
+const spy = (c, name) => {
+  const calls = [];
+  const orig = c[name];
+  c[name] = (...a) => { calls.push(a); return orig(...a); };
+  return calls;
+};
+// a drag with the mouse from one tile to another
+function drag(env, a, b) {
+  const [ax, ay] = at(a[0], a[1]), [bx, by] = at(b[0], b[1]);
+  env.canvas.dispatch('mousedown', ev(ax, ay, { button: 0 }));
+  env.canvas.dispatch('mousemove', ev(bx, by));
+  env.canvas.dispatch('mouseup', ev(bx, by, { button: 0 }));
+  env.ui.frame();
+}
+// a boulder with a free dust tile beside it (west), as the map 6 has them
+function boulderWithRoom(c) {
+  for (let y = 2; y < 30; y++) for (let x = 2; x < 30; x++) {
+    const t = y * c.W + x;
+    if ((c.m_ground[t] & 7) !== GROUND.BOULDER || c.m_occ[t]) continue;
+    const l = t - 1;
+    if (!c.m_occ[l] && (c.m_ground[l] & 0xc7) === 0) return [x, y];
+  }
+  return null;
+}
+
+test('real core: a mole under the ground is not chosen by a click or a box, and stays in its group', async () => {
+  const c = await loadCore();
+  c.trial({ a: 2, b: 1, map: 0, seed: 1 });   // we are the Remnant
+  const env = setup(c);
+  const [x, y] = openTile(c, 8, 8);
+  const m = c.putUnit(UK('mole'), x, y);
+  press(env, x, y);
+  assert.ok(env.ui.selected.has(m), 'on the surface a click chooses it');
+  env.win.dispatch('keydown', { key: '1', ctrlKey: true });   // group 1 keeps it
+  c.order(m, ORDER.MOVE, x + 3, y);
+  for (let i = 0; i < 200 && c.u_mode[m] !== 3; i++) { c.tick(); env.ui.tick(); }
+  assert.equal(c.u_mode[m], 3, 'the mole is under the ground');
+  env.ui.frame();
+  assert.equal(byClass(env.panel, 'mn-sel').textContent, '', 'the choice does not show it');
+  env.win.dispatch('keydown', { key: 'Escape' });
+  press(env, x, y);
+  assert.equal(env.ui.selected.size, 0, 'a click on its tile does not choose it');
+  drag(env, [x - 1, y - 1], [x + 1, y + 1]);
+  assert.equal(env.ui.selected.size, 0, 'a box does not choose it');
+  env.win.dispatch('keydown', { key: '1' });
+  assert.ok(env.ui.selected.has(m), 'the group still has it');
+  assert.equal(byClass(env.panel, 'mn-sel').textContent, '', 'and the panel does not show it');
+});
+
+test('real core: a hopper in the air takes no order, but it can be chosen', async () => {
+  const c = await loadCore();
+  c.trial({ a: 1, b: 2, map: 0, seed: 1 });   // we are the Mandate: the hopper is ours
+  const env = setup(c);
+  const [x, y] = openTile(c, 8, 8);
+  const h = c.putUnit(UK('hopper'), x, y);
+  c.order(h, ORDER.MOVE, x + 8, y);
+  for (let i = 0; i < 300 && c.u_mode[h] !== 4; i++) { c.tick(); env.ui.tick(); }
+  assert.equal(c.u_mode[h], 4, 'the hopper took off');
+  press(env, x, y);
+  assert.ok(env.ui.selected.has(h), 'it can be chosen');
+  const orders = spy(c, 'order');
+  press(env, x + 2, y + 3);
+  assert.equal(orders.length, 0, 'no order goes to a hopper in the air');
+});
+
+test('real core: an enemy hidden fighter cannot be clicked: no hit is sent to it', async () => {
+  const c = await loadCore();
+  c.trial({ a: 1, b: 2, map: 0, seed: 1 });   // Mandate ours, Remnant the enemy
+  const env = setup(c);
+  const [x, y] = openPair(c, 8, 8);
+  const u = c.putUnit(UK('trooper'), x, y);
+  const r = c.putUnit(UK('rider'), x + 2, y);
+  assert.ok(u !== NONE && r !== NONE, 'both put');
+  assert.ok(u < c.UPS && r >= c.UPS);
+  c.fog = () => 2;                       // seen now
+  const dark = c.u_dark.slice();
+  dark[r] = 4;                           // hidden: it has stood still (nox.h NOX_HIDDEN)
+  c.u_dark = dark;
+  const hits = spy(c, 'hit');
+  press(env, x, y);
+  press(env, x + 2, y);
+  assert.equal(hits.length, 0, 'hidden: no hit');
+  dark[r] = 0;
+  press(env, x + 2, y);
+  assert.equal(hits.length, 1, 'not hidden: the hit goes');
+  assert.equal(hits[0][1], r);
+});
+
+test('real core: a rider lays a mine with the button and with M; two at most, and not twice on one tile', async () => {
+  const c = await loadCore();
+  c.trial({ a: 2, b: 1, map: 0, seed: 1 });
+  const env = setup(c);
+  const [x, y] = openTile(c, 8, 8);
+  const r = c.putUnit(UK('rider'), x, y);
+  press(env, x, y);
+  assert.ok(env.ui.selected.has(r));
+  itemsWith(env.panel, 'Lay mine')[0].dispatch('click');
+  assert.equal(c.u_load[r], 1, 'the first mine is laid by the button');
+  assert.equal(c.m_ground[y * c.W + x] & 8, 8);
+  env.win.dispatch('keydown', { key: 'm' });
+  env.ui.frame();
+  assert.ok(msgTexts(env).includes('a mine is here already'), msgTexts(env).join('|'));
+  press(env, x + 1, y);
+  for (let i = 0; i < 100 && c.u_x[r] !== x + 1; i++) { c.tick(); env.ui.tick(); }
+  assert.equal(c.u_x[r], x + 1);
+  env.win.dispatch('keydown', { key: 'M' });
+  assert.equal(c.u_load[r], 2, 'the second mine is laid with M');
+  for (let i = 0; i < 100 && c.u_x[r] !== x; i++) { c.tick(); env.ui.tick(); }
+  press(env, x, y);
+  env.win.dispatch('keydown', { key: 'm' });
+  assert.equal(c.u_load[r], 2, 'never more than two');
+  env.ui.frame();
+  assert.ok(msgTexts(env).includes('both mines are laid'), msgTexts(env).join('|'));
+});
+
+test('real core: a click on our shaft sends the Remnant units through the tunnel; the shaft is not chosen', async () => {
+  const c = await loadCore();
+  c.trial({ a: 2, b: 1, map: 0, seed: 1 });   // our main building is a minehead, a shaft
+  const env = setup(c);
+  let mh = -1;
+  for (let b = 0; b < c.BPS; b++) if (c.b_kind[b] === BK('minehead')) mh = b;
+  assert.ok(mh >= 0 && c.b_left[mh] === 0, 'our minehead stands');
+  const [x, y] = openTile(c, 8, 8);
+  const borer = c.putUnit(UK('borer'), x, y);
+  press(env, x, y);
+  assert.ok(env.ui.selected.has(borer));
+  const orders = spy(c, 'order');
+  env.canvas.dispatch('mousemove', ev(...at(c.b_x[mh], c.b_y[mh])));
+  env.ui.frame();
+  assert.equal(hintText(env), 'Click to go through the tunnel');
+  press(env, c.b_x[mh], c.b_y[mh]);
+  assert.deepEqual(orders.at(-1), [borer, ORDER.MOVE, c.b_x[mh], c.b_y[mh]], 'a move to the shaft tile');
+  assert.equal(env.ui.building, null, 'the shaft is not chosen');
+  assert.ok(env.ui.selected.has(borer), 'the unit stays chosen');
+});
+
+test('real core: troopers sent to a boulder attack it; the hint says so', async () => {
+  const c = await loadCore();
+  c.trial({ a: 1, b: 2, map: 6, seed: 1 });   // Mandate ours, map 6 with boulders
+  const env = setup(c);
+  const spot = boulderWithRoom(c);
+  assert.ok(spot, 'a boulder with room beside it');
+  const [bx, by] = spot;
+  const tr = c.putUnit(UK('trooper'), bx - 1, by);
+  assert.ok(tr < c.UPS);
+  press(env, bx - 1, by);
+  assert.ok(env.ui.selected.has(tr));
+  const orders = spy(c, 'order');
+  env.canvas.dispatch('mousemove', ev(...at(bx, by)));
+  env.ui.frame();
+  assert.equal(hintText(env), 'Click to break the boulder');
+  press(env, bx, by);
+  assert.deepEqual(orders.at(-1), [tr, ORDER.ATTACK, bx, by], 'an attack on the boulder');
+});
+
+test('real core: the Deep Hammer is aimed where it reaches; a refused aim says why, in words', async () => {
+  const c = await loadCore();
+  c.trial({ a: 2, b: 1, map: 0, seed: 1 });   // we are the Remnant: our minehead is a shaft
+  const env = setup(c);
+  let mh = -1;
+  for (let b = 0; b < c.BPS; b++) if (c.b_kind[b] === BK('minehead')) mh = b;
+  const hb = c.putBuilding(BK('hammer'), 12, 12);
+  assert.notEqual(hb, NONE);
+  for (let i = 0; i < 1300 && c.b_chg[hb] < 150; i++) c.tick();   // the hammer charges: one step each 8 ticks (work.c), 150 steps
+  assert.ok(c.b_chg[hb] >= 150, 'charged');
+  press(env, 12, 12);
+  assert.equal(env.ui.building, hb);
+  itemsWith(env.panel, 'Big weapon')[0].dispatch('click');
+  assert.equal(env.ui.aim, hb, 'the aim is on');
+  const fires = spy(c, 'fire');
+  press(env, 30, 30);                              // not in line with the shaft
+  assert.equal(fires.length, 0, 'refused: not fired');
+  assert.equal(env.ui.aim, hb, 'the aim stays');
+  assert.ok(msgTexts(env).includes('Out of reach: only 8 tiles straight north, east, south or west of a shaft'), msgTexts(env).join('|'));
+  env.canvas.dispatch('mousemove', ev(...at(30, 30)));
+  env.ui.frame();
+  assert.match(hintText(env), /^Out of reach/);
+  const [mw] = ROSTER.buildings[BK('minehead')].size;
+  const tx = c.b_x[mh] + mw + 2, ty = c.b_y[mh];   // 2 tiles east of the shaft, in its row
+  env.canvas.dispatch('mousemove', ev(...at(tx, ty)));
+  env.ui.frame();
+  assert.equal(hintText(env), 'Click a green square: 8 tiles straight from one of your shafts');
+  press(env, tx, ty);
+  assert.equal(fires.length, 1, 'in reach: fired');
+  assert.equal(fires[0][1], tx);
+  assert.equal(env.ui.aim, null);
+});
+
+test('real core: a unit that comes up again from under the ground is not counted as made', async () => {
+  const c = await loadCore();
+  c.trial({ a: 2, b: 1, map: 0, seed: 1 });
+  const env = setup(c);
+  const [x, y] = openTile(c, 8, 8);
+  const m = c.putUnit(UK('mole'), x, y);
+  c.tick();
+  env.ui.tick();                                   // the placing is the first tick: its events are taken here
+  for (let i = 0; i < 80; i++) { c.tick(); env.ui.tick(); }
+  const born = [];
+  const orig = c.events;
+  c.events = () => { const list = orig(); for (const e of list) if (e.what === EV.BORN) born.push(e.a); return list; };
+  c.order(m, ORDER.MOVE, x + 2, y);
+  const said = new Set();
+  for (let i = 0; i < 500; i++) {
+    c.tick();
+    env.ui.tick();
+    env.ui.frame();
+    for (const s of msgTexts(env)) said.add(s);
+    if (born.includes(m)) break;
+  }
+  assert.ok(born.includes(m), 'the mole came up: a BORN event');
+  assert.ok(![...said].some((s) => /ready/.test(s)), 'no "ready" for the comeback: ' + [...said].join('|'));
+});
+
+test('mayBuild and mayMake take things out of the lists, and what they refuse is not shown', () => {
+  const core = fakeCore();
+  core.putBld(0, BK('hive'), 6, 6);
+  const plain = setup(core);
+  assert.ok(itemsWith(plain.panel, 'Hive').length > 0, 'all allowed: the hive is in the list');
+  const env = setup(core, { mayBuild: (k) => k !== BK('hive'), mayMake: (k) => k !== UK('mote') });
+  assert.equal(itemsWith(env.panel, 'Hive').length, 0, 'refused: not in the build list');
+  assert.ok(itemsWith(env.panel, 'Foundry').length > 0 || itemsWith(env.panel, 'Mote').length === 0);
+  env.ui.frame();
+  assert.equal(itemsWith(env.panel, 'Mote').length, 0, 'refused: not in the make list');
 });

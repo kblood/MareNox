@@ -6,7 +6,11 @@ const TILE = 32;
 const NONE = 255, BLD = 0x80;
 const DX = [1, 1, 0, -1, -1, -1, 0, 1], DY = [0, 1, 1, 1, 0, -1, -1, -1];          // as core.js: 0 east, 2 south
 const G_DUST = 0, G_SAND = 1, G_DARK = 2, G_ROCK = 3, G_BOULDER = 4, G_RIM = 5, G_ICE = 6;   // core.js GROUND
-const EV = { STEP: 1, SHOT: 2, DIE: 3, BLD: 4, BORN: 5, GROUND: 6, BIG: 7 };
+const EV = { STEP: 1, SHOT: 2, DIE: 3, BLD: 4, BORN: 5, GROUND: 6, BIG: 7, DOWN: 9, BLOW: 10, MINE: 11 };
+const MODE_UNDER = 3, MODE_FLY = 4;                 // nox.h NOX_UNDER, NOX_FLY
+const NOX_MINE = 8;                                 // m_ground bit 3: a mine (not on a boulder, where bits 3..5 count the blows)
+const HIDE_TURNS = 4;                               // nox.h NOX_HIDDEN: u_dark from 4 (3 seconds still)
+const CHIP = '#b7c2d1';                             // palette steel3: the chips off a boulder
 // sheets by index (docs/GROUND.md); scorch and wall lie over the other ground
 const SHEETS = ['dust', 'sand', 'dark', 'rock', 'boulder', 'rim', 'ice', 'scorch', 'wall'];
 const S_DUST = 0, S_SAND = 1, S_DARK = 2, S_ROCK = 3, S_BOULDER = 4, S_RIM = 5, S_ICE = 6, S_SCORCH = 7, S_WALL = 8;
@@ -142,7 +146,8 @@ export function createView(canvas, core, opt = {}) {
   const keys = new Uint32Array(W * W), miniColour = new Uint32Array(W * W);
   const scorch = new Uint8Array(W * W);           // 0 none, else 1..4: burnt ground kind (docs/GROUND.md)
   let groundTick = -1;
-  const lay = [0, 0, 0];                          // scratch: layer 0 and 1 as codes (sheet * 16 + frame + 1), scorch kind
+  const lay = [0, 0, 0, 0, 0];                    // scratch: layer 0 and 1 as codes (sheet * 16 + frame + 1), scorch kind, cracks, mine
+  let showMines = false;                          // our own mines are drawn: our side is the Remnant's; an enemy's never
   const code = (s, f) => s * 16 + f + 1;
   const isRock = (n) => (core.m_ground[n] & 7) === G_ROCK;
   const isRim = (n) => (core.m_ground[n] & 7) === G_RIM;
@@ -168,27 +173,52 @@ export function createView(canvas, core, opt = {}) {
     lay[0] = code(s, f);
     lay[1] = over;
     lay[2] = scorch[t];
+    // a boulder's blows (bits 3..5) show as cracks; a mine (bit 3, not on a boulder) as a small mark, ours only
+    const raw = core.m_ground[t];
+    const blows = g === G_BOULDER ? (raw >> 3) & 7 : 0;
+    lay[3] = blows >= 5 ? 3 : blows >= 3 ? 2 : blows >= 1 ? 1 : 0;
+    lay[4] = g !== G_BOULDER && (raw & NOX_MINE) && showMines ? 1 : 0;
   }
   function putSheet(c, x, y, night) {
     const s = (c - 1) >> 4, f = (c - 1) & 15;
     gctx.drawImage((night ? nightSheets : daySheets)[s], (f % 4) * TILE, (f >> 2) * TILE, TILE, TILE, x * TILE, y * TILE, TILE, TILE);
   }
+  // code-made marks on the ground canvas: a crack of dots, more with each level; a plus of amber dots for a mine
+  function paintCracks(x, y, level) {
+    const h = tileHash(x, y);
+    let px = 2 + (h & 3) * 3, py = 4 + ((h >> 2) & 3) * 4;
+    gctx.fillStyle = INK;
+    for (let i = 0; i < 3 * level; i++) {
+      gctx.fillRect(x * TILE + px, y * TILE + py, 2, 2);
+      px += 2;
+      py += i & 1 ? -3 : 3;
+    }
+  }
+  function paintMine(x, y) {
+    const cx = x * TILE + TILE / 2, cy = y * TILE + TILE / 2;
+    gctx.fillStyle = AMBER;
+    gctx.fillRect(cx - 1, cy - 4, 2, 8);
+    gctx.fillRect(cx - 4, cy - 1, 8, 2);
+  }
   function syncGround() {
     const T = core.ticks();
     if (T === groundTick) return;
     groundTick = T;
+    showMines = R.sides[core.g_side[me]].id === 'remnant';
     for (let y = 0; y < W; y++) {
       const night = core.dark(y) ? 1 : 0;
       for (let x = 0; x < W; x++) {
         const t = y * W + x;
         layers(x, y);
-        const key = ((lay[0] * 145 + lay[1]) * 5 + lay[2]) * 2 + night;
+        const key = ((((lay[0] * 145 + lay[1]) * 5 + lay[2]) * 4 + lay[3]) * 2 + lay[4]) * 2 + night;
         if (key !== keys[t]) {
           keys[t] = key;
           gctx.clearRect(x * TILE, y * TILE, TILE, TILE);
           putSheet(lay[0], x, y, night);
           if (lay[1]) putSheet(lay[1], x, y, night);
           if (lay[2]) putSheet(code(S_SCORCH, lay[2] - 1), x, y, night);
+          if (lay[3]) paintCracks(x, y, lay[3]);
+          if (lay[4]) paintMine(x, y);
           view.stats.repainted++;
         }
         let c = MINI[(lay[0] - 1) >> 4];
@@ -229,6 +259,19 @@ export function createView(canvas, core, opt = {}) {
     return Math.min(2, core.fog(me, tx, ty));
   };
   const visibleAt = (x, y, mine) => mine || seenAt(x, y) === 2;
+  // a Remnant fighter that has stood still for 3 seconds (nox.h NOX_HIDDEN); the core's u_dark is 0 when the build has none
+  const KIND = {};
+  R.units.forEach((e, k) => { KIND[e.id] = k; });
+  const hiddenU = (u) => {
+    const k = core.u_kind[u];
+    return !!core.u_dark && k >= KIND.rider && k <= KIND.whisper && core.u_dark[u] >= HIDE_TURNS;
+  };
+  // drawn: not under the ground, and (ours, or an enemy's that is seen now and not hidden)
+  const drawnU = (u) => {
+    if (core.u_kind[u] === NONE || core.u_mode[u] === MODE_UNDER) return false;
+    if (slotOfUnit(u) === me) return true;
+    return seenAt(core.u_x[u], core.u_y[u]) === 2 && !hiddenU(u);
+  };
   const stampScorch = (x, y, w, h) => {
     for (let j = 0; j < h; j++) {
       for (let i = 0; i < w; i++) {
@@ -301,6 +344,19 @@ export function createView(canvas, core, opt = {}) {
     if (R.buildings[k].id === 'glass') addFx({ kind: 'anim', sheet: 'beam', x: x + 0.5, y: y + 0.5, born: T, life: 40, frames: 4, size: 1, loop: true });
     else addFx({ kind: 'anim', sheet: 'bigboom', x: x + 0.5, y: y + 0.5, born: T, life: 8, frames: 8, size: 2, loop: false });
   }
+  // a unit goes under the ground or takes off: a puff of dust on its tile
+  function onDown(u, x, y, T) {
+    if (visibleAt(x, y, slotOfUnit(u) === me)) addFx({ kind: 'anim', sheet: 'puff', x: x + 0.5, y: y + 0.5, born: T, life: 12, frames: 6, size: 1, loop: false });
+  }
+  // a blow on a boulder: chips fly
+  function onBlow(x, y, T) {
+    if (seenAt(x, y) === 2) addFx({ kind: 'chips', x: x + 0.5, y: y + 0.5, born: T, life: 6 });
+  }
+  // a unit drove on a mine: a boom, and the ground is burnt
+  function onMine(x, y, T) {
+    stampScorch(x, y, 1, 1);
+    if (seenAt(x, y) === 2) addFx({ kind: 'anim', sheet: 'boom', x: x + 0.5, y: y + 0.5, born: T, life: 6, frames: 6, size: 1, loop: false });
+  }
 
   // ---- camera ----
   const tileSize = () => TILE * view.camera.zoom;
@@ -355,6 +411,10 @@ export function createView(canvas, core, opt = {}) {
           if (core.u_kind[e.a] !== NONE && visibleAt(core.u_x[e.a], core.u_y[e.a], slotOfUnit(e.a) === me))
             addFx({ kind: 'anim', sheet: 'spark', x: core.u_x[e.a] + 0.5, y: core.u_y[e.a] + 0.5, born: T, life: 4, frames: 4, size: 1, loop: false });
         } else if (e.what === EV.BIG) onBig(e.a, e.b, e.c, T);
+        else if (e.what === EV.DOWN) onDown(e.a, e.b, e.c, T);
+        else if (e.what === EV.BLOW) onBlow(e.b, e.c, T);
+        else if (e.what === EV.MINE) onMine(e.b, e.c, T);
+        else if (e.what === EV.GROUND) groundTick = -1;     // another ground there, or a mine: painted again at the next picture
       }
     },
     // a cursor on a tile: 0 at rest, 1 at rest (second), 2 attack here, 3 go here
@@ -431,19 +491,21 @@ export function createView(canvas, core, opt = {}) {
         ctx.fillRect(sxOf(core.b_x[b]), syOf(core.b_y[b] + h) - Math.max(2, 2 * c.zoom), sxOf(core.b_x[b] + w) - sxOf(core.b_x[b]), Math.max(2, 2 * c.zoom));
       }
       // units, from the top down; a unit that is hit or chosen gets its bar
+      // a unit under the ground is not drawn; a hopper in the air is drawn lifted, after everything (see below)
       const uList = [];
       for (let u = 0; u < U; u++) {
-        if (core.u_kind[u] === NONE) continue;
-        const mine = slotOfUnit(u) === me;
-        if (!mine && seenAt(core.u_x[u], core.u_y[u]) !== 2) continue;
+        if (!drawnU(u)) continue;
         const [x, y] = unitPos(u, alpha, T);
         if (!onScreen(x, y, 1, 1)) continue;
         uList.push([u, x, y]);
       }
       uList.sort((p, q) => p[2] - q[2]);
+      const flying = (u) => core.u_mode[u] === MODE_FLY;
+      const lifted = (u, y) => (flying(u) ? y - 1 / 3 : y);   // a third of a tile up
       // who is whose: a ring under each unit, a bar under each building (cyan ours, red theirs), so the two sides never look alike
       const ts = tileSize(), zz = Math.max(1, c.zoom);
       for (const [u, x, y] of uList) {
+        if (flying(u)) continue;
         ctx.strokeStyle = slotOfUnit(u) === me ? CYAN : RED;
         ctx.lineWidth = zz;
         ctx.beginPath();
@@ -451,11 +513,15 @@ export function createView(canvas, core, opt = {}) {
         ctx.stroke();
       }
       for (const [u, x, y] of uList) {
+        if (flying(u)) continue;
         const k = core.u_kind[u], slot = slotOfUnit(u);
         const shooting = hasAim[u] && age(T, aimT[u]) <= 3;
         const dir = shooting ? aimDir[u] : core.u_dir[u];
         const row = shooting ? 2 : isMoving(u, T) ? stepN[u] & 1 : 0;
+        // our own hidden fighter is drawn dimmed, so the player knows it is there
+        ctx.globalAlpha = slot === me && hiddenU(u) ? 0.5 : 1;
         ctx.drawImage(unitSprite(k, slot), dir * TILE, row * TILE, TILE, TILE, sxOf(x), syOf(y), sxOf(x + 1) - sxOf(x), syOf(y + 1) - syOf(y));
+        ctx.globalAlpha = 1;
       }
       // effects
       for (let i = fx.length - 1; i >= 0; i--) {
@@ -473,7 +539,26 @@ export function createView(canvas, core, opt = {}) {
           ctx.drawImage(images.effects.shot, f * TILE, 0, TILE, TILE, sxOf(x - 0.5), syOf(y - 0.5), tileSize(), tileSize());
         } else if (e.kind === 'mark') {
           ctx.drawImage(images.effects.cursor, e.frame * TILE, 0, TILE, TILE, sxOf(e.x), syOf(e.y), tileSize(), tileSize());
+        } else if (e.kind === 'chips') {
+          // four code-made chips, flying out from the blow and falling
+          const p = Math.min(1, a / e.life), dot = Math.max(2, 2 * c.zoom);
+          ctx.fillStyle = CHIP;
+          for (const [dx, dy] of [[-0.3, -0.2], [0.2, -0.3], [0.3, 0.1], [-0.1, 0.25]]) {
+            const x = e.x + dx * (0.5 + p), y = e.y + dy * (0.5 + p) + p * p * 0.5;
+            ctx.fillRect(sxOf(x), syOf(y), dot, dot);
+          }
         }
+      }
+      // a hopper in the air: a dark shadow on its tile, the hopper lifted above it, drawn over everything
+      for (const [u, x, y] of uList) {
+        if (!flying(u)) continue;
+        ctx.globalAlpha = 0.45;
+        ctx.fillStyle = INK;
+        ctx.fillRect(sxOf(x) + ts * 0.2, syOf(y) + ts * 0.62, ts * 0.6, ts * 0.14);
+        ctx.globalAlpha = 1;
+        const dir = core.u_dir[u], row = isMoving(u, T) ? stepN[u] & 1 : 0;
+        ctx.drawImage(unitSprite(core.u_kind[u], slotOfUnit(u)), dir * TILE, row * TILE, TILE, TILE,
+          sxOf(x), syOf(lifted(u, y)), sxOf(x + 1) - sxOf(x), syOf(y + 1) - syOf(y));
       }
       // choice marks and bars
       const z = c.zoom, bar = Math.max(2, 2 * z);
@@ -483,8 +568,9 @@ export function createView(canvas, core, opt = {}) {
         ctx.fillStyle = frac > 0.5 ? GREEN : frac > 0.25 ? AMBER : RED;
         ctx.fillRect(px, py, Math.round(w * frac), bar);
       };
-      for (const [u, x, y] of uList) {
+      for (const [u, x, y0] of uList) {
         const sel = ui.selected && ui.selected.has(u);
+        const y = lifted(u, y0);
         const hp = core.u_hp[u], max = R.units[core.u_kind[u]].hp;
         if (sel) ctx.drawImage(images.effects.cursor, 0, 0, TILE, TILE, sxOf(x), syOf(y), tileSize(), tileSize());
         if (hp < max || sel) drawBar(sxOf(x) + Math.round(tileSize() * 0.1), syOf(y), Math.round(tileSize() * 0.8), hp / max);
@@ -525,8 +611,8 @@ export function createView(canvas, core, opt = {}) {
       // enemy groups that move in the fog: six or more on one block of the map
       const block = Math.max(1, W >> 3), counts = new Map();
       for (let u = 0; u < U; u++) {
-        if (core.u_kind[u] === NONE || slotOfUnit(u) === me || !isMoving(u, T)) continue;
-        if (seenAt(core.u_x[u], core.u_y[u]) === 2) continue;
+        if (core.u_kind[u] === NONE || core.u_mode[u] === MODE_UNDER || slotOfUnit(u) === me || !isMoving(u, T)) continue;
+        if (seenAt(core.u_x[u], core.u_y[u]) === 2 || hiddenU(u)) continue;
         const key = (Math.floor(core.u_y[u] / block) * 1000) + Math.floor(core.u_x[u] / block);
         counts.set(key, (counts.get(key) || 0) + 1);
       }
@@ -541,9 +627,8 @@ export function createView(canvas, core, opt = {}) {
       // units: mine, and the enemy's that are seen now
       const dot = Math.max(1, Math.round(s));
       for (let u = 0; u < U; u++) {
-        if (core.u_kind[u] === NONE) continue;
+        if (!drawnU(u)) continue;             // not on the map (under the ground), or an enemy's that is hidden or unseen
         const mine = slotOfUnit(u) === me;
-        if (!mine && seenAt(core.u_x[u], core.u_y[u]) !== 2) continue;
         out.fillStyle = mine ? (ui.selected && ui.selected.has(u) ? WHITE : '#6fe3ea') : '#d8372f';
         out.fillRect(x + core.u_x[u] * s, y + core.u_y[u] * s, dot, dot);
       }
