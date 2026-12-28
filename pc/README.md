@@ -12,7 +12,7 @@ Python 3 is needed for the build and the data file.
     python pc/build.py head            pc/built/head(.exe): the game without a window, used by the tests
     python pc/package.py               the zip packages for Windows and Linux
 
-Linux needs `libsdl2-dev` (SDL2 from pkg-config). Windows downloads the SDL2 development package once (checked by sha256) into the build cache, never into the repository.
+Linux needs `libsdl2-dev` (SDL2 from pkg-config). Windows downloads the SDL2 development package once (checked by sha256) into the build cache, never into the repository. The Windows program carries a manifest with UTF-8 as its code page (Windows 10 version 1903 or later), so the saves, the data file and the tunes open from a folder whose path has letters such as æ, ø or å (the user's name, where the program lies).
 
 The recorded tunes (`music.c`, `music/`): the MP3 decoder is dr_mp3 (`pc/music/dr_mp3.h`, copied unchanged from github.com/mackron/dr_libs at commit 7f032b984ae5dd3ab8a58721375aca9200f91965; its licence is public domain or MIT-0, the text is in `pc/music/LICENSE-dr_mp3.txt`). `pc/music/mp3.c` is the only file that includes it; it is not C89, so `build.py` compiles it alone with `-std=gnu99 -w`. The game's own code stays C89. The SDL builds (`sdl`, `win64`) copy `music/full` (the MP3s and `music.json`) into `pc/built/music/full` beside the program. DOS never has any of it: the music files are not in its build. The compiler is clang, or gcc when clang is missing; `CC` chooses another one. The code is C89 with `-Wall -Wextra -pedantic -Werror`; it must also compile for Open Watcom on the DOS side (see `dos/`).
 

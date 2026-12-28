@@ -175,10 +175,24 @@ def icons(folder):
     return folder / "marenox.png"
 
 
+# The manifest: the narrow file calls (fopen, rename, remove) take UTF-8 names, so a folder with non-ASCII letters in its path
+# (a user name, the program's folder) opens. Windows 10 version 1903 and later read this as the process code page.
+MANIFEST = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
+    </windowsSettings>
+  </application>
+</assembly>
+"""
+
+
 def icon_object(cc, folder):
-    """the exe's icon as an object to link: windres (mingw) or llvm-rc (clang); None when there is no tool"""
+    """the exe's icon and manifest as an object to link: windres (mingw) or llvm-rc (clang); None when there is no tool"""
     icons(folder)
-    (folder / "marenox.rc").write_text('1 ICON "marenox.ico"\n', encoding="ascii")
+    (folder / "marenox.manifest").write_text(MANIFEST, encoding="utf-8", newline="\n")
+    (folder / "marenox.rc").write_text('1 ICON "marenox.ico"\n1 24 "marenox.manifest"\n', encoding="ascii")
     p = Path(cc)
     if "gcc" in p.name:                   # gcc (mingw): its own windres, next to it
         windres = tool([str(p.with_name(p.name.replace("gcc", "windres")))])
