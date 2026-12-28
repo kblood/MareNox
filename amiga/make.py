@@ -2,8 +2,9 @@
 """The rules core and the picture on the Amiga: bootable disks (ADF) for the 68000, and the orders that test them in vAmiga.
 
   python amiga/make.py bench            amiga/built/bench-<part>.adf and .orders, for fight, walk and game
-  python amiga/make.py view             amiga/built/view.adf and view.orders (the picture, 600 frames)
-  python amiga/make.py game             amiga/built/war.adf and war.orders (the war of 600 ticks, the PC's checksums)
+  python amiga/make.py view             amiga/built/view.adf and view.orders (the picture, 600 frames; one disk, both machines)
+  python amiga/make.py game             amiga/built/mare-nox-amiga.adf (the disk, both machines) and war.orders (the war of
+                                        600 ticks, the PC's checksums)
   python amiga/make.py check game <output of the test>
   python amiga/make.py check input <output of the test with war-input.orders>
   python amiga/make.py check bench <part> <output of the test>
@@ -27,10 +28,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CORE = HERE.parent / "core"
 OUT = HERE / "built"
-# Where the boot block puts the program. The A500's chip memory at 0x40000 is free for AROS; on the A1200 that place is taken
-# (AllocAbs fails there: probe in CI, run 52251136553), 0x100000 is free. Two disks: name.adf for the A500, name-a1200.adf.
+# Where the boot block puts each machine's program. The A500's chip memory at 0x40000 is free for AROS; on the A1200 that
+# place is taken (AllocAbs fails there: probe in CI, run 52251136553), 0x100000 is free. One disk holds both programs.
 MACHINES = {"a500": 0x40000, "a1200": 0x100000}
 DISK = 901120                      # bytes of a DD disk (880 KB)
+BOOT = 1024                        # the boot block: track 0, sectors 0 and 1
+DIRECTORY = 1024                   # the loader's directory: track 0, sectors 2 and 3 (boot/ and disk/ say how it is read)
+TABLE = 992                        # the boot block's table at its end: one entry of four longs for each machine (boot.s)
+SECTOR = 512
 E_CLOCK = 709379                   # Hz: the CIA's clock on a PAL machine (the emulator is PAL)
 PARTS = {"fight": (0, 300), "walk": (1, 300), "game": (2, 1500)}   # part number and ticks, as bench.c takes them
 CORE_SRC = ["nox", "see", "way", "move", "fight", "work", "ai", "tables"]
@@ -153,39 +158,75 @@ def build_program(name, sources, defines, base):
     return data, file_size, stack_top - base
 
 
-def build_boot(file_size, memory, base):
-    """The boot block, assembled and made bootable: sizes in its last eight bytes, then the checksum."""
+def build_boot(entries):
+    """The boot block, assembled and made bootable: the table (one entry for each machine, see boot.s), then the checksum.
+    entries: (disk offset, file size, memory, base) for the A500 and then the A1200."""
     gcc = tool("m68k-amiga-elf-gcc")
     OUT.mkdir(parents=True, exist_ok=True)
-    source = OUT / ("boot-%x.s" % base)
-    source.write_text((HERE / "boot" / "boot.s").read_text().replace("0x40000", "0x%X" % base))
-    obj = OUT / ("boot-%x.o" % base)
-    run(gcc, "-m68000", "-c", source, "-o", obj)
-    raw = OUT / ("boot-%x.bin" % base)
+    obj = OUT / "boot.o"
+    run(gcc, "-m68000", "-c", HERE / "boot" / "boot.s", "-o", obj)
+    raw = OUT / "boot.bin"
     run(tool("m68k-amiga-elf-objcopy"), "-O", "binary", obj, raw)
     block = bytearray(raw.read_bytes())
-    if len(block) != 1024:
-        sys.exit("the boot block is %d bytes, not 1024" % len(block))
-    block[1016:1020] = file_size.to_bytes(4, "big")
-    block[1020:1024] = memory.to_bytes(4, "big")
+    if len(block) != BOOT:
+        sys.exit("the boot block is %d bytes, not %d" % (len(block), BOOT))
+    for i, entry in enumerate(entries):
+        for j, value in enumerate(entry):
+            at = TABLE + 16 * i + 4 * j
+            block[at:at + 4] = value.to_bytes(4, "big")
     block[4:8] = checksum(bytes(block)).to_bytes(4, "big")
     return bytes(block)
 
 
-def make_adf(name, sources, defines):
-    """One disk for each machine: name.adf for the A500, name-a1200.adf for the A1200. Returns (adf, file size, memory) of the A500's."""
-    first = None
+def directory(files):
+    """The loader's directory (512 bytes a sector, two sectors): 'MNX1', the count, then for each file its name (16 bytes,
+    zero padded), its place on the disk, its packed size, its unpacked size and its method (0 stored, 1 packed; disk/lz.py).
+    files: (name, offset, packed size, unpacked size, method)."""
+    if len(files) > (DIRECTORY - 8) // 32:
+        sys.exit("the directory has room for %d files, not %d" % ((DIRECTORY - 8) // 32, len(files)))
+    block = bytearray(DIRECTORY)
+    block[0:8] = b"MNX1" + len(files).to_bytes(4, "big")
+    for i, (name, offset, packed, unpacked, method) in enumerate(files):
+        raw = name.encode("ascii")
+        if len(raw) > 16 or b"\0" in raw:
+            sys.exit("a file name must be at most 16 characters: %r" % name)
+        at = 8 + 32 * i
+        block[at:at + 16] = raw.ljust(16, b"\0")
+        for j, value in enumerate((offset, packed, unpacked, method)):
+            block[at + 16 + 4 * j:at + 20 + 4 * j] = value.to_bytes(4, "big")
+    return bytes(block)
+
+
+def make_adf(name, sources, defines, files=()):
+    """One disk for both machines: name.adf. The boot block and the directory come first (track 0), then the A500's program,
+    the A1200's program and the files, each at a multiple of 512 bytes. files: (name, packed bytes, unpacked size, method).
+    Returns (adf, the A500's file size, the A500's memory)."""
+    position = BOOT + DIRECTORY
+    images, entries = [], []
     for machine, base in MACHINES.items():
-        suffix = "" if machine == "a500" else "-" + machine
-        data, file_size, memory = build_program(name + suffix, sources, defines, base)
-        if file_size + 1024 > DISK:
-            sys.exit("the program is too big for a disk")
-        block = build_boot(file_size, memory, base)
-        disk = (block + data.ljust(file_size, b"\0")).ljust(DISK, b"\0")
-        adf = OUT / (name + suffix + ".adf")
-        adf.write_bytes(disk)
-        first = first or (adf, file_size, memory)
-    return first
+        data, file_size, memory = build_program(name + "-" + machine, sources, defines, base)
+        entries.append((position, file_size, memory, base))
+        images.append(data.ljust(file_size, b"\0"))
+        position += file_size
+        if machine == "a500":
+            first = (file_size, memory)
+    placed = []
+    for fname, packed, unpacked, method in files:
+        placed.append((fname, position, len(packed), unpacked, method))
+        images.append(packed.ljust((len(packed) + SECTOR - 1) // SECTOR * SECTOR, b"\0"))
+        position += (len(packed) + SECTOR - 1) // SECTOR * SECTOR
+    if position > DISK:
+        sys.exit("the disk is too full: %d bytes, the disk has %d" % (position, DISK))
+    disk = bytearray(DISK)
+    disk[0:BOOT] = build_boot(entries)
+    disk[BOOT:BOOT + DIRECTORY] = directory(placed)
+    at = BOOT + DIRECTORY
+    for image in images:
+        disk[at:at + len(image)] = image
+        at += len(image)
+    adf = OUT / (name + ".adf")
+    adf.write_bytes(bytes(disk))
+    return adf, first[0], first[1]
 
 
 def bench_sources():
@@ -272,10 +313,10 @@ def game():
     OUT.mkdir(parents=True, exist_ok=True)
     run(sys.executable, HERE / "view" / "convert.py", OUT / "art.c", OUT / "warart.c")
     values = reference_war()
-    adf, file_size, memory = make_adf("war", game_sources(), [])
+    adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(), [])
     (OUT / "war.orders").write_text(war_orders(values))
     (OUT / "war-input.orders").write_text(war_input_orders())
-    print("war: %s, program %d bytes on the disk, %d bytes of memory, %d checksums for the test"
+    print("war: %s, the A500's program %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (adf.name, file_size, memory, len(values)))
 
 

@@ -13,16 +13,18 @@ free ROM, fetched on GitHub Actions only.
 - The core is compiled with the same flags as the PC test: `-std=c89 -Wall -Wextra -pedantic -Werror`. It compiles on the 68000.
 
 ## Boot and memory
-- `amiga/boot/boot.s` is the boot block (1024 bytes). Kickstart runs it with A1 = the trackdisk IORequest and A6 = exec. It does
-  `AllocAbs(memory, base)`, reads the program from the disk after the boot block with `DoIO` (CMD_READ), and jumps to base.
-  If AllocAbs fails it returns, and the Kickstart goes on.
+- `amiga/boot/boot.s` is the boot block (1024 bytes). Kickstart runs it with A1 = the trackdisk IORequest and A6 = exec.
+  **One disk for both machines**: the block reads DENISEID (`$DFF07C`, low byte `$F8` on AGA) to find the chip set, takes that
+  machine's entry of the table at the end of the block (disk offset, size on the disk, memory, base), does `AllocAbs` at the
+  base, reads the program with `DoIO` (CMD_READ) and jumps to it. If AllocAbs fails it returns, and the Kickstart goes on.
 - **The base differs by machine.** The A500 (Kickstart 1.3) takes 0x40000. The A1200 (AGA) refuses AllocAbs at 0x40000 (CI run
   52237065746: `Memory freed twice`, the program never ran; probe run 52251136553: 0x40000, 0x60000 and 0x80000 fail, 0x100000
-  works). So the A1200 disk is linked at **0x100000** and its boot block carries that address. `make.py` has the table
-  (`MACHINES`) and writes one disk per machine: `name.adf` (A500) and `name-a1200.adf`.
-- The program is linked at that base (`amiga/boot/program.ld`, `PROGBASE` replaced by `make.py`): code and read-only data, then
-  initialised data, the bss, and a 16 KB stack. The image is in the disk file; `make.py` writes the file length and the memory size
-  into the last eight bytes of the boot block, and the checksum.
+  works). So the disk holds two programs: the A500's at 0x40000 and the A1200's at 0x100000. `make.py` has the table (`MACHINES`).
+- Disk layout (`make.py`, `make_adf`): boot block (bytes 0 to 1023), directory (1024 to 2047, see below), the A500's program,
+  the A1200's program, then the files. Each program is linked at its base (`amiga/boot/program.ld`, `PROGBASE` replaced by
+  `make.py`): code and read-only data, then initialised data, the bss, and a 16 KB stack. `make.py` writes the disk offset, the
+  file length and the memory size of each program into the table, and the checksum.
+- The test disks are `bench-<part>.adf`, `view.adf` and the game's `mare-nox-amiga.adf` (the war): one file each, both machines.
 - Chip memory is not used by the bench at all (no DMA, no screen). The bench's numbers sit in the program's own data as the
   **told words**: eight marks, then `done`, the timer total, the tick count, the number count and the numbers.
 
