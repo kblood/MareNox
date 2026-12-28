@@ -256,8 +256,8 @@ Briefing, Commander Ines Okafor-Lund (`scenes/mandate-2.scene`):
 - Screen 2 da: "Der står en mast i nord.|Den rækker otte felter, tror vi.|Hold øje med stenene."
 - Screen 3 en: "Gatekeepers stop sparks.|Barracks make troopers.|Panels give power by day only."
 - Screen 3 da: "Portvagter standser gnister.|Kaserne laver astronauter.|Solpaneler giver strøm om dagen."
-- Screen 4 en: "Two haulers are here. Send them only|when the field is quiet. Losing one|costs helium."
-- Screen 4 da: "Der er to høstere. Send dem kun,|når marken er stille. Mister vi en,|mister vi helium."
+- Screen 4 en: "One hauler is here. Send it out only|when the field is quiet. Losing it|costs helium."
+- Screen 4 da: "Der er en høster. Send den kun ud,|når marken er stille. Mister vi den,|mister vi helium."
 
 Timetable, in words (seconds from the start):
 
@@ -511,8 +511,8 @@ Briefing, Commander Ines Okafor-Lund (`scenes/mandate-4.scene`):
 - Screen 2 da: "Stenkasteren er vores: 90 skade|for 100 sand, et skud i minuttet.|Den lader op et minut først."
 - Screen 3 en: "In the shadow the Quorum shoots|faster, and we see two tiles less.|Solar panels give nothing in it."
 - Screen 3 da: "I skyggen skyder Kvorum hurtigere,|og vi ser to felter mindre.|Solpanelerne giver intet i den."
-- Screen 4 en: "Pads can be built now. With a pad,|the bay makes petrels and hoppers.|A pad mends what stands on it."
-- Screen 4 da: "Servicedæk kan nu bygges. Med det|laver værkstedet stormsvaler|og hoppere. Dækket lapper."
+- Screen 4 en: "Pads can be built now. With a pad,|the bay makes petrels and hoppers.|A pad mends what stands beside it."
+- Screen 4 da: "Servicedæk kan nu bygges. Med det|laver værkstedet stormsvaler|og hoppere. Det lapper naboer."
 
 Timetable, in words (seconds from the start):
 

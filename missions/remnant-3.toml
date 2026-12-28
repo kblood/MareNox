@@ -1,5 +1,5 @@
 # The last pad: a mole takes Signe under the rim to the Last Pad, without a base. docs/missions/remnant.md, R3
-# The mole walks through the rim gaps: there are no tunnels yet (core/README.md), so the gaps stand open for both sides.
+# The mole walks through the rim gaps: the gaps stand open for both sides.
 foe = "mandate"
 third = true
 night = 37

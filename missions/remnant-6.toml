@@ -1,5 +1,5 @@
 # The ring: the three ring places stay free of Mandate units until the names are read. docs/missions/remnant.md, R6
-# Not in the core yet: the shafts that open to the ring, the Mass Driver's shot (a scripted stone here) and the hoppers' flight (troopers are set down here).
+# Simpler here than in the story: no shafts open to the ring, the Mass Driver's shot is a scripted stone, and the troopers are set down without hoppers.
 # The clock is 904 s: 896 s is the nearest step of 8 s to the 900 s of the story. Time 904 loses, so the win is looked at first at 896.
 foe = "mandate"
 third = true

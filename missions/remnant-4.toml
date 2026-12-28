@@ -1,6 +1,6 @@
 # The masts field: the shafts hold under the Quorum masts until 03:00. docs/missions/remnant.md, R4
 # The rim gap stays rock until the mole opens it at 139 s; the Mandate stone falls on Mast 3 at 554 s.
-# No tunnels, no whisper, no crack in a shaft, no mole in the story: left out (see the report).
+# Left out of the story here: the whisper, the crack in a shaft and the mole.
 foe = "quorum"
 third = true
 night = 0

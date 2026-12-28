@@ -59,7 +59,7 @@ rows (`nox_save_mission`); the rows are not in the file. `test/save.c` plays the
 ## Rules as built, where the plan left them open
 - Range is a circle: `dx*dx + dy*dy <= r*r + r`. Long units cannot hit nearer than 2 tiles.
 - Building on sand is forbidden. A building's queue holds one kind.
-- A veteran (3 kills) heals 1 hp every 16 ticks. A pad heals units beside it.
+- A veteran (2 kills) heals 1 hp every 16 ticks. A pad heals units beside it.
 - Units who were sent to the same place rest beside those who got there first.
 - When somebody is under fire, idle fighters of the same side within 7 tiles of the shooter come to help.
 - **Tunnels:** a Remnant unit sent to a shaft of its own walks to the nearest one and comes up there, when that is quicker. 4 seconds and 2

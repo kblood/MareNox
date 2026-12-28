@@ -14,8 +14,8 @@ wait 2.8
 say da "Portvagter standser gnister.|Kaserne laver astronauter.|Solpaneler giver strøm om dagen."
 say en "Gatekeepers stop sparks.|Barracks make troopers.|Panels give power by day only."
 wait 2.8
-say da "Der er to høstere. Send dem kun,|når marken er stille. Mister vi en,|mister vi helium."
-say en "Two haulers are here. Send them only|when the field is quiet. Losing one|costs helium."
+say da "Der er en høster. Send den kun ud,|når marken er stille. Mister vi den,|mister vi helium."
+say en "One hauler is here. Send it out only|when the field is quiet. Losing it|costs helium."
 wait 2.8
 clear
 end

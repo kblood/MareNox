@@ -64,7 +64,7 @@ of `core/test/run.py` 26 - 20, 26 - 20 and 25 - 23 games. Hard: 26 - 74, 39 - 61
 for the easy computer plays against people. All 18 missions can still be won.
 
 ## Open
-1. The hopper (130 sand, 30 helium) loses to everything but long units; its flight is not in the core yet, so it is not judged.
+1. The hopper (130 sand, 30 helium) loses to everything but long units; its flight is in the core now, but these fights were run without it, so it is not judged.
 2. Mandate against Remnant swings with the seeds at the normal level (33 to 67 in one set of 96 games, 25 to 23 in another), Quorum against Mandate 26 to 74 at the hard one.
 3. Outside its signal the Quorum loses mixed fights by about 50 %, inside it wins by about 40 %. That is the idea, but the swing may be too big.
 4. The computer player has three levels but always builds in the same order.

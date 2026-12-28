@@ -74,8 +74,8 @@ da = "Lagune er brændt. Hovedbogen tabt.|Vi tæller en fragt mindre."
 en = "Lagune is gone with the ledger.|We will be billed for it, again."
 da = "Lagune er væk med hovedbogen.|Vi bliver faktureret for det igen."
 [say.start]
-en = "Our glass is charged and standing.|It fires 160 on 3 by 3, in the sun.|Keep it in the sun. Watch the west."
-da = "Vores glas er ladet og står.|Det skyder 160 på 3 x 3, i solen.|Hold det i solen. Hold øje mod vest."
+en = "Our glass stands. Three minutes to|charge. It fires 160 on 3 by 3.|Keep it in the sun. Watch the west."
+da = "Vores glas står. Det lades på tre|minutter. Det skyder 160 på 3 x 3.|Hold det i solen. Hold øje mod vest."
 [say.shadow]
 en = "The shadow covers the glass now.|The glass cannot fire into shadow.|It will be back in the sun soon."
 da = "Skyggen dækker glasset nu.|Glasset skyder ikke ind i skyggen.|Det kommer snart tilbage i solen."
