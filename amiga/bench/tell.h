@@ -25,6 +25,7 @@
 #define TELL_SPEED 68
 #define TELL_POLLS 80              /* the mouse polls of input.c (in_poll), and those that found the left button down */
 #define TELL_DOWN 81
+#define TELL_PRA 82                /* the last mouse poll: the CIA-A port A byte in the high byte, its direction byte in the low */
 
 enum {
     ST_LOADING = 1, ST_TITLE, ST_SIDES, ST_MISSIONS, ST_STORY, ST_GOAL, ST_WAR,

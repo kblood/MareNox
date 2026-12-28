@@ -11,6 +11,7 @@
 #define CIAA_PRA (*(volatile nox_u8 *)0xBFE001UL)
 #define CIAA_SDR (*(volatile nox_u8 *)0xBFEC01UL)
 #define CIAA_ICR (*(volatile nox_u8 *)0xBFED01UL)      /* reading it clears the flags: bit 3 is the serial port's */
+#define CIAA_DDRA (*(volatile nox_u8 *)0xBFE201UL)     /* the direction of CIA-A port A's lines: bit 6, the left button, must be an input */
 #define CIAA_CRA (*(volatile nox_u8 *)0xBFEE01UL)      /* bit 6: SPMODE, 1 the serial line is an output (the handshake) */
 
 #define SCREEN_W 320
@@ -82,6 +83,7 @@ void in_poll(void)
     told[TELL_POLLS] = (nox_u16)(told[TELL_POLLS] + 1);
     if (now_left)
         told[TELL_DOWN] = (nox_u16)(told[TELL_DOWN] + 1);
+    told[TELL_PRA] = (nox_u16)(((nox_u16)CIAA_PRA << 8) | CIAA_DDRA);
 
     if (dx > 127)
         dx -= 256;
