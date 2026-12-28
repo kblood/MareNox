@@ -149,10 +149,20 @@ static void span(pnl_canvas *cv, int x0, int y, int n, int colour)
     }
 }
 
+/* A panel draw is slow on a 68000: the input is sampled between its pieces (a row, a glyph), so that a click made during a
+   long redraw is not lost. */
+static void pnl_tick(pnl_canvas *cv)
+{
+    if (cv && cv->poll) cv->poll();
+}
+
 void pnl_fill(pnl_canvas *cv, int x, int y, int w, int h, int colour)
 {
     int j;
-    for (j = 0; j < h; j++) span(cv, x, y + j, w, colour);
+    for (j = 0; j < h; j++) {
+        span(cv, x, y + j, w, colour);
+        pnl_tick(cv);
+    }
 }
 
 void pnl_glyph(pnl_canvas *cv, int x, int y, int g, int colour)
@@ -181,6 +191,7 @@ int pnl_text(pnl_canvas *cv, int x, int y, const nox_u8 *s, int n, int colour)
     int i;
     for (i = 0; i < n; i++) {
         pnl_glyph(cv, x, y, s[i], colour);
+        pnl_tick(cv);
         x += PN_GLYPH_W;
     }
     return x;
@@ -206,6 +217,7 @@ static void put_picture(pnl_canvas *cv, int x, int y, const nox_u8 *dots, int w,
                 c = d;
             }
         }
+        pnl_tick(cv);
     }
 }
 
@@ -1394,5 +1406,6 @@ void pnl_draw(pnl_canvas *cv)
     draw_chosen(cv);
     if (cv->poll) cv->poll();
     draw_tabs(cv);
+    if (cv->poll) cv->poll();
     draw_cells(cv);
 }
