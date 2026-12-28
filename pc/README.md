@@ -22,9 +22,9 @@ To run the program with an AddressSanitizer and UBSan build on Linux:
 
 Start `marenox` (Windows: `marenox.exe`). The title menu has:
 
-- Campaign - the missions of both sides, in order. A mission stays locked until the one before it is won.
-- Watch two computers - two computer sides play each other.
-- Free war - choose your side (the Quorum or the Mandate), the map and start.
+- Campaign - choose a side (the Quorum, the Mandate or the Remnant), then its six missions in order. A mission stays locked until the one before it is won.
+- Watch two computers - two computer sides play each other: choose any two of the three sides, the map and start.
+- Free war - choose your side and the side against you (the Quorum, the Mandate or the Remnant; the two must differ), one of the eight maps, and start.
 - Language - switches between Dansk and English (the title menu shows the other language's name).
 - Volume - the sound level (Lyd 1 to 8 af 8).
 
@@ -45,7 +45,7 @@ Save data goes to `MARENOX.SAV` in the folder of the program. The headless progr
 
 The headless program makes no sound at all (its sound call does nothing). The window tests in CI run on the dummy audio driver, so nothing is played on the CI machine.
 
-CI (`.github/workflows/pc.yml`) builds both programs, runs all the scripts on Linux, runs the window under Xvfb, compares the menu pictures with the Windows program, and runs a separate job with AddressSanitizer and UBSan. The DOS build check and the DOSBox-X timing are in `dos.yml`, not yet green.
+CI (`.github/workflows/pc.yml`) builds both programs, runs all the scripts on Linux, runs the window under Xvfb, compares the menu pictures with the Windows program, and runs a separate job with AddressSanitizer and UBSan. The DOS build check and the DOSBox-X timing are in `dos.yml`.
 
 ## Not there yet
 

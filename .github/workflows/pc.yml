@@ -7,9 +7,9 @@ name: PC
 
 on:
   push:
-    paths: ["pc/**", "core/**", "art/**", "rules/**", "tools/**", "scenes/**", "missions/**", "music/**", ".github/workflows/pc.yml"]
+    paths: ["pc/**", "core/**", "art/**", "rules/**", "tools/**", "scenes/**", "music/**", ".github/workflows/pc.yml"]
   pull_request:
-    paths: ["pc/**", "core/**", "art/**", "rules/**", "tools/**", "scenes/**", "missions/**", "music/**", ".github/workflows/pc.yml"]
+    paths: ["pc/**", "core/**", "art/**", "rules/**", "tools/**", "scenes/**", "music/**", ".github/workflows/pc.yml"]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: pc-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false     # a run past its build is never cancelled: its pictures and packages are kept
 
 jobs:
   linux:
@@ -34,7 +34,7 @@ jobs:
         run: |
           python3 pc/build.py sdl
           python3 pc/build.py win64
-      - name: Tests - each pc/test/NAME.c that has a main(), with its script
+      - name: Tests - each pc/test/NAME.c that has a main(), each the way its header says it is run
         run: |
           set -eu
           mkdir -p test-results/pc
@@ -42,12 +42,25 @@ jobs:
             n=$(basename "$c" .c)
             grep -q "int main" "$c" || continue
             python3 pc/build.py test "$n"
-            s="pc/test/$n.txt"
-            if [ ! -f "$s" ]; then
-              s="test-results/pc/$n.txt"
-              printf 'wait 5\nshot test-results/pc/%s.png\nquit\n' "$n" > "$s"
-            fi
-            timeout 120 "./pc/built/test-$n" "$s"
+            case "$n" in
+              snd)
+                # the sound test takes subcommands, not a script: the effect slots, the tune as registers and as a wav
+                t=./pc/built/test-snd
+                timeout 120 $t fxslots
+                timeout 120 $t regs briefing 500 test-results/pc/snd-briefing-regs.txt
+                timeout 120 $t tune briefing 22050 2 test-results/pc/snd-briefing.wav
+                timeout 120 $t effect 0 22050 test-results/pc/snd-effect0.wav
+                timeout 120 $t speed briefing 22050 1
+                ;;
+              *)
+                s="pc/test/$n.txt"
+                if [ ! -f "$s" ]; then
+                  s="test-results/pc/$n.txt"
+                  printf 'wait 5\nshot test-results/pc/%s.png\nquit\n' "$n" > "$s"
+                fi
+                timeout 120 "./pc/built/test-$n" "$s"
+                ;;
+            esac
           done
       - name: Scripts - the game without a window plays pc/test/*.txt and every campaign mission (pictures in test-results/pc/)
         run: |
@@ -206,3 +219,34 @@ jobs:
           set -eu
           python3 pc/build.py head
           python3 pc/test/play.py run
+      - name: The pc/test/NAME.c programs with AddressSanitizer and UBSan, each as the Tests step runs it
+        env:
+          CC: clang
+          MARENOX_SANITIZE: "1"
+          ASAN_OPTIONS: "detect_leaks=1:halt_on_error=1:abort_on_error=0"
+          UBSAN_OPTIONS: "halt_on_error=1:print_stacktrace=1"
+        run: |
+          set -eu
+          mkdir -p test-results/pc
+          for c in pc/test/*.c; do
+            n=$(basename "$c" .c)
+            grep -q "int main" "$c" || continue
+            python3 pc/build.py test "$n"
+            case "$n" in
+              snd)
+                t=./pc/built/test-snd
+                timeout 120 $t fxslots
+                timeout 120 $t regs briefing 500 test-results/pc/snd-san-regs.txt
+                timeout 120 $t tune briefing 22050 2 test-results/pc/snd-san.wav
+                timeout 120 $t effect 0 22050 test-results/pc/snd-san-effect0.wav
+                ;;
+              *)
+                s="pc/test/$n.txt"
+                if [ ! -f "$s" ]; then
+                  s="test-results/pc/$n.txt"
+                  printf 'wait 5\nquit\n' > "$s"
+                fi
+                timeout 120 "./pc/built/test-$n" "$s"
+                ;;
+            esac
+          done
