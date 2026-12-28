@@ -44,6 +44,8 @@ void plat_frame(void);                    /* shows scr, waits for the next pictu
 u32 plat_ms(void);                        /* a clock; in head.c it goes 20 ms a plat_frame, so tests are the same every time */
 void plat_sound(int on);                  /* 0: the sound's interrupt or thread stands still (while snd.c changes its state) */
 const char *plat_file(const char *name);  /* where a file of the game lies */
+void plat_full(int on);                  /* the window full screen (1) or not (0); F11 and Alt+Enter in sdl.c, kept in the settings */
+int plat_is_full(void);                  /* 1 when the window is full screen; DOS and the headless program have no window: 0 */
 const char *plat_save_file(const char *name);   /* where a file of the user lies: saves, settings (sdl.c: the preferences folder) */
 
 /* ---- base.c: the data file, letters, simple drawing ---- */
@@ -94,6 +96,7 @@ void view_events(void);                   /* once after every nox_tick */
 void view_draw(int alpha);                /* the whole map window; alpha 0..255: how far we are into the next tick */
 void view_small(void);                    /* the small map with the window's frame */
 void view_goals(int n, const u8 *x, const u8 *y, const u8 *r); /* the places of the win line: a blinking frame of 2 r + 1 tiles each */
+void view_loses(int n, const u8 *x, const u8 *y, const u8 *r); /* the places of the lose line: the same frames, in red */
 void view_look(int tx, int ty);           /* the camera so that this tile is in the middle, kept on the map */
 int view_unit(int sx, int sy, int slot);  /* the unit of that slot drawn under this dot of the screen, or -1 */
 int view_bld(int sx, int sy);             /* the building seen there, or -1 */
@@ -115,6 +118,8 @@ void hand_frame(void);                    /* once a picture, after plat_frame: i
 void hand_tick(void);                     /* once after every nox_tick: messages, alarms, the dead leave the choice */
 void hand_draw(void);                     /* strip, panel, messages, pointer; after view_draw */
 void hand_goal(const char *utf8);          /* the goal of the mission, on the top line of the map; 0 for none (a free war) */
+void hand_over(void);                    /* the war is over: nothing stays chosen or placed, no hint or tag is drawn */
+void hand_hold(int on);                  /* the mission must be held: its clock says "hold out" */
 void hand_draw_clean(void);               /* the same without the words, messages, hints and pointer: the backdrop of a menu */
 void hand_say(const char *utf8);          /* words of a mission: up to 4 rows, "|" ends a row; over the map until pressed or 12 s */
 void hand_message(const char *utf8);      /* a short line */

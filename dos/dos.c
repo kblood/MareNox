@@ -609,3 +609,5 @@ const char *plat_file(const char *name)
 
 /* saves and settings: beside the program, with 8.3 names (save.c) */
 const char *plat_save_file(const char *name) { return plat_file(name); }
+void plat_full(int on) { (void)on; }      /* DOS has no window */
+int plat_is_full(void) { return 0; }

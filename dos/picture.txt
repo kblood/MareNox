@@ -18,7 +18,7 @@ wait 60
 shot P2.PNG
 key ESC
 wait 3
-click 160 68
+click 160 100
 wait 3
 shot P3.PNG
 click 160 100

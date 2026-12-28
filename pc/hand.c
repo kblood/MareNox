@@ -61,6 +61,8 @@ typedef struct { int act, kind, bld, reason, arg; } Item;
 /* ---- the state a view reads or the game sets ---- */
 u8 sel[NOX_UNITS];
 int sel_bld = -1, placing = -1, aiming = -1;
+static int hints_off;                    /* the war is over (hand_over): no hint, what-line or tag is drawn */
+static int hold_on;                      /* the mission must be held (hand_hold): its clock says so */
 int drag_on, drag_x0, drag_y0, drag_x1, drag_y1;
 int want_end;
 int speed = 1;
@@ -848,9 +850,9 @@ static void strip(void)
     if (g_mission && g_limit) {
         rem = (int)g_limit - (int)(nox_ticks() / 10);
         if (rem < 0) rem = 0;
-        sprintf(t, "%s %d:%02d", word(W_TIME_LEFT), rem / 60, rem % 60);
+        sprintf(t, "%s %d:%02d", word(hold_on ? W_TIME_HOLD : W_TIME_LEFT), rem / 60, rem % 60);
         x = txt_w(t);
-        txt(SCR_W - 2 - x, 0, t, rem < 30 ? COL(P_RED1) : COL(P_WHITE));
+        txt(SCR_W - 2 - x, 0, t, rem <= 60 ? COL(P_RED1) : COL(P_WHITE));   /* the last minute is red */
     }
 }
 
@@ -1022,7 +1024,24 @@ static void item_tag(void)
     if (hover_item < 0 || hover_item >= n_items) return;
     it = &items[hover_item];
     name = item_name(it);
+    if (hints_off) return;
     if (it->act != ACT_AIM && txt_w(name) <= HAND_CELL - 2) return;
+    if (it->reason != RS_NONE && in.x >= PANEL_X) {
+        /* in the panel a line this long runs over the map's edge: the name and the reason, one under the other, at the panel's edge */
+        int w1, w2;
+        char r[120];
+        sprintf(t, "%s:", name);
+        sprintf(r, "%s", reason_text(it->reason, it->arg));
+        w1 = txt_w(t) + 4, w2 = txt_w(r) + 4;
+        w = w1 > w2 ? w1 : w2;
+        x = PANEL_X + 2;
+        y = in.y + 10;
+        if (y + 19 > SCR_H) y = SCR_H - 19;
+        box(x - 1, y - 1, w + 2, 20, COL(P_BLACK));
+        txt(x + 1, y, t, COL(P_WHITE));
+        txt(x + 1, y + 9, r, COL(P_RED1));
+        return;
+    }
     if (it->reason != RS_NONE) sprintf(t, "%s: %s", name, reason_text(it->reason, it->arg));
     else sprintf(t, "%s", item_text(it));
     w = txt_w(t) + 4;
@@ -1068,6 +1087,7 @@ static void hint_band(void)
 {
     const char *s = 0;
     int red = 0, tx, ty, arg = 0, r, on_map = tile_at(in.x, in.y, &tx, &ty);
+    if (hints_off) return;
     if (hover_item >= 0) {
         s = item_text(&items[hover_item]);
         red = items[hover_item].reason != RS_NONE;
@@ -1147,6 +1167,7 @@ static void advice_band(void)
 static void what_band(void)
 {
     const char *s = 0;
+    if (hints_off) return;
     if (hover_item >= 0) {
         const Item *it = &items[hover_item];
         s = word(it->act == ACT_MAKE ? W_WHAT_U0 + it->kind : W_WHAT_B0 + it->kind);
@@ -1325,6 +1346,8 @@ int hand_saying(void)
 void hand_start(void)
 {
     int b;
+    hints_off = 0;
+    hold_on = 0;
     clear_all();
     speed = 1;
     paused_speed = 0;
@@ -1606,6 +1629,14 @@ static void draw_base(void)
 void hand_draw(void)
 {
     draw_base();
+    if (hints_off) {
+        /* the war is over: the lines over the map (messages, hint band) are cleared, nothing new is written in them */
+        int i, y = MAP_Y + 2 + (goal_text ? 9 : 0);
+        for (i = 0; i < msg_n; i++, y += 9) box(0, y - 1, txt_w(msg_text[i]) + 4, 9, 0);
+        box(0, HAND_BAND_Y, MAP_WW, 8, 0);
+        say_draw();
+        return;
+    }
     messages();
     say_draw();
     hint_band();
@@ -1619,3 +1650,15 @@ void hand_draw_clean(void)
 {
     draw_base();
 }
+
+/* the war is over and the end box is up: nothing stays chosen, placed or aimed, and no hint, what-line or tag is drawn */
+void hand_over(void)
+{
+    int u;
+    for (u = 0; u < NOX_UNITS; u++) sel[u] = 0;
+    sel_bld = -1, placing = -1, aiming = -1, hover_item = -1;
+    hints_off = 1;
+}
+
+/* the mission's clock says "hold out" (its rules hold the goal for some time): set when the war begins */
+void hand_hold(int on) { hold_on = on; }

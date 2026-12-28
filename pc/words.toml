@@ -450,6 +450,9 @@ da = "Minen faldt."
 [time_left]
 en = "Time left"
 da = "Tid tilbage"
+[time_hold]
+en = "Hold out"
+da = "Hold ud"
 [hint_sand]
 en = "Much sand banked: build or make more"
 da = "Meget sand: byg eller lav mere"

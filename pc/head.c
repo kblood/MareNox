@@ -119,6 +119,9 @@ void plat_end(void)
 void plat_palette(const u8 *rgb, int first, int n) { memcpy(pal + 3 * first, rgb, (size_t)(3 * n)); }
 u32 plat_ms(void) { return ms; }
 void plat_sound(int on) { (void)on; }
+static int full_flag;                     /* no window: the setting is kept, nothing is shown */
+void plat_full(int on) { full_flag = on != 0; }
+int plat_is_full(void) { return full_flag; }
 
 const char *plat_file(const char *name)
 {

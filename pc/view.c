@@ -667,16 +667,30 @@ void view_goals(int n, const u8 *x, const u8 *y, const u8 *r)
     goal_n = n > GOAL_N ? GOAL_N : n;
     for (g = 0; g < goal_n; g++) goal_x[g] = x[g], goal_y[g] = y[g], goal_r[g] = r[g] ? r[g] : 1;
 }
+/* the way lost: the same frames, in red, for the lose line of the mission */
+static int lose_n;
+static u8 lose_x[GOAL_N], lose_y[GOAL_N], lose_r[GOAL_N];
+void view_loses(int n, const u8 *x, const u8 *y, const u8 *r)
+{
+    int g;
+    lose_n = n > GOAL_N ? GOAL_N : n;
+    for (g = 0; g < lose_n; g++) lose_x[g] = x[g], lose_y[g] = y[g], lose_r[g] = r[g] ? r[g] : 1;
+}
 static int goal_shown(void) { return ((nox_ticks() / 8) & 1) == 0; }     /* 0.8 s on, 0.8 s off */
 static u8 goal_colour(void) { return (u8)(C_TEAM + 4 * (int)g_side[me] + 2); }
+static void frames_draw(int n, const u8 *x, const u8 *y, const u8 *r, u8 colour)
+{
+    int g, rr, w;
+    for (g = 0; g < n; g++) {
+        rr = r[g], w = (2 * rr + 1) * TILE;
+        outline(WIN_X0 + (x[g] - rr) * TILE - cam_x, WIN_Y0 + (y[g] - rr) * TILE - cam_y, w, w, colour);
+    }
+}
 static void draw_goals(void)
 {
-    int g, r, w;
-    if (!goal_n || !goal_shown()) return;
-    for (g = 0; g < goal_n; g++) {
-        r = goal_r[g], w = (2 * r + 1) * TILE;
-        outline(WIN_X0 + (goal_x[g] - r) * TILE - cam_x, WIN_Y0 + (goal_y[g] - r) * TILE - cam_y, w, w, goal_colour());
-    }
+    if (!goal_shown()) return;
+    frames_draw(goal_n, goal_x, goal_y, goal_r, goal_colour());
+    frames_draw(lose_n, lose_x, lose_y, lose_r, RED);
 }
 
 /* the marks of choice and the health bars: over what is hurt or chosen */
@@ -813,11 +827,14 @@ void view_small(void)
     dw = MAP_WW * dpt / TILE, dh = MAP_HH * dpt / TILE;
     for (i = 0; i <= dw; i++) mini_dot(SMALL_X + x0 + i, SMALL_Y + y0, WHITE), mini_dot(SMALL_X + x0 + i, SMALL_Y + y0 + dh, WHITE);
     for (j = 0; j <= dh; j++) mini_dot(SMALL_X + x0, SMALL_Y + y0 + j, WHITE), mini_dot(SMALL_X + x0 + dw, SMALL_Y + y0 + j, WHITE);
-    if (goal_n && goal_shown()) {
-        for (k = 0; k < goal_n; k++) {
-            int r = goal_r[k], gx = SMALL_X + (goal_x[k] - r) * dpt, gy = SMALL_Y + (goal_y[k] - r) * dpt, gw = (2 * r + 1) * dpt;
-            for (i = 0; i <= gw; i++) mini_dot(gx + i, gy, goal_colour()), mini_dot(gx + i, gy + gw, goal_colour());
-            for (j = 0; j <= gw; j++) mini_dot(gx, gy + j, goal_colour()), mini_dot(gx + gw, gy + j, goal_colour());
+    if (goal_shown()) {
+        for (k = 0; k < goal_n + lose_n; k++) {
+            int lose = k >= goal_n, q = lose ? k - goal_n : k;
+            const u8 *px = lose ? lose_x : goal_x, *py = lose ? lose_y : goal_y, *pr = lose ? lose_r : goal_r;
+            u8 colour = lose ? RED : goal_colour();
+            int r = pr[q], gx = SMALL_X + (px[q] - r) * dpt, gy = SMALL_Y + (py[q] - r) * dpt, gw = (2 * r + 1) * dpt;
+            for (i = 0; i <= gw; i++) mini_dot(gx + i, gy, colour), mini_dot(gx + i, gy + gw, colour);
+            for (j = 0; j <= gw; j++) mini_dot(gx, gy + j, colour), mini_dot(gx + gw, gy + j, colour);
         }
     }
     for (i = -1; i <= NOX_W * dpt; i++) {
@@ -929,7 +946,7 @@ void view_start(void)
     char name[16];
     const u8 *cells[64];
     int k, s, v, c, n, side, j, i;
-    goal_n = 0;
+    goal_n = 0, lose_n = 0;
     grey_tab = pak("vgrey", 0);
     for (k = 0; k < NOX_NUNITS; k++) {
         sprintf(name, "vu%02d", k);

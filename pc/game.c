@@ -98,7 +98,7 @@ static void save_game(void)
     FILE *f = fopen(plat_save_file(G_SAVE), "w");
     int s, k;
     if (!f) return;
-    fprintf(f, "lang %d\nvol %d\nintro %d\nadvice %d\nfreedone %d\nlevel %d\n", lang, volume, intro_seen, advice_opt, free_done, war_level);
+    fprintf(f, "lang %d\nvol %d\nintro %d\nadvice %d\nfreedone %d\nlevel %d\nfull %d\n", lang, volume, intro_seen, advice_opt, free_done, war_level, plat_is_full());
     for (s = 0; s < 3; s++) for (k = 0; k < 6; k++) if (won[s][k]) fprintf(f, "won %d %d\n", s, k);
     fclose(f);
 }
@@ -116,6 +116,7 @@ static void load_game(void)
         else if (!strcmp(w, "advice") && fscanf(f, "%d", &v) == 1) advice_opt = v != 0;
         else if (!strcmp(w, "freedone") && fscanf(f, "%d", &v) == 1) free_done = v != 0;
         else if (!strcmp(w, "level") && fscanf(f, "%d", &v) == 1) war_level = v < 0 ? 0 : v > 2 ? 2 : v;
+        else if (!strcmp(w, "full") && fscanf(f, "%d", &v) == 1) plat_full(v != 0);   /* the window as it was left */
         else if (!strcmp(w, "won") && fscanf(f, "%d %d", &s, &k) == 2) {
             if (s >= 0 && s < 3 && k >= 0 && k < 6) won[s][k] = 1;
         }
@@ -342,22 +343,28 @@ static void apply_loaded(const SaveInfo *ld)
     hand_say_set(ld->say);
 }
 
-/* The places of a mission's win line (the way out, the goal): the conditions that name a place are at (2 tiles round it), free
- * and stand (b tiles round it). Read from the rules bytes here until the core gives them: a condition is 6 bytes, the list
- * ends with 0, and its offset is in the head (16). */
-static void mission_places(int idx)
+/* The places of a mission's win line (the way out, the goal) and of its lose line (the way lost): the conditions that name a
+ * place are at (2 tiles round it), free and stand (b tiles round it). Read from the rules bytes here until the core gives them:
+ * a condition is 6 bytes, the list ends with 0, and its offset is in the head (16 for the win, 17 for the lose). */
+static int places_read(int idx, int list, u8 *x, u8 *y, u8 *r)
 {
-    u8 x[8], y[8], r[8];
     const nox_u8 *c;
     int n = 0;
     if (idx >= 0 && idx < 18) {
-        for (c = nox_msn_rules[idx] + nox_msn_rules[idx][16]; *c && n < 8; c += 6) {
+        for (c = nox_msn_rules[idx] + nox_msn_rules[idx][list]; *c && n < 8; c += 6) {
             if (c[0] != NOX_MC_AT && c[0] != NOX_MC_FREE && c[0] != NOX_MC_STAND) continue;
             x[n] = c[3], y[n] = c[4], r[n] = c[0] == NOX_MC_AT ? 2 : c[2];
             n++;
         }
     }
+    return n;
+}
+static void mission_places(int idx)
+{
+    u8 x[8], y[8], r[8], lx[8], ly[8], lr[8];
+    int n = places_read(idx, 16, x, y, r), m = places_read(idx, 17, lx, ly, lr);
     view_goals(n, x, y, r);
+    view_loses(m, lx, ly, lr);
 }
 
 /* the view and the hand for a war that begins or goes on from a save */
@@ -368,6 +375,8 @@ static void war_begin(const Fight *f, int watch)
     hand_start();
     hand_advice(f->idx < 0 && !watch && !free_done && advice_opt);
     hand_goal(f->idx >= 0 && nox_msn_goal[f->idx] ? nox_msn_goal[f->idx][lang] : 0);
+    /* a goal to hold: the clock says "hold out". Byte 9 of the rules is the looks of the hold, and 1 for a mission with none (core/missions.py) */
+    hand_hold(f->idx >= 0 && f->idx < 18 && nox_msn_rules[f->idx][9] > 1);
     mission_places(f->idx);
 }
 
@@ -721,6 +730,7 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
         won[idx / 6][idx % 6] = 1;
         save_game();
     }
+    hand_over();    /* the end box is up: no choice, placing, aim or hint stays under it */
     view_draw(0);   /* the battle without the words: the end box is drawn over this */
     hand_draw();
     memcpy(back, scr, sizeof back);

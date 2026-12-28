@@ -17,6 +17,7 @@
 #include <string.h>
 #include "SDL.h"
 #include "pc.h"
+#include "winsize.h"
 #include "music.h"
 
 #define RATE 44100                        /* the window's sound; a script's sound is the same */
@@ -175,7 +176,13 @@ int plat_start(int argc, char **argv)
     }
     if (SDL_Init(SDL_INIT_VIDEO)) { printf("no video: %s\n", SDL_GetError()); return 1; }
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");                 /* nearest: no smoothing */
-    win = SDL_CreateWindow("Mare Nox", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 3 * SCR_W, 3 * SCR_H, SDL_WINDOW_RESIZABLE);
+    {
+        /* the largest whole multiple of the picture that fits the screen's usable part (the title bar is kept clear) */
+        SDL_Rect usable;
+        int scale = 3;
+        if (SDL_GetDisplayUsableBounds(0, &usable) == 0) scale = win_scale(usable.w, usable.h, SCR_W, SCR_H);
+        win = SDL_CreateWindow("Mare Nox", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, scale * SCR_W, scale * SCR_H, SDL_WINDOW_RESIZABLE);
+    }
     if (!win) return fail("window");
     SDL_SetWindowMinimumSize(win, SCR_W, SCR_H);
     ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
@@ -332,17 +339,19 @@ static int code_of(SDL_Keycode k)
     return 0;
 }
 
-static void toggle_full(void)
+/* full screen or not: F11 and Alt+Enter toggle it; the game reads it back for the settings and sets it when it loads them */
+void plat_full(int on)
 {
-    full = !full;
-    SDL_SetWindowFullscreen(win, full ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    full = on != 0;
+    if (win) SDL_SetWindowFullscreen(win, full ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
 }
+int plat_is_full(void) { return full; }
 
 static void key(SDL_Keycode k, Uint16 mod, int repeat, int down)
 {
     int c;
     if (down && !repeat && (k == SDLK_F11 || (k == SDLK_RETURN && (mod & KMOD_ALT)))) {
-        toggle_full();
+        plat_full(!full);
         return;
     }
     c = code_of(k);
