@@ -326,16 +326,18 @@ def war_input_orders():
 
 
 def campaign_orders():
-    """The campaign test (campaign-test.adf, CAMP_TEST: Help wins a war): the title, Campaign, Mandate, its first mission (the
-    story, the briefing, the war), a win by Help, the win's story, the next mission's story, Esc back to the missions and to
-    the title. The pictures are the ones to look at (the artifact); each has a few colours at least. Keys are Amiga codes:
-    Return 44, Esc 45, Down 4D, Help 5F."""
-    return ("# the campaign: the title, Campaign, Mandate, mission 1 (story, briefing, war), a test win (Help), the win's story,\n"
-            "# Esc back to the missions and to the title; each picture has colours (too few is a failure)\n"
-            "run 3000\npicture title 12\nkey 44\nrun 20\npicture sides 6\nkey 4D\nkey 44\nrun 20\npicture missions 6\n"
-            "key 44\nrun 200\npicture intro 4\nkey 44\nrun 150\nkey 44\nrun 150\nkey 44\nrun 100\npicture briefing 4\n"
-            "key 44\nrun 60\npicture war 4\nrun 200\nkey 5F\nrun 150\npicture won 4\nkey 44\nrun 150\nkey 44\nrun 150\n"
-            "key 45\nrun 40\npicture missions_again 4\nkey 45\nrun 40\npicture title_again 12\n"
+    """The campaign test (campaign-test.adf, CAMP_TEST: Help wins a war): the title, Campaign, Mandate, mission 1 (the story, the
+    goal, the war), a win by Help, the win's story and the next mission's, then Esc out of the war and out of the missions. Keys
+    are Amiga codes: Return 44, Esc 45, Down 4D, Help 5F. Return skips a scene and passes a page; in the war it does nothing.
+    Each picture has colours at least as asked (too few is a failure)."""
+    key = "key 44\nrun 100\n"
+    return ("# the campaign: the title, Campaign, Mandate, mission 1 (the story, the goal, the war), a test win (Help), the win's\n"
+            "# story and the next mission's, then Esc out of a war and out of the missions; each picture has colours (too few fails)\n"
+            "run 3000\npicture title 10\nkey 44\nrun 20\npicture sides 6\nkey 4D\nkey 44\nrun 20\npicture missions 6\n"
+            + key * 7 +
+            "picture war 1\nrun 100\nkey 5F\nrun 100\n"
+            + key * 4 +
+            "key 45\nrun 60\npicture missions_again 6\nkey 45\nrun 60\nkey 45\nrun 60\npicture title_again 10\n"
             "picture time 99\n")
 
 

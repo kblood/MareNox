@@ -26,19 +26,35 @@ static nox_u16 pal[32];              /* 0..15 the story's colours, 16..20 the lo
 static const nox_u8 *title_pic, *logo_pic;
 static nox_u8 text[6][48];           /* the menus' own rows: the words with their numbers */
 
-/* Takes the fonts, the words, the palettes and the title's pictures from the disk. 0 when one is missing. */
+/* A stripe on the screen (the loading shows how far it got: stripe n is colour n + 1, from the top). */
+static void stripe(int n)
+{
+    scr_fill(0, 16 * n, SCR_W, 12, n + 1);
+}
+
+/* Takes the fonts, the words, the palettes and the title's pictures from the disk. 0 when one is missing: then the screen
+   shows the stripes up to the one that failed (its colour is the next one). Data memory is checked first. */
 static int load_all(void)
 {
     unsigned long size;
     const nox_u8 *f;
+    volatile unsigned long *probe = (volatile unsigned long *)DATA_BASE;
+    unsigned long keep = *probe;
     int i, n;
 
+    *probe = 0xA5C3F00FUL;
+    if (*probe != 0xA5C3F00FUL)
+        return 0;
+    *probe = keep;
+    stripe(0);
     f = dk_file("font", &size);
     if (!f || txt_font(f))
         return 0;
+    stripe(1);
     f = dk_file("words", &size);
     if (!f || txt_words(f))
         return 0;
+    stripe(2);
     f = dk_file("palette", &size);
     if (!f)
         return 0;
@@ -54,9 +70,13 @@ static int load_all(void)
         pal[16 + i] = (nox_u16)((f[2 * i] << 8) | f[2 * i + 1]);
     for (i = 21; i < 32; i++)
         pal[i] = 0;
+    stripe(3);
     title_pic = dk_file("pic-00", &size);
+    if (!title_pic)
+        return 0;
+    stripe(4);
     logo_pic = dk_file("logo", &size);
-    return title_pic != 0 && logo_pic != 0;
+    return logo_pic != 0;
 }
 
 /* The menus' screen: the title's picture and logo, the story's colours, no night, no keys waiting. */
@@ -313,17 +333,19 @@ int main(void)
     scr_start();
     in_start();
     dk_start();
-    /* while the files load the screen is white (colour 1); a disk without the game's files turns it red and stops */
+    /* while the files load: a stripe for each file that came (stripe n is colour n + 1); a failure stops it there */
     pal[1] = 0x0FFF;
     pal[2] = 0x0F00;
+    pal[3] = 0x00F0;
+    pal[4] = 0x000F;
+    pal[5] = 0x0FF0;
+    pal[6] = 0x0F0F;
     scr_palette(pal, 0);
-    scr_fill(0, 0, SCR_W, SCR_H, 1);
+    scr_fill(0, 0, SCR_W, SCR_H, 0);
     scr_on();
-    if (!load_all()) {
-        scr_fill(0, 0, SCR_W, SCR_H, 2);
+    if (!load_all())
         for (;;)
             scr_frame();
-    }
     title_menu();
     return 0;
 }
