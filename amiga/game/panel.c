@@ -1435,6 +1435,8 @@ void pnl_draw(pnl_canvas *cv)
         list_dirty = 0;
     }
     list_clamp();
+    /* the hover is the pointer's now: it is cleared here too, since the list is not built again for a pointer move */
+    hover_item = -1;
     if (point_x >= 0) {
         h = pnl_hit(point_x, point_y);
         if (h >= PNL_HIT_CELL && h < PNL_HIT_CELL + PNL_CELLS) {
