@@ -1,4 +1,4 @@
-# The masts field: the shafts hold under the Quorum masts until 03:00. docs/missions/remnant.md, R4
+# The masts field: the shafts hold under the Quorum masts until clock 0 (1152 s). docs/missions/remnant.md, R4
 # The rim gap stays rock until the mole opens it at 139 s; the Mandate stone falls on Mast 3 at 554 s.
 # Left out of the story here: the whisper, the crack in a shaft and the mole.
 foe = "quorum"
@@ -9,7 +9,7 @@ clock = 1152
 buildings = ["minehead", "shaft", "burrow", "yard", "kettle"]
 units = ["borer", "rider", "ox"]
 win = ["time 1152"]
-lose = ["gone 2 sh4 sh5 sh6"]
+lose = ["gone 2 sh4 sh5 sh6", "time 1160"]
 map = """
 ........b....b..
 ..b..b....b.....
@@ -77,6 +77,7 @@ timetable = """
 0    say masts
 60   unit 2 stilt @p7
 60   unit 1 lance @p7
+100  say soon
 139  dust 16,10
 139  say mole
 200  unit 1 watcher @p8
@@ -87,12 +88,15 @@ timetable = """
 554  stone 90 @p3
 554  say stone
 800  unit 4 spark @p7
-800  unit 1 lance @p7 as lances
+800  unit 3 lance @p7 as lances
 800  attack @p4
 800  say wave
-1000 unit 2 stilt @p7 as stilts
+1000 unit 4 stilt @p7 as stilts
 1000 attack @p6
 1000 say stilts
+1100 unit 4 stilt @p7
+1100 attack @p5
+1100 say again
 1144 say dawn
 """
 [places]
@@ -111,11 +115,11 @@ burrowat = [4, 2]
 mh = [10, 7]
 yardat = [22, 2]
 [goal]
-en = "Goal: two shafts stand to dawn, 19 min"
-da = "Mål: to skakter står til daggry, 19 min"
+en = "Goal: two shafts stand until clock 0"
+da = "Mål: to skakter står til uret er nul"
 [task]
-en = "Keep at least two field shafts|standing until dawn, 19 minutes."
-da = "Hold mindst to skakter under feltet|til daggry, om 19 minutter."
+en = "Keep at least two field shafts|standing until the clock is at 0.|The rim by the field opens."
+da = "Hold mindst to skakter under feltet|til uret er nul.|Randen ved marken åbner sig."
 [won]
 en = "Dawn. Two shafts stand.|The names go on."
 da = "Daggry. To skakter står.|Navnene fortsætter."
@@ -125,6 +129,9 @@ da = "Færre end to skakter står.|Navnene bliver ikke talt."
 [say.masts]
 en = "The masts are the Quorum's army.|Break the signal, and they crawl."
 da = "Masterne er Kvorums eneste hær.|Bryd signalet, så kravler de."
+[say.soon]
+en = "The rim by the field will open soon.|Put the army on the field."
+da = "Randen ved marken åbner snart.|Stil hæren på marken."
 [say.mole]
 en = "The rim gap by the field is open."
 da = "Åbningen ved marken er åben."
@@ -141,8 +148,11 @@ da = "En sten fra Mandatet kommer.|Mast 3 falder for den."
 en = "Spark and lance come through.|Hold the shafts."
 da = "Gnist og lanse kommer igennem.|Hold skakterne."
 [say.stilts]
-en = "Two more stilts come north.|The shafts must hold."
-da = "To stylter til kommer nordpå.|Skakterne skal holde."
+en = "Four more stilts come north.|The shafts must hold."
+da = "Fire stylter til kommer nordpå.|Skakterne skal holde."
+[say.again]
+en = "Four more come north again.|Hold the shafts."
+da = "Fire til kommer nordpå igen.|Hold skakterne."
 [say.dawn]
 en = "Dawn is near. The night is going.|Count the shafts."
 da = "Daggry nærmer sig. Natten går.|Tæl skakterne."

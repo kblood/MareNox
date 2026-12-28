@@ -528,18 +528,17 @@ static const char *const msn_words_mandate_6[] = {
 /* the goal of mandate-6: English, Danish */
 static const char *const msn_goal_mandate_6[] = {
     "Goal: stand 12 seconds on the switch", "Mål: stå 12 sekunder på afbryderen", 0};
-static const nox_u8 msn_rules_remnant_1[272] = {
-    2, 1, 0, 0, 40, 0, 0, 0, 90, 1, 0, 0, 15, 0, 48, 0, 24, 37, 44, 0, 0, 0, 0, 0,
-    1, 208, 2, 0, 0, 0, 10, 16, 1, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 16, 0,
-    12, 4, 0, 2, 19, 1, 16, 4, 0, 1, 12, 255, 5, 5, 0, 1, 12, 255, 5, 5, 0, 1, 13, 255,
-    13, 12, 0, 1, 13, 255, 13, 12, 60, 1, 7, 255, 15, 28, 0, 1, 7, 255, 15, 28, 0, 12, 2, 0,
-    12, 4, 0, 6, 3, 0, 0, 0, 90, 1, 8, 2, 15, 28, 0, 12, 2, 0, 12, 4, 0, 6, 4, 0,
-    0, 0, 90, 1, 7, 255, 15, 28, 0, 1, 7, 255, 15, 28, 0, 12, 2, 0, 12, 4, 0, 6, 5, 0,
-    0, 0, 60, 1, 11, 3, 9, 9, 0, 1, 7, 255, 9, 9, 0, 1, 7, 255, 9, 9, 0, 12, 2, 0,
-    12, 4, 0, 6, 6, 0, 0, 0, 90, 1, 7, 255, 15, 28, 0, 1, 7, 255, 15, 28, 0, 12, 2, 0,
-    12, 4, 0, 6, 7, 0, 0, 0, 90, 1, 7, 255, 15, 28, 0, 1, 7, 255, 15, 28, 0, 1, 7, 255,
-    15, 28, 0, 12, 2, 0, 12, 4, 0, 6, 8, 0, 0, 0, 60, 1, 8, 4, 15, 28, 0, 12, 2, 0,
-    12, 4, 0, 6, 9, 0, 0, 0, 60, 1, 9, 5, 15, 28, 0, 12, 2, 0, 12, 4, 0, 6, 10, 0,
+static const nox_u8 msn_rules_remnant_1[248] = {
+    2, 1, 0, 0, 40, 0, 0, 0, 75, 1, 0, 0, 15, 0, 48, 0, 24, 37, 50, 0, 0, 0, 0, 0,
+    1, 88, 2, 0, 0, 0, 10, 16, 1, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 1, 96, 2, 0, 0,
+    0, 0, 0, 2, 16, 0, 12, 4, 0, 2, 19, 1, 16, 4, 0, 1, 12, 255, 5, 5, 0, 1, 12, 255,
+    5, 5, 0, 1, 13, 255, 13, 12, 0, 1, 13, 255, 13, 12, 60, 1, 7, 255, 15, 28, 0, 1, 7, 255,
+    15, 28, 0, 12, 2, 0, 12, 4, 0, 6, 3, 0, 0, 0, 90, 1, 7, 255, 15, 28, 0, 1, 7, 255,
+    15, 28, 0, 12, 2, 0, 12, 4, 0, 6, 4, 0, 0, 0, 90, 1, 7, 255, 15, 28, 0, 1, 7, 255,
+    15, 28, 0, 12, 2, 0, 12, 4, 0, 6, 5, 0, 0, 0, 60, 1, 11, 2, 9, 9, 0, 1, 7, 255,
+    9, 9, 0, 1, 7, 255, 9, 9, 0, 12, 2, 0, 12, 4, 0, 6, 6, 0, 0, 0, 90, 1, 7, 255,
+    15, 28, 0, 1, 7, 255, 15, 28, 0, 12, 2, 0, 12, 4, 0, 6, 7, 0, 0, 0, 90, 1, 7, 255,
+    15, 28, 0, 1, 7, 255, 15, 28, 0, 1, 7, 255, 15, 28, 0, 12, 2, 0, 12, 4, 0, 6, 8, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_remnant_1[256] = {
@@ -557,35 +556,32 @@ static const nox_u8 msn_map_remnant_1[256] = {
 };
 /* words of remnant-1: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_1[] = {
-    "Hold the gate until the shade|has crossed the sea once.|The minehead must not fall.", "Hold porten, til skyggen|er g\303\245et en gang over havet.|Minen m\303\245 ikke falde.",
+    "Send the riders to the gate first.|Hold the gate until the clock is 0.|The minehead must not fall.", "Send rytterne til porten f\303\270rst.|Hold porten, til uret er nul.|Minen m\303\245 ikke falde.",
     "The shade has crossed the sea.|The minehead stands.", "Skyggen er g\303\245et over havet.|Minen st\303\245r.",
     "The minehead has fallen.|The gaps are open to them.", "Minen er faldet.|\303\205bningerne st\303\245r \303\245bne for dem.",
     "Troopers at the gate.|Count them.", "Astronauter ved porten.|T\303\246l dem.",
-    "A bulwark is on the rim road.|It is slow, and it hits hard.", "Et bolv\303\246rk er p\303\245 randvejen.|Det er langsomt og sl\303\245r h\303\245rdt.",
+    "Two more troopers come up the road.|Riders, to the gate.", "To astronauter mere kommer op.|Rytterne til porten.",
     "More troopers come up the road.|The gate is not the only way.", "Flere astronauter kommer op.|Porten er ikke den eneste vej.",
     "Two troopers come up behind the rim.|The gate is not the only way.", "To astronauter kommer op bag randen.|Porten er ikke den eneste vej.",
     "The south road is full again.|Riders, to the gate.", "Syd-vejen er fuld igen.|Rytterne til porten.",
     "Three troopers at the gate.|Keep the borers under.", "Tre astronauter ved porten.|Hold borerne i jorden.",
-    "A bulwark is on the road.|Riders die fast against it.", "Et bolv\303\246rk er p\303\245 vejen.|Rytterne d\303\270r hurtigt mod det.",
-    "A petrel stands on the south road.|It shoots from eight tiles.", "En stormsvale st\303\245r p\303\245 syd-vejen.|Den skyder fra otte felter.",
     0};
 /* the goal of remnant-1: English, Danish */
 static const char *const msn_goal_remnant_1[] = {
-    "Goal: hold the minehead to 12:00", "Mål: hold minen til 12:00", 0};
-static const nox_u8 msn_rules_remnant_2[296] = {
+    "Goal: minehead stands until clock 0", "Mål: minen står til uret er nul", 0};
+static const nox_u8 msn_rules_remnant_2[284] = {
     2, 1, 2, 0, 40, 0, 0, 0, 154, 1, 0, 0, 31, 0, 112, 0, 24, 31, 44, 0, 5, 0, 0, 0,
     6, 1, 0, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 1, 208, 4, 0, 0, 0, 0, 0, 1, 7, 255,
-    18, 9, 0, 1, 7, 255, 18, 9, 0, 1, 7, 255, 18, 9, 0, 1, 7, 255, 18, 9, 0, 4, 2, 0,
-    18, 9, 0, 2, 16, 0, 2, 13, 0, 2, 19, 1, 2, 18, 0, 1, 12, 255, 10, 20, 0, 1, 12, 255,
-    10, 20, 0, 1, 12, 255, 10, 20, 0, 1, 13, 255, 5, 15, 0, 1, 13, 255, 5, 15, 0, 2, 10, 2,
-    17, 11, 0, 2, 11, 3, 14, 25, 0, 2, 14, 255, 20, 13, 0, 2, 14, 255, 23, 20, 0, 2, 14, 255,
-    13, 9, 0, 1, 6, 255, 19, 15, 0, 1, 6, 255, 19, 15, 0, 1, 0, 255, 16, 3, 0, 1, 0, 255,
-    16, 3, 60, 6, 3, 0, 0, 0, 90, 1, 7, 255, 14, 25, 0, 1, 7, 255, 14, 25, 0, 12, 2, 0,
-    17, 11, 0, 6, 4, 0, 0, 0, 90, 6, 5, 0, 0, 0, 60, 1, 8, 4, 14, 25, 0, 12, 2, 0,
-    17, 11, 0, 6, 6, 0, 0, 0, 255, 9, 0, 0, 0, 0, 45, 1, 11, 5, 4, 8, 0, 1, 7, 255,
-    4, 8, 0, 1, 7, 255, 4, 8, 0, 12, 2, 0, 2, 13, 0, 6, 7, 0, 0, 0, 255, 9, 0, 0,
-    0, 0, 45, 1, 7, 255, 14, 25, 0, 1, 7, 255, 14, 25, 0, 12, 2, 0, 2, 13, 0, 6, 8, 0,
-    0, 0, 0, 0, 0, 0, 0, 0,
+    18, 9, 0, 1, 7, 255, 18, 9, 0, 4, 2, 0, 18, 9, 0, 2, 16, 0, 2, 13, 0, 2, 19, 1,
+    2, 18, 0, 1, 12, 255, 10, 20, 0, 1, 12, 255, 10, 20, 0, 1, 12, 255, 10, 20, 0, 1, 13, 255,
+    5, 15, 0, 1, 13, 255, 5, 15, 0, 2, 10, 2, 17, 11, 0, 2, 11, 3, 14, 25, 0, 2, 14, 255,
+    20, 13, 0, 2, 14, 255, 23, 20, 0, 2, 14, 255, 13, 9, 0, 1, 6, 255, 19, 15, 0, 1, 6, 255,
+    19, 15, 0, 1, 0, 255, 16, 3, 0, 1, 0, 255, 16, 3, 60, 6, 3, 0, 0, 0, 90, 1, 7, 255,
+    14, 25, 0, 1, 7, 255, 14, 25, 0, 12, 2, 0, 17, 11, 0, 6, 4, 0, 0, 0, 90, 6, 5, 0,
+    0, 0, 60, 1, 8, 4, 14, 25, 0, 12, 2, 0, 17, 11, 0, 6, 6, 0, 0, 0, 255, 9, 0, 0,
+    0, 0, 45, 1, 11, 5, 4, 8, 0, 1, 7, 255, 4, 8, 0, 1, 7, 255, 4, 8, 0, 12, 2, 0,
+    2, 13, 0, 6, 7, 0, 0, 0, 255, 9, 0, 0, 0, 0, 45, 1, 7, 255, 14, 25, 0, 1, 7, 255,
+    14, 25, 0, 12, 2, 0, 2, 13, 0, 6, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_remnant_2[256] = {
     46, 46, 46, 99, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 46, 46, 46, 99, 115, 115, 115, 115,
@@ -614,7 +610,7 @@ static const char *const msn_words_remnant_2[] = {
     0};
 /* the goal of remnant-2: English, Danish */
 static const char *const msn_goal_remnant_2[] = {
-    "Goal: no Mandate base, before 20:32", "Mål: intet Mandat, før 20:32", 0};
+    "Goal: no Mandate base before clock 0", "Mål: intet Mandat før uret er nul", 0};
 static const nox_u8 msn_rules_remnant_3[278] = {
     2, 1, 2, 37, 0, 0, 0, 0, 150, 75, 0, 0, 0, 0, 32, 1, 24, 43, 56, 0, 0, 0, 0, 0,
     5, 1, 1, 25, 23, 0, 8, 1, 3, 25, 23, 0, 1, 44, 1, 0, 0, 0, 0, 4, 1, 1, 0, 0,
@@ -658,21 +654,24 @@ static const char *const msn_words_remnant_3[] = {
 /* the goal of remnant-3: English, Danish */
 static const char *const msn_goal_remnant_3[] = {
     "Goal: Signe on the pad, clear 60 s", "Mål: Signe på pladsen, ryd i 60 s", 0};
-static const nox_u8 msn_rules_remnant_4[344] = {
-    2, 0, 2, 0, 80, 0, 0, 0, 144, 1, 0, 0, 31, 0, 112, 0, 24, 31, 38, 0, 5, 0, 0, 0,
-    1, 128, 4, 0, 0, 0, 0, 4, 14, 2, 0, 0, 0, 0, 0, 2, 16, 0, 10, 7, 0, 2, 19, 255,
-    4, 2, 0, 2, 20, 255, 22, 2, 0, 2, 17, 1, 6, 7, 0, 2, 17, 2, 16, 7, 0, 2, 17, 3,
-    26, 7, 0, 2, 1, 255, 6, 3, 0, 2, 1, 255, 16, 3, 0, 2, 1, 255, 26, 3, 0, 2, 1, 255,
-    16, 28, 0, 2, 5, 255, 18, 27, 0, 1, 12, 255, 19, 8, 0, 1, 12, 255, 19, 8, 0, 1, 14, 255,
-    16, 7, 0, 1, 14, 255, 16, 7, 0, 1, 13, 255, 16, 7, 0, 1, 13, 255, 16, 7, 0, 4, 1, 0,
-    16, 7, 0, 1, 2, 255, 16, 28, 0, 1, 2, 255, 16, 28, 0, 4, 2, 0, 16, 28, 0, 1, 1, 4,
-    16, 28, 0, 1, 1, 255, 16, 28, 0, 1, 1, 255, 16, 28, 0, 1, 1, 255, 16, 28, 0, 6, 3, 0,
-    0, 0, 60, 1, 2, 255, 16, 28, 0, 1, 2, 255, 16, 28, 0, 1, 3, 255, 16, 28, 79, 10, 0, 0,
-    16, 10, 0, 6, 4, 0, 0, 0, 61, 1, 4, 255, 16, 14, 0, 6, 5, 0, 0, 0, 100, 4, 2, 0,
-    16, 9, 0, 1, 5, 255, 16, 14, 0, 6, 6, 0, 0, 0, 254, 8, 90, 0, 26, 3, 0, 6, 7, 0,
-    0, 0, 246, 1, 1, 255, 16, 28, 0, 1, 1, 255, 16, 28, 0, 1, 1, 255, 16, 28, 0, 1, 1, 255,
-    16, 28, 0, 1, 3, 5, 16, 28, 0, 4, 2, 0, 6, 7, 0, 6, 8, 0, 0, 0, 200, 1, 2, 6,
-    16, 28, 0, 1, 2, 255, 16, 28, 0, 4, 2, 0, 26, 7, 0, 6, 9, 0, 0, 0, 144, 6, 10, 0,
+static const nox_u8 msn_rules_remnant_4[416] = {
+    2, 0, 2, 0, 80, 0, 0, 0, 144, 1, 0, 0, 31, 0, 112, 0, 24, 31, 44, 0, 5, 0, 0, 0,
+    1, 128, 4, 0, 0, 0, 0, 4, 14, 2, 0, 0, 0, 1, 136, 4, 0, 0, 0, 0, 0, 2, 16, 0,
+    10, 7, 0, 2, 19, 255, 4, 2, 0, 2, 20, 255, 22, 2, 0, 2, 17, 1, 6, 7, 0, 2, 17, 2,
+    16, 7, 0, 2, 17, 3, 26, 7, 0, 2, 1, 255, 6, 3, 0, 2, 1, 255, 16, 3, 0, 2, 1, 255,
+    26, 3, 0, 2, 1, 255, 16, 28, 0, 2, 5, 255, 18, 27, 0, 1, 12, 255, 19, 8, 0, 1, 12, 255,
+    19, 8, 0, 1, 14, 255, 16, 7, 0, 1, 14, 255, 16, 7, 0, 1, 13, 255, 16, 7, 0, 1, 13, 255,
+    16, 7, 0, 4, 1, 0, 16, 7, 0, 1, 2, 255, 16, 28, 0, 1, 2, 255, 16, 28, 0, 4, 2, 0,
+    16, 28, 0, 1, 1, 4, 16, 28, 0, 1, 1, 255, 16, 28, 0, 1, 1, 255, 16, 28, 0, 1, 1, 255,
+    16, 28, 0, 6, 3, 0, 0, 0, 60, 1, 2, 255, 16, 28, 0, 1, 2, 255, 16, 28, 0, 1, 3, 255,
+    16, 28, 40, 6, 4, 0, 0, 0, 39, 10, 0, 0, 16, 10, 0, 6, 5, 0, 0, 0, 61, 1, 4, 255,
+    16, 14, 0, 6, 6, 0, 0, 0, 100, 4, 2, 0, 16, 9, 0, 1, 5, 255, 16, 14, 0, 6, 7, 0,
+    0, 0, 254, 8, 90, 0, 26, 3, 0, 6, 8, 0, 0, 0, 246, 1, 1, 255, 16, 28, 0, 1, 1, 255,
+    16, 28, 0, 1, 1, 255, 16, 28, 0, 1, 1, 255, 16, 28, 0, 1, 3, 5, 16, 28, 0, 1, 3, 255,
+    16, 28, 0, 1, 3, 255, 16, 28, 0, 4, 2, 0, 6, 7, 0, 6, 9, 0, 0, 0, 200, 1, 2, 6,
+    16, 28, 0, 1, 2, 255, 16, 28, 0, 1, 2, 255, 16, 28, 0, 1, 2, 255, 16, 28, 0, 4, 2, 0,
+    26, 7, 0, 6, 10, 0, 0, 0, 100, 1, 2, 255, 16, 28, 0, 1, 2, 255, 16, 28, 0, 1, 2, 255,
+    16, 28, 0, 1, 2, 255, 16, 28, 0, 4, 2, 0, 16, 7, 0, 6, 11, 0, 0, 0, 44, 6, 12, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_remnant_4[256] = {
@@ -690,32 +689,33 @@ static const nox_u8 msn_map_remnant_4[256] = {
 };
 /* words of remnant-4: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_4[] = {
-    "Keep at least two field shafts|standing until dawn, 19 minutes.", "Hold mindst to skakter under feltet|til daggry, om 19 minutter.",
+    "Keep at least two field shafts|standing until the clock is at 0.|The rim by the field opens.", "Hold mindst to skakter under feltet|til uret er nul.|Randen ved marken \303\245bner sig.",
     "Dawn. Two shafts stand.|The names go on.", "Daggry. To skakter st\303\245r.|Navnene forts\303\246tter.",
     "Fewer than two shafts stand.|The names are not counted.", "F\303\246rre end to skakter st\303\245r.|Navnene bliver ikke talt.",
     "The masts are the Quorum's army.|Break the signal, and they crawl.", "Masterne er Kvorums eneste h\303\246r.|Bryd signalet, s\303\245 kravler de.",
+    "The rim by the field will open soon.|Put the army on the field.", "Randen ved marken \303\245bner snart.|Stil h\303\246ren p\303\245 marken.",
     "The rim gap by the field is open.", "\303\205bningen ved marken er \303\245ben.",
     "A watcher sees the field.|Keep the shafts standing.", "Et \303\230je ser feltet.|Hold skakterne oppe.",
     "A relay carries the signal|over the rim.", "Et rel\303\246 b\303\246rer signalet|over randen.",
     "A Mandate stone is coming.|Mast 3 falls for it.", "En sten fra Mandatet kommer.|Mast 3 falder for den.",
     "Spark and lance come through.|Hold the shafts.", "Gnist og lanse kommer igennem.|Hold skakterne.",
-    "Two more stilts come north.|The shafts must hold.", "To stylter til kommer nordp\303\245.|Skakterne skal holde.",
+    "Four more stilts come north.|The shafts must hold.", "Fire stylter til kommer nordp\303\245.|Skakterne skal holde.",
+    "Four more come north again.|Hold the shafts.", "Fire til kommer nordp\303\245 igen.|Hold skakterne.",
     "Dawn is near. The night is going.|Count the shafts.", "Daggry n\303\246rmer sig. Natten g\303\245r.|T\303\246l skakterne.",
     0};
 /* the goal of remnant-4: English, Danish */
 static const char *const msn_goal_remnant_4[] = {
-    "Goal: two shafts stand to dawn, 19 min", "Mål: to skakter står til daggry, 19 min", 0};
-static const nox_u8 msn_rules_remnant_5[218] = {
+    "Goal: two shafts stand until clock 0", "Mål: to skakter står til uret er nul", 0};
+static const nox_u8 msn_rules_remnant_5[206] = {
     2, 1, 2, 0, 40, 0, 0, 0, 150, 1, 0, 0, 63, 0, 112, 0, 24, 31, 44, 0, 0, 0, 0, 0,
     5, 4, 1, 8, 10, 0, 0, 4, 4, 1, 0, 0, 0, 1, 176, 4, 0, 0, 0, 0, 0, 2, 16, 0,
     4, 2, 0, 2, 19, 1, 8, 2, 0, 2, 17, 255, 8, 10, 0, 2, 17, 255, 24, 10, 0, 1, 7, 255,
     10, 18, 0, 1, 7, 255, 10, 18, 0, 1, 7, 255, 10, 18, 0, 1, 7, 255, 10, 18, 0, 4, 2, 0,
     10, 18, 0, 1, 12, 255, 10, 6, 0, 1, 12, 255, 10, 6, 0, 4, 1, 0, 10, 6, 0, 1, 13, 255,
     4, 2, 0, 1, 13, 255, 4, 2, 0, 4, 1, 0, 4, 2, 0, 1, 14, 2, 10, 18, 0, 4, 1, 0,
-    10, 18, 0, 1, 7, 255, 12, 10, 0, 1, 7, 255, 12, 10, 0, 1, 7, 255, 12, 10, 0, 4, 2, 0,
-    12, 10, 60, 6, 3, 0, 0, 0, 255, 9, 0, 0, 0, 0, 75, 10, 0, 0, 8, 14, 0, 6, 4, 0,
-    0, 0, 255, 9, 0, 0, 0, 0, 255, 9, 0, 0, 0, 0, 100, 6, 5, 0, 0, 0, 0, 0, 0, 0,
-    0, 0,
+    10, 18, 0, 1, 8, 255, 12, 10, 0, 4, 2, 0, 12, 10, 60, 6, 3, 0, 0, 0, 240, 6, 4, 0,
+    0, 0, 90, 10, 0, 0, 8, 14, 0, 6, 5, 0, 0, 0, 255, 9, 0, 0, 0, 0, 255, 9, 0, 0,
+    0, 0, 100, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_remnant_5[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46,
@@ -732,16 +732,17 @@ static const nox_u8 msn_map_remnant_5[256] = {
 };
 /* words of remnant-5: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_5[] = {
-    "Clear the troopers north of the rim.|The gap opens after six minutes.|Then the ledger goes into a shaft.", "Ryd astronauterne nord for randen.|\303\205bningen st\303\245r efter seks minutter.|S\303\245 g\303\245r hovedbogen ind i en skakt.",
+    "Clear the bulwark north of the rim.|The rim gap will open. Wait for it.|Then the ledger goes into shaft 1.", "Ryd bolv\303\246rket nord for randen.|Rand\303\245bningen \303\245bner. Vent p\303\245 den.|S\303\245 g\303\245r hovedbogen ind i skakt 1.",
     "The ledger is in the shaft.|The Lagune goes without it.", "Hovedbogen er i skakten.|Lagunen g\303\245r uden den.",
     "The ledger is lost.|It stays with Corvane.", "Hovedbogen er tabt.|Den bliver hos Corvane.",
     "Ortiz: As per our agreement,|the sea is billed.", "Ortiz: I henhold til aftalen|faktureres havet.",
-    "The rim gap opens.|Take the ledger north now.", "Randen \303\245bner sig.|F\303\270r hovedbogen nordp\303\245 nu.",
-    "The Lagune starts loading.|About 200 seconds left.", "Lagunen begynder at laste.|Ca. 200 sekunder tilbage.",
+    "The rim gap will open soon.|Keep the ledger on the ramp.", "Rand\303\245bningen \303\245bner snart.|Hold hovedbogen p\303\245 rampen.",
+    "The rim gap is open.|Take the ledger north now.", "Rand\303\245bningen er \303\245ben.|F\303\270r hovedbogen nordp\303\245 nu.",
+    "The Lagune starts loading.|The clock is nearly at 0.", "Lagunen begynder at laste.|Uret er n\303\246sten nul.",
     0};
 /* the goal of remnant-5: English, Danish */
 static const char *const msn_goal_remnant_5[] = {
-    "Goal: ledger down a shaft, by 20:00", "Mål: hovedbogen ned i skakt, før 20:00", 0};
+    "Goal: ledger in a shaft before clock 0", "Mål: hovedbogen i skakt før uret er nul", 0};
 static const nox_u8 msn_rules_remnant_6[554] = {
     2, 1, 2, 0, 40, 0, 0, 0, 150, 75, 0, 0, 127, 0, 240, 3, 24, 49, 62, 0, 0, 0, 0, 0,
     1, 88, 2, 0, 0, 0, 8, 1, 2, 12, 7, 0, 8, 1, 2, 16, 9, 0, 8, 1, 2, 20, 7, 0,

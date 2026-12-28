@@ -51,7 +51,7 @@ wait 700
 send rider attack @gate
 """]
 timetable = """
-0    unit 4 trooper @refspot
+0    unit 2 trooper @refspot
 0    attack @refspot
 0    house minehead @base as minehead
 0    house burrow @burrowat as burrow
@@ -96,8 +96,8 @@ gk2 = [23, 20]
 gk3 = [13, 9]
 behind = [4, 8]
 [goal]
-en = "Goal: no Mandate base, before 20:32"
-da = "Mål: intet Mandat, før 20:32"
+en = "Goal: no Mandate base before clock 0"
+da = "Mål: intet Mandat før uret er nul"
 [task]
 en = "Build a yard first.|Its oxen break gatekeepers.|Then raze all Mandate houses."
 da = "Byg skrotplads først.|Okser bryder portvagterne.|Så ødelæg Mandatets huse."

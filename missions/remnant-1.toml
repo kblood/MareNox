@@ -1,12 +1,12 @@
-# The gate: the Remnant hold the rim gap for twelve minutes while the shade crosses. docs/missions/remnant.md, R1
+# The gate: the Remnant hold the rim gap for ten minutes while the shade crosses. docs/missions/remnant.md, R1
 foe = "mandate"
 night = 0
 sand = 400
-clock = 720
+clock = 600
 buildings = ["minehead", "burrow", "shaft", "kettle"]
 units = ["borer", "rider"]
-win = ["time 720", "houses 1 minehead"]
-lose = ["gone 1 minehead"]
+win = ["time 600", "houses 1 minehead"]
+lose = ["gone 1 minehead", "time 608"]
 map = """
 ................
 ..ssss..........
@@ -35,8 +35,6 @@ wait 100
 make 6 rider
 wait 140
 army attack @ridge
-wait 165
-hunt army bulwark
 wait 215
 army attack @ridge
 wait 305
@@ -52,12 +50,6 @@ make 8 rider
 wait 520
 army attack @ridge
 wait 555
-hunt army bulwark2
-wait 600
-army attack @ridge
-wait 605
-hunt army petrel
-wait 650
 army attack @ridge
 """]
 timetable = """
@@ -68,9 +60,9 @@ timetable = """
 60   unit 2 trooper @south
 60   march @base
 60   say troopers
-150  unit 1 bulwark @south as bulwark
+150  unit 2 trooper @south
 150  march @base
-150  say bulwarks
+150  say pair
 240  unit 2 trooper @south
 240  march @base
 240  say more
@@ -84,12 +76,6 @@ timetable = """
 480  unit 3 trooper @south
 480  march @base
 480  say four
-540  unit 1 bulwark @south as bulwark2
-540  march @base
-540  say heavy
-600  unit 1 petrel @south as petrel
-600  march @base
-600  say petrel
 """
 [places]
 base = [12, 4]
@@ -99,11 +85,11 @@ ridge = [13, 12]
 south = [15, 28]
 behind = [9, 9]
 [goal]
-en = "Goal: hold the minehead to 12:00"
-da = "Mål: hold minen til 12:00"
+en = "Goal: minehead stands until clock 0"
+da = "Mål: minen står til uret er nul"
 [task]
-en = "Hold the gate until the shade|has crossed the sea once.|The minehead must not fall."
-da = "Hold porten, til skyggen|er gået en gang over havet.|Minen må ikke falde."
+en = "Send the riders to the gate first.|Hold the gate until the clock is 0.|The minehead must not fall."
+da = "Send rytterne til porten først.|Hold porten, til uret er nul.|Minen må ikke falde."
 [won]
 en = "The shade has crossed the sea.|The minehead stands."
 da = "Skyggen er gået over havet.|Minen står."
@@ -113,9 +99,9 @@ da = "Minen er faldet.|Åbningerne står åbne for dem."
 [say.troopers]
 en = "Troopers at the gate.|Count them."
 da = "Astronauter ved porten.|Tæl dem."
-[say.bulwarks]
-en = "A bulwark is on the rim road.|It is slow, and it hits hard."
-da = "Et bolværk er på randvejen.|Det er langsomt og slår hårdt."
+[say.pair]
+en = "Two more troopers come up the road.|Riders, to the gate."
+da = "To astronauter mere kommer op.|Rytterne til porten."
 [say.more]
 en = "More troopers come up the road.|The gate is not the only way."
 da = "Flere astronauter kommer op.|Porten er ikke den eneste vej."
@@ -128,9 +114,3 @@ da = "Syd-vejen er fuld igen.|Rytterne til porten."
 [say.four]
 en = "Three troopers at the gate.|Keep the borers under."
 da = "Tre astronauter ved porten.|Hold borerne i jorden."
-[say.heavy]
-en = "A bulwark is on the road.|Riders die fast against it."
-da = "Et bolværk er på vejen.|Rytterne dør hurtigt mod det."
-[say.petrel]
-en = "A petrel stands on the south road.|It shoots from eight tiles."
-da = "En stormsvale står på syd-vejen.|Den skyder fra otte felter."
