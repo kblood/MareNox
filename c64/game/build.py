@@ -27,6 +27,7 @@ GAME = ["main", "view", "panel", "hand"]
 TUNES = ["title", "briefing", "defeat"] + [f"{s}-{k}" for s in ("quorum", "mandate", "remnant")
                                           for k in ("calm", "battle", "victory")]
 BANK = 0x4000
+TUNE_MAX = 0x2000                         # a tune: 8 KB, the second half of its bank
 
 
 def tool(name):
@@ -53,7 +54,8 @@ def music():
     elf = OUT / "music.bin.elf"
     sym = symbols(elf if elf.exists() else OUT / "music.bin")
     player = (OUT / "music.bin").read_bytes()
-    assert len(player) <= 0x2000, f"the player has {len(player)} bytes"
+    if len(player) > 0x2000:
+        raise SystemExit(f"the player (music.s) has {len(player)} bytes; its bank takes 8192")
     tool_py = ROOT / "tools" / "music.py"
 
     def encode(t):
@@ -66,7 +68,9 @@ def music():
         tunes = list(pool.map(encode, TUNES))
     banks = []
     for t, d in zip(TUNES, tunes):
-        assert len(d) <= 0x2000, f"{t} has {len(d)} bytes"
+        if len(d) > TUNE_MAX:
+            raise SystemExit(f"music/{t}.mus makes {len(d)} bytes of tune data; a tune may take {TUNE_MAX} (8 KB, one bank "
+                             f"with the player): shorten the tune or its instruments")
         banks.append(player.ljust(0x2000, b"\xff") + d)
     return banks, {k: sym[k] for k in ("music_start", "music_frame", "music_borrow3")}
 
