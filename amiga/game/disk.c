@@ -12,6 +12,7 @@
 static nox_u8 *data_next;
 static unsigned long data_left;
 static unsigned long unpack_clocks;      /* the E-clock counts in the unpacker: a load's time less the reader's */
+static int hold;                         /* 1 while a group of loads runs (dk_hold): the motor stays on between them */
 
 void dk_start(void)
 {
@@ -39,6 +40,14 @@ int dk_size(const char *name, unsigned long *size)
     r = nox_file_size(name, size);
     told[TELL_BUSY] = 0;
     return r;
+}
+
+/* A group of loads (1) keeps the motor on between its files; 0 ends it and turns the motor off. */
+void dk_hold(int on)
+{
+    hold = on;
+    if (!on)
+        nox_floppy_idle();
 }
 
 /* Tells a time mark: the centiseconds since tell_start, in word. */
@@ -70,6 +79,8 @@ int dk_load(const char *name, void *dest, unsigned long room, unsigned long *siz
     r = nox_file_load(name, dest, room, &got);
     unpack_clocks += (tell_clock() - t0) - (nox_time[NOX_T_READER] - reader0);
     told[TELL_BUSY] = 0;
+    if (!hold)
+        nox_floppy_idle();
     if (size)
         *size = got;
     return r;
