@@ -209,6 +209,23 @@ test('progress: kept in the storage, and read again by a new page', () => {
   assert.equal(raw.won['mandate-1'], true);
 });
 
+test('progress: two pages on one storage keep both wins (a second tab does not write over the first)', () => {
+  const s = memoryStorage();
+  const tabA = createProgress(s);
+  const tabB = createProgress(s);            // read before A won anything
+  tabA.markWon(0, 0);
+  tabB.markWon(0, 1);                        // B's own memory has no win of A's: they must both stay
+  tabA.setIntroSeen();
+  tabB.setOpenAll(true);
+  const fresh = createProgress(s);
+  assert.equal(fresh.won(0, 0), true, 'A\'s win is kept');
+  assert.equal(fresh.won(0, 1), true, 'B\'s win is kept');
+  assert.equal(fresh.introSeen, true, 'the intro seen in A is kept');
+  assert.equal(fresh.openAll, true);
+  tabA.reset();
+  assert.equal(createProgress(s).count(0), 0, 'a reset empties the storage');
+});
+
 test('progress: a storage that refuses lives for this visit only', () => {
   const p = createProgress(brokenStorage());
   assert.equal(p.kept, false);

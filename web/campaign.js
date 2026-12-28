@@ -82,9 +82,24 @@ export function createProgress(storage = null, key = KEY) {
       kept = false;
     }
   };
-  const save = () => {
+  // another page on the same storage (a second tab) may have written since this one read it: what it won or saw stays
+  const merge = () => {
+    try {
+      const raw = storage.getItem(key);
+      const d = raw ? JSON.parse(raw) : null;
+      if (!d || typeof d !== 'object') return;
+      if (d.won && typeof d.won === 'object') {
+        for (const name of Object.keys(d.won)) data.won[name] = data.won[name] || !!d.won[name];
+      }
+      if (d.intro) data.intro = true;
+    } catch (e) {
+      // a damaged entry is written over
+    }
+  };
+  const save = (fresh = false) => {
     if (!storage) return;
     try {
+      if (!fresh) merge();
       storage.setItem(key, JSON.stringify(data));
       kept = true;
     } catch (e) {
@@ -123,7 +138,7 @@ export function createProgress(storage = null, key = KEY) {
     },
     // the next mission after a win: its side and number, or null after the sixth
     next(side, k) { return k + 1 < MISSIONS ? { side, k: k + 1 } : null; },
-    reset() { data = { won: {}, intro: false, openAll: false }; save(); },
+    reset() { data = { won: {}, intro: false, openAll: false }; save(true); },
   };
 }
 
