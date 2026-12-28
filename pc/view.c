@@ -80,6 +80,10 @@ static int bd_x[NOX_BLDS], bd_y[NOX_BLDS];
 static u8 bd_on[NOX_BLDS];
 static u8 scorch[NOX_TILES];                 /* 0 none, else 1..4: the burnt ground */
 static int ul_list[NOX_UNITS], ul_key[NOX_UNITS], bl_list[NOX_BLDS], bl_key[NOX_BLDS];
+static u8 under_last[NOX_UNITS];             /* 1 when a unit was UNDER after the last tick (the tick before the one now) */
+static u8 came_up[NOX_UNITS];                /* 1 when this tick's BORN of a unit came from under: it is not "made" */
+static u8 dim_tab[3][256];                   /* a side's colours, greyed: our hidden Remnant units */
+#define FLY_LIFT (TILE / 3)                  /* a hopper in the air is drawn this many dots higher */
 
 typedef struct {
     u8 used, shot, sheet, frames, size, loop, life, weapon;
@@ -116,6 +120,12 @@ static int level(int x, int y)              /* 0 seen now, 1 seen once, 2 never 
     return v == 2 ? 0 : v == 1 ? 1 : 2;
 }
 static int is_mine(int u) { return (u >= NOX_UPS ? 1 : 0) == me; }
+/* the core keeps no owner of a mine; riders that lay them are the Remnant's, so the Remnant player's mines are its own.
+ * A mine on a boulder is not a mine: bits 3..5 there count the blows. */
+static int mine_here(int t)
+{
+    return (m_ground[t] & NOX_MINE) && (m_ground[t] & 7) != NOX_G_BOULDER && g_side[me] == NOX_SIDE_REMNANT;
+}
 static int new_fx(void)
 {
     int i;
@@ -329,6 +339,7 @@ static void draw_tile(int tx, int ty)
     put(gcell[base][v][frame], sx, sy, NULL);
     if (over >= 0) put(gcell[over][v][of], sx, sy, NULL);
     if (sc) put(gcell[S_SCORCH][v][sc - 1], sx, sy, NULL);
+    if (lv < 2 && mine_here(t)) wbox(sx + 7, sy + 7, 2, 2, COL(P_AMBER2));       /* our own mine: a small mark, never an enemy's */
     if (edge && lv) dither(sx, sy, lv == 2 ? 8 : 4);
 }
 static void draw_ground(void)
@@ -457,7 +468,7 @@ static void on_big(int k, int x, int y, int T)
 
 void view_events(void)
 {
-    int T = nox_ticks(), i, b, k, what, a, bb, c;
+    int T = nox_ticks(), i, b, k, what, a, bb, c, u;
     snapshot();
     for (i = 0; i < g_nev; i++) {
         what = g_ev[i][0], a = g_ev[i][1], bb = g_ev[i][2], c = g_ev[i][3];
@@ -466,14 +477,25 @@ void view_events(void)
         case NOX_EV_SHOT: on_shot(a, bb, T); break;
         case NOX_EV_DIE: on_die(a, bb, c, T); break;
         case NOX_EV_BORN:
+            if (a < NOX_UNITS) came_up[a] = under_last[a];       /* up again from under: not a new unit */
             if (a < NOX_UNITS && u_kind[a] != NOX_NONE && visible_at(u_x[a], u_y[a], is_mine(a))) {
                 anim(FX_SPARK, 4, 1, 0, 4, T, u_x[a] * TILE + 8, u_y[a] * TILE + 8);
             }
             break;
         case NOX_EV_BIG: on_big(a, bb, c, T); break;
+        case NOX_EV_DOWN:                                        /* it went under, or took off: dust */
+            if (seen(bb, c) == 2) anim(FX_PUFF, 6, 1, 0, 12, T, bb * TILE + 8, c * TILE + 8);
+            break;
+        case NOX_EV_BLOW:                                        /* a blow on a boulder: chips */
+            if (seen(bb, c) == 2) anim(FX_SPARK, 4, 1, 0, 4, T, bb * TILE + 8, c * TILE + 8);
+            break;
+        case NOX_EV_MINE:                                        /* a mine went off */
+            if (seen(bb, c) == 2) anim(FX_BIG, 8, 2, 0, 8, T, bb * TILE + 16, c * TILE + 16);
+            break;
         default: break;
         }
     }
+    for (u = 0; u < NOX_UNITS; u++) under_last[u] = u_kind[u] != NOX_NONE && u_mode[u] == NOX_UNDER ? 1 : 0;
     /* a hurt building lets out smoke now and then */
     for (b = 0; b < NOX_BLDS; b++) {
         if (b_kind[b] == NOX_NONE) continue;
@@ -540,14 +562,33 @@ static void draw_buildings(int T)
         bd_x[b] = sx, bd_y[b] = sy, bd_on[b] = 1;
     }
 }
+/* a unit that the core hides from us is not drawn at all; ours that stood still are drawn greyed (dim_tab) */
+static int drawable(int u)
+{
+    if (u_kind[u] == NOX_NONE || u_mode[u] == NOX_UNDER) return 0;
+    if (is_mine(u)) return 1;
+    return !NOX_HIDDEN(u) && seen(u_x[u], u_y[u]) == 2;
+}
+/* one unit's picture at a dot: its row (walk, shoot) and facing, its colours; the bar under it */
+static void draw_one(int u, int T, int sx, int sy)
+{
+    int k = u_kind[u], shoot, moving, row, dir, mine = is_mine(u);
+    const u8 *lut = team[nox_u_side[k]];
+    shoot = u_hasaim[u] && age_of(T, u_aimt[u]) <= 3;
+    moving = u_hasstep[u] && age_of(T, u_last[u]) <= 2;
+    dir = shoot ? u_aimdir[u] : u_dir[u];
+    row = shoot ? 2 : moving ? (u_steps[u] & 1) : 0;
+    if (mine && NOX_HIDDEN(u)) lut = dim_tab[nox_u_side[k]];      /* ours, and still hidden: greyed */
+    wbox(sx + 3, sy + TILE - 1, TILE - 6, 1, mine ? CYAN : RED);
+    put(ucell[k][row * 8 + dir], sx, sy, lut);
+    ud_x[u] = sx, ud_y[u] = sy, ud_on[u] = 1;
+}
 static void draw_units(int T, int alpha)
 {
-    int u, n = 0, i, j, k, sx, sy, row, dir, shoot, moving, tmp, mine;
+    int u, n = 0, i, j, sx, sy, tmp;
     for (u = 0; u < NOX_UNITS; u++) {
         ud_on[u] = 0;
-        if (u_kind[u] == NOX_NONE) continue;
-        mine = is_mine(u);
-        if (!mine && seen(u_x[u], u_y[u]) != 2) continue;
+        if (!drawable(u) || u_mode[u] == NOX_FLY) continue;
         unit_screen(u, alpha, T, &sx, &sy);
         if (sx + TILE <= WIN_X0 || sx >= WIN_X1 || sy + TILE <= WIN_Y0 || sy >= WIN_Y1) continue;
         ul_list[n] = u, ul_key[n] = sy, ud_x[u] = sx, ud_y[u] = sy, n++;
@@ -559,15 +600,30 @@ static void draw_units(int T, int alpha)
         }
     }
     for (i = 0; i < n; i++) {
-        u = ul_list[i], k = u_kind[u];
-        shoot = u_hasaim[u] && age_of(T, u_aimt[u]) <= 3;
-        moving = u_hasstep[u] && age_of(T, u_last[u]) <= 2;
-        dir = shoot ? u_aimdir[u] : u_dir[u];
-        row = shoot ? 2 : moving ? (u_steps[u] & 1) : 0;
-        mine = is_mine(u);
-        wbox(ud_x[u] + 3, ud_y[u] + TILE - 1, TILE - 6, 1, mine ? CYAN : RED);
-        put(ucell[k][row * 8 + dir], ud_x[u], ud_y[u], team[nox_u_side[k]]);
-        ud_on[u] = 1;
+        u = ul_list[i];
+        draw_one(u, T, ud_x[u], ud_y[u]);
+    }
+}
+/* a hopper in the air: a shadow on its tile, under the walkers (drawn first) */
+static void draw_shadows(int T, int alpha)
+{
+    int u, sx, sy;
+    for (u = 0; u < NOX_UNITS; u++) {
+        if (u_kind[u] == NOX_NONE || u_mode[u] != NOX_FLY || !drawable(u)) continue;
+        unit_screen(u, alpha, T, &sx, &sy);
+        wbox(sx + 3, sy + TILE - 4, TILE - 6, 3, COL(P_INK));
+    }
+}
+/* the hoppers in the air: drawn over the walkers and the fire, lifted by FLY_LIFT, so they are above everything but the marks */
+static void draw_flyers(int T, int alpha)
+{
+    int u, sx, sy;
+    for (u = 0; u < NOX_UNITS; u++) {
+        if (u_kind[u] == NOX_NONE || u_mode[u] != NOX_FLY || !drawable(u)) continue;
+        unit_screen(u, alpha, T, &sx, &sy);
+        sy -= FLY_LIFT;
+        if (sx + TILE <= WIN_X0 || sx >= WIN_X1 || sy + TILE <= WIN_Y0 || sy >= WIN_Y1) continue;
+        draw_one(u, T, sx, sy);
     }
 }
 static void draw_fx(int T, int alpha)
@@ -658,8 +714,10 @@ void view_draw(int alpha)
     draw_ground();
     draw_ruins(T);
     draw_buildings(T);
+    draw_shadows(T, alpha);
     draw_units(T, alpha);
     draw_fx(T, alpha);
+    draw_flyers(T, alpha);
     draw_marks();
     draw_pointer_marks();
 }
@@ -707,10 +765,11 @@ void view_small(void)
                  (b >= NOX_BPS ? 1 : 0) == me ? CYAN : RED);
     }
     for (u = 0; u < NOX_UNITS; u++) {
-        if (u_kind[u] == NOX_NONE) continue;
+        if (u_kind[u] == NOX_NONE || u_mode[u] == NOX_UNDER) continue;
         if (is_mine(u)) {
             c = sel[u] ? WHITE : CYAN;
         } else {
+            if (NOX_HIDDEN(u)) continue;                  /* the enemy's hidden units are not on the small map */
             if (seen(u_x[u], u_y[u]) != 2) {
                 if (u_hasstep[u] && age_of(now, u_last[u]) <= 2) {
                     bl = (u_y[u] / block) * n + u_x[u] / block;
@@ -739,6 +798,12 @@ void view_small(void)
         mini_dot(SMALL_X - 1, SMALL_Y + j, COL(P_STEEL2));
         mini_dot(SMALL_X + NOX_W * dpt, SMALL_Y + j, COL(P_STEEL2));
     }
+}
+
+/* 1 when this tick's BORN of unit u is one that came up from under (the tick before it was UNDER): not a new unit */
+int view_came_up(int u)
+{
+    return u >= 0 && u < NOX_UNITS && came_up[u];
 }
 
 /* ---- the camera, picking, icons, the nearness of a thing ---- */
@@ -852,8 +917,12 @@ void view_start(void)
         for (i = 0; i < 256; i++) team[side][i] = (u8)i;
         for (j = 0; j < 4; j++) team[side][COL(P_TEAM0) + j] = (u8)(C_TEAM + 4 * side + j);
     }
+    for (side = 0; side < 3; side++) {
+        for (i = 0; i < 256; i++) dim_tab[side][i] = grey_tab ? grey_tab[team[side][i]] : team[side][i];
+    }
     for (i = 0; i < 256; i++) icon_lut[i] = (u8)i;
     for (k = 0; k < NOX_UNITS; k++) snap_uk[k] = NOX_NONE, u_hasstep[k] = 0, u_hasaim[k] = 0, u_dur[k] = 0, ud_on[k] = 0;
+    for (k = 0; k < NOX_UNITS; k++) under_last[k] = came_up[k] = 0;
     for (k = 0; k < NOX_BLDS; k++) snap_bk[k] = NOX_NONE, bd_on[k] = 0;
     memset(fx, 0, sizeof fx);
     memset(ruin, 0, sizeof ruin);

@@ -30,6 +30,12 @@
 #define HAND_ROW 36
 #define HAND_ROWS 2
 #define HAND_BAND_Y 191             /* the hint line, over the bottom of the map */
+#define HAND_ADVICE_Y 182           /* the advice line, just above it */
+#define HAND_ADVICE_TICKS 1200      /* 2 minutes: the advice of a first free war */
+#define HAND_HAMMER_CHG 150         /* the core's HAMMER_CHG: charge in steps of 8 ticks */
+#define HAND_BTN_X 268              /* the rider's button "Lay mine" in the panel, under the hit bar */
+#define HAND_BTN_Y 101
+#define HAND_BTN_W 49
 #define HAND_SMALL 64               /* the small map is 64 x 64 dots */
 /* the colours of the panel, 176..207, set from the side's team colours by panel_look */
 #define PN_BACK 176
@@ -110,7 +116,11 @@ static int own_u(int u) { return u >= 0 && u < NOX_UNITS && u_kind[u] != NOX_NON
 static int own_b(int b) { return b >= 0 && b < NOX_BLDS && b_kind[b] != NOX_NONE && NOX_BSLOT(b) == (int)me; }
 static int is_host(int b) { return b_kind[b] == NOX_B_HIVE || b_kind[b] == NOX_B_REFINERY; }
 static int is_auto(int u) { return u_kind[u] == NOX_U_MOTE || u_kind[u] == NOX_U_HAULER; }
-static int orderable(int u) { return u >= 0 && u < NOX_UNITS && sel[u] && own_u(u) && !is_auto(u); }
+static int is_shaft(int b) { return (b_kind[b] == NOX_B_SHAFT || b_kind[b] == NOX_B_MINEHEAD) && !b_left[b]; }
+static int takes_order(int u) { return u_mode[u] != NOX_UNDER && u_mode[u] != NOX_FLY; }   /* under and in the air: no orders */
+static int orderable(int u) { return u >= 0 && u < NOX_UNITS && sel[u] && own_u(u) && !is_auto(u) && takes_order(u); }
+static int boulder_at(int x, int y) { return (m_ground[NOX_TILE(x, y)] & 7) == NOX_G_BOULDER; }
+static int mine_at(int x, int y) { return (m_ground[NOX_TILE(x, y)] & NOX_MINE) && (m_ground[NOX_TILE(x, y)] & 7) != NOX_G_BOULDER; }
 static int dot_x(int tx) { return tx * TILE - cam_x + MAP_X; }
 static int dot_y(int ty) { return ty * TILE - cam_y + MAP_Y; }
 
@@ -180,11 +190,14 @@ static int small_tile(int sx, int sy, int *tx, int *ty)
     return 1;
 }
 
+/* a unit under the ground is not there for the hand; the enemy's hidden ones are not seen */
 static int unit_at(int x, int y, int enemy)
 {
     int u, lo = (enemy ? 1 - (int)me : (int)me) * NOX_UPS;
     for (u = lo; u < lo + NOX_UPS; u++) {
-        if (u_kind[u] != NOX_NONE && u_x[u] == x && u_y[u] == y && (!enemy || seen(x, y))) return u;
+        if (u_kind[u] == NOX_NONE || u_mode[u] == NOX_UNDER || u_x[u] != x || u_y[u] != y) continue;
+        if (enemy && (!seen(x, y) || NOX_HIDDEN(u))) continue;
+        return u;
     }
     return -1;
 }
@@ -303,7 +316,7 @@ static int place_reason(int k, int x, int y)
             t = (y + j) * NOX_W + x + i;
             g = m_ground[t];
             if (m_occ[t] || (g & HAND_SHUT_WALK)) return RS_BLOCKED;
-            if (g == NOX_G_SAND || g == NOX_G_DARK) return RS_SAND_BELOW;
+            if ((g & 7) == NOX_G_SAND || (g & 7) == NOX_G_DARK) return RS_SAND_BELOW;
         }
     }
     if (nox_b_side[k] == NOX_SIDE_QUORUM && k != NOX_B_CORE) return s_sig[NOX_CELL(x, y)] ? RS_NONE : RS_SIGNAL;
@@ -343,12 +356,13 @@ static void list_build(void)
     if (sel_bld >= 0 && own_b(sel_bld)) {
         bn = sel_bld;
         k = b_kind[bn];
-        if (k == NOX_B_GLASS || k == NOX_B_DRIVER) {
+        if (k == NOX_B_GLASS || k == NOX_B_DRIVER || k == NOX_B_HAMMER) {
             items[n].act = ACT_AIM;
             items[n].kind = k;
             items[n].bld = bn;
             items[n].arg = 0;
-            items[n].reason = (int)b_chg[bn] >= (k == NOX_B_GLASS ? HAND_GLASS_CHG : HAND_DRIVER_CHG) ? RS_NONE : RS_CHARGING;
+            items[n].reason = (int)b_chg[bn] >= (k == NOX_B_GLASS ? HAND_GLASS_CHG : k == NOX_B_DRIVER ? HAND_DRIVER_CHG : HAND_HAMMER_CHG)
+                              ? RS_NONE : RS_CHARGING;
             n++;
         }
         for (kk = 0; kk < NOX_NUNITS && n < NOX_NKINDS; kk++) {
@@ -414,11 +428,49 @@ static const char *item_text(const Item *it)
 /* ---- orders ---- */
 static int order_mode(void) { return attack_on || down('a') ? NOX_ATTACK : NOX_MOVE; }
 
+/* troopers and oxen sent to a boulder break it: NOX_ATTACK there, the rest walk as ordered */
 static void order_ground(int x, int y)
 {
-    int u, mode = order_mode();
-    for (u = 0; u < NOX_UNITS; u++) if (orderable(u)) nox_order((nox_u8)u, (nox_u8)mode, (nox_u8)x, (nox_u8)y);
+    int u, mode = order_mode(), m, boulder = boulder_at(x, y);
+    for (u = 0; u < NOX_UNITS; u++) {
+        if (!orderable(u)) continue;
+        m = boulder && (u_kind[u] == NOX_U_TROOPER || u_kind[u] == NOX_U_OX) ? NOX_ATTACK : mode;
+        nox_order((nox_u8)u, (nox_u8)m, (nox_u8)x, (nox_u8)y);
+    }
     effect(SFX_ORDER, 255);
+}
+
+/* a rider lays a mine under itself: nox_order to its own tile; the core keeps 2 in all */
+static void lay_mines(void)
+{
+    int u, n = 0, none = 0;
+    for (u = 0; u < NOX_UNITS; u++) {
+        if (!orderable(u) || u_kind[u] != NOX_U_RIDER) continue;
+        n++;
+        if (u_load[u] >= 2) none = 1;
+        else if (mine_at(u_x[u], u_y[u])) msg_plain(W_MINE_HERE);
+        else nox_order((nox_u8)u, NOX_MOVE, u_x[u], u_y[u]);
+    }
+    if (none) msg_plain(W_MINE_NONE);
+    if (n) effect(SFX_ORDER, 255);
+}
+
+/* Remnant units sent to one of our finished shafts or mineheads go down there: the core makes the tunnel */
+static int shaft_go(int b)
+{
+    int u, n = 0;
+    if (!is_shaft(b)) return 0;
+    for (u = 0; u < NOX_UNITS; u++) {
+        if (orderable(u) && nox_u_side[u_kind[u]] == NOX_SIDE_REMNANT) {
+            nox_order((nox_u8)u, NOX_MOVE, (nox_u8)b_x[b], (nox_u8)b_y[b]);
+            n++;
+        }
+    }
+    if (n) {
+        msg_plain(W_TO_SHAFT);
+        effect(SFX_ORDER, 255);
+    }
+    return n > 0;
 }
 
 static void order_hit(int eu, int eb)
@@ -447,14 +499,38 @@ static void place_at(int x, int y)
     effect(SFX_NO, 255);
 }
 
+/* the Deep Hammer's lines: 8 tiles north, east, south or west from one of our finished shafts, as the core counts them */
+static int hammer_in_line(int x, int y)
+{
+    int b, w, h, lo;
+    for (b = (int)me * NOX_BPS; b < (int)me * NOX_BPS + NOX_BPS; b++) {
+        if (b_kind[b] == NOX_NONE || !is_shaft(b)) continue;
+        w = nox_b_w[b_kind[b]], h = nox_b_h[b_kind[b]];
+        if (y >= b_y[b] && y < b_y[b] + h) {
+            lo = x < b_x[b] ? b_x[b] - 8 : b_x[b] + w;
+            if (x >= lo && x < lo + 8) return 1;
+        } else if (x >= b_x[b] && x < b_x[b] + w) {
+            lo = y < b_y[b] ? b_y[b] - 8 : b_y[b] + h;
+            if (y >= lo && y < lo + 8) return 1;
+        }
+    }
+    return 0;
+}
+
 static void fire_at(int x, int y)
 {
     int b = aiming;
-    aiming = -1;
-    if (!nox_fire((nox_u8)b, (nox_u8)x, (nox_u8)y)) {
-        msg_plain(W_R_CHARGING);
-        effect(SFX_NO, 255);
+    if (nox_fire((nox_u8)b, (nox_u8)x, (nox_u8)y)) {
+        aiming = -1;
+        return;
     }
+    if (b_kind[b] == NOX_B_HAMMER && b_chg[b] >= HAND_HAMMER_CHG && !hammer_in_line(x, y)) {
+        msg_plain(W_R_NO_LINE);                  /* the hammer stays aimed: the lines show where it reaches */
+    } else {
+        aiming = -1;
+        msg_plain(W_R_CHARGING);
+    }
+    effect(SFX_NO, 255);
 }
 
 /* ---- choosing ---- */
@@ -472,7 +548,7 @@ static void choose_on_screen(int kind)
     visible_tiles(&x0, &y0, &x1, &y1);
     clear_sel();
     for (u = 0; u < NOX_UNITS; u++) {
-        if (own_u(u) && u_kind[u] == kind && u_x[u] >= x0 && u_x[u] <= x1 && u_y[u] >= y0 && u_y[u] <= y1) sel[u] = 1;
+        if (own_u(u) && u_kind[u] == kind && u_mode[u] != NOX_UNDER && u_x[u] >= x0 && u_x[u] <= x1 && u_y[u] >= y0 && u_y[u] <= y1) sel[u] = 1;
     }
     sel_bld = -1;
 }
@@ -487,7 +563,7 @@ static void box_choose(int sx0, int sy0, int sx1, int sy1, int add)
     lo_y = ay < by ? ay : by;
     hi_y = ay < by ? by : ay;
     for (u = 0; u < NOX_UNITS; u++) {
-        if (own_u(u) && !is_auto(u) && u_x[u] >= lo_x && u_x[u] <= hi_x && u_y[u] >= lo_y && u_y[u] <= hi_y) {   /* motes and haulers run themselves */
+        if (own_u(u) && !is_auto(u) && u_mode[u] != NOX_UNDER && u_x[u] >= lo_x && u_x[u] <= hi_x && u_y[u] >= lo_y && u_y[u] <= hi_y) {   /* motes and haulers run themselves */
             if (!found && !add) clear_sel();
             sel[u] = 1;
             found = 1;
@@ -536,6 +612,7 @@ static void map_left(int tx, int ty, int shift, int dbl)
     }
     b = bld_at(tx, ty, 0);
     if (b >= 0) {
+        if (shaft_go(b)) return;
         clear_sel();
         sel_bld = b;
         effect(SFX_CHOOSE, 255);
@@ -721,6 +798,32 @@ static void panel_look(void)
     plat_palette(ramp, PN_BACK, 32);
 }
 
+/* words in the panel, wrapped to 74 dots, three lines at most */
+static void panel_lines(int y, const char *s, u8 colour)
+{
+    char line[160], cand[160], w[64];
+    int n = 0, k;
+    const char *p = s;
+    line[0] = 0;
+    while (*p && n < 3) {
+        k = 0;
+        while (*p == ' ') p++;
+        while (*p && *p != ' ' && k < 60) w[k++] = *p++;
+        w[k] = 0;
+        if (!k) break;
+        if (line[0]) sprintf(cand, "%s %s", line, w);
+        else sprintf(cand, "%s", w);
+        if (line[0] && txt_w(cand) > 74) {
+            txt(244, y + 9 * n, line, colour);
+            n++;
+            sprintf(line, "%s", w);
+        } else {
+            sprintf(line, "%s", cand);
+        }
+    }
+    if (line[0] && n < 3) txt(244, y + 9 * n, line, colour);
+}
+
 /* ---- the chosen thing: picture, name, health, what it makes ---- */
 static void bar(int x, int y, int w, int h, int n, int of, u8 colour)
 {
@@ -749,7 +852,12 @@ static void chosen_block(void)
         view_icon(0, k, 244, 86, 24, 24, 0);
         label(270, 86, W_HP, COL(P_WHITE), u_hp[first], COL(P_WHITE));
         bar(270, 95, 46, 3, u_hp[first], nox_u_hp[k], COL(P_GREEN1));
-        label(270, 102, W_KILLS, COL(P_WHITE), u_kills[first], COL(P_WHITE));
+        if (k == NOX_U_RIDER) {                    /* the rider's button: a mine under it (the key M does the same) */
+            box(HAND_BTN_X, HAND_BTN_Y, HAND_BTN_W, 10, COL(P_CYAN0));
+            txt(HAND_BTN_X + 1, HAND_BTN_Y + 1, word(W_LAY_MINE), COL(P_WHITE));
+        } else {
+            label(270, 102, W_KILLS, COL(P_WHITE), u_kills[first], COL(P_WHITE));
+        }
     } else if (n > 1) {
         sprintf(t, word(W_CHOSEN), n);
         txt(244, 77, t, COL(P_WHITE));
@@ -779,11 +887,15 @@ static void chosen_block(void)
             txt(270, 102, word(W_READY), COL(P_WHITE));
         }
     } else if (hover_item >= 0 && hover_item < n_items) {
-        const Item *it = &items[hover_item];          /* the name of what the pointer is on, in the panel's head (the hint line has the price) */
+        const Item *it = &items[hover_item];          /* the name of what the pointer is on, in the panel's head; why it cannot be done under it */
         txt(244, 77, it->act == ACT_MAKE ? NAME_UNIT(it->kind) : NAME_BLD(it->kind), it->reason != RS_NONE ? COL(P_RED1) : COL(P_WHITE));
-        if (speed) sprintf(t, word(W_SPEED), speed);
-        else sprintf(t, "%s", word(W_PAUSED));
-        txt(244, 86, t, COL(P_WHITE));
+        if (it->reason != RS_NONE) {
+            panel_lines(86, reason_text(it->reason, it->arg), COL(P_WHITE));
+        } else {
+            if (speed) sprintf(t, word(W_SPEED), speed);
+            else sprintf(t, "%s", word(W_PAUSED));
+            txt(244, 86, t, COL(P_WHITE));
+        }
     } else {
         txt(244, 77, word(W_BUILD), COL(P_WHITE));
         if (speed) sprintf(t, word(W_SPEED), speed);
@@ -810,16 +922,45 @@ static void list_draw(void)
         if (it->act == ACT_AIM) continue;
         sand = it->act == ACT_MAKE ? nox_u_sand[it->kind] : nox_b_sand[it->kind];
         he = it->act == ACT_MAKE ? nox_u_helium[it->kind] : nox_b_helium[it->kind];
-        x = num(x + 1, y + 26, sand, COL(P_AMBER0));
-        if (he) num(x + 4, y + 26, he, COL(P_HELIUM0));
+        box(x - 1, y + 25, HAND_CELL - 3, 9, COL(P_BLACK));
+        x = num(x + 1, y + 26, sand, it->reason != RS_NONE ? COL(P_WHITE) : COL(P_AMBER2));
+        if (he) num(x + 4, y + 26, he, it->reason != RS_NONE ? COL(P_WHITE) : COL(P_HELIUM1));
     }
+}
+
+/* ---- the hints: what the pointer is on, what the chosen units can do with it ---- */
+static int remnant_sel(void)
+{
+    int u;
+    for (u = 0; u < NOX_UNITS; u++) if (orderable(u) && nox_u_side[u_kind[u]] == NOX_SIDE_REMNANT) return 1;
+    return 0;
+}
+static int boulder_sel(void)
+{
+    int u;
+    for (u = 0; u < NOX_UNITS; u++) if (orderable(u) && (u_kind[u] == NOX_U_TROOPER || u_kind[u] == NOX_U_OX)) return 1;
+    return 0;
+}
+static int rider_sel(void)
+{
+    int u;
+    for (u = 0; u < NOX_UNITS; u++) if (orderable(u) && u_kind[u] == NOX_U_RIDER) return 1;
+    return 0;
+}
+/* one of our finished shafts or mineheads under the pointer, or -1 */
+static int shaft_under(void)
+{
+    int tx, ty, b;
+    if (!tile_at(in.x, in.y, &tx, &ty)) return -1;
+    b = bld_at(tx, ty, 0);
+    return b >= 0 && is_shaft(b) ? b : -1;
 }
 
 /* ---- the hint line over the bottom of the map ---- */
 static void hint_band(void)
 {
     const char *s = 0;
-    int red = 0, tx, ty, arg = 0, r;
+    int red = 0, tx, ty, arg = 0, r, on_map = tile_at(in.x, in.y, &tx, &ty);
     if (hover_item >= 0) {
         s = item_text(&items[hover_item]);
         red = items[hover_item].reason != RS_NONE;
@@ -835,6 +976,12 @@ static void hint_band(void)
         s = word(W_HINT_AIM);
     } else if (sel_bld >= 0 && own_b(sel_bld) && is_host(sel_bld)) {
         s = word(W_HINT_FIELD);
+    } else if (n_orderable() && shaft_under() >= 0 && remnant_sel()) {
+        s = word(W_HINT_SHAFT);
+    } else if (n_orderable() && on_map && boulder_at(tx, ty) && boulder_sel()) {
+        s = word(W_HINT_BOULDER);
+    } else if (rider_sel()) {
+        s = word(W_HINT_MINE);
     } else if (n_orderable()) {
         s = attack_on ? word(W_ATTACK_MODE) : word(W_HINT_ORDERS);
     } else if (speed == 0) {
@@ -851,7 +998,70 @@ static void hint_band(void)
     }
 }
 
+/* ---- advice: in a first free war, the first thing not yet done, for two minutes; the menu switches it off ---- */
+static int advice_wanted;
+void hand_advice(int on) { advice_wanted = on; }
+
+static const char *advice_text(void)
+{
+    static char buf[96];
+    int u, own_col = 0, own_fight = 0, k, fight = -1;
+    for (u = 0; u < NOX_UNITS; u++) {
+        int r;
+        if (!own_u(u)) continue;
+        r = nox_u_role[u_kind[u]];
+        if (r == NOX_ROLE_COLLECTOR) own_col++;
+        else if (r == NOX_ROLE_FAST || r == NOX_ROLE_HEAVY || r == NOX_ROLE_LONG) own_fight++;
+    }
+    for (k = 0; k < NOX_NUNITS && fight < 0; k++) {
+        int r = nox_u_role[k];
+        if (nox_u_side[k] == g_side[me] && (r == NOX_ROLE_FAST || r == NOX_ROLE_HEAVY || r == NOX_ROLE_LONG)) fight = k;
+    }
+    if (own_col < 2) return word(W_ADV_COLLECT);
+    if (!g_made[me]) return word(W_ADV_POWER);
+    if (own_fight < 2 && fight >= 0) {
+        sprintf(buf, word(W_ADV_FIGHT), NAME_UNIT(fight));
+        return buf;
+    }
+    return 0;
+}
+
+static void advice_band(void)
+{
+    const char *s;
+    if (!advice_wanted || nox_ticks() >= HAND_ADVICE_TICKS) return;
+    s = advice_text();
+    if (!s || txt_w(s) > MAP_WW - 4) return;     /* a line that would run into the panel is not shown */
+    box(0, HAND_ADVICE_Y, MAP_WW, 9, COL(P_BLACK));
+    txt(2, HAND_ADVICE_Y + 1, s, COL(P_AMBER2));
+}
+
 /* ---- the map: what is drawn over it ---- */
+/* a tile's centre, drawn as a 2 x 2 dot mark when it is on the map window */
+static void tile_mark(int tx, int ty, u8 c)
+{
+    int i, j, x = dot_x(tx) + TILE / 2 - 1, y = dot_y(ty) + TILE / 2 - 1;
+    for (j = 0; j < 2; j++) {
+        for (i = 0; i < 2; i++) {
+            if (x + i >= MAP_X && x + i < MAP_X + MAP_WW && y + j >= MAP_Y && y + j < MAP_Y + MAP_HH) px(x + i, y + j, c);
+        }
+    }
+}
+/* the Deep Hammer's reach from each of our finished shafts: 8 tiles north, east, south and west of it */
+static void hammer_lines(void)
+{
+    int b, k, w, h, t;
+    for (b = (int)me * NOX_BPS; b < (int)me * NOX_BPS + NOX_BPS; b++) {
+        if (b_kind[b] == NOX_NONE || !is_shaft(b)) continue;
+        k = b_kind[b], w = nox_b_w[k], h = nox_b_h[k];
+        for (t = 1; t <= 8; t++) {
+            tile_mark(b_x[b] + w / 2, b_y[b] - t, COL(P_CYAN2));
+            tile_mark(b_x[b] + w / 2, b_y[b] + h - 1 + t, COL(P_CYAN2));
+            tile_mark(b_x[b] - t, b_y[b] + h / 2, COL(P_CYAN2));
+            tile_mark(b_x[b] + w - 1 + t, b_y[b] + h / 2, COL(P_CYAN2));
+        }
+    }
+}
 static void overlay(void)
 {
     int tx, ty, arg = 0, w, h, k, c, ok = 0;
@@ -872,6 +1082,7 @@ static void overlay(void)
         int y0 = drag_y0 < drag_y1 ? drag_y0 : drag_y1, y1 = drag_y0 < drag_y1 ? drag_y1 : drag_y0;
         frame(x0, y0, x1 - x0 + 1, y1 - y0 + 1, COL(P_CYAN2));
     }
+    if (aiming >= 0 && aiming < NOX_BLDS && b_kind[aiming] == NOX_B_HAMMER) hammer_lines();
     if (placing >= 0 && tile_at(in.x, in.y, &tx, &ty)) {
         k = placing;
         w = nox_b_w[k];
@@ -1010,6 +1221,7 @@ static void keys(void)
         else if (c == 't') say_start();
         else if (c == 'a' && !down(K_CTRL)) attack_on = !attack_on;
         else if (c == 's') order_stop();
+        else if (c == 'm') lay_mines();
         else if (c >= '1' && c <= '9') {
             d = c - '0';
             if (down(K_CTRL)) make_group(d);
@@ -1069,7 +1281,9 @@ static void pointer(int eat)
             view_look(tx, ty);
         } else if (sx >= PANEL_X) {
             if (sy < MAP_Y) say_start();
-            else {
+            else if (sx >= HAND_BTN_X && sx < HAND_BTN_X + HAND_BTN_W && sy >= HAND_BTN_Y && sy < HAND_BTN_Y + 10 && n_sel() == 1 && rider_sel()) {
+                lay_mines();
+            } else {
                 idx = list_index(sx, sy);
                 if (idx >= 0) item_click(&items[idx]);
             }
@@ -1146,7 +1360,7 @@ void hand_tick(void)
         b = g_ev[i][2];
         c = g_ev[i][3];
         if (g_ev[i][0] == NOX_EV_BORN) {
-            if (own_u(a)) msg_name(W_MADE, NAME_UNIT(u_kind[a]));
+            if (own_u(a) && !view_came_up(a)) msg_name(W_MADE, NAME_UNIT(u_kind[a]));   /* up from under is not made */
         } else if (g_ev[i][0] == NOX_EV_DIE) {
             if (a & NOX_BLD) {
                 k = a & 0x7F;
@@ -1208,5 +1422,6 @@ void hand_draw(void)
     messages();
     say_draw();
     hint_band();
+    advice_band();
     draw_pointer();
 }

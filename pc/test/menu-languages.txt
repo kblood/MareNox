@@ -1,6 +1,6 @@
 wait 5
 shot test-results/pc/menu-languages-00m00s-title-da.png
-click 100 102
+click 100 118
 wait 3
 shot test-results/pc/menu-languages-00m00s-title-en.png
 click 100 54

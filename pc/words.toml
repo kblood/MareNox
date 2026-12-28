@@ -257,3 +257,63 @@ da = "Klipper"
 [map_7]
 en = "Poor ground"
 da = "Fattig jord"
+[hint_shaft]
+en = "Click: the Remnant units go down this shaft"
+da = "Klik: de efterladte går ned i denne skakt"
+[hint_boulder]
+en = "Click: break this boulder"
+da = "Klik: bryd klippen"
+[hint_mine]
+en = "M or the button: a rider lays a mine under itself"
+da = "M eller knappen: rytteren lægger en mine under sig"
+[to_shaft]
+en = "Going down the shaft"
+da = "Går ned i skakten"
+[lay_mine]
+en = "Lay mine"
+da = "Læg mine"
+[mine_here]
+en = "A mine is here already"
+da = "Der ligger allerede en mine her"
+[mine_none]
+en = "No mines left: a rider lays 2 in all"
+da = "Ingen miner tilbage: en rytter lægger 2 i alt"
+[r_no_line]
+en = "No shaft of ours in line with that place"
+da = "Ingen af vores skakter står i linje med stedet"
+[adv_collect]
+en = "Tip: collectors to the sand first."
+da = "Tip: samlerne til sanden først."
+[adv_power]
+en = "Tip: build power: the works need it."
+da = "Tip: byg strøm: værkerne kræver den."
+[adv_fight]
+en = "Make %s before 2:30."
+da = "Lav %s før 2:30."
+[m_howto]
+en = "How to play"
+da = "Sådan spiller du"
+[m_advice]
+en = "Advice: %s"
+da = "Råd: %s"
+[on]
+en = "on"
+da = "til"
+[off]
+en = "off"
+da = "fra"
+[how_keys]
+en = "Left/Right: pages. Enter: next. Esc: back."
+da = "Piletaster: sider. Enter: næste. Esc: tilbage."
+[how_1]
+en = "The goal|Every side has a main building and a base around it. Destroy the enemy's buildings, or do what the mission asks: hold a place, get somebody out, or hold on until the shadow has passed often enough. A free war ends when one side is beaten."
+da = "Målet|Hver side har en hovedbygning og en base omkring den. Ødelæg fjendens bygninger, eller gør det missionen beder om: hold et sted, få nogen ud, eller hold ud, til skyggen har været forbi nok gange. En fri krig slutter, når en side er slået."
+[how_2]
+en = "Sand, helium and power|Sand pays for buildings and simple units. Helium, from dark sand, pays for the advanced units and the big weapon. Power is made and used every second; with too little, buildings and turrets work at half pace. A band of night moves from the south to the north: solar power gives nothing in it, and everybody sees less."
+da = "Sand, helium og strøm|Sand betaler bygninger og enkle enheder. Helium, fra mørk sand, betaler de avancerede enheder og det store våben. Strøm laves og bruges hvert sekund; med for lidt arbejder bygninger og tårne i halv fart. Et bælte af nat går fra syd mod nord: solstrøm giver intet i det, og alle ser mindre."
+[how_3]
+en = "Orders and keys|Click a unit to choose it, drag a box for several. A click on the ground moves them, on an enemy attacks. Right click cancels. Pick a building in the panel, then click where it goes. P pauses, + and - change the speed, 1-9 are groups (Ctrl sets them). A attacks on the way, S stops, M lays a mine under a rider. Arrows or WASD scroll; Esc lets go, and with nothing chosen it opens the menu."
+da = "Ordrer og taster|Klik på en enhed for at vælge den, træk en boks for flere. Klik på jorden for at flytte dem, på en fjende for at angribe. Højreklik annullerer. Vælg en bygning i panelet, og klik så der den skal stå. P pauser, + og - ændrer farten, 1-9 er grupper (Ctrl gemmer dem). A angriber undervejs, S stopper, M lægger en mine under en rytter. Piletaster eller WASD ruller; Esc slipper, og uden valg åbner den menuen."
+[how_4]
+en = "The three sides|The Quorum: many, and near each other. Its signal slows an enemy army: break its masts. Swarm: units beside each other hit harder.|The Mandate: few, and worth keeping. Veterans grow strong after kills; haulers are dear. A crew gets out of a lost vehicle.|The Remnant: from below. Shafts and tunnels take units from one shaft to another; a unit that stands still for three seconds is hard to see."
+da = "De tre sider|Quorum: mange, og tæt sammen. Dets signal bremser fjendens hær: bryd dens master. Sværm: enheder ved siden af hinanden slår hårdere.|Mandatet: få, og værd at beholde. Veteraner bliver stærke efter drab; læsserne er dyre. En besætning kommer ud af et tabt køretøj.|De efterladte: nedefra. Skakter og tunneller fører enheder fra skakt til skakt; en enhed, der står stille i tre sekunder, er svær at se."

@@ -1,0 +1,22 @@
+wait 5
+click 100 68
+wait 3
+click 160 54
+wait 3
+click 160 54
+wait 3
+shot test-results/pc/remnant-war-00m00s-setup-remnant.png
+click 160 100
+wait 3
+wait 250
+shot test-results/pc/remnant-war-00m05s-start.png
+click 56 64
+wait 3
+shot test-results/pc/remnant-war-00m05s-minehead.png
+wait 1743
+shot test-results/pc/remnant-war-00m40s-forty.png
+wait 4000
+shot test-results/pc/remnant-war-02m00s-two-minutes.png
+key ESC
+wait 3
+quit

@@ -274,7 +274,7 @@ def menus_both_languages():
     s = Script("menu-languages")
     s.wait(5)
     s.shot("title-da")
-    s.click(100, 102)                            # title: Sprog (row 3) switches to English
+    s.click(100, 118)                            # title: Sprog (row 4) switches to English
     s.wait(3)
     s.shot("title-en")
     s.click(100, 54)                             # campaign
@@ -368,9 +368,71 @@ def keys_test():
     return s
 
 
+def howto_pages():
+    """the title's How to play in Danish, then English: four pages each, Right turns a page, Enter after the last closes it;
+    the advice switch (row 6) turns off and on again"""
+    s = Script("howto")
+    s.wait(5)
+    s.click(100, 100)                            # title: How to play (row 3)
+    s.wait(3)
+    s.shot("howto-da-1")
+    for i in range(2, 5):
+        s.key("RIGHT")
+        s.wait(3)
+        s.shot(f"howto-da-{i}")
+    s.key("ENTER")                               # the last page: closes
+    s.wait(3)
+    s.click(100, 118)                            # title: Sprog (row 4) to English
+    s.wait(3)
+    s.click(100, 100)                            # How to play, in English
+    s.wait(3)
+    s.shot("howto-en-1")
+    for i in range(2, 5):
+        s.key("RIGHT")
+        s.wait(3)
+        s.shot(f"howto-en-{i}")
+    s.key("ESC")                                 # back to the title
+    s.wait(3)
+    s.click(100, 150)                            # Advice (row 6): off
+    s.wait(3)
+    s.shot("title-advice-off")
+    s.quit()
+    return s
+
+
+def remnant_war():
+    """a free war as the Remnant (you: two clicks on row 0 of the setup; the Quorum is the enemy): the start, the advice line,
+    a click on the minehead, the view at 40 s and at 2 minutes"""
+    s = Script("remnant-war")
+    s.wait(5)
+    s.click(100, 68)                             # title: free war
+    s.wait(3)
+    s.click(160, 54)                             # setup row 0 (you): Mandate, then Remnant
+    s.wait(3)
+    s.click(160, 54)
+    s.wait(3)
+    s.shot("setup-remnant")
+    s.click(160, 100)                            # Start
+    s.wait(3)
+    s.war_begins()
+    s.at(5)
+    s.shot("start")
+    s.map_click(3, 3)                            # our main building (the minehead): its panel
+    s.wait(3)
+    s.shot("minehead")
+    s.at(40)
+    s.shot("forty")
+    s.at(120)
+    s.shot("two-minutes")
+    s.key("ESC")
+    s.wait(3)
+    s.quit()
+    return s
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["run"]:
         exe = ROOT / "pc" / "built" / ("head.exe" if os.name == "nt" else "head")
         sys.exit(1 if run_all(str(exe)) else 0)
-    for make in (lambda: quorum_game(free_war("free-quorum", 0)), menus_both_languages, keys_test):
+    for make in (lambda: quorum_game(free_war("free-quorum", 0)), menus_both_languages, keys_test, howto_pages, remnant_war):
         print(make().save())

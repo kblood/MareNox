@@ -38,6 +38,7 @@ typedef struct {
 static u8 back[SCR_W * SCR_H];            /* the picture behind the menus */
 static int won[3][6];                     /* the campaign: missions won, by side and number - 1 */
 static int intro_seen, volume = 5;
+static int advice_opt = 1, free_done;     /* the advice line of a first free war (on by default); a free war has been played to its end */
 static int menu_dir;                      /* left or right pressed on the row that was picked: -1, 1 */
 
 static const u8 MENU_RGB[8 * 3] = {
@@ -91,7 +92,7 @@ static void save_game(void)
     FILE *f = fopen(plat_file(G_SAVE), "w");
     int s, k;
     if (!f) return;
-    fprintf(f, "lang %d\nvol %d\nintro %d\n", lang, volume, intro_seen);
+    fprintf(f, "lang %d\nvol %d\nintro %d\nadvice %d\nfreedone %d\n", lang, volume, intro_seen, advice_opt, free_done);
     for (s = 0; s < 3; s++) for (k = 0; k < 6; k++) if (won[s][k]) fprintf(f, "won %d %d\n", s, k);
     fclose(f);
 }
@@ -106,6 +107,8 @@ static void load_game(void)
         if (!strcmp(w, "lang") && fscanf(f, "%d", &v) == 1) lang = v ? 1 : 0;
         else if (!strcmp(w, "vol") && fscanf(f, "%d", &v) == 1) volume = v < 0 ? 0 : v > 8 ? 8 : v;
         else if (!strcmp(w, "intro") && fscanf(f, "%d", &v) == 1) intro_seen = v != 0;
+        else if (!strcmp(w, "advice") && fscanf(f, "%d", &v) == 1) advice_opt = v != 0;
+        else if (!strcmp(w, "freedone") && fscanf(f, "%d", &v) == 1) free_done = v != 0;
         else if (!strcmp(w, "won") && fscanf(f, "%d %d", &s, &k) == 2) {
             if (s >= 0 && s < 3 && k >= 0 && k < 6) won[s][k] = 1;
         }
@@ -274,7 +277,13 @@ static void after_tick(Fight *f)
             effect(a & NOX_BLD ? SFX_BIGBOOM : SFX_BOOM, view_near(b, c));
             break;
         case NOX_EV_BORN:
-            if (mine(a)) f->made++;
+            if (mine(a) && !view_came_up(a)) f->made++;      /* up from under is not a new unit */
+            break;
+        case NOX_EV_BLOW:                                    /* a blow on a boulder: a dull knock, quieter when far */
+            effect(SFX_HIT, view_near(b, c) / 2);
+            break;
+        case NOX_EV_MINE:
+            effect(SFX_BOOM, view_near(b, c));
             break;
         case NOX_EV_BLD:
             if (a < NOX_BLDS && NOX_BSLOT(a) == 0 && b_left[a] == 0) effect(SFX_DONE, view_near(b, c));
@@ -338,6 +347,7 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed)
     me = 0;
     view_start();
     hand_start();
+    hand_advice(idx < 0 && !watch && !free_done && advice_opt);
     if (b_kind[0] != NOX_NONE) view_look(b_x[0], b_y[0]);
     else if (u_kind[0] != NOX_NONE) view_look(u_x[0], u_y[0]);
     if (idx >= 0) hand_say(say_of(idx, 0));
@@ -387,6 +397,11 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed)
         hand_draw();
     }
     memcpy(back, scr, sizeof back);
+    hand_advice(0);
+    if (idx < 0 && !watch && !free_done) {
+        free_done = 1;
+        save_game();
+    }
     end_screen(&f, res, watch);
     if (in.quit) return WAR_QUIT;
     return res;
@@ -495,30 +510,109 @@ static void campaign(void)
     }
 }
 
-/* the title: campaign, free war, watch, language, sound, quit */
+/* words in a box of width maxw, from y down; returns the y after the last line */
+static int wrap_show(int x, int y, int maxw, const char *s, u8 col)
+{
+    char line[200], cand[200], w[96];
+    const char *p = s;
+    int k;
+    line[0] = 0;
+    for (;;) {
+        while (*p == ' ') p++;
+        k = 0;
+        while (*p && *p != ' ' && k < 90) w[k++] = *p++;
+        w[k] = 0;
+        if (!k) break;
+        if (line[0]) sprintf(cand, "%s %s", line, w);
+        else sprintf(cand, "%s", w);
+        if (line[0] && txt_w(cand) > maxw) {
+            txt(x, y, line, col);
+            y += 9;
+            sprintf(line, "%s", w);
+        } else {
+            sprintf(line, "%s", cand);
+        }
+    }
+    if (line[0]) {
+        txt(x, y, line, col);
+        y += 9;
+    }
+    return y;
+}
+
+/* How to play: four pages. Each page's words: the title, then paragraphs, '|' between them. Left and right turn the pages. */
+static void how_to(void)
+{
+    static const int PAGE[4] = {W_HOW_1, W_HOW_2, W_HOW_3, W_HOW_4};
+    static char para[1024];
+    int page = 0, k, y, i, j;
+    const char *src, *q;
+    for (;;) {
+        memcpy(scr, back, sizeof back);
+        box(10, 20, 300, 166, MN_BACK);
+        frame(10, 20, 300, 166, MN_LINE);
+        src = word(PAGE[page]);
+        y = 28;
+        for (k = 0; *src; k++) {                           /* the title first, then the paragraphs */
+            i = 0;
+            while (*src && *src != '|' && i < 1000) para[i++] = *src++;
+            para[i] = 0;
+            if (*src == '|') src++;
+            if (k == 0) {
+                txt(10 + (300 - txt_w(para)) / 2, y, para, MN_TITLE);
+                y += 14;
+            } else {
+                y = wrap_show(22, y, 276, para, MN_TEXT) + 5;
+            }
+        }
+        q = word(W_HOW_KEYS);
+        txt(10 + (300 - txt_w(q)) / 2, 176, q, MN_DIM);
+        for (j = 0; j < 4; j++) box(150 - 12 + 8 * j, 190, 5, 3, j == page ? MN_WHITE : MN_LINE);
+        cursor();
+        plat_frame();
+        if (in.quit) return;
+        if (take(K_ESC) || in.right_hit) return;
+        if (take(K_LEFT)) {
+            if (page > 0) page--;
+        }
+        if (take(K_RIGHT) || take(K_ENTER) || take(K_SPACE) || in.left_hit) {
+            if (page == 3) return;
+            page++;
+        }
+    }
+}
+
+/* the title: campaign, free war, watch, how to play, language, sound, advice, quit */
 static void title(void)
 {
     for (;;) {
-        char sound[32];
-        const char *rows[6];
-        u8 ok[6] = {1, 1, 1, 1, 1, 1};
+        char sound[32], advice[48];
+        const char *rows[8];
+        u8 ok[8] = {1, 1, 1, 1, 1, 1, 1, 1};
         int r;
         sprintf(sound, word(W_M_SOUND), volume);
+        sprintf(advice, word(W_M_ADVICE), word(advice_opt ? W_ON : W_OFF));
         rows[0] = word(W_M_CAMPAIGN), rows[1] = word(W_M_FREE), rows[2] = word(W_M_WATCH);
-        rows[3] = word(W_M_LANG), rows[4] = sound, rows[5] = word(W_M_QUIT);
-        r = menu(word(W_TITLE), rows, 0, ok, 6, 0, 230);
+        rows[3] = word(W_M_HOWTO), rows[4] = word(W_M_LANG), rows[5] = sound, rows[6] = advice, rows[7] = word(W_M_QUIT);
+        r = menu(word(W_TITLE), rows, 0, ok, 8, 0, 230);
         if (in.quit || r < 0) {
             if (in.quit) return;
             continue;
         }
         if (r == 3) {
+            how_to();
+            backdrop();
+        } else if (r == 4) {
             lang = lang ? 0 : 1;
             backdrop();
             save_game();
-        } else if (r == 4) {
+        } else if (r == 5) {
             set_volume(volume + (menu_dir < 0 ? -1 : 1));
             save_game();
-        } else if (r == 5) {
+        } else if (r == 6) {
+            advice_opt = !advice_opt;
+            save_game();
+        } else if (r == 7) {
             return;
         } else {
             if (r == 0) campaign();

@@ -97,6 +97,7 @@ int view_unit(int sx, int sy, int slot);  /* the unit of that slot drawn under t
 int view_bld(int sx, int sy);             /* the building seen there, or -1 */
 void view_icon(int is_bld, int kind, int x, int y, int w, int h, int grey);    /* its picture in a box of the panel */
 int view_near(int tx, int ty);            /* 0..255: how near the window's middle: for how loud a thing is */
+int view_came_up(int u);                /* 1 when a unit's BORN this tick came up from under: it is not a new unit */
 
 /* ---- hand.c: pointer, keys, orders, panel ---- */
 extern u8 sel[NOX_UNITS];                 /* 1: chosen; the view marks them */
@@ -111,6 +112,7 @@ void hand_tick(void);                     /* once after every nox_tick: messages
 void hand_draw(void);                     /* strip, panel, messages, pointer; after view_draw */
 void hand_say(const char *utf8);          /* words of a mission: up to 4 rows, "|" ends a row; over the map until pressed or 12 s */
 void hand_message(const char *utf8);      /* a short line */
+void hand_advice(int on);                /* the advice line in a first free war: on while the war's first 2 minutes last */
 
 /* ---- snd.c: tunes and effects ---- */
 enum { SFX_CHOOSE, SFX_ORDER, SFX_NO, SFX_PLACE, SFX_DONE, SFX_READY, SFX_ALARM, SFX_HIT, SFX_BOOM, SFX_BIGBOOM, SFX_SAND_HOME, SFX_NIGHT,
