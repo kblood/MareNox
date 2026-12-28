@@ -1020,6 +1020,16 @@ export function createUI(opt) {
   };
   ui.finish = () => {          // the war is over: the end box is up, so the tools (Attack, Pause) go
     tools.style.display = 'none';
+    // and no choice, placing, aim or hint of the war stays: the panel's lines would show under the end box (a field's hint did)
+    ui.selected.clear();
+    ui.building = null;
+    ui.placing = null;
+    ui.aim = null;
+    ui.box = null;
+    ui.hover = null;
+    whatTap = null;
+    whatHover = null;
+    for (const e of [hint, whatEl, sel, cmd, bld, msgEl]) e.textContent = '';
   };
   ui.setLang = (l) => {
     lang = l === 'da' ? 'da' : 'en';

@@ -13,16 +13,16 @@
   .menu-box { display: flex; flex-direction: column; gap: 8px; width: 260px; }
   .menu-box .mn-btn, .setup .mn-btn { width: 100%; box-sizing: border-box; font-size: 15px; padding: 8px 10px; }
   .menu-name { font: bold 30px/1.1 Verdana, Arial, sans-serif; letter-spacing: 4px; color: #ffc648; text-align: center; margin-bottom: 10px; }
-  .menu.cmp-menu .menu-pic { width: min(44vw, 80vh); }   /* the campaign pages: the picture beside a bigger list */
-  .menu-box.cmp-page { width: min(520px, 46vw); }
-  .menu-box.cmp-page .mn-btn { font-size: 18px; padding: 12px 14px; }
-  .menu-box.cmp-page .menu-name { font-size: 34px; }
+  .menu.cmp-menu .menu-pic { width: min(50vw, 90vh); }   /* the campaign pages: the picture beside a bigger list, the height used */
+  .menu-box.cmp-page { width: min(560px, 44vw); }
+  .menu-box.cmp-page .mn-btn { font-size: 20px; padding: 16px 16px; }
+  .menu-box.cmp-page .menu-name { font-size: 40px; }
   .menu-box.cmp-page .cmp-note { font-size: 14px; }
   .menu-box.cmp-page .cmp-row small { font-size: 14px; }
   .setup { display: flex; flex-direction: column; gap: 12px; width: min(560px, 92vw); padding: 18px; box-sizing: border-box;
     background: #161b2e; border-left: 3px solid #1f93a8; }
   .setup-row { display: flex; flex-direction: column; gap: 4px; }
-  .setup-label { color: #b7c2d1; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .setup-label { color: #b7c2d1; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
   .setup-opts { display: flex; flex-wrap: wrap; gap: 6px; }
   .setup-opts .mn-btn { width: auto; }
   .setup-seed { width: 110px; font: inherit; padding: 5px; background: #0b0d17; color: #f4f8ff; border: 1px solid #56617d; }
@@ -31,10 +31,11 @@
   .game { position: absolute; inset: 0; }
   .game > .mn-root { position: absolute; inset: 0; }
   .game-bar { position: absolute; left: 8px; top: 8px; z-index: 5; display: flex; gap: 6px; align-items: center; }
-  .game-bar .mn-btn { width: auto; padding: 4px 9px; background: #161b2e; }
+  .game-bar .mn-btn { width: auto; padding: 4px 9px; font-size: 14px; background: #161b2e; }
   .game-clock { background: #0b0d17; padding: 4px 8px; font-weight: bold; color: #ffc648; }   /* opaque: the map must not shine through the numbers */
+  .game-clock.warn { color: #d8372f; }   /* the last minute of a clock */
   .end { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 10; min-width: 260px;
-    padding: 18px 22px; box-sizing: border-box; background: #161b2ef2; border-left: 3px solid #ffc648; }
+    padding: 18px 22px; box-sizing: border-box; background: #161b2e; border-left: 3px solid #ffc648; }   /* opaque: the panel shows through no words */
   .end-title { font: bold 26px Verdana, Arial, sans-serif; color: #ffc648; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; }
   .end-line { color: #b7c2d1; margin: 3px 0; }
   .end-go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -42,7 +43,7 @@
   .story { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .stage { display: block; width: min(100vw, calc((100vh - 52px) * 1.6)); height: auto; image-rendering: pixelated; }
   .story-bar { display: flex; gap: 12px; align-items: center; width: min(100vw, calc((100vh - 52px) * 1.6)); padding: 6px 4px; box-sizing: border-box; }
-  .story-hint { flex: 1; color: #b7c2d1; font-size: 12px; }
+  .story-hint { flex: 1; color: #b7c2d1; font-size: 13px; }
   .mn-btn.story-back { width: auto; }
   @media (max-width: 720px) {
     .menu { flex-direction: column; justify-content: flex-start; gap: 12px; }
@@ -52,13 +53,14 @@
     .menu.cmp-menu .menu-pic { width: 70%; }
     .menu-box.cmp-page { max-width: 520px; }
     .menu-box.cmp-page .mn-btn { font-size: 16px; padding: 10px 12px; }
+    .mn-btn { min-height: 40px; }   /* a phone's buttons are at least 40 px high */
     .game-bar { left: 6px; right: 6px; top: 6px; flex-wrap: wrap; gap: 4px; }   /* the bar wraps on a phone, the words stay whole */
-    .game-bar .mn-btn { padding: 3px 6px; font-size: 12px; }
-    .game-clock { padding: 3px 6px; font-size: 12px; }
-    .mn-root .cmp-goal { left: 8px; top: 76px; max-width: calc(100% - 16px); font-size: 12px; }   /* under the bar, even when it wraps */
-    .mn-root .cmp-task { left: 8px; top: 96px; max-width: calc(100% - 16px); font-size: 13px; }
+    .game-bar .mn-btn { padding: 4px 8px; font-size: 13px; }
+    .game-clock { padding: 3px 6px; font-size: 13px; min-height: 40px; box-sizing: border-box; display: flex; align-items: center; }
+    .mn-root .cmp-goal { left: 8px; top: 98px; max-width: calc(100% - 16px); font-size: 13px; }   /* under the bar (two rows of 40 px), even when it wraps */
+    .mn-root .cmp-task { left: 8px; top: 122px; max-width: calc(100% - 16px); font-size: 13px; }
     .mn-root .cmp-strip { width: calc(100% - 16px); max-width: 360px; font-size: 14px; }
-    .end { width: calc(100% - 24px); max-width: 400px; min-width: 0; padding: 14px 16px; }   /* left:50% gives half the width; this one is set */
+    .end { width: calc(100% - 24px); max-width: 400px; min-width: 0; padding: 14px 16px; top: 98px; transform: translateX(-50%); max-height: calc(55vh - 104px); overflow-y: auto; }   /* the map's part of the screen, under the bar: not over the panel */
     .end-title { font-size: 22px; }
     .end-go .mn-btn { white-space: normal; }
   }

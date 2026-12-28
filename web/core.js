@@ -114,6 +114,14 @@ export async function loadCore() {
     for (let i = 0; i < k; i++) out.push({ x: e.web_win_get(i, 0), y: e.web_win_get(i, 1), r: e.web_win_get(i, 2) });
     return out;
   };
+  // the places of the lose line of mission n (red on the map and the small map): [{x, y, r}]
+  c.losePlaces = (n) => {
+    const k = e.web_lose_places(n), out = [];
+    for (let i = 0; i < k; i++) out.push({ x: e.web_lose_get(i, 0), y: e.web_lose_get(i, 1), r: e.web_lose_get(i, 2) });
+    return out;
+  };
+  // the looks the goal must hold before the war is won (0: a mission that is not a hold); the clock says "hold out" then
+  c.holds = (n) => e.web_hold(n);
   c.mayBuild = (kind) => !!e.nox_may_build(kind);
   c.mayMake = (kind) => !!e.nox_may_make(kind);
   c.hidden = (u) => !!e.web_hidden(u);

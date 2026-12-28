@@ -495,11 +495,13 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
   });
   // the way out or the goal of a campaign mission: a blinking frame on the map and the small map
   ui.goals = mission ? core.winPlaces(missionIndex(mission.side, mission.k)) : [];
+  ui.loses = mission ? core.losePlaces(missionIndex(mission.side, mission.k)) : [];   // the way lost: a red frame
   battle = {
     canvas, root, view, ui, top, clockEl, speedBtns,
     speed: 1, acc: 0, raf: 0, last: performance.now(), running: true,
     battleUntil: -1, music: '', over: null, side: core.g_side[0], watch: watch || WATCH, made: 0,
     a, b, map, seed, mission, level, strip,
+    holds: mission ? core.holds(missionIndex(mission.side, mission.k)) > 0 : false,
     words: mission ? createWordQueue({ show: (text) => strip.set(text) }) : null,
     taskEl, taskLeft: 0,
   };
@@ -695,11 +697,13 @@ function drawFrame(alpha) {
   sizeView();
   battle.view.draw(alpha, battle.ui);
   battle.ui.frame();
-  // a mission with a clock shows the time left; the others the time gone
+  // a mission with a clock shows the time left ("hold out" in a mission that must be held); the last minute is red
   const limit = battle.mission && core.g_mission[0] ? core.limit() : 0;
+  const left = limit ? Math.max(0, limit * 10 - core.ticks()) : 0;
   battle.clockEl.textContent = limit
-    ? t('campaign.left', { t: clock(Math.max(0, limit * 10 - core.ticks())) })
+    ? t(battle.holds ? 'campaign.hold' : 'campaign.left', { t: clock(left) })
     : clock(core.ticks());
+  battle.clockEl.classList.toggle('warn', limit > 0 && left <= 600 && !battle.over);   // ten ticks a second: the last minute
 }
 
 function stopBattle() {

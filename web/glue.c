@@ -97,27 +97,31 @@ nox_u8 web_progress(nox_u8 n)
     }
     return 0;
 }
-/* The places of a mission's win line (at, free, stand): web_win_places gives their number (8 at most); web_win_get(i, j) is
- * the byte j of place i: x, y, then the radius in tiles (2 for at, never 0). The same reading as pc/game.c mission_places. */
-static nox_u8 win_pl[24];
-nox_u8 web_win_places(nox_u8 n)
+/* The places of a mission's win line (at, free, stand) or its lose line: web_win_places / web_lose_places give their number
+ * (8 at most); web_win_get(i, j) and web_lose_get(i, j) give the byte j of place i: x, y, then the radius in tiles (2 for at,
+ * never 0). The byte 16 of a rule block is where its win list starts, 17 where its lose list starts (core/mission.h).
+ * The same reading as pc/game.c mission_places. */
+static nox_u8 win_pl[24], lose_pl[24];
+static nox_u8 places_into(nox_u8 *pl, nox_u8 n, nox_u8 list)
 {
     const nox_u8 *c;
     nox_u8 k = 0;
     if (n >= WEB_MISSIONS || !nox_msn_rules[n]) return 0;
-    for (c = nox_msn_rules[n] + nox_msn_rules[n][16]; *c && k < 8; c += 6) {
+    for (c = nox_msn_rules[n] + nox_msn_rules[n][list]; *c && k < 8; c += 6) {
         if (c[0] != NOX_MC_AT && c[0] != NOX_MC_FREE && c[0] != NOX_MC_STAND) continue;
-        win_pl[3 * k] = c[3];
-        win_pl[3 * k + 1] = c[4];
-        win_pl[3 * k + 2] = c[0] == NOX_MC_AT ? 2 : (nox_u8)(c[2] ? c[2] : 1);
+        pl[3 * k] = c[3];
+        pl[3 * k + 1] = c[4];
+        pl[3 * k + 2] = c[0] == NOX_MC_AT ? 2 : (nox_u8)(c[2] ? c[2] : 1);
         k++;
     }
     return k;
 }
-nox_u8 web_win_get(nox_u8 i, nox_u8 j)
-{
-    return i < 8 && j < 3 ? win_pl[3 * i + j] : 0;
-}
+nox_u8 web_win_places(nox_u8 n) { return places_into(win_pl, n, 16); }
+nox_u8 web_lose_places(nox_u8 n) { return places_into(lose_pl, n, 17); }
+nox_u8 web_win_get(nox_u8 i, nox_u8 j) { return i < 8 && j < 3 ? win_pl[3 * i + j] : 0; }
+nox_u8 web_lose_get(nox_u8 i, nox_u8 j) { return i < 8 && j < 3 ? lose_pl[3 * i + j] : 0; }
+/* the looks the goal must hold before the war is won (byte 9 of the rule block): 0 for a mission with no hold */
+nox_u8 web_hold(nox_u8 n) { return n < WEB_MISSIONS && nox_msn_rules[n] ? nox_msn_rules[n][9] : 0; }
 /* a Remnant fighter the enemy does not see (NOX_HIDDEN in core/nox.h) */
 nox_u8 web_hidden(nox_u8 u) { return NOX_HIDDEN(u) ? 1 : 0; }
 

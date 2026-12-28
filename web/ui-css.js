@@ -31,13 +31,13 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
 .mn-off .mn-name, .mn-off .mn-cost { color: #8390a8; }
 .mn-item .mn-txt { display: flex; flex-direction: column; min-width: 0; }
 .mn-name { font-weight: bold; }
-.mn-cost { color: #b7c2d1; font-size: 12px; }
-.mn-why { color: #ffc648; font-size: 12px; }
+.mn-cost { color: #b7c2d1; font-size: 13px; }
+.mn-why { color: #ffc648; font-size: 13px; }
 .mn-pic { flex: 0 0 auto; image-rendering: pixelated; background-repeat: no-repeat; }
 .mn-nopic { background: #0b0d17; }
 .mn-bar { height: 4px; width: 100%; background: #0b0d17; border: 1px solid #56617d; box-sizing: border-box; }
 .mn-bar-in { height: 100%; background: #6fe3ea; }
-.mn-msgs { display: flex; flex-direction: column; gap: 2px; min-height: 2em; font-size: 12px; color: #f4f8ff; }
+.mn-msgs { display: flex; flex-direction: column; gap: 2px; min-height: 2em; font-size: 13px; color: #f4f8ff; }
 .mn-msg { border-left: 2px solid #d07a1a; padding-left: 4px; }
 .mn-tools { display: flex; gap: 6px; }
 .mn-tools .mn-btn { justify-content: center; text-align: center; }
@@ -45,5 +45,7 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
   .mn-root { flex-direction: column; }
   .mn-panel { flex: 0 0 auto; width: 100%; max-height: 45vh; border-left: 0; border-top: 3px solid #1f93a8; }
   .mn-mini { width: 120px; height: 120px; }
+  .mn-btn { min-height: 40px; }                    /* a phone's buttons are at least 40 px high */
+  .mn-cost, .mn-why, .mn-msgs { font-size: 13px; }
 }
 `;

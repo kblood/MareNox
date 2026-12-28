@@ -289,12 +289,35 @@ async function campaignPictures() {
       await again.context.close();
     }
   }
+  // a hold-out mission in Danish (its clock says "Hold ud"), the last minute of a clock (red), and the red frame of a lost place
+  // (quorum-5: the freight at the south edge; the frame blinks, so the picture is taken in its on-time, a multiple of 16 ticks)
+  for (const [q, file] of [
+    ['mission=quorum-3&seed=1&ticks=0&lang=da', 'mission-quorum-3-hold-da-1280x720.png'],
+    ['mission=quorum-1&seed=1&ticks=7450&lang=en', 'mission-quorum-1-lastminute-1280x720.png'],
+    ['mission=quorum-5&seed=1&ticks=1008&lang=da', 'mission-quorum-5-lose-da-1280x720.png'],
+  ]) {
+    const { context, page } = await openPage(DESK, `test=1&${q}`, false, PROGRESS_INTRO_SEEN);
+    try {
+      await page.waitForFunction(() => window.nox && window.nox.core && window.nox.core.g_mission[0] === 1, undefined, { timeout: 60000 });
+      await page.waitForTimeout(300);
+      await shot(page, file);
+    } catch (e) {
+      errors.push(`mission picture (${file}): ` + (e && e.message ? e.message.split('\n')[0] : e));
+    } finally {
+      await context.close();
+    }
+  }
   for (const [won, name] of [[true, 'won'], [false, 'lost']]) {
     const { context, page } = await openPage(DESK, 'test=1&mission=quorum-1&seed=1&ticks=600', false, PROGRESS_INTRO_SEEN);   // a minute first: the box has numbers
     try {
       await page.evaluate((w) => window.nox.end(w), won);
       await page.waitForFunction(() => document.querySelector('.end') !== null, undefined, { timeout: 10000 });
       await page.waitForTimeout(300);
+      // the war is over: no hint or line of the panel stays under the end box
+      const left = await page.evaluate(() => ['.mn-hint', '.mn-what', '.mn-cmd', '.mn-build', '.mn-sel'].filter((q) => {
+        const e = document.querySelector(q); return e && e.textContent.trim() !== '';
+      }));
+      check(left.length === 0, `the war is over (${name}): no panel line stays (${left.join(' ') || 'none'})`);
       await shot(page, `mission-quorum-1-${name}-1280x720.png`);
     } catch (e) {
       errors.push(`mission end (${name}): ` + (e && e.message ? e.message.split('\n')[0] : e));

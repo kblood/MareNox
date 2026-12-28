@@ -611,6 +611,16 @@ export function createView(canvas, core, opt = {}) {
         }
         ctx.lineWidth = 1;
       }
+      // the way lost: a red frame round each place of the lose line, blinking the same way
+      if (ui.loses && ui.loses.length && Math.floor(T / 8) % 2 === 0) {
+        ctx.strokeStyle = RED;
+        ctx.lineWidth = Math.max(2, c.zoom || 2);
+        for (const g of ui.loses) {
+          const x0 = sxOf(g.x - g.r), y0 = syOf(g.y - g.r), x1 = sxOf(g.x + g.r + 1), y1 = syOf(g.y + g.r + 1);
+          ctx.strokeRect(x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2);
+        }
+        ctx.lineWidth = 1;
+      }
       if (ui.box) {
         const bx0 = sxOf(ui.box.x0), by0 = syOf(ui.box.y0), bx1 = sxOf(ui.box.x1), by1 = syOf(ui.box.y1);
         ctx.fillStyle = WHITE;
@@ -675,6 +685,14 @@ export function createView(canvas, core, opt = {}) {
         out.strokeStyle = goalColour;
         out.lineWidth = 1;
         for (const g of ui.goals) {
+          out.strokeRect(x + (g.x - g.r) * s + 0.5, y + (g.y - g.r) * s + 0.5, (2 * g.r + 1) * s - 1, (2 * g.r + 1) * s - 1);
+        }
+      }
+      if (ui.loses && ui.loses.length && Math.floor(T / 8) % 2 === 0) {
+        out.globalAlpha = 1;
+        out.strokeStyle = RED;
+        out.lineWidth = 1;
+        for (const g of ui.loses) {
           out.strokeRect(x + (g.x - g.r) * s + 0.5, y + (g.y - g.r) * s + 0.5, (2 * g.r + 1) * s - 1, (2 * g.r + 1) * s - 1);
         }
       }

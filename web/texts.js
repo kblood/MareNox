@@ -163,6 +163,7 @@ export const TEXT = {
   'campaign.next': { en: 'Next', da: 'Næste' },
   'campaign.list': { en: 'To missions', da: 'Til opgaver' },
   'campaign.left': { en: 'Time left {t}', da: 'Tid tilbage {t}' },
+  'campaign.hold': { en: 'Hold out {t}', da: 'Hold ud {t}' },
   'campaign.failed': { en: 'The mission could not start.', da: 'Missionen kunne ikke starte.' },
   'menu.level': { en: 'Computer', da: 'Computeren' },
   'level.0': { en: 'Easy', da: 'Let' },
