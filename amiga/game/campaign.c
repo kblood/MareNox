@@ -97,6 +97,8 @@ static int run_war(void)
 
         if (nox_winner() != NOX_NONE)
             break;
+        if (war_ticks() == 0)
+            war_look_at_ours();
         war_frame();
         k = in_key();
         if (k == KEY_ESC)

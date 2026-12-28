@@ -11,6 +11,7 @@
 #define TELL_ORDERS 43              /* told word: the orders the hand gave (hand.c) */
 #define TELL_CHOICE 44              /* told word: the clicks that chose a unit (hand.c) */
 
+void war_look_at_ours(void);         /* the window to the player's first building or unit (slot 0) */
 extern int cam_x, cam_y;             /* the window's corner on the map, in tiles: 0 .. NOX_W - WIN_W, 0 .. NOX_W - WIN_H */
 extern nox_u8 sel[NOX_UPS];          /* 1: one of ours is chosen (the picture marks it) */
 

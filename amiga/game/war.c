@@ -246,6 +246,41 @@ void cam_move(int dx, int dy)
 }
 
 
+/* The window goes to the player's own ground (slot 0): its first building (the core), else its first unit. A mission puts its
+   buildings in the first ticks, so the campaign calls this until the first tick is done (the free war has the core at once).
+   The window's corner is kept on the map; the picture is drawn again. */
+void war_look_at_ours(void)
+{
+    int i, x = -1, y = -1;
+
+    for (i = 0; i < NOX_BPS && x < 0; i++)
+        if (b_kind[i] != NOX_NONE) {
+            x = b_x[i];
+            y = b_y[i];
+        }
+    for (i = 0; i < NOX_UPS && x < 0; i++)
+        if (u_kind[i] != NOX_NONE) {
+            x = u_x[i];
+            y = u_y[i];
+        }
+    if (x < 0)
+        return;
+    cam_x = x - WIN_W / 2;
+    cam_y = y - WIN_H / 2;
+    if (cam_x < 0)
+        cam_x = 0;
+    if (cam_x > NOX_W - WIN_W)
+        cam_x = NOX_W - WIN_W;
+    if (cam_y < 0)
+        cam_y = 0;
+    if (cam_y > NOX_W - WIN_H)
+        cam_y = NOX_W - WIN_H;
+    for (i = 0; i < WIN_W * WIN_H; i++)
+        shown[i] = SHOWN_NONE;
+    need_draw = 1;
+}
+
+
 /* The night: the rows the core has given to the night (NOX_DARK), as a band of the copper's colours. */
 static void paint_night(void)
 {
