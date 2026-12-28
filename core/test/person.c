@@ -164,6 +164,24 @@ static int street(int kind, int x, int y)
     return 1;
 }
 
+/* Every tile of a house and of the street round it is in sight: the person checks no tile it cannot see, so a building
+ * it cannot see never shows in its choice of place. */
+static int area_seen(int kind, int x, int y)
+{
+    int dx, dy;
+    for (dy = -1; dy <= nox_b_h[kind]; dy++) {
+        for (dx = -1; dx <= nox_b_w[kind]; dx++) {
+            if (x + dx < 0 || y + dy < 0 || x + dx >= NOX_W || y + dy >= NOX_W) {
+                continue;
+            }
+            if (!seen(x + dx, y + dy)) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
 /* A place for a house near home, legal by the rules. A hive or refinery takes the spot with most sand round it. */
 static int put(int kind)
 {
@@ -171,8 +189,8 @@ static int put(int kind)
     for (n = 0; n < 60; n++) {
         x = hx - 8 + rnd(17);
         y = hy - 8 + rnd(17);
-        if (x < 1 || y < 1 || x >= NOX_W - 1 || y >= NOX_W - 1 || !nox_can_build((nox_u8)kind, (nox_u8)x, (nox_u8)y) ||
-            !street(kind, x, y)) {
+        if (x < 1 || y < 1 || x >= NOX_W - 1 || y >= NOX_W - 1 || !area_seen(kind, x, y) ||
+            !nox_can_build((nox_u8)kind, (nox_u8)x, (nox_u8)y) || !street(kind, x, y)) {
             continue;
         }
         sc = 0;

@@ -106,6 +106,43 @@ computer games 144 with 4 without a winner, levels hard beats normal in 71 of 10
 in `core/test/run.py` did not change: `ai.c` is the same as before. `python core/missions.py test`: 18 missions ok, checksums same.
 `c64/game/build.py` built: the game is 37692 bytes, the title tune has 1768 bytes free, the films fit.
 
+### Round 4 check (2026-12-28, lane check-fair)
+
+A second reader found one fog leak in the made-up people, now fixed. `put()` chose a spot with `nox_can_build` and `street()`, and both read
+the occupancy of tiles in the fog, so a spot next to a hidden enemy building was refused or skipped without the person seeing it. Now a
+spot is used only when every tile of its house and street is in sight (`area_seen()`). Nothing else reads a hidden enemy thing: enemy
+units and buildings are read only when `seen()` is true; the rest is own state, public terrain and sand. Each act gives at most one order;
+a group command to up to 10 fighters is one act.
+
+The fix costs the person about 10 points on most rows. Eight seeds, eight maps, 3456 games, wins in percent:
+
+| made-up person against | before the fix | after the fix | goal |
+|---|---|---|---|
+| beginner vs easy | 75 | 59 | 60-85: out by one point |
+| beginner vs normal | 38 | 28 | |
+| beginner vs hard | 31 | 22 | |
+| ordinary vs easy | 86 | 76 | over 90: out |
+| ordinary vs normal | 50 | 42 | 45-65: out |
+| ordinary vs hard | 42 | 37 | 10-30: out |
+| good vs easy | 92 | 82 | |
+| good vs normal | 53 | 43 | |
+| good vs hard | 39 | 34 | 40-70: out |
+
+Two seeds after the fix (864 games): beginner vs easy 64, ordinary vs normal 56 and good vs hard 41 meet their goals; ordinary vs easy 76
+and ordinary vs hard 40 miss. Games without a winner: 32 of 864 (21 before); 136 of 3456 at eight seeds (111 before). Median war lengths at
+eight seeds run from 5.4 to 9.2 minutes. So the two-seed table above was too kind: at eight seeds, after the fix, no goal is met. The goals
+were set on the two-seed table and are not changed here.
+
+**Not changed: the far corner.** When it knows no enemy building, the person sends its army, and its scout, to the far corner of the map
+from its main building. `person.c` and `game.c` start the computer's main at the opposite corner, so this is where the enemy starts: the
+person knows the start, not the buildings. A player on a two-start map might guess the same, but that is more than a player knows. Sending
+the army to the map centre instead (the scout still goes to the far corner) drops the person to beginner vs easy 36, ordinary vs easy 62,
+and 268 games without a winner at eight seeds. A fair way to scout needs its own design, so it is left open.
+
+Checks after the fix: `python core/test/run.py` exit 0 (rules 46 hold on the PC and on the 6502; fight, walk and game checksums the same;
+missions 18; levels and saves ok); `python core/missions.py test` 18 ok; `c64/game/build.py` game 37692 bytes, title tune 1768 bytes free,
+47 of 64 banks. Re-run the table with `python core/test/person.py --seeds 8`.
+
 ## Open
 1. The hopper (130 sand, 30 helium) loses to everything but long units; its flight is in the core now, but these fights were run without it, so it is not judged.
 2. Mandate against Remnant swings with the seeds at the normal level (33 to 67 in one set of 96 games, 25 to 23 in another), Quorum against Mandate 26 to 74 at the hard one.
