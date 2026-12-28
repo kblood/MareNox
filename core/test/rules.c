@@ -65,11 +65,11 @@ static void fights(void)
     run(60);
     rule("but two tiles away", u_hp[b] < nox_u_hp[NOX_U_HAULER]);
     fresh(0, 1, 0);
-    a = nox_put_unit(NOX_U_LANCE, 8, 6);
-    b = nox_put_unit(NOX_U_HAULER, 15, 6);
+    a = nox_put_unit(NOX_U_LANCE, 9, 6);
+    b = nox_put_unit(NOX_U_HAULER, 16, 6);
     run(60);
-    rule("not at seven what it does not see (sight 4)", u_hp[b] == nox_u_hp[NOX_U_HAULER]);
-    nox_put_unit(NOX_U_WATCHER, 11, 8);
+    rule("not at seven what it does not see", u_hp[b] == nox_u_hp[NOX_U_HAULER]);
+    nox_put_unit(NOX_U_WATCHER, 12, 8);
     run(60);
     rule("a watcher lends it eyes", u_hp[b] < nox_u_hp[NOX_U_HAULER]);
     fresh(0, 1, 0);
@@ -203,7 +203,7 @@ static void work(void)
     m = g_sand[0];
     run(600);
     printf("     a borer: %d sand a minute\n", g_sand[0] - m);
-    rule("a borer digs itself in and brings 1 every 8 ticks", u_job[u] == JOB_LOAD && g_sand[0] - m >= 70 && g_sand[0] - m <= 76);
+    rule("a borer digs itself in and brings 1 every 8 ticks, the minehead 19 a minute", u_job[u] == JOB_LOAD && g_sand[0] - m >= 90 && g_sand[0] - m <= 96);
     /* the end */
     fresh(0, 1, 0);
     nox_put_bld(NOX_B_CORE, 5, 5);

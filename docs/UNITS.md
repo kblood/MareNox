@@ -48,7 +48,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Beaten by:** Rider 2 shots 1.8 s; Ox 1 shot 1.4 s; Bulwark 1 shot 1.6 s; Hopper 2 shots 2.4 s; Trooper 3 shots 2.7 s; Petrel 1 shot 3.6 s; Thrower 1 shot 3.4 s. All "no return".
 - **Computer player:** keeps 4 motes at all times; gives the hive the nearest field with the most dark sand; takes a new field when one is empty.
 
-### Spark (fast, hover, 60 sand for pack 2, 8 s, hp 32, sight 5, range 2, damage 5, reload 8, pace 4, made at foundry)
+### Spark (fast, hover, 50 sand for pack 2, 8 s, hp 36, sight 5, range 2, damage 5, reload 8, pace 4, made at foundry)
 - **World:** a light drone of wire and glass that flies ahead of the Quorum's lines.
 - **Fight:** fast, short reach, many together. Good against Mandate hoppers and haulers; dies to heavy units.
 - **Pictures:** move a: four rotor arms at 45 degrees, light low; move b: arms level, light high; shoot: two short cyan bolts from the front light.
@@ -58,7 +58,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Beaten by:** Bulwark (it 1 shot 1.6 s; you 67 shots 53.6 s); Ox (it 1 shot 1.4 s; you 57 shots 45.6 s); Rider (it 4 shots 3.6 s; you 10 shots 8.0 s); Hopper (it 3 shots 3.6 s; you 18 shots 14.4 s); Trooper (it 6 shots 5.4 s; you 9 shots 7.2 s).
 - **Computer player:** swarms in groups of 4 or more at the nearest Mandate hopper or hauler; pulls back out of a heavy unit's range.
 
-### Stilt (heavy, legs, 100 sand, 14 s, hp 100, sight 5, range 3, damage 14, reload 14, pace 9, made at foundry)
+### Stilt (heavy, legs, 90 sand, 14 s, hp 100, sight 5, range 3, damage 17, reload 14, pace 9, made at foundry)
 - **World:** a tall walking gun on thin legs; the line that stands in front.
 - **Fight:** heavy; beats fast units; the heavy units of the other two sides beat it.
 - **Pictures:** move a: left legs forward; move b: right legs forward; shoot: legs planted, a short beam from the top.
@@ -67,7 +67,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Beaten by:** Bulwark (it 5 shots 8.0 s; you 15 shots 21.0 s); Ox (it 5 shots 7.0 s; you 13 shots 18.2 s).
 - **Computer player:** the front of every attack; holds at 3 tiles from a long unit's target and moves in on fast units.
 
-### Lance (long, legs, 110 sand + 20 helium, 18 s, hp 55, sight 4, range 7, damage 20, reload 30, pace 11, made at foundry, needs lattice)
+### Lance (long, legs, 100 sand + 20 helium, 18 s, hp 56, sight 5, range 7, damage 21, reload 28, pace 11, made at foundry, needs lattice)
 - **World:** a long-barrelled gun on legs that hits from far away at what others can see.
 - **Fight:** outranges everything it can see itself (range 7, sight 4). Needs a watcher, relay or other unit to see the target.
 - **Pictures:** move a: legs forward; move b: legs back, barrel level; shoot: barrel raised, flash at the tip.
@@ -109,7 +109,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Beaten by:** Spark 27 shots 21.6 s; Thrower 7 shots 23.8 s; Lance 8 shots 24.0 s; Stilt 12 shots 16.8 s; Rider 16 shots 14.4 s; Ox 7 shots 9.8 s. All "no return".
 - **Computer player:** runs 2 haulers per field, one field at a time; keeps them close to the refinery when a Quorum group is seen within 8 tiles.
 
-### Trooper (fast, legs, 40 sand, 7 s, pack 1, hp 45, sight 5, range 3, damage 6, reload 9, pace 6, made at barracks)
+### Trooper (fast, legs, 50 sand, 7 s, pack 1, hp 45, sight 5, range 3, damage 6, reload 12, pace 6, made at barracks)
 - **World:** a man in a suit, bolted into a helmet, with a rifle. The only unit that is a person.
 - **Fight:** fast; cheap; the first to die in the open.
 - **Pictures:** move a: left leg forward, rifle low; move b: right leg forward; shoot: rifle raised, flash at the muzzle.
@@ -119,7 +119,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Beaten by:** Stilt (it 3 shots 4.2 s; you 37 shots 33.3 s); Rider (it 6 shots 5.4 s; you 8 shots 7.2 s); Ox (it 2 shots 2.8 s; you 57 shots 51.3 s).
 - **Computer player:** clears boulders on the way to a field with the first two troopers; keeps the rest near a Vehicle Bay or Pad.
 
-### Bulwark (heavy, wheels, 160 sand, 20 s, pack 1, hp 200, sight 5, range 4, damage 22, reload 16, pace 9, made at bay)
+### Bulwark (heavy, wheels, 170 sand, 20 s, pack 1, hp 200, sight 5, range 4, damage 20, reload 16, pace 9, made at bay)
 - **World:** a square armoured truck with a turret; the Mandate's line.
 - **Fight:** heavy; beats fast units; beaten only by Remnant Ox.
 - **Pictures:** move a: wheels turned forward; move b: wheels turned, suspension low; shoot: turret turned, barrel flash.
@@ -128,7 +128,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Beaten by:** Ox (it 8 shots 11.2 s; you 8 shots 12.8 s).
 - **Computer player:** the anchor of a Mandate attack; stands between the haulers and the Quorum's fast units.
 
-### Petrel (long, wheels, 140 sand + 25 helium, 22 s, pack 1, hp 70, sight 4, range 8, damage 28, reload 36, pace 10, made at bay, needs pad)
+### Petrel (long, wheels, 140 sand + 25 helium, 22 s, pack 1, hp 70, sight 5, range 8, damage 28, reload 36, pace 10, made at bay, needs pad)
 - **World:** a long gun on wheels that throws from far away.
 - **Fight:** outranges; blind without a spotter (sight 4, range 8).
 - **Pictures:** move a: wheels forward; move b: wheels back, tube lowered; shoot: tube raised, long flash.
@@ -171,7 +171,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Beaten by:** Trooper 15 shots 13.5 s; Hopper 6 shots 7.2 s; Bulwark 5 shots 8.0 s; Lance 5 shots 15.0 s; Stilt 8 shots 11.2 s; Spark 17 shots 13.6 s; Petrel 4 shots 14.4 s. All "no return".
 - **Computer player:** puts one borer on each dark field first, then on plain sand; keeps 2 borers near the minehead when a Mandate hopper or hauler is seen.
 
-### Rider (fast, wheels, 50 sand, 7 s, pack 1, hp 48, sight 6, range 2, damage 8, reload 9, pace 4, made at burrow)
+### Rider (fast, wheels, 50 sand, 7 s, pack 1, hp 53, sight 6, range 2, damage 8, reload 9, pace 4, made at burrow)
 - **World:** a fast raider on a light frame that leaves mines behind it.
 - **Fight:** fast; short reach; mines in the path.
 - **Pictures:** move a: wheels forward; move b: wheels back, dust low; shoot: short flash at the muzzle; laying a mine: arm down to the sand.
@@ -181,7 +181,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Beaten by:** Stilt (it 3 shots 4.2 s; you 28 shots 25.2 s); Bulwark (it 2 shots 3.2 s; you 50 shots 45.0 s); Hopper (it 4 shots 4.8 s; you 12 shots 10.8 s).
 - **Computer player:** lays its 2 mines on the road a Mandate hauler takes; runs in with the group when a Mandate heavy has stopped.
 
-### Ox (heavy, legs, 120 sand, 16 s, pack 1, hp 170, sight 4, range 1, damage 26, reload 14, pace 10, made at yard)
+### Ox (heavy, legs, 120 sand, 16 s, pack 1, hp 170, sight 4, range 1, damage 26, reload 13, pace 10, made at yard)
 - **World:** a heavy frame on legs with a hammer arm; it stands its ground.
 - **Fight:** heavy; melee (range 1); beats the Mandate's bulwark and the Quorum's fast units.
 - **Pictures:** move a: legs forward; move b: legs back, body low; shoot: arm down, dust puff at the blow.
@@ -191,7 +191,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Beaten by:** none in a duel: no unit in the roster kills an ox before the ox kills it.
 - **Computer player:** the first unit into any Mandate line; it breaks the boulders on the way to the field.
 
-### Thrower (long, wheels, 110 sand + 10 helium, 18 s, pack 1, hp 60, sight 4, range 7, damage 24, reload 34, pace 10, made at yard, needs den)
+### Thrower (long, wheels, 120 sand + 10 helium, 18 s, pack 1, hp 70, sight 5, range 7, damage 25, reload 30, pace 10, made at yard, needs den)
 - **World:** a catapult on wheels that throws rocks in an arc.
 - **Fight:** outranges what it can see (range 7, sight 4); needs a spotter.
 - **Pictures:** move a: wheels forward; move b: wheels back, arm low; shoot: arm up, a rock in arc (2 frames).

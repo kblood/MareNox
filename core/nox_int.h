@@ -105,6 +105,7 @@ void area_hit(u8 x, u8 y, u8 w, u8 h, u8 dmg);
 /* work.c */
 void job_act(u8 u);
 u8 beside(u8 u, u8 b);
+u8 sand_near(u8 x, u8 y, u8 from, u8 r, u8 *ox, u8 *oy);
 void bld_tick(void);
 void bld_gone(u8 b);
 void power_count(void);

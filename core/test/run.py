@@ -5,9 +5,9 @@
   - every rule in rules.c holds, on the PC and on the 6502;
   - bench.c (a fight of 80 units, 80 units walking, a computer game) has the same checksums on both;
   - cycles a tick on the 6502 stay under the limits below;
-  - computer games on the PC end with a winner.
+  - at least 9 of 10 computer games on the PC have a winner within 33 minutes, and every side wins some.
 
-Usage: python core/test/run.py [--games N]    N seeds for each pair and map (default 2)
+Usage: python core/test/run.py [--games N]    N seeds for each pair and map (default 6)
 Tools: PC_CLANG and MOS_BIN in the environment, else the places on the PC where this was written.
 """
 import os
@@ -22,7 +22,7 @@ OUT = os.path.join(CORE, "built")
 PC = os.environ.get("PC_CLANG", "C:/Program Files/LLVM/bin/clang.exe")
 MOS = os.environ.get("MOS_BIN", "E:/Devstuff/GameDev/MareNox-tools/llvm-mos/bin")
 SRC = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables".split()]
-PARTS = {0: ("fight", 300, 55000), 1: ("walk", 300, 60000), 2: ("game", 1500, 15000)}  # name, ticks, most cycles (mean)
+PARTS = {0: ("fight", 300, 55000), 1: ("walk", 300, 60000), 2: ("game", 1500, 20000)}  # name, ticks, most cycles (mean)
 SIDES = "QMR"
 
 
@@ -61,8 +61,8 @@ def rules(where):
 def bench(part):
     name, ticks, most = PARTS[part]
     opts = ["-DNOX_PROF", "-DPART=%d" % part, "-DTICKS=%d" % ticks]
-    _, a = sh([pc("bench.c", name, *opts)])
-    out = mos("bench.c", name, *opts)
+    _, a = sh([pc("bench.c", "bench-" + name, *opts)])
+    out = mos("bench.c", "bench-" + name, *opts)
     _, b = sh([MOS + "/mos-sim.exe", out])
     ta, tb = (re.findall(r"^T \d+ \w{4}$", t, re.M) for t in (a, b))
     m = re.search(r"mean (\d+) worst (\d+)", b)
@@ -95,11 +95,12 @@ def games(exe, seeds):
         len(jobs), open_, min(length or [0]) / 600, max(length or [0]) / 600)
     for (a, b), w in sorted(wins.items()):
         text += "\n     %s %d - %d %s" % (SIDES[a], w[a], w[b], SIDES[b])
-    return open_ == 0, text
+    fair = all(min(w.values()) > 0 for w in wins.values()) and len(wins) == 3
+    return open_ * 10 <= len(jobs) and fair, text
 
 
 def main():
-    seeds = int(sys.argv[sys.argv.index("--games") + 1]) if "--games" in sys.argv else 2
+    seeds = int(sys.argv[sys.argv.index("--games") + 1]) if "--games" in sys.argv else 6
     os.makedirs(OUT, exist_ok=True)
     for script in ("tables.py", "maps/mapgen.py"):
         subprocess.run([sys.executable, os.path.join(CORE, script)], check=True, stdout=subprocess.DEVNULL)

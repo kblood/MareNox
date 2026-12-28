@@ -4,17 +4,22 @@
 #include "nox_int.h"
 
 #define END NOX_NONE
-static const u8 PLAN[3][22] = {
-    {NOX_B_HIVE, NOX_B_PETALS, NOX_B_FOUNDRY, NOX_B_THORN, NOX_B_PETALS, NOX_B_HIVE, NOX_B_LATTICE,
-     NOX_B_PETALS, NOX_B_THORN, NOX_B_FOUNDRY, NOX_B_PETALS, NOX_B_THORN, NOX_B_THORN, NOX_B_PETALS, NOX_B_GLASS, END},
-    {NOX_B_REFINERY, NOX_B_PANELS, NOX_B_BARRACKS, NOX_B_BAY, NOX_B_GATEKEEPER, NOX_B_PANELS, NOX_B_REFINERY,
-     NOX_B_PAD, NOX_B_PANELS, NOX_B_GATEKEEPER, NOX_B_BAY, NOX_B_PANELS, NOX_B_GATEKEEPER, NOX_B_PANELS, NOX_B_DRIVER, END},
-    {NOX_B_BURROW, NOX_B_YARD, NOX_B_KETTLE, NOX_B_NAILER, NOX_B_DEN, NOX_B_KETTLE, NOX_B_NAILER,
-     NOX_B_YARD, NOX_B_NAILER, NOX_B_KETTLE, NOX_B_BURROW, NOX_B_NAILER, NOX_B_HAMMER, END}};
+static const u8 PLAN[3][19] = {
+    {NOX_B_CORE, NOX_B_HIVE, NOX_B_FOUNDRY, NOX_B_PETALS, NOX_B_THORN, NOX_B_HIVE, NOX_B_PETALS, NOX_B_LATTICE, NOX_B_THORN,
+     NOX_B_FOUNDRY, NOX_B_PETALS, NOX_B_THORN, NOX_B_HIVE, NOX_B_PETALS, NOX_B_THORN, NOX_B_PETALS, NOX_B_GLASS, END},
+    {NOX_B_LANDING, NOX_B_REFINERY, NOX_B_BARRACKS, NOX_B_PANELS, NOX_B_GATEKEEPER, NOX_B_BAY, NOX_B_PANELS, NOX_B_REFINERY,
+     NOX_B_PAD, NOX_B_GATEKEEPER, NOX_B_PANELS, NOX_B_BAY, NOX_B_GATEKEEPER, NOX_B_PANELS, NOX_B_PANELS, NOX_B_DRIVER, END},
+    {NOX_B_MINEHEAD, NOX_B_BURROW, NOX_B_NAILER, NOX_B_YARD, NOX_B_KETTLE, NOX_B_NAILER, NOX_B_KETTLE, NOX_B_DEN, NOX_B_NAILER,
+     NOX_B_YARD, NOX_B_KETTLE, NOX_B_NAILER, NOX_B_BURROW, NOX_B_NAILER, NOX_B_KETTLE, NOX_B_HAMMER, END}};
 /* how many of a kind it wants, 255: as many as it can pay */
-static const u8 WANT[NOX_NUNITS] = {4, 255, 255, 255, 1, 1, 2, 255, 255, 255, 2, 255, 5, 255, 255, 255, 0, 2};
+static const u8 WANT[NOX_NUNITS] = {4, 255, 255, 255, 1, 1, 2, 255, 255, 255, 2, 255, 8, 255, 255, 255, 0, 2};
+
+#define MAKES(k) ((k) == NOX_B_HIVE || (k) == NOX_B_FOUNDRY || (k) == NOX_B_BARRACKS || (k) == NOX_B_BAY || \
+                  (k) == NOX_B_MINEHEAD || (k) == NOX_B_BURROW || (k) == NOX_B_YARD || (k) == NOX_B_DEN)
 
 static u8 a_try[2];                      /* where it looks for a place to build */
+static u8 a_px[2], a_py[2];              /* round here */
+static nox_u16 a_save[2];                /* sand it will not spend on fighters */
 static u8 a_next[2];                     /* the building whose turn it is to make something */
 static u8 a_pick[2];
 static u8 a_wave[2];                     /* so many before it goes */
@@ -26,6 +31,7 @@ void ai_reset(void)
     for (s = 0; s < 2; s++) {
         a_try[s] = a_next[s] = a_pick[s] = a_hx[s] = a_hy[s] = a_known[s] = 0;
         a_wave[s] = 5;
+        a_save[s] = 0;
     }
 }
 
@@ -47,28 +53,64 @@ static u8 plan_next(u8 slot)
     for (; (k = *p) != END; p++) {
         if (have[k]) {
             have[k]--;
-        } else if (nox_b_needs[k] == NOX_NONE || c_bld[nox_b_needs[k]]) {
+        } else if ((nox_b_needs[k] == NOX_NONE || c_bld[nox_b_needs[k]]) &&
+                   g_he4[slot] >= (u16)(nox_b_helium[k] << 2)) {
             return k;
         }
     }
     return END;
 }
 
-/* Tries a few places round the base; a street of one tile stays free round every house. */
+/* At most 6 tiles from home, towards the other number. */
+static u8 near_home(u8 home, u8 to)
+{
+    if (to > (u8)(home + 6)) {
+        return (u8)(home + 6);
+    }
+    if (home > (u8)(to + 6)) {
+        return (u8)(home - 6);
+    }
+    return to;
+}
+
+/* Where the next house should stand: a collectors' house by the sand, a turret on the enemy's side. */
+static void aim_place(u8 slot, u8 kind)
+{
+    u8 x = a_hx[slot], y = a_hy[slot], e = slot ? 0 : NOX_BPS;
+    if (kind == NOX_B_HIVE || kind == NOX_B_REFINERY) {
+        sand_near(x, y, 3, NOX_W / 2, &x, &y);
+    } else if (nox_b_damage[kind] && b_kind[e] != NOX_NONE) {
+        x = b_x[e];
+        y = b_y[e];
+    }
+    a_px[slot] = near_home(a_hx[slot], x);
+    a_py[slot] = near_home(a_hy[slot], y);
+}
+
+/* Tries a few places round that; a street of one tile stays free round every house. */
 static void try_place(u8 slot, u8 kind)
 {
-    u8 n, r, i, x, y, w, h, bx, by, ok;
+    u8 n, m, x, y, w, h, bx, by, ok;
     u16 t;
-    for (n = 6; n; n--) {
-        i = a_try[slot]++;
-        r = i & 0x60 ? 8 : 4;            /* first near the main building, then farther out */
-        x = (u8)(a_hx[slot] - r + 1 + (random8() & (u8)(2 * r - 1)));
-        y = (u8)(a_hy[slot] - r + 1 + (random8() & (u8)(2 * r - 1)));
-        w = nox_b_w[kind];
-        h = nox_b_h[kind];
+    if (!a_try[slot]) {
+        aim_place(slot, kind);
+    }
+    w = nox_b_w[kind];
+    h = nox_b_h[kind];
+    for (n = 6, m = 20; n && m; m--) {
+        if (++a_try[slot] == 100) {
+            /* no room there: anywhere round the main building */
+            a_px[slot] = a_hx[slot];
+            a_py[slot] = a_hy[slot];
+        }
+        x = (u8)(a_px[slot] - 7 + (random8() & 7));
+        x = (u8)(x + (random8() & 7));
+        y = (u8)(a_py[slot] - 7 + (random8() & 7));
+        y = (u8)(y + (random8() & 7));
         if (x < 2 || y < 2 || x + w > NOX_W - 2 || y + h > NOX_W - 2) {
             continue;
         }
+        n--;
         ok = 1;
         for (by = 0; by < h + 2 && ok; by++) {
             t = NOX_TILE(x - 1, y - 1 + by);
@@ -86,15 +128,34 @@ static void try_place(u8 slot, u8 kind)
     }
 }
 
-static void make_some(u8 slot, u8 keep)
+/* It saves for the next house while it has few houses, or more fighters than houses. */
+static void saves(u8 slot, u8 next)
 {
-    u8 b = (u8)(a_next[slot] + (slot ? NOX_BPS : 0)), k, i, u;
-    a_next[slot]++;
-    if (b + 1 >= g_btop[slot]) {
-        a_next[slot] = 0;
+    u8 k, n = 0;
+    for (k = 0; k < NOX_NUNITS; k++) {
+        if (nox_u_side[k] == g_side[slot] && nox_u_damage[k]) {
+            n = (u8)(n + c_unit[k]);
+        }
     }
-    k = b_kind[b];
-    if (k == NOX_NONE || b_left[b] || b_qn[b]) {
+    a_save[slot] = next != END && (g_nb[slot] < 4 || n > g_nb[slot]) ? nox_b_sand[next] : 0;
+}
+
+/* The next idle house makes something. */
+static void make_some(u8 slot)
+{
+    u8 b, k = NOX_NONE, i, u;
+    for (i = (u8)(g_btop[slot] - (slot ? NOX_BPS : 0)); i; i--) {
+        b = (u8)(a_next[slot] + (slot ? NOX_BPS : 0));
+        a_next[slot]++;
+        if (b + 1 >= g_btop[slot]) {
+            a_next[slot] = 0;
+        }
+        k = b_kind[b];
+        if (k != NOX_NONE && !b_left[b] && !b_qn[b] && MAKES(k)) {
+            break;
+        }
+    }
+    if (!i) {
         return;
     }
     u = a_pick[slot];
@@ -103,12 +164,11 @@ static void make_some(u8 slot, u8 keep)
             u = 0;
         }
         if (nox_u_made_at[u] == k) {
-            i = NOX_NUNITS - 6;          /* a house's kinds lie side by side */
             if (WANT[u] != 255 && c_unit[u] >= (u8)(WANT[u] * (nox_u_role[u] == NOX_ROLE_COLLECTOR ?
                     (u == NOX_U_MOTE ? c_bld[NOX_B_HIVE] : u == NOX_U_HAULER ? c_bld[NOX_B_REFINERY] : 1) : 1))) {
                 continue;
             }
-            if (keep && nox_u_role[u] != NOX_ROLE_COLLECTOR && g_sand[slot] < nox_u_sand[u] + 150) {
+            if (nox_u_role[u] != NOX_ROLE_COLLECTOR && g_sand[slot] < nox_u_sand[u] + a_save[slot]) {
                 continue;
             }
             if (nox_make(b, u)) {
@@ -119,9 +179,20 @@ static void make_some(u8 slot, u8 keep)
     }
 }
 
+/* The big weapon goes off as soon as it is ready, at any building of the enemy. */
+static void big_weapon(u8 slot, u8 x, u8 y)
+{
+    u8 b = slot ? NOX_BPS : 0;
+    for (; b < g_btop[slot]; b++) {
+        if (b_kind[b] != NOX_NONE && b_chg[b] && !b_left[b]) {
+            nox_fire(b, x, y);
+        }
+    }
+}
+
 static void army(u8 slot)
 {
-    u8 u = slot ? NOX_UPS : 0, end = g_utop[slot], n = 0, x, y = 0, k, b, e;
+    u8 u = slot ? NOX_UPS : 0, end = g_utop[slot], n = 0, x, y = 0, k, b, e, i;
     if (g_alarm[slot]) {
         x = g_alx[slot];
         y = g_aly[slot];
@@ -133,25 +204,26 @@ static void army(u8 slot)
                 n++;
             }
         }
-        if (n < a_wave[slot]) {
-            return;
-        }
         /* any building of the enemy, another one each time */
         b = slot ? 0 : NOX_BPS;
         e = g_btop[slot ^ 1];
-        n = (u8)(random8() & 7);
+        i = (u8)(random8() & 7);
         x = NOX_NONE;
         for (k = b; k < e; k++) {
             if (b_kind[k] != NOX_NONE) {
                 x = b_x[k];
                 y = b_y[k];
-                if (!n) {
+                if (!i) {
                     break;
                 }
-                n--;
+                i--;
             }
         }
         if (x == NOX_NONE) {
+            return;
+        }
+        big_weapon(slot, x, y);
+        if (n < a_wave[slot]) {
             return;
         }
         if (a_wave[slot] < 14) {
@@ -184,22 +256,21 @@ void ai_tick(u8 slot)
         }
         k = plan_next(slot);
         if (k != END) {
-            if (g_sand[slot] >= nox_b_sand[k] && g_he4[slot] >= (u16)(nox_b_helium[k] << 2) &&
+            /* the Remnant's diggers come before its houses */
+            if ((g_side[slot] != NOX_SIDE_REMNANT || c_unit[NOX_U_BORER] > g_nb[slot] || c_unit[NOX_U_BORER] > 6) &&
+                g_sand[slot] >= nox_b_sand[k] && g_he4[slot] >= (u16)(nox_b_helium[k] << 2) &&
                 g_nb[slot] < NOX_BPS) {
                 try_place(slot, k);
-                return;
+                if (!a_try[slot]) {
+                    return;
+                }
             }
-            /* saves for the first four houses, later only a little */
-            if (g_nb[slot] < 5) {
-                return;
-            }
-            make_some(slot, 1);
-            return;
         }
-        make_some(slot, 0);
+        saves(slot, k);
+        make_some(slot);
         return;
     default:
-        make_some(slot, g_nb[slot] < 5);
+        make_some(slot);
         return;
     }
 }

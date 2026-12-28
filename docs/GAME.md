@@ -30,6 +30,8 @@ roster disagree, the roster is right.
   - **Remnant**: a borer drives to a field and digs in. From then on sand comes home under the ground, 1 every 8 ticks, whatever stands between.
     Reaches the tiles within 2. When these are empty it has to come up (6 s) and move.
 
+A main building scrapes together 1 sand every 3.2 seconds, so nobody is ever quite out of the game. Nothing can be built on sand.
+
 ## The shadow
 A band of night, 40 % of the map high, moves over the map from south to north, one tile every 8 seconds, and comes in again below. It is one or two horizontal
 lines on the screen, so even a C64 can draw it by changing colours at a line. In the shadow:
@@ -42,6 +44,7 @@ So everybody has hours of strength, sees them coming and plans for them.
 - Damage = the unit's damage x the table `[versus]` of the roster (role against role), then the bonuses, at least 1.
 - **Fast beats long, long beats heavy, heavy beats fast.** Support does not fight much. This holds for all sides and is the first thing a player learns.
 - Low gravity: long units outrange what they can see. They need somebody else's eyes, and cannot hit what is nearer than 2 tiles.
+- Range is a circle: `dx*dx + dy*dy <= r*r + r`. Sight is kept in 16 x 16 cells over the whole map.
 - Moving wheels and legs raise **dust**: groups of six or more moving units are seen on the small map even in the fog.
 - No air: no wings. What flies is a hopper on rockets, which must land after 12 seconds and is a ground unit until it has fuel again (8 s).
 

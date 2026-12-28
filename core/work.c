@@ -52,7 +52,7 @@ static u8 born_at(u8 b, u8 kind)
 }
 
 /* The nearest tile with sand within r of x, y where nobody stands: squares outwards. */
-static u8 sand_near(u8 x, u8 y, u8 from, u8 r, u8 *ox, u8 *oy)
+u8 sand_near(u8 x, u8 y, u8 from, u8 r, u8 *ox, u8 *oy)
 {
     u8 k, n, i, px, py;
     u16 t;
@@ -257,6 +257,9 @@ static void bld_act(u8 b)
                 b_ql[b] = (u8)((nox_u_seconds[b_qk[b]] * 5) >> 1);
             }
         }
+    }
+    if ((g_now & 0x1C) == 4 && (k == NOX_B_CORE || k == NOX_B_LANDING || k == NOX_B_MINEHEAD)) {
+        g_sand[NOX_BSLOT(b)]++;          /* scraped together round the main building: never quite out of the game */
     }
     if (g_now & 4) {
         if (k == NOX_B_GLASS || k == NOX_B_DRIVER || k == NOX_B_HAMMER) {
@@ -478,7 +481,7 @@ nox_u8 nox_can_build(nox_u8 kind, nox_u8 x, nox_u8 y)
         }
         t += NOX_W;
     }
-    if (nox_b_side[kind] == NOX_SIDE_QUORUM) {
+    if (nox_b_side[kind] == NOX_SIDE_QUORUM && kind != NOX_B_CORE) {
         return s_sig[NOX_CELL(x, y)] != 0;
     }
     b = slot ? NOX_BPS : 0;
