@@ -211,7 +211,8 @@ static void note_wrap(int r, const char *s, int width)
 
 static int menu(const char *head, const char *const *rows, const char *const *tails, const u8 *ok, int n, int at, int w)
 {
-    int px = (SCR_W - w) / 2, py = m_py, top = m_top, row = m_row, toff = row == G_ROW ? 3 : 1;
+    int px = (SCR_W - w) / 2, py = m_py, top = m_top, row = m_row, toff = row == G_ROW ? 3 : 0;
+    int mark_dy = row == G_ROW ? 0 : -1;         /* the marker bar: G_ROW rows keep 2 dots free under it; the title's 9-dot rows (7-dot text) get 1 dot above and below */
     int ys[MN_ROWS + 1], hi = at, i, k, r, ph;
     menu_dir = 0;
     for (i = 0; i < n; i++) {
@@ -229,7 +230,7 @@ static int menu(const char *head, const char *const *rows, const char *const *ta
         if (head && head[0]) txt(px + (w - txt_w(head)) / 2, py + 6, head, MN_TITLE);
         for (i = 0; i < n; i++) {
             int y = ys[i], on = i == hi && ok[i] == 1;
-            if (on) box(px + 6, y, w - 12, ys[i + 1] - y - 2, MN_HI);
+            if (on) box(px + 6, y + mark_dy, w - 12, row == G_ROW ? ys[i + 1] - y - 2 : ys[i + 1] - y, MN_HI);
             txt(px + 12, y + toff, rows[i], ok[i] == 0 ? MN_DIM : on ? MN_WHITE : MN_TEXT);
             if (tails && tails[i]) txt(px + w - 12 - txt_w(tails[i]), y + toff, tails[i], ok[i] == 0 ? MN_DIM : MN_LINE);
             if (menu_notes && menu_notes[i])
