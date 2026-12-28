@@ -8,7 +8,7 @@
 tune remnant-calm
 speed 12
 rows 28
-volume 9
+volume 8
 loop 1                  # the loop starts at A, the second entry
 
 instrument hum

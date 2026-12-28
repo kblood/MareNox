@@ -10,7 +10,7 @@
 tune mandate-battle
 speed 6                 # frames a row: 1/50 s
 rows 32                 # rows a pattern
-volume 12
+volume 8
 loop 1                  # begins again at this entry of play (0 is the first)
 
 instrument thud

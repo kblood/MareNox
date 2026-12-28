@@ -8,7 +8,7 @@
 tune quorum-calm
 speed 10                # frames a row (0.2 s)
 rows 16                 # rows a pattern: one bar
-volume 10
+volume 7
 loop 2                  # begins again at the third entry of play
 
 instrument lead

@@ -11,7 +11,7 @@
 tune title
 speed 10               # frames a row: 1/50 s; a pattern is 5 rows = 1 s
 rows 5                 # rows a pattern
-volume 13
+volume 11
 loop 90                # the loop begins at entry 90 of play (second 90)
 
 instrument count

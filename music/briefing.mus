@@ -9,7 +9,7 @@
 tune briefing
 speed 9                 # frames a row
 rows 16                 # rows a pattern
-volume 8                # quiet: the voice-over comes first
+volume 15               # quiet: the voice-over comes first
 loop 0
 
 instrument count
