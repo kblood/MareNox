@@ -848,11 +848,11 @@ def free_setup(name, you, enemy, level=None):
 def give_up(s, tag, rows_before_give):
     """Esc with nothing chosen opens the war menu (go on, [the task,] save, load, leave the war, give up); DOWN the given number of times, Enter gives up:
     the war is lost, the end screen shows, Enter closes it"""
+    s.move(300, 190)                             # the pointer off the menu first: a pointer on a row picks it (hover) when the menu opens
+    s.wait(2)
     s.key("ESC")
     s.wait(3)
     s.shot(f"{tag}-warmenu")
-    s.move(300, 190)                             # the pointer off the menu, so the keys pick the row (a pointer on a row picks it)
-    s.wait(2)
     for _ in range(rows_before_give):
         s.key("DOWN")
         s.wait(2)

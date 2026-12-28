@@ -734,6 +734,7 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
                     if (j == 0) save_war(&f, SAVE_AUTO);
                     else save_clear(SAVE_AUTO);
                     in_war = 0;
+                    backdrop();                        /* the menu behind comes next: not the battle's last picture */
                     return WAR_QUIT;
                 }
             }

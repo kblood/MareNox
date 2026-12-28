@@ -7,11 +7,11 @@ wait 3000
 shot test-results/pc/free-lost-quorum-01m00s-one-minute.png
 wait 3000
 shot test-results/pc/free-lost-quorum-02m00s-two-minutes.png
+move 300 190
+wait 2
 key ESC
 wait 3
 shot test-results/pc/free-lost-quorum-02m00s-free-lost-warmenu.png
-move 300 190
-wait 2
 key DOWN
 wait 2
 key DOWN
