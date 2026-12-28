@@ -129,7 +129,9 @@ busy:
 	bne outer
 	dec $02f9
 	bne round
-failed:	lda #1
+failed:	lda #$f0                ; reset the chip to array reads after a failed command
+	jsr wr
+	lda #1
 	jmp result
 done:
 	lda #0

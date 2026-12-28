@@ -242,6 +242,17 @@ def progress():
           "language, free-war level and a victory persist without a save command")
 
 
+def rejected_eapi():
+    p = Player()
+    flash = bytearray(p.flash)
+    # A replacement EAPIInit that rejects this chip. The game must restore its code window
+    # before falling back to the native driver.
+    flash[0x3814:0x3817] = b"\xea\x38\x60"  # nop; sec; rts
+    p = Player(flash=bytes(flash), side=0, war=0)
+    start_save(p)
+    finish_save(p, "rejected EasyAPI patch")
+
+
 def rich_war():
     p = Player()
     p.menu(3)
@@ -287,5 +298,6 @@ if __name__ == "__main__":
     failures(*quorum)
     progress()
     rich_war()
+    rejected_eapi()
     print("all well" if not FAULTS else f"{len(FAULTS)} faults")
     raise SystemExit(bool(FAULTS))

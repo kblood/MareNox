@@ -29,6 +29,7 @@ void flash_load(void)
 #ifdef SAVE_OVERLAY
     flash_read((void *)FLASH_BOX, 0, 0xB814, 2);
     if (FLASH_BOX[0] != 0x38 || FLASH_BOX[1] != 0x60) { /* untouched slot: SEC, RTS */
+        PLACE[0] = 0x40;              /* RTI for the save bank's Ultimax NMI vector */
         eapi_copy(0xB800);
         eapi = eapi_init();
         if (eapi) {
