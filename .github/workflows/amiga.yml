@@ -49,7 +49,7 @@ jobs:
         run: |
           cd ~/tools && curl -sSfL -o /tmp/gcc.zip "$GCC" && echo "$GCC_SHA256  /tmp/gcc.zip" | sha256sum -c
           unzip -q /tmp/gcc.zip 'extension/bin/linux/opt/*' -d ~/tools/gcc-src
-          chmod -R u+x ~/tools/gcc-src/extension/bin/linux/opt/bin
+          chmod -R u+x ~/tools/gcc-src/extension/bin/linux/opt   # the driver runs cc1 from libexec
           ls ~/tools/gcc-src/extension/bin/linux/opt/bin | grep -c m68k-amiga-elf
 
       - name: Build the bench and the view (the converter needs Pillow)
