@@ -83,13 +83,14 @@ static const char *const msn_words_quorum_2[] = {
 /* the goal of quorum-2: English, Danish */
 static const char *const msn_goal_quorum_2[] = {
     "Goal: no Mandate base; hold to 15:00", "Mål: intet Mandat; hold til 15:00", 0};
-static const nox_u8 msn_rules_quorum_3[140] = {
-    0, 1, 2, 0, 0, 0, 0, 0, 75, 188, 0, 0, 0, 0, 0, 0, 24, 31, 44, 0, 2, 0, 0, 0,
-    5, 7, 3, 27, 22, 0, 0, 1, 88, 2, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 1, 4, 0,
-    11, 9, 0, 1, 1, 1, 11, 9, 0, 1, 1, 2, 11, 9, 0, 1, 2, 255, 11, 9, 0, 1, 7, 255,
-    24, 22, 0, 2, 17, 3, 20, 4, 0, 2, 17, 4, 20, 24, 40, 6, 3, 0, 0, 0, 40, 6, 5, 0,
-    0, 0, 40, 6, 4, 0, 0, 0, 0, 1, 13, 255, 20, 4, 0, 12, 2, 0, 11, 9, 80, 1, 13, 255,
-    20, 24, 0, 12, 2, 0, 11, 9, 0, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+static const nox_u8 msn_rules_quorum_3[146] = {
+    0, 1, 2, 0, 0, 0, 0, 0, 75, 250, 0, 0, 0, 0, 0, 0, 24, 31, 44, 0, 2, 0, 0, 0,
+    5, 15, 3, 27, 22, 0, 0, 1, 88, 2, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 1, 4, 0,
+    11, 9, 0, 1, 1, 1, 11, 9, 0, 1, 1, 2, 11, 9, 0, 1, 2, 3, 11, 9, 0, 1, 7, 255,
+    24, 22, 0, 2, 17, 4, 20, 4, 0, 2, 17, 5, 20, 24, 40, 6, 3, 0, 0, 0, 40, 6, 5, 0,
+    0, 0, 40, 6, 4, 0, 0, 0, 0, 1, 13, 255, 20, 4, 0, 12, 2, 0, 27, 22, 80, 1, 7, 255,
+    20, 24, 0, 1, 7, 255, 20, 4, 0, 12, 2, 0, 27, 22, 0, 6, 6, 0, 0, 0, 0, 0, 0, 0,
+    0, 0,
 };
 static const nox_u8 msn_map_quorum_3[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 98, 98, 98, 98,
@@ -106,20 +107,20 @@ static const nox_u8 msn_map_quorum_3[256] = {
 };
 /* words of quorum-3: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_quorum_3[] = {
-    "Get \303\230je and two more out, east.|Hold the exit 2 and a half minutes.|\303\230je must live. You have 10 minutes.", "F\303\270r \303\230je og to andre ud mod \303\270st.|Hold udgangen i 2 1/2 minut.|\303\230je m\303\245 ikke d\303\270. Du har 10 minutter.",
+    "Get \303\230je and two more out, east.|Hold the exit 3 min 20 s.|\303\230je must live. You have 10 minutes.", "F\303\270r \303\230je og to andre ud mod \303\270st.|Hold udgangen i 3 min 20 s.|\303\230je m\303\245 ikke d\303\270. Du har 10 minutter.",
     "\303\230je and two more are out.|East, past the rim.", "\303\230je og to andre er ude.|Mod \303\270st, forbi randen.",
     "\303\230je is lost.|Or the ten minutes run out.", "\303\230je er tabt.|Eller de ti minutter l\303\270ber ud.",
     "\303\230je sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east through the gap in the ring.", "\303\230jet ser 9 felter om sig.|Sv\303\246v over randen. Ben kan ikke.|G\303\245 \303\270st gennem \303\245bningen i ringen.",
-    "A rider comes up out of shaft 3.|It is fast, and comes to our start.|Leave the start to it.", "En rytter kommer op af skakt 3.|Den er hurtig, mod vores start.|Forlad starten til den.",
+    "A rider comes up out of shaft 3.|It is fast, and goes for the exit.|Let the sparks meet it there.", "En rytter kommer op af skakt 3.|Den er hurtig, mod udgangen.|Lad gnisterne m\303\270de den der.",
     "A trooper stood by the exit.|Sparks shoot it; \303\230je stays behind.", "En astronaut stod ved udgangen.|Gnister skyder den; \303\230je bliver bag.",
-    "Another rider comes out of shaft 4.|It comes to the same place.|Hold the exit until it passes.", "En rytter kommer op af skakt 4.|Den kommer til samme sted.|Hold udgangen, til den er forbi.",
+    "Two troopers rise: shafts 3 and 4.|They come to the exit too.|Hold it until they are down.", "To astronauter fra skakt 3 og 4.|De kommer ogs\303\245 til udgangen.|Hold den, til de er nede.",
     0};
 /* the goal of quorum-3: English, Danish */
 static const char *const msn_goal_quorum_3[] = {
     "Goal: Eye and 2 out east, by 10:00", "Mål: Øje og to ud mod øst, før 10:00", 0};
-static const nox_u8 msn_rules_quorum_4[368] = {
-    0, 1, 2, 0, 40, 0, 0, 0, 188, 1, 2, 0, 0, 0, 0, 0, 24, 31, 38, 0, 0, 0, 0, 0,
-    1, 220, 5, 0, 0, 0, 0, 4, 3, 1, 0, 0, 0, 0, 0, 2, 1, 0, 8, 18, 0, 2, 1, 1,
+static const nox_u8 msn_rules_quorum_4[332] = {
+    0, 1, 2, 0, 40, 0, 0, 0, 113, 1, 2, 0, 0, 0, 0, 0, 24, 31, 38, 0, 0, 0, 0, 0,
+    1, 132, 3, 0, 0, 0, 0, 4, 3, 1, 0, 0, 0, 0, 0, 2, 1, 0, 8, 18, 0, 2, 1, 1,
     16, 18, 0, 1, 2, 255, 14, 24, 0, 1, 2, 255, 14, 24, 0, 1, 2, 255, 14, 24, 0, 1, 3, 255,
     14, 24, 0, 1, 3, 255, 14, 24, 0, 1, 1, 255, 14, 24, 0, 1, 1, 255, 14, 24, 0, 4, 1, 0,
     14, 24, 0, 1, 4, 255, 14, 24, 0, 1, 5, 255, 14, 24, 0, 4, 1, 0, 14, 24, 0, 6, 3, 0,
@@ -130,10 +131,8 @@ static const nox_u8 msn_rules_quorum_4[368] = {
     2, 28, 0, 4, 1, 0, 2, 28, 70, 6, 8, 0, 0, 0, 0, 12, 2, 0, 12, 18, 60, 6, 9, 0,
     0, 0, 0, 1, 13, 255, 8, 18, 0, 5, 0, 0, 0, 0, 140, 1, 8, 255, 2, 28, 0, 1, 8, 255,
     2, 28, 0, 5, 0, 0, 0, 0, 60, 6, 10, 0, 0, 0, 60, 1, 7, 255, 2, 28, 0, 1, 7, 255,
-    2, 28, 0, 4, 1, 0, 2, 28, 60, 6, 11, 0, 0, 0, 60, 12, 2, 0, 16, 18, 60, 6, 12, 0,
-    0, 0, 0, 1, 13, 255, 8, 18, 0, 5, 0, 0, 0, 0, 60, 6, 11, 0, 0, 0, 112, 6, 13, 0,
-    0, 0, 128, 1, 8, 255, 2, 28, 0, 4, 2, 0, 12, 18, 60, 6, 14, 0, 0, 0, 180, 6, 15, 0,
-    0, 0, 0, 0, 0, 0, 0, 0,
+    2, 28, 0, 4, 1, 0, 2, 28, 60, 6, 11, 0, 0, 0, 60, 12, 2, 0, 16, 18, 20, 6, 12, 0,
+    0, 0, 0, 1, 13, 255, 8, 18, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_quorum_4[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 98, 98, 46, 46, 46, 46, 46,
@@ -150,7 +149,7 @@ static const nox_u8 msn_map_quorum_4[256] = {
 };
 /* words of quorum-4: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_quorum_4[] = {
-    "Keep masts 1 and 2 standing.|Until dawn, about 25 minutes.", "Hold mast 1 og 2 st\303\245ende.|Til daggry, om ca. 25 minutter.",
+    "Keep masts 1 and 2 standing.|Until dawn, 15 minutes.", "Hold mast 1 og 2 st\303\245ende.|Til daggry, 15 minutter.",
     "Mast 1 and 2 stand at dawn.|The signal holds. We count it.", "Mast 1 og 2 st\303\245r ved daggry.|Signalet holder. Vi t\303\246ller det.",
     "Mast 1 or 2 is lost.|The signal is lost with it.", "Mast 1 eller 2 er tabt.|Signalet g\303\245r tabt med den.",
     "The shadow comes over the masts.|In shadow, the Quorum thinks best.|Keep the army between masts 1 and 2.", "Skyggen kommer over masterne.|I skyggen t\303\246nker Kvorum bedst.|Hold h\303\246ren mellem mast 1 og 2.",
@@ -163,13 +162,10 @@ static const char *const msn_words_quorum_4[] = {
     "Bulwarks come up the road again.|They come to the army at mid.|Hold the army round the masts.", "Bolv\303\246rker kommer igen ad vejen.|De kommer til h\303\246ren ved midten.|Hold h\303\246ren rundt om masterne.",
     "The shadow is over the masts.|Quorum guns reload faster in it.|Watch the south-west road.", "Skyggen er over masterne.|Kvorums v\303\245ben skyder hurtigt i den.|Hold \303\270je med sydvestvejen.",
     "A rider comes up under mast 1.|It goes for the mast.|Stand with the army.", "En rytter kommer op under mast 1.|Den g\303\245r mod masten.|St\303\245 med h\303\246ren.",
-    "The shadow is on the masts again.|Dawn comes at 1500 seconds.|Keep both masts standing.", "Skyggen er p\303\245 masterne igen.|Daggry kommer ved 1500 sekunder.|Hold begge master st\303\245ende.",
-    "Keep both masts up.|Dawn is at 1500 seconds.|Hold on.", "Hold begge master oppe.|Daggry er ved 1500 sekunder.|Hold ud.",
-    "Dawn is close.|Masts 1 and 2 must still stand.|Hold on.", "Daggry er t\303\246t p\303\245.|Mast 1 og 2 skal stadig st\303\245.|Hold ud.",
     0};
 /* the goal of quorum-4: English, Danish */
 static const char *const msn_goal_quorum_4[] = {
-    "Goal: masts 1 and 2 stand to 25:00", "Mål: mast 1 og 2 står til 25:00", 0};
+    "Goal: masts 1 and 2 stand to 15:00", "Mål: mast 1 og 2 står til 15:00", 0};
 static const nox_u8 msn_rules_quorum_5[218] = {
     0, 1, 0, 10, 40, 0, 0, 0, 90, 1, 126, 0, 0, 63, 0, 0, 24, 31, 44, 0, 0, 0, 0, 0,
     4, 16, 1, 0, 0, 0, 0, 1, 208, 2, 0, 0, 0, 5, 16, 1, 14, 30, 0, 0, 0, 2, 0, 0,
@@ -178,8 +174,8 @@ static const nox_u8 msn_rules_quorum_5[218] = {
     18, 4, 0, 1, 2, 255, 18, 4, 0, 1, 1, 255, 18, 4, 0, 1, 1, 255, 18, 4, 0, 4, 1, 0,
     18, 4, 0, 1, 4, 255, 18, 4, 0, 1, 3, 255, 18, 4, 0, 6, 3, 0, 0, 0, 112, 6, 4, 0,
     0, 0, 96, 6, 5, 0, 0, 0, 171, 4, 1, 0, 18, 4, 1, 1, 6, 4, 12, 26, 0, 6, 6, 0,
-    0, 0, 20, 1, 8, 255, 1, 18, 0, 1, 8, 255, 1, 18, 0, 1, 9, 255, 1, 18, 0, 6, 7, 0,
-    0, 0, 64, 6, 9, 0, 0, 0, 6, 4, 1, 0, 14, 30, 0, 6, 8, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 1, 8, 255, 1, 18, 0, 1, 8, 255, 1, 18, 0, 1, 9, 255, 1, 18, 0, 6, 7, 0,
+    0, 0, 84, 6, 9, 0, 0, 0, 6, 4, 1, 0, 14, 30, 0, 6, 8, 0, 0, 0, 0, 0, 0, 0,
     0, 0,
 };
 static const nox_u8 msn_map_quorum_5[256] = {

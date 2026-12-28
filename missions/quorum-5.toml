@@ -48,9 +48,9 @@ timetable = """
 379 move @hive
 380 unit 1 hauler @landing as freight
 380 say landed
-400 unit 2 bulwark @west
-400 unit 1 petrel @west
-400 say escort
+380 unit 2 bulwark @west
+380 unit 1 petrel @west
+380 say escort
 464 say south
 470 move @south
 470 say leaves

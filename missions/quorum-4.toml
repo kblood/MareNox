@@ -2,10 +2,10 @@
 foe = "mandate"
 third = true
 night = 0
-clock = 1504
+clock = 904
 buildings = ["mast"]
 units = []
-win = ["time 1500"]
+win = ["time 900"]
 lose = ["gone 1 mast1 mast2"]
 map = """
 ................
@@ -71,15 +71,9 @@ timetable = """
 720 move @road
 780 say watch
 840 march @mast2
-900 say second
-900 unit 1 rider @mast1
-900 hunt mast1
-960 say watch
-1072 say third
-1200 unit 1 bulwark @road
-1200 attack @mid
-1260 say near
-1440 say dawn
+860 say second
+860 unit 1 rider @mast1
+860 hunt mast1
 """
 [places]
 mast1 = [8, 18]
@@ -89,11 +83,11 @@ mid = [12, 18]
 road = [2, 28]
 hop = [28, 4]
 [goal]
-en = "Goal: masts 1 and 2 stand to 25:00"
-da = "Mål: mast 1 og 2 står til 25:00"
+en = "Goal: masts 1 and 2 stand to 15:00"
+da = "Mål: mast 1 og 2 står til 15:00"
 [task]
-en = "Keep masts 1 and 2 standing.|Until dawn, about 25 minutes."
-da = "Hold mast 1 og 2 stående.|Til daggry, om ca. 25 minutter."
+en = "Keep masts 1 and 2 standing.|Until dawn, 15 minutes."
+da = "Hold mast 1 og 2 stående.|Til daggry, 15 minutter."
 [won]
 en = "Mast 1 and 2 stand at dawn.|The signal holds. We count it."
 da = "Mast 1 og 2 står ved daggry.|Signalet holder. Vi tæller det."
@@ -130,12 +124,3 @@ da = "Skyggen er over masterne.|Kvorums våben skyder hurtigt i den.|Hold øje m
 [say.second]
 en = "A rider comes up under mast 1.|It goes for the mast.|Stand with the army."
 da = "En rytter kommer op under mast 1.|Den går mod masten.|Stå med hæren."
-[say.third]
-en = "The shadow is on the masts again.|Dawn comes at 1500 seconds.|Keep both masts standing."
-da = "Skyggen er på masterne igen.|Daggry kommer ved 1500 sekunder.|Hold begge master stående."
-[say.near]
-en = "Keep both masts up.|Dawn is at 1500 seconds.|Hold on."
-da = "Hold begge master oppe.|Daggry er ved 1500 sekunder.|Hold ud."
-[say.dawn]
-en = "Dawn is close.|Masts 1 and 2 must still stand.|Hold on."
-da = "Daggry er tæt på.|Mast 1 og 2 skal stadig stå.|Hold ud."

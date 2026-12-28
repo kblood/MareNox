@@ -23,6 +23,7 @@
 #define GOOD 2
 #define NB 8                                /* the most buildings in a panel, with the end mark */
 #define END NOX_NONE
+#define GLASS_READY 225                    /* the Burning Glass is charged: GLASS_CHG in nox_int.h, 180 s */
 #define EXTRA_SAND 400                      /* sand a beginner sits on before it builds another house */
 #ifndef GOOD_COUNTER
 #define GOOD_COUNTER 1
@@ -977,6 +978,128 @@ static void field(void)
 }
 #endif
 
+#ifdef NOX_MISSIONS
+/* ---- The plans of quorum's missions (missions/quorum-N.toml). Each is what a sensible person does from the words and from
+ * the map and the fog: no timetable is read, and no tile is known that the map does not show. A plan gives one order at a time
+ * and returns 1; 0 leaves the rest to the generic goal above. Only the Quorum's missions have a plan. */
+static int plan_nr = -1;                    /* the mission being played (mission_main); -1 none */
+static int plan_stage;                      /* where the plan stands */
+
+/* our first unit of a kind, or NOX_NONE */
+static int first_of(int k)
+{
+    int u;
+    for (u = 0; u < NOX_UPS; u++) {
+        if (u_kind[u] == k) {
+            return u;
+        }
+    }
+    return NOX_NONE;
+}
+
+/* the first unit named in the goal that stands, or NOX_NONE: the freight of Q5 is named there */
+static int named_unit(void)
+{
+    int i;
+    for (i = 0; i < 8; i++) {
+        if (((gl_gone_mask >> i) & 1) && g_tag[i] < NOX_BLD && u_kind[g_tag[i]] != NOX_NONE) {
+            return g_tag[i];
+        }
+    }
+    return NOX_NONE;
+}
+
+/* the escort (Q3): the stilt goes round to the exit first and attacks there; the sparks wait in the gap until it is near, then they
+ * come too; the watcher waits behind the exit until no enemy stands within 4 tiles of it. From then on each escort stands on its own
+ * tile beside the exit and is put back there when it drifts (a hold must not break: 200 s); the other fighters attack the exit. */
+static int plan_q3(void)
+{
+    int ex = gl_at_x, ey = gl_at_y, st = first_of(NOX_U_STILT), wa = first_of(NOX_U_WATCHER), u, sp = 0, tx, ty;
+    if (plan_stage == 0) {
+        plan_stage = 1;
+        if (st != NOX_NONE) {
+            nox_order((nox_u8)st, NOX_ATTACK, (nox_u8)ex, (nox_u8)ey);
+            return 1;
+        }
+    }
+    if (plan_stage == 1) {
+        if (st == NOX_NONE || dist(u_x[st], u_y[st], ex, ey) <= 8) {
+            for (u = 0; u < NOX_UPS; u++) {
+                if (u_kind[u] == NOX_U_SPARK && u_mode[u] == NOX_STOP && dist(u_x[u], u_y[u], ex, ey) > 2) {
+                    nox_order((nox_u8)u, NOX_ATTACK, (nox_u8)ex, (nox_u8)ey);
+                    return 1;
+                }
+            }
+            plan_stage = 2;
+        } else {
+            for (u = 0; u < NOX_UPS; u++) {
+                if (u_kind[u] == NOX_U_SPARK && u_mode[u] == NOX_STOP && dist(u_x[u], u_y[u], 17, 9) > 1) {
+                    nox_order((nox_u8)u, NOX_MOVE, 17, 9);
+                    return 1;
+                }
+            }
+        }
+    }
+    if (plan_stage == 2) {
+        if (wa == NOX_NONE || !enemy_near(4, ex, ey)) {
+            plan_stage = 3;
+        }
+    }
+    if (plan_stage == 3) {
+        for (u = 0; u < NOX_UPS; u++) {
+            tx = ty = -1;
+            if (u == wa) {
+                tx = ex + 2, ty = ey;
+            } else if (u == st) {
+                tx = ex - 1, ty = ey;
+            } else if (u_kind[u] == NOX_U_SPARK && sp < 2) {
+                tx = ex, ty = ey + (sp == 0 ? -1 : 1);
+                sp++;
+            }
+            if (tx >= 0 && u_kind[u] != NOX_NONE && u_tgt[u] == NOX_NONE && dist(u_x[u], u_y[u], tx, ty) > 1) {
+                nox_order((nox_u8)u, NOX_MOVE, (nox_u8)tx, (nox_u8)ty);
+                return 1;
+            }
+        }
+        for (u = 0; u < NOX_UPS; u++) {
+            if (fighter(u) && u != st && u_kind[u] != NOX_U_SPARK && dist(u_x[u], u_y[u], ex, ey) > 2 && u_tgt[u] == NOX_NONE) {
+                nox_order((nox_u8)u, NOX_ATTACK, (nox_u8)ex, (nox_u8)ey);
+                return 1;
+            }
+        }
+    }
+    return plan_stage == 3;  /* the hold: the escort stays on its tiles and the generic orders stay out */
+}
+
+/* the invoice (Q5): the watcher goes to the landing edge and keeps the freight in sight; the glass fires at the freight when it is
+ * charged and both the glass and the freight stand in the sun (a glass cannot fire into shadow). The fighters hit what the fog shows
+ * (goal_order). */
+static int plan_q5(void)
+{
+    int wa = first_of(NOX_U_WATCHER), fr, g = NOX_NONE, b;
+    if (plan_stage == 0) {
+        plan_stage = 1;
+        if (wa != NOX_NONE) {
+            nox_order((nox_u8)wa, NOX_MOVE, 12, 22);
+            return 1;
+        }
+    }
+    fr = named_unit();
+    for (b = 0; b < NOX_BPS; b++) {
+        if (b_kind[b] == NOX_B_GLASS && !b_left[b]) {
+            g = b;
+            break;
+        }
+    }
+    if (fr != NOX_NONE && g != NOX_NONE && seen(u_x[fr], u_y[fr]) && b_chg[g] >= GLASS_READY && !NOX_DARK(u_y[fr]) && !NOX_DARK(b_y[g])) {
+        if (nox_fire((nox_u8)g, u_x[fr], u_y[fr])) {
+            return 1;
+        }
+    }
+    return 0;
+}
+#endif
+
 /* One order at most: the beginner builds, then sends six; the ordinary and the good defend first, come home when half is lost,
  * power, collectors, houses, then the group, then fighters. */
 static void act(void)
@@ -984,6 +1107,15 @@ static void act(void)
     int comp[3] = {0, 0, 0}, tx = 0, ty = 0, thr;
     look();
     thr = scan(comp, &tx, &ty);
+#ifdef NOX_MISSIONS
+    /* the quorum plans come first: the generic orders below would pull the escort off its place */
+    if (in_mission && plan_nr == 2 && plan_q3()) {
+        return;
+    }
+    if (in_mission && plan_nr == 4 && plan_q5()) {
+        return;
+    }
+#endif
     if (kind_ != BEG) {
         if (thr && send_group(kind_ == GOOD ? THR_GOOD : NOX_STOP, NOX_ATTACK, tx, ty) > 0) {
             return;
@@ -1131,6 +1263,8 @@ static int mission_main(int argc, char **argv)
     side_ = sp;
     in_mission = 1;
     last_field = -1000;
+    plan_nr = nr;
+    plan_stage = 0;
     read_goal(rules);
     /* the person's home: its first house, else its first unit, else the middle of the map */
     hx = hy = -1;

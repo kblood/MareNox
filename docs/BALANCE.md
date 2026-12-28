@@ -297,15 +297,15 @@ the C64 films (`c64/film/test.py`); the old-save check across builds.
 | quorum-2 | beginner | 16 | 16 | 100 | 15.0 | 0, 0, 0, 0 |
 | quorum-2 | ordinary | 14 | 16 | 88 ok | 15.0 | 0, 2, 0, 0 |
 | quorum-2 | good | 16 | 16 | 100 | 15.0 | 0, 0, 0, 0 |
-| quorum-3 | beginner | 0 | 16 | 0 | 0.9 | 0, 0, 16, 0 |
-| quorum-3 | ordinary | 0 | 16 | 0 OUT (want 70-95) | 10.0 | 0, 16, 0, 0 |
-| quorum-3 | good | 0 | 16 | 0 | 10.0 | 0, 16, 0, 0 |
-| quorum-4 | beginner | 11 | 16 | 69 | 25.0 | 5, 0, 0, 0 |
-| quorum-4 | ordinary | 16 | 16 | 100 OUT (want 50-85) | 25.0 | 0, 0, 0, 0 |
-| quorum-4 | good | 16 | 16 | 100 | 25.0 | 0, 0, 0, 0 |
-| quorum-5 | beginner | 0 | 16 | 0 | 7.9 | 0, 0, 0, 16 |
-| quorum-5 | ordinary | 0 | 16 | 0 OUT (want 50-85) | 7.9 | 0, 0, 0, 16 |
-| quorum-5 | good | 0 | 16 | 0 | 7.9 | 0, 0, 0, 16 |
+| quorum-3 | beginner | 0 | 16 | 0 | 1.3 | 0, 0, 16, 0 |
+| quorum-3 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 6.9 | 0, 0, 0, 0 |
+| quorum-3 | good | 16 | 16 | 100 | 4.4 | 0, 0, 0, 0 |
+| quorum-4 | beginner | 11 | 16 | 69 | 15.0 | 5, 0, 0, 0 |
+| quorum-4 | ordinary | 16 | 16 | 100 OUT (want 50-85) | 15.0 | 0, 0, 0, 0 |
+| quorum-4 | good | 16 | 16 | 100 | 15.0 | 0, 0, 0, 0 |
+| quorum-5 | beginner | 16 | 16 | 100 | 6.7 | 0, 0, 0, 0 |
+| quorum-5 | ordinary | 14 | 16 | 88 OUT (want 50-85) | 6.6 | 0, 0, 0, 2 |
+| quorum-5 | good | 15 | 16 | 94 | 6.6 | 0, 0, 0, 1 |
 | quorum-6 | beginner | 15 | 16 | 94 | 20.0 | 1, 0, 0, 0 |
 | quorum-6 | ordinary | 16 | 16 | 100 OUT (want 35-70) | 20.0 | 0, 0, 0, 0 |
 | quorum-6 | good | 16 | 16 | 100 ok | 20.0 | 0, 0, 0, 0 |
