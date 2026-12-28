@@ -127,18 +127,19 @@ static unsigned long sig_top, sig_msg, sig_chosen, sig_tabs, sig_cell[PNL_CELLS]
 /* the dots x0 .. x0 + n - 1 of screen line y, in colour: each word touched in each plane is one write */
 static void span(pnl_canvas *cv, int x0, int y, int n, int colour)
 {
-    int x1, wi, lo, hi, p, k;
+    int x1, first, last, wi, lo, hi, p;
     nox_u16 mask;
     if (y < 0 || y >= PNL_SCR_H || n <= 0) return;
     if (x0 < 0) { n += x0; x0 = 0; }
     if (x0 + n > PNL_SCR_W) n = PNL_SCR_W - x0;
     if (n <= 0) return;
     x1 = x0 + n - 1;
-    for (wi = x0 >> 4; wi <= (x1 >> 4); wi++) {
-        lo = x0 > wi * 16 ? x0 : wi * 16;
-        hi = x1 < wi * 16 + 15 ? x1 : wi * 16 + 15;
-        mask = 0;
-        for (k = lo; k <= hi; k++) mask |= (nox_u16)(1u << (15 - (k - wi * 16)));
+    first = x0 >> 4;
+    last = x1 >> 4;
+    for (wi = first; wi <= last; wi++) {
+        lo = wi == first ? x0 & 15 : 0;
+        hi = wi == last ? x1 & 15 : 15;
+        mask = (nox_u16)((0xFFFFu >> lo) & (0xFFFFu << (15 - hi)));
         for (p = 0; p < PNL_PLANES; p++) {
             nox_u16 *w = &cv->bits[p][y * cv->row + wi];
             if ((colour >> p) & 1) *w |= mask;
@@ -1113,7 +1114,8 @@ static void draw_top(pnl_canvas *cv)
     nox_u8 buf[40];
     int n = 0, x, y = PN_TOP_TEXT_Y, w = 0;
     const nox_u8 *g;
-    unsigned long sig = mix(mix(mix(0, g_sand[me]), g_made[me] * 256UL + g_used[me]), (unsigned long)(left_ticks + 1));
+    int secs = left_ticks < 0 ? -1 : (int)(left_ticks / 10);
+    unsigned long sig = mix(mix(mix(0, g_sand[me]), g_made[me] * 256UL + g_used[me]), (unsigned long)(secs + 1));
     sig = mix(mix(sig, (unsigned long)speed), (unsigned long)paused_speed);
     if (!fresh(sig, &sig_top)) return;
     pnl_fill(cv, 0, 0, PNL_SCR_W, PNL_TOP_H, PC_NIGHT);
@@ -1128,8 +1130,8 @@ static void draw_top(pnl_canvas *cv)
     buf[0] = G_SLASH_;
     n = num_glyphs(buf + 1, g_used[me]);
     pnl_text(cv, x + 2, y, buf, n + 1, g_used[me] > g_made[me] ? PC_RED1 : PC_WHITE);
-    if (left_ticks >= 0) {
-        int secs = (int)(left_ticks / 10), mins = secs / 60, k = 0, tn;
+    if (secs >= 0) {
+        int mins = secs / 60, k = 0, tn;
         nox_u8 t[12];
         g = st.word(AW_TIME_LEFT, lang, &w);
         x = g ? pnl_text(cv, 176, y, g, w, PC_WHITE) : 176;

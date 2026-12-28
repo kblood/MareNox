@@ -61,6 +61,7 @@ def run(roms, config, name, disk, orders, check):
 def panel_orders():
     """Replay the host clicks and check its observed counts in the Amiga core."""
     text = "told %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("war")
+    text += "word 65 1\n"
     pos = [160, 128]
     pictures = {70: "power", 71: "producer", 72: "units", 73: "orders"}
     seen = set()

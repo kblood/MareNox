@@ -402,6 +402,7 @@ static void panel_begin(void)
     int p, i;
 
     panel_on = 0;
+    told[TELL_PANEL] = 0;
     panel_x = panel_y = -1;
     if (!load_words())
         return;
@@ -417,6 +418,7 @@ static void panel_begin(void)
     if (pnl_start(&s) != 0)
         return;
     panel_on = 1;
+    told[TELL_PANEL] = 1;
     scr_fill(PNL_X, PNL_Y, PNL_W, PNL_H, PC_BLACK);
     cv.row = PNL_ROW_WORDS;
     for (p = 0; p < PLANES; p++)

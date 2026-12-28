@@ -629,7 +629,7 @@ def gallery_orders():
             p += (press("44") + wait_state("free")) * ((foe - enemy) % 3)
             enemy = foe
             p += select(1, 4) + press("44") + wait_state("freewar", language)
-            p += f"word 64 {side}\n"
+            p += f"word 64 {side}\nword 65 1\n"
             p += move_to(pos, 301, 156)
             p += shot(name + ("-da" if language else "-en"), 8, "freewar", language)
             p += press("45") + wait_state("free")

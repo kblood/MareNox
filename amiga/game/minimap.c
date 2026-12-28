@@ -88,6 +88,7 @@ static int colour_of(int fogv, int tile, int x, int y, int x0, int x1, int y0, i
     int g, over;
     if ((x == x0 || x == x1) && y >= y0 && y <= y1) return PC_WHITE;
     if ((y == y0 || y == y1) && x >= x0 && x <= x1) return PC_WHITE;
+    if (fogv == 0) return PC_BLACK;
     over = mm_over[tile];
     if (over == 1) return PC_CYAN2;
     if (over == 2) return PC_RED1;
@@ -121,7 +122,7 @@ void mm_frame(pnl_canvas *cv, int slot, int rows, int cam_x, int cam_y)
         for (x = 0; x < MM_DOTS; x++) {
             tile = NOX_TILE(x >> sh, y >> sh);
             fogv = s_fog[slot][NOX_CELL(x >> sh, y >> sh)];
-            c = fogv == 0 ? PC_BLACK : colour_of(fogv, tile, x, y, x0, x1, y0, y1);
+            c = colour_of(fogv, tile, x, y, x0, x1, y0, y1);
             row[x] = (nox_u8)c;
         }
         /* write runs of equal colour where the dot differs from the last picture */
