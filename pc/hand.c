@@ -1005,9 +1005,9 @@ static void list_draw(void)
         if (it->act == ACT_AIM) continue;
         sand = it->act == ACT_MAKE ? nox_u_sand[it->kind] : nox_b_sand[it->kind];
         he = it->act == ACT_MAKE ? nox_u_helium[it->kind] : nox_b_helium[it->kind];
-        box(x - 1, y + HAND_PRICE_Y, HAND_CELL - 3, 9, COL(P_BLACK));
+        box(x - 1, y + HAND_PRICE_Y, HAND_COLW - 1, 9, COL(P_BLACK));   /* the bar holds both prices: 3 + 3 digits fit a column's 39 dots */
         x = num(x + 1, y + HAND_PRICE_Y + 1, sand, it->reason != RS_NONE ? COL(P_WHITE) : COL(P_AMBER2));
-        if (he) num(x + 4, y + HAND_PRICE_Y + 1, he, it->reason != RS_NONE ? COL(P_WHITE) : COL(P_HELIUM1));
+        if (he) num(x + 2, y + HAND_PRICE_Y + 1, he, it->reason != RS_NONE ? COL(P_WHITE) : COL(P_HELIUM1));
     }
 }
 
