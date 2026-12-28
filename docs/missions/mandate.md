@@ -38,7 +38,7 @@ A building does not stand on sand. A Mandate building stands within 6 tiles of a
 | M3 | the watcher Øje is destroyed | the clock runs out at 904 s; or the landing is destroyed; or no fighter of ours is left |
 | M4 | at 496 s the landing stands | the landing is destroyed |
 | M5 | Ortiz, alive, stands within 2 tiles of the exit | Ortiz is destroyed; or the clock runs out at 904 s |
-| M6 | a fighter of ours stands on the switch for 12 s, at 280 s or later | the clock runs out at 904 s; or no fighter of ours is left |
+| M6 | a fighter of ours stands within 1 tile of the switch for 12 s, at 280 s or later | the clock runs out at 904 s; or no fighter of ours is left |
 
 ## Teaching, one thing a mission
 
@@ -146,7 +146,7 @@ Timetable, in words (seconds from the start):
 - 60: the Quorum raises a hive at its place and makes 2 motes there.
 - 120: the Quorum raises a foundry at its place; `say motes`.
 - 180: 2 sparks come out of the foundry and attack the refinery.
-- 240: 2 motes go to the motes place, on the dark sand west of the refinery; `say west`.
+- 240: 2 motes go to the motes place (8,10), on the dark sand north of the refinery; `say west`.
 - 300: `say counts`.
 - 420: a stilt comes out of the foundry and attacks the foundry; `say stilt`.
 
@@ -402,7 +402,7 @@ Say lines:
 - Clock: 496 s, counting down. Length: about 8 minutes.
 - Start: `landing` x1, `refinery` x1, `bay` x1, `panels` x1, `driver` x1, `trooper` x4, `bulwark` x2, `hauler` x2; 400 sand, 0 helium.
 - Quorum start: masts at mast1, mast2, mast3 and mast5 (named), a hive and a foundry stand; 4 motes at the hive; 2 sparks and 2 stilts at mast5; 0 sand and 0 helium.
-- The driver stands ready from the start. The player orders it to fire at a place; the task line says it hits once a minute.
+- The driver stands from the start and charges for 60 s before its first shot. The player orders it to fire at a place; the task line says it hits once a minute.
 - Allowed units: `hopper`, `bulwark`, `mender`, `hauler`, `trooper`, `petrel`.
 - Allowed buildings: `pad`, `bay`, `barracks`, `gatekeeper`, `panels`, `refinery`, `driver`.
 - Places: `landing` (8, 26), `refinery` (12, 24), `bay` (2, 20), `panels` (2, 28), `pad` (8, 22), `driver` (26, 16), `ridge` (24, 20), `roadN` (24, 14), `field` (10, 14), `mast1` (4, 2), `mast2` (12, 2), `mast3` (20, 2), `mast5` (18, 8), `lattice` (20, 8), `hive` (8, 12), `foundry` (12, 4).
@@ -662,14 +662,14 @@ Say lines:
 
 ## M6 Afbryderen / The Switch
 
-- Day and hour: D9 16:00. Place: Core A on the north edge of the dark sand, with its gallery; the landing and the refinery on the rock to the south. The vote falls when the clock runs out (904 s).
+- Day and hour: D9 16:00. Place: Core A on the north edge of the dark sand, with its gallery; the landing and the refinery on the dust to the south. The vote falls when the clock runs out (904 s).
 - Clock: 904 s, counting down. Length: about 15 minutes (limit 15).
 - Start: `landing` x1, `refinery` x1, `barracks` x1, `bay` x1, `panels` x1, `pad` x1, `trooper` x4, `bulwark` x2, `hauler` x1, `mender` x1; 400 sand, 120 helium. One trooper is the Commander, named ines.
 - Quorum start: the core (named core) stands; 2 sparks and 1 watcher are at the core; 0 sand and 0 helium.
 - Allowed units: `hopper`, `bulwark`, `mender`, `hauler`, `trooper`, `petrel`.
 - Allowed buildings: `pad`, `bay`, `barracks`, `gatekeeper`, `panels`, `refinery`, `driver`.
 - Places: `landing` (8, 24), `refinery` (12, 22), `barracks` (6, 24), `bay` (2, 22), `panels` (2, 28), `pad` (8, 22), `driver` (26, 16), `core` (14, 2), `switch` (15, 7), `northW` (2, 2).
-- Win: `stand 1 @switch`, `time 280`: a fighter of ours stands on the switch, from 280 s on, for 12 s (held 12 s).
+- Win: `stand 1 @switch`, `time 280`: a fighter of ours stands within 1 tile of the switch, from 280 s on, for 12 s (held 12 s).
 - Lose: `time 904`, `no-fighters us`: the clock runs out at 904 s, or no fighter of ours is left.
 - Units at the start: 8 Mandate and 3 Quorum; at most 40 a side.
 
@@ -812,3 +812,4 @@ These are for the lanes that own the scenes and the missions. The page follows t
 - `scenes/mandate-2.scene` lines 11-12 ("eight tiles"), `scenes/mandate-3.scene` lines 11-12 ("9 tiles", "5 tiles"), `scenes/mandate-4.scene` lines 11-12 ("90 damage for 100 sand, once a minute"): roster numbers, not checked here.
 - `missions/mandate-5.toml`: the map has no dark sand, while the story puts the freight on the dark sand's south edge (WORLD). The page follows the map.
 - `missions/mandate-6.toml`, won line: "Nine hundred votes", while the tally says 450 for and 450 against. Both are kept from the file.
+- `scenes/mandate-4.scene` screen 2: "It is ready now." The driver is built at the start and needs 60 s to charge (`core/work.c`, `DRIVER_CHG`); the page follows the core.
