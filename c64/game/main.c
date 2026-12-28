@@ -3,14 +3,19 @@
 #include "game.h"
 #include "banks.h"
 #include "panel.h"
+#include "scenes.h"
+#include "wish.h"
 
-u8 demo;
+u8 demo, war;
 static u8 tick_at, scroll_at, was_war, tune_wait;
 
 #define REG(at) (*(volatile u8 *)(at))
 #define STAGE(n) (REG(0x0340) = (n))      /* for the tests: how far the start has come */
 #define TICK 5
 
+static const u8 WAR_MAP[6] = WAR_MAPS;
+/* whom the wars are against, by side */
+static const u8 FOE[18] = {1, 1, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1};
 static const u8 MAIN[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
 
 static void tune(u8 nr)
@@ -21,17 +26,11 @@ static void tune(u8 nr)
 
 void new_game(u8 me, u8 other, u8 is_demo)
 {
-    u8 map = (u8)(frames & 7), i;
+    u8 map = WAR_MAP[war], i;
     REG(0xD011) = 0x0B;                    /* dark while it is made */
     REG(0xD015) = 0;
     tune(NOX_NONE);
     demo = all_seen = is_demo;
-    while (map >= N_MAPS) {
-        map -= N_MAPS;
-    }
-    if (is_demo) {
-        map = 0;
-    }
     for (i = 0; i < 4; i++) {              /* the map lies in the map's letters while the rules read it */
         cart_get(CHARSET + ((u16)i << 6), BANK_MISC, 0xA800 + ((u16)map << 8) + ((u16)i << 6), 64);
     }
@@ -58,6 +57,35 @@ void new_game(u8 me, u8 other, u8 is_demo)
     tune(is_demo ? TUNE_TITLE : (u8)(TUNE_SIDES + 3 * me));
     tick_at = scroll_at = frames;
     REG(0xD011) = 0x1B;
+}
+
+static void film(u8 first, u8 second, u8 side)
+{
+    WISH[W_PROGRAM] = PROGRAM_FILM;
+    WISH[W_LANG] = lang;
+    WISH[W_SCENE] = first;
+    WISH[W_SCENE + 1] = second;
+    WISH[W_SIDE] = side;
+    WISH[W_WAR] = war;
+    leave();
+}
+
+void war_story(u8 side, u8 nr)
+{
+    war = nr;
+    film((u8)(SC_QUORUM_1 + 6 * side + nr), NOX_NONE, side);
+}
+
+void war_over(void)
+{
+    u8 side = g_side[ME], won = (u8)(SC_WIN_QUORUM + side);
+    if (nox_winner() != side) {
+        film(SC_DEFEAT, NOX_NONE, side);   /* and the same war again */
+    }
+    if (++war == 6) {
+        film(won, (u8)(SC_END_QUORUM + side), NOX_NONE);
+    }
+    film(won, (u8)(SC_QUORUM_1 + 6 * side + war), side);
 }
 
 /* Calm, battle and the end have tunes of their own; battle goes on for some seconds after the last shot at us. */
@@ -156,7 +184,15 @@ int main(void)
     panel_start();
     STAGE(2);
     irq_start();
-    new_game(0, 1, 1);
+    lang = WISH[W_LANG] != 0;
+    i = WISH[W_SIDE];
+    war = 4;                               /* the demo's map: the one with boulders */
+    if (i < 3) {
+        war = WISH[W_WAR];
+        new_game((u8)i, FOE[6 * (u8)i + war], 0);
+    } else {
+        new_game(0, 1, 1);
+    }
     STAGE(3);
     for (;;) {
         while (frames == last) {

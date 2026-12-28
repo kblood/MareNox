@@ -6,6 +6,8 @@ INCLUDE imag-regs.ld
 
 MEMORY {
     zp : ORIGIN = 0x22, LENGTH = 0xDF - 0x22      /* $E0-$FC: the music (music.ld) */
+    two (rw) : ORIGIN = 0x0200, LENGTH = 0x0114   /* between the stack and the ways of the interrupt */
+    three (rw) : ORIGIN = 0x0344, LENGTH = 0x00BC
     low (rw) : ORIGIN = 0x0600, LENGTH = 0x0200   /* $0400-$05FF: the music */
     ram (rw) : ORIGIN = 0x0800, LENGTH = 0xB800
     high (rw) : ORIGIN = 0xE000, LENGTH = 0x1FF0
@@ -15,6 +17,8 @@ REGION_ALIAS("c_writeable", ram)
 
 SECTIONS {
     .high (NOLOAD) : { *(.bss.f_dir .bss.m_amt .bss.s_fog .bss.s_sig) } > high
+    .two (NOLOAD) : { *(.bss.v_rec .bss.v_base .bss.v_fire) } > two        /* the start clears these two */
+    .three (NOLOAD) : { *(.bss.v_foot .bss.v_mid) } > three
     .low (NOLOAD) : { *(.low) } > low         /* what the interrupt uses: it may come while the cartridge is in sight */
     .lowcode : { *(.lowcode) } > ram
     INCLUDE c.ld

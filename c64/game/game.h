@@ -41,6 +41,7 @@ void cart_get(void *to, u8 bank, u16 at, u8 n);
 /* n bytes into the memory under the chips */
 void under_put(void *to, const void *from, u8 n);
 void irq_start(void);
+__attribute__((noreturn)) void leave(void);
 extern volatile u8 frames;                /* pictures shown, by the raster interrupt */
 extern volatile u8 panel_seen;            /* 1: the raster has passed the map's last line since it was cleared */
 /* the pointer: x in dots of 2 (0 to 159), y in lines (0 to 199) */
@@ -99,5 +100,8 @@ extern u8 n_sel;
 
 /* ---- main.c ---- */
 extern u8 demo;
+extern u8 war;                            /* which of the side's six, 0 to 5 */
 void new_game(u8 me, u8 other, u8 is_demo);
+void war_story(u8 side, u8 nr);           /* the film before a war; the war comes after it */
+void war_over(void);                      /* somebody has won: the film after it, and what comes then */
 #endif

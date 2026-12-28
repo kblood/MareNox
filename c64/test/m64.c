@@ -373,6 +373,18 @@ API void m64_reset(const u8 *cart)
     PC = (u16)(rd(0xFFFC) | rd(0xFFFD) << 8);
 }
 
+/* the reset line: memory stays */
+API void m64_restart(void)
+{
+    ram[0] = 0x2F;
+    ram[1] = 0x37;
+    bank = mode = 0;
+    vic[0x1A] = 0;
+    S = 0xFF;
+    P = FI | FU;
+    PC = (u16)(rd(0xFFFC) | rd(0xFFFD) << 8);
+}
+
 /* runs for n cycles; 0, or 1 when it met what is no instruction (pc_ says where), or 2 when it reached address stop */
 API int m64_run(u32 n, int stop)
 {

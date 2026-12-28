@@ -7,7 +7,8 @@ Makes c64/game/built/marenox.crt, an EasyFlash cartridge, and marenox.map. The b
   0-3    the program, $0800 to $BFFF; the upper half of bank 0 is the boot code
   4-..   the pictures (pack.py), 256 records a bank
   then   one bank of words, letters, maps and sprites, one of the routines that move the map a letter
-  then   one bank a tune: the player at $8000, the tune at $A000 (music.ld)"""
+  then   one bank a tune: the player at $8000, the tune at $A000 (music.ld)
+  then   the film player (../film), $0800 to $3FFF, and what it shows (../film/pack.py)"""
 import os
 import subprocess
 import sys
@@ -17,6 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 LIB = HERE.parent / "lib"
+FILM = HERE.parent / "film"
 OUT = HERE / "built"
 PACK = OUT / "pack"
 BIN = Path(os.environ.get("MOS_BIN", "E:/Devstuff/GameDev/MareNox-tools/llvm-mos/bin"))
@@ -35,7 +37,8 @@ def tool(name):
 
 
 def run(*cmd):
-    subprocess.run([str(c) for c in cmd], check=True)
+    if subprocess.run([str(c) for c in cmd]).returncode:
+        raise SystemExit(f"{Path(str(cmd[0])).name} failed: {cmd[-1]}")
 
 
 def symbols(elf):
@@ -117,19 +120,19 @@ def scroll():
     return (OUT / "scroll.bin").read_bytes()
 
 
-def program(entries, extra=(), name="marenox", main=GAME):
-    srcs = [HERE / f"{s}.c" for s in main] + [HERE / "low.s", PACK / "gen.c"]
-    srcs += [ROOT / "core" / f"{s}.c" for s in CORE]
+def program(name, entries, link, srcs, *flags):
+    """Compiled together: the image from $0800 on, and its symbols."""
     run(tool("clang"), "--config=" + str(BIN / "mos-common.cfg"), "-Os", "-mlto-zp=170", "-fno-ident", "-fdata-sections",
-        "-Wall", "-Wextra", *extra, "-I", HERE, "-I", OUT, "-I", PACK, "-I", ROOT / "core",
-        "-T", HERE / "link.ld", "-L", HERE, f"-Wl,-Map,{OUT / (name + '.map')}",
+        "-Wall", "-Wextra", *flags, "-T", link, "-L", HERE, f"-Wl,-Map,{OUT / (name + '.map')}",
         *[f"-Wl,--defsym={k}={v}" for k, v in entries.items()], *[f"-Wl,-u,__do_{k}" for k in ("init_stack", "zero_bss", "zero_zp_bss", "copy_zp_data")],
         "-lcrt0", "-linit-stack", "-lzero-bss", "-lcopy-zp-data", "-lcrt", "-lc", "-o", OUT / f"{name}.bin", *srcs)
-    return (OUT / f"{name}.bin").read_bytes(), symbols(OUT / f"{name}.bin.elf")
+    sym = symbols(OUT / f"{name}.bin.elf")
+    (OUT / f"{name}.sym").write_text("".join(f"{a:04x} {n}\n" for n, a in sorted(sym.items(), key=lambda kv: kv[1])))
+    return (OUT / f"{name}.bin").read_bytes(), sym
 
 
-def boot(start):
-    (OUT / "begin.s").write_text(f".globl begin\n.set begin, 0x{start:04x}\n", encoding="ascii")
+def boot(**names):
+    (OUT / "begin.s").write_text("".join(f".globl {n}\n.set {n}, {v}\n" for n, v in names.items()), encoding="ascii")
     for s, o in ((HERE / "boot.s", "boot.o"), (OUT / "begin.s", "begin.o")):
         run(tool("clang"), "--target=mos", "-c", s, "-o", OUT / o)
     run(tool("ld.lld"), "-e", "0", "-T", HERE / "boot.ld", OUT / "boot.o", OUT / "begin.o", "-o", OUT / "boot.elf")
@@ -140,29 +143,46 @@ def boot(start):
 
 
 def main():
-    sys.path.insert(0, str(LIB))
+    sys.path[:0] = [str(LIB), str(FILM)]
     from cart import crt
+    import pack as film_pack
     OUT.mkdir(exist_ok=True)
     run(sys.executable, HERE / "pack.py", "--out", PACK)
     pics = (PACK / "pics.bin").read_bytes()
     pics = [pics[i:i + BANK] for i in range(0, len(pics), BANK)]
     tunes, entries = music()
     misc = 4 + len(pics)
+    first_tune = misc + 2
+    film_at = first_tune + len(tunes)
+    films, film_h, notes = film_pack.pack(film_at + 1, {t: first_tune + i for i, t in enumerate(TUNES)})
+    (OUT / "film").mkdir(exist_ok=True)
+    (OUT / "film" / "scenes.h").write_text(film_h, encoding="ascii")
     (OUT / "banks.h").write_text("/* Written by c64/game/build.py. */\n"
-                                 f"#define BANK_PICS 4\n#define BANK_MISC {misc}\n#define BANK_TUNES {misc + 2}\n"
+                                 f"#define BANK_PICS 4\n#define BANK_MISC {misc}\n#define BANK_TUNES {first_tune}\n"
                                  f"#define TUNE_TITLE {TUNES.index('title')}\n#define TUNE_DEFEAT {TUNES.index('defeat')}\n"
                                  f"#define TUNE_SIDES {TUNES.index('quorum-calm')}\n", encoding="ascii")
     shifts = scroll()
-    image, sym = program({**entries, "BANK_SHIFT": misc + 1})
-    b = boot(sym["_start"])
+    include = ["-I", OUT, "-I", OUT / "film"]
+    with ThreadPoolExecutor(2) as pool:
+        war = pool.submit(program, "marenox", {**entries, "BANK_SHIFT": misc + 1}, HERE / "link.ld",
+                          [HERE / f"{s}.c" for s in GAME] + [HERE / "low.s", PACK / "gen.c"] + [ROOT / "core" / f"{s}.c" for s in CORE],
+                          "-I", HERE, *include, "-I", PACK, "-I", ROOT / "core")
+        film = pool.submit(program, "film", entries, FILM / "link.ld", [FILM / "film.c", FILM / "low.s"], "-I", FILM, *include)
+        (image, sym), (film_image, film_sym) = war.result(), film.result()
+    b = boot(begin=sym["_start"], begin_film=film_sym["_start"], BANK_FILM=film_at)
     full = image.ljust(0xB800, b"\0")
     assert len(full) == 0xB800, f"the program has {len(image)} bytes"
     banks = [full[:0x2000] + b, full[0x2000:0x6000], full[0x6000:0xA000], full[0xA000:]]
-    banks += pics + [(PACK / "misc.bin").read_bytes(), shifts] + tunes
+    banks += pics + [(PACK / "misc.bin").read_bytes(), shifts] + tunes + [film_image.ljust(BANK, b"\0")] + films
+    assert len(banks) <= 64, f"{len(banks)} banks"
     (OUT / "marenox.crt").write_bytes(crt(banks, "MARE NOX"))
-    end = sym["__heap_start"] if "__heap_start" in sym else sym["__bss_end"]
-    (OUT / "marenox.sym").write_text("".join(f"{a:04x} {n}\n" for n, a in sorted(sym.items(), key=lambda kv: kv[1])))
-    print(f"program {len(image)} bytes, with its memory to ${end:04x} of $c000; {len(banks)} banks", flush=True)
+    for n, i, s, top in (("game", image, sym, 0xC000), ("films", film_image, film_sym, 0x4000)):
+        end = s["__heap_start"] if "__heap_start" in s else s["__bss_end"]
+        assert end <= top - (0 if n == "game" else 0x100), f"{n}: memory to ${end:04x}"
+        print(f"{n}: {len(i)} bytes, with its memory to ${end:04x} of ${top:04x}")
+    for n in notes:
+        print("films:", n)
+    print(f"{len(banks)} of 64 banks", flush=True)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 """Plays the cartridge on the small C64 of c64/test/m64.py, by joystick only: python c64/game/test.py [part ...]
-Parts: demo, play, scroll, war (each about ten seconds; without names all). Pictures go to built/shots."""
+Without names all parts, at the same time. Pictures go to built/shots."""
 import ctypes
 import subprocess
 import sys
@@ -22,13 +22,27 @@ class Player:
     def __init__(self):
         sym = {n: int(a, 16) for a, n in (li.split()[:2] for li in (OUT / "marenox.sym").open())}
         self.m = M64(OUT / "marenox.crt", sym)
-        for _ in range(400):
-            self.m.frames(1)
-            if self.m.ram[0x340] == 3:
-                break
-        else:
-            raise SystemExit("the game never came up")
+        for i, b in enumerate((0x4E, 0x4F, 0x58, 0xA7, 1, *[NONE] * 7)):   # at once to the game (wish.h); part_campaign begins with the films
+            self.m.ram[0x334 + i] = b
+        self.until(3)
         self.m.frames(25)
+
+    def until(self, stage, pictures=400):
+        """Until the game (3) or the film player (9) is there."""
+        for _ in range(pictures):
+            self.m.frames(1)
+            if self.m.ram[0x340] == stage:
+                return
+        raise SystemExit(f"stage {stage} never came: {self.m.ram[0x340]}, ${self.m.pc:04x}")
+
+    def begin(self, side):
+        """Chooses a side and holds the button through the film."""
+        self.menu(side)
+        self.until(9)
+        self.m.frames(30)
+        self.joy(FIRE)
+        self.until(3)
+        self.joy(0, 8)
 
     def __getattr__(self, name):
         return getattr(self.m, name)
@@ -106,8 +120,8 @@ def pace(p, seconds, what):
 
 def start(side):
     p = Player()
-    p.menu(side)
-    p.m.frames(150)
+    p.begin(side)
+    p.m.frames(100)
     return p
 
 
@@ -197,8 +211,8 @@ def part_words():
             if lang == "en":
                 p.menu(3)
                 p.m.frames(30)
-            p.menu(side)
-            p.m.frames(120)
+            p.begin(side)
+            p.m.frames(100)
             rows = [p.text(r, 9 + 10 * c, 10) for r in (2, 3, 4) for c in range(3)]
             print(f"     {lang}: {', '.join(rows)}")
             check(all(0 < len(w) < 10 for w in rows), f"{lang}, side {side}: nine words with room between them")
@@ -273,9 +287,54 @@ def part_war():
     print("     line:", p.text(1))
     check(worst > 9, f"never under {worst:.1f} ticks a second of 10")
     check(p.late < 30, f"no colour is written while its line is shown ({p.late})")
-    p.press(80, 60)
-    p.m.frames(100)
-    check(p.at("demo") == 1, "a press after the end leads back to the start")
+    p.to(80, 60)
+    p.joy(FIRE, 3)
+    p.joy(0)
+    p.until(9)
+    p.m.frames(500)
+    p.snap("war-defeat")
+    p.until(3, 1000)
+    p.m.frames(25)
+    check(p.at("demo") == 0 and p.at("g_side") == 2 and p.at("war") == 0, "a press after the defeat: its film, and the same war again")
+
+
+def part_campaign():
+    """The power comes: the intro. Then a side, its first story and war; six victories (the enemy is taken off the map) and the end."""
+    p = Player()
+    for i in range(12):
+        p.ram[0x334 + i] = 0x55
+    p.m.lib.m64_restart()
+    p.until(9)
+    p.m.frames(400)
+    p.snap("campaign-intro")
+    p.joy(FIRE, 40)
+    p.until(3)
+    p.joy(0, 20)
+    check(p.at("demo") == 1, "the intro, left by holding the button, leads to the choice of a side")
+    p.begin(1)
+    foes = []
+    for war in range(6):
+        p.m.frames(50)
+        foes.append(p.at("g_side", 1))
+        ok = p.at("demo") == 0 and p.at("g_side") == 1 and p.at("war") == war
+        for name, n in (("b_kind", 24), ("u_kind", 40)):
+            for i in range(n, 2 * n):
+                p.ram[p.sym[name] + i] = NONE
+        p.ram[p.sym["g_nb"] + 1] = 0
+        p.m.frames(100)
+        won = "SEJR" in p.text(1)
+        p.snap(f"campaign-{war}")
+        p.press(80, 60)
+        p.until(9)
+        p.m.frames(200)
+        p.joy(FIRE, 30)                   # the victory's film
+        p.joy(0, 150)
+        p.snap(f"campaign-{war}-after")
+        check(ok and won, f"war {war + 1} against side {foes[-1]} is won")
+        p.joy(FIRE)
+        p.until(3)
+        p.joy(0, 20)
+    check(p.at("demo") == 1, "after the sixth the end, and the choice of a side again")
 
 
 def part_long():
@@ -290,7 +349,7 @@ def part_rich():
     """Two computers with all the sand they can use: large armies. How far the pace falls."""
     p = Player()
     worst, most = 99, 0
-    for i in range(40):
+    for i in range(90):
         for side in (0, 1):
             for k, v in (("g_sand", 3000), ("g_he4", 2000)):
                 a = p.sym[k] + 2 * side
@@ -301,7 +360,7 @@ def part_rich():
             break
         r, n = (p.word("g_tick") - t) / 10, len(p.units()) + len(p.units(1))
         worst, most = min(worst, r), max(most, n)
-        if i % 5 == 4:
+        if i % 10 == 9:
             print(f"     {i * 10 + 10} s: {n} units, {len(p.blds()) + len(p.blds(1))} buildings, {r:.1f} ticks a second")
             p.snap(f"rich-{i}")
     check(most >= 30 and worst > 8, f"at most {most} units; never under {worst:.1f} ticks a second of 10")

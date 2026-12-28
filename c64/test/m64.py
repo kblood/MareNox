@@ -54,6 +54,10 @@ class M64:
         return self._cycles.value
 
     @property
+    def pc(self):
+        return ctypes.c_uint16.in_dll(self.lib, "pc_").value
+
+    @property
     def late(self):
         return self._late.value
 

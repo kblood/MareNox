@@ -1,5 +1,6 @@
 ; The first that the machine does: EasyFlash starts with bank 0, its lower half at $8000 and its upper half at $E000, and nothing of the
-; C64's own ROMs. Copies the program into memory and goes to its `begin`, with memory everywhere but for the chips at $D000, and with
+; C64's own ROMs. Copies one of the two programs
+; into memory, the film player or the game (wish.h: by what lies at $0334), and goes to its beginning, with memory everywhere but for the chips at $D000, and with
 ; whatever the page zero has.
 
 .section .boot,"ax",@progbits
@@ -26,19 +27,46 @@ copier:
 	sta $01
 	lda #$87                ; 16 KB at $8000, its light on
 	sta $de02
-	lda #0
-	sta $de00
-	sta $22                 ; from: $8000 on; $24: to
-	sta $24
+	ldx #3                  ; the wish of the program before this one
+1:	lda WISH,x
+	cmp magic,x
+	bne cold
+	dex
+	bpl 1b
+	ldx #11
+1:	lda WISH,x
+	sta kept,x
+	dex
+	bpl 1b
+	bmi wished
+cold:
+	ldx #11
+1:	lda magic,x
+	sta kept,x
+	dex
+	bpl 1b
+wished:
 	ldy #0
-	lda #$80
-	sta $23
+	sty $22                 ; from: $8000 on; $24: to
+	sty $24
 	lda #$08
 	sta $25
-	ldx #$20                ; bank 0 has only its lower half for the program
-	stx $27
-	ldx #0
-	stx $26
+	lda kept+4
+	lsr
+	ldx #BANK_FILM          ; the film player: one bank, to $4000
+	lda #$40
+	ldy #$40
+	bcc 1f
+	ldx #0                  ; the game: bank 0 has only its lower half for the program
+	lda #$20
+	ldy #$c0
+1:	stx $26
+	stx $de00
+	sta $27
+	sty $28
+	lda #$80
+	sta $23
+	ldy #0
 copy:
 	lda ($22),y
 	sta ($24),y
@@ -47,7 +75,7 @@ copy:
 	inc $23
 	inc $25
 	lda $25
-	cmp #$c0
+	cmp $28
 	beq done
 	dec $27
 	bne copy
@@ -77,10 +105,23 @@ clear:
 	sta $cb00,y
 	iny
 	bne clear
+	ldx #11
+1:	lda kept,x
+	sta WISH,x
+	dex
+	bpl 1b
+	lda kept+4
+	lsr
+	bcc 1f
 	jmp begin
-.if (. - copier) > 256
-.error "the copier is too long"
-.endif
+1:	jmp begin_film
+magic = copier_magic - copier + $0400
+copier_magic:
+	.byte $4e, $4f, $58, $a7, 0, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+WISH = $0334
+kept = $30
+copier_end:
+.globl copier, copier_end
 
 .section .vectors,"a",@progbits
 	.short reset

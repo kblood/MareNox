@@ -232,7 +232,7 @@ static void press_menu(u8 i)
         sfx = SFX_CLICK;
         break;
     case DO_SIDE:
-        new_game(a, (u8)(a == 2 ? 0 : a + 1), 0);
+        war_story(a, 0);
         break;
     case DO_LANGUAGE:
         lang ^= 1;
@@ -373,8 +373,7 @@ void hand_do(void)
     }
     hand_ev = 0;
     if (nox_winner() != NOX_NONE && (e & 1) && !demo) {
-        new_game(0, 1, 1);
-        return;
+        war_over();
     }
     if (e & 2) {
         if (dragging) {

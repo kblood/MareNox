@@ -39,6 +39,7 @@ GROUND = [("dust", 0), ("dust", 1), ("dust", 2), ("dust", 3), ("sand", 0), ("san
           ("rock", 0), ("rock", 15), ("boulder", 0), ("ice", 0), ("scorch", 0), ("rim", 0)]
 # sprites: (sheet, frames)
 SPRITES = [("cursor", 4), ("spark", 4), ("boom", 6), ("bigboom", 8), ("beam", 4)]
+WARS = ["plain", "open", "rims", "crater", "boulders", "strait"]   # the maps of a side's six wars
 FRAME_SPRITE = 30                              # the window on the small map
 CORNER_SPRITE = 31                             # where a drag began
 
@@ -160,11 +161,12 @@ def main():
         bits, colours = bits + r[:32], colours + r[32:36]
     put(0xA400, bits, 0x1C0)
     put(0xA5C0, colours, 0x40)
-    maps = []
+    maps, names = [], []
     for p in sorted((ROOT / "core" / "maps").glob("*.txt")):
         t = "".join(p.read_text().split())
         if len(t) == 256 and len(maps) < 8:
             maps.append(t.encode("ascii"))
+            names.append(p.stem)
     put(0xA800, b"".join(maps), 0x800)
     sprites, first = [], {}
     for sheet, n in SPRITES:
@@ -185,7 +187,7 @@ def main():
     (out / "misc.bin").write_bytes(misc)
 
     head = ["/* Written by c64/game/pack.py: do not edit. */", "#ifndef GEN_H", "#define GEN_H", '#include "nox_types.h"',
-            f"#define N_RECS {len(recs)}", f"#define N_UNIT_RECS {n_units}", f"#define N_MAPS {len(maps)}",
+            f"#define WAR_MAPS {{{', '.join(str(names.index(n)) for n in WARS)}}}", f"#define N_RECS {len(recs)}", f"#define N_UNIT_RECS {n_units}", f"#define N_MAPS {len(maps)}",
             "extern const nox_u16 gen_bld_off[24];        /* a kind's first place in gen_bld_rec: stage, row, column */",
             f"extern const nox_u16 gen_bld_rec[{len(index)}];"]
     head += [f"#define SPR_{k.upper()} {v}" for k, v in first.items()]

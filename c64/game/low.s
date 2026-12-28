@@ -7,7 +7,7 @@
 ; The picture: line 251 the frame (the map's letters and colours again, joystick, music), then the edge of the
 ; night if it crosses the map, then line 208 on the panel (its letters, black paper, its two shared colours).
 
-.globl cart_get, under_put, irq_start, shift
+.globl cart_get, under_put, irq_start, shift, leave
 .globl frames, panel_seen, hand_x, hand_y, hand_want, hand_ev, down_x, down_y, up_x, up_y, hand_fire, hand_still
 .globl new_ready, new_line, new_top_bg, new_top_mc, new_low_bg, new_low_mc, tune_bank, tune_start, sfx, spr_hi
 
@@ -114,6 +114,20 @@ shift:
 	lda #$35
 	sta $01
 	rts
+
+; the machine starts again, with what lies at $0334 (boot.s); below $1000, for only that memory stays in sight
+leave:
+	sei
+	ldx #0
+	stx $d01a
+	stx $d418
+	stx $d011
+	stx $de00
+	lda #$37
+	sta $01
+	lda #$05                ; the cartridge as at the start: the upper half of bank 0 at $e000
+	sta $de02
+	jmp ($fffc)
 
 irq_start:
 	sei

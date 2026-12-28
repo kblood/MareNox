@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The cartridge in VICE, without a window or a sound (the CI does this; test.py is the quick test for any machine):
-it comes up, a side is chosen by joystick, a house is chosen from the menu, the window scrolls, the pace holds.
+the intro runs and is left, a side is chosen by joystick, a house is chosen from the menu, the window scrolls, the pace holds.
 
 Usage: python c64/game/vice_test.py [--out DIR]     needs built/marenox.crt, x64sc and xvfb-run
 
@@ -26,13 +26,16 @@ def check(ok, what):
 
 
 class Game:
-    def __init__(self, v, sym, out):
-        self.v, self.sym, self.out = v, sym, out
+    def __init__(self, v, sym, film_sym, out):
+        self.v, self.sym, self.film_sym, self.out = v, sym, film_sym, out
 
     def at(self, name, n=1):
         b = self.v.ram(self.sym[name] if isinstance(name, str) else name, n)
         self.v.go()                       # VICE stands still after every question
         return int.from_bytes(b, "little")
+
+    def film(self, name, n=1):
+        return self.at(self.film_sym[name], n)
 
     def joy(self, bits, seconds):
         self.v.poke(0xDC02, b"\x1f")
@@ -62,12 +65,32 @@ class Game:
         (self.out / f"{name}.png").write_bytes(vice.png(w, rows, colours))
 
 
-def play(g):
-    for _ in range(60):
-        if g.at(0x340) == 3:
-            break
+def until(g, stage, seconds):
+    """Until the game (3) or the film player (9) is there."""
+    for _ in range(seconds):
+        if g.at(0x340) == stage:
+            return True
         time.sleep(1)
-    check(g.at(0x340) == 3, "the game comes up")
+    return False
+
+
+def skip(g):
+    """Holds the button until the game is there."""
+    g.joy(FIRE, 1)
+    ok = until(g, 3, 20)
+    g.joy(0, 1)
+    return ok
+
+
+def play(g):
+    check(until(g, 9, 60), "the intro begins")
+    t0, f0 = time.time(), g.film("now", 2)
+    for i, wait in enumerate((4, 9, 3, 4, 1, 1, 14, 14)):      # stars, words, the first changes, faces and the shadow later on
+        time.sleep(wait)
+        g.shot(f"film-{i}")
+    rate = (g.film("now", 2) - f0) / (time.time() - t0)
+    check(45 < rate < 55, f"its clock goes {rate:.1f} times a second")
+    check(skip(g), "holding the button leads to the game")
     if FAULTS:
         print("stage", g.at(0x340), "registers", g.v.registers())
         g.shot("0-stuck")
@@ -75,8 +98,12 @@ def play(g):
     time.sleep(3)
     g.shot("1-title")
     print("     pointer at", g.press(84, 180))                    # the Mandate
-    time.sleep(4)
-    check(g.at("demo") == 0, "a press on a side starts a war")
+    check(until(g, 9, 20), "a press on a side starts its first story")
+    time.sleep(8)
+    g.shot("2-story")
+    check(skip(g), "after it comes the war")
+    time.sleep(3)
+    check(g.at("demo") == 0, "it is the player's war")
     g.shot("2-mandate")
     f0, t0 = g.at("frames"), g.at("g_tick", 2)
     pictures = 0
@@ -106,14 +133,14 @@ def main():
     ap.add_argument("--out", default=str(HERE / "built" / "vice"))
     out = Path(ap.parse_args().out)
     out.mkdir(parents=True, exist_ok=True)
-    sym = {n: int(a, 16) for a, n in (li.split()[:2] for li in (HERE / "built" / "marenox.sym").open())}
+    sym, film = ({n: int(a, 16) for a, n in (li.split()[:2] for li in (HERE / "built" / f"{f}.sym").open())}
+                 for f in ("marenox", "film"))
     with tempfile.TemporaryDirectory() as tmp:
         vice.roms(Path(tmp))
         v = vice.Vice(HERE / "built" / "marenox.crt", Path(tmp), more=("+sound",))
         try:
             v.go()
-            time.sleep(15)
-            play(Game(v, sym, out))
+            play(Game(v, sym, film, out))
         finally:
             v.close()
     print("all well" if not FAULTS else f"{len(FAULTS)} faults")
