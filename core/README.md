@@ -13,6 +13,8 @@ every machine; `nox_checksum()` tells it. A tick is a tenth of a second. `nox.h`
 | `fight.c` | targets, shots, damage, turrets, big weapons |
 | `work.c` | buildings, production, power, sand and helium |
 | `ai.c` | the computer player |
+| `mission.c`, `mission.h` | wars with a task (`-DNOX_MISSIONS`): goals, timetable, named things |
+| `missions.py` -> `missions.h` | from `missions/*.toml`; it also plays them (`missions/README.md`) |
 | `tables.py` -> `tables.h`, `tables.c` | from `rules/roster.toml` |
 | `maps/*.txt`, `maps/mapgen.py` -> `maps/maps.h` | maps of 16 x 16 letters, a letter is 2 x 2 tiles |
 | `test/run.py` | the whole test, about 5 s: `rules.c` (rule by rule), `bench.c` (cycles, PC against 6502), `game.c` (computer games) |

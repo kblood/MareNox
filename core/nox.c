@@ -1,5 +1,8 @@
 /* The state, the start, the tick, orders and the checksum. */
 #include "nox_int.h"
+#ifdef NOX_MISSIONS
+#include "mission.h"
+#endif
 
 u8 u_kind[NOX_UNITS], u_x[NOX_UNITS], u_y[NOX_UNITS], u_dir[NOX_UNITS], u_hp[NOX_UNITS];
 u8 u_mode[NOX_UNITS], u_wake[NOX_UNITS], u_tgt[NOX_UNITS], u_kills[NOX_UNITS], u_load[NOX_UNITS];
@@ -19,7 +22,8 @@ u16 g_sand[2], g_he4[2], g_tick, g_rng;
 u8 g_made[2], g_used[2], g_side[2], g_front, g_nev, g_ev[NOX_EVENTS][4];
 u8 g_nb[2], g_now, g_seeks, g_busy, g_power, g_lack[2], g_ai[2], g_utop[2], g_btop[2];
 u8 g_alarm[2], g_alx[2], g_aly[2];
-static u8 g_sun, g_won, g_live;
+static u8 g_sun;
+u8 g_won, g_live, g_third;
 
 const int D8[8] = {1, NOX_W + 1, NOX_W, NOX_W - 1, -1, -NOX_W - 1, -NOX_W, -NOX_W + 1};
 const u8 SQ[12] = {0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121};
@@ -51,9 +55,9 @@ u8 random8(void)
     return (u8)g_rng;
 }
 
-static u8 slot_of(u8 side)
+u8 slot_of(u8 side)
 {
-    return side == g_side[0] ? 0 : side == g_side[1] ? 1 : NOX_NONE;
+    return side == g_side[0] ? 0 : side == g_side[1] || g_third ? 1 : NOX_NONE;
 }
 
 /* A new unit on a free tile. NOX_NONE when the side has no number left. */
@@ -114,6 +118,9 @@ void unit_gone(u8 u)
     }
     c_unit[kind]--;
     u_kind[u] = NOX_NONE;
+#ifdef NOX_MISSIONS
+    mission_gone(u);
+#endif
 }
 
 nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u8 front, nox_u16 seed)
@@ -184,6 +191,10 @@ nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u8 front, 
     g_rng = seed ? seed : 1;
     g_won = NOX_NONE;
     g_live = 0;
+    g_third = 0;
+#ifdef NOX_MISSIONS
+    g_mission = 0;
+#endif
     g_power = 1;
     g_nev = 0;
     way_reset();
@@ -248,6 +259,14 @@ void nox_tick(void)
         ai_tick((u8)((g_now >> 3) & 1));
     }
     MARK(5);
+#ifdef NOX_MISSIONS
+    if (g_mission) {
+        if ((g_now & 7) == 5) {
+            mission_tick();
+        }
+        return;
+    }
+#endif
     if (g_nb[0] && g_nb[1]) {
         g_live = 1;
     } else if (g_live) {
@@ -334,5 +353,10 @@ nox_u16 nox_checksum(void)
     ck16(g_sand[0]); ck16(g_sand[1]); ck16(g_he4[0]); ck16(g_he4[1]);
     ck16(g_tick); ck16(g_rng);
     ck(&g_front, 1); ck(&g_won, 1);
+#ifdef NOX_MISSIONS
+    if (g_mission) {
+        ck16(mission_sum());
+    }
+#endif
     return (u16)(((u16)ck2 << 8) | ck1);
 }

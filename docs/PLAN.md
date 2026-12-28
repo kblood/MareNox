@@ -16,7 +16,7 @@ coordinator alone; a wish for a change goes into the lane's report.
 | Lane | Owns |
 |---|---|
 | world | docs/WORLD.md |
-| missions | docs/missions/ |
+| missions | docs/missions/ (story), missions/ (rules) |
 | units | docs/UNITS.md |
 | balance | balance/fight.py, docs/BALANCE-FIGHTS.md |
 | economy | balance/economy.py, docs/BALANCE-ECONOMY.md |

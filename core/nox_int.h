@@ -69,6 +69,8 @@ extern u8 g_ai[2];
 extern u8 g_utop[2], g_btop[2];              /* one past the last used number */
 extern u8 g_alarm[2], g_alx[2], g_aly[2];    /* a building of the side was hit, and by whom */
 extern u16 g_rng;
+extern u8 g_third;                           /* the enemy's slot takes things of the third side too */
+extern u8 g_won, g_live;
 
 extern const int D8[8];
 extern const u8 SQ[12];                      /* squares */
@@ -79,6 +81,15 @@ void event(u8 what, u8 a, u8 b, u8 c);
 u8 unit_new(u8 kind, u8 x, u8 y);
 void unit_gone(u8 u);
 u8 random8(void);
+
+u8 slot_of(u8 side);
+
+/* mission.c */
+#ifdef NOX_MISSIONS
+void mission_tick(void);
+void mission_gone(u8 code);
+u16 mission_sum(void);
+#endif
 
 /* way.c */
 void way_reset(void);
@@ -108,6 +119,7 @@ u8 beside(u8 u, u8 b);
 u8 sand_near(u8 x, u8 y, u8 from, u8 r, u8 *ox, u8 *oy);
 void bld_tick(void);
 void bld_gone(u8 b);
+u8 bld_put(u8 kind, u8 x, u8 y, u8 left);    /* free; left: building time, 4 ticks each */
 void power_count(void);
 
 /* ai.c */

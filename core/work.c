@@ -1,5 +1,8 @@
 /* Buildings and those who gather: placing, building, making units, power, sand and the big weapons. */
 #include "nox_int.h"
+#ifdef NOX_MISSIONS
+#include "mission.h"
+#endif
 
 /* The ring of tiles round a building, one after the other from under its south-west corner.
  * Finds the first where a unit can stand. */
@@ -136,7 +139,7 @@ static void done(u8 b)
 
 static u8 bld_new(u8 kind, u8 x, u8 y, u8 left)
 {
-    u8 slot = nox_b_side[kind] == g_side[0] ? 0 : 1, b = slot ? NOX_BPS : 0, end = (u8)(b + NOX_BPS);
+    u8 slot = slot_of(nox_b_side[kind]), b = slot ? NOX_BPS : 0, end = (u8)(b + NOX_BPS);
     while (b_kind[b] != NOX_NONE) {
         b++;
         if (b == end) {
@@ -181,6 +184,9 @@ void bld_gone(u8 b)
     b_kind[b] = NOX_NONE;
     g_nb[slot]--;
     g_power = 1;
+#ifdef NOX_MISSIONS
+    mission_gone((u8)(b | NOX_BLD));
+#endif
     event(NOX_EV_BLD, b, b_x[b], b_y[b]);
 }
 
@@ -449,19 +455,18 @@ void job_act(u8 u)
 }
 
 /* ---- what a player does ---- */
-static u8 slot_of_bld(u8 kind)
-{
-    u8 s = nox_b_side[kind];
-    return s == g_side[0] ? 0 : s == g_side[1] ? 1 : NOX_NONE;
-}
-
 nox_u8 nox_can_build(nox_u8 kind, nox_u8 x, nox_u8 y)
 {
-    u8 w, h, i, j, g, b, slot = slot_of_bld(kind), end, need;
+    u8 w, h, i, j, g, b, slot = slot_of(nox_b_side[kind]), end, need;
     u16 t;
     if (slot == NOX_NONE) {
         return 0;
     }
+#ifdef NOX_MISSIONS
+    if (!slot && !nox_may_build(kind)) {
+        return 0;
+    }
+#endif
     need = nox_b_needs[kind];
     if (need != NOX_NONE && !c_bld[need]) {
         return 0;
@@ -512,7 +517,7 @@ nox_u8 nox_build(nox_u8 kind, nox_u8 x, nox_u8 y)
     if (kind >= NOX_NBLDS || !nox_can_build(kind, x, y)) {
         return NOX_NONE;
     }
-    slot = slot_of_bld(kind);
+    slot = slot_of(nox_b_side[kind]);
     if (g_nb[slot] == NOX_BPS || !pay(slot, nox_b_sand[kind], nox_b_helium[kind])) {
         return NOX_NONE;
     }
@@ -520,10 +525,10 @@ nox_u8 nox_build(nox_u8 kind, nox_u8 x, nox_u8 y)
     return b;
 }
 
-nox_u8 nox_put_bld(nox_u8 kind, nox_u8 x, nox_u8 y)
+u8 bld_put(u8 kind, u8 x, u8 y, u8 left)
 {
     u8 w, h, i, j;
-    if (kind >= NOX_NBLDS || slot_of_bld(kind) == NOX_NONE) {
+    if (kind >= NOX_NBLDS || slot_of(nox_b_side[kind]) == NOX_NONE) {
         return NOX_NONE;
     }
     w = nox_b_w[kind];
@@ -540,8 +545,10 @@ nox_u8 nox_put_bld(nox_u8 kind, nox_u8 x, nox_u8 y)
             m_amt[t] = 0;
         }
     }
-    return bld_new(kind, x, y, 0);
+    return bld_new(kind, x, y, left);
 }
+
+nox_u8 nox_put_bld(nox_u8 kind, nox_u8 x, nox_u8 y) { return bld_put(kind, x, y, 0); }
 
 nox_u8 nox_make(nox_u8 bld, nox_u8 kind)
 {
@@ -550,6 +557,11 @@ nox_u8 nox_make(nox_u8 bld, nox_u8 kind)
         nox_u_made_at[kind] != b_kind[bld]) {
         return 0;
     }
+#ifdef NOX_MISSIONS
+    if (!NOX_BSLOT(bld) && !nox_may_make(kind)) {
+        return 0;
+    }
+#endif
     need = nox_u_needs[kind];
     if ((need != NOX_NONE && !c_bld[need]) || b_qn[bld] == NOX_QUEUE || (b_qn[bld] && b_qk[bld] != kind)) {
         return 0;

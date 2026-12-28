@@ -77,6 +77,15 @@ def bench(part):
     return ok, text
 
 
+def missions(_):
+    """The missions of missions/: the same on both machines; that they can be won is core/missions.py test."""
+    opts = ["-DNOX_MISSIONS", "-DTICKS=600", os.path.join(CORE, "mission.c")]
+    _, a = sh([pc("mission.c", "mission", *opts)])
+    _, b = sh([MOS + "/mos-sim.exe", mos("mission.c", "mission", *opts)])
+    ok = a == b and a.count(" ends ") > 0
+    return ok, "missions: %d, checksums %s" % (a.count(" ends "), "same" if ok else "DIFFER\n%s\n%s" % (a[-300:], b[-300:]))
+
+
 def games(exe, seeds):
     jobs = [(a, b, m, s) for a in range(3) for b in range(3) if a != b for m in (0, 1) for s in range(1, seeds + 1)]
     with ThreadPoolExecutor(8) as pool:
@@ -102,12 +111,12 @@ def games(exe, seeds):
 def main():
     seeds = int(sys.argv[sys.argv.index("--games") + 1]) if "--games" in sys.argv else 6
     os.makedirs(OUT, exist_ok=True)
-    for script in ("tables.py", "maps/mapgen.py"):
+    for script in ("tables.py", "maps/mapgen.py", "missions.py"):
         subprocess.run([sys.executable, os.path.join(CORE, script)], check=True, stdout=subprocess.DEVNULL)
     exe = pc("game.c", "game")
     with ThreadPoolExecutor(6) as pool:
         jobs = [pool.submit(rules, "PC"), pool.submit(rules, "6502")]
-        jobs += [pool.submit(bench, p) for p in PARTS] + [pool.submit(games, exe, seeds)]
+        jobs += [pool.submit(bench, p) for p in PARTS] + [pool.submit(missions, 0), pool.submit(games, exe, seeds)]
         res = [j.result() for j in jobs]
     for ok, text in res:
         print("ok  " if ok else "FAIL", text)

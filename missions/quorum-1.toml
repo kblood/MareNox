@@ -1,0 +1,65 @@
+# The core lands: a hive, dark sand, helium. docs/missions/quorum.md, Q1
+foe = "mandate"
+night = 0
+sand = 400
+clock = 720
+buildings = ["hive", "petals"]
+units = ["mote"]
+win = ["helium 200"]
+lose = ["time 720", "gone 1 core"]
+map = """
+................
+rrrrrrr..rrrrrrr
+................
+................
+.sss............
+.sss..........b.
+..b.............
+................
+................
+....ddddd..ss...
+....ddddd..ss...
+....ddddd..ss...
+....ddddd..ss.rr
+..............rr
+................
+................
+"""
+play = ["""
+build hive 14,16
+field 14,20
+until houses 1 hive
+make 2 mote
+""", """
+until houses 1 hive
+build petals 10,26
+"""]
+timetable = """
+0   house core @core as core
+240 unit 1 hauler @road
+240 move 23,24
+240 say hauler
+300 say south
+510 say shadow
+"""
+[places]
+core = [12, 26]
+road = [25, 30]
+[task]
+en = "Raise a hive on the dark sand.|Bank 200 helium in 12 minutes."
+da = "Rejs en bistade på mørk sand.|Få 200 helium i banken på 12 min."
+[won]
+en = "Two hundred helium in the bank.|We count it."
+da = "200 helium i banken.|Vi tæller det."
+[lost]
+en = "The count is short.|We count again."
+da = "Tællingen er for lav.|Vi tæller igen."
+[say.hauler]
+en = "A Mandate hauler comes up south.|It takes sand at the field's edge.|Nothing here can stop it yet."
+da = "En høster fra Mandatet kommer op.|Den tager sand ved marken.|Intet her kan stoppe den endnu."
+[say.south]
+en = "The south rows are dust now.|The hauler has taken them.|Work the north half."
+da = "De sydligste rækker er støv nu.|Høsteren har taget dem.|Arbejd på den nordlige halvdel."
+[say.shadow]
+en = "The shadow is on the field's south.|Petals give nothing in it.|Motes see one tile less."
+da = "Skyggen er nu på markens syd.|Solblade giver intet der.|Fnuggene ser et felt mindre."
