@@ -254,8 +254,10 @@ function showSetup(mode) {
 function showCampaign() {
   clear();
   screen = 'campaign';
-  const page = el('div', 'menu');
-  const box = el('div', 'menu-box');
+  const page = el('div', 'menu cmp-menu');
+  const pic = el('canvas', 'menu-pic');
+  const box = el('div', 'menu-box cmp-page');
+  page.appendChild(pic);
   box.appendChild(el('div', 'menu-name', t('menu.campaign')));
   SIDES.forEach((k, i) => {
     box.appendChild(button(sideName(i) + '   ' + progress.count(i) + ' / ' + MISSIONS, () => showMissions(i)));
@@ -271,6 +273,7 @@ function showCampaign() {
   if (!progress.kept) box.appendChild(el('div', 'cmp-small', t('campaign.not_kept')));
   page.appendChild(box);
   app.appendChild(page);
+  paintTitle(pic);   // the title picture beside the sides, as on the menu
   if (TEST) ready();
 }
 
@@ -278,8 +281,10 @@ function showCampaign() {
 function showMissions(side) {
   clear();
   screen = 'missions';
-  const page = el('div', 'menu');
-  const box = el('div', 'menu-box cmp-list');
+  const page = el('div', 'menu cmp-menu');
+  const pic = el('canvas', 'menu-pic');
+  const box = el('div', 'menu-box cmp-list cmp-page');
+  page.appendChild(pic);
   box.appendChild(el('div', 'menu-name', sideName(side)));
   for (let k = 0; k < MISSIONS; k++) {
     const made = core.missionMade(missionIndex(side, k));
@@ -298,6 +303,7 @@ function showMissions(side) {
   box.appendChild(button(t('menu.back'), () => showCampaign()));
   page.appendChild(box);
   app.appendChild(page);
+  paintTitle(pic);
   if (TEST) ready();
 }
 

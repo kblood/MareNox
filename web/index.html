@@ -13,6 +13,12 @@
   .menu-box { display: flex; flex-direction: column; gap: 8px; width: 260px; }
   .menu-box .mn-btn, .setup .mn-btn { width: 100%; box-sizing: border-box; font-size: 15px; padding: 8px 10px; }
   .menu-name { font: bold 30px/1.1 Verdana, Arial, sans-serif; letter-spacing: 4px; color: #ffc648; text-align: center; margin-bottom: 10px; }
+  .menu.cmp-menu .menu-pic { width: min(44vw, 80vh); }   /* the campaign pages: the picture beside a bigger list */
+  .menu-box.cmp-page { width: min(520px, 46vw); }
+  .menu-box.cmp-page .mn-btn { font-size: 18px; padding: 12px 14px; }
+  .menu-box.cmp-page .menu-name { font-size: 34px; }
+  .menu-box.cmp-page .cmp-note { font-size: 14px; }
+  .menu-box.cmp-page .cmp-row small { font-size: 14px; }
   .setup { display: flex; flex-direction: column; gap: 12px; width: min(560px, 92vw); padding: 18px; box-sizing: border-box;
     background: #161b2e; border-left: 3px solid #1f93a8; }
   .setup-row { display: flex; flex-direction: column; gap: 4px; }
@@ -43,6 +49,9 @@
     .menu-pic { width: 100%; }
     .menu-box { width: 100%; max-width: 360px; }
     .menu-name { font-size: 24px; margin-bottom: 4px; }
+    .menu.cmp-menu .menu-pic { width: 70%; }
+    .menu-box.cmp-page { max-width: 520px; }
+    .menu-box.cmp-page .mn-btn { font-size: 16px; padding: 10px 12px; }
     .game-bar { left: 6px; right: 6px; top: 6px; flex-wrap: wrap; gap: 4px; }   /* the bar wraps on a phone, the words stay whole */
     .game-bar .mn-btn { padding: 3px 6px; font-size: 12px; }
     .game-clock { padding: 3px 6px; font-size: 12px; }
