@@ -63,25 +63,26 @@ timetable = """
 200 unit 1 trooper @sh3
 200 march @exit
 200 say four
+380 say hold
 """
 [places]
 start = [11, 9]
-guard = [24, 22]
+guard = [24, 14]
 sh3 = [20, 4]
 sh4 = [20, 24]
 exit = [27, 22]
 [goal]
-en = "Goal: Eye and 2 out east, by 10:00"
-da = "Mål: Øje og to ud mod øst, før 10:00"
+en = "Goal: Eye and 2 out east, clock at 0"
+da = "Mål: Øje og 2 ud mod øst; uret er nul"
 [task]
-en = "Get Øje and two more out, east.|Hold the exit 3 min 20 s.|Øje must live. You have 10 minutes."
-da = "Før Øje og to andre ud mod øst.|Hold udgangen i 3 min 20 s.|Øje må ikke dø. Du har 10 minutter."
+en = "Go round the rim's end to the east.|Get Øje and two more out there.|Øje must live. Hold the exit 200 s."
+da = "Gå rundt om randens ende mod øst.|Få Øje og to andre ud der.|Øje må ikke dø. Hold udgangen 200 s."
 [won]
 en = "Øje and two more are out.|East, past the rim."
 da = "Øje og to andre er ude.|Mod øst, forbi randen."
 [lost]
-en = "Øje is lost.|Or the ten minutes run out."
-da = "Øje er tabt.|Eller de ti minutter løber ud."
+en = "Øje is lost.|Or the clock runs out first."
+da = "Øje er tabt.|Eller uret løber ud først."
 [say.start]
 en = "Øje sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east through the gap in the ring."
 da = "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst gennem åbningen i ringen."
@@ -89,8 +90,11 @@ da = "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst genne
 en = "A rider comes up out of shaft 3.|It is fast, and goes for the exit.|Let the sparks meet it there."
 da = "En rytter kommer op af skakt 3.|Den er hurtig, mod udgangen.|Lad gnisterne møde den der."
 [say.guard]
-en = "A trooper stood by the exit.|Sparks shoot it; Øje stays behind."
-da = "En astronaut stod ved udgangen.|Gnister skyder den; Øje bliver bag."
+en = "A trooper stands north of the path.|Sparks shoot it; Øje stays behind."
+da = "En astronaut står nord for stien.|Gnister skyder den; Øje bliver bag."
+[say.hold]
+en = "Three stand at the exit now.|Hold them there for 200 s.|Then Øje and two are out."
+da = "Tre står nu ved udgangen.|Hold dem der i 200 s.|Så er Øje og to ude."
 [say.four]
 en = "Two troopers rise: shafts 3 and 4.|They come to the exit too.|Hold it until they are down."
 da = "To astronauter fra skakt 3 og 4.|De kommer også til udgangen.|Hold den, til de er nede."

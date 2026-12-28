@@ -3,11 +3,11 @@ foe = "mandate"
 third = true
 night = 0
 sand = 400
-clock = 904
+clock = 960
 buildings = ["hive", "petals", "foundry", "thorn"]
 units = ["mote", "spark", "stilt"]
-win = ["no-houses foe", "time 900"]
-lose = ["time 904", "gone 1 core"]
+win = ["no-houses foe", "time 960"]
+lose = ["time 968", "gone 1 core"]
 map = """
 ................
 ..bb......bb....
@@ -70,11 +70,11 @@ barracks = [2, 15]
 field = [12, 16]
 hive = [24, 12]
 [goal]
-en = "Goal: no Mandate base; hold to 15:00"
-da = "Mål: intet Mandat; hold til 15:00"
+en = "Goal: no Mandate base; clock at 0"
+da = "Mål: intet Mandat; uret er nul"
 [task]
-en = "Destroy every Mandate building.|Hold the core for about 15 minutes."
-da = "Ødelæg alle Mandatets bygninger.|Hold kernen i ca. 15 minutter."
+en = "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold the core until the clock is 0."
+da = "Byg et støberi på støv ved bistaden.|Ødelæg alle Mandatets bygninger.|Hold kernen til uret er nul."
 [won]
 en = "Their three buildings are gone.|We count zero Mandate buildings."
 da = "Deres tre bygninger er væk.|Vi tæller nul Mandat-bygninger."

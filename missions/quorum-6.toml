@@ -7,17 +7,17 @@ clock = 1200
 buildings = ["hive", "petals", "foundry", "thorn", "mast", "lattice"]
 units = ["mote", "spark", "stilt", "watcher", "relay", "lance"]
 win = ["time 1200"]
-lose = ["gone 1 core"]
+lose = ["time 1208", "gone 1 core"]
 map = """
 ................
 ..........b.....
 ..ssssssssssss..
 ..ss.sssssssss..
 ..ssddddddddssss
-..ssddddddddssss
-..ssddddddddssss
-..ssddddddddssss
-..ssddddddddssss
+..ssddddddddssrr
+..ssddddddddsrss
+..ssddddddddsrss
+..ssddddddddssrr
 ..ssddddddddssss
 ..ssddddddddssss
 ..ssddddddddssss
@@ -40,7 +40,7 @@ army attack @core
 wait 360
 army attack @core
 wait 500
-army attack @core
+army attack @gate
 wait 600
 army attack @core
 wait 990
@@ -79,6 +79,12 @@ timetable = """
 500 unit 1 trooper @ridge
 500 march @core
 520 say south
+530 say wall
+530 unit 3 bulwark @gate
+540 dust 26,12
+540 dust 26,14
+540 march @core
+540 say open
 600 march @core
 968 say back
 1000 unit 2 bulwark @ridge
@@ -93,22 +99,23 @@ army = [14, 12]
 mast5 = [8, 18]
 mast6 = [20, 18]
 ridge = [1, 28]
+gate = [29, 13]
 shaft = [24, 20]
 
 [goal]
-en = "Goal: Core A and signal hold to 20:00"
-da = "Mål: Kerne A og signal til 20:00"
+en = "Goal: Core A holds; clock at 0"
+da = "Mål: Kerne A står; uret er nul"
 [task]
-en = "Hold Core A and its signal.|Until the count closes at 20:00."
-da = "Hold Kerne A og signalet.|Til tællingen lukkes kl. 20:00."
+en = "Keep the army by Core A.|Core A holds the signal: keep it.|Hold until the clock is at 0."
+da = "Hold hæren hos Kerne A.|Kerne A holder signalet: hold det.|Hold til uret er nul."
 [won]
-en = "Core A stands at the close."
-da = "Kerne A står, da tællingen lukkes."
+en = "Core A stands when the clock is 0."
+da = "Kerne A står, når uret er nul."
 [lost]
 en = "Core A is down.|The count closes without us.|Tally has no more to say."
 da = "Kerne A er nede.|Tællingen lukkes uden os.|Optælleren har intet mere at sige."
 [say.start]
-en = "We count 450 for, 450 against.|Core A holds the signal. Keep it.|The army stands in the middle."
+en = "Stand the army in the middle.|We count 450 for, 450 against.|Core A holds the signal. Keep it."
 da = "Vi tæller 450 for, 450 imod.|Kerne A holder signalet. Hold det.|Hæren står midt på marken."
 [say.ridge]
 en = "The Mandate comes up the ridge.|Two bulwarks and four troopers.|They count the core."
@@ -125,6 +132,12 @@ da = "Fire ryttere kommer op ved skakten.|De kommer op af jorden der.|Hold hære
 [say.south]
 en = "The shadow is back from the south.|The count is nearly closed.|Core A must stand."
 da = "Skyggen kommer op fra syd igen.|Tællingen er næsten lukket.|Kerne A må stå."
+[say.wall]
+en = "The rock in the east is a wall.|It opens as dust, in a little while.|Bulwarks wait behind it."
+da = "Klippen i øst er en mur.|Den åbnes til støv om lidt.|Bolværker venter bag den."
+[say.open]
+en = "The east wall is dust now.|Bulwarks come through the gap.|Hold the army by the core."
+da = "Muren i øst er støv nu.|Bolværker kommer gennem hullet.|Hold hæren ved kernen."
 [say.back]
-en = "Core A is in the band again.|The count closes at the end.|Tally waits for the last vote."
+en = "Core A is in the band again.|It closes when the clock is 0.|Tally waits for the last vote."
 da = "Kerne A er i skyggen igen.|Tællingen lukkes til sidst.|Optælleren venter på stemmen."

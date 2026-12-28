@@ -4,8 +4,8 @@
 #include "nox_types.h"
 
 static const nox_u8 msn_rules_quorum_1[146] = {
-    0, 1, 0, 0, 50, 0, 0, 0, 90, 1, 12, 0, 0, 1, 0, 0, 24, 31, 44, 0, 0, 0, 0, 0,
-    2, 200, 0, 0, 0, 0, 0, 1, 208, 2, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 0, 0,
+    0, 1, 0, 0, 50, 0, 0, 0, 100, 1, 12, 0, 0, 1, 0, 0, 24, 31, 44, 0, 0, 0, 0, 0,
+    2, 200, 0, 0, 0, 0, 0, 1, 32, 3, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 0, 0,
     4, 26, 40, 6, 3, 0, 0, 0, 60, 6, 4, 0, 0, 0, 80, 6, 5, 0, 0, 0, 60, 1, 6, 255,
     24, 29, 0, 4, 1, 0, 24, 24, 0, 6, 7, 0, 0, 0, 60, 10, 0, 0, 16, 24, 0, 10, 0, 0,
     18, 24, 0, 10, 0, 0, 20, 24, 0, 10, 0, 0, 22, 24, 0, 10, 0, 0, 24, 24, 0, 10, 0, 0,
@@ -27,7 +27,7 @@ static const nox_u8 msn_map_quorum_1[256] = {
 };
 /* words of quorum-1: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_quorum_1[] = {
-    "Raise a hive on dust, by the field.|The motes are your workers.|Bank 200 helium in 12 minutes.", "Rejs en bistade p\303\245 st\303\270v ved marken.|St\303\270vfnugene er dine arbejdere.|F\303\245 200 helium i banken p\303\245 12 min.",
+    "Raise a hive on dust, by the field.|Motes work it: bank 200 helium|before the clock is at 0.", "Rejs en bistade p\303\245 st\303\270v ved marken.|Fnuggene arbejder: 200 helium|f\303\270r uret er nul.",
     "Two hundred helium in the bank.|We count it.", "200 helium i banken.|Vi t\303\246ller det.",
     "The count is short.|We count again.", "T\303\246llingen er for lav.|Vi t\303\246ller igen.",
     "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive makes three motes.", "Bistaden inden for kernens signal.|Marken uden for, p\303\245 m\303\270rk sand.|Bistaden laver tre fnug.",
@@ -40,10 +40,10 @@ static const char *const msn_words_quorum_1[] = {
     0};
 /* the goal of quorum-1: English, Danish */
 static const char *const msn_goal_quorum_1[] = {
-    "Goal: 200 helium in the bank, by 12:00", "Mål: 200 helium i banken før 12:00", 0};
+    "Goal: 200 helium before the clock is 0", "Mål: 200 helium før uret er nul", 0};
 static const nox_u8 msn_rules_quorum_2[242] = {
-    0, 1, 2, 0, 40, 0, 0, 0, 113, 1, 92, 0, 0, 7, 0, 0, 24, 37, 50, 0, 3, 0, 0, 0,
-    6, 1, 0, 0, 0, 0, 1, 132, 3, 0, 0, 0, 0, 1, 136, 3, 0, 0, 0, 4, 1, 1, 0, 0,
+    0, 1, 2, 0, 40, 0, 0, 0, 120, 1, 92, 0, 0, 7, 0, 0, 24, 37, 50, 0, 3, 0, 0, 0,
+    6, 1, 0, 0, 0, 0, 1, 192, 3, 0, 0, 0, 0, 1, 200, 3, 0, 0, 0, 4, 1, 1, 0, 0,
     0, 0, 0, 2, 0, 0, 24, 4, 0, 2, 8, 1, 2, 12, 0, 2, 3, 2, 24, 12, 0, 1, 0, 255,
     24, 12, 0, 1, 0, 255, 24, 12, 0, 1, 0, 255, 24, 12, 0, 1, 0, 255, 24, 12, 0, 1, 6, 255,
     2, 12, 0, 1, 6, 255, 2, 12, 0, 1, 7, 255, 2, 12, 0, 1, 7, 255, 2, 12, 60, 6, 3, 0,
@@ -69,7 +69,7 @@ static const nox_u8 msn_map_quorum_2[256] = {
 };
 /* words of quorum-2: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_quorum_2[] = {
-    "Destroy every Mandate building.|Hold the core for about 15 minutes.", "\303\230del\303\246g alle Mandatets bygninger.|Hold kernen i ca. 15 minutter.",
+    "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold the core until the clock is 0.", "Byg et st\303\270beri p\303\245 st\303\270v ved bistaden.|\303\230del\303\246g alle Mandatets bygninger.|Hold kernen til uret er nul.",
     "Their three buildings are gone.|We count zero Mandate buildings.", "Deres tre bygninger er v\303\246k.|Vi t\303\246ller nul Mandat-bygninger.",
     "The core falls.|Or time runs out with one standing.", "Kernen falder.|Eller tiden er ude, mens en st\303\245r.",
     "Sparks swarm: keep three together.|Fast beats long, long beats heavy,|heavy beats fast. Learn that first.", "Gnister i flok: hold tre sammen.|Hurtig sl\303\245r lang, lang sl\303\245r tung,|tung sl\303\245r hurtig. L\303\246r det f\303\270rst.",
@@ -82,15 +82,15 @@ static const char *const msn_words_quorum_2[] = {
     0};
 /* the goal of quorum-2: English, Danish */
 static const char *const msn_goal_quorum_2[] = {
-    "Goal: no Mandate base; hold to 15:00", "Mål: intet Mandat; hold til 15:00", 0};
-static const nox_u8 msn_rules_quorum_3[146] = {
+    "Goal: no Mandate base; clock at 0", "Mål: intet Mandat; uret er nul", 0};
+static const nox_u8 msn_rules_quorum_3[152] = {
     0, 1, 2, 0, 0, 0, 0, 0, 75, 250, 0, 0, 0, 0, 0, 0, 24, 31, 44, 0, 2, 0, 0, 0,
     5, 15, 3, 27, 22, 0, 0, 1, 88, 2, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 1, 4, 0,
     11, 9, 0, 1, 1, 1, 11, 9, 0, 1, 1, 2, 11, 9, 0, 1, 2, 3, 11, 9, 0, 1, 7, 255,
-    24, 22, 0, 2, 17, 4, 20, 4, 0, 2, 17, 5, 20, 24, 40, 6, 3, 0, 0, 0, 40, 6, 5, 0,
+    24, 14, 0, 2, 17, 4, 20, 4, 0, 2, 17, 5, 20, 24, 40, 6, 3, 0, 0, 0, 40, 6, 5, 0,
     0, 0, 40, 6, 4, 0, 0, 0, 0, 1, 13, 255, 20, 4, 0, 12, 2, 0, 27, 22, 80, 1, 7, 255,
-    20, 24, 0, 1, 7, 255, 20, 4, 0, 12, 2, 0, 27, 22, 0, 6, 6, 0, 0, 0, 0, 0, 0, 0,
-    0, 0,
+    20, 24, 0, 1, 7, 255, 20, 4, 0, 12, 2, 0, 27, 22, 0, 6, 7, 0, 0, 0, 180, 6, 6, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_quorum_3[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 98, 98, 98, 98,
@@ -107,32 +107,34 @@ static const nox_u8 msn_map_quorum_3[256] = {
 };
 /* words of quorum-3: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_quorum_3[] = {
-    "Get \303\230je and two more out, east.|Hold the exit 3 min 20 s.|\303\230je must live. You have 10 minutes.", "F\303\270r \303\230je og to andre ud mod \303\270st.|Hold udgangen i 3 min 20 s.|\303\230je m\303\245 ikke d\303\270. Du har 10 minutter.",
+    "Go round the rim's end to the east.|Get \303\230je and two more out there.|\303\230je must live. Hold the exit 200 s.", "G\303\245 rundt om randens ende mod \303\270st.|F\303\245 \303\230je og to andre ud der.|\303\230je m\303\245 ikke d\303\270. Hold udgangen 200 s.",
     "\303\230je and two more are out.|East, past the rim.", "\303\230je og to andre er ude.|Mod \303\270st, forbi randen.",
-    "\303\230je is lost.|Or the ten minutes run out.", "\303\230je er tabt.|Eller de ti minutter l\303\270ber ud.",
+    "\303\230je is lost.|Or the clock runs out first.", "\303\230je er tabt.|Eller uret l\303\270ber ud f\303\270rst.",
     "\303\230je sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east through the gap in the ring.", "\303\230jet ser 9 felter om sig.|Sv\303\246v over randen. Ben kan ikke.|G\303\245 \303\270st gennem \303\245bningen i ringen.",
     "A rider comes up out of shaft 3.|It is fast, and goes for the exit.|Let the sparks meet it there.", "En rytter kommer op af skakt 3.|Den er hurtig, mod udgangen.|Lad gnisterne m\303\270de den der.",
-    "A trooper stood by the exit.|Sparks shoot it; \303\230je stays behind.", "En astronaut stod ved udgangen.|Gnister skyder den; \303\230je bliver bag.",
+    "A trooper stands north of the path.|Sparks shoot it; \303\230je stays behind.", "En astronaut st\303\245r nord for stien.|Gnister skyder den; \303\230je bliver bag.",
+    "Three stand at the exit now.|Hold them there for 200 s.|Then \303\230je and two are out.", "Tre st\303\245r nu ved udgangen.|Hold dem der i 200 s.|S\303\245 er \303\230je og to ude.",
     "Two troopers rise: shafts 3 and 4.|They come to the exit too.|Hold it until they are down.", "To astronauter fra skakt 3 og 4.|De kommer ogs\303\245 til udgangen.|Hold den, til de er nede.",
     0};
 /* the goal of quorum-3: English, Danish */
 static const char *const msn_goal_quorum_3[] = {
-    "Goal: Eye and 2 out east, by 10:00", "Mål: Øje og to ud mod øst, før 10:00", 0};
-static const nox_u8 msn_rules_quorum_4[332] = {
-    0, 1, 2, 0, 40, 0, 0, 0, 113, 1, 2, 0, 0, 0, 0, 0, 24, 31, 38, 0, 0, 0, 0, 0,
-    1, 132, 3, 0, 0, 0, 0, 4, 3, 1, 0, 0, 0, 0, 0, 2, 1, 0, 8, 18, 0, 2, 1, 1,
-    16, 18, 0, 1, 2, 255, 14, 24, 0, 1, 2, 255, 14, 24, 0, 1, 2, 255, 14, 24, 0, 1, 3, 255,
-    14, 24, 0, 1, 3, 255, 14, 24, 0, 1, 1, 255, 14, 24, 0, 1, 1, 255, 14, 24, 0, 4, 1, 0,
-    14, 24, 0, 1, 4, 255, 14, 24, 0, 1, 5, 255, 14, 24, 0, 4, 1, 0, 14, 24, 0, 6, 3, 0,
-    0, 0, 150, 6, 4, 0, 0, 0, 0, 1, 8, 255, 2, 28, 0, 1, 7, 255, 2, 28, 0, 1, 7, 255,
-    2, 28, 0, 4, 2, 0, 12, 18, 50, 6, 5, 0, 0, 0, 0, 1, 13, 255, 16, 18, 0, 5, 1, 0,
-    0, 0, 40, 6, 6, 0, 0, 0, 0, 1, 11, 255, 28, 4, 0, 1, 7, 255, 28, 4, 0, 1, 7, 255,
-    28, 4, 0, 4, 2, 0, 12, 18, 80, 6, 7, 0, 0, 0, 10, 1, 7, 255, 2, 28, 0, 1, 7, 255,
-    2, 28, 0, 4, 1, 0, 2, 28, 70, 6, 8, 0, 0, 0, 0, 12, 2, 0, 12, 18, 60, 6, 9, 0,
-    0, 0, 0, 1, 13, 255, 8, 18, 0, 5, 0, 0, 0, 0, 140, 1, 8, 255, 2, 28, 0, 1, 8, 255,
-    2, 28, 0, 5, 0, 0, 0, 0, 60, 6, 10, 0, 0, 0, 60, 1, 7, 255, 2, 28, 0, 1, 7, 255,
-    2, 28, 0, 4, 1, 0, 2, 28, 120, 6, 11, 0, 0, 0, 0, 12, 2, 0, 16, 18, 20, 6, 12, 0,
-    0, 0, 0, 1, 13, 255, 8, 18, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    "Goal: Eye and 2 out east, clock at 0", "Mål: Øje og 2 ud mod øst; uret er nul", 0};
+static const nox_u8 msn_rules_quorum_4[356] = {
+    0, 1, 2, 0, 40, 0, 0, 0, 120, 1, 6, 0, 0, 0, 0, 0, 24, 31, 44, 0, 0, 0, 0, 0,
+    1, 192, 3, 0, 0, 0, 0, 1, 200, 3, 0, 0, 0, 4, 3, 1, 0, 0, 0, 0, 0, 2, 1, 0,
+    8, 18, 0, 2, 1, 1, 16, 18, 0, 2, 2, 2, 10, 20, 0, 2, 2, 3, 18, 20, 0, 1, 2, 255,
+    14, 28, 0, 1, 2, 255, 14, 28, 0, 1, 2, 255, 14, 28, 0, 1, 3, 255, 14, 28, 0, 1, 3, 255,
+    14, 28, 0, 1, 1, 255, 14, 28, 0, 1, 1, 255, 14, 28, 0, 4, 1, 0, 14, 28, 0, 1, 4, 255,
+    14, 28, 0, 1, 5, 255, 14, 28, 0, 4, 1, 0, 14, 28, 0, 6, 3, 0, 0, 0, 150, 6, 4, 0,
+    0, 0, 0, 1, 8, 255, 2, 28, 0, 1, 7, 255, 2, 28, 0, 1, 7, 255, 2, 28, 0, 4, 2, 0,
+    12, 18, 50, 6, 5, 0, 0, 0, 0, 1, 13, 255, 16, 18, 0, 5, 1, 0, 0, 0, 40, 6, 6, 0,
+    0, 0, 0, 1, 11, 255, 28, 4, 0, 1, 7, 255, 28, 4, 0, 1, 7, 255, 28, 4, 0, 4, 2, 0,
+    12, 18, 80, 6, 7, 0, 0, 0, 10, 1, 7, 255, 2, 28, 0, 1, 7, 255, 2, 28, 0, 4, 1, 0,
+    2, 28, 70, 6, 8, 0, 0, 0, 0, 12, 2, 0, 12, 18, 60, 6, 9, 0, 0, 0, 0, 1, 13, 255,
+    8, 18, 0, 5, 0, 0, 0, 0, 100, 6, 10, 0, 0, 0, 40, 1, 8, 255, 2, 28, 0, 5, 0, 0,
+    0, 0, 120, 1, 7, 255, 2, 28, 0, 1, 7, 255, 2, 28, 0, 4, 1, 0, 2, 28, 120, 6, 12, 0,
+    0, 0, 0, 12, 2, 0, 16, 18, 20, 6, 13, 0, 0, 0, 0, 1, 13, 255, 8, 18, 0, 5, 0, 0,
+    0, 0, 40, 6, 11, 0, 0, 0, 0, 12, 2, 0, 16, 18, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_quorum_4[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 98, 98, 46, 46, 46, 46, 46,
@@ -149,34 +151,35 @@ static const nox_u8 msn_map_quorum_4[256] = {
 };
 /* words of quorum-4: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_quorum_4[] = {
-    "Keep masts 1 and 2 standing.|Until dawn, 15 minutes.", "Hold mast 1 og 2 st\303\245ende.|Til daggry, 15 minutter.",
+    "Keep masts 1 and 2 standing.|Petals by the masts make power.|Hold until the clock is 0.", "Hold mast 1 og 2 st\303\245ende.|Solblade ved masterne giver str\303\270m.|Hold til uret er nul.",
     "Mast 1 and 2 stand at dawn.|The signal holds. We count it.", "Mast 1 og 2 st\303\245r ved daggry.|Signalet holder. Vi t\303\246ller det.",
     "Mast 1 or 2 is lost.|The signal is lost with it.", "Mast 1 eller 2 er tabt.|Signalet g\303\245r tabt med den.",
-    "The shadow comes over the masts.|In shadow, the Quorum thinks best.|Keep the army between masts 1 and 2.", "Skyggen kommer over masterne.|I skyggen t\303\246nker Kvorum bedst.|Hold h\303\246ren mellem mast 1 og 2.",
-    "Bulwark, troopers up the ridge.|They come from the south-west road.|Meet them between the masts.", "Bolv\303\246rk og astronauter op ad ryggen.|De kommer fra sydvestvejen.|M\303\270d dem mellem masterne.",
+    "Keep the army between masts 1 and 2.|Petals by the masts make the power.|In shadow the petals give nothing.", "Hold h\303\246ren mellem mast 1 og 2.|Solblade ved masterne giver str\303\270m.|I skyggen giver solblade intet.",
+    "Bulwark and troopers up the ridge.|They come from the south-west road.|Meet them between the masts.", "Bolv\303\246rk og astronauter op ad ryggen.|De kommer fra sydvestvejen.|M\303\270d dem mellem masterne.",
     "A rider comes up under mast 2.|It comes out of the ground there.|Keep the army on it.", "En rytter kommer op under mast 2.|Den kommer op af jorden der.|Hold h\303\246ren p\303\245 den.",
     "A hopper flies in from north-east.|Troopers come with it.|They come to the middle from there.", "En hopper flyver ind fra nord\303\270st.|Astronauter kommer med den.|De kommer til midten derfra.",
     "Nothing comes for a while.|The army holds the middle.|Count the masts: two must stand.", "Intet kommer et stykke tid.|H\303\246ren holder midten.|T\303\246l masterne: to skal st\303\245.",
     "Troopers walk the south-west road.|They come to the army.|Shoot first, then close in.", "Astronauter g\303\245r ad sydvestvejen.|De kommer til h\303\246ren.|Skyd f\303\270rst, og g\303\245 s\303\245 n\303\246rmere.",
     "Another rider comes from the ground.|It comes up under mast 1.|Stand with the army.", "Endnu en rytter kommer op af jorden.|Den kommer op under mast 1.|St\303\245 med h\303\246ren.",
-    "Bulwarks come up the road again.|They come to the army at mid.|Hold the army round the masts.", "Bolv\303\246rker kommer igen ad vejen.|De kommer til h\303\246ren ved midten.|Hold h\303\246ren rundt om masterne.",
+    "A bulwark comes up the road again.|It goes for mast 1 from the west.|Hold the army round the masts.", "Et bolv\303\246rk kommer igen ad vejen.|Det g\303\245r mod mast 1 fra sydvest.|Hold h\303\246ren rundt om masterne.",
+    "Dawn comes when the clock is at 0.|Masts 1 and 2 must stand until then.|Keep the army by them.", "Daggry kommer, n\303\245r uret er nul.|Mast 1 og 2 m\303\245 st\303\245 til da.|Hold h\303\246ren hos dem.",
     "The shadow is over the masts.|Quorum guns reload faster in it.|Watch the south-west road.", "Skyggen er over masterne.|Kvorums v\303\245ben skyder hurtigt i den.|Hold \303\270je med sydvestvejen.",
     "A rider comes up under mast 1.|It goes for the mast.|Stand with the army.", "En rytter kommer op under mast 1.|Den g\303\245r mod masten.|St\303\245 med h\303\246ren.",
     0};
 /* the goal of quorum-4: English, Danish */
 static const char *const msn_goal_quorum_4[] = {
-    "Goal: masts 1 and 2 stand to 15:00", "Mål: mast 1 og 2 står til 15:00", 0};
-static const nox_u8 msn_rules_quorum_5[218] = {
+    "Goal: masts 1 and 2 stand; clock at 0", "Mål: mast 1 og 2 står; uret er nul", 0};
+static const nox_u8 msn_rules_quorum_5[224] = {
     0, 1, 0, 10, 40, 0, 0, 0, 90, 1, 126, 0, 0, 63, 0, 0, 24, 31, 44, 0, 0, 0, 0, 0,
     4, 16, 1, 0, 0, 0, 0, 1, 208, 2, 0, 0, 0, 5, 16, 1, 14, 30, 0, 0, 0, 2, 0, 0,
     10, 2, 0, 2, 3, 1, 18, 4, 0, 2, 7, 2, 16, 8, 0, 2, 2, 3, 12, 4, 0, 1, 0, 255,
     18, 4, 0, 1, 0, 255, 18, 4, 0, 1, 0, 255, 18, 4, 0, 1, 0, 255, 18, 4, 0, 1, 2, 255,
     18, 4, 0, 1, 2, 255, 18, 4, 0, 1, 1, 255, 18, 4, 0, 1, 1, 255, 18, 4, 0, 4, 1, 0,
-    18, 4, 0, 1, 4, 255, 18, 4, 0, 1, 3, 255, 18, 4, 0, 6, 3, 0, 0, 0, 112, 6, 4, 0,
-    0, 0, 96, 6, 5, 0, 0, 0, 171, 4, 1, 0, 18, 4, 1, 1, 6, 4, 12, 26, 0, 6, 6, 0,
-    0, 0, 0, 1, 8, 255, 1, 18, 0, 1, 8, 255, 1, 18, 0, 1, 9, 255, 1, 18, 0, 6, 7, 0,
-    0, 0, 84, 6, 9, 0, 0, 0, 6, 4, 1, 0, 14, 30, 0, 6, 8, 0, 0, 0, 0, 0, 0, 0,
-    0, 0,
+    18, 4, 0, 1, 4, 255, 18, 4, 0, 1, 3, 255, 18, 4, 0, 6, 3, 0, 0, 0, 112, 6, 5, 0,
+    0, 0, 68, 6, 4, 0, 0, 0, 28, 6, 6, 0, 0, 0, 171, 4, 1, 0, 18, 4, 1, 1, 6, 4,
+    12, 26, 0, 6, 7, 0, 0, 0, 0, 1, 8, 255, 1, 18, 0, 1, 8, 255, 1, 18, 0, 1, 9, 255,
+    1, 18, 0, 6, 8, 0, 0, 0, 84, 6, 10, 0, 0, 0, 6, 4, 1, 0, 14, 30, 0, 6, 9, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_quorum_5[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46,
@@ -193,10 +196,11 @@ static const nox_u8 msn_map_quorum_5[256] = {
 };
 /* words of quorum-5: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_quorum_5[] = {
-    "Burn the freight Lagune in the sun.|Stop it before the south edge.", "Br\303\246nd fragten Lagune i solen.|Stop den f\303\270r sydkanten.",
+    "Burn the freight Lagune in the sun.|Stop it before the south edge.|Do it before the clock is at 0.", "Br\303\246nd fragten Lagune i solen.|Stop den f\303\270r sydkanten.|G\303\270r det, f\303\270r uret er nul.",
     "Lagune is burnt. The ledger is lost.|We count one freight less.", "Lagune er br\303\246ndt. Hovedbogen tabt.|Vi t\303\246ller en fragt mindre.",
     "Lagune is gone with the ledger.|We will be billed for it, again.", "Lagune er v\303\246k med hovedbogen.|Vi bliver faktureret for det igen.",
-    "Our glass stands. Three minutes to|charge. It fires 160 on 3 by 3.|Keep it in the sun. Watch the west.", "Vores glas st\303\245r. Det lades p\303\245 tre|minutter. Det skyder 160 p\303\245 3 x 3.|Hold det i solen. Hold \303\270je mod vest.",
+    "Keep the glass in the sun.|It charges in three minutes.|Watch the west: the escort comes.", "Hold glasset i solen.|Det lader op p\303\245 tre minutter.|Hold \303\270je mod vest: eskorten kommer.",
+    "The glass is charged.|It fires 160 on 3 by 3, in sun.|Lagune lands on the edge soon.", "Glasset er ladet op.|Det skyder 160 p\303\245 3 x 3, i solen.|Lagune lander ved kanten snart.",
     "The shadow covers the glass now.|The glass cannot fire into shadow.|It will be back in the sun soon.", "Skyggen d\303\246kker glasset nu.|Glasset skyder ikke ind i skyggen.|Det kommer snart tilbage i solen.",
     "The glass is in the sun again.|It can fire now, at what is in sun.", "Glasset er i solen igen.|Det kan skyde nu, p\303\245 alt i solen.",
     "Lagune is down on the sand edge.|It loads for 90 s, then goes south.|The ledger box is in it.", "Lagune er landet ved kanten.|Den laster i 90 sekunder, s\303\245 sydp\303\245.|Hovedbogen er i kassen.",
@@ -206,31 +210,34 @@ static const char *const msn_words_quorum_5[] = {
     0};
 /* the goal of quorum-5: English, Danish */
 static const char *const msn_goal_quorum_5[] = {
-    "Goal: burn the freight, by 12:00", "Mål: brænd fragten, før 12:00", 0};
-static const nox_u8 msn_rules_quorum_6[356] = {
-    0, 1, 2, 0, 40, 0, 0, 0, 150, 1, 126, 0, 0, 63, 0, 0, 24, 31, 38, 0, 0, 0, 0, 0,
-    1, 176, 4, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 0, 0, 14, 2, 0, 2, 4, 1,
-    18, 2, 0, 2, 3, 2, 8, 6, 0, 2, 1, 3, 8, 18, 0, 2, 1, 4, 20, 18, 0, 1, 0, 255,
-    8, 6, 0, 1, 0, 255, 8, 6, 0, 1, 0, 255, 8, 6, 0, 1, 0, 255, 8, 6, 0, 1, 2, 255,
-    14, 12, 0, 1, 2, 255, 14, 12, 0, 1, 2, 255, 14, 12, 0, 1, 2, 255, 14, 12, 0, 1, 3, 255,
-    14, 12, 0, 1, 3, 255, 14, 12, 0, 1, 1, 255, 14, 12, 0, 1, 1, 255, 14, 12, 0, 1, 4, 255,
-    14, 12, 0, 1, 5, 255, 14, 12, 0, 6, 3, 0, 0, 0, 120, 6, 4, 0, 0, 0, 0, 1, 8, 255,
-    1, 28, 0, 1, 8, 255, 1, 28, 0, 1, 7, 255, 1, 28, 0, 1, 7, 255, 1, 28, 0, 1, 7, 255,
-    1, 28, 0, 1, 7, 255, 1, 28, 0, 12, 2, 0, 14, 2, 120, 6, 5, 0, 0, 0, 0, 1, 11, 255,
-    1, 28, 0, 1, 7, 255, 1, 28, 0, 1, 7, 255, 1, 28, 0, 12, 2, 0, 14, 2, 8, 6, 6, 0,
-    0, 0, 112, 6, 7, 0, 0, 0, 0, 1, 13, 255, 24, 20, 0, 1, 13, 255, 24, 20, 0, 1, 13, 255,
-    24, 20, 0, 1, 13, 255, 24, 20, 0, 12, 2, 0, 14, 2, 140, 1, 8, 255, 1, 28, 0, 1, 7, 255,
-    1, 28, 0, 12, 2, 0, 14, 2, 20, 6, 8, 0, 0, 0, 80, 12, 2, 0, 14, 2, 255, 9, 0, 0,
-    0, 0, 113, 6, 9, 0, 0, 0, 32, 1, 8, 255, 1, 28, 0, 1, 8, 255, 1, 28, 0, 1, 7, 255,
-    1, 28, 0, 1, 7, 255, 1, 28, 0, 12, 2, 0, 14, 2, 0, 0, 0, 0, 0, 0,
+    "Goal: burn Lagune before the clock is 0", "Mål: brænd Lagune før uret er nul", 0};
+static const nox_u8 msn_rules_quorum_6[410] = {
+    0, 1, 2, 0, 40, 0, 0, 0, 150, 1, 126, 0, 0, 63, 0, 0, 24, 31, 44, 0, 0, 0, 0, 0,
+    1, 176, 4, 0, 0, 0, 0, 1, 184, 4, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 0, 0,
+    14, 2, 0, 2, 4, 1, 18, 2, 0, 2, 3, 2, 8, 6, 0, 2, 1, 3, 8, 18, 0, 2, 1, 4,
+    20, 18, 0, 1, 0, 255, 8, 6, 0, 1, 0, 255, 8, 6, 0, 1, 0, 255, 8, 6, 0, 1, 0, 255,
+    8, 6, 0, 1, 2, 255, 14, 12, 0, 1, 2, 255, 14, 12, 0, 1, 2, 255, 14, 12, 0, 1, 2, 255,
+    14, 12, 0, 1, 3, 255, 14, 12, 0, 1, 3, 255, 14, 12, 0, 1, 1, 255, 14, 12, 0, 1, 1, 255,
+    14, 12, 0, 1, 4, 255, 14, 12, 0, 1, 5, 255, 14, 12, 0, 6, 3, 0, 0, 0, 120, 6, 4, 0,
+    0, 0, 0, 1, 8, 255, 1, 28, 0, 1, 8, 255, 1, 28, 0, 1, 7, 255, 1, 28, 0, 1, 7, 255,
+    1, 28, 0, 1, 7, 255, 1, 28, 0, 1, 7, 255, 1, 28, 0, 12, 2, 0, 14, 2, 120, 6, 5, 0,
+    0, 0, 0, 1, 11, 255, 1, 28, 0, 1, 7, 255, 1, 28, 0, 1, 7, 255, 1, 28, 0, 12, 2, 0,
+    14, 2, 8, 6, 6, 0, 0, 0, 112, 6, 7, 0, 0, 0, 0, 1, 13, 255, 24, 20, 0, 1, 13, 255,
+    24, 20, 0, 1, 13, 255, 24, 20, 0, 1, 13, 255, 24, 20, 0, 12, 2, 0, 14, 2, 140, 1, 8, 255,
+    1, 28, 0, 1, 7, 255, 1, 28, 0, 12, 2, 0, 14, 2, 20, 6, 8, 0, 0, 0, 10, 6, 9, 0,
+    0, 0, 0, 1, 8, 255, 29, 13, 0, 1, 8, 255, 29, 13, 0, 1, 8, 255, 29, 13, 10, 10, 0, 0,
+    26, 12, 0, 10, 0, 0, 26, 14, 0, 12, 2, 0, 14, 2, 0, 6, 10, 0, 0, 0, 60, 12, 2, 0,
+    14, 2, 255, 9, 0, 0, 0, 0, 113, 6, 11, 0, 0, 0, 32, 1, 8, 255, 1, 28, 0, 1, 8, 255,
+    1, 28, 0, 1, 7, 255, 1, 28, 0, 1, 7, 255, 1, 28, 0, 12, 2, 0, 14, 2, 0, 0, 0, 0,
+    0, 0,
 };
 static const nox_u8 msn_map_quorum_6[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46,
     46, 46, 98, 46, 46, 46, 46, 46, 46, 46, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 115, 46, 46,
     46, 46, 115, 115, 46, 115, 115, 115, 115, 115, 115, 115, 115, 115, 46, 46, 46, 46, 115, 115, 100, 100, 100, 100,
-    100, 100, 100, 100, 115, 115, 115, 115, 46, 46, 115, 115, 100, 100, 100, 100, 100, 100, 100, 100, 115, 115, 115, 115,
-    46, 46, 115, 115, 100, 100, 100, 100, 100, 100, 100, 100, 115, 115, 115, 115, 46, 46, 115, 115, 100, 100, 100, 100,
-    100, 100, 100, 100, 115, 115, 115, 115, 46, 46, 115, 115, 100, 100, 100, 100, 100, 100, 100, 100, 115, 115, 115, 115,
+    100, 100, 100, 100, 115, 115, 115, 115, 46, 46, 115, 115, 100, 100, 100, 100, 100, 100, 100, 100, 115, 115, 114, 114,
+    46, 46, 115, 115, 100, 100, 100, 100, 100, 100, 100, 100, 115, 114, 115, 115, 46, 46, 115, 115, 100, 100, 100, 100,
+    100, 100, 100, 100, 115, 114, 115, 115, 46, 46, 115, 115, 100, 100, 100, 100, 100, 100, 100, 100, 115, 115, 114, 114,
     46, 46, 115, 115, 100, 100, 100, 100, 100, 100, 100, 100, 115, 115, 115, 115, 46, 46, 115, 115, 100, 100, 100, 100,
     100, 100, 100, 100, 115, 115, 115, 115, 46, 46, 115, 115, 100, 100, 100, 100, 100, 100, 100, 100, 115, 115, 115, 115,
     114, 114, 115, 115, 100, 100, 100, 100, 100, 100, 100, 100, 115, 115, 99, 99, 114, 114, 115, 115, 115, 115, 115, 115,
@@ -239,20 +246,22 @@ static const nox_u8 msn_map_quorum_6[256] = {
 };
 /* words of quorum-6: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_quorum_6[] = {
-    "Hold Core A and its signal.|Until the count closes at 20:00.", "Hold Kerne A og signalet.|Til t\303\246llingen lukkes kl. 20:00.",
-    "Core A stands at the close.", "Kerne A st\303\245r, da t\303\246llingen lukkes.",
+    "Keep the army by Core A.|Core A holds the signal: keep it.|Hold until the clock is at 0.", "Hold h\303\246ren hos Kerne A.|Kerne A holder signalet: hold det.|Hold til uret er nul.",
+    "Core A stands when the clock is 0.", "Kerne A st\303\245r, n\303\245r uret er nul.",
     "Core A is down.|The count closes without us.|Tally has no more to say.", "Kerne A er nede.|T\303\246llingen lukkes uden os.|Opt\303\246lleren har intet mere at sige.",
-    "We count 450 for, 450 against.|Core A holds the signal. Keep it.|The army stands in the middle.", "Vi t\303\246ller 450 for, 450 imod.|Kerne A holder signalet. Hold det.|H\303\246ren st\303\245r midt p\303\245 marken.",
+    "Stand the army in the middle.|We count 450 for, 450 against.|Core A holds the signal. Keep it.", "Vi t\303\246ller 450 for, 450 imod.|Kerne A holder signalet. Hold det.|H\303\246ren st\303\245r midt p\303\245 marken.",
     "The Mandate comes up the ridge.|Two bulwarks and four troopers.|They count the core.", "Mandatet kommer op ad ryggen.|To bolv\303\246rker og fire soldater.|De t\303\246ller kernen.",
     "A hopper flies in from the ridge.|Two troopers come with it.|Stand the army between.", "En hopper flyver ind fra ryggen.|To soldater kommer med den.|Stil h\303\246ren imellem.",
     "The shadow lies over Core A now.|Quorum shoots faster in it.|Hold the army by the core.", "Skyggen ligger nu over Kerne A.|Kvorum skyder hurtigere i den.|Hold h\303\246ren ved kernen.",
     "Four riders come up at the shaft.|They come out of the ground there.|Hold the army by the core.", "Fire ryttere kommer op ved skakten.|De kommer op af jorden der.|Hold h\303\246ren ved kernen.",
     "The shadow is back from the south.|The count is nearly closed.|Core A must stand.", "Skyggen kommer op fra syd igen.|T\303\246llingen er n\303\246sten lukket.|Kerne A m\303\245 st\303\245.",
-    "Core A is in the band again.|The count closes at the end.|Tally waits for the last vote.", "Kerne A er i skyggen igen.|T\303\246llingen lukkes til sidst.|Opt\303\246lleren venter p\303\245 stemmen.",
+    "The rock in the east is a wall.|It opens as dust, in a little while.|Bulwarks wait behind it.", "Klippen i \303\270st er en mur.|Den \303\245bnes til st\303\270v om lidt.|Bolv\303\246rker venter bag den.",
+    "The east wall is dust now.|Bulwarks come through the gap.|Hold the army by the core.", "Muren i \303\270st er st\303\270v nu.|Bolv\303\246rker kommer gennem hullet.|Hold h\303\246ren ved kernen.",
+    "Core A is in the band again.|It closes when the clock is 0.|Tally waits for the last vote.", "Kerne A er i skyggen igen.|T\303\246llingen lukkes til sidst.|Opt\303\246lleren venter p\303\245 stemmen.",
     0};
 /* the goal of quorum-6: English, Danish */
 static const char *const msn_goal_quorum_6[] = {
-    "Goal: Core A and signal hold to 20:00", "Mål: Kerne A og signal til 20:00", 0};
+    "Goal: Core A holds; clock at 0", "Mål: Kerne A står; uret er nul", 0};
 static const nox_u8 msn_rules_mandate_1[206] = {
     1, 0, 0, 0, 40, 0, 0, 0, 90, 1, 0, 4, 0, 0, 0, 0, 24, 31, 44, 0, 3, 0, 0, 0,
     6, 1, 0, 0, 0, 0, 0, 1, 208, 2, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 8, 0,

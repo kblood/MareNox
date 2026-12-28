@@ -44,6 +44,7 @@ timetable = """
 0   unit 1 lance @hive
 0   say start
 112 say shadow
+180 say charged
 208 say sun
 379 move @hive
 380 unit 1 hauler @landing as freight
@@ -65,11 +66,11 @@ south = [14, 30]
 west = [1, 18]
 guard = [10, 18]
 [goal]
-en = "Goal: burn the freight, by 12:00"
-da = "Mål: brænd fragten, før 12:00"
+en = "Goal: burn Lagune before the clock is 0"
+da = "Mål: brænd Lagune før uret er nul"
 [task]
-en = "Burn the freight Lagune in the sun.|Stop it before the south edge."
-da = "Brænd fragten Lagune i solen.|Stop den før sydkanten."
+en = "Burn the freight Lagune in the sun.|Stop it before the south edge.|Do it before the clock is at 0."
+da = "Brænd fragten Lagune i solen.|Stop den før sydkanten.|Gør det, før uret er nul."
 [won]
 en = "Lagune is burnt. The ledger is lost.|We count one freight less."
 da = "Lagune er brændt. Hovedbogen tabt.|Vi tæller en fragt mindre."
@@ -77,8 +78,11 @@ da = "Lagune er brændt. Hovedbogen tabt.|Vi tæller en fragt mindre."
 en = "Lagune is gone with the ledger.|We will be billed for it, again."
 da = "Lagune er væk med hovedbogen.|Vi bliver faktureret for det igen."
 [say.start]
-en = "Our glass stands. Three minutes to|charge. It fires 160 on 3 by 3.|Keep it in the sun. Watch the west."
-da = "Vores glas står. Det lades på tre|minutter. Det skyder 160 på 3 x 3.|Hold det i solen. Hold øje mod vest."
+en = "Keep the glass in the sun.|It charges in three minutes.|Watch the west: the escort comes."
+da = "Hold glasset i solen.|Det lader op på tre minutter.|Hold øje mod vest: eskorten kommer."
+[say.charged]
+en = "The glass is charged.|It fires 160 on 3 by 3, in sun.|Lagune lands on the edge soon."
+da = "Glasset er ladet op.|Det skyder 160 på 3 x 3, i solen.|Lagune lander ved kanten snart."
 [say.shadow]
 en = "The shadow covers the glass now.|The glass cannot fire into shadow.|It will be back in the sun soon."
 da = "Skyggen dækker glasset nu.|Glasset skyder ikke ind i skyggen.|Det kommer snart tilbage i solen."

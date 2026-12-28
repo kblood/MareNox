@@ -2,11 +2,12 @@
 foe = "mandate"
 third = true
 night = 0
-clock = 904
-buildings = ["mast"]
+sand = 400
+clock = 960
+buildings = ["mast", "petals"]
 units = []
-win = ["time 900"]
-lose = ["gone 1 mast1 mast2"]
+win = ["time 960"]
+lose = ["time 968", "gone 1 mast1 mast2"]
 map = """
 ................
 .bb.........bb..
@@ -37,6 +38,8 @@ army attack @mid
 timetable = """
 0   house mast @mast1 as mast1
 0   house mast @mast2 as mast2
+0   house petals @pet1 as pet1
+0   house petals @pet2 as pet2
 0   unit 3 stilt @army
 0   unit 2 lance @army
 0   unit 2 spark @army
@@ -64,9 +67,9 @@ timetable = """
 460 say rider
 460 unit 1 rider @mast1
 460 hunt mast1
-600 unit 2 bulwark @road
+560 say pass
+600 unit 1 bulwark @road
 600 hunt mast1
-660 say pass
 720 unit 2 trooper @road
 720 move @road
 840 say watch
@@ -74,20 +77,24 @@ timetable = """
 860 say second
 860 unit 1 rider @mast1
 860 hunt mast1
+900 say dawn
+900 march @mast2
 """
 [places]
 mast1 = [8, 18]
 mast2 = [16, 18]
-army = [14, 24]
+army = [14, 28]
 mid = [12, 18]
 road = [2, 28]
 hop = [28, 4]
+pet1 = [10, 20]
+pet2 = [18, 20]
 [goal]
-en = "Goal: masts 1 and 2 stand to 15:00"
-da = "Mål: mast 1 og 2 står til 15:00"
+en = "Goal: masts 1 and 2 stand; clock at 0"
+da = "Mål: mast 1 og 2 står; uret er nul"
 [task]
-en = "Keep masts 1 and 2 standing.|Until dawn, 15 minutes."
-da = "Hold mast 1 og 2 stående.|Til daggry, 15 minutter."
+en = "Keep masts 1 and 2 standing.|Petals by the masts make power.|Hold until the clock is 0."
+da = "Hold mast 1 og 2 stående.|Solblade ved masterne giver strøm.|Hold til uret er nul."
 [won]
 en = "Mast 1 and 2 stand at dawn.|The signal holds. We count it."
 da = "Mast 1 og 2 står ved daggry.|Signalet holder. Vi tæller det."
@@ -95,10 +102,10 @@ da = "Mast 1 og 2 står ved daggry.|Signalet holder. Vi tæller det."
 en = "Mast 1 or 2 is lost.|The signal is lost with it."
 da = "Mast 1 eller 2 er tabt.|Signalet går tabt med den."
 [say.start]
-en = "The shadow comes over the masts.|In shadow, the Quorum thinks best.|Keep the army between masts 1 and 2."
-da = "Skyggen kommer over masterne.|I skyggen tænker Kvorum bedst.|Hold hæren mellem mast 1 og 2."
+en = "Keep the army between masts 1 and 2.|Petals by the masts make the power.|In shadow the petals give nothing."
+da = "Hold hæren mellem mast 1 og 2.|Solblade ved masterne giver strøm.|I skyggen giver solblade intet."
 [say.ridge]
-en = "Bulwark, troopers up the ridge.|They come from the south-west road.|Meet them between the masts."
+en = "Bulwark and troopers up the ridge.|They come from the south-west road.|Meet them between the masts."
 da = "Bolværk og astronauter op ad ryggen.|De kommer fra sydvestvejen.|Mød dem mellem masterne."
 [say.mole]
 en = "A rider comes up under mast 2.|It comes out of the ground there.|Keep the army on it."
@@ -116,8 +123,11 @@ da = "Astronauter går ad sydvestvejen.|De kommer til hæren.|Skyd først, og g�
 en = "Another rider comes from the ground.|It comes up under mast 1.|Stand with the army."
 da = "Endnu en rytter kommer op af jorden.|Den kommer op under mast 1.|Stå med hæren."
 [say.pass]
-en = "Bulwarks come up the road again.|They come to the army at mid.|Hold the army round the masts."
-da = "Bolværker kommer igen ad vejen.|De kommer til hæren ved midten.|Hold hæren rundt om masterne."
+en = "A bulwark comes up the road again.|It goes for mast 1 from the west.|Hold the army round the masts."
+da = "Et bolværk kommer igen ad vejen.|Det går mod mast 1 fra sydvest.|Hold hæren rundt om masterne."
+[say.dawn]
+en = "Dawn comes when the clock is at 0.|Masts 1 and 2 must stand until then.|Keep the army by them."
+da = "Daggry kommer, når uret er nul.|Mast 1 og 2 må stå til da.|Hold hæren hos dem."
 [say.watch]
 en = "The shadow is over the masts.|Quorum guns reload faster in it.|Watch the south-west road."
 da = "Skyggen er over masterne.|Kvorums våben skyder hurtigt i den.|Hold øje med sydvestvejen."
