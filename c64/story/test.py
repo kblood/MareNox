@@ -110,6 +110,8 @@ def main() -> int:
                 ctrl = bytes(v.peek(VIC_CTRL1, 1))[0]
                 vic = {name: bytes(v.peek(at, 1))[0] for name, at in VIC_REGS}
                 bitmap = bytes(v.ram(0x2000, 8000))
+                screen_ram = bytes(v.ram(0x0400, 1000))
+                colour_ram = bytes(v.ram(0xD800, 1000))
                 schedule_ram = bytes(v.ram(0x0340, 16)).hex(" ")
                 w, rows, colours = v.picture()
                 v.go()
@@ -123,6 +125,10 @@ def main() -> int:
                     pic_bank = bytes((HERE / "built" / "pack" / f"bank-{layout['banks'][layout['schedule'][shown][1]]}.bin").read_bytes())
                     diff = sum(1 for a, b in zip(bitmap, pic_bank[:8000]) if a != b)
                     diag.append(f"  bitmap at $2000 differs from its bank in {diff} of 8000 bytes")
+                    for label, mem, part in (("screen $0400", screen_ram, pic_bank[8000:9000]),
+                                             ("colour $D800", colour_ram, pic_bank[9000:10000])):
+                        first = next((q for q in range(len(part)) if (mem[q] & 15) != (part[q] & 15)), None)
+                        diag.append(f"  {label}: {'same' if first is None else f'first differs at +{first}: {mem[first]:02x} not {part[first]:02x}'}")
                 label = f"{k:02d}-{at:04d}"
                 (out / f"{label}.png").write_bytes(vice.png(w, rows, colours))
                 if not ctrl & 0x10:
