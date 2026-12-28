@@ -219,11 +219,23 @@ da = "Hovedmenu"
 en = "Time %d:%02d"
 da = "Tid %d:%02d"
 [m_made]
-en = "Made %d"
-da = "Lavet %d"
+en = "Built %d"
+da = "Bygget %d"
 [m_lost]
 en = "Lost %d"
-da = "Tabt %d"
+da = "Mistet %d"
+[m_retry]
+en = "Try again"
+da = "Prøv igen"
+[m_to_missions]
+en = "To missions"
+da = "Til opgaver"
+[m_why_time]
+en = "Time is up."
+da = "Tiden er gået."
+[m_why_core]
+en = "We lost what we held."
+da = "Vi tabte det, vi holdt."
 [side_quorum]
 en = "The Quorum"
 da = "Kvorum"

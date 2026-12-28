@@ -219,10 +219,20 @@ def mission(side, k, ending="survive", lang=1):
     s.wait(3)
     s.war_begins()
     s.shot("start")
-    if ending == "time":
+    if ending in ("time", "retry"):
         s.at(725)
-        s.shot("time-out")
-        s.key("ENTER")                           # the end screen closes
+        s.shot("time-out")                       # the words of the loss on the screen
+        s.key("ENTER")                           # the words close; then the end box comes
+        s.wait(6)
+        if ending == "retry":
+            s.shot("defeat-box")
+            s.key("ENTER")                       # Try again is the first row that may be picked: the war begins again
+            s.wait(5)
+            s.shot("retry-start")
+            s.quit()
+            return s
+        s.shot("defeat-box")                     # the reason (Time is up.), Try again, To missions
+        s.key("ESC")                             # To missions: the list, after the defeat story
         s.wait(3)
         s.quit()
         return s
@@ -303,7 +313,7 @@ def saves_pages(name, lang):
     s.key("DOWN")
     s.key("DOWN")
     s.key("DOWN")
-    s.key("ENTER")                               # give up: the defeat box (Tid, Lavet, Tabt, Fortsæt)
+    s.key("ENTER")                               # give up: the free war's box (Tid, Bygget, Mistet, Fortsæt)
     s.wait(10)
     s.key("ESC")                                 # the box closes: the free war's setup
     s.wait(5)
@@ -382,6 +392,8 @@ def generated():
             if k < 2:
                 missions.append(mission(side, k, "give"))
     missions.append(mission(0, 0, "time"))
+    missions.append(mission(0, 0, "time", lang=0))
+    missions.append(mission(0, 0, "retry"))
     for side in range(3):                        # the first mission of each side in English (the save file's language 0)
         missions.append(mission(side, 0, "survive", lang=0))
     missions.extend(win_scripts())               # the plans that win (their own save files)
