@@ -28,6 +28,58 @@ free ROM, fetched on GitHub Actions only.
 - Chip memory is not used by the bench at all (no DMA, no screen). The bench's numbers sit in the program's own data as the
   **told words**: eight marks, then `done`, the timer total, the tick count, the number count and the numbers.
 
+## The disk: `mare-nox-amiga.adf` (`amiga/disk/`, `amiga/make.py game`)
+One file for both machines, 880 KB, DD. `layout.py` says where everything is; `make.py` writes it.
+- **Track 0**: bytes 0 to 1023 the boot block (`boot/boot.s`): checksum, the table of the two programs (disk offset, size on the
+  disk, memory, base for the A500 and then the A1200), and the code that picks one by DENISEID (`$F8` in the low byte is AGA).
+  Bytes 1024 to 5119 the **directory**: `MNX1`, the count (4 bytes), then 32 bytes a file: name (16 bytes, zero padded), disk
+  offset, packed size, unpacked size, method (0 stored, 1 packed). 127 files at most. Read by the loader from byte 1024.
+- Then the A500's program (0x40000), the A1200's (0x100000), then the files. Every start is a multiple of 512 bytes.
+- **Sizes** (`make.py game` prints them): the two programs 292 864 bytes; the files 54 of them, 430 KB unpacked and 161 KB on the disk
+  (pictures, parts, faces, the font, the story's scenes and the mission texts); 459 KB used in all, 61 KB kept for the sound
+  (`SOUND_ROOM`), 442 KB free for the unit and building pictures and whatever comes later.
+- **Files** (`disk/assets.py`, from `pc/pack_story.py`, so the PC and the Amiga have the same story): `palette` (16 colours as OCS
+  words `$0RGB`), `pic-00`..`pic-19` (film and story pictures: 160 x 152 dots of the 16 colours, four planes, a row 20 bytes, two
+  words of width and height first), `part-NN` (count, width, height, then one byte a dot, 255 transparent), `face-NN` (4 frames of
+  64 x 64), `font` (101 glyphs of 8 rows), `scenes` (the timelines and strings in both languages, as the PC reads them), `m-<name>`
+  (the missions' TOML texts, Danish and English as they are written). The pictures are checked: their planes decode back to the
+  story's dots (all 20).
+- **Packing** (`disk/lz.py`, the packer; `disk/unpack.c`, the unpacker): a control byte below 128 gives 1 to 128 literal bytes;
+  from 128 it gives a copy of 3 to 130 bytes from 1 to 65536 bytes back (two bytes, big endian, minus one). No header, no end: the
+  size is in the directory. A file is stored when packing does not make it smaller.
+- **Track format** (`disk/mfm.py` writes it, `disk/floppy.c` reads it): AmigaDOS: 160 tracks (cylinder t / 2, head t % 2, 0 the lower
+  head), 11 sectors of 512 bytes, each sector `$4489 $4489`, then the info long (`$FF`, track, sector, sectors left), the label
+  (4 longs, zero), the header checksum, the data checksum and the data; a long is coded as its odd bits then its even bits, each
+  block in its own run of odd then even parts; clock bits are MFM's.
+
+### The calls (`disk/loader.h`)
+The game calls `nox_load_use(nox_floppy_track)` once, then:
+- `int nox_file_size(const char *name, unsigned long *size)`: the unpacked size of a file.
+- `int nox_file_load(const char *name, void *dest, unsigned long room, unsigned long *size)`: loads it into dest; `room` is
+  the memory given (an error when the file is bigger).
+Both return an error code: `NOX_LOAD_OK` 0, `NOX_LOAD_NO_FILE` 1, `NOX_LOAD_NO_ROOM` 2, `NOX_LOAD_NO_DISK` 3 (a track could not
+be read after its tries), `NOX_LOAD_BAD_DISK` 4 (no directory), `NOX_LOAD_BAD_PACKED` 5. The file names are at most 15 characters.
+The loader keeps the last track it read (5632 bytes), so a packed file is unpacked as it is read, with no copy of it in memory.
+
+### The floppy (`disk/floppy_hw.c`)
+No operating system: the drive is DF0 only. CIA-B's port B selects the motor (bit 7, active low), the drive (bit 3, active low),
+the side (bit 2, 0 = upper head) and the step (bit 0, a pulse); CIA-A's port A reads ready (bit 5) and track 0 (bit 4). The head
+goes back to track 0 when its place is not known, then to the cylinder. The read is by the disk DMA: `DSKSYNC` `$4489`, WORDSYNC
+on, 0x1900 words from the first sync, polled on DSKBLK in INTREQR. A track that does not decode with all eleven sectors good is
+read again, four tries in all. The motor and the select are off after each call. The interrupts and the DMA of the system must
+be off first (the programs do `INTENA` and `DMACON` = `$7FFF`, as tell.c does).
+
+### Tests
+- **PC** (`disk/test/`, with sanitizers, plain C89 with -Werror): `make_floppy_test.py` writes an ADF with four files, its raw MFM and
+  the sums; `floppy_test` decodes all 160 tracks (11 sectors each, the bytes equal the ADF) and rejects a damaged sector;
+  `loader_test` loads the files by name (sizes, sums and bytes), reads a damaged track again, and gives NO_FILE, NO_ROOM and NO_DISK
+  where they belong; `unpack_test` checks the unpacker on a packed file.
+- **Amiga** (`make.py loader`, `amiga/disk/loadtest.c`, the workflow step "Run the loader in vAmiga"): `loadtest.adf` holds four
+  files (`disk/testfiles.py`); the program loads each and tells its status, size and sum (high and low word) as told words 13 to
+  28; `make.py check loader` compares them with the PC's, on the A500 and the A1200.
+- What the emulator does not show: the drive's real timing (the delays are generous busy loops), a disk with bad sectors, and a
+  second drive. Not tested: DF1.
+
 ## The bench (step 1)
 `amiga/bench/main.c` includes `core/test/bench.c` unchanged. Its `printf` becomes `tell_printf` (numbers into the told words) and its
 `nox_tick` becomes `amiga_tick`, which counts CIA-A timer A (E-clock, 709 379 Hz on PAL) around each tick. Before the bench the

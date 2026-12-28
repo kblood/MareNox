@@ -30,6 +30,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "disk"))
 import layout  # noqa: E402  the disk's layout (disk/layout.py), shared with the loader's tests
+import assets  # noqa: E402  the campaign's files (disk/assets.py: pictures, texts, font, the story)
 import testfiles  # noqa: E402
 
 CORE = HERE.parent / "core"
@@ -38,6 +39,7 @@ OUT = HERE / "built"
 # place is taken (AllocAbs fails there: probe in CI, run 52251136553), 0x100000 is free. One disk holds both programs.
 MACHINES = {"a500": 0x40000, "a1200": 0x100000}
 DISK = layout.DISK                 # bytes of a DD disk (880 KB)
+SOUND_ROOM = 60 * 1024             # kept on the disk for the sound (the music and effects of amiga/sound/)
 TABLE = 992                        # the boot block's table at its end: one entry of four longs for each machine (boot.s)
 E_CLOCK = 709379                   # Hz: the CIA's clock on a PAL machine (the emulator is PAL)
 PARTS = {"fight": (0, 300), "walk": (1, 300), "game": (2, 1500)}   # part number and ticks, as bench.c takes them
@@ -291,11 +293,26 @@ def war_input_orders():
             "left\nrun 20\ntold 8 1 %d\npicture end 12\npicture time 99\n" % (MARK0, WAIT_PICTURES, WAIT_PICTURES))
 
 
+def size_table(packed, programs):
+    """Prints what is on the disk: each file's size unpacked and packed, the programs, the room left for the sound."""
+    print("%-16s %9s %9s  %s" % ("file", "unpacked", "on disk", "method"))
+    for name, packed_data, unpacked, method in packed:
+        print("%-16s %9d %9d  %s" % (name, unpacked, len(packed_data), "packed" if method else "stored"))
+    used = layout.BOOT + layout.DIRECTORY + programs + sum(len(f[1]) for f in packed)
+    print("programs %d, files %d, boot and directory %d: %d bytes of %d used; %d kept for the sound (%d bytes free)"
+          % (programs, sum(len(f[1]) for f in packed), layout.BOOT + layout.DIRECTORY, used, DISK, SOUND_ROOM,
+             DISK - used))
+    if used + SOUND_ROOM > DISK:
+        sys.exit("the disk has no room kept for the sound: %d bytes used" % used)
+
+
 def game():
     OUT.mkdir(parents=True, exist_ok=True)
     run(sys.executable, HERE / "view" / "convert.py", OUT / "art.c", OUT / "warart.c")
     values = reference_war()
-    adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(), [])
+    packed = [layout.pack_file(name, data) for name, data in assets.files()]
+    adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(), [], packed)
+    size_table(packed, 2 * file_size)
     (OUT / "war.orders").write_text(war_orders(values))
     (OUT / "war-input.orders").write_text(war_input_orders())
     print("war: %s, the A500's program %d bytes on the disk, %d bytes of memory, %d checksums for the test"

@@ -6,6 +6,7 @@
    The registers: CIA-A PRA ($BFE001) reads DSKRDY (bit 5), DSKTRACK0 (bit 4), all active low. CIA-B PRB ($BFD100) writes
    DSKMOTOR (bit 7, active low), DSKSEL0 (bit 3, active low), DSKSIDE (bit 2, 0 for the upper head), DSKDIR (bit 1, 1 towards
    track 0), DSKSTEP (bit 0, a pulse low then high). CIA-B DDRB ($BFD300) = $FF makes those bits outputs. */
+#include <stddef.h>
 #include "floppy.h"
 #include "floppy_hw.h"
 #include "loader.h"
@@ -116,7 +117,7 @@ static int seek(unsigned long cyl)
 /* One read of the raw track by the disk DMA: the DMA starts at the first sync word and reads one track's words. */
 static int dma_read(void)
 {
-    unsigned long n, pointer = (unsigned long)raw;
+    unsigned long n, pointer = (unsigned long)(size_t)raw;
     CUSTOM(REG_DMACON) = DSK_EN;                              /* the disk DMA off (bit 15 clear) */
     CUSTOM(REG_ADKCON) = ADK_SET | ADK_MFMPREC | ADK_WORDSYNC;
     CUSTOM(REG_DSKSYNC) = 0x4489;

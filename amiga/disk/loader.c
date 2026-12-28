@@ -4,9 +4,9 @@
 #include "unpack.h"
 
 #define DIR_OFFSET 1024UL
-#define DIR_SIZE 1024UL
+#define DIR_SIZE 4096UL
 #define ENTRY_SIZE 32UL
-#define MAX_FILES 31UL
+#define MAX_FILES 127UL
 
 static nox_track_reader reader;
 static unsigned long cached_track = 0xFFFFFFFFUL;      /* which track is in track_data, or none */

@@ -1,7 +1,7 @@
 """The layout of the Mare Nox disk, shared by make.py (the game's disk) and the loader's tests (test/).
 
   bytes 0 to 1023        boot block (boot/boot.s): the table of the two programs at its end, the checksum
-  bytes 1024 to 2047     the directory: 'MNX1', the count (4 bytes, big endian), then 32 bytes for each file:
+  bytes 1024 to 5119     the directory: 'MNX1', the count (4 bytes, big endian), then 32 bytes for each file:
                          the name (16 bytes, zero padded), the disk offset, the packed size, the unpacked size and the
                          method (4 bytes each, big endian): 0 stored, 1 packed (lz.py, unpack.c)
   then                   the A500's program, the A1200's program, the files; each starts at a multiple of 512 bytes
@@ -22,7 +22,7 @@ TRACK = SECTORS * SECTOR           # 5632 bytes of data a track
 TRACKS = 160
 DISK = TRACKS * TRACK              # 901120
 BOOT = 1024
-DIRECTORY = 1024
+DIRECTORY = 4096                   # 127 files; the loader reads it from byte 1024 (sectors 2 to 9 of track 0)
 MAGIC = b"MNX1"
 NAME_LEN = 16                      # at most 15 characters and a zero byte
 ENTRY = 32
