@@ -7,7 +7,7 @@
 #include "wish.h"
 #include "mission.h"
 
-u8 demo, war;
+u8 demo, war, comp_level;
 static u8 tick_at, scroll_at, was_war, tune_wait;
 
 #define REG(at) (*(volatile u8 *)(at))
@@ -93,6 +93,8 @@ COLD static void new_game(u8 me, u8 other, u8 is_demo)
         nox_computer(1);
         if (is_demo) {
             nox_computer(0);
+        } else {
+            nox_level(1, comp_level);
         }
     } else {
         nox_mission(0, CHARSET, seed);

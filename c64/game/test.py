@@ -388,8 +388,25 @@ def part_long():
 
 
 def part_rich():
-    """Two computers with all the sand they can use: large armies. How far the pace falls."""
+    """Two computers with all the sand they can use: large armies. How far the pace falls. Normal is held to 8 ticks a
+    second, easy to 7.8; hard is only reported."""
+    for level, name, limit in ((1, "normal", 8), (0, "easy", 7.8), (2, "hard", None)):
+        p, worst, most = rich(level, name)
+        if limit is None:
+            print(f"     {name}: at most {most} units; never under {worst:.1f} ticks a second of 10 (reported, not held)")
+        elif name == "normal":
+            check(most >= 30 and worst > limit, f"{name}: at most {most} units; never under {worst:.1f} ticks a second of 10")
+        else:                                   # easy looks an eighth as often: its armies stay small
+            check(worst > limit, f"{name}: at most {most} units; never under {worst:.1f} ticks a second of 10")
+        check(p.late < 60, f"{name}: no colour is written while its line is shown ({p.late})")
+
+
+def rich(level, name):
+    """Both computers at one level (0 easy, 1 normal, 2 hard) as nox_level sets it: the armies of the demo."""
     p = Player()
+    for s in (0, 1):
+        poke(p, "a_level", s, level)
+        poke(p, "a_wave", s, 3 if level == 2 else 5)
     worst, most = 99, 0
     for i in range(90):
         for side in (0, 1):
@@ -403,10 +420,9 @@ def part_rich():
         r, n = (p.word("g_tick") - t) / 10, len(p.units()) + len(p.units(1))
         worst, most = min(worst, r), max(most, n)
         if i % 10 == 9:
-            print(f"     {i * 10 + 10} s: {n} units, {len(p.blds()) + len(p.blds(1))} buildings, {r:.1f} ticks a second")
-            p.snap(f"rich-{i}")
-    check(most >= 30 and worst > 8, f"at most {most} units; never under {worst:.1f} ticks a second of 10")
-    check(p.late < 60, f"no colour is written while its line is shown ({p.late})")
+            print(f"     {name} {i * 10 + 10} s: {n} units, {len(p.blds()) + len(p.blds(1))} buildings, {r:.1f} ticks a second")
+            p.snap(f"rich-{name}-{i}")
+    return p, worst, most
 
 
 def poke(p, name, i, v):

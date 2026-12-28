@@ -27,6 +27,7 @@
 #define DO_END 9
 #define DO_MODE 10
 #define DO_MINE 11
+#define DO_LEVEL 12
 
 u8 bld_now, n_sel;
 static u8 item_do[ITEMS], item_arg[ITEMS], n_items;
@@ -122,6 +123,9 @@ static void menu(void)
         item(T_REMNANT, DO_SIDE, 2);
         item(T_LANGUAGE, DO_LANGUAGE, 0);
         item(free_war ? T_CAMPAIGN : T_FREE, DO_MODE, 0);
+        if (free_war) {
+            item((u8)(T_LVL_0 + comp_level), DO_LEVEL, 0);
+        }
     } else if (n_sel) {
         item(T_STOP, DO_STOP, 0);
         item(T_ALL, DO_ALL, 0);
@@ -302,6 +306,10 @@ static void press_menu(u8 i)
         break;
     case DO_MODE:
         free_war ^= 1;
+        sfx = SFX_CLICK;
+        break;
+    case DO_LEVEL:
+        comp_level = (u8)((comp_level + 1) % 3);
         sfx = SFX_CLICK;
         break;
     case DO_MINE:
@@ -499,7 +507,7 @@ void hand_do(void)
 void hand_tick(void)
 {
     u8 u, first = NOX_NONE, n = 0, i, k, look = SPR_CURSOR;
-    static u8 count;
+    static u8 count, kinds;
     volatile u8 *vic = (volatile u8 *)0xD000;
     count++;
     for (u = 0; u < NOX_UPS; u++) {
@@ -516,6 +524,11 @@ void hand_tick(void)
         }
     }
     n_sel = n;
+    k = n_sel ? chosen_kinds() : 0;       /* a rider has laid its second mine, or the choice has changed: the menu now */
+    if (k != kinds) {
+        kinds = k;
+        stale = 1;
+    }
     if (bld_now != NOX_NONE && b_kind[bld_now] == NOX_NONE) {
         bld_now = NOX_NONE;
         stale = 1;
@@ -558,6 +571,8 @@ void hand_tick(void)
                 line_two_col = RED;
             }
         }
+    } else if (demo && over != NOX_NONE && item_do[over] == DO_LEVEL) {
+        line_text = T_COMPUTER;
     } else if (demo) {
         line_text = free_war ? T_CHOOSE_FREE : T_CHOOSE;
     } else if (placing != NOX_NONE) {

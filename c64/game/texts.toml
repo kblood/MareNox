@@ -80,6 +80,18 @@ da = "Tryk på knappen"
 [give_up]
 en = "End war"
 da = "Slut krig"
+[computer]
+en = "The computer's level"
+da = "Computerens niveau"
+[lvl_0]
+en = "Easy"
+da = "Let"
+[lvl_1]
+en = "Normal"
+da = "Normal"
+[lvl_2]
+en = "Hard"
+da = "Svær"
 
 # A place of the menu holds 9 letters: these names are too long for it and have a short one here.
 [_short.petrel]

@@ -107,6 +107,7 @@ void radio(u8 nr, u8 ticks);              /* words of the mission, for so long o
 
 /* ---- main.c ---- */
 extern u8 demo;
+extern u8 comp_level;                     /* the free war's computer: 0 easy (the first choice), 1 normal, 2 hard */
 extern u8 war;                            /* which of the side's six, 0 to 5; from FREE_WAR on a war without a task on map war - FREE_WAR */
 #define FREE_WAR 6
 void war_new(u8 me, u8 other, u8 is_demo);   /* a war of nobody's: the demo; else mission `war` of side me */
