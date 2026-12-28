@@ -1,0 +1,20 @@
+wait 5
+click 100 158
+wait 3
+click 100 122
+wait 3
+click 160 118
+wait 3
+wait 200
+move 262 130
+wait 3
+shot test-results/pc/signs-en-00m04s-hover.png
+click 300 128
+wait 3
+move 120 100
+wait 3
+shot test-results/pc/signs-en-00m04s-placing.png
+click 220 170
+wait 3
+shot test-results/pc/signs-en-00m04s-off-green.png
+quit

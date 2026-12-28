@@ -382,6 +382,7 @@ def generated():
         keys_test(),
         howto_pages(),
         remnant_war(),
+        signs_war(1), signs_war(0),
         free_lost(0, 1), free_lost(1, 0), free_lost(2, 0),
         free_army(0, 1, 0),
     ]
@@ -595,6 +596,35 @@ def howto_pages():
     s.click(100, 176)                            # Advice (row 6): off
     s.wait(3)
     s.shot("title-advice-off")
+    s.quit()
+    return s
+
+
+def signs_war(lang=1):
+    """the signs in a free war (Quorum against Mandate) in Danish or English: the night line at the start, the pointer on a
+    panel cell (its line says what it is for), a build placed, a click off the green squares (the line says why)"""
+    s = Script("signs-da" if lang == 1 else "signs-en")
+    s.wait(5)
+    if lang == 0:
+        s.click(100, 158)                        # title: Sprog (row 4) switches to English
+        s.wait(3)
+    s.click(100, 122)                            # title: free war (row 1)
+    s.wait(3)
+    s.click(160, 118)                            # setup: Start (Quorum against Mandate, the first map)
+    s.wait(3)
+    s.war_begins()
+    s.wait(200)
+    s.move(262, 130)
+    s.wait(3)
+    s.shot("hover")
+    s.item(1)                                    # the Mast (50 sand: the bank has 400, the Core needs 500)
+    s.wait(3)
+    s.move(120, 100)
+    s.wait(3)
+    s.shot("placing")
+    s.click(220, 170)                            # far off the green squares: the line says why
+    s.wait(3)
+    s.shot("off-green")
     s.quit()
     return s
 
