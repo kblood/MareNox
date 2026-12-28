@@ -132,6 +132,7 @@ u8 shaft_near(u8 slot, u8 x, u8 y);
 void see_mark(u8 slot, u8 cell, u8 sight, u8 y);
 void see_tick(void);
 void sig_disc(u8 cell, u8 r, u8 add);
+u8 see_ever(u8 slot, u8 cell);
 
 /* fight.c */
 void unit_act(u8 u);

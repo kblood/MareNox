@@ -294,6 +294,49 @@ NOX_COLD nox_u8 nox_mission(const nox_u8 *m, const nox_u8 *map, nox_u16 seed)
     return 0;
 }
 
+/* The goal of the war, for a view that draws it: the place of the first "at" win line, or the thing of the first "gone" win line
+ * that slot 0 has seen (a unit or house named there; fog counts as seen once). Sets *x, *y to the tile and returns the radius in
+ * tiles (2); returns 0 and leaves *x, *y alone when there is no goal to show. Not called by the rules: a build that does not call
+ * it does not carry it. */
+nox_u8 nox_goal(nox_u8 *x, nox_u8 *y)
+{
+    const u8 *c;
+    u8 i, t, gx, gy;
+    if (!g_mission) {
+        return 0;
+    }
+    for (c = m_head + m_head[16]; *c; c += 6) {
+        if (c[0] == NOX_MC_AT) {
+            *x = c[3];
+            *y = c[4];
+            return 2;
+        }
+        if (c[0] != NOX_MC_GONE) {
+            continue;
+        }
+        for (i = 0; i < 8; i++) {
+            t = g_tag[i];
+            if (!(c[1] & (u8)(1 << i)) || t == NOX_NONE || t == NOX_GONE) {
+                continue;
+            }
+            if (t & NOX_BLD) {
+                t &= 0x7F;
+                gx = b_x[t];
+                gy = b_y[t];
+            } else {
+                gx = u_x[t];
+                gy = u_y[t];
+            }
+            if (see_ever(0, NOX_CELL(gx, gy))) {
+                *x = gx;
+                *y = gy;
+                return 2;
+            }
+        }
+    }
+    return 0;
+}
+
 u16 mission_sum(void)
 {
     u8 i, s = m_held;

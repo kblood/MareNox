@@ -68,6 +68,7 @@ void nox_tick(void);                      /* a tenth of a second */
 nox_u16 nox_ticks(void);
 nox_u16 nox_checksum(void);
 nox_u8 nox_winner(void);                  /* a side, or NOX_NONE while the war goes on */
+nox_u8 nox_goal(nox_u8 *x, nox_u8 *y);     /* a mission's goal for a view: its tile in *x, *y and the radius 2 (0: none, nothing set) */
 
 /* ---- set up a mission: free and at once ---- */
 nox_u8 nox_put_unit(nox_u8 kind, nox_u8 x, nox_u8 y);

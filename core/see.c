@@ -79,6 +79,12 @@ void sig_disc(u8 cell, u8 r, u8 add)
     }
 }
 
+/* Whether a slot has seen a cell at all, now or before: 0 never. */
+u8 see_ever(u8 slot, u8 cell)
+{
+    return s_fog[slot][cell];
+}
+
 /* Every tick: a sixteenth of the fog fades one step, a sixteenth of all eyes look again. */
 void see_tick(void)
 {

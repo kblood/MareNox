@@ -8,6 +8,7 @@
   - the hard computer beats the normal one in 60 of 100 games or more, the normal one the easy one in 75;
   - at least 9 of 10 computer games on the PC have a winner within 33 minutes, and each side wins a fifth or more against each other;
   - attack orders (attack.c): every unit that hits buildings shoots within a minute at each enemy building, from eight sides;
+  - the goal for a view (goal.c): an "at" goal named at once, a "gone" goal only where it was seen;
   - saved games (save.c, -DNOX_SAVE): every round trip gives the same checksums, every damaged file is refused, on the PC (also with
     the address and undefined-behaviour sanitizers, when clang has them, and with a file read by a second process) and on the 6502.
 
@@ -89,6 +90,14 @@ def attacks(_):
     ok = "ok   attacks" in out and code == 0
     line = [x for x in out.splitlines() if x.startswith("attack orders")]
     return ok, "attack orders: %s" % (line[0][len("attack orders: "):] if line else "FAILED\n" + out[-400:])
+
+
+def goal(_):
+    """The goal for a view (test/goal.c): the place of an "at" line at once, of a "gone" line only once it was seen."""
+    code, text = sh([pc("goal.c", "goal", "-DNOX_MISSIONS", os.path.join(CORE, "mission.c"))])
+    _, out = sh([os.path.join(OUT, "goal.exe")], limit=300)
+    ok = code == 0 and out.count("ok  ") == 10 and "FAIL" not in out
+    return ok, "goal: " + ("10 ok" if ok else "FAILED\n" + out[-400:])
 
 
 def missions(_):
@@ -202,6 +211,7 @@ def main():
         jobs = [pool.submit(rules, "PC"), pool.submit(rules, "6502")]
         jobs += [pool.submit(bench, p) for p in PARTS] + [pool.submit(missions, 0), pool.submit(games, exe, seeds), pool.submit(levels, lev)]
         jobs.append(pool.submit(attacks, 0))
+        jobs.append(pool.submit(goal, 0))
         jobs.append(pool.submit(saves, 0))
         res = [j.result() for j in jobs]
     for ok, text in res:
