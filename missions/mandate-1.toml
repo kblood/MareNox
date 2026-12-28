@@ -12,9 +12,9 @@ map = """
 ................
 ................
 ..........rrrrrr
-..........rrrrrr
+...........rrrrr
 ..ssssssssssssss
-..sddddddddddsss
+..ssdddddddddsss
 ..sddddddddddsss
 ..sddddddddddsss
 ..sddddddddddsss
@@ -85,8 +85,8 @@ da = "Støvfnug tager helium på mørkt sand."
 en = "The west field is theirs now.|Clear it, or send the haulers far.|Choose quickly."
 da = "Det vestlige felt er deres nu.|Ryd det, eller send høstere langt.|Vælg hurtigt."
 [say.counts]
-en = "The core counts our haulers.|Keep them alive."
-da = "Kernen tæller vore høstere.|Hold dem i live."
+en = "The core is lit.|Keep our haulers alive."
+da = "Dets kerne lyser.|Hold vore høstere i live."
 [say.stilt]
 en = "A stilt by the foundry door. Heavy.|Keep the troopers out of its reach.|It walks slowly."
 da = "En stylte ved støberiets dør. Tung.|Hold astronauterne væk fra den.|Den går langsomt."

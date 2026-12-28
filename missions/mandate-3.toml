@@ -47,15 +47,14 @@ timetable = """
 0   house mast @mast as mast
 0   unit 2 spark @mast
 0   unit 1 stilt @mast
-0   move @mast
-180 say see
-420 unit 2 rider @shaft
-420 attack @gapEast
-420 say riders
-600 unit 2 spark @mast
-600 unit 1 stilt @mast
-600 attack @gapEast
-600 say north
+150 attack @gapEast
+150 unit 2 rider @shaft
+150 attack @gapEast
+150 say riders
+300 unit 2 spark @mast
+300 unit 1 stilt @mast
+300 attack @gapEast
+300 say north
 """
 [places]
 landing = [2, 24]
@@ -68,17 +67,14 @@ mast = [24, 16]
 shaft = [14, 12]
 gapEast = [18, 12]
 [task]
-en = "Destroy the watcher Øje.|It must not see the shaft.|Go round the boulders with wheels."
-da = "Ødelæg vagten Øje.|Den må ikke se skakten.|Gå uden om stenene med hjul."
+en = "Destroy the watcher Øje.|Go round the boulders with wheels."
+da = "Ødelæg vagten Øje.|Gå uden om stenene med hjul."
 [won]
-en = "Øje is down. The shaft is dark.|We count it."
-da = "Øje er nede. Skakten er mørk.|Vi tæller det."
+en = "Øje is down.|We count it."
+da = "Øje er nede.|Vi tæller det."
 [lost]
-en = "Øje saw the shaft, or we fell.|We count again."
-da = "Øje så skakten, eller vi faldt.|Vi tæller igen."
-[say.see]
-en = "Øje sees us standing still. Move."
-da = "Øje ser os stå stille. Bevæg dig."
+en = "The landing fell.|No fighter is left.|We count again."
+da = "Landingen faldt.|Ingen kæmper er tilbage.|Vi tæller igen."
 [say.riders]
 en = "Riders come through the gap.|They shoot from two tiles.|Keep the bulwark whole."
 da = "Ryttere kommer gennem åbningen.|De skyder fra to felter.|Hold bolværket helt."

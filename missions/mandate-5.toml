@@ -84,5 +84,5 @@ da = "Stylter mod nord. Intet signal."
 en = "Riders are on the road.|They shoot from two tiles.|Keep Ortiz back."
 da = "Ryttere er på vejen.|De skyder fra to felter.|Hold Ortiz tilbage."
 [say.mines]
-en = "Something blows up on the road.|Keep her back until it is clear.|Then take her through."
-da = "Noget springer i luften på vejen.|Hold hende tilbage, til den er klar.|Tag hende så igennem."
+en = "A stone falls on the road.|Then take her through."
+da = "En sten falder på vejen.|Tag hende så igennem."

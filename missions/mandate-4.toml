@@ -3,11 +3,11 @@ foe = "quorum"
 third = true
 night = 0
 sand = 400
-clock = 424
+clock = 496
 computer = false
 buildings = ["pad", "bay", "barracks", "gatekeeper", "panels", "refinery", "driver"]
 units = ["hopper", "bulwark", "mender", "hauler", "trooper", "petrel"]
-win = ["time 424", "houses 1 landing"]
+win = ["time 496", "houses 1 landing"]
 lose = ["gone 1 landing"]
 map = """
 ..bbb.bbb.bbc...
@@ -106,8 +106,8 @@ lattice = [20, 8]
 hive = [8, 12]
 foundry = [12, 4]
 [task]
-en = "Hold the landing and the ridge road.|Survive the shadow till night ends.|The driver hits Mast 3 at 1 min 30."
-da = "Hold landingen og landingsvejen.|Overlev skyggen til natten er slut.|Stenkast rammer Mast 3 ved 1 min 30."
+en = "Hold the landing and the ridge road.|Survive the shadow till night ends.|The driver hits once a minute."
+da = "Hold landingen og vejen.|Overlev skyggen til natten er slut.|Stenkasteren rammer hvert minut."
 [won]
 en = "The landing stands. Morning comes.|We count it."
 da = "Landingen står. Morgen kommer.|Vi tæller det."
@@ -118,8 +118,8 @@ da = "Landingen er nede.|Vi tæller igen."
 en = "Wave one: two stilts and two sparks.|South along the ridge road."
 da = "Bølge et: to stylter og to gnister.|Syd ad landevejen."
 [say.road]
-en = "Ground opens on the refinery road.|An ox and a rider are out.|Keep the refinery road clear."
-da = "Jorden åbner sig ved raffinaderiet.|En okse og en rytter er ude.|Hold vejen til raffinaderiet fri."
+en = "Two riders and an ox are out.|Riders come out on the road.|Keep the refinery road clear."
+da = "To ryttere og en okse er ude.|Ryttere kommer ud på vejen.|Hold vejen til raffinaderiet fri."
 [say.second]
 en = "Wave two: lances, a watcher, sparks.|Hold the road."
 da = "Bølge to: lanser, en vagt, gnister.|Hold vejen."
