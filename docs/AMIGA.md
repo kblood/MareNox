@@ -22,7 +22,7 @@ free ROM, fetched on GitHub Actions only.
   works). So the disk holds two programs: the A500's at 0x40000 and the A1200's at 0x100000. `make.py` has the table (`MACHINES`).
 - Disk layout (`make.py`, `make_adf`): boot block (bytes 0 to 1023), directory (1024 to 2047, see below), the A500's program,
   the A1200's program, then the files. Each program is linked at its base (`amiga/boot/program.ld`, `PROGBASE` replaced by
-  `make.py`): code and read-only data, then initialised data, the bss, and a 16 KB stack. `make.py` writes the disk offset, the
+  `make.py`): code and read-only data, then initialised data, the bss, and an 8 KB stack. `make.py` writes the disk offset, the
   file length and the memory size of each program into the table, and the checksum.
 - The test disks are `bench-<part>.adf`, `view.adf`, `war-check.adf` (the war) and `campaign-test.adf`; the game is `mare-nox-amiga.adf`.
 - Chip memory is not used by the bench at all (no DMA, no screen). The bench's numbers sit in the program's own data as the
@@ -138,7 +138,7 @@ is read in the hold now (see the war below).
   of slot 0 stands on tile (7, 7) (the PC's run; the rules are the same on both), clicks it, orders it to tile (12, 9), clicks the
   ground, and scrolls at the edge. The counts are told words (19 the orders, 20 the clicks that chose) and are printed in D1 and
   D2 at the end. CI run 52268649156: `orders 1, clicks that chose 2` on the A500 and the A1200.
-- **The 512 KB question**: the program is 146 432 bytes on the disk and 226 584 bytes in memory (image, data, bss, 16 KB stack),
+- **The 512 KB question**: the program is 146 432 bytes on the disk and 226 584 bytes in memory (image, data, bss, 8 KB stack),
   linked at 0x40000. Alone in a 512 KB chip RAM it would sit at 0x40000 to 0x77A58 and fit, but `AllocAbs` at 0x40000 needs
   the operating system to leave that block free, and on 512 KB alone the Kickstart may take it. Not tested on 512 KB alone.
   The 1 MB test here is 512 KB chip plus 512 KB slow (the slow memory is not used by the program).
@@ -150,11 +150,18 @@ is read in the hold now (see the war below).
   the war's 600 ticks; A1200: 868 (1.23 ms) (run 52268649156).
 - **The frame sync** (fixed): the frame waited for line 1 on `VHPOSR` alone, which has only the low 8 bits of the line, so it also
   matched line 257 and ran twice a picture. The line is 9 bits now (`VPOSR` bit 0 gives bit 8). The `view` has the same loop
-  (`amiga/view/view.c`, `wait_frame`): not changed here.
+  (`amiga/view/view.c`, `wait_frame`): changed the same way (9 bits, `vline()`), so a frame of the view is counted once. The
+  view's numbers per frame are the work in `frame()` and are not changed by the wait; the frames a second are.
 - **Ticks a second** (the goal is 10): run 52268649156, the first and last tick's pictures: A500 **7.56** (79.2 s for 599 ticks),
   A1200 **9.82** (61.0 s). The A500 does not hold 10 yet. A/B on the same code with the redraw scan every picture (run 52270308422):
   7.54 on the A500, so the scan was not the cost; the redraws of the tick and of the unit step every 8 pictures are. The war in the
   test has about 4 units a side; the 40-unit war is **not measured** yet.
+- **The long war** (`war-long.adf`, `war-long.orders`, `make.py check war-long`; CI run 52300784914, A500 only): 3000 ticks,
+  the 30 checksums equal the PC's (`ref.c` built with `WAR_CHECK_TICKS` 3000), and the pointer goes round the window all the
+  time (no clicks, so the rules do not change). Result: `war: 3000 ticks, all checksums equal the PC's; a tick took 3296
+  E-clock units, 4647 us on a 68000 at 7.09 MHz; 2999 ticks took 594.0 s of Amiga time, 5.05 ticks a second (10 is the goal)`.
+  The moving pointer and the scrolls cost about a third of a tick (600 ticks with no pointer: 8.25 a second on the same A500).
+  Not run on the A1200 or with a 40-unit war.
 - **Redraw only what changed**: the picture scans its tiles only after a tick, a click, a move of the window or a turn of the unit
   step (fog, ground, buildings, units and selection are the only things a key holds). A picture with none of them costs a few
   dozen instructions.

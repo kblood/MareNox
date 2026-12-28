@@ -12,6 +12,7 @@
 
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
 #define DMACONR 0x002
+#define VPOSR 0x004
 #define VHPOSR 0x006
 #define COP1LCH 0x080
 #define COP1LCL 0x082
@@ -301,11 +302,18 @@ static void build_copper(void)
     copper[217] = 0xFFFE;
 }
 
+/* The vertical line is 9 bits: VPOSR bit 0 is the top bit (VHPOSR alone has 8, so line 257 matched line 1 and a frame
+   was counted twice). */
+static nox_u16 vline(void)
+{
+    return (nox_u16)(((REG(VPOSR) & 1) << 8) | ((REG(VHPOSR) >> 8) & 0xFF));
+}
+
 static void wait_frame(void)
 {
-    while (((REG(VHPOSR) >> 8) & 0xFF) != 1)
+    while (vline() != 1)
         ;
-    while (((REG(VHPOSR) >> 8) & 0xFF) == 1)
+    while (vline() == 1)
         ;
 }
 
