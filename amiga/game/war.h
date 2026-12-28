@@ -1,0 +1,23 @@
+/* The war's shared state between the picture (war.c) and the hand (hand.c): the window, and the units chosen. */
+#ifndef AMIGA_GAME_WAR_H
+#define AMIGA_GAME_WAR_H
+
+#include "../../core/nox.h"
+
+#define WIN_W 20                     /* tiles across the screen */
+#define WIN_H 16                     /* tiles down the screen */
+#define TILE 16
+#define TELL_ORDERS 19              /* told words after the checksums (war.c, hand.c): the orders given, the clicks that chose */
+#define TELL_CHOICE 20
+
+extern int cam_x, cam_y;             /* the window's corner on the map, in tiles: 0 .. NOX_W - WIN_W, 0 .. NOX_W - WIN_H */
+extern nox_u8 sel[NOX_UPS];          /* 1: one of ours is chosen (the picture marks it) */
+
+/* Moves the window by whole tiles, kept on the map. Every tile of the picture is drawn again then. */
+void cam_move(int dx, int dy);
+
+/* The hand: pointer and mouse, the choice of units, the orders. Once at the start, then once a picture. */
+void hand_start(void);
+void hand_frame(void);
+
+#endif

@@ -75,6 +75,11 @@ void tell_done(void)
     told[TELL_DONE] = 1;
 }
 
+unsigned long tell_spent(void)
+{
+    return spent;
+}
+
 void tell_hold(void)
 {
     __asm__ __volatile__("move.l %0,%%d0" : : "g"(spent) : "d0");

@@ -15,6 +15,10 @@
 #include "../../core/nox.h"
 #include "../bench/tell.h"
 #include "setup.h"
+#include "war.h"
+
+
+
 
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
 #define DMACONR 0x002
@@ -51,15 +55,11 @@
 #define ROW_WORDS 20                 /* a line of one plane: 40 bytes */
 #define SCREEN_LINES 256
 #define ROW_GAP 38                   /* bytes a blit skips after one word to reach the next line of the screen */
-#define WIN_W 20                     /* tiles across the screen */
-#define WIN_H 16                     /* tiles down the screen */
-#define TILE 16
 #define FIRST_LINE 44                /* the first line of the screen (DIWSTRT $2C81) */
 #define LAST_BAND_LINE 211           /* the copper's waits are 8 bits: lines past 255 cannot change colour */
 #define COPPER_WORDS 218
-#define SCREEN_DMA 0x83C0            /* DMA on, bitplanes, copper, blitter */
+#define SCREEN_DMA 0x83E0            /* DMA on, bitplanes, copper, blitter, sprites (the pointer) */
 #define TICK_FRAMES 5                /* 10 ticks a second at 50 pictures */
-#define CAM_STEP 8                   /* pictures between two moves of the window */
 #define UNIT_STEP 8                  /* pictures between two steps of a unit's walk */
 #define WAR_TICKS 600
 #define CHECK_EVERY 100
@@ -70,6 +70,7 @@
 #define K_GROUND_SHIFT 2             /* NOX_G_* in bits 2..4 */
 #define K_BLD 0x20UL                 /* a building: its kind in bits 6..10, its piece in bits 11..13 */
 #define K_UNIT 0x8000UL              /* a unit: its kind in bits 16..20, direction 21..23, step 24 */
+#define K_SEL 0x4000000UL            /* one of ours that is chosen (sel): the corners of the selection */
 
 /* the art of amiga/built/warart.c (amiga/view/convert.py) */
 extern const nox_u16 ground_planes[7][5][16];
@@ -86,9 +87,17 @@ static nox_u16 screen[PLANES][ROW_WORDS * SCREEN_LINES];
 static nox_u16 copper[COPPER_WORDS];
 static const nox_u16 zero16[16] = {0};            /* the black of a tile that no one has seen */
 static unsigned long shown[WIN_W * WIN_H];        /* the key of each tile as it was drawn */
-static int cam_x, cam_y, cam_dx = 1, cam_dy = 1, cam_turn;
+int cam_x, cam_y;                 /* war.h */
+nox_u8 sel[NOX_UPS];              /* war.h */
+/* the corners of a selection: colour 15 (planes 0 to 3, the same mask), nothing in plane 4 */
+static const nox_u16 sel_mask[16] = {
+    0xFFFF, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001,
+    0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0xFFFF
+};
+static const nox_u16 sel_zero[16] = {0};
 static unsigned long frames, next_tick, ticks;
 static int war_done;
+static volatile unsigned long hold_words[4];     /* what the hold leaves in D0 to D3 for the test */
 
 static void set_pointer(int reg, const void *p)
 {
@@ -165,6 +174,8 @@ static unsigned long want(int tx, int ty)
         if (u < NOX_UPS || (fog == 2 && !NOX_HIDDEN(u))) {
             unsigned long step = (frames / UNIT_STEP) & 1;
             k |= K_UNIT | ((unsigned long)u_kind[u] << 16) | ((unsigned long)(u_dir[u] & 7) << 21) | (step << 24);
+            if (u < NOX_UPS && sel[u])
+                k |= K_SEL;
         }
     }
     return k;
@@ -200,6 +211,10 @@ static void draw(int tx, int ty, unsigned long k)
         for (p = 0; p < PLANES; p++)
             blit_cookie(unit_masks[kind][dir][step], unit_planes[kind][dir][step][p], cell(p, tx, ty), 0);
     }
+    if (fog == 2 && (k & K_SEL)) {
+        for (p = 0; p < PLANES; p++)
+            blit_cookie(sel_mask, p < 4 ? sel_mask : sel_zero, cell(p, tx, ty), 0);
+    }
 }
 
 static void redraw(void)
@@ -216,21 +231,21 @@ static void redraw(void)
         }
 }
 
-/* The window moves one tile every CAM_STEP pictures, across and then down, turning at the edges of the map. Every tile
-   is new then. */
-static void move_camera(void)
+/* The window moves by whole tiles, kept on the map (hand.c moves it at the edge of the picture). Every tile is new then. */
+void cam_move(int dx, int dy)
 {
     int i;
 
-    if (cam_turn++ & 1) {
-        cam_x += cam_dx;
-        if (cam_x <= 0 || cam_x >= NOX_W - WIN_W)
-            cam_dx = -cam_dx;
-    } else {
-        cam_y += cam_dy;
-        if (cam_y <= 0 || cam_y >= NOX_W - WIN_H)
-            cam_dy = -cam_dy;
-    }
+    cam_x += dx;
+    cam_y += dy;
+    if (cam_x < 0)
+        cam_x = 0;
+    if (cam_x > NOX_W - WIN_W)
+        cam_x = NOX_W - WIN_W;
+    if (cam_y < 0)
+        cam_y = 0;
+    if (cam_y > NOX_W - WIN_H)
+        cam_y = NOX_W - WIN_H;
     for (i = 0; i < WIN_W * WIN_H; i++)
         shown[i] = SHOWN_NONE;
 }
@@ -334,6 +349,7 @@ int main(void)
         for (i = 0; i < WIN_W * WIN_H; i++)
             shown[i] = SHOWN_NONE;
     }
+    hand_start();
     REG(DMACON) = SCREEN_DMA;
     frames = 0;
     next_tick = 0;
@@ -342,14 +358,19 @@ int main(void)
     while (!war_done) {
         wait_frame();
         frames++;
+        hand_frame();
         if (ticks < WAR_TICKS && frames >= next_tick)
             tick();
-        if (frames % CAM_STEP == 0)
-            move_camera();
         redraw();
         paint_night();
     }
+    hold_words[0] = tell_spent();
+    hold_words[1] = told[TELL_ORDERS];
+    hold_words[2] = told[TELL_CHOICE];
+    hold_words[3] = ticks;
     for (;;)
-        tell_hold();
+        __asm__ __volatile__("move.l %0,%%d0\n\tmove.l %1,%%d1\n\tmove.l %2,%%d2\n\tmove.l %3,%%d3"
+                             : : "m"(hold_words[0]), "m"(hold_words[1]), "m"(hold_words[2]), "m"(hold_words[3])
+                             : "d0", "d1", "d2", "d3");
     return 0;
 }

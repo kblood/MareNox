@@ -62,16 +62,17 @@ jobs:
           python3 amiga/make.py view
           python3 amiga/make.py game
 
-      - name: Run the disks in vAmiga, A500 and A1200 (no sound, no window)
+      - name: Run the war in vAmiga, A500 and A1200 (no sound, no window)
         run: |
           mkdir -p test-results/amiga
+          failed=0
           # The war (step 1): 600 ticks against the PC's checksums, on the A500 and the A1200 with the test's memory ...
           for machine in a500 aga; do
             python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
               amiga/built/war.adf amiga/built/war.orders test-results/amiga/war-$machine \
               > test-results/amiga/war-$machine.txt 2>&1 || true
             echo "== war on $machine"
-            python3 amiga/make.py check game test-results/amiga/war-$machine.txt
+            python3 amiga/make.py check game test-results/amiga/war-$machine.txt || failed=1
           done
           # ... and on an A500 with one megabyte only: 512 KB of chip and 512 KB of slow memory, no fast memory (the older AROS starts on it)
           python3 - <<'PYEOF'
@@ -85,7 +86,21 @@ jobs:
           print(said)
           PYEOF
           echo "== war on a500 with one megabyte"
-          python3 amiga/make.py check game test-results/amiga/war-a500-1mb.txt
+          python3 amiga/make.py check game test-results/amiga/war-a500-1mb.txt || failed=1
+          # The pointer and the orders (step 2): the mouse moves, two clicks, orders, the window at the edge; the pictures are kept
+          for machine in a500 aga; do
+            python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
+              amiga/built/war.adf amiga/built/war-input.orders test-results/amiga/input-$machine \
+              > test-results/amiga/input-$machine.txt 2>&1 || true
+            echo "== pointer and orders on $machine"
+            python3 amiga/make.py check input test-results/amiga/input-$machine.txt || failed=1
+          done
+          exit $failed
+
+      - name: Run the bench and the view in vAmiga (after the war; also when the war failed)
+        if: always()
+        run: |
+          mkdir -p test-results/amiga
           # A probe first: where the processor is, and a watch of the places it runs in (for a bench that does not end). Never fails.
           python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms a500 \
             amiga/built/bench-fight.adf amiga/built/probe-fight.orders test-results/amiga/probe-fight-a500 \
