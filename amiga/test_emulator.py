@@ -90,8 +90,6 @@ def panel_orders():
             n += 1
             if action == "left":
                 downs += 1
-                if downs == 1:
-                    text += "word 82 0\n"    # diagnosis: the polls that found the left button down before any click
                 text += trail(downs)
             window = x < 240 and 16 <= y < 240
             if action == "left" and window:

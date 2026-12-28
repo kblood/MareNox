@@ -3,7 +3,6 @@
    The keyboard sends one byte a key event on CIA-A's serial port: the byte is the key code inverted and rotated, its top bit
    says "released". The keyboard waits for the handshake (CIA-A's SPMODE pulse) before it sends the next one. */
 #include "input.h"
-#include "../bench/tell.h"
 
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
 #define JOY0DAT 0x00A
@@ -21,8 +20,6 @@
 static int mx, my;
 static nox_u8 prev_jx, prev_jy;
 static int left, right;
-static unsigned long last_poll;   /* the E-clock count at the last poll: the gaps between polls are the slow stretches */
-static int polled;
 struct edge {
     int x, y, ready;
 };
@@ -80,22 +77,6 @@ void in_poll(void)
     int dx = (nox_u8)(jx - prev_jx), dy = (nox_u8)(jy - prev_jy);
     int now_left = !(CIAA_PRA & 0x40), now_right = !(REG(POTINP) & 0x0400);
     nox_u8 icr;
-
-    told[TELL_POLLS] = (nox_u16)(told[TELL_POLLS] + 1);
-    if (now_left)
-        told[TELL_DOWN] = (nox_u16)(told[TELL_DOWN] + 1);
-    {
-        unsigned long t = tell_clock();
-        if (polled) {
-            unsigned long gap = (t - last_poll) >> 4;
-            if (gap > told[TELL_GAP])
-                told[TELL_GAP] = (nox_u16)(gap > 0xFFFF ? 0xFFFF : gap);
-        }
-        if (dx || dy)
-            told[TELL_GAP] = 0;      /* the longest gap since the pointer last moved: the stretch before a click */
-        last_poll = t;
-        polled = 1;
-    }
 
     if (dx > 127)
         dx -= 256;
