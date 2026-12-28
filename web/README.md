@@ -40,6 +40,8 @@ a private window, for example), it lives for this visit only. *open all* at the 
 mission (for looking; it does not count as won). The hidden ending comes when the sixth mission of all three sides is won.
 What a mission lets you build and make is the mission's own; the rest is not on the build and make lists.
 
+**Tips.** A free war shows its tips one at a time in the message line of the panel, the same words as the PC: the goal at 5 s, the first collector, the power, the first fighter, sand piling up, dark sand, a scout. Each shows once in a war, 20 s apart, never over an alarm. *Advice: off* on the title switches them off; the choice is kept in the browser. *How to play* is on the title and in a war (beside Attack and Pause, the war stands still while its seven pages are open).
+
 **Saved games.** In a war, *Save* keeps it in the browser and *File* downloads it as a file. The title has *Continue* (the newest save,
 with its side, mission or free war, map, game time and date) and *Load a saved game file*. The page also saves by itself every two
 minutes of a war and when the page is hidden. A damaged or cut file is refused with a sentence, and the war on the screen stays.

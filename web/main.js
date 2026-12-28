@@ -19,6 +19,8 @@ import { TEXT } from './texts.js';
 import { getScene, timelineOf, renderFrame, toRGB, W as SCENE_W, H as SCENE_H } from './scenes.js';
 import { TUNES } from './built/tunes.js';
 import { UI_CSS } from './ui-css.js';
+import { createHowTo, HOWTO_CSS } from './howto.js';
+import { readAdvice, writeAdvice } from './tips.js';
 import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, AUTO_MS } from './save.js';
 import LOGO from '../art/logo/fine/logo.png';
 
@@ -47,6 +49,8 @@ function storageOrNull() {
 }
 const progress = createProgress(storageOrNull());
 const store = storageOrNull();
+// the tips of the free war (web/tips.js): on unless switched off on the title; kept in the browser
+let adviceOn = readAdvice(store);
 
 // the computer's level of a trial battle: easy first, then the last one chosen (0 easy, 1 normal, 2 hard)
 const LEVELS = [0, 1, 2];
@@ -182,6 +186,12 @@ function showMenu(note) {
     showMenu();
   });
   box.appendChild(snd);
+  box.appendChild(button(t('menu.advice', { s: t(adviceOn ? 'word.on' : 'word.off') }), () => {
+    adviceOn = !adviceOn;
+    writeAdvice(store, adviceOn);
+    showMenu();
+  }));
+  box.appendChild(button(t('menu.howto'), () => showHowTo()));
   box.appendChild(button(t('menu.load_file'), () => pickFile()));
   if (note) box.appendChild(el('div', 'cmp-small', note));
   page.appendChild(pic);
@@ -189,6 +199,42 @@ function showMenu(note) {
   app.appendChild(page);
   paintTitle(pic);
   if (TEST) ready();
+}
+
+// How to play from the title: the pages in their own screen; Close (or Esc after the first page) goes back to the title
+function showHowTo() {
+  clear();
+  screen = 'howto';
+  const page = el('div', 'menu');
+  const box = el('div', 'menu-box howto-page');
+  box.appendChild(createHowTo({
+    doc: document, win: window, lang, roster: core.roster, picture: pictureOf, onClose: () => showMenu(),
+  }).el);
+  page.appendChild(box);
+  app.appendChild(page);
+  if (TEST) ready();
+}
+
+// How to play from a war: the war stands still while the pages are open, and goes on as it was when they close
+function showHowToInWar() {
+  if (!battle) return;
+  const b = battle;
+  const running = b.running && !b.over;
+  b.running = false;
+  cancelAnimationFrame(b.raf);
+  const cover = el('div', 'howto-over');
+  cover.appendChild(createHowTo({
+    doc: document, win: window, lang, roster: core.roster, picture: pictureOf,
+    onClose: () => {
+      cover.remove();
+      if (running && battle === b && !b.over) {
+        b.running = true;
+        b.last = performance.now();
+        b.raf = requestAnimationFrame(frame);
+      }
+    },
+  }).el);
+  b.root.appendChild(cover);
 }
 
 // the setup of a trial battle (you against a computer) or of a watch (two computers); the seed is read from its box
@@ -363,7 +409,7 @@ async function playStory(names, then = () => showMenu()) {
   const canvas = el('canvas', 'stage');
   const bar = el('div', 'story-bar');
   bar.appendChild(el('span', 'story-hint', t('menu.story_hint')));
-  const back = button(t('menu.menu'), () => leaveStory(), 'mn-btn story-back');
+  const back = button(t('story.skip'), () => leaveStory(), 'mn-btn story-back');
   bar.appendChild(back);
   page.appendChild(canvas);
   page.appendChild(bar);
@@ -492,8 +538,12 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
     doc: document, win: window,
     // the campaign's rules: what the mission allows (absent: all)
     ...(mission ? { mayBuild: (kind) => core.mayBuild(kind), mayMake: (kind) => core.mayMake(kind) } : {}),
+    tips: !mission && !(watch || WATCH) && adviceOn,
   });
   // the way out or the goal of a campaign mission: a blinking frame on the map and the small map
+  // How to play in the war: beside Attack and Pause in the panel (the top line of the war stays one row on a phone)
+  const tools = root.querySelector('.mn-tools');
+  if (tools) tools.appendChild(button(t('menu.howto'), () => showHowToInWar(), 'mn-btn game-howto'));
   ui.goals = mission ? core.winPlaces(missionIndex(mission.side, mission.k)) : [];
   ui.loses = mission ? core.losePlaces(missionIndex(mission.side, mission.k)) : [];   // the way lost: a red frame
   battle = {
@@ -820,7 +870,7 @@ async function boot() {
   if (!document.getElementById('mn-ui-style')) {
     const style = el('style');
     style.id = 'mn-ui-style';
-    style.textContent = UI_CSS + CAMPAIGN_CSS;
+    style.textContent = UI_CSS + CAMPAIGN_CSS + HOWTO_CSS;
     document.head.appendChild(style);
   }
   await Promise.all([corePromise, imagesPromise, soundPromise]);

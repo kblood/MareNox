@@ -13,9 +13,10 @@
 .mn-stock { display: flex; flex-wrap: wrap; gap: 4px 10px; font-weight: bold; }
 .mn-sand { color: #ffc648; }
 .mn-he { color: #a45fd0; }
-.mn-pow { color: #6fe3ea; }
+.mn-pow { color: #6fe3ea; cursor: help; }
 .mn-short .mn-pow { color: #d8372f; }
 .mn-hint { min-height: 2.5em; color: #ffc648; }
+.mn-hint.mn-red { color: #d8372f; font-weight: bold; }
 .mn-what { min-height: 1.4em; color: #f4f8ff; }
 .mn-sel { display: flex; flex-direction: column; gap: 3px; min-height: 0; }
 .mn-sel-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
