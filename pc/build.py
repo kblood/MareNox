@@ -266,7 +266,9 @@ def main(argv):
         src = HERE / "test" / f"{argv[1]}.c"
         m = re.match(r"/\* with: (.*?) \*/", src.read_text(encoding="utf-8"))
         more = [HERE / "test" / "quiet.c" if w == "quiet" else HERE / w for w in (m.group(1).split() if m else [])]
-        build("test-" + argv[1], CORE + [HERE / "base.c", HERE / "head.c", src] + more)
+        has_hand = HERE / "hand.c" in more or "../hand.c" in src.read_text(encoding="utf-8")   # head.c asks the hand: a stub when there is none
+        stub = [] if has_hand else [HERE / "test" / "stub-hand.c"]
+        build("test-" + argv[1], CORE + [HERE / "base.c", HERE / "head.c", src] + more + stub)
     elif argv in (["sdl"], ["win64"]):
         sdl_program(argv[0])
     else:
