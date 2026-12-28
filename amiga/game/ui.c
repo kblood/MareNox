@@ -158,6 +158,61 @@ int ui_wait(unsigned long frames)
     }
 }
 
+/* The help page: 36 glyphs a line (a margin of 16 dots at each side), 10 dots a line, 6 more after a paragraph; the keys
+   start at HELP_KEYS_Y. Layout_test.py checks that every page of both languages fits between HELP_TEXT_Y and HELP_KEYS_Y. */
+#define HELP_CHARS 36
+#define HELP_LINE 10
+#define HELP_GAP 6
+#define HELP_TEXT_Y 26
+#define HELP_KEYS_Y 226
+#define HELP_MARKS_Y 248
+
+int ui_help(const nox_u8 *s, int n, int page, int pages, const nox_u8 *keys, int nkeys, int state)
+{
+    int start[40], len[40], lines, title = 0, i, y = HELP_TEXT_Y;
+    int kstart[4], klen[4], klines, x0;
+    lines = txt_wrap(s, n, HELP_CHARS, start, len, 40);
+    title = lines;                                 /* the lines before the first paragraph break: the title */
+    for (i = 1; i < lines; i++) {
+        if (s[start[i] - 1] == G_BAR) {
+            title = i;
+            break;
+        }
+    }
+    scr_fill(0, 0, SCR_W, SCR_H, 0);
+    for (i = 0; i < lines; i++) {
+        if (i > 0 && s[start[i] - 1] == G_BAR)
+            y += HELP_GAP;
+        if (i < title)
+            txt_draw((SCR_W - CHAR_W * len[i]) / 2, y, C_BRIGHT, s + start[i], len[i]);
+        else
+            txt_draw(2 * CHAR_W, y, C_NORMAL, s + start[i], len[i]);
+        y += HELP_LINE;
+    }
+    klines = txt_wrap(keys, nkeys, 32, kstart, klen, 2);   /* "Esc: back." stays on its line */
+    for (i = 0; i < klines; i++)
+        txt_draw((SCR_W - CHAR_W * klen[i]) / 2, HELP_KEYS_Y + HELP_LINE * i, C_NORMAL, keys + kstart[i], klen[i]);
+    x0 = (SCR_W - (8 * (pages - 1) + 5)) / 2;     /* the marks: 5 x 3 dots, 8 apart, centred */
+    for (i = 0; i < pages; i++)
+        scr_fill(x0 + 8 * i, HELP_MARKS_Y, 5, 3, i == page ? C_BRIGHT : C_DIM);
+    in_flush();
+    told[TELL_STATE] = (nox_u16)state;
+    for (;;) {
+        int k;
+        ui_frame();
+        if (in_left_press())
+            return 1;
+        while ((k = in_key()) >= 0) {
+            if (k == KEY_RETURN || k == KEY_SPACE || k == KEY_RIGHT)
+                return 1;
+            if (k == KEY_LEFT)
+                return -1;
+            if (k == KEY_ESC)
+                return 0;
+        }
+    }
+}
+
 int ui_page(const nox_u8 *s, int n, int state)
 {
     int start[16], len[16], lines, i;
