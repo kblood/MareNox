@@ -46,7 +46,8 @@ class Vice:
     def __init__(self, crt, roms, port=None, more=("+sound", "-warp"), system="-pal"):
         port = port or free_port()
         self.log = open(f"vice-{port}.log", "w")
-        args = ["xvfb-run", "-a", "x64sc", "-default", "-kernal", roms / "kernal", "-basic", roms / "basic", "-chargen", roms / "chargen"]
+        args = ["xvfb-run", "-a", "-s", "-screen 0 1024x768x24", "x64sc",   # 24-bit: the 8-bit default stalls the GTK/OpenGL window
+                 "-default", "-kernal", roms / "kernal", "-basic", roms / "basic", "-chargen", roms / "chargen"]
         args += ["-drive8type", "0", *more, system, "-binarymonitor", "-binarymonitoraddress", f"ip4://127.0.0.1:{port}"]
         # Its own process group: closing it ends xvfb-run and the emulator behind it, not only the wrapper.
         self.process = subprocess.Popen(

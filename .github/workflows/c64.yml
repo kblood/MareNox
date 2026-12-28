@@ -45,7 +45,7 @@ jobs:
           MOS_BIN: /home/runner/llvm-mos/bin
         run: python3 c64/view/bench/run.py
       - name: Played in VICE, no sound
-        run: timeout 300 xvfb-run -a python3 c64/view/test.py
+        run: timeout 300 python3 c64/view/test.py   # vice.py starts its own 24-bit display
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
