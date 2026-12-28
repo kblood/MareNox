@@ -5,6 +5,7 @@
 #include "panel.h"
 #include "scenes.h"
 #include "wish.h"
+#include "mission.h"
 
 u8 demo, war;
 static u8 tick_at, scroll_at, was_war, tune_wait;
@@ -13,9 +14,6 @@ static u8 tick_at, scroll_at, was_war, tune_wait;
 #define STAGE(n) (REG(0x0340) = (n))      /* for the tests: how far the start has come */
 #define TICK 5
 
-static const u8 WAR_MAP[6] = WAR_MAPS;
-/* whom the wars are against, by side */
-static const u8 FOE[18] = {1, 1, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1};
 static const u8 MAIN[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
 
 static void tune(u8 nr)
@@ -24,25 +22,91 @@ static void tune(u8 nr)
     tune_start = 1;
 }
 
-void new_game(u8 me, u8 other, u8 is_demo)
+u8 msn_bank;
+u16 msn_at;
+static u16 sec_left;
+static u8 sec, ended;
+
+/* The mission's part of a tick: its words, its clock, its end. */
+static void mission(void)
 {
-    u8 map = WAR_MAP[war], i;
-    REG(0xD011) = 0x0B;                    /* dark while it is made */
-    REG(0xD015) = 0;
+    u8 i;
+    if (demo || war >= FREE_WAR) {
+        return;
+    }
+    for (i = 0; i < g_nev; i++) {
+        if (g_ev[i][0] == NOX_EV_SAY) {
+            radio(g_ev[i][1], 100);
+        }
+    }
+    if (nox_winner() != NOX_NONE) {
+        if (!ended) {
+            ended = 1;
+            radio(nox_winner() == g_side[ME] ? 1 : 2, 60);
+        }
+        return;
+    }
+    if (g_limit && !sec) {
+        sec = 10;
+        panel_clock(sec_left);
+        if (sec_left) {
+            sec_left--;
+        }
+    }
+    sec--;
+}
+
+/* bytes of the mission's rules, for core/mission.c */
+void nox_far(u8 *to, u16 at, u8 n) { cart_get(to, msn_bank, msn_at + 256 + at, n); }
+
+static void cold(void)
+{
+    u8 *to = (u8 *)0xE000;
+    do {
+        cart_get(to, BANK_COLD, (u16)to - 0x6000, 128);
+        to += 128;
+    } while (to != (u8 *)0xF800);
+}
+
+COLD static void new_game(u8 me, u8 other, u8 is_demo)
+{
+    u8 map = is_demo ? DEMO_MAP : (u8)(war - FREE_WAR), free = is_demo || war >= FREE_WAR;
+    u8 i, x, y;
+    u16 seed;
     tune(NOX_NONE);
     demo = all_seen = is_demo;
+    i = (u8)(6 * me + war);
+    msn_bank = (u8)(BANK_MISSIONS + (i >> 1));
+    msn_at = i & 1 ? 0xA000 : 0x8000;
     for (i = 0; i < 4; i++) {              /* the map lies in the map's letters while the rules read it */
-        cart_get(CHARSET + ((u16)i << 6), BANK_MISC, 0xA800 + ((u16)map << 8) + ((u16)i << 6), 64);
+        cart_get(CHARSET + ((u16)i << 6), free ? BANK_MISC : msn_bank, (free ? 0xA800 + ((u16)map << 8) : msn_at) + ((u16)i << 6), 64);
     }
-    nox_start(CHARSET, me, other, (u8)(frames % NOX_SUN_LOOP), (u16)((frames << 8) | 0x5A));
-    nox_put_bld(MAIN[me], 3, 3);
-    nox_put_bld(MAIN[other], 26, 27);
-    nox_computer(1);
-    if (is_demo) {
-        nox_computer(0);
+    seed = (u16)((frames << 8) | 0x5A);
+    if (free) {
+        nox_start(CHARSET, me, other, (u8)(frames % NOX_SUN_LOOP), seed);
+        nox_put_bld(MAIN[me], 3, 3);
+        nox_put_bld(MAIN[other], 26, 27);
+        nox_computer(1);
+        if (is_demo) {
+            nox_computer(0);
+        }
+    } else {
+        nox_mission(0, CHARSET, seed);
     }
-    vx = 0;
-    vy = 0;
+    x = u_x[0];                            /* the window begins at what is ours */
+    y = u_y[0];
+    if (b_kind[0] != NOX_NONE) {
+        x = b_x[0];
+        y = b_y[0];
+    }
+    vx = x > COLS / 4 ? (u8)((x << 1) - COLS / 2) : 0;
+    vy = y > ROWS / 4 ? (u8)((y << 1) - ROWS / 2) : 0;
+    if (vx > VX_MAX) {
+        vx = VX_MAX;
+    }
+    if (vy > VY_MAX) {
+        vy = VY_MAX;
+    }
     view_start();
     view_all();
     view_night();
@@ -52,11 +116,24 @@ void new_game(u8 me, u8 other, u8 is_demo)
     panel_window();
     hand_tick();
     panel_words();
+    if (!free) {
+        sec_left = g_limit;
+        radio(0, 120);
+    }
+    ended = sec = 0;
     was_war = 0;
     tune_wait = 0;
     tune(is_demo ? TUNE_TITLE : (u8)(TUNE_SIDES + 3 * me));
     tick_at = scroll_at = frames;
     REG(0xD011) = 0x1B;
+}
+
+void war_new(u8 me, u8 other, u8 is_demo)
+{
+    REG(0xD011) = 0x0B;                    /* dark while it is made */
+    REG(0xD015) = 0;
+    cold();
+    new_game(me, other, is_demo);
 }
 
 static void film(u8 first, u8 second, u8 side)
@@ -73,12 +150,21 @@ static void film(u8 first, u8 second, u8 side)
 void war_story(u8 side, u8 nr)
 {
     war = nr;
+    if (nr >= FREE_WAR) {
+        nr = side + 1 + (frames & 1);      /* one of the two others */
+        war_new(side, (u8)(nr > 2 ? nr - 3 : nr), 0);
+        return;
+    }
     film((u8)(SC_QUORUM_1 + 6 * side + nr), NOX_NONE, side);
 }
 
 void war_over(void)
 {
     u8 side = g_side[ME], won = (u8)(SC_WIN_QUORUM + side);
+    if (war >= FREE_WAR) {
+        war_new(0, 1, 1);
+        return;
+    }
     if (nox_winner() != side) {
         film(SC_DEFEAT, NOX_NONE, side);   /* and the same war again */
     }
@@ -94,7 +180,7 @@ static void tunes(void)
     u8 i, war = 0, w = nox_winner();
     if (demo) {
         if (w != NOX_NONE) {
-            new_game((u8)(frames % 3), (u8)((frames % 3) == 2 ? 0 : (frames % 3) + 1), 1);
+            war_new((u8)(frames % 3), (u8)((frames % 3) == 2 ? 0 : (frames % 3) + 1), 1);
         }
         return;
     }
@@ -181,17 +267,17 @@ int main(void)
     REG(0xD022) = 0;
     hand_x = 80;
     hand_y = 80;
+    cold();
     panel_start();
     STAGE(2);
     irq_start();
     lang = WISH[W_LANG] != 0;
     i = WISH[W_SIDE];
-    war = 4;                               /* the demo's map: the one with boulders */
     if (i < 3) {
         war = WISH[W_WAR];
-        new_game((u8)i, FOE[6 * (u8)i + war], 0);
+        war_new((u8)i, 0, 0);
     } else {
-        new_game(0, 1, 1);
+        war_new(0, 1, 1);
     }
     STAGE(3);
     for (;;) {
@@ -205,6 +291,7 @@ int main(void)
             nox_tick();
             view_tick();
             hand_tick();
+            mission();
             panel_words();
             tunes();
         } else if ((seen = hand_want ? hand_want : drift()) != 0 && (u8)(frames - scroll_at) >= 2) {

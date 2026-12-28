@@ -22,7 +22,7 @@ FILM = HERE.parent / "film"
 OUT = HERE / "built"
 PACK = OUT / "pack"
 BIN = Path(os.environ.get("MOS_BIN", "E:/Devstuff/GameDev/MareNox-tools/llvm-mos/bin"))
-CORE = ["nox", "see", "way", "move", "fight", "work", "ai", "tables"]
+CORE = ["nox", "see", "way", "move", "fight", "work", "ai", "tables", "mission"]
 GAME = ["main", "view", "panel", "hand"]
 TUNES = ["title", "briefing", "defeat"] + [f"{s}-{k}" for s in ("quorum", "mandate", "remnant")
                                           for k in ("calm", "battle", "victory")]
@@ -154,11 +154,13 @@ def main():
     misc = 4 + len(pics)
     first_tune = misc + 2
     film_at = first_tune + len(tunes)
-    films, film_h, notes = film_pack.pack(film_at + 1, {t: first_tune + i for i, t in enumerate(TUNES)})
+    missions = (PACK / "missions.bin").read_bytes()
+    missions = [missions[i:i + BANK] for i in range(0, len(missions), BANK)]
+    films, film_h, notes = film_pack.pack(film_at + 2 + len(missions), {t: first_tune + i for i, t in enumerate(TUNES)})
     (OUT / "film").mkdir(exist_ok=True)
     (OUT / "film" / "scenes.h").write_text(film_h, encoding="ascii")
     (OUT / "banks.h").write_text("/* Written by c64/game/build.py. */\n"
-                                 f"#define BANK_PICS 4\n#define BANK_MISC {misc}\n#define BANK_TUNES {first_tune}\n"
+                                 f"#define BANK_PICS 4\n#define BANK_MISC {misc}\n#define BANK_TUNES {first_tune}\n#define BANK_MISSIONS {film_at + 1}\n#define BANK_COLD {film_at + 1 + len(missions)}\n"
                                  f"#define TUNE_TITLE {TUNES.index('title')}\n#define TUNE_DEFEAT {TUNES.index('defeat')}\n"
                                  f"#define TUNE_SIDES {TUNES.index('quorum-calm')}\n", encoding="ascii")
     shifts = scroll()
@@ -166,20 +168,26 @@ def main():
     with ThreadPoolExecutor(2) as pool:
         war = pool.submit(program, "marenox", {**entries, "BANK_SHIFT": misc + 1}, HERE / "link.ld",
                           [HERE / f"{s}.c" for s in GAME] + [HERE / "low.s", PACK / "gen.c"] + [ROOT / "core" / f"{s}.c" for s in CORE],
-                          "-I", HERE, *include, "-I", PACK, "-I", ROOT / "core")
+                          "-I", HERE, *include, "-I", PACK, "-I", ROOT / "core", "-DNOX_MISSIONS", "-DNOX_MISSION_FAR",
+                          "-DNOX_COLD=__attribute__((noinline,section(\".cold\")))", "-DNOX_COLD_DATA=__attribute__((section(\".colddata\")))",
+                          "-Wl,--no-check-sections")
         film = pool.submit(program, "film", entries, FILM / "link.ld", [FILM / "film.c", FILM / "low.s"], "-I", FILM, *include)
         (image, sym), (film_image, film_sym) = war.result(), film.result()
+    run(tool("llvm-objcopy"), "-O", "binary", "-j", ".cold", OUT / "marenox.bin.elf", OUT / "cold.bin")
+    cold = (OUT / "cold.bin").read_bytes()
+    assert sym["f_dir"] == 0xE000, "the ways must be the first in high: the cold code is copied over them"
     b = boot(begin=sym["_start"], begin_film=film_sym["_start"], BANK_FILM=film_at)
     full = image.ljust(0xB800, b"\0")
     assert len(full) == 0xB800, f"the program has {len(image)} bytes"
     banks = [full[:0x2000] + b, full[0x2000:0x6000], full[0x6000:0xA000], full[0xA000:]]
-    banks += pics + [(PACK / "misc.bin").read_bytes(), shifts] + tunes + [film_image.ljust(BANK, b"\0")] + films
+    banks += pics + [(PACK / "misc.bin").read_bytes(), shifts] + tunes + [film_image.ljust(BANK, b"\0")] + missions + [cold.ljust(BANK, b"\0")] + films
     assert len(banks) <= 64, f"{len(banks)} banks"
     (OUT / "marenox.crt").write_bytes(crt(banks, "MARE NOX"))
     for n, i, s, top in (("game", image, sym, 0xC000), ("films", film_image, film_sym, 0x4000)):
         end = s["__heap_start"] if "__heap_start" in s else s["__bss_end"]
         assert end <= top - (0 if n == "game" else 0x100), f"{n}: memory to ${end:04x}"
         print(f"{n}: {len(i)} bytes, with its memory to ${end:04x} of ${top:04x}")
+    print(f"the start of a war: {len(cold)} of 6144 bytes")
     for n in notes:
         print("films:", n)
     print(f"{len(banks)} of 64 banks", flush=True)

@@ -11,12 +11,14 @@ MEMORY {
     low (rw) : ORIGIN = 0x0600, LENGTH = 0x0200   /* $0400-$05FF: the music */
     ram (rw) : ORIGIN = 0x0800, LENGTH = 0xB800
     high (rw) : ORIGIN = 0xE000, LENGTH = 0x1FF0
+    cold (rwx) : ORIGIN = 0xE000, LENGTH = 0x1800  /* the start of a war (game.h, COLD), in the place of the ways, f_dir */
 }
 REGION_ALIAS("c_readonly", ram)
 REGION_ALIAS("c_writeable", ram)
 
 SECTIONS {
     .high (NOLOAD) : { *(.bss.f_dir .bss.m_amt .bss.s_fog .bss.s_sig) } > high
+    .cold : { *(.cold .colddata) } > cold
     .two (NOLOAD) : { *(.bss.v_rec .bss.v_base .bss.v_fire) } > two        /* the start clears these two */
     .three (NOLOAD) : { *(.bss.v_foot .bss.v_mid) } > three
     .low (NOLOAD) : { *(.low) } > low         /* what the interrupt uses: it may come while the cartridge is in sight */

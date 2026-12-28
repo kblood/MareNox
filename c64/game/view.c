@@ -18,7 +18,7 @@ static u8 v_fire[NOX_UNITS];              /* ticks left of the picture of shooti
 static u8 v_base[NOX_UNITS];              /* its kind's first record */
 
 static u8 vb_stage[NOX_BLDS];             /* NOX_NONE: not drawn */
-static const u16 *vb_rec[NOX_BLDS];       /* the records of its stage, row by row */
+static u16 vb_rec[NOX_BLDS];              /* where the records of its stage begin in the cartridge's list, row by row */
 static u8 vb_x[NOX_BLDS], vb_y[NOX_BLDS], vb_w[NOX_BLDS], vb_h[NOX_BLDS];
 
 static u8 rec_group[N_RECS];              /* where a record is in the store, NOX_NONE: nowhere */
@@ -50,6 +50,14 @@ static const u8 by[4][4] = {{0, 0, 0, 0}, {0, 1, 2, 3}, {0, 2, 4, 6}, {0, 3, 6, 
 #define SEEN_NOW(cell) (all_seen || s_fog[ME][cell] > 1)
 
 /* ---------------------------------------------------------------- the store of pictures */
+
+/* The record of a building's tile: the list lies in the cartridge. */
+static u16 listed(u16 at)
+{
+    static u16 rec;
+    cart_get(&rec, BANK_MISC, 0xB800 + (at << 1), 2);
+    return rec;
+}
 
 static void sweep(void)
 {
@@ -153,7 +161,7 @@ static u8 cell_at(u8 mx, u8 my)
     if (o & NOX_BLD) {
         u = o & 0x7F;
         if (vb_stage[u] != NOX_NONE) {
-            s = slot_of(vb_rec[u][(u8)(by[vb_w[u]][(u8)(ty - vb_y[u])] + (u8)(tx - vb_x[u]))]);
+            s = slot_of(listed(vb_rec[u] + (u8)(by[vb_w[u]][(u8)(ty - vb_y[u])] + (u8)(tx - vb_x[u]))));
             if (s) {
                 s += k;
                 cc = slot_col[s];
@@ -397,7 +405,7 @@ static u8 stage_of(u8 b)
 static void bld_look(u8 b)
 {
     u8 k = b_kind[b], st, was = vb_stage[b], x, y, w, h, s, i;
-    const u16 *r, *old;
+    u16 r, old, rec;
     if (k == NOX_NONE) {
         if (was != NOX_NONE) {
             vb_stage[b] = NOX_NONE;
@@ -417,25 +425,25 @@ static void bld_look(u8 b)
     h = vb_h[b] = nox_b_h[k];
     vb_x[b] = b_x[b];
     vb_y[b] = b_y[b];
-    r = gen_bld_rec + gen_bld_off[k];
+    r = gen_bld_off[k];
     s = by[w][h];
     for (i = st; i; i--) {
         r += s;
     }
-    old = was == NOX_NONE ? 0 : vb_rec[b];
+    old = was == NOX_NONE ? DROP : vb_rec[b];
     vb_rec[b] = r;
     vb_stage[b] = st;
     for (y = 0; y < h; y++) {
         for (x = 0; x < w; x++) {
             u8 mx = (u8)((vb_x[b] + x) << 1), my = (u8)((vb_y[b] + y) << 1);
-            if ((!old || *old != *r) && near(mx, my) && SEEN(FOG_CELL(mx, my))) {
-                s = slot_of(*r);
+            if (near(mx, my) && SEEN(FOG_CELL(mx, my)) && ((rec = listed(r)), old == DROP || listed(old) != rec)) {
+                s = slot_of(rec);
                 if (s) {
                     put4(mx, my, s, 0);
                 }
             }
             r++;
-            if (old) {
+            if (old != DROP) {
                 old++;
             }
         }
@@ -700,7 +708,7 @@ void view_tick(void)
     view_night();
 }
 
-void view_start(void)
+COLD void view_start(void)
 {
     u16 t, i;
     u8 x, y;

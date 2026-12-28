@@ -66,7 +66,7 @@ void say_number(u8 row, u8 col, u8 wide, u8 colour, u16 n)
     }
 }
 
-void panel_side(u8 side)
+COLD void panel_side(u8 side)
 {
     static const u8 COL[3] = {3, 7, 5};
     u8 r, c;
@@ -94,7 +94,7 @@ void panel_fresh(void)
     say_text(0, 27, 5, 7, T_POWER);
 }
 
-void panel_start(void)
+COLD void panel_start(void)
 {
     static u8 buf[64];
     u8 i, j, *p = rows[0];
@@ -157,6 +157,35 @@ void panel_mini(void)
     y = (u8)((y + 1) & (NOX_W - 1));
 }
 
+void panel_radio(u8 nr)
+{
+    u8 w[31], r, i;
+    u16 at = msn_at + (lang ? 0x1200 : 0x400) + ((u16)nr << 7);
+    for (r = 1; r < 5; r++) {
+        cart_get(w, msn_bank, at, 31);     /* a row at a time: the picture's interrupts wait for each copy */
+        at += 31;
+        for (i = 0; i < 31; i++) {
+            rows[r][9 + i] = w[i];
+            COL_OF(rows[r])[9 + i] = side_col;
+        }
+    }
+}
+
+void panel_clock(u16 s)
+{
+    u8 m = 0;
+    while (s >= 60) {
+        s -= 60;
+        m++;
+    }
+    say_number(4, 1, 2, m ? 1 : 2, m);
+    rows[4][3] = 26;                       /* : */
+    COL_OF(rows[4])[3] = 1;
+    rows[4][4] = 16;
+    COL_OF(rows[4])[4] = m ? 1 : 2;
+    say_number(4, s < 10 ? 5 : 4, 2, m ? 1 : 2, s);
+}
+
 void panel_window(void)
 {
     volatile u8 *vic = (volatile u8 *)0xD000;
@@ -185,6 +214,9 @@ void panel_words(void)
         rows[0][36] = 15;                  /* a stroke */
         COL_OF(rows[0])[36] = 1;
         say_number(0, 37, 3, c, was_made);
+    }
+    if (radio_time) {
+        return;                            /* the mission's words lie over the rest */
     }
     if (line_text != was_line || line_col != was_line_col) {
         was_line = line_text;

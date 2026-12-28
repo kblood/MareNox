@@ -15,4 +15,7 @@ extern u16 line_n1, line_n2;
 void panel_side(u8 side);
 void panel_fresh(void);
 void panel_window(void);
+extern u8 radio_time;                     /* ticks that the words of the mission still stand */
+void panel_radio(u8 nr);                  /* words nr of the mission over the line and the menu */
+void panel_clock(u16 seconds);            /* under the small map */
 #endif

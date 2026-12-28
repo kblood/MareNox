@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The cartridge in VICE, without a window or a sound (the CI does this; test.py is the quick test for any machine):
-the intro runs and is left, a side is chosen by joystick, a house is chosen from the menu, the window scrolls, the pace holds.
+the intro runs and is left, a war without a task is begun by joystick, a house is
+chosen from the menu, the window scrolls, the pace holds; then the campaign's first story and its mission.
 
 Usage: python c64/game/vice_test.py [--out DIR]     needs built/marenox.crt, x64sc and xvfb-run
 
@@ -59,6 +60,9 @@ class Game:
         self.joy(0, 0.5)
         return got
 
+    def menu(self, i):
+        return self.press(44 + 40 * (i % 3), 180 + 8 * (i // 3))
+
     def shot(self, name):
         w, rows, colours = self.v.picture()
         self.v.go()
@@ -97,11 +101,9 @@ def play(g):
         return
     time.sleep(3)
     g.shot("1-title")
-    print("     pointer at", g.press(84, 180))                    # the Mandate
-    check(until(g, 9, 20), "a press on a side starts its first story")
-    time.sleep(8)
-    g.shot("2-story")
-    check(skip(g), "after it comes the war")
+    g.menu(4)                                                    # a war without a task
+    g.menu(1)                                                    # the Mandate
+    check(until(g, 3, 20), "a war without a task needs no story")
     time.sleep(3)
     check(g.at("demo") == 0, "it is the player's war")
     g.shot("2-mandate")
@@ -114,7 +116,7 @@ def play(g):
         f0 = f
     ticks = g.at("g_tick", 2) - t0
     check(ticks > 20 and pictures / ticks < 5.3, f"{ticks} ticks in {pictures} pictures: 5 a tick")
-    g.press(44, 180)                                             # the first house of the menu
+    g.menu(0)                                                    # the first house of the menu
     placing = g.at("placing")
     check(placing != 0xFF, f"the menu gives building {placing} to place")
     g.to(6 * 8 + 4, 3 * 16 + 8)
@@ -126,6 +128,30 @@ def play(g):
     g.joy(0, 0.5)
     check(g.at("vx") > 5 and g.at("vy") > 5, f"the window scrolls, to {g.at('vx')},{g.at('vy')}")
     g.shot("5-scrolled")
+    does = [g.at(g.sym["item_do"] + i) for i in range(9)]
+    check(9 in does, f"the menu can end the war ({does})")
+    if 9 not in does:
+        return
+    g.menu(does.index(9))
+    time.sleep(2)
+    g.press(100, 100)
+    time.sleep(4)
+    check(g.at("demo") == 1, "after it the choice of a side is there again")
+    g.menu(4)                                                    # the campaign again
+    g.menu(1)
+    check(until(g, 9, 20), "a press on a side starts its first story")
+    time.sleep(8)
+    g.shot("6-story")
+    check(skip(g), "after it comes the mission")
+    time.sleep(3)
+    g.shot("7-mission")
+    check(g.at("demo") == 0 and g.at("g_mission") == 1, "with its own rules")
+    left = g.at("sec_left", 2)
+    time.sleep(5)
+    gone = left - g.at("sec_left", 2)
+    check(left == 0 or 3 <= gone <= 8, f"its clock goes ({left} s left, {gone} s less after five)")
+    g.press(100, 184)                                            # away with the words: the menu
+    g.shot("8-menu")
 
 
 def main():

@@ -14,6 +14,11 @@ extern void nox_mark(nox_u8 part);
 #define MARK(n)
 #endif
 
+/* what runs only at the start of a war: the C64 keeps it in the cartridge until then */
+#ifndef NOX_COLD
+#define NOX_COLD
+#endif
+
 #define SHUT_AIR 0x40
 #define SHUT_WALK 0x80
 #define GROUND(t) (m_ground[t] & 7)

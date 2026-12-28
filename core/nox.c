@@ -123,7 +123,7 @@ void unit_gone(u8 u)
 #endif
 }
 
-nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u8 front, nox_u16 seed)
+NOX_COLD nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u8 front, nox_u16 seed)
 {
     u16 t = 0, i;
     u8 x, y, g;

@@ -13,6 +13,10 @@ typedef nox_u16 u16;
 typedef signed char i8;
 typedef int i16;
 
+/* What runs only at the start of a war lies in the cartridge and is copied to $E000, where the rules' ways lie afterwards:
+ * they are empty then. Call it through war_new (main.c), after cold(). */
+#define COLD __attribute__((noinline, section(".cold")))
+
 #define ME 0                              /* the player's slot; the computer has the other */
 
 /* ---- the screen ---- */
@@ -97,11 +101,15 @@ void hand_do(void);                       /* what the player has pressed */
 void hand_tick(void);
 extern u8 bld_now;                        /* the chosen building, NOX_NONE */
 extern u8 n_sel;
+void radio(u8 nr, u8 ticks);              /* words of the mission, for so long or until the button is pressed on them */
 
 /* ---- main.c ---- */
 extern u8 demo;
-extern u8 war;                            /* which of the side's six, 0 to 5 */
-void new_game(u8 me, u8 other, u8 is_demo);
+extern u8 war;                            /* which of the side's six, 0 to 5; from FREE_WAR on a war without a task on map war - FREE_WAR */
+#define FREE_WAR 6
+void war_new(u8 me, u8 other, u8 is_demo);   /* a war of nobody's: the demo; else mission `war` of side me */
+extern u8 msn_bank;                       /* where the mission lies: bank, page */
+extern u16 msn_at;
 void war_story(u8 side, u8 nr);           /* the film before a war; the war comes after it */
 void war_over(void);                      /* somebody has won: the film after it, and what comes then */
 #endif

@@ -200,7 +200,10 @@ const nox_u8 nox_dmg[NOX_NKINDS * NOX_NROLES] = {
     0, 0, 0, 0, 0, 0,
 };
 
-const nox_u8 nox_letter_ground[256] = {
+#ifndef NOX_COLD_DATA
+#define NOX_COLD_DATA
+#endif
+NOX_COLD_DATA const nox_u8 nox_letter_ground[256] = {
     255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
     255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
     255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 255,

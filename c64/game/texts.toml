@@ -11,6 +11,15 @@ da = "Strøm"
 [choose]
 en = "MARE NOX  Choose a side"
 da = "MARE NOX  Vælg en side"
+[choose_free]
+en = "Free war: pick a side"
+da = "Fri krig: vælg en side"
+[free]
+en = "Free war"
+da = "Fri krig"
+[campaign]
+en = "Campaign"
+da = "Felttog"
 [quorum]
 en = "Quorum"
 da = "Kvorum"

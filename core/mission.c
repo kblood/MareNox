@@ -124,6 +124,9 @@ static void do_line(void)
         m_n = 0;
         break;
     case NOX_MO_SAY:
+        if (g_nev == NOX_EVENTS) {
+            g_nev--;                         /* words are never lost */
+        }
         event(NOX_EV_SAY, a, 0, 0);
         break;
     case NOX_MO_COMPUTER:
@@ -249,7 +252,7 @@ void mission_tick(void)
     }
 }
 
-nox_u8 nox_mission(const nox_u8 *m, const nox_u8 *map, nox_u16 seed)
+NOX_COLD nox_u8 nox_mission(const nox_u8 *m, const nox_u8 *map, nox_u16 seed)
 {
     u8 i;
 #ifdef NOX_MISSION_FAR

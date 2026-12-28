@@ -119,8 +119,10 @@ def pace(p, seconds, what):
 
 
 def start(side):
+    """A war without a task."""
     p = Player()
-    p.begin(side)
+    p.menu(4)
+    p.menu(side)
     p.m.frames(100)
     return p
 
@@ -211,7 +213,8 @@ def part_words():
             if lang == "en":
                 p.menu(3)
                 p.m.frames(30)
-            p.begin(side)
+            p.menu(4)
+            p.menu(side)
             p.m.frames(100)
             rows = [p.text(r, 9 + 10 * c, 10) for r in (2, 3, 4) for c in range(3)]
             print(f"     {lang}: {', '.join(rows)}")
@@ -289,17 +292,13 @@ def part_war():
     check(p.late < 30, f"no colour is written while its line is shown ({p.late})")
     p.to(80, 60)
     p.joy(FIRE, 3)
-    p.joy(0)
-    p.until(9)
-    p.m.frames(500)
-    p.snap("war-defeat")
-    p.until(3, 1000)
-    p.m.frames(25)
-    check(p.at("demo") == 0 and p.at("g_side") == 2 and p.at("war") == 0, "a press after the defeat: its film, and the same war again")
+    p.joy(0, 100)
+    check(p.at("demo") == 1, "a press after the defeat leads to the choice of a side")
 
 
 def part_campaign():
-    """The power comes: the intro. Then a side, its first story and war; six victories (the enemy is taken off the map) and the end."""
+    """The power comes: the intro. Then a side, its first story and war; six victories (what the war wants is put into memory),
+    one defeat, and the end."""
     p = Player()
     for i in range(12):
         p.ram[0x334 + i] = 0x55
@@ -311,30 +310,61 @@ def part_campaign():
     p.until(3)
     p.joy(0, 20)
     check(p.at("demo") == 1, "the intro, left by holding the button, leads to the choice of a side")
-    p.begin(1)
-    foes = []
-    for war in range(6):
+    side = 0
+    p.begin(side)
+    for war, wins in ((0, True), (1, False), *((n, True) for n in range(1, 6))):
         p.m.frames(50)
-        foes.append(p.at("g_side", 1))
-        ok = p.at("demo") == 0 and p.at("g_side") == 1 and p.at("war") == war
-        for name, n in (("b_kind", 24), ("u_kind", 40)):
-            for i in range(n, 2 * n):
-                p.ram[p.sym[name] + i] = NONE
-        p.ram[p.sym["g_nb"] + 1] = 0
-        p.m.frames(100)
-        won = "SEJR" in p.text(1)
+        ok = p.at("demo") == 0 and p.at("g_side") == side and p.at("war") == war and p.at("g_mission") == 1
+        task = " ".join(p.text(r) for r in (1, 2, 3, 4))
         p.snap(f"campaign-{war}")
+        p.ram[p.sym["g_won"]] = side if wins else p.at("g_side", 1)
+        p.m.frames(100)
+        words = " ".join(p.text(r) for r in (1, 2, 3, 4))
+        p.m.frames(350)
+        end = p.text(1)
         p.press(80, 60)
         p.until(9)
         p.m.frames(200)
-        p.joy(FIRE, 30)                   # the victory's film
-        p.joy(0, 150)
+        if wins:
+            p.joy(FIRE, 30)               # the victory's film
+            p.joy(0, 150)
         p.snap(f"campaign-{war}-after")
-        check(ok and won, f"war {war + 1} against side {foes[-1]} is won")
+        check(ok and ("SEJR" if wins else "NEDERLAG") in end.upper() and words != task, f"war {war + 1}: {task} -> {words} -> {end}")
         p.joy(FIRE)
         p.until(3)
         p.joy(0, 20)
     check(p.at("demo") == 1, "after the sixth the end, and the choice of a side again")
+
+
+def part_mission():
+    """The first mission of the Quorum, played: a hive beside the dark sand, motes, helium; its words and its clock."""
+    p = Player()
+    p.begin(0)
+    p.m.frames(20)
+    print("     task:", *(p.text(r) for r in (1, 2, 3, 4)))
+    p.snap("mission-0")
+    p.press(100, 184)
+    items = [p.text(r, 9 + 10 * c, 10) for r in (2, 3, 4) for c in range(3)]
+    check("Alle" in items, "a press on the words leads to the menu")
+    print("     menu:", ", ".join(items))
+    check(len([w for w in items if w]) == 4, "only what the mission allows can be built")
+    clock = p.text(4, 0, 8)
+    p.m.frames(500)
+    print("     clock:", clock, p.text(4, 0, 8))
+    check(clock != p.text(4, 0, 8), "the clock goes")
+    p.press(8, 196)
+    p.m.frames(10)
+    p.snap("mission-1")
+    check("Alle" not in p.text(2) + p.text(3), "a press on the clock shows the task again")
+    p.press(100, 184)
+    core = p.at("b_x", 0), p.at("b_y", 0)
+    hive = build(p, 1, [(core[0] + dx, core[1] + dy) for dx, dy in ((0, -3), (3, -3), (-3, 0), (4, 0), (-3, -3), (0, 4), (4, -4))])
+    check(hive is not None, "a hive is built")
+    p.snap("mission-2")
+    check(p.wait(lambda: p.word("g_he4") > 40, 60), "its motes bring helium")
+    p.snap("mission-3")
+    print("     he", p.word("g_he4") / 4, "at", p.word("g_tick") / 10, "s; line:", p.text(1))
+    check(p.late < 30, f"no colour is written while its line is shown ({p.late})")
 
 
 def part_long():

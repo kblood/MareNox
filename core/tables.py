@@ -272,7 +272,10 @@ def build():
     letters = [255] * 256
     for ch, idx in LETTER_GROUND.items():
         letters[ord(ch)] = idx
-    C("const nox_u8 nox_letter_ground[256] = {")
+    C("#ifndef NOX_COLD_DATA")
+    C("#define NOX_COLD_DATA")
+    C("#endif")
+    C("NOX_COLD_DATA const nox_u8 nox_letter_ground[256] = {")
     for i in range(0, 256, 16):
         C("    " + ", ".join(cint(v) for v in letters[i:i + 16]) + ",")
     C("};")

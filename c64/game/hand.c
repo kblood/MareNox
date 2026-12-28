@@ -4,6 +4,7 @@
 #include "game.h"
 #include "banks.h"
 #include "panel.h"
+#include "mission.h"
 #pragma clang attribute push(__attribute__((minsize)), apply_to = function)   /* room counts for more than time here */
 
 #define WHITE 1
@@ -24,9 +25,11 @@
 #define DO_SIDE 7
 #define DO_LANGUAGE 8
 #define DO_END 9
+#define DO_MODE 10
 
 u8 bld_now, n_sel;
 static u8 item_do[ITEMS], item_arg[ITEMS], n_items;
+static u8 free_war;                       /* what a press on a side starts: 0 the campaign, 1 a war without a task */
 static u8 placing, aiming;                /* the kind to place; the big weapon to aim; NOX_NONE */
 static u8 stale;                          /* 1: the menu must be made again */
 static u8 msg, msg_time, msg_col;
@@ -43,6 +46,21 @@ static void message(u8 text, u8 col, u8 sound)
     if (sound) {
         sfx = sound;
     }
+}
+
+u8 radio_time;
+
+void radio(u8 nr, u8 ticks)
+{
+    radio_time = ticks;
+    panel_radio(nr);
+    sfx = SFX_READY;
+}
+
+static void radio_off(void)
+{
+    radio_time = 0;
+    panel_fresh();
 }
 
 static void let_go(void)
@@ -101,6 +119,7 @@ static void menu(void)
         item(T_MANDATE, DO_SIDE, 1);
         item(T_REMNANT, DO_SIDE, 2);
         item(T_LANGUAGE, DO_LANGUAGE, 0);
+        item(free_war ? T_CAMPAIGN : T_FREE, DO_MODE, 0);
     } else if (n_sel) {
         item(T_STOP, DO_STOP, 0);
         item(T_ALL, DO_ALL, 0);
@@ -109,7 +128,7 @@ static void menu(void)
         k = bld_now == NOX_NONE ? NOX_NONE : b_kind[bld_now];
         if (k != NOX_NONE) {
             for (i = 0; i < NOX_NUNITS; i++) {
-                if (nox_u_made_at[i] == k) {
+                if (nox_u_made_at[i] == k && nox_may_make(i)) {
                     item((u8)(U_MOTE + i), DO_MAKE, i);
                 }
             }
@@ -121,7 +140,7 @@ static void menu(void)
             item(T_LET_GO, DO_LET_GO, 0);
         } else {
             for (i = 0; i < NOX_NBLDS; i++) {
-                if (nox_b_side[i] == side) {
+                if (nox_b_side[i] == side && nox_may_build(i)) {
                     if ((i == NOX_B_CORE || i == NOX_B_LANDING || i == NOX_B_MINEHEAD) && have(i)) {
                         continue;
                     }
@@ -168,7 +187,7 @@ static u8 colour_of(u8 i)
 static u8 item_at(u8 x, u8 y)             /* the menu's place under the pointer */
 {
     u8 c = x >> 2, i;
-    if (y < 176 || c < 9 || c > 38) {
+    if (y < 176 || c < 9 || c > 38 || radio_time) {
         return NOX_NONE;
     }
     i = (u8)((c < 19 ? 0 : c < 29 ? 1 : 2) + (y < 184 ? 0 : y < 192 ? 3 : 6));
@@ -232,14 +251,18 @@ static void press_menu(u8 i)
         sfx = SFX_CLICK;
         break;
     case DO_SIDE:
-        war_story(a, 0);
+        war_story(a, free_war ? (u8)(FREE_WAR + (frames & 7)) : 0);
         break;
     case DO_LANGUAGE:
         lang ^= 1;
         panel_fresh();
         break;
+    case DO_MODE:
+        free_war ^= 1;
+        sfx = SFX_CLICK;
+        break;
     case DO_END:
-        new_game(0, 1, 1);
+        war_new(0, 1, 1);
         break;
     }
 }
@@ -395,6 +418,13 @@ void hand_do(void)
             view_night();
             panel_window();
         } else {
+            if (down_x < 32) {
+                radio(0, 100);             /* the clock: what was the task? */
+            } else if (radio_time) {
+                radio_off();
+                stale = 1;
+                return;
+            }
             i = item_at(down_x, down_y);
             if (i != NOX_NONE) {
                 press_menu(i);
@@ -428,6 +458,9 @@ void hand_tick(void)
     if (bld_now != NOX_NONE && b_kind[bld_now] == NOX_NONE) {
         bld_now = NOX_NONE;
         stale = 1;
+    }
+    if (radio_time && --radio_time == 0) {
+        radio_off();
     }
     if (stale || (count & 7) == 0) {
         menu();
@@ -464,7 +497,7 @@ void hand_tick(void)
             }
         }
     } else if (demo) {
-        line_text = T_CHOOSE;
+        line_text = free_war ? T_CHOOSE_FREE : T_CHOOSE;
     } else if (placing != NOX_NONE) {
         line_text = T_PLACE;
         line_two = (u8)(B_CORE + placing);
@@ -501,7 +534,7 @@ void hand_tick(void)
     vic[0x27] = look == SPR_CURSOR + 3 ? GREEN : look == SPR_CURSOR + 2 ? RED : WHITE;
 }
 
-void hand_start(void)
+COLD void hand_start(void)
 {
     u8 u;
     for (u = 0; u < NOX_UPS; u++) {
@@ -509,7 +542,7 @@ void hand_start(void)
     }
     n_sel = 0;
     bld_now = placing = aiming = last_unit = NOX_NONE;
-    msg_time = quiet = 0;
+    msg_time = quiet = radio_time = 0;
     dragging = 0;
     hand_ev = 0;
     corner(0);

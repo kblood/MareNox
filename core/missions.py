@@ -6,13 +6,14 @@ import re
 import subprocess
 import sys
 import tempfile
+import textwrap
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 CORE = Path(__file__).resolve().parent
 ROOT = CORE.parent
-SRC = ROOT / "missions"
+SRC = Path(os.environ.get("MARENOX_MISSIONS", ROOT / "missions"))        # another folder: a copy to try things with
 sys.path.insert(0, str(CORE))
 import tables  # noqa: E402
 
@@ -56,6 +57,9 @@ class Mission:
         for lang in ("en", "da"):
             lines = t[lang].split("|")
             need(len(lines) <= 3 and all(len(x) <= 36 for x in lines), f"{key}.{lang}: at most 3 lines of 36 signs: {[len(x) for x in lines]}")
+            odd = {c for c in t[lang] if not (32 <= ord(c) < 127 or c in "æøåÆØÅ")}
+            need(not odd, f"{key}.{lang}: the game has no letter {' '.join(map(ascii, odd))}")
+            need(len(textwrap.wrap(t[lang].replace("|", " "), 31)) <= 4, f"{key}.{lang}: more than 4 rows of 31 signs on the C64's panel")
         return t["en"], t["da"]
 
     def read_map(self):

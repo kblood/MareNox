@@ -16,7 +16,9 @@ rules/roster.toml, texts.toml and the alphabet of tools/scene.py. Writes:
 A letter is 4 x 8 dots of multicolour (docs/ART.md): 00 the ground's colour ($D021), 01 black ($D022), 10 light
 grey ($D023), 11 the cell's one free colour (0 to 7)."""
 import argparse
+import os
 import sys
+import textwrap
 import tomllib
 from collections import Counter
 from pathlib import Path
@@ -39,7 +41,8 @@ GROUND = [("dust", 0), ("dust", 1), ("dust", 2), ("dust", 3), ("sand", 0), ("san
           ("rock", 0), ("rock", 15), ("boulder", 0), ("ice", 0), ("scorch", 0), ("rim", 0)]
 # sprites: (sheet, frames)
 SPRITES = [("cursor", 4), ("spark", 4), ("boom", 6), ("bigboom", 8), ("beam", 4)]
-WARS = ["plain", "open", "rims", "crater", "boulders", "strait"]   # the maps of a side's six wars
+MISSION, MISSION_WORDS = 0x2000, 28             # bytes of a mission in its bank: 256 map, 768 rules, 28 words English, 28 Danish
+WORD_ROWS, WORD_WIDE = 4, 31                    # words of a mission on the panel
 FRAME_SPRITE = 30                              # the window on the small map
 CORNER_SPRITE = 31                             # where a drag began
 
@@ -95,6 +98,35 @@ def open_art(*parts):
 def table(kind, name, values):
     rows = [", ".join(str(v) for v in values[i:i + 24]) for i in range(0, len(values), 24)]
     return f"const {kind} {name}[{len(values)}] = {{\n    " + ",\n    ".join(rows) + "};"
+
+
+def missions(code):
+    """missions/*.toml through core/missions.py: 18 times MISSION bytes."""
+    sys.path.insert(0, str(ROOT / "core"))
+    import missions as M
+    out, lost = [], []
+    for name in M.NAMES:
+        try:
+            m = M.Mission(name)
+        except (M.Bad, KeyError, OSError, M.tomllib.TOMLDecodeError):
+            if "CI" in os.environ and (M.SRC / f"{name}.toml").exists():
+                raise
+            lost.append(name)                   # somebody is writing it, or will
+            m = M.Mission("quorum-1")
+        assert len(m.bytes) <= 768 and len(m.words) <= MISSION_WORDS, f"{name}: {len(m.bytes)} bytes, {len(m.words)} words"
+        data = m.map + m.bytes.ljust(768, b"\0")
+        for lang in (0, 1):
+            rec = b""
+            for key, w in m.words:
+                rows = textwrap.wrap(w[lang].replace("|", " "), WORD_WIDE)
+                assert len(rows) <= WORD_ROWS, f"{name}, {key}: {len(rows)} rows on the panel"
+                rec += b"".join(bytes(code[c] for c in r.ljust(WORD_WIDE)) for r in rows + [""] * (WORD_ROWS - len(rows))).ljust(128, b"\0")
+            data += rec.ljust(128 * MISSION_WORDS, b"\0")
+        assert len(data) == MISSION
+        out.append(data)
+    if lost:
+        print("missions with faults, quorum-1 stands in:", ", ".join(lost))
+    return b"".join(out)
 
 
 def main():
@@ -184,18 +216,21 @@ def main():
         corner[y * 3] = 0xFF if y < 2 else 0xC0
     sprites[FRAME_SPRITE], sprites[CORNER_SPRITE] = bytes(frame), bytes(corner)
     put(0xB000, b"".join(sprites), 0x800)
+    put(0xB800, b"".join(i.to_bytes(2, "little") for i in index), 0x800)
     (out / "misc.bin").write_bytes(misc)
 
+    (out / "missions.bin").write_bytes(missions(code))
+
     head = ["/* Written by c64/game/pack.py: do not edit. */", "#ifndef GEN_H", "#define GEN_H", '#include "nox_types.h"',
-            f"#define WAR_MAPS {{{', '.join(str(names.index(n)) for n in WARS)}}}", f"#define N_RECS {len(recs)}", f"#define N_UNIT_RECS {n_units}", f"#define N_MAPS {len(maps)}",
-            "extern const nox_u16 gen_bld_off[24];        /* a kind's first place in gen_bld_rec: stage, row, column */",
-            f"extern const nox_u16 gen_bld_rec[{len(index)}];"]
+            f"#define DEMO_MAP {names.index('boulders')}", f"#define N_RECS {len(recs)}", f"#define N_UNIT_RECS {n_units}", f"#define N_MAPS {len(maps)}",
+            "extern const nox_u16 gen_bld_off[24];        /* a kind's first place in the list at $B800 of the bank: stage, row, column */",
+            ]
     head += [f"#define SPR_{k.upper()} {v}" for k, v in first.items()]
     head += [f"#define SPR_FRAME {FRAME_SPRITE}", f"#define SPR_CORNER {CORNER_SPRITE}",
              "enum { " + ", ".join(ids) + ", N_TEXTS };", "#endif", ""]
     (out / "gen.h").write_text("\n".join(head), encoding="utf-8")
     (out / "gen.c").write_text("\n".join(["/* Written by c64/game/pack.py: do not edit. */", '#include "gen.h"',
-                               table("nox_u16", "gen_bld_off", off), table("nox_u16", "gen_bld_rec", index), ""]),
+                               table("nox_u16", "gen_bld_off", off), ""]),
                                encoding="utf-8")
     print(f"pictures {len(recs)} ({n_units} of units), words {len(ids)}, maps {len(maps)}, sprites "
           f"{sum(n for _, n in SPRITES)}", flush=True)
