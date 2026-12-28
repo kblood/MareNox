@@ -71,7 +71,7 @@ jobs:
           # The war (step 1): 600 ticks against the PC's checksums, on the A500 and the A1200 with the test's memory ...
           for machine in a500 aga; do
             python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
-              amiga/built/mare-nox-amiga.adf amiga/built/war.orders test-results/amiga/war-$machine \
+              amiga/built/war-check.adf amiga/built/war.orders test-results/amiga/war-$machine \
               > test-results/amiga/war-$machine.txt 2>&1 || true
             echo "== war on $machine"
             if python3 amiga/make.py check game test-results/amiga/war-$machine.txt; then
@@ -86,7 +86,7 @@ jobs:
           from pathlib import Path
           sys.path.insert(0, str(Path.home() / "rust-amiga" / "bare" / "test"))
           import emulate
-          code, said = emulate.look(str(Path.home() / "tools" / "look"), "a500", Path.home() / "tools" / "roms", "amiga/built/mare-nox-amiga.adf",
+          code, said = emulate.look(str(Path.home() / "tools" / "look"), "a500", Path.home() / "tools" / "roms", "amiga/built/war-check.adf",
                                     "amiga/built/war.orders", Path("test-results/amiga/war-a500-1mb"), rom="aros-svn55696", fast=0)
           Path("test-results/amiga/war-a500-1mb.txt").write_text(said)
           print(said)
@@ -103,7 +103,7 @@ jobs:
           sys.path.insert(0, str(Path.home() / "rust-amiga" / "bare" / "test"))
           import emulate
           try:
-              code, said = emulate.look(str(Path.home() / "tools" / "look"), "aga", Path.home() / "tools" / "roms", "amiga/built/mare-nox-amiga.adf",
+              code, said = emulate.look(str(Path.home() / "tools" / "look"), "aga", Path.home() / "tools" / "roms", "amiga/built/war-check.adf",
                                         "amiga/built/war.orders", Path("test-results/amiga/war-aga-svn55696"), rom="aros-svn55696", fast=0)
           except Exception as e:
               said = "experiment failed: %s" % e
@@ -115,7 +115,7 @@ jobs:
           for machine in a500 aga; do
             if [ $machine = aga ] && [ ! -f test-results/amiga/aga-ok ]; then continue; fi
             python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
-              amiga/built/mare-nox-amiga.adf amiga/built/war-input.orders test-results/amiga/input-$machine \
+              amiga/built/war-check.adf amiga/built/war-input.orders test-results/amiga/input-$machine \
               > test-results/amiga/input-$machine.txt 2>&1 || true
             echo "== pointer and orders on $machine"
             python3 amiga/make.py check input test-results/amiga/input-$machine.txt || failed=1

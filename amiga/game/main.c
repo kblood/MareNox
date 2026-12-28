@@ -1,0 +1,322 @@
+/* The game on the Amiga (main.c): the title with the logo, the campaign (the sides, six missions each: the briefing, the war,
+   the win or the loss), the free war, how to play, and the language (English or Danish). The progress is kept while the
+   machine is on. Plain C89. */
+#include "../../core/nox.h"
+#include "../bench/tell.h"
+#include "campaign.h"
+#include "disk.h"
+#include "input.h"
+#include "scene.h"
+#include "screen.h"
+#include "sfx.h"
+#include "text.h"
+#include "ui.h"
+#include "words_ids.h"
+
+#define ROW_Y 160                    /* the first row of a menu (16 lines a row, in the text area) */
+#define FREE_Y 152                   /* the free war's five rows fit only from the top of the text area */
+#define LOGO_Y 6                     /* the logo on the picture */
+
+static const char *const SIDE_KEY[3] = {"quorum", "mandate", "remnant"};
+
+static int lang;                     /* 0 English, 1 Danish */
+static int intro_seen;
+static int free_side = 0, free_foe = 1, free_map = 0, free_level = 0;
+static nox_u16 pal[32];              /* 0..15 the story's colours, 16..20 the logo's, the rest black */
+static const nox_u8 *title_pic, *logo_pic;
+static nox_u8 text[6][48];           /* the menus' own rows: the words with their numbers */
+
+/* Takes the fonts, the words, the palettes and the title's pictures from the disk. 0 when one is missing. */
+static int load_all(void)
+{
+    unsigned long size;
+    const nox_u8 *f;
+    int i, n;
+
+    f = dk_file("font", &size);
+    if (!f || txt_font(f))
+        return 0;
+    f = dk_file("words", &size);
+    if (!f || txt_words(f))
+        return 0;
+    f = dk_file("palette", &size);
+    if (!f)
+        return 0;
+    n = (int)(size / 2);
+    if (n > 16)
+        n = 16;
+    for (i = 0; i < n; i++)
+        pal[i] = (nox_u16)((f[2 * i] << 8) | f[2 * i + 1]);
+    f = dk_file("logo-palette", &size);
+    if (!f)
+        return 0;
+    for (i = 0; i < 5; i++)
+        pal[16 + i] = (nox_u16)((f[2 * i] << 8) | f[2 * i + 1]);
+    for (i = 21; i < 32; i++)
+        pal[i] = 0;
+    title_pic = dk_file("pic-00", &size);
+    logo_pic = dk_file("logo", &size);
+    return title_pic != 0 && logo_pic != 0;
+}
+
+/* The menus' screen: the title's picture and logo, the story's colours, no night, no keys waiting. */
+static void menu_screen(void)
+{
+    scr_palette(pal, 0);
+    scr_night(0, 0);
+    scr_picture(title_pic);
+    scr_logo(logo_pic, (SCR_W - 256) / 2, LOGO_Y);
+    in_flush();
+    ui_clear_text();
+}
+
+static void row_word(struct ui_row *row, int id, int ok)
+{
+    row->s = txt_word(id, lang, &row->n);
+    row->ok = ok;
+}
+
+/* The row text: a word with the number, then a space and a second word (for a mission's status). Returns the length. */
+static int row_mission(nox_u8 *out, int cap, int num, int status)
+{
+    struct txt_arg a;
+    int n, m, len, k;
+    const nox_u8 *s;
+
+    a.is_text = 0;
+    a.num = num;
+    a.s = 0;
+    a.sn = 0;
+    s = txt_word(AW_M_MISSION, lang, &n);
+    m = txt_format(out, cap, s, n, &a, 1);
+    if (m < cap)
+        out[m++] = G_SPACE;
+    s = txt_word(status, lang, &len);
+    for (k = 0; k < len && m < cap; k++)
+        out[m++] = s[k];
+    return m;
+}
+
+/* The row text of a word with a text in it (%s): the side, the map, the computer's level. */
+static int row_with(nox_u8 *out, int cap, int id, int word)
+{
+    struct txt_arg a;
+    int n, m;
+    const nox_u8 *s, *t;
+
+    t = txt_word(word, lang, &a.sn);
+    a.is_text = 1;
+    a.num = 0;
+    a.s = t;
+    s = txt_word(id, lang, &n);
+    m = txt_format(out, cap, s, n, &a, 1);
+    return m;
+}
+
+/* The scene's names: "quorum-3" (a side's mission), "win-quorum" and "end-quorum" (a side's). */
+static void scene_name(char *out, const char *a, const char *b)
+{
+    int i = 0;
+
+    while (*a)
+        out[i++] = *a++;
+    out[i++] = '-';
+    while (*b)
+        out[i++] = *b++;
+    out[i] = 0;
+}
+
+static void scene_mission(char *out, int side, int k)
+{
+    int i = 0;
+
+    while (SIDE_KEY[side][i]) {
+        out[i] = SIDE_KEY[side][i];
+        i++;
+    }
+    out[i++] = '-';
+    out[i++] = (char)('1' + k);
+    out[i] = 0;
+}
+
+/* One mission and the ones after it while they are won: the story, the briefing, the war, the win or the loss. */
+static void play_from(int side, int k)
+{
+    char name[24];
+
+    for (;;) {
+        const nox_u8 *blob = camp_mission(side * 6 + k);
+        const nox_u8 *s;
+        int n, r;
+
+        if (!intro_seen) {
+            intro_seen = 1;
+            scene_play("intro", lang);
+        }
+        scene_mission(name, side, k + 1);
+        scene_play(name, lang);
+        if (!blob)
+            return;
+        sfx_tune("briefing");
+        s = camp_text(blob, camp_count(blob), lang, &n);
+        ui_clear_text();
+        if (s && ui_page(s, n))
+            return;
+        sfx_tune("calm");
+        r = camp_mission_war(blob, (nox_u16)scr_frames());
+        menu_screen();
+        if (r == CAMP_QUIT)
+            return;
+        if (r == CAMP_LOST) {
+            sfx_tune("defeat");
+            scene_play("defeat", lang);
+            return;
+        }
+        won[side][k] = 1;
+        sfx_tune("victory");
+        scene_name(name, "win", SIDE_KEY[side]);
+        scene_play(name, lang);
+        if (k == 5) {
+            scene_name(name, "end", SIDE_KEY[side]);
+            scene_play(name, lang);
+            if (won[0][5] && won[1][5] && won[2][5])
+                scene_play("end-hidden", lang);
+            return;
+        }
+        if (!camp_mission(side * 6 + k + 1))
+            return;
+        k++;
+    }
+}
+
+/* The missions of one side: six rows, each with its status. Esc goes back. */
+static void side_menu(int side)
+{
+    struct ui_row rows[6];
+    int k, at = 0, r;
+
+    for (;;) {
+        menu_screen();
+        for (k = 0; k < 6; k++) {
+            int reached = k == 0 || won[side][k - 1];
+            int made = camp_mission(side * 6 + k) != 0;
+            int status = !made ? AW_M_NOTYET : won[side][k] ? AW_M_WON : reached ? AW_M_TODO : AW_M_LOCKED;
+            int len = row_mission(text[k], sizeof text[k], k + 1, status);
+            rows[k].s = text[k];
+            rows[k].n = len;
+            rows[k].ok = made && (won[side][k] || reached);
+        }
+        r = ui_menu(rows, 6, &at, ROW_Y);
+        if (r == UI_BACK)
+            return;
+        if (r == UI_CHOSEN)
+            play_from(side, at);
+    }
+}
+
+static void campaign_menu(void)
+{
+    struct ui_row rows[3];
+    int at = 0, i, r;
+
+    for (;;) {
+        menu_screen();
+        for (i = 0; i < 3; i++)
+            row_word(&rows[i], AW_SIDE_QUORUM + i, 1);
+        r = ui_menu(rows, 3, &at, ROW_Y);
+        if (r == UI_BACK)
+            return;
+        if (r == UI_CHOSEN)
+            side_menu(at);
+    }
+}
+
+static void free_menu(void)
+{
+    struct ui_row rows[5];
+    int at = 0, r;
+
+    for (;;) {
+        int len;
+        menu_screen();
+        len = row_with(text[0], sizeof text[0], AW_M_YOU, AW_SIDE_QUORUM + free_side);
+        rows[0].s = text[0], rows[0].n = len, rows[0].ok = 1;
+        len = row_with(text[1], sizeof text[1], AW_M_ENEMY, AW_SIDE_QUORUM + free_foe);
+        rows[1].s = text[1], rows[1].n = len, rows[1].ok = 1;
+        len = row_with(text[2], sizeof text[2], AW_M_MAP, AW_MAP_0 + free_map);
+        rows[2].s = text[2], rows[2].n = len, rows[2].ok = 1;
+        len = row_with(text[3], sizeof text[3], AW_M_LEVEL, AW_LVL_0 + free_level);
+        rows[3].s = text[3], rows[3].n = len, rows[3].ok = 1;
+        row_word(&rows[4], AW_M_START, 1);
+        r = ui_menu(rows, 5, &at, FREE_Y);
+        if (r == UI_BACK)
+            return;
+        if (r == UI_CHOSEN && at == 4) {
+            sfx_tune("battle");
+            camp_free_war(free_side, free_foe, free_map, free_level, (nox_u16)scr_frames());
+            menu_screen();
+        } else if (r == UI_CHOSEN || r == UI_LEFT || r == UI_RIGHT) {
+            if (at == 0)
+                free_side = (free_side + 1) % 3;
+            else if (at == 1)
+                free_foe = (free_foe + 1) % 3;
+            else if (at == 2)
+                free_map = (free_map + 1) % 8;
+            else if (at == 3)
+                free_level = (free_level + 1) % 3;
+        }
+    }
+}
+
+static void how_to(void)
+{
+    int i, n;
+    const nox_u8 *s;
+
+    for (i = 0; i <= 7; i++) {
+        s = txt_word(i < 7 ? AW_HOW_1 + i : AW_HOW_KEYS, lang, &n);
+        ui_clear_text();
+        if (ui_page(s, n))
+            return;
+    }
+}
+
+static void title_menu(void)
+{
+    struct ui_row rows[4];
+    int at = 0, r;
+
+    for (;;) {
+        menu_screen();
+        sfx_tune("title");
+        row_word(&rows[0], AW_M_CAMPAIGN, 1);
+        row_word(&rows[1], AW_M_FREE, 1);
+        row_word(&rows[2], AW_M_HOWTO, 1);
+        row_word(&rows[3], AW_M_LANG, 1);
+        r = ui_menu(rows, 4, &at, ROW_Y);
+        if (r == UI_CHOSEN) {
+            if (at == 0)
+                campaign_menu();
+            else if (at == 1)
+                free_menu();
+            else if (at == 2)
+                how_to();
+            else
+                lang = !lang;
+        }
+    }
+}
+
+int main(void)
+{
+    tell_start();                    /* no operating system: its interrupts and DMA are off */
+    scr_start();
+    in_start();
+    dk_start();
+    if (!load_all())
+        for (;;)
+            scr_frame();             /* a disk without the game's files: the screen stays black */
+    scr_on();
+    title_menu();
+    return 0;
+}
