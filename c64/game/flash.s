@@ -7,7 +7,7 @@ from:	.fill 2
 .section .bss.flash,"aw",@nobits
 irq_was:	.fill 1         ; 4 when the interrupts were off before flash_irq_off
 
-.section .lowcode,"ax",@progbits
+.section .text.flash_read,"ax",@progbits
 
 ; void flash_read(void *to, u8 bank, u16 at, u8 n): n bytes from the bank at $8000 or above, 1 to 255 of them.
 ; __rc2/3 to, A bank, X and __rc4 at, __rc5 n. The bank register is left at the bank read: who calls sets its own again.
@@ -31,6 +31,7 @@ flash_read:
 	rts
 
 ; void flash_irq_off(void): the interrupts off; flash_irq_back gives them back as they were.
+.section .lowcode,"ax",@progbits
 .globl flash_irq_off, flash_irq_back
 flash_irq_off:
 	php

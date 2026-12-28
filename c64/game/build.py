@@ -12,6 +12,8 @@ Makes c64/game/built/marenox.crt, an EasyFlash cartridge, and marenox.map. The b
   bank 47 the flash driver (flashdrv.s): the save sectors 6 and 7 of both chips (banks 48 to 63) are kept free for records
          (store.c); the build fails when a bank of the game lies in one of them"""
 import os
+import re
+import struct
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -32,6 +34,7 @@ BANK = 0x4000
 TUNE_MAX = 0x2000                         # a tune: 8 KB, the second half of its bank
 STACK = 0xC400                            # the C stack grows down from here (link.ld)
 STACK_BYTES = 192                         # what it may use: 69 at most in test.py; the rest is the program's memory
+STACK_GUARD = 16
 FLASH_DRV_BANK = 47                       # flash.h: the driver's bank, after the game's
 FLASH_DRV_SIZE = 240                      # flash.h: $0200 to $02EF
 SAVE_SECTORS = (6, 7)                     # 64 KB sectors of both chips: 8 banks each (sector s is banks 8s to 8s+7)
@@ -157,6 +160,40 @@ def flash_driver():
     return b.ljust(FLASH_DRV_SIZE, b"\0")
 
 
+def save_overlay(game, sym, include):
+    """Link the resident entry points and field lists against the finished game."""
+    elf = OUT / "marenox.bin.elf"
+    sections = subprocess.run([tool("llvm-readelf"), "-SW", str(elf)], check=True, capture_output=True, text=True).stdout
+    for name, addr, offset, size, flags in re.findall(
+            r"\[\s*\d+\]\s+(\.\S+)\s+\S+\s+([0-9a-f]+)\s+([0-9a-f]+)\s+([0-9a-f]+)\s+\S+\s+([A-Z]+)", sections):
+        begin, length = int(addr, 16), int(size, 16)
+        if "W" in flags and length and any(begin < hi and lo < begin + length for lo, hi in ((0x1000, 0x1300), (0x2800, 0x4800))):
+            raise SystemExit(f"writable section {name} overlaps the save overlay or EasyAPI")
+        if name == ".text":
+            off = int(offset, 16)
+            if game[begin - 0x800:begin - 0x800 + length] != elf.read_bytes()[off:off + length]:
+                raise SystemExit("the boot image differs from the game's linked text")
+    run(tool("llvm-objcopy"), "-O", "binary", "-j", ".savefields", elf, OUT / "savefields.bin")
+    fields = (OUT / "savefields.bin").read_bytes()
+    size = sum(n for _, n in struct.iter_unpack("<HH", fields))
+    imports = {k: sym[k] for k in ("cart_get", "saved", "progress", "g_side", "g_mission")}
+    for key in ("nox_state_fields", "way_state_fields", "ai_state_fields", "mission_state_fields"):
+        imports[key] = 0x4600 + sym[key] - sym["__savefields_start"]
+    run(tool("clang"), "--config=" + str(BIN / "mos-common.cfg"), "-Oz", "-mlto-zp=0", "-fdata-sections", "-fno-ident",
+        "-Wall", "-Wextra", "-I", HERE, *include, "-I", PACK, "-I", ROOT / "core", "-T", HERE / "saved.ld",
+        "-DSAVE_OVERLAY", "-Dflash_read=cart_get", "-DNOX_SAVE", "-DNOX_SAVE_FIELDS", "-DNOX_MISSIONS",
+        f"-DCORE_SAVE_BYTES=({size}+NOX_SAVE_OVERHEAD)",
+        "-DNOX_SAVE_RESTART_ON_FAULT", *[f"-Wl,--defsym={k}={v}" for k, v in imports.items()],
+        f"-Wl,-Map,{OUT / 'saved.map'}", "-Wl,-e,save_entry", "-nostdlib", "-lcrt", "-lc", "-o", OUT / "saved.bin",
+        *[HERE / f for f in ("saved.c", "store.c", "flash.c", "flash.s", "eapi.s")], ROOT / "core" / "save.c")
+    image = (OUT / "saved.bin").read_bytes()
+    assert len(image) <= 0x1E00 and len(fields) <= 0x200
+    used = symbols(OUT / "saved.bin.elf")["__heap_start"] - 0x2800
+    print(f"save overlay: {len(image)} initialized bytes, {used - len(image)} scratch bytes, "
+          f"{len(fields)} field bytes; 8192 bytes copied")
+    return image.ljust(0x1E00, b"\0") + fields.ljust(0x200, b"\0")
+
+
 def save_bank():
     """A save bank (48 to 63). Its low half is erased: the records. Its high half is what the CPU reads from the upper window in
     Ultimax, which is on while the driver writes: the NMI and IRQ vectors at $0200 (an rti, flashdrv.ld), the reset vector at $FF00,
@@ -214,13 +251,13 @@ def main():
         war = pool.submit(program, "marenox", {**entries, "BANK_SHIFT": misc + 1}, HERE / "link.ld",
                           [HERE / f"{s}.c" for s in GAME] + [HERE / "low.s", PACK / "gen.c"] + [ROOT / "core" / f"{s}.c" for s in CORE],
                           "-Oz", "-Wl,-mllvm,-inline-threshold=0",      # 2 KB less and as fast
-                          "-I", HERE, *include, "-I", PACK, "-I", ROOT / "core", "-DNOX_MISSIONS", "-DNOX_MISSION_FAR",
+                          "-I", HERE, *include, "-I", PACK, "-I", ROOT / "core", "-DNOX_MISSIONS", "-DNOX_MISSION_FAR", "-DNOX_SAVE_FIELDS",
                           "-DNOX_COLD=__attribute__((noinline,section(\".cold\")))", "-DNOX_LATE=__attribute__((noinline,section(\".late\")))",
                           "-DNOX_COLD_DATA=__attribute__((section(\".colddata\")))",
                           "-Wl,--no-check-sections")
         film = pool.submit(program, "film", entries, FILM / "link.ld", [FILM / "film.c", FILM / "low.s"], "-I", FILM, *include)
         (image, sym), (film_image, film_sym) = war.result(), film.result()
-    run(tool("llvm-objcopy"), "-O", "binary", "-j", ".cold", OUT / "marenox.bin.elf", OUT / "cold.bin")
+    run(tool("llvm-objcopy"), "-O", "binary", "-j", ".cold", "-j", ".resume", OUT / "marenox.bin.elf", OUT / "cold.bin")
     cold = (OUT / "cold.bin").read_bytes()
     run(tool("llvm-objcopy"), "-O", "binary", "-j", ".late", OUT / "marenox.bin.elf", OUT / "late.bin")
     late = (OUT / "late.bin").read_bytes()
@@ -232,7 +269,7 @@ def main():
     banks += pics + [(PACK / "misc.bin").read_bytes(), shifts] + tunes + [film_image.ljust(BANK, b"\0")] + missions + [(cold.ljust(0x1800, b"\0") + late).ljust(BANK, b"\0")] + films
     assert len(banks) <= FLASH_DRV_BANK, f"{len(banks)} banks: the flash driver's bank is {FLASH_DRV_BANK}"
     banks += [b"\xff" * BANK] * (FLASH_DRV_BANK - len(banks))
-    banks.append(flash_driver().ljust(BANK, b"\xff"))
+    banks.append(flash_driver().ljust(BANK // 2, b"\xff") + save_overlay(image, sym, include))
     save_sectors(len(banks))
     banks += [save_bank()] * (64 - len(banks))
     assert len(banks) == 64, f"{len(banks)} banks"
@@ -241,9 +278,10 @@ def main():
     for n, i, s, top in (("game", image, sym, STACK - STACK_BYTES), ("films", film_image, film_sym, 0x4000)):
         end = s["__heap_start"] if "__heap_start" in s else s["__bss_end"]
         ends[n] = end
-        assert end <= top - (0 if n == "game" else 0x100), f"{n}: memory to ${end:04x}"
+        assert end <= top - (STACK_GUARD if n == "game" else 0x100), f"{n}: memory to ${end:04x}"
         print(f"{n}: {len(i)} bytes, with its memory to ${end:04x} of ${top:04x}")
-    print(f"free for the program: {STACK - STACK_BYTES - ends['game']} bytes, ${ends['game']:04x} to ${STACK - STACK_BYTES:04x} "
+    floor = STACK - STACK_BYTES - STACK_GUARD
+    print(f"free for the program: {floor - ends['game']} bytes, ${ends['game']:04x} to ${floor:04x} "
           f"(the stack has ${STACK_BYTES:02x} bytes from ${STACK:04x} down)")
     print(f"the start of a war: {len(cold)} of 6144 bytes; behind the ways: {len(late)} of 3072")
     for n in notes:

@@ -7,7 +7,7 @@
 #endif
 
 #define VERSION 1
-#define HEAD_LEN 9
+#define HEAD_LEN (NOX_SAVE_OVERHEAD - 2)
 
 static nox_u8 ck1, ck2;                    /* the check of the bytes so far */
 static nox_u16 total;                      /* bytes saved so far */
@@ -38,6 +38,10 @@ static void put_bytes(const nox_u8 *b, nox_u16 n)
 
 static void put_items(void *p, nox_u16 n, nox_u8 w)
 {
+#ifdef NOX_SAVE_FIELDS
+    (void)w;
+    put_bytes(p, n);
+#else
     nox_u8 buf[2];
     nox_u16 i, v;
     if (w == 1) {
@@ -50,6 +54,7 @@ static void put_items(void *p, nox_u16 n, nox_u8 w)
         buf[1] = (nox_u8)(v >> 8);
         put_bytes(buf, 2);
     }
+#endif
 }
 
 /* ---- loading: the bytes go straight into the war; a fault ends the reading ---- */
@@ -67,6 +72,10 @@ static void get_bytes(nox_u8 *b, nox_u16 n)
 
 static void get_items(void *p, nox_u16 n, nox_u8 w)
 {
+#ifdef NOX_SAVE_FIELDS
+    (void)w;
+    get_bytes(p, n);
+#else
     nox_u8 buf[2];
     nox_u16 i;
     if (w == 1) {
@@ -79,19 +88,23 @@ static void get_items(void *p, nox_u16 n, nox_u8 w)
             ((nox_u16 *)p)[i] = (nox_u16)(buf[0] | ((nox_u16)buf[1] << 8));
         }
     }
+#endif
 }
 
 static void all_state(save_fn h)
 {
     nox_state(h);
+#ifndef NOX_SAVE_FIELDS
     way_state(h);
     ai_state(h);
 #ifdef NOX_MISSIONS
     mission_state(h);
 #endif
+#endif
 }
 
 /* The war after a fault: plain ground, nothing on it. */
+#ifndef NOX_SAVE_RESTART_ON_FAULT
 NOX_LATE static void empty_war(void)
 {
     static nox_u8 plain[(NOX_W / 2) * (NOX_W / 2)];
@@ -101,6 +114,7 @@ NOX_LATE static void empty_war(void)
     }
     nox_start(plain, 0, 1, 0, 1);
 }
+#endif
 
 NOX_LATE nox_u16 nox_save(void (*put)(const void *bytes, nox_u16 n))
 {
@@ -173,7 +187,9 @@ NOX_LATE nox_u8 nox_load(nox_u16 (*get)(void *bytes, nox_u16 n))
         }
     }
     if (fault) {
+#ifndef NOX_SAVE_RESTART_ON_FAULT
         empty_war();
+#endif
         return fault;
     }
     return NOX_SAVE_OK;

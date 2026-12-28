@@ -157,16 +157,31 @@ u8 ai_dig(u8 slot);                         /* ticks a Remnant digger waits betw
 
 /* Saved games (save.c, -DNOX_SAVE): a state hands its variables over, one call of h for each: n items at p, each w bytes (1: bytes;
  * 2: whole numbers, written low byte first). Saving and loading go through the same calls. */
-#ifdef NOX_SAVE
+#if defined(NOX_SAVE) || defined(NOX_SAVE_FIELDS)
 typedef void (*save_fn)(void *p, nox_u16 n, nox_u8 w);
-#define SV8(h, x) (h)((void *)&(x), (nox_u16)sizeof(x), 1)
-#define SV16(h, x) (h)((void *)&(x), (nox_u16)(sizeof(x) / 2), 2)
+#ifdef NOX_SAVE_FIELDS
+/* The C64 binds these addresses in the game link, then puts the lists in its save overlay.
+ * The 6502 is little-endian, so the byte count is sufficient for both kinds of field. */
+struct save_field { void *p; nox_u16 bytes; };
+#define STATE_BEGIN(name) __attribute__((used, section(".savefields." #name))) \
+    const struct save_field name##_fields[] = {
+#define SV8(x) { &(x), sizeof(x) },
+#define SV16(x) SV8(x)
+#define STATE_END { 0, 0 } };
+#else
+#define STATE_BEGIN(name) NOX_LATE void name(save_fn h) {
+#define SV8(x) h((void *)&(x), (nox_u16)sizeof(x), 1);
+#define SV16(x) h((void *)&(x), (nox_u16)(sizeof(x) / 2), 2);
+#define STATE_END }
+#endif
+#ifdef NOX_SAVE
 void nox_state(save_fn h);                   /* nox.c: units, buildings, ground, fog, sides, the clock */
 void way_state(save_fn h);                   /* way.c */
 void ai_state(save_fn h);                    /* ai.c */
 #ifdef NOX_MISSIONS
 void mission_state(save_fn h);               /* mission.c */
 nox_u8 mission_nr(void);                     /* mission.c: the number the caller gave for this war, NOX_NONE: none */
+#endif
 #endif
 #endif
 

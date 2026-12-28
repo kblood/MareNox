@@ -82,6 +82,7 @@ extern u8 sel[NOX_UPS];                   /* 1: the unit is chosen */
 extern u8 v_on[NOX_UNITS], v_x[NOX_UNITS], v_y[NOX_UNITS];  /* what is drawn, in letters */
 extern u8 all_seen;                       /* 1: a demo: no fog */
 void view_start(void);                    /* a new game: everything from nothing */
+void view_ground(void);                   /* rebuild cached ground letters after a load */
 void view_all(void);                      /* the whole map again */
 void view_tick(void);                     /* after nox_tick */
 u8 view_scroll(u8 want);                  /* one letter; 1 when it moved */

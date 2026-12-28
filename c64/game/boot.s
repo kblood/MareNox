@@ -123,6 +123,15 @@ kept = $30
 copier_end:
 .globl copier, copier_end
 
+; EasyAPI patch slot (bank 0 ROMH offset $1800). Our native driver lives in bank 47.
+; EasyProg or the Ultimate can replace this slot with an implementation of EasyAPI.
+.section .eapi,"a",@progbits
+	.ascii "eapiMNOX native"
+	.fill 5, 1, 0
+	sec
+	rts
+	.fill $300 - 22, 1, $ff
+
 .section .vectors,"a",@progbits
 	.short reset
 	.short reset

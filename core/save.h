@@ -25,6 +25,7 @@
 #define NOX_SAVE_H
 #include "nox.h"
 
+#define NOX_SAVE_OVERHEAD 11              /* 9-byte header and 2-byte checksum */
 #define NOX_SAVE_OK 0
 #define NOX_SAVE_NOT 1                    /* not a saved game: the letters are wrong */
 #define NOX_SAVE_VERSION 2                /* a version this core does not read */

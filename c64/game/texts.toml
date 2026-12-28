@@ -98,6 +98,51 @@ da = "Normal"
 [lvl_2]
 en = "Hard"
 da = "Svær"
+[save]
+en = "Save"
+da = "Gem"
+[saving]
+en = "Saving"
+da = "Gemmer"
+[saved]
+en = "Saved"
+da = "Gemt"
+[save_bad]
+en = "The save is damaged."
+da = "Gemt spil er skadet."
+[save_version]
+en = "Different save version."
+da = "Gemt i en anden udgave"
+[save_no_chip]
+en = "Cartridge won't write."
+da = "Kassetten svarer ikke."
+[continue]
+en = "Continue"
+da = "Fortsæt"
+[msn_1]
+en = " Mission 1"
+da = " Opgave 1"
+[msn_2]
+en = " Mission 2"
+da = " Opgave 2"
+[msn_3]
+en = " Mission 3"
+da = " Opgave 3"
+[msn_4]
+en = " Mission 4"
+da = " Opgave 4"
+[msn_5]
+en = " Mission 5"
+da = " Opgave 5"
+[msn_6]
+en = " Mission 6"
+da = " Opgave 6"
+[saved_free]
+en = " Free war"
+da = " Fri krig"
+[loading]
+en = "Loading"
+da = "Henter"
 
 # A place of the menu holds 9 letters: these names are too long for it and have a short one here.
 [_short.petrel]

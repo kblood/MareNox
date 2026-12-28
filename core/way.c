@@ -170,11 +170,10 @@ void way_tick(void)
     }
 }
 
-#ifdef NOX_SAVE
+#if defined(NOX_SAVE) || defined(NOX_SAVE_FIELDS)
 /* The way fields and the queue of the one being made. See save.c. */
-NOX_LATE void way_state(save_fn h)
-{
-    SV8(h, f_dir); SV8(h, f_tx); SV8(h, f_ty); SV8(h, f_shut); SV8(h, f_state); SV8(h, f_used);
-    SV16(h, q_t); SV8(h, q_head); SV8(h, q_tail); SV8(h, g_run); SV8(h, g_wipe);
-}
+STATE_BEGIN(way_state)
+    SV8(f_dir) SV8(f_tx) SV8(f_ty) SV8(f_shut) SV8(f_state) SV8(f_used)
+    SV16(q_t) SV8(q_head) SV8(q_tail) SV8(g_run) SV8(g_wipe)
+STATE_END
 #endif

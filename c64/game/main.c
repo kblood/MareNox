@@ -6,6 +6,7 @@
 #include "scenes.h"
 #include "wish.h"
 #include "mission.h"
+#include "saved.h"
 
 u8 demo, war, comp_level;
 static u8 tick_at, scroll_at, was_war, tune_wait;
@@ -26,6 +27,9 @@ u8 msn_bank;
 u16 msn_at;
 static u16 sec_left;
 static u8 sec, ended;
+__attribute__((used)) Progress progress;
+__attribute__((used)) SavedWar saved;
+u8 save_status;
 
 /* The mission's part of a tick: its words, its clock, its end. */
 static void mission(void)
@@ -42,16 +46,20 @@ static void mission(void)
     if (nox_winner() != NOX_NONE) {
         if (!ended) {
             ended = 1;
+            if (nox_winner() == g_side[ME] && progress.won[g_side[ME]] <= war) {
+                progress.won[g_side[ME]] = war + 1;
+                save_progress();
+            }
             radio(nox_winner() == g_side[ME] ? 1 : 2, 60);
         }
         return;
     }
     if (g_limit && !sec) {
         sec = 10;
-        panel_clock(sec_left);
         if (sec_left) {
             sec_left--;
         }
+        panel_clock(sec_left);
     }
     sec--;
 }
@@ -72,6 +80,13 @@ static void code_in(u8 *to, u16 at)
 #define cold() code_in((u8 *)0xE000, 0x8000)
 #define late() code_in((u8 *)0xEC00, 0x9800)
 
+static void mission_bank(u8 side)
+{
+    u8 i = (u8)(6 * side + war);
+    msn_bank = (u8)(BANK_MISSIONS + (i >> 1));
+    msn_at = i & 1 ? 0xA000 : 0x8000;
+}
+
 COLD static void new_game(u8 me, u8 other, u8 is_demo)
 {
     u8 map = is_demo ? DEMO_MAP : (u8)(war - FREE_WAR), free = is_demo || war >= FREE_WAR;
@@ -79,9 +94,7 @@ COLD static void new_game(u8 me, u8 other, u8 is_demo)
     u16 seed;
     tune(NOX_NONE);
     demo = all_seen = is_demo;
-    i = (u8)(6 * me + war);
-    msn_bank = (u8)(BANK_MISSIONS + (i >> 1));
-    msn_at = i & 1 ? 0xA000 : 0x8000;
+    mission_bank(me);
     for (i = 0; i < 4; i++) {              /* the map lies in the map's letters while the rules read it */
         cart_get(CHARSET + ((u16)i << 6), free ? BANK_MISC : msn_bank, (free ? 0xA800 + ((u16)map << 8) : msn_at) + ((u16)i << 6), 64);
     }
@@ -118,12 +131,13 @@ COLD static void new_game(u8 me, u8 other, u8 is_demo)
     view_night();
     hand_start();
     panel_side(me);
+    say_text(4, 0, 8, 1, NO_TEXT);
     panel_fresh();
     panel_window();
     hand_tick();
     panel_words();
     if (!free) {
-        sec_left = g_limit;
+        sec_left = g_limit + 1;
         radio(0, 120);
     }
     ended = sec = 0;
@@ -179,6 +193,111 @@ void war_over(void)
         film(won, (u8)(SC_END_QUORUM + side), NOX_NONE);
     }
     film(won, (u8)(SC_QUORUM_1 + 6 * side + war), side);
+}
+
+extern u8 save_swap(u8 command);
+
+__attribute__((noinline)) u8 save_io(u8 command)
+{
+    u8 r = save_swap(command);
+    tick_at = scroll_at = frames;
+    return r;
+}
+
+void save_progress(void)
+{
+    progress.lang = lang;
+    progress.level = comp_level;
+    if (save_io(SAVE_PROGRESS) != SAVE_OK) {
+        save_message(SAVE_NO_CHIP);
+    }
+}
+
+u8 war_save(void)
+{
+    u8 now = frames, r, old_side = saved.side, old_war = saved.war;
+    say_text(1, 9, 31, 7, T_SAVING);
+    while ((u8)(frames - now) < 2) {
+    }
+    saved.side = g_side[ME];
+    saved.war = war;
+    saved.x = vx;
+    saved.y = vy;
+    saved.sec = sec;
+    saved.clock = sec_left;
+    saved.radio_nr = radio_nr;
+    saved.radio_time = radio_time;
+    saved.mood = was_war;
+    saved.wait = tune_wait;
+    r = save_io(SAVE_WAR);
+    if (r == SAVE_OK) {
+        save_status = SAVE_OK;
+    } else {
+        saved.side = old_side;
+        saved.war = old_war;
+    }
+    panel_fresh();
+    return r;
+}
+
+COLD static void before_continue(void)
+{
+    view_start();
+    hand_start();
+    panel_side(saved.side);
+}
+
+/* Above the restored way fields; late() replaces it once it has returned. */
+__attribute__((noinline, section(".resume"))) static u8 resume_game(void)
+{
+    u8 r;
+    before_continue();
+    r = save_io(SAVE_LOAD);
+    if (r != SAVE_OK) {
+        return r;
+    }
+    REG(0xD011) = 0x0B;
+    demo = all_seen = ended = 0;
+    war = saved.war;
+    mission_bank(saved.side);
+    vx = saved.x;
+    vy = saved.y;
+    sec = saved.sec;
+    sec_left = saved.clock;
+    was_war = saved.mood;
+    tune_wait = saved.wait;
+    view_ground();
+    view_all();
+    view_night();
+    panel_window();
+    panel_fresh();
+    say_text(4, 0, 8, 1, NO_TEXT);
+    if (g_mission && g_limit) {
+        panel_clock(sec_left);
+    }
+    if (saved.radio_time) {
+        radio(saved.radio_nr, saved.radio_time);
+    }
+    tune((u8)(TUNE_SIDES + 3 * saved.side + was_war));
+    return r;
+}
+
+u8 war_continue(void)
+{
+    u8 r;
+    say_text(1, 9, 31, 7, T_LOADING);
+    cold();
+    r = resume_game();
+    if (r != SAVE_OK) {
+        save_status = r;
+        war_new(0, 1, 1);
+        return r;
+    }
+    late();
+    tick_at = scroll_at = frames;
+    REG(0xD011) = 0x1B;
+    __asm__ volatile(".globl resume_done\nresume_done:");
+    return r;
 }
 
 /* Calm, battle and the end have tunes of their own; battle goes on for some seconds after the last shot at us. */
@@ -254,6 +373,14 @@ static u8 drift(void)
     return x && ((frames & 4) || !y) ? x : y;
 }
 
+COLD static u8 has_records(void)
+{
+    u8 left, right;
+    cart_get(&left, 48, 0x8000, 1);
+    cart_get(&right, 56, 0x8000, 1);
+    return left != 0xFF || right != 0xFF;
+}
+
 int main(void)
 {
     u16 i;
@@ -278,13 +405,21 @@ int main(void)
     panel_start();
     STAGE(2);
     irq_start();
-    lang = WISH[W_LANG] != 0;
+    progress.lang = WISH[W_LANG] != 0;
+    if (has_records()) {
+        save_status = save_io(SAVE_LOOK);
+    }
+    lang = progress.lang;
+    comp_level = progress.level;
     i = WISH[W_SIDE];
     if (i < 3) {
         war = WISH[W_WAR];
         war_new((u8)i, 0, 0);
     } else {
         war_new(0, 1, 1);
+    }
+    if (save_status >= SAVE_BAD) {
+        save_message(save_status);
     }
     STAGE(3);
     for (;;) {
@@ -301,6 +436,7 @@ int main(void)
             mission();
             panel_words();
             tunes();
+            __asm__ volatile(".globl tick_done\ntick_done:\n nop");
         } else if ((seen = hand_want ? hand_want : drift()) != 0 && (u8)(frames - scroll_at) >= 2) {
             scroll_at = frames;
             if (view_scroll(seen)) {

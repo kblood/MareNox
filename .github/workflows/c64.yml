@@ -41,7 +41,7 @@ jobs:
           MOS_BIN: /home/runner/llvm-mos/bin
         run: python3 c64/game/build.py
       - name: Played on our own small C64
-        run: python3 c64/game/test.py
+        run: python3 c64/game/test.py && python3 c64/game/save_test.py
       - name: The films beside what tools/scene.py draws
         run: python3 c64/film/test.py
       - name: The save records and the flash driver, on the test C64

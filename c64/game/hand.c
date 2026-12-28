@@ -5,6 +5,7 @@
 #include "banks.h"
 #include "panel.h"
 #include "mission.h"
+#include "saved.h"
 #pragma clang attribute push(__attribute__((minsize)), apply_to = function)   /* room counts for more than time here */
 
 #define WHITE 1
@@ -28,6 +29,7 @@
 #define DO_MODE 10
 #define DO_MINE 11
 #define DO_LEVEL 12
+#define DO_CONTINUE 13
 #define HAMMER_CHG 150             /* core/nox_int.h: the charge of the Deep Hammer, 8 ticks a step (as pc/hand.c has it) */
 
 u8 bld_now, n_sel;
@@ -52,11 +54,12 @@ static void message(u8 text, u8 col, u8 sound)
     }
 }
 
-u8 radio_time;
+u8 radio_time, radio_nr;
 
 void radio(u8 nr, u8 ticks)
 {
     radio_time = ticks;
+    radio_nr = nr;
     panel_radio(nr);
     sfx = SFX_READY;
 }
@@ -126,6 +129,16 @@ static void menu(void)
         item(free_war ? T_CAMPAIGN : T_FREE, DO_MODE, 0);
         if (free_war) {
             item((u8)(T_LVL_0 + comp_level), DO_LEVEL, 0);
+        }
+        if (save_status == SAVE_OK) {
+            n_items = 6;
+            item_do[5] = free_war ? DO_LEVEL : DO_NONE;
+            if (!free_war) {
+                item_text[5] = NO_TEXT;
+            }
+            item(T_CONTINUE, DO_CONTINUE, 0);
+            item((u8)(T_QUORUM + saved.side), DO_CONTINUE, 0);
+            item(saved.war < FREE_WAR ? (u8)(T_MSN_1 + saved.war) : T_SAVED_FREE, DO_CONTINUE, 0);
         }
     } else if (n_sel) {
         item(T_STOP, DO_STOP, 0);
@@ -299,11 +312,12 @@ static void press_menu(u8 i)
         sfx = SFX_CLICK;
         break;
     case DO_SIDE:
-        war_story(a, free_war ? (u8)(FREE_WAR + (frames & 7)) : 0);
+        war_story(a, free_war ? (u8)(FREE_WAR + (frames & 7)) : progress.won[a] % 6);
         break;
     case DO_LANGUAGE:
         lang ^= 1;
         panel_fresh();
+        save_progress();
         break;
     case DO_MODE:
         free_war ^= 1;
@@ -312,6 +326,11 @@ static void press_menu(u8 i)
     case DO_LEVEL:
         comp_level = (u8)((comp_level + 1) % 3);
         sfx = SFX_CLICK;
+        say_text(3, 29, 10, CYAN, (u8)(T_LVL_0 + comp_level));
+        save_progress();
+        break;
+    case DO_CONTINUE:
+        save_message(war_continue() == SAVE_OK ? SAVE_NONE : save_status);
         break;
     case DO_MINE:
         lay_mines();
@@ -498,6 +517,8 @@ void hand_do(void)
                 radio_off();
                 stale = 1;
                 return;
+            } else if (!demo && down_x >= 140 && down_y >= 168 && down_y < 176) {
+                save_message(war_save());
             }
             i = item_at(down_x, down_y);
             if (i != NOX_NONE) {
@@ -505,6 +526,13 @@ void hand_do(void)
             }
         }
         stale = 1;
+    }
+}
+
+void save_message(u8 status)
+{
+    if (status) {
+        message((u8)(T_SAVED + status - SAVE_OK), status == SAVE_OK ? GREEN : RED, 0);
     }
 }
 

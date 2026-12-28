@@ -13,7 +13,7 @@
 ; The mailbox at $02F0, written by flash.c:
 ;   $02F0 op: 1 a byte, 2 a sector          $02F1 the chip's page: $80
 ;   $02F2 the bank                          $02F3, $02F4 the address in the bank, low and high (below $2000)
-;   $02F5 the byte, or $FF for a sector     $02F6 the result: 0 done, 1 not done in about 16 seconds
+;   $02F5 the byte, or $FF for a sector     $02F6 the result: 0 done, 1 no response or timeout
 ;   $02F7, $02F8 the zero page pointer $FD/$FE, kept and given back; $02F9, $02FA the counters of the wait
 ; The address written is the pointer $FD/$FE with Y = 0.
 
@@ -25,10 +25,10 @@ flashdrv:
 	sta $02f7
 	lda $fe
 	sta $02f8
-	lda #$05
-	sta $de02               ; Ultimax
 	lda $02f2
 	sta $de00
+	lda #$05
+	sta $de02               ; Ultimax, with this save bank's NMI vector already selected
 	ldy #0
 	jsr unlock
 	lda $02f0
@@ -89,12 +89,22 @@ wr:
 	sta ($fd),y
 	rts
 
-; DQ7 of the byte at the pointer is the byte's bit 7 when it is done (for a sector: the erased $FF)
+; DQ7 matches the requested value when done. A stable DQ6 with a mismatched DQ7
+; means nothing is happening (including on a cartridge that ignores commands).
 poll:
-	lda #16
+	lda $02f0
+	cmp #2
+	beq erase_wait
+	lda #1
+	sta $02f9
+	lda #4                   ; four 256-iteration blocks for a byte (about 35 ms at most)
+	bne blocks
+erase_wait:
+	lda #5                   ; the sector's published worst case is 8 s
 	sta $02f9
 round:
 	lda #0
+blocks:
 	sta $02fa
 outer:
 	ldx #0
@@ -103,13 +113,23 @@ inner:
 	eor $02f5
 	and #$80
 	beq done
+	lda ($fd),y
+	eor ($fd),y
+	and #$40
+	bne busy
+	lda ($fd),y              ; a real operation may have finished between the reads
+	eor $02f5
+	and #$80
+	beq done
+	bne failed
+busy:
 	dex
 	bne inner
 	dec $02fa
 	bne outer
 	dec $02f9
 	bne round
-	lda #1
+failed:	lda #1
 	jmp result
 done:
 	lda #0

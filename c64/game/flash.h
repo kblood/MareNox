@@ -1,8 +1,9 @@
 /* The flash chips of the cartridge: reads, and the driver in flashdrv.s (bank 47, copied to $0200 while it is used).
  * The chip at $8000 (ROML) is written; its sector is 64 KB, 8 banks of 8 KB. Each call of the driver takes some 100 cycles
  * and a byte about 20 more; a sector takes about a second. Write only where the chip is erased ($FF), as it can only clear
- * bits. The driver's place $0200-$02EF and its mailbox $02F0-$02FF are kept at $C000 while it is in use: nothing else may be
- * there, and interrupts are off meanwhile. Call flash_load before, and flash_unload after, a series of calls. */
+ * bits. The driver's place $0200-$02EF and mailbox $02F0-$02FF are backed up in the save overlay, or at $C000 in the
+ * test firmware. IRQs are masked during each write in the game and for the whole call series in the test firmware.
+ * Call flash_load before, and flash_unload after, a series of calls. */
 #ifndef FLASH_H
 #define FLASH_H
 #include <stdbool.h>
@@ -17,7 +18,7 @@ void flash_read(void *to, uint8_t bank, uint16_t at, uint8_t n);
 void flash_irq_off(void);
 void flash_irq_back(void);
 
-/* the driver: copied to $0200 with the bytes there kept at $C000, and back */
+/* install and remove the flash driver, preserving the memory it uses */
 void flash_load(void);
 void flash_unload(void);
 

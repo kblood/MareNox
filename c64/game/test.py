@@ -1,5 +1,5 @@
 """Plays the cartridge on the small C64 of c64/test/m64.py, by joystick only: python c64/game/test.py [part ...]
-Without names all parts, at the same time. Pictures go to built/shots."""
+Without names all parts, up to six at a time. Pictures go to built/shots."""
 import ctypes
 import subprocess
 import sys
@@ -20,13 +20,13 @@ NOX_B_HAMMER = 23                      # core/tables.h
 class Player:
     """A hand at the joystick. x 0 to 159, y 0 to 199, as the program counts them."""
 
-    def __init__(self):
+    def __init__(self, flash=None, side=0xFF, war=0xFF):
         sym = {n: int(a, 16) for a, n in (li.split()[:2] for li in (OUT / "marenox.sym").open())}
-        self.m = M64(OUT / "marenox.crt", sym)
+        self.m = M64(OUT / "marenox.crt", sym, flash=flash)
         for a in range(GUARD, GUARD + 16):      # the stack's floor (build.py): nothing writes here
             self.m.ram[a] = 0xA5
         PLAYERS.append(self)
-        for i, b in enumerate((0x4E, 0x4F, 0x58, 0xA7, 1, *[NONE] * 7)):   # at once to the game (wish.h); part_campaign begins with the films
+        for i, b in enumerate((0x4E, 0x4F, 0x58, 0xA7, 1, *[NONE] * 4, side, war, NONE)):   # wish.h
             self.m.ram[0x334 + i] = b
         self.until(3)
         self.m.frames(25)
@@ -596,11 +596,15 @@ def main():
     parts = {n[5:]: f for n, f in globals().items() if n.startswith("part_")}
     if len(sys.argv) != 2:                # each in a process of its own, at the same time
         library()
-        runs = [subprocess.Popen([sys.executable, __file__, n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-                for n in sys.argv[1:] or parts]
-        for r in runs:
-            print(r.communicate()[0].decode("utf-8", "replace").replace("\r", ""), end="")
-        return any(r.returncode for r in runs)
+        names = list(sys.argv[1:] or parts)
+        failed = False
+        for i in range(0, len(names), 6):
+            runs = [subprocess.Popen([sys.executable, __file__, n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                    for n in names[i:i + 6]]
+            for r in runs:
+                print(r.communicate()[0].decode("utf-8", "replace").replace("\r", ""), end="")
+                failed |= r.returncode != 0
+        return failed
     for n in sys.argv[1:]:
         t = time.time()
         print(f"-- {n}")

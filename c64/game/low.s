@@ -7,7 +7,7 @@
 ; The picture: line 251 the frame (the map's letters and colours again, joystick, music), then the edge of the
 ; night if it crosses the map, then line 208 on the panel (its letters, black paper, its two shared colours).
 
-.globl cart_get, under_put, irq_start, shift, leave
+.globl cart_get, under_put, irq_start, shift, leave, save_swap, save_swap_done
 .globl frames, panel_seen, hand_x, hand_y, hand_want, hand_ev, down_x, down_y, up_x, up_y, hand_fire, hand_still
 .globl new_ready, new_line, new_top_bg, new_top_mc, new_low_bg, new_low_mc, tune_bank, tune_start, sfx, spr_hi
 
@@ -97,6 +97,59 @@ under_put:
 	sta (__rc2),y
 	dey
 	bpl 1b
+	lda #$35
+	sta $01
+	rts
+
+; u8 save_swap(u8 command): overlay from bank 47 ROMH, then restore from bank 1 ROML.
+save_swap:
+	tax
+	lda tune_bank
+	pha
+	txa
+	pha
+	lda #0
+	sta tune_bank
+	sta $d418
+	ldx #47
+	lda #$a0
+	jsr save_copy
+	pla
+	jsr $2800
+	pha
+	ldx #1
+	lda #$80
+	jsr save_copy
+	pla
+	tay
+	pla
+	sta tune_bank
+	lda #1
+	sta tune_start
+	tya
+save_swap_done:
+	rts
+
+save_copy:
+	stx bank_now
+	stx $de00
+	sta from+1
+	lda #$28
+	sta __rc3
+	ldy #0
+	sty from
+	sty __rc2
+	lda #$37
+	sta $01
+1:	lda (from),y
+	sta (__rc2),y
+	iny
+	bne 1b
+	inc from+1
+	inc __rc3
+	lda __rc3
+	cmp #$48
+	bne 1b
 	lda #$35
 	sta $01
 	rts

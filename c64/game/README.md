@@ -1,9 +1,10 @@
 # Mare Nox on the C64
 
-The game itself: an EasyFlash cartridge (`built/marenox.crt`, 47 of 64 banks of 16 KB) for a PAL C64 with a joystick in port 2. The rules are `core/`, missions included.
+The game itself: an EasyFlash cartridge (`built/marenox.crt`) for a PAL C64 with a joystick in port 2. The rules are `core/`, missions included.
 
     python c64/game/build.py       # needs llvm-mos: MOS_BIN is its bin folder; 3 seconds
     python c64/game/test.py        # plays it by joystick on c64/test's small C64; about 20 seconds
+    python c64/game/save_test.py   # saves and continues with all three sides, including power cuts
     python c64/game/vice_test.py   # the same in VICE, on Linux; the CI does it (c64.yml)
 
 ## How it is played
@@ -24,6 +25,14 @@ White in the menu: it can be had; red: too little sand or helium; purple: anothe
 
 The Deep Hammer says why it refuses an aim: "Still charging" (its charge is not full); "Not in a shaft's line" (then it stays aimed). A hopper in the air is drawn one letter higher.
 
+## Saving a war
+
+Press **Save** (**Gem**) at the right of the line above the menu during a war. The war pauses while **Saving** (**Gemmer**) is shown. Wait for **Saved** (**Gemt**). A successful save replaces the previous saved war. At the title menu, **Continue** (**Fortsæt**) shows the side and mission or free war. It restores the map and its fog, the camera, the mission clock and triggers, the difficulty and the side's music. You can select your units again after loading.
+
+Victories, language and the free-war level are stored automatically. Picking a campaign side takes you to its first unfinished mission. A full power cycle reads progress and finds the saved war when the title menu opens.
+
+On the **C64 Ultimate or Ultimate-II+**, EasyFlash writes live in the device's memory. Before powering off, open a writable folder in the file browser and use **F5 → C64 Machine → Save Cartridge**. Next time, open the CRT you saved. The game has an EasyAPI patch slot for the Ultimate's driver. This path still needs a hardware test. On a physical EasyFlash cartridge, the flash itself retains the writes. [Ultimate cartridge documentation](https://1541u-documentation.readthedocs.io/en/latest/howto/cartridges.html) · [EasyFlash Programmer's Guide](https://skoe.de/easyflash/files/devdocs/EasyFlash-ProgRef.pdf)
+
 ## Files
 - `low.s`: the raster interrupt (picture, edge of the night, panel), joystick, sound, bytes from the cartridge and under the chips.
 - `view.c`: the map in letters, units, buildings, fog, flashes, scrolling. `panel.c`: small map, words, numbers. `hand.c`: what the button does. `main.c`: wars, tunes, the loop.
@@ -37,20 +46,21 @@ The Deep Hammer says why it refuses an aim: "Still charging" (its charge is not 
 | $0022-$00DE, $00E0-$00FC | the program's zero page, the music's |
 | $0200-$0313, $0344-$03FF | tables of the picture |
 | $0334-$033F | what the cartridge starts next (`wish.h`) |
-| $0400-$05FF, $0600-$07FF | the music's variables, the interrupt's: never under the cartridge |
+| $0400-$05FF, $0600-$07FF | music, interrupt variables, and selected game arrays |
 | $0800-$BFFF (up to $C33F) | program, tables, state. The cartridge shows itself at $8000 only while bytes are fetched: what the interrupt runs lies below that |
-| $0200-$02EF | the flash driver while it writes (`flash.c`); its mailbox at $02F0-$02FA. Its code is bank 47 (`flashdrv.s`), copied in for the time of a write. $C000-$C0FF keeps the picture tables of $0200-$02FF meanwhile |
+| $0200-$02EF | flash driver during a write, with its mailbox at $02F0-$02FF. The overlay holds a copy of the picture tables that live here |
+| $1000-$12FF | room for a patched EasyAPI driver during writes, restored from bank 0 |
+| $2800-$47FF | save overlay during save or load, restored from bank 1 |
 | $C340-$C3FF | the stack of C: 192 bytes (`STACK_BYTES` in build.py; 69 at most in the tests). $C330-$C33F is a guard: test.py checks it is untouched |
 | $C400, $C800 | screen, the map's letters: 14 grounds of 4, the unseen, a store of 49 pictures of 4 |
 | $D000, $D800 | under the chips: the panel's letters, sprites |
-| $E000-$FFEF | fog, signal, ways. While a war is made, the ways' 6 KB hold the code that makes it (`COLD`, section `.cold`), fetched from the cartridge |
+| $E000-$FFEF | ways, fog, signal, sand and drawing arrays. On start or Continue the cold code comes from the cartridge. The code at $F000 survives loading the ways before the late code is copied back over it |
 
-Saves: banks 48-63 (sectors 6 and 7 of the low chip) are only for save records (`store.c`); `build.py` fails if game data lies there. The record layer is not linked into the game yet: its code (about 3.6 KB at -Oz, `store.c`, and about 0.5 KB of flash code) does not fit the 902 bytes free above.
-The high halves of the save banks hold what the CPU reads from the upper window while a write runs (Ultimax, `save_bank` in `build.py`): the NMI (RESTORE) and IRQ vectors at $0200, where the driver starts with an rti, and the reset vector at $FF00, a stub that selects bank 0 and goes to the boot code. The high chips are never written, so these stay.
-Measured in the test C64 (`store_test.py`): about 0.7 ms of machine time a byte, so a 3 KB save takes about 2 s, and a sector erase about 1 s (up to 8 s on the chip). The game is frozen meanwhile: a save needs a message on the screen.
-On a cartridge that cannot write, a write fails after about 16 s (the driver's limit): the store returns 0; nothing is said on the screen yet.
-**For the player with a C64 Ultimate or Ultimate-II+:** their EasyFlash writes live in the device's memory, and they are lost at power-off unless the cartridge is saved. In the file browser press F5 in a writable folder and choose "C64 Machine" then "Save Cartridge" (a new .crt file); do this after each play session and before switching off. The docs do not say whether a reset keeps unsaved writes; save before a reset too. Source: [1541 Ultimate docs, cartridge emulation](https://1541u-documentation.readthedocs.io/en/latest/howto/cartridges.html). On a real EasyFlash cartridge the writes are kept.
-Not checked on any hardware: the reset stub (the emulator resets the bank to 0 at a reset), the EasyFlash's own reset behaviour, VICE with the save banks.
+Bank 47 holds both flash code and the overlay. The loader and interrupt run below $1000. The game link supplies addresses of the rules state, and the overlay keeps its scratch bytes inside the swapped window. The build checks that both windows in the game image hold code, that no writable section crosses either window, and that the boot image contains the linked game code byte for byte. Save and Continue copy 8 KB for the overlay. The C64 prefixes the core format with a 12-byte header and stores the core bytes complemented so that zeros need no flash programming. `build.py` reports the exact overlay and free RAM sizes.
+
+Only banks 48–63 of ROML are written. They form two 64 KB sectors and hold roughly 10 KB per war, plus small progress records. The record layer checks complete writes and reads the newest intact record of each kind. It keeps the last committed war across an interrupted write or erase. Before erasing a sector that holds the latest progress, it commits a copy to the other sector. The high halves of banks 48–63 hold the interrupt vectors and a reset stub for the native flash driver in Ultimax mode.
+
+In the small C64, an ordinary mission save takes around 8–12 seconds of PAL machine time and Continue around four seconds after pressing it. A cartridge that ignores writes shows an error in under a second, and a sector erase adds about one second in the test machine. For current results, run `save_test.py`. The native flash driver and the reset stub still need hardware verification.
 
 Banks: 0-3 the program (copied to memory at the start), 4-7 pictures (822 of 2 x 2 letters), 8 words, letters, maps and sprites, 9 scrolling written out, 10-21 the tunes, each with the player, 22 the film player, its pictures and scenes after it, then nine for the 18 missions (8 KB each: map, rules, words in both languages) and one for the code
 that makes a war.

@@ -303,13 +303,15 @@ u16 mission_sum(void)
     return (u16)(m_at + ((u16)s << 8));
 }
 
-#ifdef NOX_SAVE
+#if defined(NOX_SAVE) || defined(NOX_SAVE_FIELDS)
 /* The war's variables of a mission, in the order of the file. See save.c. */
-NOX_LATE void mission_state(save_fn h)
-{
-    SV8(h, g_mission); SV16(h, g_limit); SV8(h, g_tag); SV8(h, m_head); SV8(h, m_line); SV16(h, m_at); SV16(h, m_due);
-    SV8(h, m_new); SV8(h, m_n); SV8(h, m_held);
-}
+STATE_BEGIN(mission_state)
+    SV8(g_mission) SV16(g_limit) SV8(g_tag) SV8(m_head) SV8(m_line) SV16(m_at) SV16(m_due)
+    SV8(m_new) SV8(m_n) SV8(m_held)
+STATE_END
+#endif
+
+#ifdef NOX_SAVE
 
 nox_u8 mission_nr(void)
 {

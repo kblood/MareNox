@@ -7,6 +7,7 @@ Usage: python c64/game/vice_test.py [--out DIR]     needs built/marenox.crt, x64
 
 The joystick is port 2 at $DC00: the test makes its five lines outputs ($DC02) and sets them, so the program sees them pressed."""
 import argparse
+import shutil
 import sys
 import tempfile
 import time
@@ -183,6 +184,25 @@ def play(g):
     check(left == 0 or 3 <= gone <= 8, f"its clock goes ({left} s left, {gone} s less after five)")
     g.press(100, 184)                                            # away with the words: the menu
     g.shot("8-menu")
+    camera = g.at("vx"), g.at("vy")
+    g.press(146, 172)
+    g.shot("9-saving")
+    check(soon(lambda: g.at("save_status") == 1, 25), "the joystick writes an EasyFlash save")
+    g.shot("10-saved")
+    return camera
+
+
+def continue_war(g, camera):
+    check(until(g, 9, 60) and skip(g), "the written CRT starts from power-on in VICE")
+    if FAULTS:
+        return
+    check(g.at("save_status") == 1, "Continue is offered from the written CRT")
+    g.shot("11-continue")
+    g.menu(6)
+    check(soon(lambda: g.at("demo") == 0, 10), "Continue loads the saved war")
+    check(g.at("g_mission") == 1 and g.at("g_side") == 1 and (g.at("vx"), g.at("vy")) == camera,
+          "the Mandate mission and its camera came back")
+    g.shot("12-continued")
 
 
 def main():
@@ -193,13 +213,28 @@ def main():
     sym, film = ({n: int(a, 16) for a, n in (li.split()[:2] for li in (HERE / "built" / f"{f}.sym").open())}
                  for f in ("marenox", "film"))
     with tempfile.TemporaryDirectory() as tmp:
-        vice.roms(Path(tmp))
-        v = vice.Vice(HERE / "built" / "marenox.crt", Path(tmp), more=("+sound",))
+        tmp = Path(tmp)
+        vice.roms(tmp)
+        cart = tmp / "saved.crt"
+        shutil.copyfile(HERE / "built" / "marenox.crt", cart)
+        blank = cart.read_bytes()
+        v = vice.Vice(cart, tmp, more=("+sound", "-easyflashcrtwrite"))
         try:
             v.go()
-            play(Game(v, sym, film, out))
+            camera = play(Game(v, sym, film, out))
+            if not FAULTS:
+                v.ask(0xBB)                    # quit gracefully so EasyFlash writes its image
+                v.process.wait(timeout=20)
         finally:
             v.close()
+        if not FAULTS:
+            check(cart.read_bytes() != blank, "VICE wrote the EasyFlash CRT on exit")
+            v = vice.Vice(cart, tmp, more=("+sound", "+easyflashcrtwrite"))
+            try:
+                v.go()
+                continue_war(Game(v, sym, film, out), camera)
+            finally:
+                v.close()
     print("all well" if not FAULTS else f"{len(FAULTS)} faults")
     return bool(FAULTS)
 

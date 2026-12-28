@@ -735,9 +735,21 @@ void view_tick(void)
     view_night();
 }
 
+__attribute__((noinline)) void view_ground(void)
+{
+    u16 t = 0;
+    u8 x, y;
+    for (y = 0; y < NOX_W; y++) {
+        for (x = 0; x < NOX_W; x++) {
+            tile_base[t] = (u8)(ground_of(x, y, t) << 2);
+            t++;
+        }
+    }
+}
+
 COLD void view_start(void)
 {
-    u16 t, i;
+    u16 i;
     u8 x, y;
     volatile u8 *vic = (volatile u8 *)0xD000;
     for (x = 0; x < 14; x++) {
@@ -760,13 +772,7 @@ COLD void view_start(void)
         g_free[x] = 1;
     }
     g_next = 0;
-    t = 0;
-    for (y = 0; y < NOX_W; y++) {
-        for (x = 0; x < NOX_W; x++) {
-            tile_base[t] = (u8)(ground_of(x, y, t) << 2);
-            t++;
-        }
-    }
+    view_ground();
     for (x = 0; x < NOX_UNITS; x++) {
         v_on[x] = v_mid[x] = v_fire[x] = v_foot[x] = v_lift[x] = 0;
         v_base[x] = NOX_NONE;
