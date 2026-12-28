@@ -11,6 +11,7 @@
 #include "sfx.h"
 #include "text.h"
 #include "ui.h"
+#include "war.h"
 #include "words_ids.h"
 
 #define ROW_Y 160                    /* the first row of a menu (16 lines a row, in the text area) */
@@ -347,8 +348,10 @@ static void title_menu(void)
                 free_menu();
             else if (at == 2)
                 how_to();
-            else
+            else {
                 lang = !lang;
+                war_set_lang(lang);
+            }
         }
     }
 }

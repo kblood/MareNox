@@ -5,6 +5,7 @@
    D0, D1 and D2. */
 #include "../../core/nox.h"
 #include "../bench/tell.h"
+#include "disk.h"
 #include "input.h"
 #include "screen.h"
 #include "setup.h"
@@ -27,6 +28,7 @@ int main(void)
     tell_start();                    /* no operating system: its interrupts and DMA are off, the CIA counts */
     scr_start();
     in_start();
+    dk_start();                      /* the disk: the panel reads its files (war_begin) */
     war_start();
     war_begin(WAR_CHECK_TICKS);
     scr_on();

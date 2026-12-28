@@ -1,30 +1,35 @@
-/* The hand on the Amiga: the mouse, the pointer as the hardware sprite 0, the choice of units and the orders (step 2 of
-   docs/AMIGA.md). Once at the start, then once a picture: it sets the pointer's place and the sprite's data, and gives
-   the core its orders between two ticks.
+/* The hand on the Amiga: the mouse, the pointer as the hardware sprite 0, and the panel's clicks and keys (panel.c does what
+   they mean; the core gets the orders). Once at the start, then once a picture: it sets the pointer's place and the sprite's
+   data, and gives the panel its clicks and keys between two ticks.
 
-   The mouse and the buttons are read by input.c, once a picture (in_frame); the hand takes the pointer and the edges
-   from it. A left click chooses one of ours under the pointer (or
-   nothing, on ground); a left drag over ground chooses the units of ours in the box. A right click sends the chosen
-   units to the tile under the pointer, or, on one of theirs, makes them fire at it (nox_hit). Near the edge of the
-   picture the window moves on by a tile, at most every EDGE_STEP pictures.
+   The mouse and the buttons are read by input.c once a picture (in_frame); the hand takes the pointer and the edges from it.
+   A left click (press and release on about the same dot) is pnl_do at the release; a left drag from the map is a box
+   (pnl_box). A right click is pnl_do with PNL_RIGHT (the map's orders, a cancel on the panel). A second left click on the
+   same dot within half a second is a double click (PNL_DBL). Keys of the PC's (hand.c there) go to the panel; the others,
+   and Esc when the panel has nothing to cancel, go to the caller (war_keep_key). Near the edge of the window the window moves
+   on by a tile, at most every EDGE_STEP pictures.
 
-   The pointer's colours are the sprite palette of registers 17 to 19 (OCS: sprite 0 has no other), which the picture
-   also uses; so the pointer is outlined in red and filled in amber, the colours those registers have in the palette. */
+   The pointer's colours are the sprite palette of registers 17 to 19 (OCS: sprite 0 has no other), which the picture also
+   uses; so the pointer is outlined in red and filled in amber, the colours those registers have in the palette. */
 #include "../../core/nox.h"
 #include "../bench/tell.h"
 #include "input.h"
+#include "panel.h"
+#include "screen.h"
 #include "war.h"
 
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
 #define SPR0PTH 0x120
 #define SPR0PTL 0x122
 
-#define EDGE 6                       /* dots from the edge of the picture where the window moves on */
+#define EDGE 6                       /* dots from the edge of the window where it moves on */
 #define EDGE_STEP 4                  /* pictures between two steps of the window at the edge */
+#define DRAG 4                       /* dots the pointer may move between press and release: a click, not a box */
+#define DBL_FRAMES 25                /* pictures in which a second click on the same dot is a double click */
 #define SPRITE_TOP 44                /* the first line of the screen: a sprite's line is this plus the screen's */
 #define SPRITE_LEFT 129              /* the first dot of the screen in the horizontal count */
-#define SCREEN_W 320
-#define SCREEN_H 256
+#define WIN_RIGHT (PNL_WIN_X + PNL_WIN_W * PNL_TILE)      /* 240: the window's right edge (dots, not included) */
+#define WIN_BOTTOM (PNL_WIN_Y + PNL_WIN_H * PNL_TILE)     /* 240: the window's bottom edge */
 
 /* The pointer, 16 x 16: '#' the outline (value 3: both planes), 'o' the fill (value 2: plane 1), '.' transparent. */
 static const char *const POINTER[16] = {
@@ -51,8 +56,16 @@ static const char *const POINTER[16] = {
 static nox_u16 pointer_data[2 + 2 * 16 + 2];
 
 static int mx, my;                    /* the pointer, in dots of the screen (input.c) */
-static int press_tx, press_ty;        /* the tile where the left button went down */
+static int press_on, press_x, press_y;
+static int last_x = -1000, last_y = -1000;
+static unsigned long last_click;
 static int edge_wait;
+
+/* The Amiga's key codes of the letters (raw, as the keyboard sends them), in the order of the alphabet. */
+static const nox_u8 LETTER_RAW[26] = {
+    0x20, 0x35, 0x33, 0x22, 0x12, 0x23, 0x24, 0x25, 0x17, 0x26, 0x27, 0x28, 0x37,
+    0x36, 0x18, 0x19, 0x10, 0x13, 0x21, 0x14, 0x16, 0x34, 0x11, 0x32, 0x15, 0x31
+};
 
 void hand_start(void)
 {
@@ -75,9 +88,12 @@ void hand_start(void)
     }
     mx = in_x();
     my = in_y();
+    press_on = 0;
+    last_x = last_y = -1000;
+    last_click = 0;
     edge_wait = 0;
-    for (line = 0; line < NOX_UPS; line++)
-        sel[line] = 0;
+    war_pointer(-1, -1);
+    pnl_point(mx, my);
 }
 
 /* The sprite: its place this picture (its control words are in its data: the DMA reads them at the top of the sprite), and
@@ -94,107 +110,147 @@ static void place_pointer(void)
     REG(SPR0PTL) = (nox_u16)(a & 0xFFFF);
 }
 
-static int tile_x(void) { return cam_x + mx / TILE; }
-static int tile_y(void) { return cam_y + my / TILE; }
-
-/* One of ours in a tile, or -1. */
-static int our_unit_at(int x, int y)
+static int on_window(int x, int y)
 {
-    nox_u8 occ = m_occ[NOX_TILE(x, y)];
-    if (occ && !(occ & NOX_BLD) && occ - 1 < NOX_UPS)
-        return occ - 1;
-    return -1;
+    return x >= PNL_WIN_X && x < WIN_RIGHT && y >= PNL_WIN_Y && y < WIN_BOTTOM;
 }
 
-/* A unit of theirs in a tile, or -1 (only the ones we can see now count). */
-static int their_unit_at(int x, int y)
+/* A click at a dot: a double click when the last one was at about the same dot, in time. */
+static void click(int x, int y)
 {
-    nox_u8 occ = m_occ[NOX_TILE(x, y)];
-    if (occ && !(occ & NOX_BLD) && occ - 1 >= NOX_UPS && s_fog[0][NOX_CELL(x, y)] == 2)
-        return occ - 1;
-    return -1;
+    int buttons = PNL_LEFT, dx = x - last_x, dy = y - last_y;
+    unsigned long now = scr_frames();
+    if (dx < 0) dx = -dx;
+    if (dy < 0) dy = -dy;
+    if (now - last_click <= DBL_FRAMES && dx <= DRAG && dy <= DRAG)
+        buttons |= PNL_DBL;
+    last_click = now;
+    last_x = x;
+    last_y = y;
+    if (on_window(x, y))
+        told[TELL_CHOICE] = told[TELL_CHOICE] + 1;
+    pnl_do(x, y, buttons);
+    picture_changed();
 }
 
-static void choose_none(void)
+/* A right click: on the map it gives the chosen units their orders (the test counts one order a unit chosen). */
+static void right_click(int x, int y)
 {
-    int u;
-    for (u = 0; u < NOX_UPS; u++)
-        sel[u] = 0;
+    if (on_window(x, y)) {
+        int n = pnl_chosen_count(), i;
+        for (i = 0; i < n; i++)
+            told[TELL_ORDERS] = told[TELL_ORDERS] + 1;
+    }
+    pnl_do(x, y, PNL_RIGHT);
+    picture_changed();
 }
 
-/* The left button went up: one tile is a click, more is a box. */
+/* The left button went up: a click, or a box when it was dragged from the map. */
 static void left_up(void)
 {
-    int x = tile_x(), y = tile_y(), u;
-
-    if (x == press_tx && y == press_ty) {
-        int one = our_unit_at(x, y);
-        choose_none();
-        if (one >= 0)
-            sel[one] = 1;
-    } else {
-        int x0 = press_tx < x ? press_tx : x, x1 = press_tx < x ? x : press_tx;
-        int y0 = press_ty < y ? press_ty : y, y1 = press_ty < y ? y : press_ty;
-        choose_none();
-        for (u = 0; u < NOX_UPS; u++)
-            if (u_kind[u] != NOX_NONE && u_x[u] >= x0 && u_x[u] <= x1 && u_y[u] >= y0 && u_y[u] <= y1)
-                sel[u] = 1;
+    int dx = mx - press_x, dy = my - press_y;
+    if (dx < 0) dx = -dx;
+    if (dy < 0) dy = -dy;
+    if (dx > DRAG || dy > DRAG) {
+        if (on_window(press_x, press_y))
+            pnl_box(press_x, press_y, mx, my, 0);
+        picture_changed();
+        return;
     }
-    told[TELL_CHOICE] = told[TELL_CHOICE] + 1;
-    picture_changed();           /* the chosen units show on the picture */
+    click(mx, my);
 }
 
-/* The right button went down: the chosen units go there, or fire at what is there. */
-static void right_down_order(void)
+/* A key of the Amiga: the panel's code, or 0 when it is not the panel's (then the caller has it). */
+static int panel_code(int raw)
 {
-    int x = tile_x(), y = tile_y(), u, target = their_unit_at(x, y);
+    int i;
+    if (raw == KEY_UP) return PNL_KEY_UP;
+    if (raw == KEY_DOWN) return PNL_KEY_DOWN;
+    if (raw == KEY_ESC) return PNL_KEY_ESC;
+    for (i = 0; i < 26; i++)
+        if (LETTER_RAW[i] == raw) return 'a' + i;
+    if (raw >= 0x01 && raw <= 0x09) return '1' + (raw - 0x01);
+    if (raw == 0x0B) return '+';
+    if (raw == 0x0C) return '-';
+    return 0;
+}
 
-    for (u = 0; u < NOX_UPS; u++) {
-        if (!sel[u] || u_kind[u] == NOX_NONE)
+/* The keys of this picture: the panel's take their own; the rest go to the caller. Esc is the panel's only when it has
+   something to cancel (a choice, a placing, an aim); else it leaves the war, as before. */
+static void keys(void)
+{
+    int k;
+    while ((k = in_key()) >= 0) {
+        int c = panel_code(k);
+        if (k == KEY_ESC) {
+            if (pnl_has_choice()) {
+                pnl_key(PNL_KEY_ESC, 0);
+                picture_changed();
+            } else {
+                war_keep_key(k);
+            }
             continue;
-        if (target >= 0)
-            nox_hit((nox_u8)u, (nox_u8)target);
-        else
-            nox_order((nox_u8)u, NOX_MOVE, (nox_u8)x, (nox_u8)y);
-        told[TELL_ORDERS] = told[TELL_ORDERS] + 1;
+        }
+        if (c && pnl_key(c, 0)) {
+            picture_changed();
+            continue;
+        }
+        war_keep_key(k);
     }
 }
 
-/* The window at the edge: one tile in the direction of the edge, at most every EDGE_STEP pictures. */
+/* The window at the edge: one tile in the direction of the edge, at most every EDGE_STEP pictures. Only when the pointer
+   is on the window (the panel does not move it). */
 static void edge_scroll(void)
 {
-    int dx = 0, dy = 0;
+    int dx = 0, dy = 0, bx, by, ax, ay;
 
     if (edge_wait > 0) {
         edge_wait--;
         return;
     }
-    if (mx < EDGE)
+    if (!on_window(mx, my))
+        return;
+    if (mx < PNL_WIN_X + EDGE)
         dx = -1;
-    else if (mx > SCREEN_W - 1 - EDGE)
+    else if (mx >= WIN_RIGHT - EDGE)
         dx = 1;
-    if (my < EDGE)
+    if (my < PNL_WIN_Y + EDGE)
         dy = -1;
-    else if (my > SCREEN_H - 1 - EDGE)
+    else if (my >= WIN_BOTTOM - EDGE)
         dy = 1;
     if (dx || dy) {
+        pnl_cam(&bx, &by);
         cam_move(dx, dy);
-        edge_wait = EDGE_STEP;
+        pnl_cam(&ax, &ay);
+        if (ax != bx || ay != by)
+            edge_wait = EDGE_STEP;
     }
 }
 
 void hand_frame(void)
 {
+    int cx, cy;
     mx = in_x();
     my = in_y();
     place_pointer();
+    pnl_point(mx, my);
     if (in_left_press()) {
-        press_tx = tile_x();
-        press_ty = tile_y();
+        press_on = 1;
+        press_x = mx;
+        press_y = my;
     }
-    if (in_left_release())
+    if (in_left_release() && press_on) {
+        press_on = 0;
         left_up();
+    }
     if (in_right_press())
-        right_down_order();
+        right_click(mx, my);
+    keys();
     edge_scroll();
+    pnl_cam(&cx, &cy);
+    if (on_window(mx, my))
+        war_pointer(cx + (mx - PNL_WIN_X) / PNL_TILE, cy + (my - PNL_WIN_Y) / PNL_TILE);
+    else
+        war_pointer(-1, -1);
 }

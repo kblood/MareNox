@@ -101,7 +101,8 @@ static int run_war(int state)
             break;
         war_frame();
         told[TELL_STATE] = (nox_u16)state;
-        k = in_key();
+        if (!war_take_key(&k))
+            k = -1;
         if (k == KEY_ESC)
             return CAMP_QUIT;
 #ifdef CAMP_TEST

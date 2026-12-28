@@ -1,19 +1,19 @@
-/* The war's shared state between the picture (war.c) and the hand (hand.c): the window, and the units chosen. */
+/* The war's shared state between the picture (war.c) and the hand (hand.c): the window and the panel's keys. */
 #ifndef AMIGA_GAME_WAR_H
 #define AMIGA_GAME_WAR_H
 
 #include "../../core/nox.h"
+#include "panel.h"
 
-#define WIN_W 20                     /* tiles across the screen */
-#define WIN_H 16                     /* tiles down the screen */
+#define WIN_W PNL_WIN_W              /* tiles across the window (15): the map's window is 240 x 224 dots at (0, 16) */
+#define WIN_H PNL_WIN_H              /* tiles down the window (14) */
 #define TILE 16
 /* The checksums take told words 13 to 42 (one a 100 ticks, up to 3000 ticks); the hand's counts come after them. */
 #define TELL_ORDERS 43              /* told word: the orders the hand gave (hand.c) */
 #define TELL_CHOICE 44              /* told word: the clicks that chose a unit (hand.c) */
 
-void war_look_at_ours(void);         /* the window to the player's first building or unit (slot 0) */
-extern int cam_x, cam_y;             /* the window's corner on the map, in tiles: 0 .. NOX_W - WIN_W, 0 .. NOX_W - WIN_H */
-extern nox_u8 sel[NOX_UPS];          /* 1: one of ours is chosen (the picture marks it) */
+void war_look_at_ours(void);
+extern int cam_x, cam_y;             /* the panel and map window's corner in tiles */
 
 /* Moves the window by whole tiles, kept on the map. Every tile of the picture is drawn again then. */
 void cam_move(int dx, int dy);
@@ -21,13 +21,25 @@ void cam_move(int dx, int dy);
 /* Something the picture shows has changed (a click chose units): the next picture scans its tiles. */
 void picture_changed(void);
 
-/* The hand: pointer and mouse, the choice of units, the orders (hand.c). Once at the start, then once a picture. */
+/* The language of the panel's words: 0 English, 1 Danish. Set by the menus; read when a war starts. */
+void war_set_lang(int lang);
+
+/* The hand: pointer and mouse, the panel's clicks and keys. Once at the start, then once a picture. */
 void hand_start(void);
 void hand_frame(void);
 
+/* The tile under the pointer, in the map (absolute); -1, -1 when the pointer is not on the window. */
+void war_pointer(int tx, int ty);
+
+/* A key the panel did not take goes to the caller (war_keep_key, from hand.c): war_take_key gives the oldest one, 1 with
+   the key in *k, or 0 when none waits. */
+void war_keep_key(int k);
+int war_take_key(int *k);
+
 /* The picture of the war. war_begin once, after the rules are started (setup.c, or a mission): tick_limit is the number of
-   ticks the rules run in the picture (0: no limit). war_frame waits for a picture, reads the mouse and keys, does the hand,
-   ticks when due and draws. war_ticks: the ticks so far. */
+   ticks the rules run in the picture (0: no limit). It loads the panel's files the first time (the data area: dk_start must
+   have run) and starts the panel for the side that plays slot 0. war_frame waits for a picture, reads the mouse and keys,
+   does the hand, ticks when due and draws. war_ticks: the ticks so far. */
 void war_begin(unsigned long tick_limit);
 void war_frame(void);
 unsigned long war_ticks(void);

@@ -381,17 +381,18 @@ def check_bench(part, text):
 
 
 def game_sources(campaign):
-    """The sources of a game build: the stub for a machine with no slow memory (first: its code starts the chip part), the
-    war (war_check.c for the test, else the campaign's main and its menus)."""
+    """The sources shared by the war checks and player game, and their entry points."""
     game = HERE / "game"
     stub = [HERE / "boot" / "nomem.s", OUT / "nomem_text.s"]
     common = [HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", game / "screen.c",
-              game / "input.c", game / "war.c", game / "hand.c", game / "setup.c", OUT / "warart.c"]
-    if not campaign:
-        return stub + common + [game / "war_check.c"] + core_sources()
+              game / "input.c", game / "war.c", game / "hand.c", game / "setup.c", game / "panel.c", game / "minimap.c",
+              OUT / "warart.c"]
     loader = [HERE / "disk" / name for name in ("loader.c", "floppy.c", "floppy_hw.c", "unpack.c")]
-    return (stub + common + loader + [game / "disk.c", game / "text.c", game / "ui.c", game / "scene.c", game / "sfx.c",
-                                      game / "campaign.c", game / "main.c", CORE / "mission.c"] + core_sources())
+    loader += [game / "disk.c", game / "text.c"]
+    if not campaign:
+        return stub + common + loader + [game / "war_check.c", CORE / "mission.c"] + core_sources()
+    return (stub + common + loader + [game / "ui.c", game / "scene.c", game / "sfx.c",
+                               game / "campaign.c", game / "main.c", CORE / "mission.c"] + core_sources())
 
 
 NOMEM_LINES = [                    # the message on a machine with 512 KB only: (row, text); English, then Danish
@@ -488,16 +489,17 @@ def war_input_orders():
     are checked as told words (43: orders, 44: clicks that chose) and printed in the registers (D1, D2) at the end."""
     ux, uy = INPUT_UNIT
     # the pointer goes from (160, 128) to the unit's centre (ux * 16 + 8, uy * 16 + 8), then to the ground at (12, 9)
-    to_unit = (ux * 16 + 8 - 160, uy * 16 + 8 - 128)
+    to_unit = (ux * 16 + 8 - 160, 16 + uy * 16 + 8 - 128)
     to_ground = (12 * 16 + 8 - (ux * 16 + 8), 9 * 16 + 8 - (uy * 16 + 8))
+    to_edge = 236 - (12 * 16 + 8)
     return ("# the pointer, clicks and orders: the unit at tick %d, one click chooses it, a right click orders it, a click on ground\n"
             "# chooses nothing, the window scrolls at the edge; the war's end holds with the counts in D1 and D2\n"
             "told 0 %d %d\ntold 11 %d %d\npicture pointer 12\nmove %d %d\nrun 2\npicture pointed 12\nleft\nrun 10\n"
             "move %d %d\nrun 5\nright\nrun 10\npicture ordered 12\nleft\nrun 10\nword 43 1\nword 44 2\n"
-            "move 200 0\nrun 300\npicture scrolled 4\n"      # the window is over unseen fog at the edge: few colours (6 and 7 in CI)
+            "move %d 0\nrun 300\npicture scrolled 4\n"      # the window is over unseen fog at the edge: few colours (6 and 7 in CI)
             "told 8 1 %d\npicture end 4\npicture time 99\n"
             % (INPUT_TICK, MARK0, WAIT_PICTURES, INPUT_TICK, WAIT_PICTURES, to_unit[0], to_unit[1], to_ground[0], to_ground[1],
-               WAIT_PICTURES))
+               to_edge, WAIT_PICTURES))
 
 
 TELL_STATE, TELL_LANG, TELL_BUSY = 60, 61, 62     # bench/tell.h
@@ -659,10 +661,12 @@ def game():
     made here for the code."""
     OUT.mkdir(parents=True, exist_ok=True)
     run(sys.executable, HERE / "view" / "convert.py", OUT / "art.c", OUT / "warart.c")
+    run(sys.executable, HERE / "view" / "convert.py", "--panel", OUT)     # the panel's side files (panel-<side>.bin)
     (OUT / "words_ids.h").write_text(campaign_files.words_header())
     values = reference_war()
     long_values = reference_war(WAR_LONG_TICKS)
-    pieces = assets.files() + campaign_files.files()
+    panel = [(name, (OUT / (name + ".bin")).read_bytes()) for name in ("panel-quorum", "panel-mandate", "panel-remnant")]
+    pieces = assets.files() + campaign_files.files() + panel
     (OUT / "nomem_text.s").write_text(nomem_text_source(dict(pieces)["font"]))
     packed = [layout.pack_file(name, data) for name, data in pieces]
     war_adf, war_size, war_memory = make_adf("war-check", game_sources(False), ["-DWAR_TEST"], packed, two=True)

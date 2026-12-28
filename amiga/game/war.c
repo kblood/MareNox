@@ -1,10 +1,14 @@
-/* The war on the Amiga without its operating system (OCS): the war shown and scrolled, and the rules ticked.
+/* The war on the Amiga without its operating system (OCS): the war shown and scrolled, the panel drawn beside it, and the rules
+   ticked.
+
+   The screen (320 x 256, as panel.h says): the top line (lines 0 to 15), the map's window of 15 x 14 tiles of 16 x 16 dots at
+   (0, 16), the message line (lines 240 to 255), and the panel at the right (x 240 to 319, lines 16 to 239). The panel is drawn
+   by panel.c and the small map by minimap.c; this file draws the tiles.
 
    The rules run in war_frame, one tick every TICK_FRAMES pictures (ten a second when the picture keeps up; a tick that is
-   late makes the war later, it never makes it wrong). The picture is a window of WIN_W x WIN_H tiles of 16 x 16 dots, the
-   whole screen (320 x 256), over the 32 x 32 tiles of the map. Every tile of the window has a key that says what it shows
-   (its fog, its ground, a building's kind and piece, a unit's kind, direction and step); a tile is drawn only when its key
-   has changed since it was drawn. When the window moves, every key is new.
+   late makes the war later, it never makes it wrong). Every tile of the window has a key that says what it shows (its fog,
+   its ground, a building's kind and piece, a unit's kind, direction and step, the chosen corners, the placing square); a tile
+   is drawn only when its key has changed since it was drawn. When the window moves, every key is new.
 
    Units and buildings are cookie cut by the blitter (D = A and B or not A and C, A the mask). The night is the copper's:
    a band of the night colours, where the rules' night lies on the screen (scr_night, screen.c).
@@ -13,8 +17,12 @@
    Test builds (WAR_TEST, war_check.c) time the ticks and write the told words (amiga/bench/tell.h). */
 #include "../../core/nox.h"
 #include "../bench/tell.h"
+#include "disk.h"
 #include "input.h"
+#include "minimap.h"
+#include "panel.h"
 #include "screen.h"
+#include "text.h"
 #include "war.h"
 
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
@@ -24,11 +32,14 @@
 #define TICK_FRAMES 5                /* 10 ticks a second at 50 pictures */
 #define UNIT_STEP 8                  /* pictures between two steps of a unit's walk */
 #define CHECK_EVERY 100              /* test builds: a checksum told every 100 ticks */
+#define MM_ROWS 8                    /* the small map renews this many rows a picture (64 rows: 8 pictures) */
 #define SHOWN_NONE 0xFFFFFFFFUL      /* a key no tile has: the tile is drawn */
 #define K_FOG 0x3UL                  /* 0 never seen (black), 1 seen before (darker ground), 2 seen now */
 #define K_BLD 0x20UL                 /* a building: its kind in bits 6..10, its piece in bits 11..13 */
 #define K_UNIT 0x8000UL              /* a unit: its kind in bits 16..20, direction 21..23, step 24 */
-#define K_SEL 0x4000000UL            /* one of ours that is chosen (sel): the corners of the selection */
+#define K_SEL 0x4000000UL            /* one of ours that is chosen: the corners of the selection */
+#define K_PLACE 0x8000000UL          /* a building is being placed and the pointer is on this tile: the square */
+#define K_PLACE_OK 0x10000000UL      /* the placing is allowed here (green); without it the square is red */
 
 #ifdef WAR_TEST
 #define WAR_TICK amiga_tick          /* timed by the CIA (tell.c) */
@@ -69,14 +80,34 @@ extern const nox_u16 palette_night[32];
 
 static const nox_u16 zero16[16] = {0};            /* the black of a tile that no one has seen */
 static unsigned long shown[WIN_W * WIN_H];        /* the key of each tile as it was drawn */
-int cam_x, cam_y;                 /* war.h */
-nox_u8 sel[NOX_UPS];              /* war.h */
-/* the corners of a selection: colour 15 (planes 0 to 3, the same mask), nothing in plane 4 */
+int cam_x, cam_y;                 /* war.h: the panel's window (pnl_cam) */
+static int war_lang;
+static int panel_on;
+static int place_state;           /* 0 no placing on the window, 1 the place is allowed, 2 it is not (the pointer's tile) */
+static int ptile_x = -1, ptile_y = -1;   /* the tile under the pointer (hand.c), -1 when it is not on the window */
+static pnl_canvas cv;
+static nox_u16 frame_dots[2][PLANES][16];    /* the placing square: its frame in green (0) and red (1), by plane */
+
+/* the square's frame: a dot at each edge of the tile (the mask is one word a line) */
+static const nox_u16 frame_mask[16] = {
+    0xFFFF, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001,
+    0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0xFFFF
+};
 static const nox_u16 sel_mask[16] = {
     0xFFFF, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001,
     0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0xFFFF
 };
 static const nox_u16 sel_zero[16] = {0};
+
+/* the panel's files: read once (the data area), kept for the wars that follow */
+static const nox_u8 *font_file, *words_file, *side_file[3];
+static unsigned long side_size[3];
+static int side_tried[3], words_ready;
+static const char *const SIDE_NAME[3] = {"panel-quorum", "panel-mandate", "panel-remnant"};
+
+/* the war's keys that the panel did not take (for the caller: the campaign's Help and Esc) */
+#define KEYQ 8
+static int keyq[KEYQ], keyq_n;
 
 static void set_pointer(int reg, const void *p)
 {
@@ -126,9 +157,10 @@ static void blit_cookie(const nox_u16 *mask, const nox_u16 *dots, nox_u16 *dst, 
     REG(BLTSIZE) = (16 << 6) | 1;
 }
 
+/* The screen's words of a tile: the window is at (0, PNL_WIN_Y) on the screen. */
 static nox_u16 *cell(int plane, int tx, int ty)
 {
-    return &scr_bits[plane][(ty * TILE) * ROW_WORDS + tx];
+    return &scr_bits[plane][(PNL_WIN_Y + ty * TILE) * ROW_WORDS + tx];
 }
 
 /* The key of a tile of the window: what it shows now. Equal keys show the same picture. */
@@ -153,8 +185,17 @@ static unsigned long want(int tx, int ty)
         if (u < NOX_UPS || (fog == 2 && !NOX_HIDDEN(u))) {
             unsigned long step = (scr_frames() / UNIT_STEP) & 1;
             k |= K_UNIT | ((unsigned long)u_kind[u] << 16) | ((unsigned long)(u_dir[u] & 7) << 21) | (step << 24);
-            if (u < NOX_UPS && sel[u])
+            if (u < NOX_UPS && pnl_chosen_unit(u))
                 k |= K_SEL;
+        }
+    }
+    if (place_state && ptile_x >= 0 && fog) {
+        int dx = x - ptile_x, dy = y - ptile_y, w, h;
+        pnl_place_size(&w, &h);
+        if (dx >= 0 && dy >= 0 && dx < w && dy < h) {
+            k |= K_PLACE;
+            if (place_state == 1)
+                k |= K_PLACE_OK;
         }
     }
     return k;
@@ -194,16 +235,45 @@ static void draw(int tx, int ty, unsigned long k)
         for (p = 0; p < PLANES; p++)
             blit_cookie(sel_mask, p < 4 ? sel_mask : sel_zero, cell(p, tx, ty), 0);
     }
+    if (fog && (k & K_PLACE)) {
+        int ok = (k & K_PLACE_OK) != 0;
+        for (p = 0; p < PLANES; p++)
+            blit_cookie(frame_mask, frame_dots[ok ? 0 : 1][p], cell(p, tx, ty), 0);
+    }
 }
 
 /* Something a tile's key depends on has changed since the last scan: a tick (fog, ground, buildings, units), a click (the
-   chosen units), the window moved, or the unit step turned. Nothing else changes a key, so the scan is skipped otherwise. */
+   chosen units, the placing), the window moved, or the unit step turned. Nothing else changes a key, so the scan is skipped
+   otherwise. */
 static int need_draw;
 static unsigned long drawn_step;
 
 void picture_changed(void)
 {
     need_draw = 1;
+}
+
+/* The tile under the pointer (hand.c): -1, -1 when it is not on the window. A new tile is a new picture of the placing. */
+void war_pointer(int tx, int ty)
+{
+    if (tx != ptile_x || ty != ptile_y) {
+        ptile_x = tx;
+        ptile_y = ty;
+        need_draw = 1;
+    }
+}
+
+/* The placing's state for the pointer's tile: the core's rule for the anchor (pnl_place_ok), 1 green, 2 red, 0 none. */
+static void find_place_state(void)
+{
+    int w, h;
+    place_state = 0;
+    if (ptile_x < 0 || pnl_placing() < 0)
+        return;
+    pnl_place_size(&w, &h);
+    if (w < 1 || h < 1)
+        return;
+    place_state = pnl_place_ok(ptile_x, ptile_y) ? 1 : 2;
 }
 
 static void redraw(void)
@@ -215,6 +285,7 @@ static void redraw(void)
         return;
     need_draw = 0;
     drawn_step = step;
+    find_place_state();
     for (ty = 0; ty < WIN_H; ty++)
         for (tx = 0; tx < WIN_W; tx++) {
             unsigned long k = want(tx, ty);
@@ -225,26 +296,21 @@ static void redraw(void)
         }
 }
 
-/* The window moves by whole tiles, kept on the map (hand.c moves it at the edge of the picture). Every tile is new then. */
-void cam_move(int dx, int dy)
+static void forget_all(void)
 {
     int i;
-
-    cam_x += dx;
-    cam_y += dy;
-    if (cam_x < 0)
-        cam_x = 0;
-    if (cam_x > NOX_W - WIN_W)
-        cam_x = NOX_W - WIN_W;
-    if (cam_y < 0)
-        cam_y = 0;
-    if (cam_y > NOX_W - WIN_H)
-        cam_y = NOX_W - WIN_H;
     for (i = 0; i < WIN_W * WIN_H; i++)
         shown[i] = SHOWN_NONE;
     need_draw = 1;
 }
 
+/* The window's place is the panel's: a move (the edge, the small map) is taken there; every tile is new then. */
+void cam_move(int dx, int dy)
+{
+    pnl_set_cam(cam_x + dx, cam_y + dy);
+    pnl_cam(&cam_x, &cam_y);
+    forget_all();
+}
 
 /* The window goes to the player's own ground (slot 0): its first building (the core), else its first unit. A mission puts its
    buildings in the first ticks, so the campaign calls this until the first tick is done (the free war has the core at once).
@@ -275,16 +341,14 @@ void war_look_at_ours(void)
         cam_y = 0;
     if (cam_y > NOX_W - WIN_H)
         cam_y = NOX_W - WIN_H;
-    for (i = 0; i < WIN_W * WIN_H; i++)
-        shown[i] = SHOWN_NONE;
-    need_draw = 1;
+    pnl_set_cam(cam_x, cam_y);
+    forget_all();
 }
-
 
 /* The night: the rows the core has given to the night (NOX_DARK), as a band of the copper's colours. */
 static void paint_night(void)
 {
-    int top = (NOX_W - (int)g_front - cam_y) * TILE;
+    int top = PNL_WIN_Y + (NOX_W - (int)g_front - cam_y) * TILE;
     int bottom = top + NOX_SUN_ROWS * TILE;
 
     if (top < 0)
@@ -300,17 +364,90 @@ static void paint_night(void)
 
 static unsigned long next_tick, ticks, limit;
 
+/* The files of the panel: the words and the font (once), the side's pictures (once a side). 0 when one is missing. */
+static int load_words(void)
+{
+    unsigned long n;
+    if (words_ready)
+        return 1;
+    font_file = dk_file("font", &n);
+    words_file = dk_file("words", &n);
+    if (!font_file || !words_file || txt_font(font_file) || txt_words(words_file))
+        return 0;
+    words_ready = 1;
+    return 1;
+}
+
+static const nox_u8 *side_bytes(int side, unsigned long *n)
+{
+    if (side < 0 || side > 2)
+        return 0;
+    if (!side_tried[side]) {
+        side_tried[side] = 1;
+        side_file[side] = dk_file(SIDE_NAME[side], &side_size[side]);
+    }
+    *n = side_size[side];
+    return side_file[side];
+}
+
+/* The panel of the war: the side that plays slot 0 (the player's), its words in the language. The screen's parts that the
+   panel does not draw are cleared first (the map's window is drawn in full by the picture). */
+static void panel_begin(void)
+{
+    struct pnl_setup s;
+    unsigned long n = 0;
+    const nox_u8 *sd;
+    int p, i;
+
+    panel_on = 0;
+    if (!load_words())
+        return;
+    sd = side_bytes(g_side[0], &n);
+    if (!sd)
+        return;
+    s.font = font_file;
+    s.word = txt_word;
+    s.side = sd;
+    s.side_n = n;
+    s.slot = 0;
+    s.lang = war_lang;
+    if (pnl_start(&s) != 0)
+        return;
+    panel_on = 1;
+    scr_fill(PNL_X, PNL_Y, PNL_W, PNL_H, PC_BLACK);
+    cv.row = PNL_ROW_WORDS;
+    for (p = 0; p < PLANES; p++)
+        cv.bits[p] = scr_bits[p];
+    cv.writes = 0;
+    mm_reset();
+    for (i = 0; i < PLANES; i++) {
+        int line;
+        for (line = 0; line < 16; line++) {
+            nox_u16 green = (nox_u16)((PC_GREEN1 >> i) & 1 ? frame_mask[line] : 0);
+            nox_u16 red = (nox_u16)((PC_RED1 >> i) & 1 ? frame_mask[line] : 0);
+            frame_dots[0][i][line] = green;
+            frame_dots[1][i][line] = red;
+        }
+    }
+}
+
+void war_set_lang(int lang)
+{
+    war_lang = lang ? 1 : 0;
+}
+
 void war_begin(unsigned long tick_limit)
 {
-    int i;
-
-    for (i = 0; i < WIN_W * WIN_H; i++)
-        shown[i] = SHOWN_NONE;
-    need_draw = 1;
+    forget_all();
     next_tick = scr_frames();
     ticks = 0;
     limit = tick_limit;
     scr_palette(palette_day, palette_night);
+    panel_begin();
+    keyq_n = 0;
+    cam_x = cam_y = 0;
+    pnl_set_cam(0, 0);
+    pnl_cam(&cam_x, &cam_y);
     hand_start();
 }
 
@@ -319,26 +456,62 @@ unsigned long war_ticks(void)
     return ticks;
 }
 
-/* A tick of the rules, and (test builds) what the told words keep of it. */
-static void tick(void)
+int war_take_key(int *k)
 {
+    int i;
+    if (keyq_n <= 0)
+        return 0;
+    *k = keyq[0];
+    for (i = 1; i < keyq_n; i++)
+        keyq[i - 1] = keyq[i];
+    keyq_n--;
+    return 1;
+}
+
+/* For hand.c: a key the panel does not take goes to the caller. */
+void war_keep_key(int k)
+{
+    if (keyq_n < KEYQ)
+        keyq[keyq_n++] = k;
+}
+
+/* A tick of the rules, and (test builds) what the told words keep of it. */
+static void tick(int spd)
+{
+    int frames = TICK_FRAMES / (spd > 1 ? spd : 1);
     WAR_TICK();
     ticks++;
 #ifdef WAR_TEST
     if (ticks % CHECK_EVERY == 0)
         told[TELL_FIRST + ticks / CHECK_EVERY - 1] = nox_checksum();
 #endif
-    next_tick = scr_frames() + TICK_FRAMES;
+    next_tick = scr_frames() + (frames < 1 ? 1 : frames);
     need_draw = 1;
 }
 
 void war_frame(void)
 {
+    int spd, nx, ny;
     scr_frame();
     in_frame();
     hand_frame();
-    if ((!limit || ticks < limit) && scr_frames() >= next_tick)
-        tick();
+    if (panel_on) {
+        pnl_cam(&nx, &ny);
+        if (nx != cam_x || ny != cam_y) {
+            cam_x = nx;
+            cam_y = ny;
+            forget_all();
+        }
+    }
+    spd = panel_on ? pnl_speed() : 1;
+    if (spd == 0)
+        next_tick = scr_frames() + TICK_FRAMES;   /* paused: no tick; the next one is due a while after the pause */
+    else if ((!limit || ticks < limit) && scr_frames() >= next_tick)
+        tick(spd);
     redraw();                        /* a tick's change is drawn in the same picture */
+    if (panel_on) {
+        pnl_draw(&cv);
+        mm_frame(&cv, 0, MM_ROWS, cam_x, cam_y);
+    }
     paint_night();
 }

@@ -178,6 +178,7 @@ void pnl_msg(const nox_u8 *s, int n);
 
 /* Chosen things, for the test and the view. */
 int pnl_chosen_count(void);
+int pnl_has_choice(void);             /* 1 when Esc would cancel something: units or a building chosen, a placing, an aim, attack */
 int pnl_chosen_building(void);        /* a building of ours, or -1 */
 nox_u8 pnl_chosen_unit(int u);        /* 1 when unit u is chosen (and ours) */
 

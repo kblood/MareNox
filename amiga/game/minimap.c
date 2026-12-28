@@ -1,8 +1,23 @@
 /* The small map (minimap.h). C89, whole numbers. The dots of a row are worked out from the core's state (the map, the fog of
    the slot, the units and the buildings) and written only where they differ from the last picture: a shadow of 64 x 64 dots
    is kept for that. */
-#include <string.h>
 #include "minimap.h"
+
+/* the memory helpers: no C library on the Amiga (the program is freestanding) */
+static void fill_bytes(void *p, int v, unsigned long n)
+{
+    nox_u8 *b = (nox_u8 *)p;
+    while (n--)
+        *b++ = (nox_u8)v;
+}
+
+static void copy_bytes(void *d, const void *s, unsigned long n)
+{
+    nox_u8 *a = (nox_u8 *)d;
+    const nox_u8 *b = (const nox_u8 *)s;
+    while (n--)
+        *a++ = *b++;
+}
 
 #define MM_WINDOW_W 15
 #define MM_WINDOW_H 14
@@ -17,7 +32,7 @@ static int drawn_before;
 
 void mm_reset(void)
 {
-    memset(shadow, 0xFF, sizeof shadow);
+    fill_bytes(shadow, 0xFF, sizeof shadow);
     next_row = 0;
     drawn_before = 0;
 }
@@ -36,7 +51,7 @@ void mm_tile_at(int px, int py, int *tx, int *ty)
 static void overlay(int slot)
 {
     int u, b, i, j, bk;
-    memset(mm_over, 0, sizeof mm_over);
+    fill_bytes(mm_over, 0, sizeof mm_over);
     for (u = 0; u < NOX_UNITS; u++) {
         if (u_kind[u] == NOX_NONE || u_mode[u] == NOX_UNDER || u_mode[u] == NOX_FLY) continue;
         if (NOX_USLOT(u) == slot) {
@@ -92,7 +107,7 @@ void mm_frame(pnl_canvas *cv, int slot, int rows, int cam_x, int cam_y)
     if (rows < 1) rows = 1;
     if (rows > MM_DOTS) rows = MM_DOTS;
     if (!drawn_before) {
-        memset(shadow, 0xFF, sizeof shadow);
+        fill_bytes(shadow, 0xFF, sizeof shadow);
         drawn_before = 1;
     }
     overlay(slot);
@@ -118,6 +133,6 @@ void mm_frame(pnl_canvas *cv, int slot, int rows, int cam_x, int cam_y)
             while (x < MM_DOTS && row[x] == c && row[x] != shadow[y][x]) x++;
             pnl_fill(cv, PNL_X + run, PNL_Y + y, x - run, 1, c);
         }
-        memcpy(shadow[y], row, MM_DOTS);
+        copy_bytes(shadow[y], row, MM_DOTS);
     }
 }

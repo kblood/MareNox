@@ -8,7 +8,6 @@
      105               a progress bar (building, making)
      111..119          three tabs: BUILD, MAKE, ORDERS (26 dots each)
      124..223          the cells: two columns (x 0 and 42, 38 wide), three rows (33 high): a picture, its price */
-#include <string.h>
 #include "../../core/mission.h"
 #include "panel.h"
 #include "minimap.h"
@@ -79,6 +78,22 @@ enum { ORD_STOP, ORD_ATTACK, ORD_FIGHTERS, ORD_MINE, ORD_SHAFT, ORD_AIM, ORD_FIE
 typedef struct {
     int act, kind, rec, bld, reason, arg;
 } pn_item;
+
+/* the memory helpers: no C library on the Amiga (the program is freestanding) */
+static void zero_bytes(void *p, unsigned long n)
+{
+    nox_u8 *b = (nox_u8 *)p;
+    while (n--)
+        *b++ = 0;
+}
+
+static void copy_bytes(void *d, const void *s, unsigned long n)
+{
+    nox_u8 *a = (nox_u8 *)d;
+    const nox_u8 *b = (const nox_u8 *)s;
+    while (n--)
+        *a++ = *b++;
+}
 
 /* ---- state ---- */
 static struct pnl_setup st;
@@ -201,7 +216,12 @@ int pnl_start(const struct pnl_setup *s)
     unsigned long at = 0;
     int n, i, kind, w, h, l, j;
     if (!s || !s->word) return 1;
-    st = *s;
+    st.font = s->font;
+    st.word = s->word;
+    st.side = s->side;
+    st.side_n = s->side_n;
+    st.slot = s->slot;
+    st.lang = s->lang;
     if (!st.font) return 2;
     me = s->slot ? 1 : 0;
     lang = s->lang ? 1 : 0;
@@ -240,8 +260,8 @@ int pnl_start(const struct pnl_setup *s)
     list_top = 0;
     speed = 1;
     paused_speed = 0;
-    memset(sel, 0, sizeof sel);
-    memset(group, 0, sizeof group);
+    zero_bytes(sel, sizeof sel);
+    zero_bytes(group, sizeof group);
     msg_n = 0;
     sig_top = sig_msg = sig_chosen = sig_tabs = 0;
     for (i = 0; i < PNL_CELLS; i++) sig_cell[i] = 0;
@@ -319,13 +339,13 @@ static void msg_put(const nox_u8 *g, int n)
         i = msg_n++;
     } else {
         for (i = 0; i < PN_MSG_N - 1; i++) {
-            memcpy(msg_txt[i], msg_txt[i + 1], PN_MSG_LEN);
+            copy_bytes(msg_txt[i], msg_txt[i + 1], PN_MSG_LEN);
             msg_len[i] = msg_len[i + 1];
             msg_t[i] = msg_t[i + 1];
         }
         i = PN_MSG_N - 1;
     }
-    memcpy(msg_txt[i], g, n);
+    copy_bytes(msg_txt[i], g, n);
     msg_len[i] = n;
     msg_t[i] = nox_ticks();
 }
@@ -394,7 +414,7 @@ static int n_orderable(void)
     return n;
 }
 
-static void clear_sel(void) { memset(sel, 0, sizeof sel); }
+static void clear_sel(void) { zero_bytes(sel, sizeof sel); }
 
 static int count_blds(void)
 {
@@ -857,6 +877,7 @@ int pnl_speed(void) { return paused_speed ? 0 : speed; }
 void pnl_time_left(long ticks) { left_ticks = ticks; }
 
 int pnl_chosen_count(void) { return n_sel(); }
+int pnl_has_choice(void) { return n_sel() > 0 || sel_bld >= 0 || placing >= 0 || aiming >= 0 || attack_on; }
 int pnl_chosen_building(void) { return sel_bld >= 0 && own_b(sel_bld) ? sel_bld : -1; }
 nox_u8 pnl_chosen_unit(int u) { return (nox_u8)(u >= 0 && u < NOX_UNITS && sel[u] && own_u(u)); }
 
