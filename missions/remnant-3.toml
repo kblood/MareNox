@@ -39,7 +39,7 @@ wait 300
 army attack @pad
 """]
 timetable = """
-0    unit 3 trooper @pad
+0    unit 2 trooper @pad
 0    unit 1 bulwark @pad
 0    move @pad
 0    unit 1 watcher @eye
@@ -59,10 +59,10 @@ timetable = """
 180  move @eastgap
 180  say eastgap
 270  say hold
-300  unit 3 trooper @landing
+300  unit 2 trooper @landing
 300  attack @pad
 300  say wave1
-390  unit 3 trooper @landing
+390  unit 2 trooper @landing
 390  attack @pad
 390  say wave2
 """

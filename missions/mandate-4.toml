@@ -67,7 +67,7 @@ timetable = """
 0   move @mast5
 100 raise lattice @lattice
 150 unit 2 stilt @mast5
-150 unit 2 spark @mast5
+150 unit 1 spark @mast5
 150 attack @refinery
 150 say wave
 180 unit 1 lance @foundry
@@ -76,13 +76,13 @@ timetable = """
 240 unit 2 rider @roadN
 240 attack @refinery
 240 say road
-260 unit 2 lance @foundry
+260 unit 1 lance @foundry
 260 unit 1 watcher @mast5
 260 unit 2 spark @foundry
 260 attack @landing
 260 say second
 300 say dark
-340 unit 2 stilt @foundry
+340 unit 1 stilt @foundry
 340 unit 3 spark @foundry
 340 attack @landing
 360 say morning
@@ -118,14 +118,14 @@ da = "Uret er nul. Morgen kommer.|Landingen står.|Vi tæller det."
 en = "The landing is down.|We count again."
 da = "Landingen er nede.|Vi tæller igen."
 [say.wave]
-en = "Wave one: two stilts and two sparks.|South along the ridge road."
-da = "Bølge et: to stylter og to gnister.|Syd ad landevejen."
+en = "Wave one: two stilts and a spark.|South along the ridge road."
+da = "Bølge et: to stylter og en gnist.|Syd ad landevejen."
 [say.road]
 en = "Two riders and an ox are out.|Riders come out on the road.|Keep the refinery road clear."
 da = "To ryttere og en okse er ude.|Ryttere kommer ud på vejen.|Hold vejen til raffinaderiet fri."
 [say.second]
-en = "Wave two: lances, a watcher, sparks.|Hold the road."
-da = "Bølge to: lanser, en vagt, gnister.|Hold vejen."
+en = "Wave two: lance, watcher, sparks.|Hold the road."
+da = "Bølge to: lanse, vagt, gnister.|Hold vejen."
 [say.dark]
 en = "The dark comes again. Hold the road."
 da = "Skyggen kommer igen. Hold vejen."

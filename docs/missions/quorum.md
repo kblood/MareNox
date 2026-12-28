@@ -350,7 +350,7 @@ timetable = """
 0   say start
 150 say ridge
 150 unit 1 bulwark @road
-150 unit 2 trooper @road
+150 unit 1 trooper @road
 150 attack @mid
 200 say mole
 200 unit 1 rider @mast2
@@ -419,7 +419,7 @@ What happens (the timetable above):
 - Briefing 2 (scenes/quorum-4.scene). EN: "The masts are our one army.|Break one, and a piece of it breaks.|Keep masts 1 and 2: the signal." DA: "Masterne er hele vores hær.|Brækker man en, går en del af den.|Hold mast 1 og 2: signalet."
 - Briefing 3 (scenes/quorum-4.scene). EN: "Bulwarks come down the ridge.|We do not know what comes after.|Stand firm." DA: "Bolværkene kommer ned ad ryggen.|Vi ved ikke hvad der kommer efter.|Stå fast."
 - At 0 s, say `start`. EN: "Keep the army between masts 1 and 2.|Petals by the masts make the power.|In shadow the petals give nothing." DA: "Hold hæren mellem mast 1 og 2.|Solblade ved masterne giver strøm.|I skyggen giver solblade intet."
-- At 150 s, say `ridge`. EN: "Bulwark and troopers up the ridge.|They come from the south-west road.|Meet them between the masts." DA: "Bolværk og astronauter op ad ryggen.|De kommer fra sydvestvejen.|Mød dem mellem masterne."
+- At 150 s, say `ridge`. EN: "Bulwark and a trooper up the ridge.|They come from the south-west road.|Meet them between the masts." DA: "Bolværk, en astronaut op ad ryggen.|De kommer fra sydvestvejen.|Mød dem mellem masterne."
 - At 200 s, say `mole`. EN: "A rider comes up under mast 2.|It comes out of the ground there.|Keep the army on it." DA: "En rytter kommer op under mast 2.|Den kommer op af jorden der.|Hold hæren på den."
 - At 240 s, say `hop`. EN: "A hopper flies in from north-east.|Troopers come with it.|They come to the middle from there." DA: "En hopper flyver ind fra nordøst.|Astronauter kommer med den.|De kommer til midten derfra."
 - At 320 s, say `wait`. EN: "Nothing comes for a while.|The army holds the middle.|Count the masts: two must stand." DA: "Intet kommer et stykke tid.|Hæren holder midten.|Tæl masterne: to skal stå."

@@ -294,7 +294,7 @@ cc..ccc..ccc..cc
 ................
 """
 timetable = """
-0    unit 3 trooper @pad
+0    unit 2 trooper @pad
 0    unit 1 bulwark @pad
 0    move @pad
 0    unit 1 watcher @eye
@@ -314,10 +314,10 @@ timetable = """
 180  move @eastgap
 180  say eastgap
 270  say hold
-300  unit 3 trooper @landing
+300  unit 2 trooper @landing
 300  attack @pad
 300  say wave1
-390  unit 3 trooper @landing
+390  unit 2 trooper @landing
 390  attack @pad
 390  say wave2
 """
@@ -360,8 +360,8 @@ ne = [27, 6]
   - da: "Muldvarpen er tabt, og Signe med.|Navnene bliver ikke læst."
   - en: "The mole is lost, and Signe with it.|The names are not read."
 - What the places are: `start` is north of the rim, west; `hide` is in the south-west, out of the enemy's sight; `shaft` is the friends' shaft in the south-west; `patrol` is a Mandate trooper pair on the west side; `pad` is the Last Pad, a rock ring in the south-east, the goal; `eye` is where the Quorum watcher stands, 5 tiles north of the pad, so it sees a unit that hides there but is not within 3 tiles of it; `eastgap` is the east rim gap, and `ne` is where the east-gap troopers come from, north of the rim; `landing` is the south edge, where the waves come up.
-- Enemy at 0 s: the Mandate guard stands at `pad` (`trooper` x3 and a `bulwark`, `move` orders), `trooper` x2 at `patrol`, and the Quorum `watcher` at `eye`.
-- Enemy and friends, by time: at 0 s the Mandate guard stands at `pad` (3 troopers and a bulwark, `move` orders) and the Quorum watcher at `eye`. At 180 s two throwers and an ox come up at `shaft` (ours), and two troopers come from `ne` to `eastgap`. At 300 s and 390 s, three troopers each come from `landing` with `attack` to `pad` (the two waves).
+- Enemy at 0 s: the Mandate guard stands at `pad` (`trooper` x2 and a `bulwark`, `move` orders), `trooper` x2 at `patrol`, and the Quorum `watcher` at `eye`.
+- Enemy and friends, by time: at 0 s the Mandate guard stands at `pad` (2 troopers and a bulwark, `move` orders) and the Quorum watcher at `eye`. At 180 s two throwers and an ox come up at `shaft` (ours), and two troopers come from `ne` to `eastgap`. At 300 s and 390 s, two troopers each come from `landing` with `attack` to `pad` (the two waves).
 - Events (the words said, from the timetable)
   - 20 s, da: "Astronauter og bolværk har pladsen.|Et Kvorum-øje ser fra nord."
   - 20 s, en: "Troopers and a bulwark hold the pad.|A Quorum eye watches from the north."
@@ -425,7 +425,7 @@ timetable = """
 0    unit 2 ox @p5
 0    unit 2 rider @p5
 0    move @p5
-0    unit 2 stilt @p7
+0    unit 3 stilt @p7
 0    attack @p7
 0    unit 4 spark @p7 as sparks
 0    say masts
@@ -497,7 +497,7 @@ yardat = [22, 2]
   - da: "Færre end to skakter står.|Navnene bliver ikke talt."
   - en: "Fewer than two shafts stand.|The names are not counted."
 - What the places are: `p1`, `p2` and `p3` are the Quorum's mast sites; `p4`, `p5` and `p6` are our field shafts, standing at the start; `p7` is the Quorum's road in the south, with its mast and the lattice `lat`; `p8` is the relay place, south of the rim; `field` is where our army gathers; `sandat` is where the borers are put; `mh`, `burrowat` and `yardat` are the minehead, the burrow and the yard.
-- Start, Quorum, at 0 s: `mast` at `p1`, `p2`, `p3` and `p7`; `lattice` at `lat`; `spark` 4 and `stilt` 2 at `p7`, attacking.
+- Start, Quorum, at 0 s: `mast` at `p1`, `p2`, `p3` and `p7`; `lattice` at `lat`; `spark` 4 and `stilt` 3 at `p7`, attacking.
 - Enemy (Quorum): the timetable above gives the times. At 139 s the rim gap by the field becomes dust (a scripted mole). The stone at 554 s falls on the mast at `p3`. The second wave comes up at 800 s; stilts come at 1000 s and again at 1100 s.
 - Events (the words said, from the timetable)
   - 0 s, da: "Masterne er Kvorums eneste hær.|Bryd signalet, så kravler de."
@@ -569,7 +569,7 @@ timetable = """
 0    move @base
 0    unit 1 ox @ramp as ledger
 0    move @ramp
-0    unit 1 bulwark @north
+0    unit 1 trooper @north
 0    attack @north
 60   say ortiz
 300  say soon
@@ -596,8 +596,8 @@ north = [12, 10]
 - Lose: `gone 1 ledger`, `time 1200`: the ledger is lost, or the clock ends first.
 - Day and hour: D7 14:00, Dark Sand edge, the Corvane ramp. Night 0. Third side: `third = true`.
 - Task
-  - da: "Ryd bolværket nord for randen.|Randåbningen åbner. Vent på den.|Så går hovedbogen ind i skakt 1."
-  - en: "Clear the bulwark north of the rim.|The rim gap will open. Wait for it.|Then the ledger goes into shaft 1."
+  - da: "Ryd astronauten nord for randen.|Randåbningen åbner. Vent på den.|Så går hovedbogen ind i skakt 1."
+  - en: "Clear the trooper north of the rim.|The rim gap will open. Wait for it.|Then the ledger goes into shaft 1."
 - Briefing (Signe Marr)
   - screen 1, da: "Hovedbogen står på rampen.|Corvane skriver os ned også.|Vi tager den."
   - screen 1, en: "The ledger sits on the ramp.|Corvane writes us down too.|We take it."
@@ -614,8 +614,8 @@ north = [12, 10]
   - da: "Hovedbogen er tabt.|Den bliver hos Corvane."
   - en: "The ledger is lost.|It stays with Corvane."
 - What the places are: `base` the minehead; `burrowat` the burrow; `sand` where the borers are sent; `ramp` the Corvane ramp, held by the Mandate's four troopers, where the ledger starts; `s1` shaft 1 north of the rim gap, the goal; `s2` shaft 2 north of the rim, east; `north` the Mandate guard north of the rim gap.
-- Start, Mandate, at 0 s: `trooper` 4 at `ramp`, attacking, and `bulwark` 1 at `north`, attacking. The ledger is an ox in the file, named `ledger`.
-- Enemy (Mandate): the timetable above gives the times. The four troopers hold the ramp. The bulwark at `north` stands on the far side of the rim, where the rim gap is closed until 390 s; our army has to clear it first. A bulwark is slow and hits hard, so the army makes six riders before it attacks. The crate that a hauler carries is not in the core. The Hammer is in the core; this file does not use it.
+- Start, Mandate, at 0 s: `trooper` 4 at `ramp`, attacking, and `trooper` 1 at `north`, attacking. The ledger is an ox in the file, named `ledger`.
+- Enemy (Mandate): the timetable above gives the times. The four troopers hold the ramp. The trooper at `north` stands on the far side of the rim, where the rim gap is closed until 390 s; our army has to clear it first. The army makes six riders before it attacks the north guard. The crate that a hauler carries is not in the core. The Hammer is in the core; this file does not use it.
 - Events (the words said, from the timetable)
   - 60 s, da: "Ortiz: I henhold til aftalen|faktureres havet."
   - 60 s, en: "Ortiz: As per our agreement,|the sea is billed."

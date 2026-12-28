@@ -496,7 +496,7 @@ timetable = """
 0   move @mast5
 100 raise lattice @lattice
 150 unit 2 stilt @mast5
-150 unit 2 spark @mast5
+150 unit 1 spark @mast5
 150 attack @refinery
 150 say wave
 180 unit 1 lance @foundry
@@ -505,13 +505,13 @@ timetable = """
 240 unit 2 rider @roadN
 240 attack @refinery
 240 say road
-260 unit 2 lance @foundry
+260 unit 1 lance @foundry
 260 unit 1 watcher @mast5
 260 unit 2 spark @foundry
 260 attack @landing
 260 say second
 300 say dark
-340 unit 2 stilt @foundry
+340 unit 1 stilt @foundry
 340 unit 3 spark @foundry
 340 attack @landing
 360 say morning
@@ -555,12 +555,12 @@ Timetable, in words (seconds from the start):
 
 - 0: as above; the motes work the hive; the 2 sparks and 2 stilts stand at mast5.
 - 100: a lattice is raised beside mast5, at the lattice place.
-- 150: 2 stilts and 2 sparks come out of mast5 and attack the refinery; `say wave`.
+- 150: 2 stilts and 1 spark come out of mast5 and attack the refinery; `say wave`.
 - 180: a lance comes out of the foundry and moves there.
 - 240: an ox and 2 Remnant riders come out at the north road place and attack the refinery; `say road`.
-- 260: 2 lances come out of the foundry; a watcher comes to mast5; 2 sparks come out of the foundry; all attack the landing; `say second`.
+- 260: 1 lance comes out of the foundry; a watcher comes to mast5; 2 sparks come out of the foundry; all attack the landing; `say second`.
 - 300: `say dark`.
-- 340: 2 stilts and 3 sparks come out of the foundry and attack the landing.
+- 340: 1 stilt and 3 sparks come out of the foundry and attack the landing.
 - 360: `say morning`.
 
 Won and lost:

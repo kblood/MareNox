@@ -71,7 +71,7 @@ timetable = """
 0    unit 2 ox @p5
 0    unit 2 rider @p5
 0    move @p5
-0    unit 2 stilt @p7
+0    unit 3 stilt @p7
 0    attack @p7
 0    unit 4 spark @p7 as sparks
 0    say masts

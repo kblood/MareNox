@@ -50,7 +50,7 @@ timetable = """
 0   say start
 150 say ridge
 150 unit 1 bulwark @road
-150 unit 2 trooper @road
+150 unit 1 trooper @road
 150 attack @mid
 200 say mole
 200 unit 1 rider @mast2
@@ -105,8 +105,8 @@ da = "Mast 1 eller 2 er tabt.|Signalet går tabt med den."
 en = "Keep the army between masts 1 and 2.|Petals by the masts make the power.|In shadow the petals give nothing."
 da = "Hold hæren mellem mast 1 og 2.|Solblade ved masterne giver strøm.|I skyggen giver solblade intet."
 [say.ridge]
-en = "Bulwark and troopers up the ridge.|They come from the south-west road.|Meet them between the masts."
-da = "Bolværk og astronauter op ad ryggen.|De kommer fra sydvestvejen.|Mød dem mellem masterne."
+en = "Bulwark and a trooper up the ridge.|They come from the south-west road.|Meet them between the masts."
+da = "Bolværk, en astronaut op ad ryggen.|De kommer fra sydvestvejen.|Mød dem mellem masterne."
 [say.mole]
 en = "A rider comes up under mast 2.|It comes out of the ground there.|Keep the army on it."
 da = "En rytter kommer op under mast 2.|Den kommer op af jorden der.|Hold hæren på den."

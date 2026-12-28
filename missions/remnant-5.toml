@@ -1,5 +1,5 @@
 # The invoice: the ledger goes into a shaft before the Lagune leaves. docs/missions/remnant.md, R5
-# The north guard is one bulwark: a middle between the troopers and a cliff of their number. The gap is open at 390 s; 300 s says it will.
+# The north guard is one trooper on the rim by the cliff. The gap is open at 390 s; 300 s says it will.
 # Not in the core yet: the crate lifted by a rider, and the hauler that takes it. The ledger is an ox here, and the Hammer is not built.
 foe = "mandate"
 third = true
@@ -49,7 +49,7 @@ timetable = """
 0    move @base
 0    unit 1 ox @ramp as ledger
 0    move @ramp
-0    unit 1 bulwark @north
+0    unit 1 trooper @north
 0    attack @north
 60   say ortiz
 300  say soon
@@ -69,8 +69,8 @@ north = [12, 10]
 en = "Ledger in shaft before the clock is at 0"
 da = "Hovedbogen i skakt før uret er nul"
 [task]
-en = "Clear the bulwark north of the rim.|The rim gap will open. Wait for it.|Then the ledger goes into shaft 1."
-da = "Ryd bolværket nord for randen.|Randåbningen åbner. Vent på den.|Så går hovedbogen ind i skakt 1."
+en = "Clear the trooper north of the rim.|The rim gap will open. Wait for it.|Then the ledger goes into shaft 1."
+da = "Ryd astronauten nord for randen.|Randåbningen åbner. Vent på den.|Så går hovedbogen ind i skakt 1."
 [won]
 en = "The ledger is in the shaft.|The Lagune goes without it."
 da = "Hovedbogen er i skakten.|Lagunen går uden den."
