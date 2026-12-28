@@ -317,7 +317,7 @@ timetable = """
 300  unit 2 trooper @landing
 300  attack @pad
 300  say wave1
-390  unit 2 trooper @landing
+390  unit 1 trooper @landing
 390  attack @pad
 390  say wave2
 """
@@ -361,7 +361,7 @@ ne = [27, 6]
   - en: "The mole is lost, and Signe with it.|The names are not read."
 - What the places are: `start` is north of the rim, west; `hide` is in the south-west, out of the enemy's sight; `shaft` is the friends' shaft in the south-west; `patrol` is a Mandate trooper pair on the west side; `pad` is the Last Pad, a rock ring in the south-east, the goal; `eye` is where the Quorum watcher stands, 5 tiles north of the pad, so it sees a unit that hides there but is not within 3 tiles of it; `eastgap` is the east rim gap, and `ne` is where the east-gap troopers come from, north of the rim; `landing` is the south edge, where the waves come up.
 - Enemy at 0 s: the Mandate guard stands at `pad` (`trooper` x2 and a `bulwark`, `move` orders), `trooper` x2 at `patrol`, and the Quorum `watcher` at `eye`.
-- Enemy and friends, by time: at 0 s the Mandate guard stands at `pad` (2 troopers and a bulwark, `move` orders) and the Quorum watcher at `eye`. At 180 s two throwers and an ox come up at `shaft` (ours), and two troopers come from `ne` to `eastgap`. At 300 s and 390 s, two troopers each come from `landing` with `attack` to `pad` (the two waves).
+- Enemy and friends, by time: at 0 s the Mandate guard stands at `pad` (2 troopers and a bulwark, `move` orders) and the Quorum watcher at `eye`. At 180 s two throwers and an ox come up at `shaft` (ours), and two troopers come from `ne` to `eastgap`. At 300 s two troopers come from `landing` with `attack` to `pad`, and at 390 s one trooper does (the two waves; the second wave has one trooper).
 - Events (the words said, from the timetable)
   - 20 s, da: "Astronauter og bolværk har pladsen.|Et Kvorum-øje ser fra nord."
   - 20 s, en: "Troopers and a bulwark hold the pad.|A Quorum eye watches from the north."

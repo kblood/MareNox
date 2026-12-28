@@ -62,7 +62,7 @@ timetable = """
 300  unit 2 trooper @landing
 300  attack @pad
 300  say wave1
-390  unit 2 trooper @landing
+390  unit 1 trooper @landing
 390  attack @pad
 390  say wave2
 """
