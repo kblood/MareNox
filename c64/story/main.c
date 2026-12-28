@@ -49,8 +49,9 @@
 #define LINE_MULTI 51                /* row 0 of the picture */
 #define LINE_HIRES 203               /* row 19: the text rows */
 
-#define CTRL1_SHOWN (CTRL1_BITMAP | CTRL1_ON | CTRL1_25ROWS | 3)
-#define CTRL1_HIDDEN (CTRL1_BITMAP | CTRL1_25ROWS | 3)
+/* Vertical scroll 0: the picture's line 0 is line 51 (a scroll of 3 would shift every cell). */
+#define CTRL1_SHOWN (CTRL1_BITMAP | CTRL1_ON | CTRL1_25ROWS)
+#define CTRL1_HIDDEN (CTRL1_BITMAP | CTRL1_25ROWS)
 
 volatile u8 bank_now IN_ZP;
 
