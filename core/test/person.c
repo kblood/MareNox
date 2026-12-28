@@ -1,0 +1,612 @@
+/* A made-up person plays slot 0 of the rules core, the computer plays slot 1 at a level. The person uses the core's orders only
+ * (nox_build, nox_make, nox_order); it reads its own things, its sand, helium and power, and of the enemy only what the fog shows:
+ * a thing of the enemy counts as seen when its cell is fresh in the fog. It sees the sand on the map. It gives one order at a time:
+ * one every 6 s (beginner), 2.5 s (ordinary) or 1 s (good). Nothing of the computer's counts or start is read.
+ *
+ *   person KIND LEVEL MAP SIDE_P SIDE_C SEED LIMIT
+ *   KIND 0 beginner, 1 ordinary, 2 good. LEVEL 0 easy, 1 normal, 2 hard (the computer). MAP 0..7 as in game.c. Sides 0 Quorum,
+ *   1 Mandate, 2 Remnant. SEED 1: the person's main building top left, 2: bottom right. LIMIT: ticks.
+ * Prints: kind level map side_p side_c seed win|lose|none ticks checksum. */
+#include <stdio.h>
+#include <stdlib.h>
+#include "../nox.h"
+#include "../maps/maps.h"
+
+#define BEG 0
+#define ORD 1
+#define GOOD 2
+#define NB 8                                /* the most buildings in a panel, with the end mark */
+#define END NOX_NONE
+#define NEAR_HOME 8                         /* tiles: an enemy this near the main building is a threat */
+
+static const int PERIOD[3] = {60, 25, 10};  /* ticks between two orders: 6 s, 2.5 s, 1 s */
+static const int GROUP[3] = {6, 10, 10};    /* fighters that go out together */
+
+/* The panel of each side, top down: the buildings a person can put up. */
+static const nox_u8 PANEL_B[3][NB] = {
+    {NOX_B_MAST, NOX_B_PETALS, NOX_B_HIVE, NOX_B_FOUNDRY, NOX_B_THORN, NOX_B_LATTICE, NOX_B_GLASS, END},
+    {NOX_B_PANELS, NOX_B_REFINERY, NOX_B_BARRACKS, NOX_B_GATEKEEPER, NOX_B_BAY, NOX_B_PAD, NOX_B_DRIVER, END},
+    {NOX_B_KETTLE, NOX_B_BURROW, NOX_B_NAILER, NOX_B_YARD, NOX_B_DEN, NOX_B_HAMMER, END, END}};
+/* how many of each the ordinary (row 0) and the good (row 1) want */
+static const nox_u8 WANT[2][3][NB] = {
+    {{1, 1, 2, 1, 1, 1, 0, 0}, {2, 1, 1, 1, 1, 1, 0, 0}, {1, 1, 1, 1, 1, 0, 0, 0}},
+    {{1, 2, 2, 1, 2, 1, 1, 0}, {2, 2, 1, 1, 2, 1, 1, 0}, {2, 2, 2, 1, 1, 1, 0, 0}}};
+/* the fighters of each side by role: fast, heavy, long */
+static const nox_u8 PANEL_U[3][3] = {
+    {NOX_U_SPARK, NOX_U_STILT, NOX_U_LANCE}, {NOX_U_TROOPER, NOX_U_BULWARK, NOX_U_PETREL}, {NOX_U_RIDER, NOX_U_OX, NOX_U_THROWER}};
+static const nox_u8 COLL[3] = {NOX_U_MOTE, NOX_U_HAULER, NOX_U_BORER};   /* the collectors of each side */
+static const nox_u8 HOME[3] = {NOX_B_HIVE, NOX_B_REFINERY, NOX_B_MINEHEAD};   /* the house that gathers: the collectors come from it */
+static const nox_u8 ARMY[3] = {NOX_B_FOUNDRY, NOX_B_BARRACKS, NOX_B_BURROW};   /* the house that makes the first fighter */
+static const nox_u8 MAIN[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
+static const nox_u8 *const MAPS[8] = {map_open, map_crater, map_strait, map_islands, map_rims, map_plain, map_boulders, map_poor};
+
+static int kind_, side_, hx, hy, aim, launched, scouted, farx, fary;
+static unsigned long rs;
+static nox_u8 eb_k[NOX_BPS], eb_x[NOX_BPS], eb_y[NOX_BPS];   /* the enemy's buildings it has seen: kind, or NOX_NONE */
+
+static int rnd(int n)
+{
+    rs = rs * 1103515245UL + 12345UL;
+    return (int)((rs >> 16) % (unsigned long)n);
+}
+
+static int dist(int x, int y, int x2, int y2)
+{
+    int dx = abs(x - x2), dy = abs(y - y2);
+    return dx > dy ? dx : dy;
+}
+
+static int seen(int x, int y)
+{
+    return s_fog[0][NOX_CELL(x, y)] >= 2;
+}
+
+static int sand_at(int x, int y)
+{
+    if (x < 0 || y < 0 || x >= NOX_W || y >= NOX_W) {
+        return 0;
+    }
+    return m_amt[NOX_TILE(x, y)] > 0;
+}
+
+/* own finished buildings of a kind, and all of it, unfinished too */
+static int have(int kind)
+{
+    int b, n = 0;
+    for (b = 0; b < NOX_BPS; b++) {
+        if (b_kind[b] == kind && !b_left[b]) {
+            n++;
+        }
+    }
+    return n;
+}
+
+static int placed(int kind)
+{
+    int b, n = 0;
+    for (b = 0; b < NOX_BPS; b++) {
+        if (b_kind[b] == kind) {
+            n++;
+        }
+    }
+    return n;
+}
+
+static int unfinished(int kind)
+{
+    int b;
+    for (b = 0; b < NOX_BPS; b++) {
+        if (b_kind[b] == kind && b_left[b]) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int needs_ok(int need)
+{
+    return need == NOX_NONE || have(need);
+}
+
+static int afford(int sand, int helium)
+{
+    return g_sand[0] >= sand && g_he4[0] >= (nox_u16)(helium * 4);
+}
+
+/* the own finished building that makes a kind, with room in its queue; -1 when there is none */
+static int factory(int k)
+{
+    int b;
+    if (!needs_ok(nox_u_needs[k])) {
+        return -1;
+    }
+    for (b = 0; b < NOX_BPS; b++) {
+        if (b_kind[b] == nox_u_made_at[k] && !b_left[b] && b_qn[b] < NOX_QUEUE && (!b_qn[b] || b_qk[b] == k)) {
+            return b;
+        }
+    }
+    return -1;
+}
+
+/* A factory of the unit is busy with another kind: a queue holds one kind, so the person waits for it to empty. */
+static int busy(int k)
+{
+    int b;
+    if (!needs_ok(nox_u_needs[k])) {
+        return 0;
+    }
+    for (b = 0; b < NOX_BPS; b++) {
+        if (b_kind[b] == nox_u_made_at[k] && !b_left[b] && b_qn[b] && b_qk[b] != k) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int do_make(int k)
+{
+    int b = factory(k);
+    return b >= 0 && afford(nox_u_sand[k], nox_u_helium[k]) && nox_make((nox_u8)b, (nox_u8)k);
+}
+
+/* A street of one tile is kept free round every house, so that the units of the houses can get out. */
+static int street(int kind, int x, int y)
+{
+    int dx, dy, t;
+    for (dy = -1; dy <= nox_b_h[kind]; dy++) {
+        for (dx = -1; dx <= nox_b_w[kind]; dx++) {
+            t = x + dx < 0 || y + dy < 0 || x + dx >= NOX_W || y + dy >= NOX_W ? 0 : (int)m_occ[NOX_TILE(x + dx, y + dy)];
+            if (t & NOX_BLD) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
+/* A place for a house near home, legal by the rules. A hive or refinery takes the spot with most sand round it. */
+static int put(int kind)
+{
+    int n, x, y, dx, dy, sc, best = -1, bx = 0, by = 0;
+    for (n = 0; n < 60; n++) {
+        x = hx - 8 + rnd(17);
+        y = hy - 8 + rnd(17);
+        if (x < 1 || y < 1 || x >= NOX_W - 1 || y >= NOX_W - 1 || !nox_can_build((nox_u8)kind, (nox_u8)x, (nox_u8)y) ||
+            !street(kind, x, y)) {
+            continue;
+        }
+        sc = 0;
+        if ((kind == NOX_B_HIVE || kind == NOX_B_REFINERY) && kind_ != BEG) {
+            for (dy = -3; dy <= 3; dy++) {
+                for (dx = -3; dx <= 3; dx++) {
+                    sc += sand_at(x + dx, y + dy);
+                }
+            }
+        }
+        if (sc > best) {
+            best = sc;
+            bx = x;
+            by = y;
+        }
+    }
+    return best >= 0 && nox_build((nox_u8)kind, (nox_u8)bx, (nox_u8)by) != NOX_NONE;
+}
+
+/* What the fog shows of the enemy's buildings: seen now, they are remembered; a remembered place seen empty is forgotten. */
+static void look(void)
+{
+    int i, b;
+    for (i = 0; i < NOX_BPS; i++) {
+        b = NOX_BPS + i;
+        if (b_kind[b] != NOX_NONE && seen(b_x[b], b_y[b])) {
+            eb_k[i] = b_kind[b];
+            eb_x[i] = b_x[b];
+            eb_y[i] = b_y[b];
+        } else if (eb_k[i] != NOX_NONE && seen(eb_x[i], eb_y[i])) {
+            eb_k[i] = NOX_NONE;
+        }
+    }
+}
+
+/* the enemy's fighters in sight: how many of each role, and the nearest one that is near home (1 when there is one) */
+static int scan(int comp[3], int *tx, int *ty)
+{
+    int u, k, d, bd = 99, found = 0;
+    for (u = NOX_UPS; u < NOX_UNITS; u++) {
+        k = u_kind[u];
+        if (k == NOX_NONE || nox_u_role[k] > NOX_ROLE_LONG || NOX_HIDDEN(u) || !seen(u_x[u], u_y[u])) {
+            continue;
+        }
+        comp[nox_u_role[k]]++;
+        d = dist(u_x[u], u_y[u], hx, hy);
+        if (d <= NEAR_HOME && d < bd) {
+            bd = d;
+            *tx = u_x[u];
+            *ty = u_y[u];
+            found = 1;
+        }
+    }
+    return found;
+}
+
+static int fighter(int u)
+{
+    return u < NOX_UPS && u_kind[u] != NOX_NONE && nox_u_role[u_kind[u]] <= NOX_ROLE_LONG;
+}
+
+static int count_mode(int mode)
+{
+    int u, n = 0;
+    for (u = 0; u < NOX_UPS; u++) {
+        if (fighter(u) && u_mode[u] == mode) {
+            n++;
+        }
+    }
+    return n;
+}
+
+static int role_count(int r)
+{
+    int u, n = 0;
+    for (u = 0; u < NOX_UPS; u++) {
+        if (u_kind[u] != NOX_NONE && nox_u_role[u_kind[u]] == r) {
+            n++;
+        }
+    }
+    return n;
+}
+
+static int coll_count(void)
+{
+    int u, n = 0;
+    for (u = 0; u < NOX_UPS; u++) {
+        if (u_kind[u] != NOX_NONE && nox_u_role[u_kind[u]] == NOX_ROLE_COLLECTOR) {
+            n++;
+        }
+    }
+    return n;
+}
+
+/* one order for a group: every fighter standing in mode from goes to mode to at x, y; the number that went */
+static int send_group(int from, int to, int x, int y)
+{
+    int u, n = 0;
+    for (u = 0; u < NOX_UPS; u++) {
+        if (fighter(u) && (from < 0 || u_mode[u] == from)) {
+            nox_order((nox_u8)u, (nox_u8)to, (nox_u8)x, (nox_u8)y);
+            n++;
+        }
+    }
+    return n;
+}
+
+/* the enemy building nearest to home that is remembered; its index, or -1 */
+static int nearest(int *ox, int *oy)
+{
+    int i, best = -1, bd = 999, d;
+    for (i = 0; i < NOX_BPS; i++) {
+        if (eb_k[i] == NOX_NONE) {
+            continue;
+        }
+        d = dist(eb_x[i], eb_y[i], hx, hy);
+        if (d < bd) {
+            bd = d;
+            best = i;
+        }
+    }
+    if (best >= 0) {
+        *ox = eb_x[best];
+        *oy = eb_y[best];
+    }
+    return best;
+}
+
+/* The group goes out when it has need idle fighters: to the nearest enemy building known, else to the far side of the map. */
+static int launch(int need)
+{
+    int x = farx, y = fary, i, alive;
+    if (count_mode(NOX_STOP) < need) {
+        return 0;
+    }
+    alive = count_mode(NOX_ATTACK);
+    i = nearest(&x, &y);
+    if (i < 0) {
+        x = farx;
+        y = fary;
+    }
+    aim = i;
+    launched = alive + send_group(NOX_STOP, NOX_ATTACK, x, y);
+    return 1;
+}
+
+/* The group that stands at a building that is gone goes on to the next one known. */
+static int retarget(void)
+{
+    int i, x = farx, y = fary;
+    if (!count_mode(NOX_ATTACK) || (aim >= 0 && eb_k[aim] != NOX_NONE)) {
+        return 0;
+    }
+    i = nearest(&x, &y);
+    if (i < 0) {
+        if (aim < 0) {
+            return 0;
+        }
+        x = farx;
+        y = fary;
+    }
+    aim = i;
+    return send_group(NOX_ATTACK, NOX_ATTACK, x, y) > 0;
+}
+
+/* Half the group lost: it comes home. */
+static int retreat(void)
+{
+    int g = count_mode(NOX_ATTACK);
+    if (!g) {
+        launched = 0;
+        return 0;
+    }
+    if (2 * g < launched) {
+        launched = 0;
+        return send_group(NOX_ATTACK, NOX_MOVE, hx, hy) > 0;
+    }
+    return 0;
+}
+
+/* The first fast fighter to stand idle goes to the far side of the map to look. */
+static int scout(void)
+{
+    int u;
+    if (scouted) {
+        return 0;
+    }
+    for (u = 0; u < NOX_UPS; u++) {
+        if (u_kind[u] != NOX_NONE && nox_u_role[u_kind[u]] == NOX_ROLE_FAST && u_mode[u] == NOX_STOP) {
+            scouted = 1;
+            nox_order((nox_u8)u, NOX_MOVE, (nox_u8)farx, (nox_u8)fary);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Power before houses: when the power is short, a power house, unless one is still going up. */
+static int power(void)
+{
+    int i, k;
+    if (g_used[0] < g_made[0]) {
+        return 0;
+    }
+    for (i = 0; i < NB; i++) {
+        k = PANEL_B[side_][i];
+        if (k == END) {
+            break;
+        }
+        if (nox_b_power[k] > 0) {
+            if (unfinished(k) || !needs_ok(nox_b_needs[k]) || !afford(nox_b_sand[k], nox_b_helium[k])) {
+                return 0;
+            }
+            return put(k);
+        }
+    }
+    return 0;
+}
+
+static int coll(void)
+{
+    /* the good keeps four collectors for each house that gathers, the ordinary three, the beginner what comes with the house */
+    int want = kind_ == GOOD ? 4 * have(HOME[side_]) : kind_ == ORD ? 3 : 2;
+    if (coll_count() >= want) {
+        return 0;
+    }
+    return do_make(COLL[side_]);
+}
+
+/* The beginner builds the panel from the top down, the first thing it can pay for; the ordinary and the good build what
+ * they want of each kind. The beginner builds no pad: it repairs nothing. */
+static int build(void)
+{
+    int i, k;
+    if (kind_ != BEG) {
+        /* the income first, then the house that makes the first fighter: it saves for them, before anything else. The fighter's
+         * house waits for the one it needs to be finished, and the sand waits with it. */
+        k = HOME[side_];
+        if (!placed(k)) {
+            return afford(nox_b_sand[k], nox_b_helium[k]) && put(k);
+        }
+        k = ARMY[side_];
+        if (!placed(k) && (nox_b_needs[k] == NOX_NONE || placed(nox_b_needs[k]))) {
+            return needs_ok(nox_b_needs[k]) && afford(nox_b_sand[k], nox_b_helium[k]) && put(k);
+        }
+    }
+    for (i = 0; i < NB; i++) {
+        k = PANEL_B[side_][i];
+        if (k == END) {
+            break;
+        }
+        if (kind_ == BEG ? (k == NOX_B_PAD || placed(k)) : placed(k) >= WANT[kind_ - 1][side_][i]) {
+            continue;
+        }
+        if (needs_ok(nox_b_needs[k]) && afford(nox_b_sand[k], nox_b_helium[k]) && put(k)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Fighters: the beginner takes the first of the panel it can make, not knowing the enemy. The ordinary takes the role it has the
+ * fewest of, for a mixed group. The good takes the role that beats the enemy's most common one (fast beats long, heavy beats fast,
+ * long beats heavy), else the fewest. Nothing more while it has three groups. */
+static int units(const int comp[3])
+{
+    int r, i, j, t, best, first, cnt[3], order[3], n = 0, k;
+    if (kind_ == BEG) {
+        for (r = 0; r < 3; r++) {
+            order[r] = r;
+        }
+    } else {
+        for (r = 0; r < 3; r++) {
+            cnt[r] = role_count(r);
+            n += cnt[r];
+            order[r] = r;
+        }
+        if (n >= 3 * GROUP[kind_]) {
+            return 0;
+        }
+        for (i = 0; i < 3; i++) {
+            for (j = i + 1; j < 3; j++) {
+                if (cnt[order[j]] < cnt[order[i]]) {
+                    t = order[i];
+                    order[i] = order[j];
+                    order[j] = t;
+                }
+            }
+        }
+        if (kind_ == GOOD && (comp[0] || comp[1] || comp[2])) {
+            best = 0;
+            for (r = 1; r < 3; r++) {
+                if (comp[r] > comp[best]) {
+                    best = r;
+                }
+            }
+            first = (best + 1) % 3;
+        if (!have(nox_u_made_at[PANEL_U[side_][first]]) || !afford(nox_u_sand[PANEL_U[side_][first]], nox_u_helium[PANEL_U[side_][first]])) {
+            first = order[0];
+        }
+            for (i = 0; order[i] != first; i++) {
+            }
+            for (; i > 0; i--) {
+                order[i] = order[i - 1];
+            }
+            order[0] = first;
+        }
+    }
+    /* the first role in order whose house stands is the one wanted: the person waits for its queue and for its sand */
+    for (r = 0; r < 3; r++) {
+        k = PANEL_U[side_][order[r]];
+        if (!needs_ok(nox_u_needs[k]) || !have(nox_u_made_at[k])) {
+            continue;
+        }
+        if (nox_u_helium[k] && g_he4[0] < (nox_u16)(nox_u_helium[k] * 4)) {
+            continue;                    /* no helium for it: the next role */
+        }
+        if (!busy(k) && afford(nox_u_sand[k], nox_u_helium[k])) {
+            do_make(k);
+        }
+        return 1;
+    }
+    return 0;
+}
+
+/* One order at most: the beginner builds, then sends six; the ordinary and the good defend first, come home when half is lost,
+ * power, collectors, houses, then the group, then fighters. */
+static void act(void)
+{
+    int comp[3] = {0, 0, 0}, tx = 0, ty = 0, thr;
+    look();
+    thr = scan(comp, &tx, &ty);
+    if (kind_ != BEG) {
+        if (thr && send_group(kind_ == GOOD ? -1 : NOX_STOP, NOX_ATTACK, tx, ty) > 0) {
+            return;
+        }
+        if (retreat()) {
+            return;
+        }
+        if (kind_ == GOOD && scout()) {
+            return;
+        }
+        if (power()) {
+            return;
+        }
+    }
+    if (retarget()) {
+        return;
+    }
+    if (coll()) {
+        return;
+    }
+    if (kind_ != BEG && count_mode(NOX_STOP) + count_mode(NOX_ATTACK) < 4 && role_count(0) + role_count(1) + role_count(2) < 4) {
+        if (units(comp)) {               /* a few fighters before the houses: the base is not left empty */
+            return;
+        }
+    }
+    if (build()) {
+        return;
+    }
+    if (launch(kind_ == GOOD && comp[0] + comp[1] + comp[2] <= 2 ? 8 : GROUP[kind_])) {
+        return;
+    }
+    units(comp);
+}
+
+int main(int argc, char **argv)
+{
+    int kind, level, map, sp, sc, seed, limit, i, w, verb = 0, b, n;
+    nox_u16 t;
+    if (argc < 8) {
+        fprintf(stderr, "usage: person KIND LEVEL MAP SIDE_P SIDE_C SEED LIMIT\n");
+        return 2;
+    }
+    kind = atoi(argv[1]);
+    level = atoi(argv[2]);
+    map = atoi(argv[3]);
+    sp = atoi(argv[4]);
+    sc = atoi(argv[5]);
+    seed = atoi(argv[6]);
+    limit = atoi(argv[7]);
+    verb = argc > 8 ? atoi(argv[8]) : 0;
+    nox_start(MAPS[map & 7], (nox_u8)sp, (nox_u8)sc, (nox_u8)(seed * 7 % NOX_SUN_LOOP), (nox_u16)(seed * 7919 + 1));
+    if (seed == 1) {
+        nox_put_bld(MAIN[sp], 3, 3);
+        nox_put_bld(MAIN[sc], 26, 27);
+    } else {
+        nox_put_bld(MAIN[sp], 26, 27);
+        nox_put_bld(MAIN[sc], 3, 3);
+    }
+    nox_computer(1);
+    nox_level(1, (nox_u8)level);
+    kind_ = kind;
+    side_ = sp;
+    hx = b_x[0];
+    hy = b_y[0];
+    farx = hx < NOX_W / 2 ? NOX_W - 4 : 3;
+    fary = hy < NOX_W / 2 ? NOX_W - 4 : 3;
+    rs = (unsigned long)seed * 2654435761UL + (unsigned long)kind;
+    aim = -1;
+    launched = 0;
+    scouted = 0;
+    for (i = 0; i < NOX_BPS; i++) {
+        eb_k[i] = NOX_NONE;
+    }
+    for (t = 0; t < limit && nox_winner() == NOX_NONE; t++) {
+        if (nox_ticks() % PERIOD[kind] == 0) {
+            act();
+        }
+        nox_tick();
+        if (verb && nox_ticks() % verb == 0) {
+            for (b = 0, n = 0; b < NOX_BPS; b++) {
+                n += b_kind[b] != NOX_NONE && !b_left[b];
+            }
+            printf("t%5u sand %5u he %4u pow %2u/%2u blds %2d fight %2d coll %2d enemy blds seen %2d\n", (unsigned)nox_ticks(),
+                   (unsigned)g_sand[0], (unsigned)(g_he4[0] / 4), (unsigned)g_used[0], (unsigned)g_made[0], n,
+                   count_mode(NOX_STOP) + count_mode(NOX_ATTACK) + count_mode(NOX_MOVE), coll_count(),
+                   (int)(eb_k[0] != NOX_NONE) + (int)(eb_k[1] != NOX_NONE));
+            for (b = 0; b < NB && PANEL_B[side_][b] != END; b++) {
+                printf(" %d:%d/%d", (int)PANEL_B[side_][b], have(PANEL_B[side_][b]), placed(PANEL_B[side_][b]));
+            }
+            for (b = 0; b < 3; b++) {
+                printf(" u%d:%d", (int)PANEL_U[side_][b], role_count(b));
+            }
+            for (b = 0; b < NOX_BPS; b++) {
+                if (b_kind[b] == NOX_B_FOUNDRY) {
+                    printf(" F%d qn%d qk%d", b, b_qn[b], b_qk[b]);
+                }
+            }
+            printf("\n");
+        }
+    }
+    w = nox_winner();
+    printf("%d %d %d %d %d %d %s %u %04x\n", kind, level, map, sp, sc, seed,
+           w == NOX_NONE ? "none" : w == sp ? "win" : "lose", (unsigned)nox_ticks(), (unsigned)nox_checksum());
+    return 0;
+}

@@ -63,6 +63,49 @@ of `core/test/run.py` 26 - 20, 26 - 20 and 25 - 23 games. Hard: 26 - 74, 39 - 61
 58 - 42. Easy computers are not even (the Remnant wins nine of ten): its borers need no orders, and an easy computer gives few. It does not matter much,
 for the easy computer plays against people. All 18 missions can still be won.
 
+## Round 4 (2026-12-28): made-up people
+
+`core/test/person.c` is a made-up player in slot 0. It uses only the order calls and sees only what the fog lets slot 0 see. Three kinds:
+beginner (one order every 6 s, builds the panel top-down, learns no counters, attacks with 6, never repairs), ordinary (one order every
+2.5 s, power before houses, two or three collectors, a mixed group of 10, brings it home at half loss, defends first) and good (one order a
+second, scouts once, picks the counter role from what it sees). `python core/test/person.py` plays each kind against each computer level,
+all six pairs of sides, eight maps and two seeds (864 games, 8 at a time, at most 20 000 ticks each).
+
+**Now**, two seeds, `-O2`:
+
+| made-up person | against | wins | games | wins % | war minutes (median, low to high) | goal |
+|---|---|---|---|---|---|---|
+| beginner | easy | 77 | 96 | 80 | 5.2 (2.6 to 33.3) | 60-85: met |
+| beginner | normal | 39 | 96 | 41 | 8.3 (3.3 to 33.3) | |
+| beginner | hard | 35 | 96 | 36 | 6.6 (2.5 to 21.9) | |
+| ordinary | easy | 81 | 96 | 84 | 7.6 (3.4 to 33.3) | over 90: missed |
+| ordinary | normal | 52 | 96 | 54 | 8.7 (3.4 to 33.3) | 45-65: met |
+| ordinary | hard | 42 | 96 | 44 | 7.6 (2.2 to 33.3) | 10-30: missed |
+| good | easy | 91 | 96 | 95 | 4.6 (2.7 to 33.3) | |
+| good | normal | 57 | 96 | 59 | 7.1 (2.6 to 33.3) | |
+| good | hard | 38 | 96 | 40 | 6.2 (2.2 to 25.5) | 40-70: met |
+
+Games with no winner after 33 minutes: 21 of 864. Wins by pair of sides are spread from 0 to 100 in a row (for example beginner against
+easy: 44 to 100), so the 15-point check fails for most rows. Sixteen games a pair are too few for that check; it is reported, not hidden.
+The war length check (8 to 25 minutes) fails for most rows: the medians run from 4.6 to 8.7 minutes, and only beginner against normal
+(8.3) and ordinary against normal (8.7) are at the 8-minute floor.
+
+**What changed.** The good person now waits for eight idle fighters, not six, when the enemy shows two fighters or fewer. With six it sent
+small groups into the hard computer (good against hard 36 in the four-seed run); with eight it is 40.
+No other number in `core/ai.c` changed. Tried, with four seeds: the easy look-rate mask 0xF0 and 0xF8 (the one in `core/ai.c` is 0xE0; 0xF8 lifts ordinary
+easy to 94 but beginner easy to 99), easy wave 5 and 8 (no difference), normal wave 5 and 7, hard wave 1, 2 and 3, hard idle 5 and 10,
+and building on every look for all levels. None of them moved more than one goal, and the easy-rate change trades the beginner goal for
+the ordinary one. Left as it was: the levels' numbers match the original, so `core/ai.c` is unchanged.
+
+**What is left.** Ordinary against easy needs more than 90 and beginner against easy must stay under 85: the same easy pace moved both
+in these tests, so one level number could not meet both. Ordinary against hard needs 10 to 30, but it wins 40 to 45 against hard; hard does not respond to
+the wave and idle knobs. Good against hard is at 40, which is the bottom of its goal. Pair spread is too big for a 2-seed check.
+
+Checks: `python core/test/run.py` passed (rules 46 hold on the PC and on the 6502, fight, walk and game checksums same, missions 18,
+computer games 144 with 4 without a winner, levels hard beats normal in 71 of 100, normal beats easy in 79 of 100, saves). The checksums
+in `core/test/run.py` did not change: `ai.c` is the same as before. `python core/missions.py test`: 18 missions ok, checksums same.
+`c64/game/build.py` built: the game is 37692 bytes, the title tune has 1768 bytes free, the films fit.
+
 ## Open
 1. The hopper (130 sand, 30 helium) loses to everything but long units; its flight is in the core now, but these fights were run without it, so it is not judged.
 2. Mandate against Remnant swings with the seeds at the normal level (33 to 67 in one set of 96 games, 25 to 23 in another), Quorum against Mandate 26 to 74 at the hard one.
