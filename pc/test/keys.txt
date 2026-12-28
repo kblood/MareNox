@@ -77,10 +77,12 @@ key SPACE
 move 300 150
 key DOWN
 key UP
+key PGDN
+key PGUP
 wait 3
 shot test-results/pc/keys-00m40s-keys-done.png
 key ESC
 wait 3
-wait 3949
+wait 3947
 shot test-results/pc/keys-02m00s-end.png
 quit
