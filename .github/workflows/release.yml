@@ -1,0 +1,271 @@
+# The release, started by hand (docs/RELEASE.md). It takes the files of the newest commit on main that has green runs of
+# pc, dos, c64 and web (or of the commit given), the Amiga disk when its run is green on that commit, checks every file,
+# and keeps them as one artifact mare-nox-VERSION. With publish = yes it also makes the GitHub release v<version> on that
+# commit. It builds nothing: the other workflows build and test the files; this one only collects and checks them.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, like 0.1.0. Its section ## <version> in CHANGELOG.md is the notes of the release."
+        required: true
+        default: "0.1.0"
+        type: string
+      publish:
+        description: "no: the files as one artifact only (the default). yes: also the GitHub release v<version> with its tag."
+        required: true
+        default: "no"
+        type: choice
+        options: ["no", "yes"]
+      commit:
+        description: "Optional full commit id on main to take the runs from. Empty: the newest commit with green runs of pc, dos, c64 and web."
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false     # a release run past its first step is never cancelled
+
+jobs:
+  pick:
+    name: Pick the commit and its green runs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.pick.outputs.sha }}
+      pc: ${{ steps.pick.outputs.pc }}
+      dos: ${{ steps.pick.outputs.dos }}
+      c64: ${{ steps.pick.outputs.c64 }}
+      web: ${{ steps.pick.outputs.web }}
+      amiga: ${{ steps.pick.outputs.amiga }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 300
+      - name: The commit and its runs (pc, dos, c64 and web must be green on it; amiga is taken when it is green there)
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          WANT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          for w in pc dos c64 web amiga; do
+            gh api --paginate "repos/$REPO/actions/workflows/$w.yml/runs?branch=main&status=success&per_page=100" \
+              --jq '.workflow_runs[] | "\(.head_sha) \(.id)"' > "$RUNNER_TEMP/$w.runs"
+          done
+          run_of() { awk -v s="$1" '$1 == s { print $2; exit }' "$RUNNER_TEMP/$2.runs"; }
+          if [ -n "$WANT" ]; then
+            sha=$(git rev-parse --verify "$WANT^{commit}")
+            git merge-base --is-ancestor "$sha" HEAD || { echo "::error::$WANT is not on main"; exit 1; }
+          else
+            sha=""
+            for c in $(git rev-list --first-parent -n 300 HEAD); do
+              ok=1
+              for w in pc dos c64 web; do
+                if [ -z "$(run_of "$c" "$w")" ]; then ok=0; break; fi
+              done
+              if [ "$ok" = 1 ]; then sha=$c; break; fi
+            done
+            [ -n "$sha" ] || { echo "::error::none of the last 300 commits on main has green runs of pc, dos, c64 and web"; exit 1; }
+          fi
+          for w in pc dos c64 web; do
+            id=$(run_of "$sha" "$w")
+            [ -n "$id" ] || { echo "::error::no green run of $w.yml at $sha"; exit 1; }
+            echo "$w=$id" >> "$GITHUB_OUTPUT"
+          done
+          echo "amiga=$(run_of "$sha" amiga)" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          {
+            echo "## The commit"
+            echo ""
+            git log -1 --format='`%h` %ci, %s' "$sha"
+            echo ""
+            echo "| workflow | run |"
+            echo "| --- | --- |"
+            echo "| pc.yml (Windows, Linux) | $(run_of "$sha" pc) |"
+            echo "| dos.yml | $(run_of "$sha" dos) |"
+            echo "| c64.yml | $(run_of "$sha" c64) |"
+            echo "| web.yml | $(run_of "$sha" web) |"
+            echo "| amiga.yml (optional) | $(run_of "$sha" amiga || true) |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  assemble:
+    name: Collect, name and check the files; keep them as one artifact
+    needs: pick
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      V: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ needs.pick.outputs.sha }}
+      PC: ${{ needs.pick.outputs.pc }}
+      DOS: ${{ needs.pick.outputs.dos }}
+      C64: ${{ needs.pick.outputs.c64 }}
+      WEB: ${{ needs.pick.outputs.web }}
+      AMIGA: ${{ needs.pick.outputs.amiga }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The version and its notes from CHANGELOG.md
+        run: |
+          set -euo pipefail
+          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::the version must be like 0.1.0, not '$V'"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/notes"
+          awk -v h="## $V" '$0 == h { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/notes/section.md"
+          test -s "$RUNNER_TEMP/notes/section.md" || { echo "::error::CHANGELOG.md has no section '## $V'"; exit 1; }
+      - name: Download the artifacts of the picked runs (the same commit for all)
+        run: |
+          set -euo pipefail
+          S="$RUNNER_TEMP/stage"; mkdir -p "$S"
+          gh run download "$PC" -R "$REPO" -n pc-linux -D "$S/pc"
+          gh run download "$DOS" -R "$REPO" -n dos -D "$S/dos"
+          gh run download "$C64" -R "$REPO" -n c64-game -D "$S/c64"
+          gh run download "$WEB" -R "$REPO" -n web-shots -D "$S/web"
+          if [ -n "$AMIGA" ]; then gh run download "$AMIGA" -R "$REPO" -n amiga-bench -D "$S/amiga"; fi
+      - name: Name the files mare-nox-VERSION-PLATFORM and make the web zip from the web page's folder
+        run: |
+          set -euo pipefail
+          S="$RUNNER_TEMP/stage"; O="$RUNNER_TEMP/out"; mkdir -p "$O"
+          take() {
+            local f
+            f=$(find "$1" -type f -name "$2" -print -quit)
+            [ -n "$f" ] || { echo "::error::$2 is not in the artifact of $1"; exit 1; }
+            cp "$f" "$O/mare-nox-$V-$3"
+          }
+          take "$S/pc" mare-nox-windows.zip windows.zip
+          take "$S/pc" mare-nox-linux.tar.gz linux.tar.gz
+          take "$S/dos" marenox-dos.zip dos.zip
+          take "$S/c64" marenox.crt c64.crt
+          if [ -n "$AMIGA" ]; then
+            take "$S/amiga" mare-nox-amiga.adf amiga.adf
+          else
+            echo "No green amiga.yml run at $SHA: no Amiga disk in this release."
+          fi
+          site=$(find "$S/web" -type f -name mare-nox.html -path '*/site/*' -print -quit)
+          [ -n "$site" ] || { echo "::error::no web/built/site/mare-nox.html in the web artifact"; exit 1; }
+          python3 - "$(dirname "$site")" "$O/mare-nox-$V-web.zip" <<'PY'
+          import os, sys, zipfile
+          src, out = sys.argv[1], sys.argv[2]
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+              for root, dirs, files in os.walk(src):
+                  for f in sorted(files):
+                      p = os.path.join(root, f)
+                      z.write(p, os.path.relpath(p, src).replace(os.sep, "/"))
+          PY
+      - name: Check every file (the archives open, the licences and the data are inside, the sizes, the checksums)
+        run: |
+          set -euo pipefail
+          O="$RUNNER_TEMP/out"
+          python3 - "$O" "$V" <<'PY'
+          import os, sys, tarfile, zipfile
+          out, v = sys.argv[1], sys.argv[2]
+
+          def path(name):
+              return os.path.join(out, "mare-nox-%s-%s" % (v, name))
+
+          def zip_names(name):
+              with zipfile.ZipFile(path(name)) as z:
+                  bad = z.testzip()
+                  if bad is not None:
+                      raise SystemExit("%s: damaged member %s" % (name, bad))
+                  return z.namelist()
+
+          def tar_names(name):
+              with tarfile.open(path(name), "r:gz") as t:
+                  return t.getnames()
+
+          licences = ["licences/SDL2-LICENSE.txt", "licences/dr_mp3-LICENSE.txt", "licences/LICENSE-MIT", "licences/LICENSE-APACHE"]
+          rules = {
+              "windows.zip": (zip_names, ["mare-nox/marenox.exe", "mare-nox/SDL2.dll", "mare-nox/MARENOX.DAT", "mare-nox/README.txt",
+                                          "mare-nox/music/full/music.json"] + ["mare-nox/" + x for x in licences]),
+              "linux.tar.gz": (tar_names, ["mare-nox/marenox", "mare-nox/libSDL2-2.0.so.0", "mare-nox/MARENOX.DAT", "mare-nox/README.txt",
+                                           "mare-nox/marenox.png", "mare-nox/music/full/music.json"] + ["mare-nox/" + x for x in licences]),
+              "dos.zip": (zip_names, ["MARENOX.EXE", "MARENOX.DAT", "README.TXT"]),
+              "web.zip": (zip_names, ["mare-nox.html", "music/full/music.json"]),
+          }
+          problems = []
+          for name, (names_of, wanted) in rules.items():
+              have = set(names_of(name))
+              for w in wanted:
+                  if w not in have:
+                      problems.append("%s has no %s" % (name, w))
+          # the DOS package: the Open Watcom and DOS/32A notices are not in it yet (docs/DOS.md); a warning, not a failure
+          if not any(x.startswith("licences/") for x in zip_names("dos.zip")):
+              print("::warning::the DOS zip has no licences/ folder (Open Watcom, DOS/32A notices): see docs/DOS.md")
+          with open(path("c64.crt"), "rb") as f:
+              if f.read(16) != b"C64 CARTRIDGE   ":
+                  problems.append("c64.crt has no C64 CARTRIDGE header")
+          if os.path.exists(path("amiga.adf")) and os.path.getsize(path("amiga.adf")) != 901120:
+              problems.append("amiga.adf is not one 880 KB disk (901120 bytes)")
+          for f in sorted(os.listdir(out)):
+              print("%-28s %12d bytes" % (f, os.path.getsize(os.path.join(out, f))))
+          if problems:
+              raise SystemExit("\n".join(problems))
+          PY
+          cd "$O"
+          sha256sum mare-nox-* > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Release notes (the section of CHANGELOG.md, the commit and the runs)
+        run: |
+          set -euo pipefail
+          O="$RUNNER_TEMP/out"
+          {
+            cat "$RUNNER_TEMP/notes/section.md"
+            echo ""
+            echo "---"
+            echo ""
+            echo "Built from commit \`$SHA\` of main. Runs: pc.yml $PC, dos.yml $DOS, c64.yml $C64, web.yml $WEB, amiga.yml ${AMIGA:-none (no Amiga disk)}."
+            echo ""
+            echo "SHA256SUMS.txt lists the checksum of every file."
+          } > "$O/RELEASE_NOTES.md"
+          ls -l "$O" >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the files as one artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mare-nox-${{ inputs.version }}
+          path: ${{ runner.temp }}/out
+          if-no-files-found: error
+          retention-days: 90
+
+  release:
+    name: Make the GitHub release (only with publish = yes)
+    needs: [pick, assemble]
+    if: inputs.publish == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      V: ${{ inputs.version }}
+      SHA: ${{ needs.pick.outputs.sha }}
+    steps:
+      - name: The files of this run's artifact
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" -R "$REPO" -n "mare-nox-$V" -D "$RUNNER_TEMP/rel"
+          ls -l "$RUNNER_TEMP/rel"
+      - name: No release and no tag of this version yet
+        run: |
+          set -euo pipefail
+          if gh release view "v$V" -R "$REPO" > /dev/null 2>&1; then echo "::error::the release v$V exists"; exit 1; fi
+          if gh api "repos/$REPO/git/ref/tags/v$V" > /dev/null 2>&1; then echo "::error::the tag v$V exists"; exit 1; fi
+      - name: Make the release v<version> on the commit picked, with the files and the notes
+        working-directory: ${{ runner.temp }}/rel
+        run: |
+          set -euo pipefail
+          gh release create "v$V" -R "$REPO" --target "$SHA" --title "Mare Nox $V" \
+            --notes-file RELEASE_NOTES.md mare-nox-* SHA256SUMS.txt
