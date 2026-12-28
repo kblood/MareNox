@@ -11,7 +11,8 @@ UNITS = ("mote", "spark", "stilt", "lance", "watcher", "relay")
 GROUND = "#47444d"
 NEAREST = Image.Resampling.NEAREST
 INK = tuple(bytes.fromhex(PALETTE["ink"][1:]))
-RIM = tuple(bytes.fromhex(PALETTE["steel0"][1:])) + (255,)
+RIM = tuple(bytes.fromhex(PALETTE["steel3"][1:])) + (255,)
+WRECK_RIM = tuple(bytes.fromhex(PALETTE["steel0"][1:])) + (255,)
 
 
 class FineFrame:
@@ -38,7 +39,7 @@ class FineFrame:
         else:
             draw.polygon(dots, PALETTE[colour])
 
-    def light(self):
+    def light(self, rim):
         # The lighting comes from the screen's upper left for every bearing.
         source = self.image.copy()
         for y in range(16):
@@ -49,20 +50,22 @@ class FineFrame:
                 above = y == 0 or source.getpixel((x, y - 1))[3] == 0
                 left = x == 0 or source.getpixel((x - 1, y))[3] == 0
                 if above and left:
-                    self.image.putpixel((x, y), RIM)
+                    self.image.putpixel((x, y), rim)
 
 
 def mote(p, pose):
     wing = 4 if pose == 1 else 3
-    p("ink", (0,-4), (2,-3), (wing,-1), (wing,1), (2,3), (0,4),
-      (-2,3), (-wing,1), (-wing,-1), (-2,-3))
-    p("cyan0", (-wing,-1), (-2,-2), (-2,2), (-wing,1))
-    p("steel0", (wing,-1), (2,-2), (2,2), (wing,1))
-    p("steel1", (0,-3), (2,-1), (1,1), (-1,1), (-2,-1))
-    p("cyan1", (0,-2), (1,0), (0,2), (-1,0))
-    p("white" if pose else "cyan2", (0,-1), (0,0))
+    p("ink", (0,-4), (2,-3), (wing,-2), (wing,2), (2,3), (0,4),
+      (-2,3), (-wing,2), (-wing,-2), (-2,-3))
+    p("cyan1", (-wing,-2), (-2,-3), (-1,-1), (-2,2), (-wing,1))
+    p("steel2", (wing,-1), (2,-3), (1,-1), (2,2), (wing,1))
+    p("steel3", (0,-4), (2,-2), (1,1), (-1,1), (-2,-2))
+    p("cyan2", (-wing,-1), (-2,-2), (-1,0), (-2,1), (-wing,1))
+    p("cyan2", (0,-2), (1,0), (0,2), (-1,0))
+    p("white" if pose else "cyan1", (0,-1), (0,0))
+    p("steel1", (-2,2), (-1,3), (1,3), (2,2))
     p("team1", (-1,2), (0,3), (1,2))
-    p("team2", (0,2))
+    p("team3", (0,2))
     if pose == 2:
         p("cyan2", (-2,1), (-1,3), (0,4), (1,3), (2,1))
         p("white", (0,4))
@@ -70,17 +73,22 @@ def mote(p, pose):
 
 def spark(p, pose):
     tail = 5 if pose == 1 else 4
-    p("ink", (0,-7), (2,-2), (4,4), (3,tail), (0,3), (-3,tail), (-4,4), (-2,-2))
-    p("steel0", (0,-5), (3,3), (1,2), (0,0))
-    p("cyan0", (0,-5), (-3,3), (-2,4), (0,1))
-    p("night", (-2,3), (0,-3), (2,3), (0,2))
-    p("cyan2", (0,-5), (0,-2))
-    p("cyan1", (-1,0), (-2,2))
-    p("team0", (-2,3), (-3,4))
-    p("team1", (2,3), (3,4))
+    p("ink", (0,-7), (2,-4), (3,0), (5,4), (4,tail), (0,3),
+      (-4,tail), (-5,4), (-3,0), (-2,-4))
+    p("steel2", (0,-6), (-2,-3), (-4,3), (-3,4), (0,2))
+    p("steel1", (0,-5), (2,-3), (4,3), (3,4), (0,2))
+    p("cyan1", (0,-5), (2,0), (2,2), (0,3), (-2,2), (-2,0))
+    p("cyan2", (-2,-3), (-3,1), (-4,3), (-2,2), (-1,-1))
+    p("cyan0", (-2,0), (-1,1))
+    p("steel3", (0,-6), (1,-3), (0,0), (-1,-3))
+    p("cyan2", (0,0), (1,1), (0,2), (-1,1))
+    p("cyan0", (2,1), (3,3))
+    p("cyan2", (2,0), (3,2), (4,3))
+    p("team1", (-2,3), (-4,4))
+    p("team2", (2,3), (4,4))
     if pose == 1:
-        p("cyan2", (-3,4), (-2,5))
-        p("cyan2", (3,4), (2,5))
+        p("cyan2", (-4,4), (-3,5))
+        p("cyan2", (4,4), (3,5))
     if pose == 2:
         p("white", (0,-7), (0,-5))
         p("cyan2", (-1,-5), (1,-5))
@@ -89,19 +97,25 @@ def spark(p, pose):
 def stilt(p, pose):
     step = pose == 1
     front = -5 if step else -7
-    left, right = (6, 3) if step else (3, 6)
-    p("ink", (-1,-1), (-2,-4), (0,front), (1,front+1), (1,-1))
-    p("ink", (-1,0), (-5,1), (-6,left-1), (-5,left), (-3,left-1), (-3,3), (0,2))
-    p("ink", (1,0), (5,1), (6,right-1), (5,right), (3,right-1), (3,3), (0,2))
-    p("steel1", (-1,-3), (0,front+1))
-    p("cyan1", (-5,2), (-5,left-1))
-    p("steel1", (5,2), (5,right-1))
-    p("ink", (0,-3), (3,1), (2,3), (-2,3), (-3,1))
-    p("steel0", (0,-2), (2,1), (1,2), (-2,2), (-2,0))
-    p("cyan1", (0,-1), (1,1), (-1,1))
-    p("team1", (-1,2), (1,2))
-    p("team2", (0,2))
-    p("cyan2", (0,0))
+    left, right = (6,3) if step else (3,6)
+    p("ink", (-2,0), (-2,-4), (0,front), (2,front+1), (2,0))
+    p("ink", (-1,-1), (-5,0), (-7,left-1), (-6,left), (-3,left-1), (-3,3), (0,3))
+    p("ink", (1,-1), (5,0), (7,right-1), (6,right), (3,right-1), (3,3), (0,3))
+    p("steel2", (-2,-3), (0,front+1), (1,front+1), (1,0), (-1,0))
+    p("steel2", (-2,1), (-5,1), (-6,left-1), (-5,left-1), (-3,2))
+    p("steel1", (2,1), (5,1), (6,right-1), (5,right-1), (3,2))
+    p("cyan2", (-6,left-1), (-5,left-1))
+    p("cyan2", (6,right-1), (5,right-1))
+    p("cyan2", (0,front), (-1,front+2))
+    p("ink", (0,-3), (4,0), (3,3), (0,4), (-3,3), (-4,0))
+    p("steel2", (0,-2), (3,0), (2,2), (0,3), (-2,2), (-3,0))
+    p("steel3", (0,-2), (-2,-1), (-3,0))
+    p("cyan0", (-2,0), (0,2), (2,0))
+    p("cyan2", (0,-1), (2,0), (0,1), (-2,0))
+    p("cyan1", (-4,1), (-2,1))
+    p("cyan2", (4,1), (2,1))
+    p("team1", (-2,2), (0,3), (2,2))
+    p("team3", (0,2))
     if pose == 2:
         p("cyan2", (-1,-4), (1,-4))
         p("white", (0,-5), (0,-3))
@@ -109,19 +123,22 @@ def stilt(p, pose):
 
 def lance(p, pose):
     step = pose == 1
-    p("ink", (-1,-7), (1,-7), (1,-1), (3,0), (3,3),
-      (1,4), (0,6), (-2,5), (-3,3), (-3,0), (-1,-1))
-    p("ink", (-2,1), (-4,1 if step else 3), (-4,3 if step else 5), (-2,4))
-    p("ink", (2,1), (4,3 if step else 1), (4,5 if step else 3), (2,4))
-    p("steel1", (-1,-6), (-1,-1))
-    p("cyan0", (0,-6), (0,-1))
-    p("steel0", (0,-1), (2,1), (1,4), (-1,4), (-2,1))
-    p("cyan1", (-2,1), (0,0), (1,2), (0,3))
-    p("steel1", (-4,2 if step else 4))
-    p("steel1", (4,4 if step else 2))
-    p("team0", (-1,4), (1,4), (0,5))
-    p("team2", (0,4))
-    p("cyan2", (0,-1), (0,1))
+    tip = -6 if step else -7
+    p("ink", (-1,tip), (1,tip), (2,-2), (4,0), (4,4),
+      (2,5), (0,6), (-2,5), (-4,4), (-4,0), (-2,-2))
+    p("ink", (-3,1), (-5,1 if step else 3), (-5,3 if step else 5), (-3,4))
+    p("ink", (3,1), (5,3 if step else 1), (5,5 if step else 3), (3,4))
+    p("steel2", (-1,tip+1), (-1,-2), (0,0), (1,-2), (1,tip+1))
+    p("steel3", (-1,tip+1), (-1,-2))
+    p("cyan2", (0,tip), (0,-2))
+    p("steel2", (0,-2), (3,0), (3,3), (1,5), (-2,4), (-3,1))
+    p("steel3", (-2,0), (-3,2), (-2,2), (0,-1))
+    p("cyan1", (-2,2), (0,0), (2,2), (0,4))
+    p("cyan2", (0,-1), (0,1), (1,2))
+    p("cyan2", (-4,2 if step else 4), (-5,2 if step else 4))
+    p("cyan2", (4,4 if step else 2), (5,4 if step else 2))
+    p("team1", (-2,4), (2,4), (0,5))
+    p("team3", (0,4))
     if pose == 2:
         p("cyan2", (-2,-6), (2,-6))
         p("white", (0,-7), (0,-4))
@@ -156,25 +173,32 @@ def watcher(p, pose):
 def relay(p, pose):
     step = pose == 1
     left, right = (5,3) if step else (3,5)
-    p("ink", (0,-2), (-3,-4), (-5,-4), (-3,0), (-1,1))
-    p("ink", (0,-2), (3,-4), (5,-4), (3,0), (1,1))
-    p("ink", (-1,0), (-4,1), (-6,left), (-4,left), (-2,3), (0,3))
-    p("ink", (1,0), (4,1), (6,right), (4,right), (2,3), (0,3))
-    p("steel1", (-4,-3), (-2,-1))
-    p("steel0", (4,-3), (2,-1))
-    p("steel1", (-3,2), (-5,left))
-    p("cyan0", (3,2), (5,right))
-    p("ink", (0,-6), (2,-3), (1,-1), (2,2), (0,4), (-2,2), (-1,-1), (-2,-3))
-    p("cyan0", (0,-5), (1,-3), (0,-1), (-1,-3))
-    p("steel0", (-1,1), (1,1), (0,3))
-    p("team1", (-1,2), (1,2))
-    p("team2", (0,3))
-    p("white", (0,-4 if step else -5))
-    p("cyan2", (0,-3), (0,0))
+    p("ink", (0,-2), (-3,-5), (-6,-4), (-4,0), (-1,2))
+    p("ink", (0,-2), (3,-5), (6,-4), (4,0), (1,2))
+    p("ink", (-1,0), (-5,1), (-7,left), (-4,left), (-2,4), (0,3))
+    p("ink", (1,0), (5,1), (7,right), (4,right), (2,4), (0,3))
+    p("steel2", (-5,-4), (-3,-4), (-1,-1), (-3,0))
+    p("steel1", (5,-4), (3,-4), (1,-1), (3,0))
+    p("steel2", (-2,2), (-4,2), (-6,left), (-5,left), (-3,3))
+    p("steel2", (2,2), (4,2), (6,right), (5,right), (3,3))
+    p("cyan2", (-6,left), (-5,left))
+    p("cyan2", (6,right), (5,right))
+    p("cyan2", (-5,-4), (-3,-4))
+    p("cyan2", (5,-4), (3,-4))
+    p("ink", (0,-7), (3,-3), (2,-1), (3,2), (0,5), (-3,2), (-2,-1), (-3,-3))
+    p("steel3", (0,-6), (-2,-3), (-1,-1), (-2,1), (0,4))
+    p("steel2", (0,-6), (2,-3), (1,-1), (2,2), (0,4))
+    p("cyan1", (0,-5), (1,-3), (0,-1), (-1,-3))
+    p("cyan0", (-2,0), (0,2), (2,0))
+    p("cyan2", (-2,1), (2,1))
+    p("team1", (-1,2), (1,2), (0,4))
+    p("team3", (0,3))
+    p("white", (0,-4 if step else -6))
+    p("cyan2", (0,-5), (0,0))
     if pose == 2:
         p("cyan2", (-3,-5), (-2,-6))
         p("cyan2", (3,-5), (2,-6))
-        p("white", (0,-6), (0,-4))
+        p("white", (0,-7), (0,-4))
 
 
 FINE_MODELS = dict(zip(UNITS, (mote, spark, stilt, lance, watcher, relay)))
@@ -220,7 +244,7 @@ def fine_sheet(unit):
                 wreck(frame.facet, unit)
             else:
                 model(frame.facet, row)
-            frame.light()
+            frame.light(WRECK_RIM if row == 3 else RIM)
             sheet.paste(frame.image.resize((32,32), NEAREST), (column*32,row*32))
     return sheet
 
@@ -236,8 +260,8 @@ C64_MODELS = {
         (3, ".kk..... .kck.... ..kgk... ..kgck.. ...kgcck ...kgcck ..kgck.. ..kgk... .kck.... .kk....."),
     ),
     "stilt": (
-        (1, "...k.... ...g.... ...g.... ...gk... ...ck... ..kgck.. ..gccg.. .gkcckg. .g.kk.g. .g....g. .k....g. ......k."),
-        (2, ".k...... .ggk.... ...gk... ...gcc.. ...kccg. ...kccgg ...kccg. ...gck.. ...gk... ..gk.... .gk..... .k......"),
+        (1, "...kk... ...ck... ...ck... ..kgck.. ..kcck.. ..kcck.. .kkcckk. .ckcckc. .ckkkkc. .c....c. .k....c. ......k."),
+        (2, ".kk..... .cck.... ..kck... ...gcck. ...kccck ...kcccc ...kccck ..kcck.. ..kck... ..ck.... .ck..... .kk....."),
     ),
     "lance": (
         (1, "...ck... ...gk... ...gk... ...gk... ...gk... ...gk... ..kcck.. ..gcck.. .kgccgk. .kgcckk. ..kcckk. ..gkkg.. ..k..k.."),
@@ -248,8 +272,8 @@ C64_MODELS = {
         (2, "..kkkk.. .kggggk. .ggccck. kgccccgk kgccckgk kgccckgk kgccckgk kgccccgk kkgcccgk .kgccgk. .kkggkk. ..kkkk.."),
     ),
     "relay": (
-        (1, "...w.... .kgwgkk. .g.cg.g. ..gcgk.. ...gk... ..kcck.. ..kcck.. .gkcckg. .g.kg.g. .k....g. ......g. ......k."),
-        (2, "..k..... ..ggk... ...gk... ...gcc.. kkkgcgcw .ggccgcw ...gcc.. ...gk... ..gk.g.. .gk..gg. .k....k."),
+        (1, "...ww... ...kk... ..gwwg.. .gkwwkg. ..kwwk.. ...wg... .kkggkk. .kgccgk. ..kcck.. .kkcckk. .kgkkgk. .k....k."),
+        (2, "...ww... ...kw... ..gwwg.. .gkwwkg. ..kgwk.. ...gw... .kkcckk. .kgccck. ..kcck.. .kkcckk. .kgkkgk. ..k...k."),
     ),
 }
 C64_COLOURS = {"k":"#000000", "g":"#b2b2b2", "c":"#78cbc6", "w":"#ffffff"}
@@ -276,8 +300,8 @@ C64_MOVE = {
         [(5,6,"c"), (5,7,"c"), (5,8,"c"), (4,6,"k"), (4,7,"k"), (4,8,"k"), (6,4,"g"), (6,5,"c")],
     ),
     "relay": (
-        [(1,8,"."), (1,9,"."), (1,10,"g"), (1,11,"g"), (1,12,"k"), (6,10,"k"), (6,11,"."), (6,12,"."), (3,1,"."), (3,3,"w")],
-        [(2,2,"."), (2,3,"."), (3,3,"g"), (3,4,"g"), (1,12,"."), (2,12,"k"), (6,12,"."), (5,11,"k"), (7,6,"."), (6,6,"w"), (6,7,"w")],
+        [(2,3,"w"), (5,3,"w"), (1,11,"."), (0,11,"k"), (0,12,"k"), (6,12,"."), (7,12,"k")],
+        [(2,4,"w"), (5,4,"w"), (2,13,"."), (1,13,"k"), (6,12,"g"), (6,13,"."), (7,13,"k")],
     ),
 }
 C64_WORK = {
@@ -291,8 +315,8 @@ C64_WORK = {
               [(7,7,"c"), (7,8,"c"), (7,9,"c"), (5,8,"c")]),
     "watcher": ([(2,3,"c"), (3,3,"c"), (4,3,"c"), (5,3,"c"), (1,4,"c"), (6,4,"c"), (3,6,"g")],
                 [(6,4,"c"), (6,5,"c"), (6,6,"c"), (6,7,"c"), (6,8,"c"), (6,9,"c"), (5,7,"g")]),
-    "relay": ([(1,0,"w"), (5,0,"w"), (2,1,"w"), (4,1,"w"), (2,3,"w"), (3,3,"w")],
-              [(6,5,"w"), (7,4,"w"), (6,8,"w"), (7,9,"w")]),
+    "relay": ([(1,1,"w"), (6,1,"w"), (2,2,"w"), (5,2,"w"), (0,4,"w"), (7,4,"w")],
+              [(1,2,"w"), (6,2,"w"), (2,3,"w"), (5,3,"w"), (0,5,"w"), (7,5,"w")]),
 }
 
 
@@ -309,20 +333,13 @@ def c64_sheet(unit):
                         draw.point((x,y), C64_COLOURS[dot])
             for x, y, dot in edits:
                 draw.point((x,y), C64_COLOURS.get(dot, (0,0,0,0)))
-            if unit == "relay":
-                # White and cyan never share a hardware colour cell.
-                for cx in (0,4):
-                    for cy in (0,8):
-                        box = (cx,cy,cx+4,cy+8)
-                        pixels = frame.crop(box)
-                        if (255,255,255,255) in pixels.getdata():
-                            for y in range(cy,cy+8):
-                                for x in range(cx,cx+4):
-                                    if frame.getpixel((x,y)) == (120,203,198,255):
-                                        draw.point((x,y), C64_COLOURS["g"])
             x = axis*8
             sheet.paste(frame, (x,row*16))
-            mirrored = frame.transpose(Image.Transpose.FLIP_LEFT_RIGHT if axis else Image.Transpose.FLIP_TOP_BOTTOM)
+            flip = Image.Transpose.FLIP_LEFT_RIGHT if axis or unit == "relay" else Image.Transpose.FLIP_TOP_BOTTOM
+            mirrored = frame.transpose(flip)
+            if unit == "relay" and axis == 0:
+                # The mast stays upright as the low base turns underneath.
+                ImageDraw.Draw(mirrored).point((2,9), C64_COLOURS["c"])
             sheet.paste(mirrored, (x+16,row*16))
     return sheet
 
