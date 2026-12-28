@@ -452,6 +452,7 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
   let strip = null, taskEl = null;
   if (mission) {
     strip = createStrip(root);
+    root.appendChild(el('div', 'cmp-goal', core.goal(missionIndex(mission.side, mission.k), lang === 'da')));
     taskEl = el('div', 'cmp-task off');
     root.appendChild(taskEl);
   }
@@ -619,6 +620,10 @@ function endBattle(winner) {
   for (let u = 0; u < core.UPS; u++) if (core.u_kind[u] !== NONE) alive++;
   const box = el('div', 'end');
   box.appendChild(el('div', 'end-title', t(won ? 'game.victory' : 'game.defeat')));
+  // a lost mission says why; a won one that has a next mission names it (the words come after the title)
+  const limit = battle.mission ? core.limit() : 0;
+  if (battle.mission && !won) box.appendChild(el('div', 'end-line', t(limit && core.ticks() >= limit * 10 ? 'game.why_time' : 'game.why_core')));
+  if (battle.mission && won && battle.mission.k < 5) box.appendChild(el('div', 'end-line', t('campaign.next_line', { n: battle.mission.k + 2 })));
   box.appendChild(el('div', 'end-line', t('game.time', { t: clock(core.ticks()) })));
   box.appendChild(el('div', 'end-line', t('game.made', { n: made })));
   box.appendChild(el('div', 'end-line', t('game.lost', { n: Math.max(0, made - alive) })));
