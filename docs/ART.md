@@ -4,7 +4,7 @@ Everything is seen from above, light from the upper left, the ground dark and qu
 
 | Set | For | Tile | Colours |
 |---|---|---|---|
-| **fine** | Amiga, DOS, PC, web | 32 x 32 (halved to 16 x 16 on Amiga and DOS by a tool; so draw shapes of 2 x 2 dots or more) | the 32 of `art/palette.json` |
+| **fine** | Amiga, DOS, PC, web | 32 x 32, drawn on a grid of 2 x 2 dots: every 2 x 2 block has one colour, so the picture is really 16 x 16 and a tool can halve it for Amiga and DOS | the 32 of `art/palette.json` |
 | **c64** | C64 | 8 x 16, each dot is seen twice as wide | see below |
 
 Transparent is alpha 0, everything else alpha 255. No half-transparent edges, no smoothing, no drop shadow outside the tile. PNG, RGBA.
