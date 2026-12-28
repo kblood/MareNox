@@ -52,13 +52,14 @@ export class FullMusic {
   }
 
   // the music.json of the folder, read once: a map of valid entries; null when there is no folder or no file
+  // A failed read is not kept: the next tune asked for reads it again.
   manifest() {
     if (!this.manifestP) {
       this.manifestP = (async () => {
         if (!this.fetchFn || !this.base) return null;
         try {
           const res = await this.fetchFn(this.base + 'music.json');
-          if (!res || !res.ok) return null;
+          if (!res || !res.ok) return this._retryManifest();
           const all = await res.json();
           const out = {};
           for (const [name, e] of Object.entries(all || {})) {
@@ -68,11 +69,16 @@ export class FullMusic {
           }
           return out;
         } catch (err) {
-          return null;
+          return this._retryManifest();
         }
       })();
     }
     return this.manifestP;
+  }
+
+  _retryManifest() {
+    this.manifestP = null;
+    return null;
   }
 
   // the decoded entry of a tune, when it is there already (no wait)
@@ -83,7 +89,10 @@ export class FullMusic {
   // the decoded entry of a tune: {name, buffer, start, loop, seconds}; null when the folder or the file does not load
   load(name) {
     if (this.loads.has(name)) return this.loads.get(name);
-    const p = this._load(name);
+    const p = this._load(name).then((entry) => {
+      if (!entry) this.loads.delete(name);     // a failed file is tried again the next time it is asked for
+      return entry;
+    });
     this.loads.set(name, p);
     return p;
   }

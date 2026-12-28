@@ -155,3 +155,55 @@ test('the sound with no folder is the notes alone', async () => {
   assert.equal(sound.fullNow, null);
   sound.close();
 });
+
+test('a music.json that failed once is read again, and so is a file that failed', async () => {
+  let manifestTries = 0;
+  const fetchFn = async (url) => {
+    if (url.endsWith('music.json')) {
+      manifestTries++;
+      if (manifestTries === 1) return { ok: false, status: 503 };
+      return { ok: true, json: async () => JSON_OK };
+    }
+    if (url.endsWith('quorum-battle.mp3')) return { ok: true, arrayBuffer: async () => MP3 };
+    return { ok: false, status: 404 };
+  };
+  const full = new FullMusic({ ctx: fakeCtx(), base: BASE, fetchFn, log: () => {} });
+  assert.equal(await full.load('quorum-battle'), null, 'the first read of music.json fails');
+  assert.ok(await full.load('quorum-battle'), 'the second time it is read again and the tune plays');
+  assert.equal(manifestTries, 2);
+
+  let mp3Tries = 0;
+  const fetchFn2 = async (url) => {
+    if (url.endsWith('music.json')) return { ok: true, json: async () => JSON_OK };
+    mp3Tries++;
+    if (mp3Tries === 1) return { ok: false, status: 500 };
+    return { ok: true, arrayBuffer: async () => MP3 };
+  };
+  const full2 = new FullMusic({ ctx: fakeCtx(), base: BASE, fetchFn: fetchFn2, log: () => {} });
+  assert.equal(await full2.load('quorum-battle'), null, 'the file fails once');
+  assert.ok(await full2.load('quorum-battle'), 'and is fetched again');
+  assert.equal(mp3Tries, 2);
+});
+
+test('muted: the recorded tune stops and starts again when sound comes back; finished timers leave the list', async () => {
+  const ctx = fakeCtx();
+  const tunes = { 'quorum-battle': tuneText('quorum-battle') };
+  const { fetchFn } = folder({ 'music.json': JSON_OK, 'quorum-battle.mp3': MP3 });
+  const sound = await createSound({ ctx, search: '', tunes, base: BASE, fetchFn, log: () => {} });
+  sound.music('quorum-battle', { fade: 0.1 });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.ok(sound.fullNow, 'the recorded tune plays');
+  const first = sound.fullNow.src;
+  sound.muted = true;
+  assert.equal(sound.fullNow, null, 'muted: the recorded tune is let go');
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(first.stopped, true, 'and its source is stopped');
+  sound.music('quorum-battle', { fade: 0.1 });
+  assert.equal(sound.fullNow, null, 'asked for while muted: nothing starts');
+  sound.muted = false;
+  assert.ok(sound.fullNow, 'sound back: the tune starts again');
+  assert.equal(sound.fullNow.name, 'quorum-battle');
+  await new Promise((r) => setTimeout(r, 1200));
+  assert.equal(sound.timers.length, 0, 'the timers that ran are not kept');
+  sound.close();
+});

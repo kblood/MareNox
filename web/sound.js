@@ -151,9 +151,28 @@ class Sound {
     return this._muted;
   }
 
+  // muted: the recorded tune stops (no work for nothing) and starts again from its beginning when sound comes back
   set muted(v) {
+    const was = this._muted;
     this._muted = !!v;
     if (this.master) this.master.gain.value = this._muted ? 0 : 1;
+    if (this._muted && !was) {
+      this._fullStop(0.05);
+    } else if (!this._muted && was && this.cur && this.full) {
+      const entry = this.full.cached(this.cur);
+      if (entry) this._fullTo(this.cur, entry, 1.0);
+    }
+  }
+
+  // a timer that removes itself from this.timers when it has run
+  _later(fn, ms) {
+    const t = setTimeout(() => {
+      this.timers = this.timers.filter((x) => x !== t);
+      fn();
+    }, Math.max(0, ms));
+    if (t && t.unref) t.unref();
+    this.timers.push(t);
+    return t;
   }
 
   get volume() {
@@ -295,6 +314,7 @@ class Sound {
 
   // the recorded tune: a cross-fade from whatever plays now (the notes or the tune before) to this one
   _fullTo(name, entry, fade) {
+    if (this._muted) return;             // muted: the notes (silent) stand in; the tune starts when sound comes back
     if (this.fullNow && this.fullNow.name === name) return;
     const now = this.ctx.currentTime;
     const gain = this.ctx.createGain();
@@ -326,12 +346,10 @@ class Sound {
     if (g.cancelScheduledValues) g.cancelScheduledValues(now);
     if (g.setValueAtTime) g.setValueAtTime(g.value, now);
     if (g.linearRampToValueAtTime) g.linearRampToValueAtTime(0, now + Math.max(0.01, fade));
-    const t = setTimeout(() => {
+    this._later(() => {
       try { f.src.stop(); } catch (e) { /* already ended */ }
       try { f.src.disconnect(); f.gain.disconnect(); } catch (e) { /* gone */ }
     }, Math.max(0, fade) * 1000 + 50);
-    if (t && t.unref) t.unref();
-    this.timers.push(t);
   }
 
   _setMusicGain(v) {
@@ -351,9 +369,7 @@ class Sound {
     if (g.linearRampToValueAtTime) g.linearRampToValueAtTime(target, now + Math.max(0.01, secs));
     else g.value = target;
     if (done) {
-      const t = setTimeout(done, Math.max(0, secs) * 1000);
-      if (t && t.unref) t.unref();
-      this.timers.push(t);
+      this._later(done, Math.max(0, secs) * 1000);
     }
   }
 
@@ -394,6 +410,7 @@ class Sound {
 
   close() {
     for (const t of this.timers) clearTimeout(t);
+    this.timers = [];
     this._fullStop(0);
     this._stopTune();
     if (this.worklet) this.worklet.disconnect();
