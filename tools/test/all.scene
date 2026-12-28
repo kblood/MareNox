@@ -1,0 +1,59 @@
+# Test scene for tools/scene.py. It uses every command once. Not a story scene.
+scene all
+music title
+picture title cut
+stars 2
+part capsule 40 60 to 120 48 in 6.0
+part mote 200 30 to 260 30 in 3.0
+say da "Test af scenen. Alt bliver vist|i C64-stil, ingen skynder sig."
+say en "Scene test. All of it is shown|in C64 style, nobody hurries."
+wait 1.5
+clear
+picture earthgrid fade
+stars 3
+face tally left
+say da "Kvorum: 900 stemmer, 449 imod.|Æ, Ø og Å er med: æ, ø, å."
+say en "Quorum: 900 votes, 449 against.|Æ, Ø and Å are in too: æ, ø, å."
+wait key
+face ines right
+say da "Mandatet står her, til højre.|Tal: 0123456789 + - * / = ?"
+say en "The Mandate stands on the right.|Numbers: 0123456789 + - * / = ?"
+wait 1.0
+effect glitch 0.4
+sound beep
+picture hall wipe
+effect shake 0.6
+sound hum
+say da "Hallen med lamperne.|Stille, kold og mørk."
+say en "The hall of lamps.|Quiet, cold and dark."
+effect shadow 5.0
+sound rumble
+stars 1
+picture marenox dissolve
+effect tint blue 2.0
+effect flash 0.2
+sound door
+picture landing scan
+part lander 10 10 to 60 10 in 4.0
+part dustfall 150 100 to 150 100 in 1.0
+sound radio
+effect scanlines on
+say da "Scanlinjer er tændt nu.|Gå ud af dem igen med en linje."
+say en "Scan lines are on now.|Turn them off again with one line."
+wait 1.0
+effect scanlines off
+stars 0
+clear
+picture invoice cut
+sound blip
+choose da "Gå til Kvorum" "Gå til Mandatet" en "Go to the Quorum" "Go to the Mandate" -> side_q side_m
+mark side_q
+say da "Du valgte Kvorum. Lamperne lyser.|Det er kun en test."
+say en "You chose the Quorum. Lamps light.|It is only a test."
+wait 1.0
+end
+mark side_m
+say da "Du valgte Mandatet. Der er en knap.|Det er kun en test."
+say en "You chose the Mandate. A switch.|It is only a test."
+wait key
+end
