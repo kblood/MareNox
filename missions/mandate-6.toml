@@ -1,0 +1,100 @@
+# M6 Afbryderen / The Switch. docs/missions/mandate.md, M6. Half-size map: 16 x 16 letters.
+foe = "quorum"
+third = true
+night = 0
+sand = 400
+helium = 120
+clock = 904
+computer = false
+buildings = ["pad", "bay", "barracks", "gatekeeper", "panels", "refinery", "driver"]
+units = ["hopper", "bulwark", "mender", "hauler", "trooper", "petrel"]
+win = ["stand 1 @switch"]
+hold = 12
+lose = ["time 904", "no-fighters us"]
+map = """
+................
+....ssddddddss..
+...sssddddddsss.
+...sddddddddddss
+..ssddddddddddss
+..sddddddddddddd
+..sddddddddddddd
+..sdddddddddddds
+..ssdddddddddddd
+..cccccccc.cccc.
+..cccccccc.cccc.
+................
+................
+..bbb...........
+..rrrrrrrrrrrrrr
+................
+"""
+play = ["""
+send bulwark attack @core
+wait 280
+army move @switch
+""", """
+wait 300
+army attack @landing
+"""]
+timetable = """
+0   house landing @landing as landing
+0   house refinery @refinery
+0   house barracks @barracks
+0   house bay @bay
+0   house panels @panels
+0   house pad @pad
+0   unit 1 trooper @landing as ines
+0   unit 3 trooper @landing
+0   unit 2 bulwark @landing
+0   unit 1 hauler @landing
+0   unit 1 mender @landing
+0   move @landing
+0   house core @core as core
+0   unit 2 spark @core
+0   unit 1 watcher @core
+0   move @core
+120 say tally
+150 unit 2 stilt @northW
+150 attack @landing
+240 unit 2 spark @northW
+240 attack @landing
+250 stone 160 @bay
+250 say stone
+272 say shadow
+330 unit 2 lance @northW
+330 attack @landing
+420 unit 2 stilt @northW
+420 attack @landing
+600 unit 2 lance @northW
+600 attack @landing
+"""
+[places]
+landing = [8, 26]
+refinery = [12, 24]
+barracks = [6, 26]
+bay = [2, 20]
+panels = [2, 28]
+pad = [8, 22]
+driver = [26, 16]
+core = [14, 2]
+switch = [15, 7]
+northW = [2, 2]
+[task]
+en = "Stand twelve seconds on the switch.|Core A's gallery holds it.|The vote closes in 15 minutes."
+da = "Stå tolv sekunder på afbryderen.|Kerne A's galleri har den.|Afstemningen lukkes om 15 minutter."
+[won]
+en = "Eleven million. Say it again.|The count stops."
+da = "Elleve millioner. Sig det igen.|Tællingen stopper."
+[lost]
+en = "Troops gone, or the vote fell.|The count stands."
+da = "Troppen er væk, eller stemmen faldt.|Tællingen står."
+[say.tally]
+en = "Tally: 450 for, 450 against."
+da = "Tally: 450 for, 450 imod."
+[say.shadow]
+en = "Shadow on the gallery now."
+da = "Skyggen over galleriet nu."
+[say.stone]
+en = "A stone falls on the bay.|The bay will live, barely."
+da = "En sten falder på værkstedet.|Værkstedet lever, knap."

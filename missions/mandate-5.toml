@@ -1,0 +1,88 @@
+# M5 Ud med Ortiz / Ortiz Out. docs/missions/mandate.md, M5. Half-size map: 16 x 16 letters.
+foe = "quorum"
+third = true
+night = 0
+sand = 0
+clock = 904
+computer = false
+buildings = []
+units = []
+win = ["at 1 ortiz @exit"]
+lose = ["gone 1 ortiz", "time 904"]
+map = """
+ssssssssc.......
+ssssssssc.......
+ssssssssc.......
+ssssssssc.......
+..ssssssc.......
+........c.......
+........c.......
+........c.......
+................
+................
+..bbb...c.......
+..b.bb..c.......
+rrrrrr..crrrrrrr
+rrrrrr..crrrrrrr
+rrrrrr..crrrrrrr
+rrrrrr..crrrrrrr
+"""
+play = ["""
+army attack @quorum
+until free 6 @quorum
+until time 344
+send ortiz move @exit
+""", """
+wait 400
+send ortiz move @exit
+"""]
+timetable = """
+0   unit 1 trooper @ortizplace as ortiz
+0   move @ortizplace
+0   unit 3 trooper @drop
+0   unit 2 hopper @drop
+0   move @drop
+0   unit 2 spark @quorum
+0   unit 1 watcher @quorum
+0   move @quorum
+180 unit 2 stilt @westN
+180 attack @drop
+180 say stilts
+300 unit 2 rider @westN
+300 attack @drop
+300 say riders
+330 stone 90 @road
+330 say mines
+420 unit 3 spark @westN
+420 attack @drop
+600 unit 1 stilt @westN
+600 attack @exit
+"""
+[places]
+freight = [28, 4]
+ortizplace = [28, 4]
+exit = [2, 26]
+drop = [22, 26]
+gap = [16, 16]
+quorum = [22, 2]
+roadW = [2, 20]
+westN = [2, 2]
+road = [8, 20]
+[task]
+en = "Get Ortiz to the Landing Ridge exit.|She walks; you choose the way.|No base here: what you have is all."
+da = "Før Ortiz ud ad Landingsryggen.|Hun går; du vælger vejen.|Ingen base her. Det, du har, er alt."
+[won]
+en = "Ortiz is out. The ledger is ours.|We count it."
+da = "Ortiz er ude. Hovedbogen er vores.|Vi tæller det."
+[lost]
+en = "Ortiz is gone, or the time ran out.|We count again."
+da = "Ortiz er væk, eller tiden løb ud.|Vi tæller igen."
+[say.stilts]
+en = "Stilts north. Slow: no signal."
+da = "Stylter mod nord. Intet signal."
+[say.riders]
+en = "Riders are on the road.|They shoot from two tiles.|Keep Ortiz back."
+da = "Ryttere er på vejen.|De skyder fra to felter.|Hold Ortiz tilbage."
+[say.mines]
+en = "Something blows up on the road.|Keep her back until it is clear.|Then take her through."
+da = "Noget springer i luften på vejen.|Hold hende tilbage, til den er klar.|Tag hende så igennem."
