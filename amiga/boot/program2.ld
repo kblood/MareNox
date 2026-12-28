@@ -19,7 +19,9 @@ SECTIONS
     *(.rodata.bld_planes) *(.rodata.unit_planes) *(.rodata.bld_masks) *(.rodata.unit_masks)
     *(.rodata.ground_planes) *(.rodata.ground_dim) *(.rodata.ground_mask)
     *(.rodata.zero16) *(.rodata.sel_mask) *(.rodata.sel_zero) *(.rodata.frame_mask)
+    __sound_chip_start = .;
     *(.chip.sound)
+    __sound_chip_end = .;
   } > chip
   __chip_image_end = .;
   .chip.bss (NOLOAD) : {
@@ -33,6 +35,9 @@ SECTIONS
   .text : {
     KEEP(*(.text.start))
     *(.text .text.*)
+    __sound_cpu_start = .;
+    *(.rodata.snd_phrases) *(.rodata.snd_songs) *(.rodata.snd_song_at)
+    __sound_cpu_end = .;
     *(.rodata .rodata.*)
   } > slow
   .data : { *(.data .data.*) } > slow

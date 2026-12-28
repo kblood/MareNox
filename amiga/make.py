@@ -264,6 +264,8 @@ def build_two_parts(name, sources, defines, machine):
         sys.exit("%s: the staged images exceed the chip region by %d bytes" % (name, boot_memory - staging_room))
     chip = (chip_data, chip_sectors, boot_memory, chip_base)
     LAST_PARTS[name] = {"chip": chip_memory, "chip_image": len(chip_data), "slow": slow_memory, "slow_image": len(slow_data),
+                        "sound_chip": sym["__sound_chip_end"] - sym["__sound_chip_start"],
+                        "sound_cpu": sym["__sound_cpu_end"] - sym["__sound_cpu_start"],
                         "chip_symbols": {k: sym[k] for k in CHIP_SYMS if k in sym}}
     return chip, slow
 
@@ -429,8 +431,7 @@ DISK_USED = {}
 
 
 def memory_report(name_a500):
-    """Prints what the A500 uses and what is free: the chip part, the slow part and the data area. Checks the room for the
-    panel, the unit pictures and the sound: at least 60 KB of chip and 60 KB of slow memory free."""
+    """Print the free memory and check the 60 KB set aside for assets, including the loaded sound bank."""
     info = LAST_PARTS[name_a500]
     chip_room = 0x80000 - MACHINES["a500"]
     slow_room = 0x80000 - 0x10000 - DATA_ROOM      # 512 KB less the Kickstart's low part and the data area
@@ -439,7 +440,7 @@ def memory_report(name_a500):
             ("A500 slow  $C00000-$C10000", 0x10000, 0, "kept for Kickstart (low part of the slow memory)"),
             ("A500 slow  $C10000-$C50000", DATA_ROOM, 0, "data area: the words, the story, the missions, the pictures (reserved)"),
             ("A500 slow  $C50000-$C80000", SLOW_LEN["a500"], slow_used, "program: code, constants, data, bss, stack"),
-            ("A500 slow  free", slow_room - slow_used, None, "room for the panel, the unit pictures and the sound")]
+            ("A500 slow  free", slow_room - slow_used, None, "space above the program")]
     print("%-28s %8s %8s %8s  %s" % ("area", "size", "used", "free", "what"))
     for label, size, used, what in rows:
         if used is None:
@@ -448,9 +449,12 @@ def memory_report(name_a500):
             print("%-28s %8d %8d %8d  %s" % (label, size, used, size - used, what))
     chip_free = chip_room - info["chip"]
     slow_free = slow_room - slow_used
-    if chip_free < 60 * 1024 or slow_free < 60 * 1024:
-        sys.exit("not enough free memory: chip %d bytes, slow %d bytes (60 KB each are wanted)" % (chip_free, slow_free))
-    print("A500 chip free %d bytes, slow free %d bytes (60 KB each wanted)" % (chip_free, slow_free))
+    chip_assets = chip_free + info["sound_chip"]
+    slow_assets = slow_free + info["sound_cpu"]
+    if chip_assets < 60 * 1024 or slow_assets < 60 * 1024:
+        sys.exit("the asset reserve is under 60 KB: chip %d bytes, slow %d bytes" % (chip_assets, slow_assets))
+    print("A500 chip free %d bytes, slow free %d bytes; sound bank uses %d chip and %d slow bytes"
+          % (chip_free, slow_free, info["sound_chip"], info["sound_cpu"]))
 
 
 def reference_war(ticks=WAR_TICKS, units=0):
