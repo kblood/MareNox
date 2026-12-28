@@ -161,7 +161,7 @@ timetable = """
 430  say warn
 450  stone 90 @p2
 450  say stone
-500  unit 3 trooper @p5
+500  unit 4 trooper @p5
 500  attack @p4
 540  say soon
 600  unit 2 bulwark @p1

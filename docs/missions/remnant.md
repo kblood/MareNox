@@ -689,7 +689,7 @@ timetable = """
 430  say warn
 450  stone 90 @p2
 450  say stone
-500  unit 3 trooper @p5
+500  unit 4 trooper @p5
 500  attack @p4
 540  say soon
 600  unit 2 bulwark @p1
@@ -752,7 +752,7 @@ mid = [17, 12]
   - en: "The Mandate stands on the ring.|The names are not read."
 - What the places are: `p1`, `p2` and `p3` are the three ring places, inside the rock ring; the stone lands on `p2` at 450 s. `p4` is the minehead site, south of the ring, where our army starts. `p5` is the Mandate's landing, south of the rim. `p6` is the Landing Ridge, where the Mandate starts. `mid` is the middle of the ring, where the army waits between attacks, off the stone's tiles on `p2`; `rimgap` the gap in the rim; `burrowat`, `yardat` and `sandat` the burrow, the yard and the borers' sand.
 - Start, Mandate, at 0 s: `trooper` 4 at `p6`, attacking.
-- Enemy (Mandate): the timetable above gives the times. Troopers are set down at `p5`: 2 at 60 s, 3 at 200 s, 3 at 500 s, and they attack `p2`, `p1` and `p4`. Two bulwarks are set down at `p5` at 300 s and attack `p4`. Two petrels stand at `p5` at 400 s and shoot at `p4`. From 600 s, one group every 100 s goes to `p1`, `p2`, `p3`, `p1`, `p2`, `p3` in turn: 600 s, 2 bulwarks and 3 troopers; 700 s, 5 troopers; 800 s, 2 bulwarks and 3 troopers; 900 s, 2 bulwarks and 3 troopers; 1000 s, 5 troopers; 1100 s, 2 bulwarks and 3 troopers. The timetable sets the hoppers down; their flight is not played.
+- Enemy (Mandate): the timetable above gives the times. Troopers are set down at `p5`: 2 at 60 s, 3 at 200 s, 4 at 500 s, and they attack `p2`, `p1` and `p4`. Two bulwarks are set down at `p5` at 300 s and attack `p4`. Two petrels stand at `p5` at 400 s and shoot at `p4`. From 600 s, one group every 100 s goes to `p1`, `p2`, `p3`, `p1`, `p2`, `p3` in turn: 600 s, 2 bulwarks and 3 troopers; 700 s, 5 troopers; 800 s, 2 bulwarks and 3 troopers; 900 s, 2 bulwarks and 3 troopers; 1000 s, 5 troopers; 1100 s, 2 bulwarks and 3 troopers. The timetable sets the hoppers down; their flight is not played.
 - Events (the words said, from the timetable)
   - 60 s, da: "Skibet er på radaren.|Det er tomt, og det kommer."
   - 60 s, en: "The ship is on the radar.|It is empty, and it is coming."
