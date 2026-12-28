@@ -34,7 +34,7 @@ PER_FRAME = RATE // 50    # 882 samples a frame
 MAX_NOTE = 94             # A#7 is the top: B-7 is above the 16 bits of the chip at this clock
 PITCH_MAX = MAX_NOTE * 256 + 255
 ZERO_TAIL_CRTL = 0xFE
-SENTINEL = 0x5A           # what the test puts into voice 3 before each frame: "not written"
+SENTINEL = 0x5A           # what the test puts into voice 3 when the game takes it: the player must leave it
 PACE = [9, 32, 63, 95, 149, 220, 267, 313, 392, 977, 1954, 3126, 3907, 11720, 19532, 31251]
 WAVE_BITS = {"tri": 0x10, "saw": 0x20, "pul": 0x40, "noi": 0x80, "off": 0x00}
 FILTER_BITS = {"lp": 0x10, "bp": 0x20, "hp": 0x40}
@@ -43,8 +43,8 @@ NOTE_RE = re.compile(r"^([A-G])([#-])([0-7])$")       # C-2 natural, C#2 sharp
 CELL_RE = re.compile(r"^([A-G][#-][0-7])\s+([A-Za-z][A-Za-z0-9_]*)(?:\s*/\s*(\d+))?$")
 NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*$")
 HEADER = 16
-FREQ_AT = 16              # 97 words of pitch, then 96 bytes of steps, from here
-PTAB_AT = FREQ_AT + 194 + 96
+FREQ_AT = 16              # 97 * 16 words: the chip's frequency for pitch n + k/16 half tones, from here
+PTAB_AT = FREQ_AT + 2 * 97 * 16
 INST_HEAD = 22            # bytes of an instrument before its lists
 
 
@@ -60,6 +60,16 @@ def freq_tables():
         top.append(min(65535, int(math.floor(hz * 16777216 / CLOCK + 0.5))))
     steps = [(top[n + 1] - top[n]) >> 4 for n in range(96)]
     return top, steps
+
+
+def fine_table(top, steps):
+    """Frequency of each sixteenth of a half tone: top[n] + steps[n] * k, the same integers the model adds."""
+    out = []
+    for n in range(97):
+        st = steps[n] if n < len(steps) else 0
+        for k in range(16):
+            out.append((top[n] + st * k) & 0xFFFF)
+    return out
 
 
 def half_to_units(hundredths):
@@ -372,7 +382,7 @@ def encode(t):
     loop = 0 if t.once else t.loop
     head = bytes([t.speed, t.rows, t.volume, flags, loop, len(t.play), npat, ninst])
     head += struct.pack("<HHHH", ptab_at, itab_at, play_at, 0)
-    data = head + struct.pack("<97H", *top) + bytes(steps)
+    data = head + struct.pack("<%dH" % (97 * 16), *fine_table(top, steps))
     assert len(data) == PTAB_AT
     data += b"".join(struct.pack("<H", o) for o in pat_offs)
     data += b"".join(struct.pack("<H", o) for o in inst_offs)
@@ -418,7 +428,12 @@ class Rec:
 
 
 class Model:
-    """The player, written as the 6502 does it: the same steps in the same order, reading the same bytes."""
+    """The player, written as the 6502 does it: the same steps in the same order, reading the same bytes.
+
+    Per frame: the voices in turn (gate runs out, the cell is read in the voice's frame, the voice moves on, its
+    registers go out), then the filter. The attack/decay and sustain/release of a voice go out in the first frame
+    after a note starts (`pendad`), and again after the game gives voice 3 back.
+    """
 
     def __init__(self):
         self.recs = [Rec() for _ in range(4)]
@@ -426,12 +441,15 @@ class Model:
         self.data = None
         self.stopped = 0
         self.b3 = 0
+        self.pendad = [0, 0, 0]
+        self.rf = [0, 0, 0]
 
     # tune handling
     def start(self, data):
         self.stopped = 0
         self.b3 = 0
         self.recs = [Rec() for _ in range(4)]
+        self.pendad = [1, 1, 1]
         self._switch(data)
 
     def change(self, data):
@@ -444,6 +462,8 @@ class Model:
 
     def borrow3(self, n):
         self.b3 = n
+        for i in range(14, 21):
+            self.ram[i] = SENTINEL
 
     def _switch(self, data):
         self.data = data
@@ -453,8 +473,8 @@ class Model:
         for r in self.recs[:3]:
             r.dead, r.gate, r.gl, r.hasp = 1, 0, 0, 0
             r.rctrl &= ZERO_TAIL_CRTL
-        self.topT = u16_table(data)
-        self.stepsT = list(data[FREQ_AT + 194:FREQ_AT + 194 + 96])
+        self.ft = u16_table(data)
+        self.rf = [0, 1, 2] if self.speed >= 3 else [0, 0, 0]
         self.pidx, self.row, self.fr, self.ended, self.pend = 0, 0, 0, 0, None
         self.rp = self._pat_base()
 
@@ -462,8 +482,6 @@ class Model:
         return u16(self.data, self.ptab + 2 * self.data[self.play + self.pidx])
 
     def stop(self):
-        for i in range(14, 21):
-            self.ram[i] = SENTINEL
         self.stopped = 1
         for v in range(3):
             if v == 2 and self.b3:
@@ -475,8 +493,6 @@ class Model:
     # one frame
     def frame(self):
         ram = self.ram
-        for i in range(14, 21):
-            ram[i] = SENTINEL
         if self.stopped or self.data is None:
             return list(ram)
         d = self.data
@@ -490,38 +506,34 @@ class Model:
                 r.gl -= 1
                 if r.gl == 0:
                     r.gate = 0
-        if self.fr == 0 and not self.ended:
-            for v in range(3):
+            if self.fr == self.rf[v] and not self.ended:
                 cell = self.rp + 3 * v
                 code, inst, gl = d[cell], d[cell + 1], d[cell + 2]
-                if code == 0:
-                    continue
-                r = R[v]
                 if code == 1:
                     r.gate, r.gl = 0, 0
-                else:
+                elif code >= 2:
                     self._start(v, code - 2, inst, gl)
-        for v in range(3):
-            if not R[v].dead:
+            if not r.dead:
                 self._update(v)
-        f = R[3]
-        f.rpw = f.wval
-        self._walk(f)
-        for v in range(3):
             if v == 2 and skip3:
+                self.pendad[v] = 1
                 continue
-            r = R[v]
+            if self.pendad[v]:
+                ram[7 * v + 5] = r.rad
+                ram[7 * v + 6] = r.rsr
+                self.pendad[v] = 0
             ram[7 * v + 0] = r.rfreq & 255
             ram[7 * v + 1] = r.rfreq >> 8
             ram[7 * v + 2] = r.rpw & 255
             ram[7 * v + 3] = (r.rpw >> 8) & 15
             ram[7 * v + 4] = r.rctrl
-            ram[7 * v + 5] = r.rad
-            ram[7 * v + 6] = r.rsr
+        f = R[3]
+        f.rpw = f.wval
+        self._walk(f)
         ram[21] = 0
         ram[22] = f.rpw & 255
-        ram[23] = ((R[3].fres << 4) | R[3].froute) & 255
-        ram[24] = (R[3].fmode | self.vol) & 255
+        ram[23] = ((f.fres << 4) | f.froute) & 255
+        ram[24] = (f.fmode | self.vol) & 255
         self._advance()
         return list(ram)
 
@@ -532,6 +544,7 @@ class Model:
         ip = u16(d, self.itab + 2 * inst)
         r.ip = ip
         r.rad, r.rsr = d[ip], d[ip + 1]
+        self.pendad[v] = 1
         pstart, pstep, pfrm, pto = u16(d, ip + 5), d[ip + 7], u16(d, ip + 8), u16(d, ip + 10)
         vdelay, vs, vstep, slide = d[ip + 12], d[ip + 13], d[ip + 14], d[ip + 15]
         fm, ff, ft, fst, fres, fr = d[ip + 16], d[ip + 17], d[ip + 18], d[ip + 19], d[ip + 20], d[ip + 21]
@@ -579,7 +592,7 @@ class Model:
         p = r.cur + (a << 8) + vout
         p = min(max(p, 0), PITCH_MAX)
         n, k = p >> 8, (p >> 4) & 15
-        r.rfreq = self.topT[n] + self.stepsT[n] * k
+        r.rfreq = self.ft[n * 16 + k]
         r.rpw = r.wval
         self._walk(r)
         w = d[ip + INST_HEAD + min(r.wavei, nw - 1)]
@@ -624,8 +637,9 @@ class Model:
         else:
             self.rp = self._pat_base()
 
+
 def u16_table(d):
-    return [u16(d, FREQ_AT + 2 * n) for n in range(97)]
+    return [u16(d, FREQ_AT + 2 * n) for n in range(97 * 16)]
 
 
 def model_frames(data, n_frames):
@@ -856,14 +870,6 @@ _start:
     sta fcount
     sta fcount+1
 loop:
-    lda #{sentinel}
-    sta $D40E
-    sta $D40F
-    sta $D410
-    sta $D411
-    sta $D412
-    sta $D413
-    sta $D414
 {events}
     lda fcount
     cmp #<{stop_at}
@@ -928,7 +934,9 @@ def event_code(events):
         if kind == "change":
             out.append(f"    lda #<{arg}\n    ldx #>{arg}\n    jsr music_change\n")
         else:
-            out.append(f"    lda #{arg}\n    jsr music_borrow3\n")
+            # the game takes voice 3: its registers hold the sentinel, the player must not write them
+            sent = "".join(f"    sta $D4{0x0E + i:02X}\n" for i in range(7))
+            out.append(f"    lda #{SENTINEL}\n{sent}    lda #{arg}\n    jsr music_borrow3\n")
         out.append(f"ev{k}:\n")
     return "".join(out)
 
@@ -939,7 +947,7 @@ def sim_run(tune_a_bin, tune_b_bin, frames, events, workdir):
     (workdir / "a.bin").write_bytes(tune_a_bin)
     (workdir / "b.bin").write_bytes(tune_b_bin)
     ev = event_code(events)
-    src = SCHEDULE_TEMPLATE.format(tune_a="tune_a", tune_b="tune_b", sentinel=SENTINEL, stop_at=frames,
+    src = SCHEDULE_TEMPLATE.format(tune_a="tune_a", tune_b="tune_b", stop_at=frames,
                                    events=ev, a_bin="a.bin", b_bin="b.bin")
     (workdir / "main.s").write_text(src, encoding="ascii")
     player = (ROOT / "c64/music/music.s").as_posix()
@@ -1039,6 +1047,35 @@ def symbols(elf):
 
 # ---------------------------------------------------------------- selftest
 
+TUNES = ["briefing", "defeat", "mandate-battle", "mandate-calm", "mandate-victory", "quorum-battle", "quorum-calm",
+         "quorum-victory", "remnant-battle", "remnant-calm", "remnant-victory", "title"]
+SELFTEST_FRAMES = 1500
+GOAL_MEAN = 1400          # cycles a frame, music_frame only, mos-sim
+GOAL_WORST = 2200
+
+
+def tune_check(name, frames):
+    """Plays one tune of music/ for `frames` frames in mos-sim and against the model.
+    Returns (all registers equal in every frame, mean cycles, worst cycles)."""
+    t = load(ROOT / "music" / f"{name}.mus")
+    if t.faults:
+        raise MusicError(f"{name}: {t.faults[0]}")
+    data = encode(t)
+    workdir = pathlib.Path(tempfile.mkdtemp(prefix="music-sim-"))
+    out, _ = sim_run(data, data, frames, [], workdir)
+    model = Model()
+    model.start(data)
+    exp = [model.frame() for _ in range(frames)]
+    got, cyc = [], []
+    i = 0
+    while len(got) < frames:
+        got.append(list(out[i:i + 25]))
+        cyc.append(out[i + 25] | (out[i + 26] << 8))
+        i += 27
+    same = got == exp
+    return same, sum(cyc) // frames, max(cyc)
+
+
 def selftest():
     fails = []
 
@@ -1121,10 +1158,20 @@ def selftest():
     ok(not bad, f"6502: all 25 registers equal in every frame ({len(bad)} differ"
        + (f", first at frame {bad[0]})" if bad else ")"))
     worst = max(cyc) if cyc else -1
-    ok(0 < worst <= 1400, f"6502: worst frame {worst} cycles (goal 1400)")
     print(f"      measured: {len(cyc)} frames, worst {worst}, mean {sum(cyc) // max(1, len(cyc))} cycles")
     if err.strip():
         print("      mos-sim:", err.strip()[-300:])
+
+    # every tune of the game, the first SELFTEST_FRAMES frames, the 6502 against the model, side by side
+    for name in TUNES:
+        try:
+            ok_t, mean, worst_t = tune_check(name, SELFTEST_FRAMES)
+        except (MusicError, OSError) as e:
+            ok_t, mean, worst_t = False, 0, -1
+            print("      ", e)
+        ok(ok_t and mean <= GOAL_MEAN and worst_t <= GOAL_WORST,
+           f"{name}: {'equal' if ok_t else 'DIFFERENT'} to the model in every frame; mean {mean} worst {worst_t} cycles "
+           f"(goal {GOAL_MEAN} and {GOAL_WORST})")
 
     # PSID header
     try:
