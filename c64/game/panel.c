@@ -178,7 +178,8 @@ void panel_clock(u16 s)
         s -= 60;
         m++;
     }
-    say_number(4, 1, 2, m ? 1 : 2, m);
+    rows[4][1] = 0;
+    say_number(4, m < 10 ? 2 : 1, m < 10 ? 1 : 2, m ? 1 : 2, m);
     rows[4][3] = 26;                       /* : */
     COL_OF(rows[4])[3] = 1;
     rows[4][4] = 16;
