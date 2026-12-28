@@ -14,11 +14,15 @@ free ROM, fetched on GitHub Actions only.
 
 ## Boot and memory
 - `amiga/boot/boot.s` is the boot block (1024 bytes). Kickstart runs it with A1 = the trackdisk IORequest and A6 = exec. It does
-  `AllocAbs(memory, 0x40000)`, reads the program from the disk after the boot block with `DoIO` (CMD_READ), and jumps to 0x40000.
-  If AllocAbs fails it returns, and the Kickstart goes on. Nothing depends on the machine model.
-- The program is linked at **0x40000** (`amiga/boot/program.ld`): code and read-only data, then initialised data, the bss, and a
-  16 KB stack. The image is in the disk file; `make.py` writes the file length and the memory size into the last eight bytes of
-  the boot block, and the checksum.
+  `AllocAbs(memory, base)`, reads the program from the disk after the boot block with `DoIO` (CMD_READ), and jumps to base.
+  If AllocAbs fails it returns, and the Kickstart goes on.
+- **The base differs by machine.** The A500 (Kickstart 1.3) takes 0x40000. The A1200 (AGA) refuses AllocAbs at 0x40000 (CI run
+  52237065746: `Memory freed twice`, the program never ran; probe run 52251136553: 0x40000, 0x60000 and 0x80000 fail, 0x100000
+  works). So the A1200 disk is linked at **0x100000** and its boot block carries that address. `make.py` has the table
+  (`MACHINES`) and writes one disk per machine: `name.adf` (A500) and `name-a1200.adf`.
+- The program is linked at that base (`amiga/boot/program.ld`, `PROGBASE` replaced by `make.py`): code and read-only data, then
+  initialised data, the bss, and a 16 KB stack. The image is in the disk file; `make.py` writes the file length and the memory size
+  into the last eight bytes of the boot block, and the checksum.
 - Chip memory is not used by the bench at all (no DMA, no screen). The bench's numbers sit in the program's own data as the
   **told words**: eight marks, then `done`, the timer total, the tick count, the number count and the numbers.
 
@@ -48,9 +52,18 @@ Every number of the bench equals the PC's. A tick is timed by CIA-A (709 379 Hz)
 | walk | 300 | 11 393 | 16.06 ms |
 | game | 1 500 | 2 860 | 4.03 ms |
 
-The A1200 bench did not run: its marks never appeared (see the war below). Against the goal of 10 ticks a second, the
-fight and walk parts (16 ms a tick, about 60 a second) and the game part (4 ms) are both fast enough on the A500 by this count.
-The war's own time readout is not working yet, so these are the bench's numbers only.
+### Measured on the A1200 (CI run 52260028949, AGA, A1200 disks at 0x100000)
+Every number equals the PC's. Per tick, from the same CIA timer:
+
+| part | ticks | E-clock units per tick | time per tick on a 68000 at 7.09 MHz |
+|------|------:|-----------------------:|--------------------------------------:|
+| fight | 300 | 4 854 | 6.84 ms |
+| walk | 300 | 5 043 | 7.11 ms |
+| game | 1 500 | 1 127 | 1.59 ms |
+
+The A500 figures above are the same in run 52260028949 as in run 52237065746 (the A500 is 2.3 times slower per tick on the fight
+and walk parts). Against the goal of 10 ticks a second, the fight and walk parts are fast enough on both machines by this count. The war's own time readout
+is not working yet (see the war below), so these are the bench's numbers only.
 
 ## The war (steps 1 and 2): `amiga/game/`
 - `war.c` shows the war on 320 x 256 with a 20 x 16 tile window over the map, the rules run in the main loop (one tick every
@@ -66,9 +79,11 @@ The war's own time readout is not working yet, so these are the bench's numbers 
   linked at 0x40000. Alone in a 512 KB chip RAM it would sit at 0x40000 to 0x77A58 and fit, but `AllocAbs` at 0x40000 needs
   the operating system to leave that block free, and on 512 KB alone the Kickstart may take it. Not tested on 512 KB alone.
   The 1 MB test here is 512 KB chip plus 512 KB slow (the slow memory is not used by the program).
-- **Not working yet**: the A1200 never wrote its marks in CI (both the default AROS and the older one, `told` waited 20 minutes),
-  so the A1200 war, input and bench did not run. The end-of-war time readout gives 0 E-clock units, so the time of the war is not
-  reported yet (the bench's time is).
+- **A1200** (run 52260028949): the war runs on the AGA with the A1200 disk at 0x100000 and its 600 checksums equal the PC's; the
+  pointer and orders run to the end too (`input:` line, both machines).
+- **Not working yet**: the end-of-war time readout gives 0 E-clock units on both machines (`war: ... a tick took 0 E-clock units`),
+  so the time of the war is not reported (the bench's time is). The readout is the registers at the `time` picture, and D0 there
+  is not the time; not understood yet.
 
 ## The picture (step 2): `amiga/view/`
 - **Pictures** (`convert.py`, PC side): every 2 x 2 block of a fine tile has one colour, so the top left dot is the block's colour and
@@ -85,11 +100,19 @@ The war's own time readout is not working yet, so these are the bench's numbers 
 - **Night**: the copper switches the 32 colours to a half-bright set between two waits; the band is 102 lines and rises two lines a
   frame. The waits are the only copper words that change. Limit: the copper's wait is 8 bits, so lines beyond 255 (the last 44) do not
   change colour.
-- **Memory**: the program is at 0x40000 with its screen (51 200 bytes), copper, units and the map. The image is 15 KB on the disk and 87 KB
+- **Memory**: the program is at the machine's base (0x40000 on the A500, 0x100000 on the A1200) with its screen (51 200 bytes), copper, units and the map. The image is 15 KB on the disk and 87 KB
   in memory with the stack; all in chip memory, as the blitter and the copper need.
-- **Counts** in the test: the view holds after 600 frames and leaves D0 frames, D1 all work, D2 the camera redraws, D3 camera moves and
-  D4 the units, in CIA counts; `make.py check view` turns them into milliseconds per frame on a 68000 at 7.09 MHz.
+- **Counts** in the test: after 600 frames the view writes told word 8 (1 = done) and holds, with D0 frames, D1 all work, D2 the
+  camera redraws, D3 camera moves and D4 the units, in CIA counts. `make.py check view` turns them into milliseconds per frame on a
+  68000 at 7.09 MHz. The test waits for word 8, not for a fixed number of pictures: a frame takes longer than one field (20 ms).
+- **Told marks**: the view writes the eight marks of the bench's table at the start (`told`, global and volatile, so the stores are
+  kept; a static array that is never read lost them and the test waited 20 minutes). The orders wait for them before the pictures.
+- **DMA**: the blitter's DMA is switched on before the first blit. Before, `draw_all` ran with DMA off and `blit_wait` spun for ever.
+- **Pictures in the test**: day (at least 20 colours), night (12: the band is 16 on the A1200), held (20), counts (the registers).
 
-### Measured
-Not yet. The view has not been run on an emulated Amiga; on this PC it builds with `-Werror` and its data is checked as above.
-The run and its counts come from the CI job `amiga` (A500 and A1200, pictures with at least 20 colours).
+### Measured (CI run 52260028949, A500 and A1200)
+- A500: `view: 600 frames, a frame took 22.61 ms of work on a 68000 at 7.09 MHz (units 10.90 ms, camera moves 100: 54.97 ms each)`.
+- A1200: `view: 600 frames, a frame took 15.42 ms of work on a 68000 at 7.09 MHz (units 4.84 ms, camera moves 100: 58.73 ms each)`.
+  Its pictures had 38 (day), 16 (night) and 40 (held) colours.
+- A frame needs 22.6 ms of work on the A500 and 15.4 ms on the A1200, both more than or near one field (20 ms), so the view does not
+  hold 50 frames a second. Most of the work is the 80 units: a restore and a redraw of five blits each, every frame.
