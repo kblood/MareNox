@@ -27,6 +27,7 @@ static u8 A, X, Y, S, P;
 static u16 PC;
 static int line, dot, irq_line;
 static int stall;
+static u8 port;                          /* $DD00: which 16 KB the VIC sees */
 
 enum { FC = 1, FZ = 2, FI = 4, FD = 8, FB = 16, FU = 32, FV = 64, FN = 128 };
 
@@ -44,6 +45,7 @@ static u8 io_read(u16 a)
     if (a >= 0xD800 && a < 0xDC00) return (u8)(colour_ram[a & 1023] | 0xF0);
     if (a == 0xDC00) return (u8)~joystick;
     if (a == 0xDC01) return 0xFF;
+    if (a == 0xDD00) return port;
     if (a >= 0xDC00 && a < 0xDE00) return 0;
     return 0xFF;
 }
@@ -66,6 +68,7 @@ static void io_write(u16 a, u8 v)
     }
     if (a < 0xD800) sid[a & 31] = v;
     else if (a < 0xDC00) colour_ram[a & 1023] = v & 15;
+    else if (a == 0xDD00) port = v;
     else if (a == 0xDE00) bank = v & 63;
     else if (a == 0xDE02) mode = v & 7;
 }
@@ -143,7 +146,9 @@ static void line_shown(void)
     int y = line - 51, x, i, s;
     u8 *out;
     u8 text[320];
-    const u8 *v = ram + 0xC000;
+    const u8 *v = ram + ((~port & 3) << 14);
+    const u8 *scr = v + ((vic[0x18] >> 4) << 10);
+    int ry = line - 48 - (vic[0x11] & 7), xs = vic[0x16] & 7;
     if (y < 0 || y >= 200) return;
     out = picture + y * 320;
     memset(text, 0, sizeof text);
@@ -151,23 +156,29 @@ static void line_shown(void)
         memset(out, vic[0x20] & 15, 320);
         return;
     }
-    for (i = 0; i < 40; i++) {
-        int at = (y >> 3) * 40 + i;
-        u8 c = v[((vic[0x18] >> 4) << 10) + at], k = colour_ram[at] & 15;
-        u8 b = v[(((vic[0x18] >> 1) & 7) << 11) + c * 8 + (y & 7)];
-        for (x = 0; x < 8; x++) {
+    memset(out, vic[0x21] & 15, 320);
+    for (i = 0; i < 40 && ry >= 0 && ry < 200; i++) {
+        int at = (ry >> 3) * 40 + i, bitmap = vic[0x11] & 32;
+        u8 c = scr[at], k = colour_ram[at] & 15;
+        u8 b = bitmap ? v[((vic[0x18] & 8) << 10) + at * 8 + (ry & 7)] : v[(((vic[0x18] >> 1) & 7) << 11) + c * 8 + (ry & 7)];
+        for (x = 0; x < 8 && i * 8 + x + xs < 320; x++) {
             u8 o, t;
-            if ((vic[0x16] & 16) && (k & 8)) {
+            if ((vic[0x16] & 16) && (bitmap || (k & 8))) {
                 t = (u8)(b >> (6 - (x & 6)) & 3);
-                o = t == 0 ? vic[0x21] : t == 1 ? vic[0x22] : t == 2 ? vic[0x23] : (u8)(k & 7);
-                text[i * 8 + x] = t > 1;
+                if (bitmap) o = t == 0 ? vic[0x21] : t == 1 ? (u8)(c >> 4) : t == 2 ? c : k;
+                else o = t == 0 ? vic[0x21] : t == 1 ? vic[0x22] : t == 2 ? vic[0x23] : (u8)(k & 7);
+                text[i * 8 + x + xs] = t > 1;
             } else {
                 t = (u8)(b >> (7 - x) & 1);
-                o = t ? k : vic[0x21];
-                text[i * 8 + x] = t;
+                o = bitmap ? (t ? (u8)(c >> 4) : c) : t ? k : vic[0x21];
+                text[i * 8 + x + xs] = t;
             }
-            out[i * 8 + x] = o & 15;
+            out[i * 8 + x + xs] = o & 15;
         }
+    }
+    if (!(vic[0x16] & 8)) {               /* 38 columns */
+        memset(out, vic[0x20] & 15, 7);
+        memset(out + 311, vic[0x20] & 15, 9);
     }
     for (s = 7; s >= 0; s--) {
         int sx = vic[2 * s] | (vic[0x10] >> s & 1) << 8, sy = line - vic[2 * s + 1] - 1, wide = (vic[0x1D] >> s & 1) ? 2 : 1;
@@ -175,7 +186,7 @@ static void line_shown(void)
         if (!(vic[0x15] >> s & 1)) continue;
         if (vic[0x17] >> s & 1) sy >>= 1;
         if (sy < 0 || sy > 20) continue;
-        d = v + v[((vic[0x18] >> 4) << 10) + 1016 + s] * 64 + sy * 3;
+        d = v + scr[1016 + s] * 64 + sy * 3;
         for (x = 0; x < 24 * wide; x++) {
             int q = x / wide, at = sx - 24 + x, t;
             u8 o;
@@ -353,6 +364,7 @@ API void m64_reset(const u8 *cart)
     ram[0] = 0x2F;
     ram[1] = 0x37;
     bank = mode = 0;
+    port = 3;
     cycles = shown = late = 0;
     line = dot = stall = 0;
     joystick = 0;
