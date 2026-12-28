@@ -51,9 +51,12 @@ def dump(v, to: Path, prg: Path) -> None:
             lines.append(f"{name} {v.peek(at, n).hex()}")
         except Exception as e:  # the monitor answers with a fault for some of them
             lines.append(f"{name} fault {e}")
-    for name, at, n in (("RAM0801", 0x0801, 16), ("SCREEN", 0xC400, 16), ("ROML8000", 0x8000, 8)):
+    prg_bytes = prg.read_bytes()[2:] if prg.exists() else b""
+    for name, at, n in (("RAM0801", 0x0801, 16), ("RAM2800", 0x2800, 16), ("RAM5000", 0x5000, 16), ("SCREEN", 0xC400, 16)):
         try:
-            lines.append(f"{name} {v.ram(at, n).hex()}")
+            got = v.ram(at, n)
+            want = prg_bytes[at - 0x0801:at - 0x0801 + n]
+            lines.append(f"{name} {got.hex()} {'same as prg' if got == want else 'DIFFERS from prg ' + want.hex()}")
         except Exception as e:
             lines.append(f"{name} fault {e}")
     symbols = map_symbols(HERE / "built" / "view.map")
@@ -62,8 +65,6 @@ def dump(v, to: Path, prg: Path) -> None:
             lines.append(f"var {name} at {symbols[name]:04x}: {v.ram(symbols[name], 8).hex()}")
     for name, at in (("IRQ vector $FFFE", 0xFFFE), ("KERNAL IRQ hook $0314", 0x0314), ("NMI $FFFA", 0xFFFA)):
         lines.append(f"{name}: {v.ram(at, 2).hex()}")
-    want = prg.read_bytes()[2:18].hex() if prg.exists() else "?"
-    lines.append(f"prg first bytes at $0801 {want}")
     (to / "diag.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines), flush=True)
 
