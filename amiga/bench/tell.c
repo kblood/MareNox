@@ -38,6 +38,14 @@ static unsigned long now(void)
     return ((unsigned long)(0xFFFFu - b1) << 16) | (0xFFFFu - a);
 }
 
+/* Timer A alone, for short parts of a picture: the count since the start of the timer, 16 bits (it wraps every 92 ms, so a
+   part shorter than that is right when the wrap is taken off the difference: (later - earlier) & 0xFFFF). */
+unsigned int tell_clock16(void)
+{
+    unsigned int hi = CIA_TA_HI, lo = CIA_TA_LO;
+    return 0xFFFFu - ((hi << 8) | lo);
+}
+
 void tell_start(void)
 {
     CUSTOM_INTENA = 0x7FFF;        /* no interrupts: the operating system must not take a share */

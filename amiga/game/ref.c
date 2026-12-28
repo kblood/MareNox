@@ -12,7 +12,11 @@ int main(void)
 {
     int t;
 
+#ifdef WAR_MANY
+    war_start_many();
+#else
     war_start();
+#endif
     for (t = 1; t <= WAR_CHECK_TICKS; t++) {
         nox_tick();
         if (t % 100 == 0)

@@ -36,6 +36,32 @@
 #define WAR_TICK nox_tick
 #endif
 
+/* Test builds time the parts of a picture with timer A (tell_clock16): each part is short, so one wrap is taken off the
+   difference, and the cost of the two reads is taken off each part (part_over, measured at war_begin). The parts count E-clock
+   units: scan (the tiles' keys), ground (the ground's blits), units (buildings, units and the selection), waits (the beam),
+   hand (mouse and keys) and night (the copper's band). */
+#ifdef WAR_TEST
+static unsigned long part_time[PART_COUNT];
+static unsigned long part_n[PART_COUNT];
+static long part_over;
+#define PART_NOW() tell_clock16()
+#define PART_ADD(i, t0) do { long d_ = (long)((tell_clock16() - (t0)) & 0xFFFFu) - part_over; \
+    part_time[i] += d_ > 0 ? (unsigned long)d_ : 0; part_n[i]++; } while (0)
+#else
+#define PART_NOW() 0u
+#define PART_ADD(i, t0) ((void)(t0))
+#endif
+
+unsigned long war_part(int i)     /* test builds: the E-clock units of a part so far; 0 otherwise */
+{
+#ifdef WAR_TEST
+    return i >= 0 && i < PART_COUNT ? part_time[i] : 0;
+#else
+    (void)i;
+    return 0;
+#endif
+}
+
 #define BLTCON0 0x040
 #define BLTCON1 0x042
 #define BLTAFWM 0x044
@@ -164,6 +190,7 @@ static void draw(int tx, int ty, unsigned long k)
 {
     int p, g = (int)((k >> K_GROUND_SHIFT) & 7), fog = (int)(k & K_FOG);
     int base = g == NOX_G_BOULDER ? NOX_G_DUST : g;
+    unsigned int t0 = PART_NOW();
 
     for (p = 0; p < PLANES; p++) {
         const nox_u16 *src;
@@ -178,6 +205,8 @@ static void draw(int tx, int ty, unsigned long k)
     if (fog && g == NOX_G_BOULDER)
         for (p = 0; p < PLANES; p++)
             blit_cookie(ground_mask[g], fog == 1 ? ground_dim[g][p] : ground_planes[g][p], cell(p, tx, ty), 0);
+    PART_ADD(PART_GROUND, t0);
+    t0 = PART_NOW();
     if (fog && (k & K_BLD)) {
         int kind = (int)((k >> 6) & 31), piece = (int)((k >> 11) & 7);
         int wide = nox_b_w[kind], px = piece % 3, py = piece / 3;
@@ -194,6 +223,7 @@ static void draw(int tx, int ty, unsigned long k)
         for (p = 0; p < PLANES; p++)
             blit_cookie(sel_mask, p < 4 ? sel_mask : sel_zero, cell(p, tx, ty), 0);
     }
+    PART_ADD(PART_UNITS, t0);
 }
 
 /* Something a tile's key depends on has changed since the last scan: a tick (fog, ground, buildings, units), a click (the
@@ -217,7 +247,9 @@ static void redraw(void)
     drawn_step = step;
     for (ty = 0; ty < WIN_H; ty++)
         for (tx = 0; tx < WIN_W; tx++) {
+            unsigned int t0 = PART_NOW();
             unsigned long k = want(tx, ty);
+            PART_ADD(PART_SCAN, t0);
             if (k != shown[ty * WIN_W + tx]) {
                 draw(tx, ty, k);
                 shown[ty * WIN_W + tx] = k;
@@ -268,6 +300,17 @@ static unsigned long next_tick, ticks, limit;
 void war_begin(unsigned long tick_limit)
 {
     int i;
+#ifdef WAR_TEST
+    {
+        long sum = 0;
+        int n;
+        for (n = 0; n < 64; n++) {
+            unsigned int a = PART_NOW(), b = PART_NOW();
+            sum += (long)((b - a) & 0xFFFFu);
+        }
+        part_over = sum / 64;
+    }
+#endif
 
     for (i = 0; i < WIN_W * WIN_H; i++)
         shown[i] = SHOWN_NONE;
@@ -299,11 +342,17 @@ static void tick(void)
 
 void war_frame(void)
 {
+    unsigned int t0 = PART_NOW();
     scr_frame();
+    PART_ADD(PART_WAIT, t0);
+    t0 = PART_NOW();
     in_frame();
     hand_frame();
+    PART_ADD(PART_HAND, t0);
     if ((!limit || ticks < limit) && scr_frames() >= next_tick)
         tick();
     redraw();                        /* a tick's change is drawn in the same picture */
+    t0 = PART_NOW();
     paint_night();
+    PART_ADD(PART_NIGHT, t0);
 }

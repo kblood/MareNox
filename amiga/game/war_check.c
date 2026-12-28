@@ -16,8 +16,14 @@
 /* The end: the time is final, and the processor holds at once, so the test reads the registers in the hold. */
 static void war_hold(void)
 {
-    __asm__ __volatile__("moveq #0,%%d1\n\tmove.w %0,%%d1\n\tmoveq #0,%%d2\n\tmove.w %1,%%d2"
-                         : : "g"(told[TELL_ORDERS]), "g"(told[TELL_CHOICE]) : "d1", "d2");
+    /* D1, D2: the orders and the clicks (the input test); D3 to D7: the parts of the picture (war.c), E-clock units */
+    unsigned long scan = war_part(PART_SCAN), ground = war_part(PART_GROUND), units = war_part(PART_UNITS);
+    unsigned long wait = war_part(PART_WAIT), hand = war_part(PART_HAND);
+    __asm__ __volatile__("moveq #0,%%d1\n\tmove.w %0,%%d1\n\tmoveq #0,%%d2\n\tmove.w %1,%%d2\n\t"
+                         "move.l %2,%%d3\n\tmove.l %3,%%d4\n\tmove.l %4,%%d5\n\tmove.l %5,%%d6\n\tmove.l %6,%%d7"
+                         : : "g"(told[TELL_ORDERS]), "g"(told[TELL_CHOICE]), "m"(scan), "m"(ground), "m"(units),
+                             "m"(wait), "m"(hand)
+                         : "d1", "d2", "d3", "d4", "d5", "d6", "d7");
     tell_hold();
 }
 
@@ -26,7 +32,11 @@ int main(void)
     tell_start();                    /* no operating system: its interrupts and DMA are off, the CIA counts */
     scr_start();
     in_start();
+#ifdef WAR_MANY
+    war_start_many();
+#else
     war_start();
+#endif
     war_begin(WAR_CHECK_TICKS);
     scr_on();
     while (war_ticks() < WAR_CHECK_TICKS)

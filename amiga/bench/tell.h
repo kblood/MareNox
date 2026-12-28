@@ -19,6 +19,7 @@ extern nox_u16 told[TELL_WORDS];
 void tell_start(void);       /* stops interrupts and DMA, starts CIA-A timer A counting E-clock pulses */
 void tell_done(void);
 void tell_hold(void);        /* leaves the time in D0, for the picture order of the test that prints the registers */
+unsigned int tell_clock16(void);   /* timer A's count since tell_start, 16 bits: a difference & 0xFFFF is a short part's E-clock units */
 void amiga_tick(void);       /* nox_tick, timed */
 int tell_printf(const char *fmt, ...);
 

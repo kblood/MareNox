@@ -281,12 +281,12 @@ def game_sources(campaign):
                                game / "campaign.c", game / "main.c", CORE / "mission.c"] + core_sources())
 
 
-def reference_war(ticks=WAR_TICKS):
-    """The PC's checksums of the same war (game/ref.c with game/setup.c), every 100 ticks."""
+def reference_war(ticks=WAR_TICKS, many=False):
+    """The PC's checksums of the same war (game/ref.c with game/setup.c), every 100 ticks. many: the war of 40 units a side."""
     OUT.mkdir(parents=True, exist_ok=True)
-    exe = OUT / ("pc-war-%d%s" % (ticks, ".exe" if os.name == "nt" else ""))
-    run(pc_compiler(), "-std=c89", "-O2", "-DWAR_CHECK_TICKS=%d" % ticks, *core_sources(), HERE / "game" / "setup.c",
-        HERE / "game" / "ref.c", "-o", exe)
+    exe = OUT / ("pc-war-%s%d%s" % ("many-" if many else "", ticks, ".exe" if os.name == "nt" else ""))
+    run(pc_compiler(), "-std=c89", "-O2", "-DWAR_CHECK_TICKS=%d" % ticks, *(["-DWAR_MANY"] if many else []), *core_sources(),
+        HERE / "game" / "setup.c", HERE / "game" / "ref.c", "-o", exe)
     values = [int(m.group(2), 16) for m in re.finditer(r"sum (\d+) ([0-9a-f]{4})", run(exe))]
     if len(values) != ticks // 100:
         sys.exit("the PC's war gave %d checksums, not %d" % (len(values), ticks // 100))
@@ -379,6 +379,10 @@ def game():
                                       packed)
     (OUT / "war-long.orders").write_text(war_orders(long_values, WAR_LONG_TICKS, walk=True))
     print("long war: %s, %d checksums for the test" % (adf.name, len(long_values)))
+    many_values = reference_war(WAR_TICKS, many=True)
+    adf, file_size, memory = make_adf("war-many", game_sources(False), ["-DWAR_TEST", "-DWAR_MANY"], packed)
+    (OUT / "war-many.orders").write_text(war_orders(many_values))
+    print("war of many units: %s, %d checksums for the test" % (adf.name, len(many_values)))
     (OUT / "war-input.orders").write_text(war_input_orders())
     (OUT / "campaign.orders").write_text(campaign_orders())
     print("war: %s, the A500's program %d bytes on the disk, %d bytes of memory, %d checksums for the test"
@@ -437,6 +441,20 @@ def check_game(text, ticks=WAR_TICKS):
     print("war: %d ticks, all checksums equal the PC's; a tick took %d E-clock units, %.0f us on a 68000 at 7.09 MHz; "
           "%d ticks took %.1f s of Amiga time, %.2f ticks a second (10 is the goal)"
           % (ticks, spent // ticks, spent / ticks / E_CLOCK * 1e6, ticks - 1, seconds, (ticks - 1) / seconds))
+
+
+def check_many(text):
+    """The war of 40 units a side: the checks of check_game, then the parts of the picture (war.c): the E-clock units each part
+    took over the war, per tick (the rules are D0 in check_game's line). D3 to D7: scan, ground, units, waits, hand and night."""
+    check_game(text)
+    m = re.search(r"too few, at least 99 were asked for; D0 to D7, A0 to A7: ((?:[0-9a-f]+ ){7}[0-9a-f]+)", text)
+    if not m:
+        sys.exit("no parts in the test's output:\n" + text)
+    d = [int(x, 16) for x in m.group(1).split()]
+    names = ["scan of the tiles", "ground", "buildings and units", "waits for the beam", "pointer and keys"]
+    for name, value in zip(names, d[3:8]):
+        print("  %-20s %8.2f ms a tick (%.1f %%)" % (name, value / WAR_TICKS / E_CLOCK * 1000, 100.0 * value / d[0]))
+    print("  %-20s %8.2f ms a tick" % ("rules", d[0] / WAR_TICKS / E_CLOCK * 1000))
 
 
 def check_input(text):
@@ -532,6 +550,8 @@ def main(argv):
         return check_game(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "war-long":
         return check_game(Path(argv[3]).read_text(errors="replace"), WAR_LONG_TICKS)
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "war-many":
+        return check_many(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "input":
         return check_input(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "campaign":

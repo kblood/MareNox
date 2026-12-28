@@ -30,4 +30,8 @@ void war_begin(unsigned long tick_limit);
 void war_frame(void);
 unsigned long war_ticks(void);
 
+/* Test builds: the E-clock units the picture's parts took so far (war.c has the list: scan, ground, units, waits, hand, night). */
+enum { PART_SCAN, PART_GROUND, PART_UNITS, PART_WAIT, PART_HAND, PART_NIGHT, PART_COUNT };
+unsigned long war_part(int i);
+
 #endif
