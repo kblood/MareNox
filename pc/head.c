@@ -14,10 +14,14 @@
  *   unit TAG          a click on our unit with the name TAG (0..7, the mission's names in the order of its timetable)
  *   until COND        waits (pictures) until COND holds, at most 900 game seconds, then the script fails:
  *                     time S | helium N | sand N | houses N KIND | units N KIND | gone N MASK (bit i: name i) | queue KIND N
+ *                     (houses and units count both sides, as core/mission.c does)
+ *                     | free N X,Y (no enemy unit within N tiles) | stand N X,Y (one of our fighters within N tiles)
  *                     (our first building of KIND has fewer than N packs waiting) | over (the war is won or lost)
  *   army MODE X Y     the core's orders (nox_order), not the mouse: every fighter of ours goes to X Y; MODE attack or move
  *   group KIND MODE X Y   the same for every unit of ours of that kind (a number of core/tables.h)
  *   hunt army TAG     the core's nox_hit: every fighter of ours shoots at the thing named TAG
+ *   hunt kind K TAG, hunt unit I TAG   the same for every unit of ours of kind K, or for our unit with the name I
+ *   ? LINE            LINE only while the war goes on (a repeat of an 'again' list after the war is won is skipped)
  *   quit              (also at the end of the script) */
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,6 +32,7 @@
 static u8 pal[768];
 static FILE *script, *wav;
 static u32 ms, wav_n;
+static int trace = -1;                    /* NOX_TRACE in the environment: every script line goes to stderr with its game second */
 static int pause_, wav_left, after;       /* after: what a click still has to do */
 
 static u32 crc_of(const u8 *p, u32 n, u32 c)
@@ -188,6 +193,15 @@ static int own_bld(int kind)              /* our first building of this kind, or
     return -1;
 }
 
+/* the larger of the two distances in tiles (the one a mission counts a unit near with) */
+static int max_d(int x1, int y1, int x2, int y2)
+{
+    int dx = x1 - x2, dy = y1 - y2;
+    if (dx < 0) dx = -dx;
+    if (dy < 0) dy = -dy;
+    return dx > dy ? dx : dy;
+}
+
 /* 1 when an until's condition holds (the words after until: see the usage at the top) */
 static int holds(const char *c)
 {
@@ -196,11 +210,11 @@ static int holds(const char *c)
     if (sscanf(c, "helium %d", &n) == 1) return g_he4[0] / 4 >= n;
     if (sscanf(c, "sand %d", &n) == 1) return g_sand[0] >= n;
     if (sscanf(c, "houses %d %d", &n, &k) == 2) {
-        for (b = 0; b < NOX_BPS; b++) if (b_kind[b] == k && !b_left[b]) cnt++;
+        for (b = 0; b < NOX_BLDS; b++) if (b_kind[b] == k && !b_left[b]) cnt++;     /* both sides, as the core's mission counts */
         return cnt >= n;
     }
     if (sscanf(c, "units %d %d", &n, &k) == 2) {
-        for (u = 0; u < NOX_UPS; u++) if (u_kind[u] == k) cnt++;
+        for (u = 0; u < NOX_UNITS; u++) if (u_kind[u] == k) cnt++;
         return cnt >= n;
     }
     if (sscanf(c, "gone %d %d", &n, &k) == 2) {
@@ -210,6 +224,16 @@ static int holds(const char *c)
     if (sscanf(c, "queue %d %d", &k, &n) == 2) {
         b = own_bld(k);
         return b >= 0 && b_qn[b] < n;
+    }
+    if (sscanf(c, "free %d %d,%d", &n, &k, &b) == 3) {          /* no unit of the enemy within n tiles of k,b */
+        for (u = NOX_UPS; u < 2 * NOX_UPS; u++)
+            if (u_kind[u] != NOX_NONE && max_d(u_x[u], u_y[u], k, b) <= n) return 0;
+        return 1;
+    }
+    if (sscanf(c, "stand %d %d,%d", &n, &k, &b) == 3) {         /* one of our fighters within n tiles of k,b */
+        for (u = 0; u < NOX_UPS; u++)
+            if (u_kind[u] != NOX_NONE && nox_u_damage[u_kind[u]] && max_d(u_x[u], u_y[u], k, b) <= n) return 1;
+        return 0;
     }
     if (!strcmp(c, "over")) return nox_winner() != NOX_NONE;
     if (!strcmp(c, "won")) {                /* a lost war ends the script at once: it cannot be won then */
@@ -257,6 +281,7 @@ void plat_frame(void)
     }
     in.left_hit = in.right_hit = in.left_up = in.n_hit = 0, in.wheel = 0;
     if (let_key) in.held[let_key] = 0, let_key = 0;
+    if (trace < 0) trace = getenv("NOX_TRACE") != 0;
     if (pause_ > 0) { pause_--; return; }
     if (after) {
         if (in.left) in.left = 0, in.left_up = 1;
@@ -283,6 +308,11 @@ void plat_frame(void)
             if (!fgets(line, sizeof line, script)) break;
             if (!strchr(line, '\n') && !feof(script)) { printf("the script says: a line is longer than 399 bytes: %.40s\n", line); exit(1); }
             moved = 0;
+        }
+        if (trace) fprintf(stderr, "%6lu %s", (unsigned long)(nox_ticks() / 10), line);   /* NOX_TRACE set: each line with its game second */
+        if (line[0] == '?' && line[1] == ' ') {       /* a line that only counts while the war goes on (the repeats of an 'again' list) */
+            if (nox_winner() != NOX_NONE) continue;
+            memmove(line, line + 2, strlen(line + 2) + 1);
         }
         n = sscanf(line, "%255s %255s %255s %255s %255s", w[0], w[1], w[2], w[3], w[4]);
         if (n < 1 || w[0][0] == '#') continue;
@@ -335,11 +365,18 @@ void plat_frame(void)
         }
         if (!strcmp(w[0], "army") && n > 3) { army(-1, !strcmp(w[1], "attack"), atoi(w[2]), atoi(w[3])); continue; }
         if (!strcmp(w[0], "group") && n > 4) { army(atoi(w[1]), !strcmp(w[2], "attack"), atoi(w[3]), atoi(w[4])); continue; }
-        if (!strcmp(w[0], "hunt") && n > 2) {
-            t = g_tag[atoi(w[2]) & 7];
+        if (!strcmp(w[0], "hunt") && n > 2) {    /* hunt army TAG | hunt kind K TAG | hunt unit I TAG: they shoot at the named one */
+            t = g_tag[atoi(w[n - 1]) & 7];
             if (t != NOX_GONE && t != NOX_NONE)
-                for (i = 0; i < NOX_UPS; i++)
-                    if (u_kind[i] != NOX_NONE && nox_u_damage[u_kind[i]] && u_mode[i] != NOX_UNDER && u_mode[i] != NOX_FLY) nox_hit((nox_u8)i, (nox_u8)t);
+                for (i = 0; i < NOX_UPS; i++) {
+                    if (u_kind[i] == NOX_NONE) continue;
+                    if (!strcmp(w[1], "army")) {
+                        if (!nox_u_damage[u_kind[i]] || u_mode[i] == NOX_UNDER || u_mode[i] == NOX_FLY) continue;
+                    } else if (!strcmp(w[1], "kind")) {
+                        if (n < 4 || u_kind[i] != atoi(w[2])) continue;
+                    } else if (n < 4 || i != g_tag[atoi(w[2]) & 7]) continue;
+                    nox_hit((nox_u8)i, (nox_u8)t);
+                }
             continue;
         }
         if (!strcmp(w[0], "key") && n > 1) { press(let_key = key_of(w[1])); return; }

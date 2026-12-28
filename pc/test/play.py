@@ -858,6 +858,9 @@ class Plan:
             return f"units {int(words[1])} {UNITS[words[2]]}"
         if words[0] == "gone":
             return f"gone {int(words[1])} {self.mask(words[2:])}"
+        if words[0] in ("free", "stand"):        # free N @place: no enemy within N tiles; stand N @place: one of ours within N
+            x, y = self.spot(words[2])
+            return f"{words[0]} {int(words[1])} {x},{y}"
         raise SystemExit(f"{self.name}: no until {' '.join(words)}")
 
     def compile(self, text):
@@ -885,8 +888,15 @@ class Plan:
                 ops.append((clock, "army", (w[1], self.spot(w[2]))))
             elif w[0] == "send":
                 ops.append((clock, "send", (w[1], w[2], self.spot(w[3]))))
-            elif w[0] == "hunt" and w[1] == "army":
-                ops.append((clock, "hunt", self.tag(w[2])))
+            elif w[0] == "hunt":                 # hunt army NAME | hunt KIND NAME | hunt NAME NAME: the named enemy, shot by the ones
+                if w[1] == "army":
+                    ops.append((clock, "hunt", ("army", self.tag(w[2]))))
+                elif w[1] in UNITS:
+                    ops.append((clock, "hunt", ("kind", UNITS[w[1]], self.tag(w[2]))))
+                else:
+                    ops.append((clock, "hunt", ("unit", self.tag(w[1]), self.tag(w[2]))))
+            elif w[0] == "again":
+                ops.append((clock, "again", None))
             elif w[0] == "fire":
                 ops.append((clock, "fire", (HOUSES[w[1]], self.spot(w[2]))))
             else:
@@ -903,9 +913,11 @@ class Emitter:
         self.lines = []
         self.sel = None                       # None, ("bld", kind) or ("units",)
         self.list_top = 0
+        self.prefix = ""
+        self.made = {}                        # the kind each building was last told to make
 
     def raw(self, text):
-        self.lines.append(text)
+        self.lines.append(self.prefix + text)
 
     def deselect(self):
         if self.sel is not None:
@@ -970,7 +982,10 @@ class Emitter:
             for _ in range(n):
                 if U_SAND[u]:
                     self.raw(f"until sand {U_SAND[u]}")
+                if self.made.get(bk, u) != u:    # a building makes one kind at a time: the queue must be empty first
+                    self.raw(f"until queue {bk} 1")
                 self.raw(f"until queue {bk} 2")
+                self.made[bk] = u
                 self.cell(cells.index(u), len(cells))
         elif kind == "army":
             mode, (x, y) = args
@@ -990,7 +1005,10 @@ class Emitter:
                     self.raw("free a")
                 self.sel = ("units",)
         elif kind == "hunt":
-            self.raw(f"hunt army {args}")
+            if args[0] == "army":
+                self.raw(f"hunt army {args[1]}")
+            else:
+                self.raw(f"hunt {args[0]} {args[1]} {args[2]}")
         elif kind == "fire":
             k, (x, y) = args
             self.own(k)
@@ -1001,15 +1019,61 @@ class Emitter:
             raise SystemExit(f"op {kind}")
 
 
-def merged_ops(plan, shots=()):
-    """the ops of all lists of the plan's mission, and the shots (time, tag), in the order the game runs them side by side: by time,
-    then by list; a shot comes after the lists' steps of its second"""
-    keyed = []
+def recorded_ops(plan, seed=1):
+    """the ops of the plan's lists in the order the core finishes them (core/missions.py, the same seed and loop as its test): each
+    line is taken at the game time it is done (an until: when it holds), so a list that waits for a condition does not hold back
+    the lists beside it, and what a line waits for was done before it. An 'again' list repeats as often as the sim does until the
+    war is won or lost."""
+    sim = sim_module()
+    m = sim.Mission(plan.name)
+    w = sim.War(m, seed)
+
+    class Rec(sim.Play):
+        def __init__(self, war, text, li):
+            super().__init__(war, text)
+            self.li = li
+
+        def do(self, words):
+            ok = super().do(words)
+            if ok:                               # a line is done at the game time it returns true (an until: when it holds)
+                self.rec.append((w.tick, self.li, " ".join(words)))
+            return ok
+
+    lists = []
     for li, text in enumerate(plan.m.get("play", [])):
-        for seq, op in enumerate(plan.compile(text)):
-            keyed.append((op[0], li, seq, op))
+        r = Rec(w, text, li)
+        r.rec = []
+        lists.append(r)
+    while w.c.nox_winner() & 255 == 255 and w.tick < 2400 * 10:
+        for r in lists:
+            r.step()
+        w.c.run(5)
+    out = []
+    for r in lists:
+        out.extend(r.rec)
+    out.sort(key=lambda k: (k[0], k[1]))         # by time; a list's own lines keep their order (sort is stable)
+    return out
+
+
+def sim_module():
+    """core/missions.py, the core's mission player, imported from its folder (it builds the core as a library on first use)"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("nox_missions_sim", ROOT / "core" / "missions.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def merged_ops(plan, shots=()):
+    """the ops of the mission's lists in the order the core finishes them (recorded_ops), and the shots (time, tag) at their second.
+    The lines of the plan are marked to count only while the war goes on (a line after the war is won is skipped by the head)."""
+    keyed = []
+    for seq, (tick, li, text) in enumerate(recorded_ops(plan)):
+        for op in plan.compile(text):
+            if op[1] != "again":
+                keyed.append((tick, 0, seq, op))
     for seq, (t, tag) in enumerate(shots):
-        keyed.append((t, 99, seq, (t, "shot", tag)))
+        keyed.append((t * 10, 1, seq, (t, "shot", tag)))
     keyed.sort(key=lambda k: (k[0], k[1], k[2]))
     return [k[3] for k in keyed]
 
@@ -1025,7 +1089,9 @@ def plan_script(name, mission_name, setup, tail, shots=(), ops=True):
             em.raw(f"until time {op[0]}")
             em.shot(f"{op[0] // 60:02d}m{op[0] % 60:02d}s-{op[2]}")
         else:
+            em.prefix = "? "                     # the plan's lines count only while the war goes on
             em.emit(op, plan)
+            em.prefix = ""
     em.lines.extend(tail(em))
     return em.lines
 
@@ -1095,21 +1161,23 @@ def idle_scripts():
 
 
 def win_scripts():
-    """the plan scripts that win: the first missions of the three sides, a later one of two sides, the sixth mission of the
-    Mandate (its end scenes), the hidden ending (all the sixths won), and a mission lost with its words"""
+    """the plan scripts that win: every mission of missions/*.toml (the three sides, six each), from its own save file (the
+    missions before it of the side won); the hidden ending (mandate-6 with all the other eighteen won), and a mission lost with
+    its words (quorum-1). Each win ends at the victory words, the box, then the next picture."""
     out = []
-    plans = [("mission-quorum-1-win", "quorum-1", 0, 0, [], 3), ("mission-mandate-1-win", "mandate-1", 1, 0, [], 3),
-             ("mission-remnant-1-win", "remnant-1", 2, 0, [], 3),
-             ("mission-quorum-3-win", "quorum-3", 0, 2, [(0, 0), (0, 1)], 3),
-             ("mission-remnant-3-win", "remnant-3", 2, 2, [(2, 0), (2, 1)], 3),
-             ("mission-mandate-3-win", "mandate-3", 1, 2, [(1, 0), (1, 1)], 3),
-             ("mission-mandate-5-win", "mandate-5", 1, 4, [(1, j) for j in range(4)], 3),
-             ("mission-mandate-6-win", "mandate-6", 1, 5, [(1, j) for j in range(5)], 4),
-             ("mission-mandate-6-hidden", "mandate-6", 1, 5,
-              [(s, j) for s in range(3) for j in range(6) if not (s == 1 and j == 5)], 6)]
-    for name, mname, side, k, won, stories in plans:
-        lines = plan_script(name, mname, campaign_setup(side, k), victory_tail(stories), shots=((60, "army"), (300, "later")))
+    names = [(side, k) for side in range(3) for k in range(6)]
+    for side, k in names:
+        mname = f"{SIDE_NAMES[side]}-{k + 1}"
+        if not (MISSIONS / f"{mname}.toml").exists():
+            raise SystemExit(f"{mname}: no missions/{mname}.toml")
+        name = f"mission-{mname}-win"
+        won = [(side, j) for j in range(k)]
+        lines = plan_script(name, mname, campaign_setup(side, k), victory_tail(0), shots=((60, "army"), (300, "later")))
         out.append(PlanScript(name, lines, won_save(won)))
+    all_but = [(s, j) for s in range(3) for j in range(6) if not (s == 1 and j == 5)]
+    lines = plan_script("mission-mandate-6-hidden", "mandate-6", campaign_setup(1, 5), victory_tail(6),
+                        shots=((60, "army"), (300, "later")))
+    out.append(PlanScript("mission-mandate-6-hidden", lines, won_save(all_but)))
     lines = plan_script("mission-quorum-1-lost", "quorum-1", campaign_setup(0, 0), lost_tail, shots=((60, "army"),), ops=False)
     out.append(PlanScript("mission-quorum-1-lost", lines, won_save([])))
     return out
