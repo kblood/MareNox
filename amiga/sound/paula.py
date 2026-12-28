@@ -96,7 +96,7 @@ class Paula:
             t = t0
             for tag, *values in writes:
                 if tag == 'h':
-                    t += values[0] * LINE
+                    t += values[0]
                 elif tag == 'n':
                     notes.append((f, values[0]))
                 else:
@@ -177,20 +177,6 @@ def reference(tune, n):
     return np.asarray(frames), envelope, notes, waveform
 
 
-def nominal_lengths():
-    wave, offsets = convert.waves()
-    nominal = {}
-    i = 0
-    for family in range(convert.FAMILIES):
-        for _ in convert.BANDS:
-            for length in convert.LENGTHS:
-                size = length * (2 if family == convert.NOISE else 1)
-                key = offsets[i], size
-                assert nominal.setdefault(key, length) == length
-                i += 1
-    return wave, nominal
-
-
 def verify_registers(name, tune, n, trace, bank, nominal, tables, effect, audio):
     sid, env, notes, waveform = reference(tune, n)
     regs, starts, onset, signal = Paula(bank).run(trace, audio)
@@ -213,7 +199,7 @@ def verify_registers(name, tune, n, trace, bank, nominal, tables, effect, audio)
         addr, size, per, vol = regs[f, base + v]
         length = nominal[addr, size]
         ideal = CLOCK / (length * reference_hz[f, v])
-        assert convert.MIN_PERIOD <= per and 1 <= vol <= 64
+        assert convert.MIN_PERIOD <= per <= convert.MAX_PERIOD and 1 <= vol <= 64
         optimal = max(convert.MIN_PERIOD, round(ideal))
         error = abs(1200 * math.log2(ideal / per))
         unavoidable = abs(1200 * math.log2(ideal / optimal))
@@ -302,12 +288,11 @@ def main():
     parser.add_argument("--only", nargs="+", help="check the named scores")
     parser.add_argument("--registers-only", action="store_true", help="skip audio contour rendering")
     args = parser.parse_args()
-    sizes, _ = convert.build(BUILT)
+    sizes, _, tables = convert.build(BUILT)
     exe = compile_harness()
-    bank, nominal = nominal_lengths()
+    samples = tables[0]
+    bank, nominal = bytes(samples.data), samples.lengths
     tunes, effects = convert.inputs()
-    _, wave_offsets = convert.waves()
-    tables = convert.score_tables(wave_offsets, tunes + effects)
     check_api(exe, bank)
     failed = []
     for is_effect, scores in enumerate((tunes, effects)):

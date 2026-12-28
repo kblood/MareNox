@@ -18,7 +18,7 @@
 
 #ifdef SND_PC_TEST
 extern void snd_poke(unsigned int reg, unsigned int val);
-extern void snd_wait(unsigned int lines);
+extern void snd_wait(unsigned int clocks);
 extern void snd_note(unsigned int ch);
 #define POKE(reg, val) snd_poke((reg), (unsigned short)(val))
 #define NOTE(ch) snd_note(ch)
@@ -46,6 +46,9 @@ static Player tune, effect;
 static Channel channels[4];
 static unsigned char running, dma, master_used;
 static unsigned int start_mask, stop_mask, periods_changed, old_period;
+#ifndef SND_PC_TEST
+static unsigned short stopped_at;
+#endif
 static volatile unsigned char tune_request, effect_request, master;
 
 static unsigned short rd16(const unsigned char *p)
@@ -70,6 +73,9 @@ static void halt(const Channel *ch, unsigned int bit)
 {
     if (dma & bit) {
         POKE(REG_DMA, bit);
+#ifndef SND_PC_TEST
+        stopped_at = CUSTOM_WORD(REG_VHPOS);
+#endif
         dma &= (unsigned char)~bit;
         stop_mask |= bit;
         if (ch->per > old_period) old_period = ch->per;
@@ -100,7 +106,7 @@ static void changes(Channel *ch, unsigned int v, unsigned int reg, unsigned int 
         data += 2;
     }
     if (cmd & CMD_WORDS) {
-        unsigned int next = *data++;
+        unsigned int next = 1U << *data++;
         if (next != ch->words) {
             halt(ch, bit);
             POKE(reg + 4, next);
@@ -161,7 +167,11 @@ static void play(Player *p, unsigned int first, unsigned int count, unsigned int
             unsigned int cmd = *ch->events++;
             if (cmd <= 64) {
                 ch->score_volume = (unsigned char)cmd;
-                update = 1;
+                if (cmd && master_used == 8 && (dma & bit)) {
+                    POKE(reg + 8, cmd);
+                    ch->volume = (unsigned char)cmd;
+                    update = 0;
+                } else update = 1;
             } else if (cmd < 128) ch->hold = (unsigned char)(cmd - 65);
             else {
                 changes(ch, first + v, reg, bit, cmd, ch->events);
@@ -172,26 +182,28 @@ static void play(Player *p, unsigned int first, unsigned int count, unsigned int
     }
 }
 
-/* A disabled channel may finish its current two-byte sample word. Wait two
- * old sample periods in whole lines, plus the partial first line. */
+/* A disabled channel may finish its current two-byte sample word. The
+ * beam keeps time while the other voices' registers are being written. */
 static void wait_audio(unsigned int period)
 {
-    unsigned int lines = 2;
-    while (period > 112) {
-        period -= 112;
-        ++lines;
-    }
+    unsigned int clocks = 2 * period + 8;
 #ifdef SND_PC_TEST
-    snd_wait(lines);
+    snd_wait(clocks);
 #else
-    {
-        unsigned int line = CUSTOM_WORD(REG_VHPOS) & 0xff00;
-        do {
-            unsigned int next;
-            do next = CUSTOM_WORD(REG_VHPOS) & 0xff00; while (line == next);
-            line = next;
-        } while (--lines);
-    }
+    unsigned int from = stopped_at;
+    unsigned int now, lines;
+    int elapsed;
+    do {
+        now = CUSTOM_WORD(REG_VHPOS);
+        lines = ((now >> 8) - (from >> 8)) & 255;
+        if (lines > 16) {
+            /* At the field boundary the raster restarts at line zero. */
+            from = now;
+            elapsed = 0;
+        } else {
+            elapsed = (int)(lines * 226) + (int)(now & 255) - (int)(from & 255);
+        }
+    } while (elapsed < (int)clocks);
 #endif
 }
 

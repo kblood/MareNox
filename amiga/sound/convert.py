@@ -16,6 +16,7 @@ import pack_sound
 
 CLOCK = 3546895
 MIN_PERIOD = 124
+MAX_PERIOD = 511
 LENGTHS = (128, 64, 32, 16, 8, 4)
 # The centre frequencies of the prepared low-pass waves, in multiples of the note.
 BANDS = (1, 2.8, 6, math.inf)
@@ -91,6 +92,33 @@ def waves():
     return bytes(bank), offsets
 
 
+class WaveBank:
+    def __init__(self):
+        data, offsets = waves()
+        self.data = bytearray(data)
+        self.offsets = {}
+        self.lengths = {}
+        for family in range(FAMILIES):
+            for band in range(len(BANDS)):
+                for index, length in enumerate(LENGTHS):
+                    repeats = 2 if family == NOISE else 1
+                    offset = offsets[(family * len(BANDS) + band) * len(LENGTHS) + index]
+                    self.offsets[family, band, index] = offset
+                    self.lengths[offset, length * repeats] = length
+
+    def select(self, family, band, index):
+        key = family, band, index
+        length = LENGTHS[index] if index >= 0 else LENGTHS[0] << -index
+        repeats = 2 if family == NOISE else 1
+        if key not in self.offsets:
+            # Very low notes need a longer cycle to cap the restart wait.
+            # Add only the longer samples actually used by the shipped scores.
+            self.offsets[key] = len(self.data)
+            self.lengths[len(self.data), length * repeats] = length
+            self.data.extend(waveform(family, length, BANDS[band], repeats))
+        return self.offsets[key], length * repeats // 2
+
+
 def pitch():
     words, cutoff = [], []
     for f in music.fine_table(*music.freq_tables())[:music.PITCH_MAX // 16 + 1]:
@@ -139,7 +167,7 @@ class ScoreFrames:
         self.data = music.encode(tune)
         self.model.start(self.data)
         self.env = [(0, 0)] * self.voices
-        self.wave_offsets, self.dry, self.filters, self.periods = tables
+        self.samples, self.dry, self.filters, self.periods = tables
         highest = 0
         highs = dict.fromkeys(tune.inst_order, 0)
         for name, _ in tune.play:
@@ -181,6 +209,9 @@ class ScoreFrames:
         if fixed > length:
             per <<= fixed - length
             length = fixed
+        while per > MAX_PERIOD:
+            per = (per + 1) >> 1
+            length -= 1
         if ctrl & 64:
             duty = (pw_hi << 8) | pw_lo
             width = max(1, (min(duty, 4096 - duty) + 256) >> 9)
@@ -201,22 +232,21 @@ class ScoreFrames:
         scale = self.tune.volume * 17
         level = (rms * scale + 128) >> 8
         volume = max(1, min(64, (level * gain + 128) >> 8))
-        words = (128 if family == NOISE else 64) >> length
-        at = self.wave_offsets[(family * len(BANDS) + band) * len(LENGTHS) + length]
+        at, words = self.samples.select(family, band, length)
         return at, words, per, volume, marker
 
     def frames(self, count):
         return [self.frame() for _ in range(count)]
 
 
-def score_tables(wave_offsets, scores):
+def score_tables(samples, scores):
     periods, cutoff = pitch()
     pitch_ids = music.fine_table(*music.freq_tables())
     by_freq = {f: (periods[i] >> 12, periods[i] & 4095, cutoff[i])
                for i, f in enumerate(pitch_ids[:len(periods)])}
     resonances = 1 + max(i.filt[4] for _, t in scores for i in t.instruments.values() if i.filt)
     dry, filt = gain_tables(resonances)
-    return wave_offsets, dry, filt, by_freq
+    return samples, dry, filt, by_freq
 
 
 class FrameBank:
@@ -249,7 +279,8 @@ class FrameBank:
                 out.append(128 + flags)
                 for j, value in enumerate(curr):
                     if flags & (1 << j):
-                        out.extend(value.to_bytes(2 if j in (0, 2) else 1, "big"))
+                        field = value.bit_length() - 1 if j == 1 else value
+                        out.extend(field.to_bytes(2 if j in (0, 2) else 1, "big"))
             previous = curr
         if wait:
             out.append(64 + wait)
@@ -337,8 +368,8 @@ def build(out):
     frame_bank = FrameBank()
     blob = bytearray()
     sizes, offsets = {}, []
-    wave, wave_offsets = waves()
-    tables = score_tables(wave_offsets, tunes + effects)
+    samples = WaveBank()
+    tables = score_tables(samples, tunes + effects)
     for effect, scores in enumerate((tunes, effects)):
         for name, tune in scores:
             block = frame_bank.score(ScoreFrames(tune, effect, tables))
@@ -347,7 +378,7 @@ def build(out):
             blob.extend(block)
     out.mkdir(parents=True, exist_ok=True)
     fields = [
-        ("unsigned char", "snd_wave", wave),
+        ("unsigned char", "snd_wave", samples.data),
         ("unsigned char", "snd_phrases", bytes(frame_bank.phrases)),
         ("unsigned char", "snd_songs", bytes(blob)),
         ("unsigned short", "snd_song_at", offsets),
@@ -363,18 +394,18 @@ def build(out):
     (out / "sound_data.c").write_text(notice + '#include "sound_data.h"\n'
                                      + "".join(write_array(t, n, d, ' __attribute__((section(".chip.sound"), aligned(2)))'
                                                            if n == "snd_wave" else "") for t, n, d in fields), encoding="ascii")
-    (out / "sound_wave.bin").write_bytes(wave)
+    (out / "sound_wave.bin").write_bytes(samples.data)
     frames = [t.speed * t.rows * len(t.play) + (60 if t.once else t.speed * t.rows) for _, t in tunes]
     (out / "sound_frames.h").write_text(notice + "static const unsigned short sound_frames[] = {"
                                         + ", ".join(map(str, frames)) + "};\n", encoding="ascii")
-    return sizes, {n: len(d) * (2 if t == "unsigned short" else 1) for t, n, d in fields}
+    return sizes, {n: len(d) * (2 if t == "unsigned short" else 1) for t, n, d in fields}, tables
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path, nargs="?", default=HERE / "built")
     args = parser.parse_args()
-    sizes, sections = build(args.out)
+    sizes, sections, _ = build(args.out)
     print(f"{len(sizes)} scores ({sections['snd_songs']} bytes), {sections['snd_wave']} bytes of chip waves, "
           f"{sum(sections.values())} bytes of data")
 

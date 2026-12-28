@@ -8,9 +8,9 @@ void snd_poke(unsigned int reg, unsigned int val)
     printf("w %u %u\n", reg, val);
 }
 
-void snd_wait(unsigned int lines)
+void snd_wait(unsigned int clocks)
 {
-    printf("h %u\n", lines);
+    printf("h %u\n", clocks);
 }
 
 void snd_note(unsigned int ch)
