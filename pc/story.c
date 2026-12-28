@@ -653,9 +653,35 @@ static void step(u32 dt)
     go_to(R.T, 0);
 }
 
+/* the key line for the first six seconds of a scene, under the picture: the letters as the words give them.
+ * Not at a choose: there Enter does nothing, so the line would be false. */
+static void key_line(void)
+{
+    static const u8 more[6] = {0xA6, 0xB8, 0xA5, 0x86, 0x98, 0x85};
+    const char *s = word(W_STORY_KEYS);
+    u8 ids[64];
+    int n = 0;
+    while (*s && n < (int)sizeof ids) {
+        int c = (u8)*s++, i, id = '?' - 32;
+        if (c == 0xC3 && *s) {
+            c = (u8)*s++;
+            for (i = 0; i < 6; i++) if (more[i] == c) id = 95 + i;
+        } else if (c >= 32 && c <= 126) id = c - 32;
+        ids[n++] = (u8)id;
+    }
+    put_text(centred(n), 152, ids, n, C_LGREY);
+}
+
+/* one picture at time T; choice: 1 when the scene waits at a choose (no key line there) */
+static void draw_at(const u8 *tl, u32 T, int choice)
+{
+    render_at(tl, T);
+    if (T < 6000 && !choice) key_line();
+}
+
 static void draw(void)
 {
-    render_at(R.tl, R.T);
+    draw_at(R.tl, R.T, R.paused == 1);
 }
 
 int story_play(const char *name)
@@ -713,6 +739,6 @@ int story_still(const char *name, int l, u32 combo, u32 t)
     tbl = find_scene(name, &chooses);
     if (!tbl || combo >= (1u << chooses)) return 1;
     set_palette();
-    render_at(timeline(tbl, chooses, l, combo), t);
+    draw_at(timeline(tbl, chooses, l, combo), t, 0);
     return 0;
 }
