@@ -1,4 +1,5 @@
 # M5 Ud med Ortiz / Ortiz Out. docs/missions/mandate.md, M5. Half-size map: 16 x 16 letters.
+# Three acts: fetch her (the crater ring in the north-east opens at 150 s), the road (riders, stilts, a stone), the gate (open at 400 s).
 foe = "quorum"
 third = true
 night = 0
@@ -10,88 +11,121 @@ units = []
 win = ["at 1 ortiz @exit"]
 lose = ["gone 1 ortiz", "time 904"]
 map = """
-ssssssssc.......
-ssssssssc.......
-ssssssssc.......
-ssssssssc.......
-..ssssssc.......
-........c.......
-........c.......
-........c.......
+........b.......
+........b.......
+........b..cccc.
+........b..c..c.
+........b..c..c.
+........b..cccc.
 ................
 ................
-..bbb...c.......
-..b.bb..c.......
-rrrrrr..crrrrrrr
-rrrrrr..crrrrrrr
-rrrrrr..crrrrrrr
-rrrrrr..crrrrrrr
+........b.......
+........b.......
+........b.......
+ccccc...b.......
+....c...........
+....c...........
+....c...b.......
+....c...b.......
 """
 play = ["""
-send ortiz move 30,14
-send hopper attack @quorum
-send trooper attack @quorum
-send ortiz move 30,14
-until free 6 @quorum
-army attack @drop
-send ortiz move 30,14
-wait 344
-send ortiz move @exit
-army attack @exit
-send ortiz move @exit
+army attack @quorum
+until free 4 @quorum
+wait 160
+army attack @road
+wait 380
+army attack @guard
+until free 4 @guard
+army attack @gate
+until free 3 @gate
+""", """
+wait 150
+send ortiz move @rally
+wait 300
+until free 4 @road
+send ortiz move @road
 wait 400
+until free 4 @guard
 send ortiz move @exit
 """]
 timetable = """
-0   unit 1 trooper @ortizplace as ortiz
-0   move @ortizplace
-0   unit 3 trooper @drop
+0   unit 1 mender @ortizring as ortiz
+0   move @ortizring
+0   unit 4 trooper @drop
+0   unit 1 bulwark @drop
 0   unit 2 hopper @drop
 0   move @drop
 0   unit 2 spark @quorum
-0   unit 1 watcher @quorum
 0   move @quorum
-180 unit 2 stilt @westN
-180 attack @drop
-180 say stilts
-300 unit 2 rider @westN
-300 attack @drop
-300 say riders
-330 stone 90 @road
-330 say mines
-420 unit 3 spark @westN
-420 attack @drop
-600 unit 1 stilt @westN
-600 attack @exit
+0   unit 1 watcher @watch
+0   move @watch
+90  say lock
+150 dust 24,10
+150 say out
+210 unit 2 rider @riderW
+210 attack @road
+210 say riders
+270 unit 2 stilt @stiltN
+270 attack @road
+270 say stilts
+330 stone 90 @roadgap
+330 say stone
+360 say gate
+380 unit 3 spark @guard
+380 attack @guard
+400 dust 2,22
+400 say open
+430 unit 3 spark @behind
+430 attack @gate
+430 say wave
 """
 [places]
-freight = [28, 4]
-ortizplace = [28, 4]
-exit = [2, 26]
+ortizring = [25, 7]
 drop = [22, 26]
-gap = [16, 16]
-quorum = [22, 2]
-roadW = [2, 20]
-westN = [2, 2]
-road = [8, 20]
+exit = [2, 26]
+quorum = [19, 19]
+watch = [19, 21]
+rally = [22, 18]
+road = [14, 13]
+roadgap = [16, 13]
+riderW = [2, 13]
+stiltN = [6, 4]
+guard = [4, 18]
+gate = [2, 20]
+behind = [28, 22]
 [goal]
-en = "Goal: Ortiz out at the exit, by 15:04"
-da = "Mål: Ortiz ud ved udgangen, før 15:04"
+en = "Goal: Ortiz out before the clock is at 0"
+da = "Mål: Ortiz ud før uret er nul"
 [task]
-en = "Get Ortiz to the Landing Ridge exit.|She walks; you choose the way.|No base here: what you have is all."
-da = "Før Ortiz ud ad Landingsryggen.|Hun går; du vælger vejen.|Ingen base her. Det, du har, er alt."
+en = "Clear the Quorum south of the ring.|Ortiz waits in the crater.|Then take her to the exit."
+da = "Ryd Kvorum syd for ringen.|Ortiz venter i krateret.|Før hende ud ad udgangen."
 [won]
 en = "Ortiz is out. The ledger is ours.|We count it."
 da = "Ortiz er ude. Hovedbogen er vores.|Vi tæller det."
 [lost]
 en = "Ortiz is gone, or the time ran out.|We count again."
 da = "Ortiz er væk, eller tiden løb ud.|Vi tæller igen."
-[say.stilts]
-en = "Stilts north. Slow: no signal."
-da = "Stylter mod nord. Intet signal."
+[say.lock]
+en = "Ortiz is cutting the lock.|Clear the Quorum away."
+da = "Ortiz skærer låsen op.|Ryd Kvorum væk."
+[say.out]
+en = "She is out. Keep her behind you."
+da = "Hun er ude. Hold hende bag dig."
 [say.riders]
-en = "Riders are on the road.|They shoot from two tiles.|Keep Ortiz back."
-da = "Ryttere er på vejen.|De skyder fra to felter.|Hold Ortiz tilbage."
-[say.mines]
-en = "A stone falls on the road.|Then take her through."
-da = "En sten falder på vejen.|Tag hende så igennem."
+en = "Riders come along the road.|They shoot from two tiles.|Let them come to the troopers."
+da = "Ryttere kommer ad vejen.|De skyder fra to felter.|Lad dem komme til astronauterne."
+[say.stilts]
+en = "Stilts come from the north.|They walk slowly: meet them.|Keep Ortiz back until it is clear."
+da = "Stylter kommer fra nord.|De går langsomt: mød dem.|Hold Ortiz bag, til vejen er ren."
+[say.stone]
+en = "A stone falls on the road gap.|The short way is a trap now.|The long way is south."
+da = "En sten falder i vejgabet.|Den korte vej er en fælde nu.|Den lange vej går syd om."
+[say.gate]
+en = "The landing gate will open.|Sparks guard it, in front.|Be ready to go through."
+da = "Landingsporten vil åbne.|Gnister vagter den, forrest.|Vær klar til at gå igennem."
+[say.open]
+en = "The gate is open.|Take her through, now."
+da = "Porten er åben.|Før hende igennem nu."
+[say.wave]
+en = "A wave comes from behind.|Sparks from the east.|Hold the gate for her."
+da = "En bølge kommer bagfra.|Gnister fra øst.|Hold porten for hende."

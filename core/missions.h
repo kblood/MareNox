@@ -429,43 +429,51 @@ static const char *const msn_words_mandate_4[] = {
 /* the goal of mandate-4: English, Danish */
 static const char *const msn_goal_mandate_4[] = {
     "Goal: hold the landing to 8:16", "Mål: hold landingen til 8:16", 0};
-static const nox_u8 msn_rules_mandate_5[218] = {
+static const nox_u8 msn_rules_mandate_5[290] = {
     1, 0, 2, 0, 0, 0, 0, 0, 113, 1, 0, 0, 0, 0, 0, 0, 24, 31, 44, 0, 0, 0, 0, 0,
-    5, 1, 1, 2, 26, 0, 0, 4, 1, 1, 0, 0, 0, 1, 136, 3, 0, 0, 0, 0, 0, 1, 7, 0,
-    28, 4, 0, 4, 1, 0, 28, 4, 0, 1, 7, 255, 22, 26, 0, 1, 7, 255, 22, 26, 0, 1, 7, 255,
-    22, 26, 0, 1, 11, 255, 22, 26, 0, 1, 11, 255, 22, 26, 0, 4, 1, 0, 22, 26, 0, 1, 1, 255,
-    22, 2, 0, 1, 1, 255, 22, 2, 0, 1, 4, 255, 22, 2, 0, 4, 1, 0, 22, 2, 180, 1, 2, 255,
-    2, 2, 0, 1, 2, 255, 2, 2, 0, 4, 2, 0, 22, 26, 0, 6, 3, 0, 0, 0, 120, 1, 13, 255,
-    2, 2, 0, 1, 13, 255, 2, 2, 0, 4, 2, 0, 22, 26, 0, 6, 4, 0, 0, 0, 30, 8, 90, 0,
-    8, 20, 0, 6, 5, 0, 0, 0, 90, 1, 1, 255, 2, 2, 0, 1, 1, 255, 2, 2, 0, 1, 1, 255,
-    2, 2, 0, 4, 2, 0, 22, 26, 180, 1, 2, 255, 2, 2, 0, 4, 2, 0, 2, 26, 0, 0, 0, 0,
+    5, 1, 1, 2, 26, 0, 0, 4, 1, 1, 0, 0, 0, 1, 136, 3, 0, 0, 0, 0, 0, 1, 10, 0,
+    25, 7, 0, 4, 1, 0, 25, 7, 0, 1, 7, 255, 22, 26, 0, 1, 7, 255, 22, 26, 0, 1, 7, 255,
+    22, 26, 0, 1, 7, 255, 22, 26, 0, 1, 8, 255, 22, 26, 0, 1, 11, 255, 22, 26, 0, 1, 11, 255,
+    22, 26, 0, 4, 1, 0, 22, 26, 0, 1, 1, 255, 19, 19, 0, 1, 1, 255, 19, 19, 0, 4, 1, 0,
+    19, 19, 0, 1, 4, 255, 19, 21, 0, 4, 1, 0, 19, 21, 90, 6, 3, 0, 0, 0, 60, 10, 0, 0,
+    24, 10, 0, 6, 4, 0, 0, 0, 60, 1, 13, 255, 2, 13, 0, 1, 13, 255, 2, 13, 0, 4, 2, 0,
+    14, 13, 0, 6, 5, 0, 0, 0, 60, 1, 2, 255, 6, 4, 0, 1, 2, 255, 6, 4, 0, 4, 2, 0,
+    14, 13, 0, 6, 6, 0, 0, 0, 60, 8, 90, 0, 16, 13, 0, 6, 7, 0, 0, 0, 30, 6, 8, 0,
+    0, 0, 20, 1, 1, 255, 4, 18, 0, 1, 1, 255, 4, 18, 0, 1, 1, 255, 4, 18, 0, 4, 2, 0,
+    4, 18, 20, 10, 0, 0, 2, 22, 0, 6, 9, 0, 0, 0, 30, 1, 1, 255, 28, 22, 0, 1, 1, 255,
+    28, 22, 0, 1, 1, 255, 28, 22, 0, 4, 2, 0, 2, 20, 0, 6, 10, 0, 0, 0, 0, 0, 0, 0,
     0, 0,
 };
 static const nox_u8 msn_map_mandate_5[256] = {
-    115, 115, 115, 115, 115, 115, 115, 115, 99, 46, 46, 46, 46, 46, 46, 46, 115, 115, 115, 115, 115, 115, 115, 115,
-    99, 46, 46, 46, 46, 46, 46, 46, 115, 115, 115, 115, 115, 115, 115, 115, 99, 46, 46, 46, 46, 46, 46, 46,
-    115, 115, 115, 115, 115, 115, 115, 115, 99, 46, 46, 46, 46, 46, 46, 46, 46, 46, 115, 115, 115, 115, 115, 115,
-    99, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 99, 46, 46, 46, 46, 46, 46, 46,
-    46, 46, 46, 46, 46, 46, 46, 46, 99, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46,
-    99, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46,
-    46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 98, 98, 98, 46, 46, 46,
-    99, 46, 46, 46, 46, 46, 46, 46, 46, 46, 98, 46, 98, 98, 46, 46, 99, 46, 46, 46, 46, 46, 46, 46,
-    114, 114, 114, 114, 114, 114, 46, 46, 99, 114, 114, 114, 114, 114, 114, 114, 114, 114, 114, 114, 114, 114, 46, 46,
-    99, 114, 114, 114, 114, 114, 114, 114, 114, 114, 114, 114, 114, 114, 46, 46, 99, 114, 114, 114, 114, 114, 114, 114,
-    114, 114, 114, 114, 114, 114, 46, 46, 99, 114, 114, 114, 114, 114, 114, 114,
+    46, 46, 46, 46, 46, 46, 46, 46, 98, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46,
+    98, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 98, 46, 46, 99, 99, 99, 99, 46,
+    46, 46, 46, 46, 46, 46, 46, 46, 98, 46, 46, 99, 46, 46, 99, 46, 46, 46, 46, 46, 46, 46, 46, 46,
+    98, 46, 46, 99, 46, 46, 99, 46, 46, 46, 46, 46, 46, 46, 46, 46, 98, 46, 46, 99, 99, 99, 99, 46,
+    46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46,
+    46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 98, 46, 46, 46, 46, 46, 46, 46,
+    46, 46, 46, 46, 46, 46, 46, 46, 98, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46,
+    98, 46, 46, 46, 46, 46, 46, 46, 99, 99, 99, 99, 99, 46, 46, 46, 98, 46, 46, 46, 46, 46, 46, 46,
+    46, 46, 46, 46, 99, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 99, 46, 46, 46,
+    46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 99, 46, 46, 46, 98, 46, 46, 46, 46, 46, 46, 46,
+    46, 46, 46, 46, 99, 46, 46, 46, 98, 46, 46, 46, 46, 46, 46, 46,
 };
 /* words of mandate-5: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_mandate_5[] = {
-    "Get Ortiz to the Landing Ridge exit.|She walks; you choose the way.|No base here: what you have is all.", "F\303\270r Ortiz ud ad Landingsryggen.|Hun g\303\245r; du v\303\246lger vejen.|Ingen base her. Det, du har, er alt.",
+    "Clear the Quorum south of the ring.|Ortiz waits in the crater.|Then take her to the exit.", "Ryd Kvorum syd for ringen.|Ortiz venter i krateret.|F\303\270r hende ud ad udgangen.",
     "Ortiz is out. The ledger is ours.|We count it.", "Ortiz er ude. Hovedbogen er vores.|Vi t\303\246ller det.",
     "Ortiz is gone, or the time ran out.|We count again.", "Ortiz er v\303\246k, eller tiden l\303\270b ud.|Vi t\303\246ller igen.",
-    "Stilts north. Slow: no signal.", "Stylter mod nord. Intet signal.",
-    "Riders are on the road.|They shoot from two tiles.|Keep Ortiz back.", "Ryttere er p\303\245 vejen.|De skyder fra to felter.|Hold Ortiz tilbage.",
-    "A stone falls on the road.|Then take her through.", "En sten falder p\303\245 vejen.|Tag hende s\303\245 igennem.",
+    "Ortiz is cutting the lock.|Clear the Quorum away.", "Ortiz sk\303\246rer l\303\245sen op.|Ryd Kvorum v\303\246k.",
+    "She is out. Keep her behind you.", "Hun er ude. Hold hende bag dig.",
+    "Riders come along the road.|They shoot from two tiles.|Let them come to the troopers.", "Ryttere kommer ad vejen.|De skyder fra to felter.|Lad dem komme til astronauterne.",
+    "Stilts come from the north.|They walk slowly: meet them.|Keep Ortiz back until it is clear.", "Stylter kommer fra nord.|De g\303\245r langsomt: m\303\270d dem.|Hold Ortiz bag, til vejen er ren.",
+    "A stone falls on the road gap.|The short way is a trap now.|The long way is south.", "En sten falder i vejgabet.|Den korte vej er en f\303\246lde nu.|Den lange vej g\303\245r syd om.",
+    "The landing gate will open.|Sparks guard it, in front.|Be ready to go through.", "Landingsporten vil \303\245bne.|Gnister vagter den, forrest.|V\303\246r klar til at g\303\245 igennem.",
+    "The gate is open.|Take her through, now.", "Porten er \303\245ben.|F\303\270r hende igennem nu.",
+    "A wave comes from behind.|Sparks from the east.|Hold the gate for her.", "En b\303\270lge kommer bagfra.|Gnister fra \303\270st.|Hold porten for hende.",
     0};
 /* the goal of mandate-5: English, Danish */
 static const char *const msn_goal_mandate_5[] = {
-    "Goal: Ortiz out at the exit, by 15:04", "Mål: Ortiz ud ved udgangen, før 15:04", 0};
+    "Goal: Ortiz out before the clock is at 0", "Mål: Ortiz ud før uret er nul", 0};
 static const nox_u8 msn_rules_mandate_6[290] = {
     1, 0, 2, 0, 40, 30, 0, 0, 113, 15, 0, 254, 0, 192, 15, 0, 24, 37, 50, 0, 1, 0, 0, 0,
     9, 0, 1, 15, 7, 0, 1, 24, 1, 0, 0, 0, 0, 1, 136, 3, 0, 0, 0, 7, 0, 0, 0, 0,
