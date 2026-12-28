@@ -28,6 +28,20 @@ def press(v, bits):
     v.poke(CIA_PORT_A, bytes([0xFF & ~bits]))
 
 
+def keep_running(v) -> None:
+    """VICE stops the machine at each monitor command and runs on only after the exit command (go). So each read or write
+    of the test is followed by go: the view keeps running between the test's steps."""
+    for name in ("peek", "ram", "poke", "registers", "picture"):
+        once = getattr(v, name)
+
+        def then_go(*args, _once=once, **kwargs):
+            out = _once(*args, **kwargs)
+            v.go()
+            return out
+
+        setattr(v, name, then_go)
+
+
 def map_symbols(path: Path) -> dict:
     """The data symbols of the linker's map: name to address (variables of the view, from the .bss and .data sections)."""
     import re
@@ -131,6 +145,7 @@ def main() -> int:
         rom_dir = Path(tmp)
         vice.roms(rom_dir)
         v = vice.Vice(crt, rom_dir, more=("-sound",), system="-pal")
+        keep_running(v)
         try:
             time.sleep(20)                              # the boot, the copy, the start-up of the view (no polling: it stalled VICE)
             dump(v, out, HERE / "built" / "view.prg")
