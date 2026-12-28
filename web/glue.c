@@ -120,8 +120,8 @@ nox_u8 web_win_places(nox_u8 n) { return places_into(win_pl, n, 16); }
 nox_u8 web_lose_places(nox_u8 n) { return places_into(lose_pl, n, 17); }
 nox_u8 web_win_get(nox_u8 i, nox_u8 j) { return i < 8 && j < 3 ? win_pl[3 * i + j] : 0; }
 nox_u8 web_lose_get(nox_u8 i, nox_u8 j) { return i < 8 && j < 3 ? lose_pl[3 * i + j] : 0; }
-/* the looks the goal must hold before the war is won (byte 9 of the rule block): 0 for a mission with no hold */
-nox_u8 web_hold(nox_u8 n) { return n < WEB_MISSIONS && nox_msn_rules[n] ? nox_msn_rules[n][9] : 0; }
+/* 1 when the goal must be held before the war is won, else 0: byte 9 of the rule block is the looks of the hold, and 1 when there is none */
+nox_u8 web_hold(nox_u8 n) { return n < WEB_MISSIONS && nox_msn_rules[n] && nox_msn_rules[n][9] > 1 ? 1 : 0; }
 /* a Remnant fighter the enemy does not see (NOX_HIDDEN in core/nox.h) */
 nox_u8 web_hidden(nox_u8 u) { return NOX_HIDDEN(u) ? 1 : 0; }
 
