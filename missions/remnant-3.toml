@@ -5,7 +5,7 @@ sand = 0
 clock = 1200
 buildings = []
 units = ["mole", "rider"]
-win = ["at 1 mole @pad", "time 240"]
+win = ["at 1 mole @pad", "free 3 @pad", "time 300"]
 hold = 60
 lose = ["gone 1 mole", "time 1200"]
 map = """
@@ -27,65 +27,86 @@ cc..ccc..ccc..cc
 ................
 """
 play = ["""
-wait 200
+send mole move @hide
+send rider move @hide
+wait 300
 send mole move @pad
 """, """
-wait 240
-send rider attack @pad
+until units 2 thrower
+send thrower attack @pad
+send ox attack @pad
+wait 300
+army attack @pad
 """]
 timetable = """
-0    unit 3 trooper @patrol
+0    unit 3 trooper @pad
+0    unit 1 bulwark @pad
+0    move @pad
+0    unit 1 watcher @eye
+0    move @eye
+0    unit 2 trooper @patrol
+0    move @patrol
 0    unit 1 mole @start as mole
 0    unit 2 rider @start
-60   say signe
-120  unit 1 watcher @eye as watcher
-120  say watcher
-150  unit 2 trooper @landing
-150  say landing
-180  unit 3 trooper @eastgap
-180  unit 2 trooper @road
+0    move @start
+20   say pad
+60   say friends
+180  unit 2 thrower @shaft
+180  unit 1 ox @shaft
+180  move @shaft
+180  say fetch
+180  unit 2 trooper @ne
+180  move @eastgap
 180  say eastgap
-200  say shade
-290  unit 2 trooper @pad
-290  say pad
+270  say hold
+300  unit 3 trooper @landing
+300  attack @pad
+300  say wave1
+390  unit 3 trooper @landing
+390  attack @pad
+390  say wave2
 """
 [places]
 start = [5, 5]
+hide = [4, 24]
+shaft = [6, 26]
+patrol = [3, 9]
 pad = [25, 23]
-patrol = [10, 20]
-landing = [15, 28]
-eye = [26, 10]
+eye = [25, 18]
 eastgap = [26, 16]
-road = [8, 26]
-mid = [21, 17]
+landing = [15, 28]
+ne = [27, 6]
 
 [goal]
-en = "Goal: Signe on the pad 60 s, by 20:00"
-da = "Mål: Signe på pladsen 60 s, før 20:00"
+en = "Goal: Signe on the pad, clear 60 s"
+da = "Mål: Signe på pladsen, ryd i 60 s"
 [task]
-en = "Get Signe alive to the Last Pad|in the mole. Avoid the east gap."
-da = "Led Signe sikkert til Sidste Plads|i muldvarpen. Undgå øståbningen."
+en = "First: mole and riders dig to Hide.|Friends come up in the south-west.|Clear the pad. The mole comes last."
+da = "Først: muldvarp og ryttere til Skjul|Venner kommer op i sydvest.|Ryd pladsen. Muldvarp kommer sidst."
 [won]
 en = "Signe is on the Last Pad.|She is alive, and the names go on."
 da = "Signe står på Sidste Plads.|Hun lever, og navnene fortsætter."
 [lost]
 en = "The mole is lost, and Signe with it.|The names are not read."
 da = "Muldvarpen er tabt, og Signe med.|Navnene bliver ikke læst."
-[say.signe]
-en = "Signe is in the mole.|Two riders wait at the rim."
-da = "Signe er i muldvarpen.|To ryttere venter ved randen."
-[say.landing]
-en = "Two troopers come up|at the south edge."
-da = "To astronauter kommer op|ved sydkanten."
-[say.watcher]
-en = "A Quorum eye sees the rim.|The east gap is counted."
-da = "Et Kvorum-øje ser randen.|Øståbningen er registreret."
-[say.eastgap]
-en = "Troopers walk to the east gap.|They stand there and watch."
-da = "Astronauter går til øståbningen.|De står der og holder øje."
-[say.shade]
-en = "The shade is over the rim.|Go now."
-da = "Skyggen er over randen.|Gå nu."
 [say.pad]
-en = "Two troopers wait at the Last Pad.|Keep the mole off them."
-da = "To astronauter står på Sidste Plads.|Hold muldvarpen væk."
+en = "Troopers and a bulwark hold the pad.|A Quorum eye watches from the north."
+da = "Astronauter og bolværk har pladsen.|Et Kvorum-øje ser fra nord."
+[say.friends]
+en = "Friends come up in the south-west.|Wait for them. Keep the mole hidden."
+da = "Venner kommer op i sydvest.|Vent på dem. Hold muldvarpen skjult."
+[say.fetch]
+en = "Friends are at the south-west.|Fetch them."
+da = "Venner er i sydvest.|Hent dem."
+[say.eastgap]
+en = "Troopers walk to the east gap.|The short way to the pad is watched."
+da = "Astronauter går til øståbningen.|Den korte vej til pladsen er set."
+[say.hold]
+en = "The pad is not free yet. Clear it.|Hold the pad for one minute.|Two waves come to it."
+da = "Pladsen er ikke fri endnu. Ryd den.|Hold pladsen i et minut.|To bølger kommer."
+[say.wave1]
+en = "A wave of troopers comes to the pad.|Meet it with the friends."
+da = "En bølge astronauter til pladsen.|Mød den med vennerne."
+[say.wave2]
+en = "The second wave is on its way.|Hold the pad."
+da = "Den anden bølge er på vej.|Hold pladsen."

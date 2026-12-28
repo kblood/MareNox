@@ -17,7 +17,7 @@ The rules are in `missions/remnant-1.toml` to `missions/remnant-6.toml` (format:
 |---|---|---|---|---|---|
 | R1 | Porten / The gate | defence | time 720 with the minehead standing | 720 s, D1 12:00 | the borer dig-in |
 | R2 | Mørksandet / The dark sand | attack | no Mandate building stands | 1232 s, D2 12:00 | the yard and the ox |
-| R3 | Sidste Plads / The last pad | getting somebody out, no base | a mole stands at the pad for 60 s | 1200 s, D3 18:00 | the mole, with no base |
+| R3 | Sidste Plads / The last pad | getting somebody out, no base | a mole on the pad with the pad free for 60 s, not before 300 s | 1200 s, D3 18:00 | the Mandate's guard, the Quorum watcher, two waves |
 | R4 | Mastefeltet / The masts field | hold | time 1440 with two field shafts standing | 1440 s, D5 22:40 | the Quorum's masts and their army |
 | R5 | Fakturaen / The invoice | getting something out | the ledger is within 2 tiles of shaft 1 | 1200 s, D7 14:00 | nothing new in the file; the crate is not in the core, and the file does not use the Hammer |
 | R6 | Ringen / The ring | hold | time 896 with the three ring places free | 904 s, D9 16:00 | the ring places |
@@ -280,7 +280,7 @@ foe = "mandate"
 clock = 1200
 buildings = []
 units = ["mole", "rider"]
-win = ["at 1 mole @pad", "time 240"]
+win = ["at 1 mole @pad", "free 3 @pad", "time 300"]
 hold = 60
 lose = ["gone 1 mole", "time 1200"]
 map = """
@@ -302,76 +302,90 @@ cc..ccc..ccc..cc
 ................
 """
 timetable = """
-0    unit 3 trooper @patrol
+0    unit 3 trooper @pad
+0    unit 1 bulwark @pad
+0    move @pad
+0    unit 1 watcher @eye
+0    move @eye
+0    unit 2 trooper @patrol
+0    move @patrol
 0    unit 1 mole @start as mole
 0    unit 2 rider @start
-60   say signe
-120  unit 1 watcher @eye as watcher
-120  say watcher
-150  unit 2 trooper @landing
-150  say landing
-180  unit 3 trooper @eastgap
-180  unit 2 trooper @road
+0    move @start
+20   say pad
+60   say friends
+180  unit 2 thrower @shaft
+180  unit 1 ox @shaft
+180  move @shaft
+180  say fetch
+180  unit 2 trooper @ne
+180  move @eastgap
 180  say eastgap
-200  say shade
-290  unit 2 trooper @pad
-290  say pad
+270  say hold
+300  unit 3 trooper @landing
+300  attack @pad
+300  say wave1
+390  unit 3 trooper @landing
+390  attack @pad
+390  say wave2
 """
 [places]
 start = [5, 5]
+hide = [4, 24]
+shaft = [6, 26]
+patrol = [3, 9]
 pad = [25, 23]
-patrol = [10, 20]
-landing = [15, 28]
-eye = [26, 10]
+eye = [25, 18]
 eastgap = [26, 16]
-road = [8, 26]
-mid = [21, 17]
+landing = [15, 28]
+ne = [27, 6]
 ```
 
 - Clock: 1200 s (20 minutes). The clock ends nothing; the win line does.
-- Start: `mole` x1, `rider` x2, 0 sand. No base: nothing may be built. The file has the mole alone; Signe is in the story only (see the last section).
+- Start: `mole` x1, `rider` x2, 0 sand. No base: nothing may be built.
 - Allowed units: `mole`, `rider`.
 - Allowed buildings: none.
-- Places: `start` (5, 5), `pad` (25, 23), `patrol` (10, 20), `landing` (15, 28), `eye` (26, 10), `eastgap` (26, 16), `road` (8, 26), `mid` (21, 17)
-- Win: `at 1 mole @pad`, `time 240`, held for 60 s: the mole stands at the Last Pad for 60 seconds, and not before 240 s of the clock.
+- Places: `start` (5, 5), `hide` (4, 24), `shaft` (6, 26), `patrol` (3, 9), `pad` (25, 23), `eye` (25, 18), `eastgap` (26, 16), `landing` (15, 28), `ne` (27, 6)
+- Win: `at 1 mole @pad`, `free 3 @pad`, `time 300`; 60 s when hold is 60: the mole stands at the Last Pad and no enemy stands within 3 tiles of it for 60 seconds, and not before 300 s.
 - Lose: `gone 1 mole`, `time 1200`: the mole dies, with Signe in it, or the clock ends first.
-- Day and hour: D3 18:00, Minehome and the Rim. Night 37. The Quorum's watcher and the Mandate are the enemy (`third = true`). The mole is sent with move orders; the scene says it digs under the rim, and the core digs (10 ticks a tile).
+- Day and hour: D3 18:00, Minehome and the Rim. Night 37. The Quorum's watcher and the Mandate are the enemy (`third = true`). The mole and the riders are sent with move orders; the core digs (10 ticks a tile) and the riders ride under with the mole.
 - Task
-  - da: "Led Signe sikkert til Sidste Plads|i muldvarpen. Undgå øståbningen."
-  - en: "Get Signe alive to the Last Pad|in the mole. Avoid the east gap."
+  - da: "Først: muldvarp og ryttere til Skjul|Venner kommer op i sydvest.|Ryd pladsen. Muldvarp kommer sidst."
+  - en: "First: mole and riders dig to Hide.|Friends come up in the south-west.|Clear the pad. The mole comes last."
 - Briefing (Signe Marr)
   - screen 1, da: "Jeg har set Jorden gennem en hjelm.|Nu vil jeg tale på en åben kanal.|Det er imod listen."
   - screen 1, en: "I have seen Earth through a helmet.|I want to talk on an open channel.|That breaks the list."
-  - screen 2, da: "Muldvarpen tager Signe.|To ryttere venter ved randen.|Den graver under til Sidste Plads."
-  - screen 2, en: "The mole takes Signe.|Two riders wait at the rim.|It digs under to the Last Pad."
-  - screen 3, da: "Øståbningen: nord for Sidste Plads.|Midteråbningen er stille.|Brug den, hvis du kan."
-  - screen 3, en: "The east gap is north of the pad.|The middle gap is quiet.|Use it if you can."
-  - screen 4, da: "Mandatets astronauter patruljerer.|I skyggen ser de to felter mindre.|Vent på skyggen."
-  - screen 4, en: "Mandate troopers patrol.|In shade they see 2 tiles less.|Wait for the shade."
+  - screen 2, da: "Muldvarpen tager Signe.|To ryttere graver med den.|Den graver til skjul i sydvest."
+  - screen 2, en: "The mole takes Signe.|Two riders dig with it.|It digs to the hide, south-west."
+  - screen 3, da: "Venner kommer op i sydvest.|Astronauter holder øståbningen.|Brug ikke den korte vej."
+  - screen 3, en: "Friends come up in the south-west.|Troopers hold the east gap.|Do not take the short way."
+  - screen 4, da: "Astronauter vogter pladsen.|Et bolværk står der også.|Vent på vennerne."
+  - screen 4, en: "Mandate troopers guard the pad.|A bulwark stands there too.|Wait for the friends."
 - Text when won
   - da: "Signe står på Sidste Plads.|Hun lever, og navnene fortsætter."
   - en: "Signe is on the Last Pad.|She is alive, and the names go on."
 - Text when lost
   - da: "Muldvarpen er tabt, og Signe med.|Navnene bliver ikke læst."
   - en: "The mole is lost, and Signe with it.|The names are not read."
-- What the places are: `start` is just north of the west rim gap; `pad` is the Last Pad, a rock ring in the south-east, the goal; `patrol` is where the troopers patrol the Boulder Field; `landing` is the Mandate landing on the south edge; `eye` is where the Quorum watcher stands; `eastgap` is the east rim gap, close to the Mandate road; `road` is the Mandate road; `mid` is a tile just south of the rim, between the middle gap and the east gap (the scene calls the middle gap quiet).
-- Start, Mandate, at 0 s: `trooper` 3 at `patrol`. Start, Quorum: the watcher comes at 120 s.
-- Enemy (Mandate and one Quorum watcher): the timetable above gives the times. The watcher stands at `eye` from 120 s. Troopers come to `landing`, `eastgap`, `road` and `pad`.
+- What the places are: `start` is north of the rim, west; `hide` is in the south-west, out of the enemy's sight; `shaft` is the friends' shaft in the south-west; `patrol` is a Mandate trooper pair on the west side; `pad` is the Last Pad, a rock ring in the south-east, the goal; `eye` is where the Quorum watcher stands, 5 tiles north of the pad, so it sees a unit that hides there but is not within 3 tiles of it; `eastgap` is the east rim gap, and `ne` is where the east-gap troopers come from, north of the rim; `landing` is the south edge, where the waves come up.
+- Enemy at 0 s: the Mandate guard stands at `pad` (`trooper` x3 and a `bulwark`, `move` orders), `trooper` x2 at `patrol`, and the Quorum `watcher` at `eye`.
+- Enemy and friends, by time: at 0 s the Mandate guard stands at `pad` (3 troopers and a bulwark, `move` orders) and the Quorum watcher at `eye`. At 180 s two throwers and an ox come up at `shaft` (ours), and two troopers come from `ne` to `eastgap`. At 300 s and 390 s, three troopers each come from `landing` with `attack` to `pad` (the two waves).
 - Events (the words said, from the timetable)
-  - 60 s, da: "Signe er i muldvarpen.|To ryttere venter ved randen."
-  - 60 s, en: "Signe is in the mole.|Two riders wait at the rim."
-  - 120 s, da: "Et Kvorum-øje ser randen.|Øståbningen er registreret."
-  - 120 s, en: "A Quorum eye sees the rim.|The east gap is counted."
-  - 150 s, da: "To astronauter kommer op|ved sydkanten."
-  - 150 s, en: "Two troopers come up|at the south edge."
-  - 180 s, da: "Astronauter går til øståbningen.|De står der og holder øje."
-  - 180 s, en: "Troopers walk to the east gap.|They stand there and watch."
-  - 200 s, da: "Skyggen er over randen.|Gå nu."
-  - 200 s, en: "The shade is over the rim.|Go now."
-  - 290 s, da: "To astronauter står på Sidste Plads.|Hold muldvarpen væk."
-  - 290 s, en: "Two troopers wait at the Last Pad.|Keep the mole off them."
-- Surprise (120 s): the watcher sees the east gap, so the road there is watched.
-- Shade: the scene says that in the shade the Mandate sees 2 tiles less, and it says: wait for the shade.
+  - 20 s, da: "Astronauter og bolværk har pladsen.|Et Kvorum-øje ser fra nord."
+  - 20 s, en: "Troopers and a bulwark hold the pad.|A Quorum eye watches from the north."
+  - 60 s, da: "Venner kommer op i sydvest.|Vent på dem. Hold muldvarpen skjult."
+  - 60 s, en: "Friends come up in the south-west.|Wait for them. Keep the mole hidden."
+  - 180 s, da: "Venner er i sydvest.|Hent dem."
+  - 180 s, en: "Friends are at the south-west.|Fetch them."
+  - 180 s, da: "Astronauter går til øståbningen.|Den korte vej til pladsen er set."
+  - 180 s, en: "Troopers walk to the east gap.|The short way to the pad is watched."
+  - 270 s, da: "Pladsen er ikke fri endnu. Ryd den.|Hold pladsen i et minut.|To bølger kommer."
+  - 270 s, en: "The pad is not free yet. Clear it.|Hold the pad for one minute.|Two waves come to it."
+  - 300 s, da: "En bølge astronauter til pladsen.|Mød den med vennerne."
+  - 300 s, en: "A wave of troopers comes to the pad.|Meet it with the friends."
+  - 390 s, da: "Den anden bølge er på vej.|Hold pladsen."
+  - 390 s, en: "The second wave is on its way.|Hold the pad."
+- Mole and riders: they wait at `hide` until the first wave has come to the pad and the pad has been calm for 10 seconds; then the mole digs to the pad last. The riders go with it.
 
 ---
 

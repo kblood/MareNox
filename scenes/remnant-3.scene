@@ -8,14 +8,14 @@ effect scanlines on
 say da "Jeg har set Jorden gennem en hjelm.|Nu vil jeg tale på en åben kanal.|Det er imod listen."
 say en "I have seen Earth through a helmet.|I want to talk on an open channel.|That breaks the list."
 wait 3.2
-say da "Muldvarpen tager Signe.|To ryttere venter ved randen.|Den graver under til Sidste Plads."
-say en "The mole takes Signe.|Two riders wait at the rim.|It digs under to the Last Pad."
+say da "Muldvarpen tager Signe.|To ryttere graver med den.|Den graver til skjul i sydvest."
+say en "The mole takes Signe.|Two riders dig with it.|It digs to the hide, south-west."
 wait 3.2
-say da "Øståbningen: nord for Sidste Plads.|Midteråbningen er stille.|Brug den, hvis du kan."
-say en "The east gap is north of the pad.|The middle gap is quiet.|Use it if you can."
+say da "Venner kommer op i sydvest.|Astronauter holder øståbningen.|Brug ikke den korte vej."
+say en "Friends come up in the south-west.|Troopers hold the east gap.|Do not take the short way."
 wait 3.2
-say da "Mandatets astronauter patruljerer.|I skyggen ser de to felter mindre.|Vent på skyggen."
-say en "Mandate troopers patrol.|In shade they see 2 tiles less.|Wait for the shade."
+say da "Astronauter vogter pladsen.|Et bolværk står der også.|Vent på vennerne."
+say en "Mandate troopers guard the pad.|A bulwark stands there too.|Wait for the friends."
 wait 3.2
 clear
 end

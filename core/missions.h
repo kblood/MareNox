@@ -601,15 +601,19 @@ static const char *const msn_words_remnant_2[] = {
 /* the goal of remnant-2: English, Danish */
 static const char *const msn_goal_remnant_2[] = {
     "Goal: no Mandate base, before 20:32", "Mål: intet Mandat, før 20:32", 0};
-static const nox_u8 msn_rules_remnant_3[188] = {
-    2, 1, 2, 37, 0, 0, 0, 0, 150, 75, 0, 0, 0, 0, 32, 1, 24, 37, 50, 0, 0, 0, 0, 0,
-    5, 1, 1, 25, 23, 0, 1, 240, 0, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 1, 176, 4, 0, 0,
-    0, 0, 0, 1, 7, 255, 10, 20, 0, 1, 7, 255, 10, 20, 0, 1, 7, 255, 10, 20, 0, 1, 16, 0,
-    5, 5, 0, 1, 13, 255, 5, 5, 0, 1, 13, 255, 5, 5, 60, 6, 3, 0, 0, 0, 60, 1, 4, 1,
-    26, 10, 0, 6, 5, 0, 0, 0, 30, 1, 7, 255, 15, 28, 0, 1, 7, 255, 15, 28, 0, 6, 4, 0,
-    0, 0, 30, 1, 7, 255, 26, 16, 0, 1, 7, 255, 26, 16, 0, 1, 7, 255, 26, 16, 0, 1, 7, 255,
-    8, 26, 0, 1, 7, 255, 8, 26, 0, 6, 6, 0, 0, 0, 20, 6, 7, 0, 0, 0, 90, 1, 7, 255,
-    25, 23, 0, 1, 7, 255, 25, 23, 0, 6, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+static const nox_u8 msn_rules_remnant_3[278] = {
+    2, 1, 2, 37, 0, 0, 0, 0, 150, 75, 0, 0, 0, 0, 32, 1, 24, 43, 56, 0, 0, 0, 0, 0,
+    5, 1, 1, 25, 23, 0, 8, 1, 3, 25, 23, 0, 1, 44, 1, 0, 0, 0, 0, 4, 1, 1, 0, 0,
+    0, 1, 176, 4, 0, 0, 0, 0, 0, 1, 7, 255, 25, 23, 0, 1, 7, 255, 25, 23, 0, 1, 7, 255,
+    25, 23, 0, 1, 8, 255, 25, 23, 0, 4, 1, 0, 25, 23, 0, 1, 4, 255, 25, 18, 0, 4, 1, 0,
+    25, 18, 0, 1, 7, 255, 3, 9, 0, 1, 7, 255, 3, 9, 0, 4, 1, 0, 3, 9, 0, 1, 16, 0,
+    5, 5, 0, 1, 13, 255, 5, 5, 0, 1, 13, 255, 5, 5, 0, 4, 1, 0, 5, 5, 20, 6, 3, 0,
+    0, 0, 40, 6, 4, 0, 0, 0, 120, 1, 15, 255, 6, 26, 0, 1, 15, 255, 6, 26, 0, 1, 14, 255,
+    6, 26, 0, 4, 1, 0, 6, 26, 0, 6, 5, 0, 0, 0, 0, 1, 7, 255, 27, 6, 0, 1, 7, 255,
+    27, 6, 0, 4, 1, 0, 26, 16, 0, 6, 6, 0, 0, 0, 90, 6, 7, 0, 0, 0, 30, 1, 7, 255,
+    15, 28, 0, 1, 7, 255, 15, 28, 0, 1, 7, 255, 15, 28, 0, 4, 2, 0, 25, 23, 0, 6, 8, 0,
+    0, 0, 90, 1, 7, 255, 15, 28, 0, 1, 7, 255, 15, 28, 0, 1, 7, 255, 15, 28, 0, 4, 2, 0,
+    25, 23, 0, 6, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_remnant_3[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 115, 115, 115, 115, 46,
@@ -626,19 +630,20 @@ static const nox_u8 msn_map_remnant_3[256] = {
 };
 /* words of remnant-3: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_3[] = {
-    "Get Signe alive to the Last Pad|in the mole. Avoid the east gap.", "Led Signe sikkert til Sidste Plads|i muldvarpen. Undg\303\245 \303\270st\303\245bningen.",
+    "First: mole and riders dig to Hide.|Friends come up in the south-west.|Clear the pad. The mole comes last.", "F\303\270rst: muldvarp og ryttere til Skjul|Venner kommer op i sydvest.|Ryd pladsen. Muldvarp kommer sidst.",
     "Signe is on the Last Pad.|She is alive, and the names go on.", "Signe st\303\245r p\303\245 Sidste Plads.|Hun lever, og navnene forts\303\246tter.",
     "The mole is lost, and Signe with it.|The names are not read.", "Muldvarpen er tabt, og Signe med.|Navnene bliver ikke l\303\246st.",
-    "Signe is in the mole.|Two riders wait at the rim.", "Signe er i muldvarpen.|To ryttere venter ved randen.",
-    "Two troopers come up|at the south edge.", "To astronauter kommer op|ved sydkanten.",
-    "A Quorum eye sees the rim.|The east gap is counted.", "Et Kvorum-\303\270je ser randen.|\303\230st\303\245bningen er registreret.",
-    "Troopers walk to the east gap.|They stand there and watch.", "Astronauter g\303\245r til \303\270st\303\245bningen.|De st\303\245r der og holder \303\270je.",
-    "The shade is over the rim.|Go now.", "Skyggen er over randen.|G\303\245 nu.",
-    "Two troopers wait at the Last Pad.|Keep the mole off them.", "To astronauter st\303\245r p\303\245 Sidste Plads.|Hold muldvarpen v\303\246k.",
+    "Troopers and a bulwark hold the pad.|A Quorum eye watches from the north.", "Astronauter og bolv\303\246rk har pladsen.|Et Kvorum-\303\270je ser fra nord.",
+    "Friends come up in the south-west.|Wait for them. Keep the mole hidden.", "Venner kommer op i sydvest.|Vent p\303\245 dem. Hold muldvarpen skjult.",
+    "Friends are at the south-west.|Fetch them.", "Venner er i sydvest.|Hent dem.",
+    "Troopers walk to the east gap.|The short way to the pad is watched.", "Astronauter g\303\245r til \303\270st\303\245bningen.|Den korte vej til pladsen er set.",
+    "The pad is not free yet. Clear it.|Hold the pad for one minute.|Two waves come to it.", "Pladsen er ikke fri endnu. Ryd den.|Hold pladsen i et minut.|To b\303\270lger kommer.",
+    "A wave of troopers comes to the pad.|Meet it with the friends.", "En b\303\270lge astronauter til pladsen.|M\303\270d den med vennerne.",
+    "The second wave is on its way.|Hold the pad.", "Den anden b\303\270lge er p\303\245 vej.|Hold pladsen.",
     0};
 /* the goal of remnant-3: English, Danish */
 static const char *const msn_goal_remnant_3[] = {
-    "Goal: Signe on the pad 60 s, by 20:00", "Mål: Signe på pladsen 60 s, før 20:00", 0};
+    "Goal: Signe on the pad, clear 60 s", "Mål: Signe på pladsen, ryd i 60 s", 0};
 static const nox_u8 msn_rules_remnant_4[344] = {
     2, 0, 2, 0, 80, 0, 0, 0, 144, 1, 0, 0, 31, 0, 112, 0, 24, 31, 38, 0, 5, 0, 0, 0,
     1, 128, 4, 0, 0, 0, 0, 4, 14, 2, 0, 0, 0, 0, 0, 2, 16, 0, 10, 7, 0, 2, 19, 255,
