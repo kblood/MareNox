@@ -1,5 +1,6 @@
 /* The menus and the frame of the game on the Amiga (ui.h). Plain C89. The colours are the story's: 15 light grey for the rows,
    1 white for the chosen one, 11 dark grey for one that cannot be chosen, 3 cyan for the heads. */
+#include "../bench/tell.h"
 #include "input.h"
 #include "screen.h"
 #include "sfx.h"
@@ -75,10 +76,10 @@ static int step_to(const struct ui_row *rows, int count, int at, int dir)
     }
 }
 
-int ui_menu(const struct ui_row *rows, int count, int *at, int y)
+int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state)
 {
     static int last_x = -1, last_y = -1;
-    int dirty = 1;
+    int dirty = 0;
 
     if (count <= 0)
         return UI_BACK;
@@ -89,7 +90,10 @@ int ui_menu(const struct ui_row *rows, int count, int *at, int y)
         if (*at >= count)
             *at = 0;
     }
+    draw_rows(rows, count, *at, y);
     in_flush();
+    if (state)
+        told[TELL_STATE] = (nox_u16)state;
     for (;;) {
         int k, hit, moved = 0;
         ui_frame();
@@ -150,7 +154,7 @@ int ui_wait(unsigned long frames)
     }
 }
 
-int ui_page(const nox_u8 *s, int n)
+int ui_page(const nox_u8 *s, int n, int state)
 {
     int start[16], len[16], lines, i;
     lines = txt_wrap(s, n, PAGE_CHARS, start, len, 16);
@@ -158,6 +162,7 @@ int ui_page(const nox_u8 *s, int n)
     for (i = 0; i < lines && i < 8; i++)
         txt_draw(16, SCR_TEXT_Y + 4 + PAGE_LINE * i, C_NORMAL, s + start[i], len[i]);
     in_flush();
+    told[TELL_STATE] = (nox_u16)state;
     for (;;) {
         int k;
         ui_frame();

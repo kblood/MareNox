@@ -1,8 +1,8 @@
 # The Amiga
 
-The rules core (C89 in `core/`) on an Amiga without its operating system: a bootable disk for the A500 (Kickstart 1.3, 512 KB)
-and the A1200. The lane is `amiga/` and `.github/workflows/amiga.yml`. Nothing here ships a Kickstart; the test uses AROS, a
-free ROM, fetched on GitHub Actions only.
+The game boots from DF0 on an A500 with 512 KB of chip RAM and 512 KB of slow RAM at `$C00000`, or on an A1200.
+An A500 with 512 KB alone shows the memory requirement in English and Danish. GitHub Actions uses free AROS ROMs for the
+emulator tests. The disk contains no ROM.
 
 ## Toolchain
 - **GCC 15.1 for m68k-amiga-elf, built by vscode-amiga-debug 1.8.2**, `-m68000 -Os -ffreestanding`. It is the one rust-amiga and
@@ -13,32 +13,35 @@ free ROM, fetched on GitHub Actions only.
 - The core is compiled with the same flags as the PC test: `-std=c89 -Wall -Wextra -pedantic -Werror`. It compiles on the 68000.
 
 ## Boot and memory
-- `amiga/boot/boot.s` is the boot block (1024 bytes). Kickstart runs it with A1 = the trackdisk IORequest and A6 = exec.
-  **One disk for both machines**: the block reads DENISEID (`$DFF07C`, low byte `$F8` on AGA) to find the chip set, takes that
-  machine's entry of the table at the end of the block (disk offset, size on the disk, memory, base), does `AllocAbs` at the
-  base, reads the program with `DoIO` (CMD_READ) and jumps to it. If AllocAbs fails it returns, and the Kickstart goes on.
-- **The base differs by machine.** The A500 (Kickstart 1.3) takes 0x40000. The A1200 (AGA) refuses AllocAbs at 0x40000 (CI run
-  52237065746: `Memory freed twice`, the program never ran; probe run 52251136553: 0x40000, 0x60000 and 0x80000 fail, 0x100000
-  works). So the disk holds two programs: the A500's at 0x40000 and the A1200's at 0x100000. `make.py` has the table (`MACHINES`).
-- Disk layout (`make.py`, `make_adf`): boot block (bytes 0 to 1023), directory (1024 to 2047, see below), the A500's program,
-  the A1200's program, then the files. Each program is linked at its base (`amiga/boot/program.ld`, `PROGBASE` replaced by
-  `make.py`): code and read-only data, then initialised data, the bss, and an 8 KB stack. `make.py` writes the disk offset, the
-  file length and the memory size of each program into the table, and the checksum.
-- The test disks are `bench-<part>.adf`, `view.adf`, `war-check.adf` (the war) and `campaign-test.adf`; the game is `mare-nox-amiga.adf`.
-- Chip memory is not used by the bench at all (no DMA, no screen). The bench's numbers sit in the program's own data as the
-  **told words**: eight marks, then `done`, the timer total, the tick count, the number count and the numbers.
+
+`amiga/boot/boot.s` is the 1024-byte boot block. It uses DENISEID (`$DFF07C`) to pick the A500 or A1200 entries. Each part's
+entry gives its disk offset, padded length, RAM size and address.
+
+| Machine | Chip data | Code, constants, BSS and stack | File buffers |
+| --- | --- | --- | --- |
+| A500 | `$040000` | `$C50000` | `$C10000–$C4FFFF` |
+| A1200 | `$100000` | `$130000` | `$160000–$19FFFF` |
+
+The boot block reserves the chip region with Exec and reads both parts there using trackdisk. The CPU-only image sits after
+the chip image, in RAM the game can reuse for chip BSS. After the last ROM call, the boot block switches off interrupts and
+DMA and copies the CPU-only image to its linked address. The game then clears both BSS regions and starts on its own stack.
+The planes, copper, pointer, blitter art and raw track buffer live in chip RAM. The build checks both linked regions and
+the temporary space needed for the two disk reads.
+
+The A500 checks the expansion with Exec's memory map. With 512 KB, the boot block allocates a small chip buffer and reads
+the four sectors that contain the message program and its text. The message draws on its own plane and uses a copper list
+to reload the plane pointer each frame.
+
+The bench, view and loader test disks use the single-part linker script. The war and campaign test disks use the same
+two-part linker script as the player disk. The bench writes its results in told words after eight runtime marks.
 
 ## The disk: `mare-nox-amiga.adf` (`amiga/disk/`, `amiga/make.py game`)
 One file for both machines, 880 KB, DD. `layout.py` says where everything is; `make.py` writes it.
-- **Track 0**: bytes 0 to 1023 the boot block (`boot/boot.s`): checksum, the table of the two programs (disk offset, size on the
-  disk, memory, base for the A500 and then the A1200), and the code that picks one by DENISEID (`$F8` in the low byte is AGA).
-  Bytes 1024 to 5119 the **directory**: `MNX1`, the count (4 bytes), then 32 bytes a file: name (16 bytes, zero padded), disk
-  offset, packed size, unpacked size, method (0 stored, 1 packed). 127 files at most. Read by the loader from byte 1024.
-- Then the A500's program (0x40000), the A1200's (0x100000), then the files. Every start is a multiple of 512 bytes.
-- **Sizes** (`make.py game` prints them): the two programs 322 560 bytes together (`make.py` adds both); the
-  files 58 of them, 435 905 bytes unpacked and 163 138 bytes on the disk (pictures, parts, faces, the font, the story's scenes and
-  the mission texts); 490 818 of the 901 120 bytes used in all, 61 440 kept for the sound (`SOUND_ROOM`), 410 302 bytes free for the
-  unit and building pictures and whatever comes later.
+- **Track 0** has the boot block in bytes 0–1023 and the directory in bytes 1024–5119. The directory begins with `MNX1`
+  and a four-byte count. Each of up to 127 file entries holds a 16-byte name, disk offset, packed size, unpacked size and
+  method (0 stored, 1 packed).
+- The A500's two parts come first, then the A1200's two parts, then the files. Each starts on a 512-byte boundary.
+  `make.py game` reports the packed disk usage and the free space in each memory region.
 - **Files** (`disk/assets.py`, from `pc/pack_story.py`, so the PC and the Amiga have the same story): `palette` (16 colours as OCS
   words `$0RGB`), `pic-00`..`pic-19` (film and story pictures: 160 x 152 dots of the 16 colours, four planes, a row 20 bytes, two
   words of width and height first), `part-NN` (count, width, height, then one byte a dot, 255 transparent), `face-NN` (4 frames of
@@ -139,11 +142,6 @@ is read in the hold now (see the war below).
   of slot 0 stands on tile (7, 7) (the PC's run; the rules are the same on both), clicks it, orders it to tile (12, 9), clicks the
   ground, and scrolls at the edge. The counts are told words (43 the orders, 44 the clicks that chose; the checksums take 13 to 42) and are printed in D1 and
   D2 at the end. CI run 52268649156: `orders 1, clicks that chose 2` on the A500 and the A1200.
-- **The 512 KB question**: the war program (`war-check.adf`) is 148 480 bytes on the disk and 221 112 bytes in memory (image, data,
-  bss, 8 KB stack), linked at 0x40000. Alone in a 512 KB chip RAM it would sit at 0x40000 to 0x75FB8 and fit, but `AllocAbs` at
-  0x40000 needs the operating system to leave that block free, and on 512 KB alone the Kickstart may take it. Not tested on 512 KB
-  alone: the test harness gives every A500 512 KB of slow memory. The 1 MB test here is 512 KB chip plus 512 KB slow (the war loads
-  no files, so it does not use the slow memory; the campaign does).
 - **A1200** (run 52260028949): the war runs on the AGA with the A1200 disk at 0x100000 and its 600 checksums equal the PC's; the
   pointer and orders run to the end too (`input:` line, both machines).
 - **The time readout** (fixed): it gave 0 because the test read the registers while the processor was still in the last redraw
@@ -168,38 +166,31 @@ is read in the hold now (see the war below).
   step (fog, ground, buildings, units and selection are the only things a key holds). A picture with none of them costs a few
   dozen instructions.
 
-## The game (step 3): title, campaign, free war (`amiga/game/`, lane amiga-campaign)
+## The game (step 3): title, campaign, free war (`amiga/game/`, campaign)
 - Three disks from `make.py game`: `war-check.adf` (the war test of the section above, `-DWAR_TEST`), `campaign-test.adf`
   (`-DCAMP_TEST`: the key Help wins a war, for the test) and `mare-nox-amiga.adf` (the game). All carry the same files.
 - **The files** (`disk/campaign_files.py`, `disk/assets.py`): `words` (the menus' words, English and Danish, in the order of
   `pc/words.toml`; `words_ids.h` gives `AW_*` ids), `mission-00` .. `mission-17` (the rules, the map, the words and the goal of
   each mission, as `core/missions.py` has them), `logo` and `logo-palette`, and the story (`scenes`, `pic-NN`, `palette`, `font`).
-- **The data area** (`game/disk.c`): the files are loaded into slow memory at `$C00000` on the A500 (256 KB room) and into the
+- **The data area** (`game/disk.c`): the files are loaded into slow memory at `$C10000` on the A500 (256 KB room) and into the
   chip memory at `$160000` on the A1200. The campaign's files are read once and kept.
 - **The screen** (`game/screen.c`): one 320 x 256 screen, five planes; the picture (160 x 152, doubled) at the top, the text
   below. **Input** (`game/input.c`): the mouse, the buttons and the keys, read once a picture; the hand takes the pointer from it.
 - **The flow** (`game/main.c`, `game/campaign.c`): the title (picture, logo, Campaign / Free war / How to play / Language), the
-  sides, six missions each (won ones marked, the next one open after a win), each mission: its story, the goal page, the war
+  sides, six missions each (won ones marked, the next one open after a win), each mission: its story, the task and goal pages, the war
   (`core/mission.c`), the win or the defeat, the win's story; the last one of a side plays its end. Free war: the sides, the
   map, the computer's level, Start. Esc leaves a war (nothing counted).
 - **Progress** is kept while the machine is on. It is not written to a disk yet.
 - **The story** (`game/scene.c`): pictures, words, waits, the choices and the music call; the parts, faces and effects are not drawn.
 - **Sound**: `game/sfx.c` has the three calls (tune, effect, frame) and no sound yet; the tunes are named at their places
   (`title`, `briefing`, `calm`, `battle`, `victory`, `defeat`).
-- **Loading** shows stripes: a white screen with one more stripe for each file that came; a red one is a missing file, and a
-  stripe that stops is the place. The A500 takes about 100 s to load everything (68000, unpacking): the stripes come at 60 s and
-  90 s in CI (run 52293489526, A500 with one megabyte).
-- **Memory** (`make.py`, printed by `game`): the game's program (`mare-nox-amiga.adf`) is 260 120 bytes in memory (image, bss, an
-  8 KB stack), linked at `$40000`; the A500's chip memory above `$40000` is 262 144 bytes, so there are 2 024 bytes to spare. The
-  build refuses a program that does not fit. Sound's chip data (about 11.5 KB) does not fit there, so it has to go to slow memory.
-- **What 512 KB of chip alone lacks**: the data area. Without slow memory at `$C00000` there is nowhere for the words, the
-  missions, the scenes, the logo and the title picture (107 149 bytes unpacked, plus a 12 164-byte buffer for one story picture),
-  so the campaign cannot run; the war can (`war-check.adf` loads nothing).
-  Every A500 test in CI has 512 KB of slow memory at `$C00000` (`look.h`, `MEM_SLOW_RAM` 512), and the one-megabyte test has no
-  fast memory. The campaign runs on the one-megabyte setting and on the A1200.
-- **CI** (`.github/workflows/amiga.yml`): the campaign test (`campaign.orders`, `make.py check campaign`): the title, the sides,
-  Mandate's mission 1 (story, goal, war), Help wins, the win's story and the next mission's, Esc back to the missions and the
-  title. The pictures are in the artifact (`test-results/amiga/campaign-*`).
+- **Loading** shows stripes as the title files arrive. The first mission loads the scene table, and the scene player
+  reads pictures as it needs them.
+- **CI** writes the screen state to told word 60, the language to 61 and the disk busy flag to 62. The campaign test waits
+  for the screens and pages to be ready before it sends keys. Help wins the war only on the campaign test disk. The 512 KB
+  check waits for the memory message's own told state. It uses a test-only bootstrap ROM that reads the player disk
+  in DF0 on a vAmiga A500 with 512 KB of chip RAM and no expansion. AROS probes on the same memory setting are
+  included for comparison. The artifact includes the pictures and logs.
 
 ## The picture (step 2): `amiga/view/`
 - **Pictures** (`convert.py`, PC side): every 2 x 2 block of a fine tile has one colour, so the top left dot is the block's colour and

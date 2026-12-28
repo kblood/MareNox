@@ -14,6 +14,7 @@
   python amiga/make.py check input <output of the test with war-input.orders>
   python amiga/make.py check bench <part> <output of the test>
   python amiga/make.py check view <output of the test>
+  python amiga/make.py check nomem <output of the test with nomem.orders (no slow memory)>
                                         reads what the emulator said: no fault, and the counts
 
 The bench's numbers must be those the PC prints for the same bench (core/test/bench.c): made here by a host build,
@@ -42,20 +43,31 @@ CORE = HERE.parent / "core"
 OUT = HERE / "built"
 # Where the boot block puts each machine's program. The A500's chip memory at 0x40000 is free for AROS; on the A1200 that
 # place is taken (AllocAbs fails there: probe in CI, run 52251136553), 0x100000 is free. One disk holds both programs.
-MACHINES = {"a500": 0x40000, "a1200": 0x100000}
 DISK = layout.DISK                 # bytes of a DD disk (880 KB)
 SOUND_ROOM = 60 * 1024             # kept on the disk for the sound (the music and effects of amiga/sound/)
-TABLE = 992                        # the boot block's table at its end: one entry of four longs for each machine (boot.s)
+TABLE = 960                        # the boot block's table at its end: four entries of four longs (chip and slow part, A500 and A1200)
 E_CLOCK = 709379                   # Hz: the CIA's clock on a PAL machine (the emulator is PAL)
 PARTS = {"fight": (0, 300), "walk": (1, 300), "game": (2, 1500)}   # part number and ticks, as bench.c takes them
 CORE_SRC = ["nox", "see", "way", "move", "fight", "work", "ai", "tables"]
 WARNINGS = ["-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror"]
-M68K = ["-m68000", "-Os", "-ffreestanding", "-fno-builtin", "-fno-common"]
+M68K = ["-m68000", "-Os", "-ffreestanding", "-fno-builtin", "-fno-common", "-fdata-sections"]
 VIEW_FRAMES = 600                  # the view's FRAMES_TO_HOLD in view.h
 WAIT_PICTURES = 60000              # the test waits this many pictures (50 a second, 20 minutes) for a bench to end
 MARK0 = 0x4A7D                     # the first told word of the bench (tell.h: TELL_MARK(0)); it proves the table is there
 WAR_TICKS = 600                    # the war check: this many ticks, the checksum every 100 of them (game/ref.c)
 WAR_LONG_TICKS = 3000              # the long war (war-long.adf): 3000 ticks, the pointer moves all the time, no clicks
+MACHINES = {"a500": 0x40000, "a1200": 0x100000}   # the chip part's base (the boot block's AllocAbs)
+SLOW_BASE = {"a500": 0xC50000, "a1200": 0x130000}  # the slow part's base: the A500's slow memory above its data area; the A1200's
+                                                  # part of its chip memory, above the chip part and below the data area
+CHIP_LEN = {"a500": 0x40000, "a1200": 0x30000}     # room for the chip part (A500: all its 256 KB above $40000)
+SLOW_LEN = {"a500": 0xC80000 - 0xC50000, "a1200": 0x30000}
+DATA_BASE = {"a500": 0xC10000, "a1200": 0x160000}  # the data area: the files read from the disk (game/disk.c)
+DATA_ROOM = 0x40000
+# the symbols the custom chips or the disk's DMA read: they go to the chip part (make.py checks the link map; boot/program2.ld
+# places them by name, the sources are compiled with -fdata-sections)
+CHIP_SYMS = ["scr_bits", "copper", "pointer_data", "raw_words", "bld_planes", "unit_planes", "bld_masks", "unit_masks",
+             "ground_planes", "ground_dim"]
+LAST_PARTS = {}                                   # the parts of the last game programs, for the memory report
 
 
 def tool(name):
@@ -141,40 +153,6 @@ def probe_orders(part):
             "watch probe.txt\nrun 500\nwatch\npicture p3 1\n" % (part, MARK0, WAIT_PICTURES))
 
 
-def build_program(name, sources, defines, base):
-    """Compiles and links one program for the 68000 at base. Returns its image, the file size on the disk
-    (a multiple of 512) and the memory it takes (image, bss and stack)."""
-    gcc = tool("m68k-amiga-elf-gcc")
-    work = OUT / "obj" / name
-    work.mkdir(parents=True, exist_ok=True)
-    # the data area: the slow memory at $C00000 on the A500; on the A1200 a part of the chip memory above the program
-    data = 0xC00000 if base == 0x40000 else 0x160000
-    defines = [*defines, "-DDATA_BASE=0x%XUL" % data]
-    flags = [*M68K, "-I", HERE / "bench" / "inc", "-I", HERE / "view", "-I", OUT]
-    objects = []
-    for src in sources:
-        obj = work / (src.stem + ".o")
-        if src.suffix == ".s":
-            run(gcc, "-m68000", "-c", src, "-o", obj)
-        else:
-            run(gcc, *WARNINGS, *flags, *defines, "-c", src, "-o", obj)
-        objects.append(obj)
-    script = OUT / ("program-%x.ld" % base)
-    script.write_text((HERE / "boot" / "program.ld").read_text().replace("PROGBASE = 0x40000;", "PROGBASE = 0x%X;" % base))
-    elf = OUT / (name + ".elf")
-    run(gcc, "-m68000", "-nostdlib", "-static", "-T", script, "-o", elf, *objects)
-    symbols = run(tool("m68k-amiga-elf-nm"), elf)
-    stack_top = int(re.search(r"([0-9a-f]+) [A-Za-z] _stack_top", symbols).group(1), 16)
-    image = OUT / (name + ".bin")
-    run(tool("m68k-amiga-elf-objcopy"), "-O", "binary", elf, image)
-    data = image.read_bytes()
-    file_size = (len(data) + 511) // 512 * 512
-    memory = stack_top - base
-    if base == 0x40000 and base + memory > 0x80000:      # the A500's chip memory is 512 KB: the program lives in the top 256 KB below $80000
-        sys.exit("%s is %d bytes too big for the chip memory above $40000" % (name, base + memory - 0x80000))
-    return data, file_size, memory
-
-
 def build_boot(entries):
     """The boot block, assembled and made bootable: the table (one entry for each machine, see boot.s), then the checksum.
     entries: (disk offset, file size, memory, base) for the A500 and then the A1200."""
@@ -195,24 +173,151 @@ def build_boot(entries):
     return bytes(block)
 
 
-programs_bytes = 0                 # the two programs' disk sizes of the last make_adf (for size_table)
+def link_script(text, values):
+    """The linker script with its placeholders replaced by make.py's numbers (CHIPB and the rest are words of program2.ld)."""
+    for key in ("CHIPLEN", "SLOWLEN", "CHIPB", "SLOWB"):
+        text = re.sub(r"\b%s\b" % key, "0x%X" % values[key], text)
+    return text
 
 
-def make_adf(name, sources, defines, files=()):
+def compile_sources(work, sources, defines):
+    """Compiles the sources into work (C with the 68000 flags and -fdata-sections, so the linker can place each variable)."""
+    gcc = tool("m68k-amiga-elf-gcc")
+    work.mkdir(parents=True, exist_ok=True)
+    flags = [*M68K, "-I", HERE / "bench" / "inc", "-I", HERE / "view", "-I", OUT]
+    objects = []
+    for src in sources:
+        obj = work / (src.stem + ".o")
+        if src.suffix == ".s":
+            run(gcc, "-m68000", "-c", src, "-o", obj)
+        else:
+            run(gcc, *WARNINGS, *flags, *defines, "-c", src, "-o", obj)
+        objects.append(obj)
+    return objects
+
+
+def symbols_of(elf):
+    """The symbols of a linked program: name -> address (nm's output, hex)."""
+    table = {}
+    for line in run(tool("m68k-amiga-elf-nm"), elf).splitlines():
+        parts = line.split()
+        if len(parts) == 3:
+            table[parts[2]] = int(parts[0], 16)
+    return table
+
+
+def build_program(name, sources, defines, machine):
+    """Compiles and links one program with one part for the 68000 at the machine's base. Returns its image, the file size on
+    the disk (a multiple of 512) and the memory it takes (image, bss and stack)."""
+    gcc = tool("m68k-amiga-elf-gcc")
+    base = MACHINES[machine]
+    work = OUT / "obj" / name
+    defines = [*defines, "-DDATA_BASE=0x%XUL" % DATA_BASE[machine]]
+    objects = compile_sources(work, sources, defines)
+    script = OUT / ("program-%x.ld" % base)
+    script.write_text((HERE / "boot" / "program.ld").read_text().replace("PROGBASE = 0x40000;", "PROGBASE = 0x%X;" % base))
+    elf = OUT / (name + ".elf")
+    run(gcc, "-m68000", "-nostdlib", "-static", "-T", script, "-o", elf, *objects)
+    stack_top = symbols_of(elf)["_stack_top"]
+    image = OUT / (name + ".bin")
+    run(tool("m68k-amiga-elf-objcopy"), "-O", "binary", elf, image)
+    data = image.read_bytes()
+    file_size = (len(data) + 511) // 512 * 512
+    memory = stack_top - base
+    if machine == "a500" and base + memory > 0x80000:      # the A500's chip memory is 512 KB: the program lives in the top 256 KB
+        sys.exit("%s is %d bytes too big for the chip memory above $40000" % (name, base + memory - 0x80000))
+    return data, file_size, memory
+
+
+def build_two_parts(name, sources, defines, machine):
+    """Compiles and links one game program with two parts (boot/program2.ld): the chip part (the custom chips' data, and the
+    stub that says the machine needs one megabyte) at the machine's chip base, and the slow part (code, constants, data, bss
+    and stack) at its slow base. make.py checks where each chip symbol went. Returns (chip, slow): each a tuple of
+    (image bytes, file size on the disk, memory it takes, base), the slow one None on a machine with no slow part."""
+    gcc = tool("m68k-amiga-elf-gcc")
+    chip_base, slow_base = MACHINES[machine], SLOW_BASE[machine]
+    chip_len, slow_len = CHIP_LEN[machine], SLOW_LEN[machine]
+    work = OUT / "obj" / name
+    defines = [*defines, "-DDATA_BASE=0x%XUL" % DATA_BASE[machine]]
+    objects = compile_sources(work, sources, defines)
+    script = OUT / ("program2-%s.ld" % machine)
+    script.write_text(link_script((HERE / "boot" / "program2.ld").read_text(),
+                                  {"CHIPB": chip_base, "CHIPLEN": chip_len, "SLOWB": slow_base, "SLOWLEN": slow_len}))
+    elf = OUT / (name + ".elf")
+    run(gcc, "-m68000", "-nostdlib", "-static", "-T", script, "-o", elf, *objects)
+    sym = symbols_of(elf)
+    chip_image, slow_image = OUT / (name + "-chip.bin"), OUT / (name + "-slow.bin")
+    run(tool("m68k-amiga-elf-objcopy"), "-O", "binary", "-j", ".chip.text", "-j", ".chip.rodata", elf, chip_image)
+    run(tool("m68k-amiga-elf-objcopy"), "-O", "binary", "-j", ".text", "-j", ".data", elf, slow_image)
+    chip_data, slow_data = chip_image.read_bytes(), slow_image.read_bytes()
+    if len(chip_data) != sym["__chip_image_end"] - chip_base or len(slow_data) != sym["__slow_image_end"] - slow_base:
+        sys.exit("%s: the parts are not where the script put them" % name)
+    check_placement(name, machine, sym, elf)
+    chip_memory = sym["__chip_end"] - chip_base
+    slow_memory = sym["_stack_top"] - slow_base
+    slow = (slow_data, (len(slow_data) + 511) // 512 * 512, slow_memory, slow_base)
+    chip_sectors = (len(chip_data) + 511) // 512 * 512
+    boot_memory = max(chip_memory, chip_sectors + slow[1])
+    if boot_memory > chip_len:
+        sys.exit("%s: the staged images exceed the chip region by %d bytes" % (name, boot_memory - chip_len))
+    chip = (chip_data, chip_sectors, boot_memory, chip_base)
+    LAST_PARTS[name] = {"chip": chip_memory, "chip_image": len(chip_data), "slow": slow_memory, "slow_image": len(slow_data),
+                        "chip_symbols": {k: sym[k] for k in CHIP_SYMS if k in sym}}
+    return chip, slow
+
+
+def check_placement(name, machine, sym, elf):
+    """The link map's check: every chip symbol lies in the chip part, the program's code in the slow part, and the parts stay
+    clear of each other, the data area and the Kickstart's low slow memory."""
+    chip_base, chip_end = MACHINES[machine], sym["__chip_end"]
+    slow_base, slow_end = SLOW_BASE[machine], sym["_stack_top"]
+    for key in CHIP_SYMS:
+        if key not in sym:              # not linked into this program (the war has no loader, so no raw track)
+            continue
+        if not chip_base <= sym[key] < chip_end:
+            sys.exit("%s: %s is at $%X, outside the chip part $%X-$%X" % (name, key, sym[key], chip_base, chip_end))
+    if not slow_base <= sym["_start"] < slow_end:
+        sys.exit("%s: the program's start is at $%X, outside the slow part" % (name, sym["_start"]))
+    if chip_end > DATA_BASE[machine] and machine == "a1200":
+        sys.exit("%s: the chip part runs into the data area" % name)
+    if machine == "a500" and chip_end > 0x80000:
+        sys.exit("%s: the chip part ends at $%X, past the A500's 512 KB" % (name, chip_end))
+    if slow_end > DATA_BASE[machine] + DATA_ROOM and machine == "a500" and slow_base < DATA_BASE[machine] + DATA_ROOM:
+        sys.exit("%s: the slow part overlaps the data area" % name)
+    if machine == "a500" and not (slow_base >= DATA_BASE[machine] + DATA_ROOM and slow_end <= 0xC80000):
+        sys.exit("%s: the slow part $%X-$%X is not above the data area and inside the slow memory" % (name, slow_base, slow_end))
+    if machine == "a1200" and not (slow_base >= chip_end and slow_end <= DATA_BASE[machine]):
+        sys.exit("%s: the slow part $%X-$%X is not between the chip part and the data area" % (name, slow_base, slow_end))
+
+
+def build_program_parts(name, sources, defines, machine, two):
+    """One machine's parts of a disk: (chip, slow), slow None for a program with one part."""
+    if two:
+        return build_two_parts(name, sources, defines, machine)
+    data, file_size, memory = build_program(name, sources, defines, machine)
+    return (data, file_size, memory, MACHINES[machine]), None
+
+
+def make_adf(name, sources, defines, files=(), two=False):
     """One disk for both machines: name.adf. The layout is disk/layout.py: the boot block and the directory first, then the
-    A500's program, the A1200's program and the files (layout.pack_file's tuples), each at a multiple of 512 bytes.
-    Returns (adf, the A500's file size, the A500's memory)."""
-    global programs_bytes
+    parts of the programs (the A500's chip part and slow part, then the A1200's: the boot block's table has one entry for
+    each), then the files (layout.pack_file's tuples), each at a multiple of 512 bytes.
+    Returns (adf, the A500's chip part's file size, its memory)."""
     position = layout.BOOT + layout.DIRECTORY
     images, entries = [], []
-    for machine, base in MACHINES.items():
-        data, file_size, memory = build_program(name + "-" + machine, sources, defines, base)
-        entries.append((position, file_size, memory, base))
-        images.append(data.ljust(file_size, b"\0"))
-        position += file_size
-        if machine == "a500":
-            first = (file_size, memory)
-    programs_bytes = sum(entry[1] for entry in entries)     # both programs on this disk (size_table reads it)
+    first = None
+    for machine in MACHINES:
+        chip, slow = build_program_parts(name + "-" + machine, sources, defines, machine, two)
+        if first is None:
+            first = (chip[1], chip[2])
+        for part in (chip, slow):
+            if part is None:
+                entries.append((0, 0, 0, 0))
+                continue
+            data, file_size, memory, base = part
+            entries.append((position, file_size, memory, base))
+            images.append(data.ljust(file_size, b"\0"))
+            position += file_size
     placed, image = layout.place(files, position)
     images.append(image)
     position += len(image)
@@ -225,6 +330,7 @@ def make_adf(name, sources, defines, files=()):
     for part in images:
         disk[at:at + len(part)] = part
         at += len(part)
+    DISK_USED["used"] = position
     adf = OUT / (name + ".adf")
     adf.write_bytes(bytes(disk))
     return adf, first[0], first[1]
@@ -275,15 +381,70 @@ def check_bench(part, text):
 
 
 def game_sources(campaign):
-    """The sources of a game build: the war (war_check.c for the test, else the campaign's main and its menus)."""
+    """The sources of a game build: the stub for a machine with no slow memory (first: its code starts the chip part), the
+    war (war_check.c for the test, else the campaign's main and its menus)."""
     game = HERE / "game"
+    stub = [HERE / "boot" / "nomem.s", OUT / "nomem_text.s"]
     common = [HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", game / "screen.c",
               game / "input.c", game / "war.c", game / "hand.c", game / "setup.c", OUT / "warart.c"]
     if not campaign:
-        return common + [game / "war_check.c"] + core_sources()
+        return stub + common + [game / "war_check.c"] + core_sources()
     loader = [HERE / "disk" / name for name in ("loader.c", "floppy.c", "floppy_hw.c", "unpack.c")]
-    return (common + loader + [game / "disk.c", game / "text.c", game / "ui.c", game / "scene.c", game / "sfx.c",
-                               game / "campaign.c", game / "main.c", CORE / "mission.c"] + core_sources())
+    return (stub + common + loader + [game / "disk.c", game / "text.c", game / "ui.c", game / "scene.c", game / "sfx.c",
+                                      game / "campaign.c", game / "main.c", CORE / "mission.c"] + core_sources())
+
+
+NOMEM_LINES = [                    # the message on a machine with 512 KB only: (row, text); English, then Danish
+    (80, "MARE NOX NEEDS 1 MB OF MEMORY"),
+    (96, "THIS AMIGA HAS 512 KB ONLY"),
+    (112, "ADD 512 KB SLOW RAM AND RESET"),
+    (144, "MARE NOX KRÆVER 1 MB HUKOMMELSE"),
+    (160, "DENNE AMIGA HAR KUN 512 KB"),
+    (176, "TILFØJ 512 KB LANGSOM RAM OG START IGEN"),
+]
+GLYPH_ORDER = "".join(chr(c) for c in range(32, 127)) + "æøåÆØÅ"   # pc/scene.py's order: the story's font, 101 glyphs
+
+
+def nomem_text_source(font):
+    """nomem_text.s: the message as the stub draws it (boot/nomem.s): row, byte column and glyph count, then the glyphs."""
+    lines = ['        .section .chip.text.nomem,"ax"', "        .align 2", "        .globl nomem_text", "nomem_text:"]
+    for row, text in NOMEM_LINES:
+        if len(text) > 40:
+            sys.exit("the message line is longer than 40 cells: %r" % text)
+        lines.append("        .word %d, %d, %d" % (row, (40 - len(text)) // 2, len(text)))
+        for ch in text:
+            k = GLYPH_ORDER.index(ch)
+            lines.append("        .byte " + ", ".join("0x%02X" % b for b in font[8 * k:8 * k + 8]))
+    lines.append("        .word -1")
+    return "\n".join(lines) + "\n"
+
+
+DISK_USED = {}
+
+
+def memory_report(name_a500):
+    """Prints what the A500 uses and what is free: the chip part, the slow part and the data area. Checks the room for the
+    panel, the unit pictures and the sound: at least 60 KB of chip and 60 KB of slow memory free."""
+    info = LAST_PARTS[name_a500]
+    chip_room = 0x80000 - MACHINES["a500"]
+    slow_room = 0x80000 - 0x10000 - DATA_ROOM      # 512 KB less the Kickstart's low part and the data area
+    slow_used = info["slow"]
+    rows = [("A500 chip  $040000-$080000", chip_room, info["chip"], "stub, pictures, screen, copper, pointer, disk's raw track"),
+            ("A500 slow  $C00000-$C10000", 0x10000, 0, "kept for Kickstart (low part of the slow memory)"),
+            ("A500 slow  $C10000-$C50000", DATA_ROOM, 0, "data area: the words, the story, the missions, the pictures (reserved)"),
+            ("A500 slow  $C50000-$C80000", SLOW_LEN["a500"], slow_used, "program: code, constants, data, bss, stack"),
+            ("A500 slow  free", slow_room - slow_used, None, "room for the panel, the unit pictures and the sound")]
+    print("%-28s %8s %8s %8s  %s" % ("area", "size", "used", "free", "what"))
+    for label, size, used, what in rows:
+        if used is None:
+            print("%-28s %8d %8s %8d  %s" % (label, size, "", size, what))
+        else:
+            print("%-28s %8d %8d %8d  %s" % (label, size, used, size - used, what))
+    chip_free = chip_room - info["chip"]
+    slow_free = slow_room - slow_used
+    if chip_free < 60 * 1024 or slow_free < 60 * 1024:
+        sys.exit("not enough free memory: chip %d bytes, slow %d bytes (60 KB each are wanted)" % (chip_free, slow_free))
+    print("A500 chip free %d bytes, slow free %d bytes (60 KB each wanted)" % (chip_free, slow_free))
 
 
 def reference_war(ticks=WAR_TICKS):
@@ -339,20 +500,90 @@ def war_input_orders():
                WAIT_PICTURES))
 
 
+TELL_STATE, TELL_LANG, TELL_BUSY = 60, 61, 62     # bench/tell.h
+STATES = {"loading": 1, "title": 2, "sides": 3, "missions": 4, "story": 5, "goal": 6, "war": 7, "won": 8, "lost": 9,
+          "free": 10, "freewar": 11, "help": 12, "nomem": 13, "intro": 14, "task": 15}
+WAIT_STATE = 6000                  # pictures a wait may take for a state or a file (2 minutes at 50 a second)
+KEY_RUN = 10                       # pictures run after a key, so the screen can change before the next wait
+SETTLE = 30                        # pictures after a state for a stable capture
+
+
+def wait_idle():
+    """No file is being read: a key pressed while a file loads is lost (the first run's cause of late pictures)."""
+    return "told %d 0 %d\n" % (TELL_BUSY, WAIT_STATE)
+
+
+def wait_state(name, lang=None):
+    """Waits for the screen to be in the state name (and the language, when given), with no file being read."""
+    text = "told %d %d %d\n" % (TELL_STATE, STATES[name], WAIT_STATE) + wait_idle()
+    if lang is not None:
+        text += "told %d %d %d\n" % (TELL_LANG, lang, WAIT_STATE)
+    return text
+
+
+def press(key):
+    """A key (Amiga code, as text) after the loads: a file read in progress would take it."""
+    return wait_idle() + "key %s\nrun %d\n" % (key, KEY_RUN)
+
+
+def shot(name, colours, state=None, lang=None):
+    """A picture of the screen at its state (waited for) with at least colours of them."""
+    text = wait_state(state, lang) if state else wait_idle()
+    return text + "run %d\npicture %s %d\n" % (SETTLE, name, colours)
+
+
 def campaign_orders():
-    """The campaign test (campaign-test.adf, CAMP_TEST: Help wins a war): the title, Campaign, Mandate, mission 1 (the story, the
-    goal, the war), a win by Help, the win's story and the next mission's, then Esc out of the war and out of the missions. Keys
-    are Amiga codes: Return 44, Esc 45, Down 4D, Help 5F. Return skips a scene and passes a page; in the war it does nothing.
-    Each picture has colours at least as asked (too few is a failure)."""
-    key = "key 44\nrun 100\n"
-    return ("# the campaign: the title, Campaign, Mandate, mission 1 (the story, the goal, the war), a test win (Help), the win's\n"
-            "# story and the next mission's, then Esc out of a war and out of the missions; each picture has colours (too few fails)\n"
-            "run 6000\npicture title 10\nkey 44\nrun 20\npicture sides 6\nkey 4D\nkey 44\nrun 20\npicture missions 6\n"
-            + key * 7 +
-            "picture war 1\nrun 100\nkey 5F\nrun 100\n"
-            + key * 4 +
-            "key 45\nrun 60\npicture missions_again 6\nkey 45\nrun 60\nkey 45\nrun 60\npicture title_again 10\n"
-            "picture time 99\n")
+    """The campaign test (campaign-test.adf, CAMP_TEST: Help wins a war). The keys and the pictures wait for the screen's state
+    (told word 60), the language (61) and for no file to be read (62 = 0): a picture is taken of the screen it is named for.
+    The title (English and Danish), the help page, the sides, a mission (its story, the goal page, the war), a win by Help,
+    the next mission's story, goal and war, Esc out of the war and the menus, a free war's menu, and the title again.
+    Return passes a page and skips a scene; in a war Return does nothing; Esc leaves a war or a page. Amiga codes: Up 4C,
+    Down 4D, Return 44, Esc 45, Help 5F. Each picture has colours at least as asked (too few is a failure)."""
+    return ("# the campaign: each picture is taken when the screen is in its state (told word 60), in the language (61), with no\n"
+            "# file being read (62 = 0); each key waits the same way. Too few colours is a failure, a wait too long is a failure.\n"
+            "told 0 %d %d\n" % (MARK0, WAIT_PICTURES)
+            + wait_state("title", 0) + "run 1\npicture title 10\n"
+            + press("4D") + press("4D") + press("44") + shot("help", 4, "help")
+            + press("45") + wait_state("title")
+            + press("4D") + press("44") + shot("title_da", 10, "title", 1)
+            + press("44") + wait_state("title", 0)
+            + press("4C") + press("4C") + press("4C") + press("44") + shot("sides", 6, "sides")
+            + press("4D") + press("44") + shot("missions", 6, "missions")
+            + press("44") + shot("intro", 2, "intro")
+            + press("44") + shot("story", 2, "story")
+            + press("44") + shot("task", 2, "task")
+            + press("44") + shot("goal", 2, "goal")
+            + press("44") + shot("war", 1, "war")
+            + press("5F") + shot("won", 2, "won")            # Help wins the war (the test's key)
+            + press("44") + shot("next_story", 2, "story")  # the win's scene skipped: the next mission's story
+            + press("44") + shot("next_task", 2, "task")
+            + press("44") + shot("next_goal", 2, "goal")
+            + press("44") + shot("next_war", 1, "war")
+            + press("45") + shot("missions_again", 6, "missions")  # Esc out of the war: the won mark
+            + press("45") + shot("sides_again", 6, "sides")
+            + press("45") + shot("title_again", 10, "title")
+            + press("4D") + press("44") + shot("free", 6, "free")   # the free war's menu
+            + press("45") + shot("title_end", 10, "title")
+            + "picture time 99\n")
+
+
+def nomem_orders():
+    """The message of a machine with 512 KB only (the disk mare-nox-amiga.adf, no slow memory): after the boot the stub's
+    picture has two colours at least (black and white text), and the picture is kept."""
+    return ("told %d %d 1200\nrun 1\npicture message 2\nrun 100\nword %d %d\n"
+            "picture message_later 2\npicture time 99\n"
+            % (TELL_STATE, STATES["nomem"], TELL_STATE, STATES["nomem"]))
+
+
+def check_nomem(text):
+    """The message ran (no fault, the end came) and the picture had its two colours; a blank screen is too few colours."""
+    short = [int(n) for n in re.findall(r"too few, at least (\d+) were asked for", text)]
+    if "fault:" in text or "of the Amiga in" not in text or "waited too long" in text or any(n != 99 for n in short):
+        sys.exit("the message test failed (no message, or a blank screen):\n" + text)
+    message = re.search(r"([\d.]+) s: message,", text)
+    if not message:
+        sys.exit("the memory message was not captured:\n" + text)
+    print("nomem: the 512 KB A500 shows the memory message at %s s" % message.group(1))
 
 
 PLAYER_GAP = 1250                  # a picture every 25 s of game time (PAL: 50 pictures a second)
@@ -410,44 +641,52 @@ def diag_orders():
     return "\n".join(lines) + "\n"
 
 
-def size_table(packed, programs):
-    """Prints what is on the disk: each file's size unpacked and packed, the programs, the room left for the sound."""
+def size_table(packed):
+    """Prints what is on the disk: each file's size unpacked and packed, the parts of the programs, the room left for the sound."""
     print("%-16s %9s %9s  %s" % ("file", "unpacked", "on disk", "method"))
     for name, packed_data, unpacked, method in packed:
         print("%-16s %9d %9d  %s" % (name, unpacked, len(packed_data), "packed" if method else "stored"))
-    used = layout.BOOT + layout.DIRECTORY + programs + sum(len(f[1]) for f in packed)
-    print("programs %d, files %d, boot and directory %d: %d bytes of %d used; %d kept for the sound (%d bytes free)"
-          % (programs, sum(len(f[1]) for f in packed), layout.BOOT + layout.DIRECTORY, used, DISK, SOUND_ROOM,
-             DISK - used))
+    used = DISK_USED["used"]
+    print("boot and directory %d, parts and files %d: %d bytes of %d used; %d kept for the sound (%d bytes free)"
+          % (layout.BOOT + layout.DIRECTORY, used - layout.BOOT - layout.DIRECTORY, used, DISK, SOUND_ROOM, DISK - used))
     if used + SOUND_ROOM > DISK:
         sys.exit("the disk has no room kept for the sound: %d bytes used" % used)
 
 
 def game():
     """Three disks of the game: war-check.adf (the CI's war, timed), campaign-test.adf (the campaign with a test win: Help),
-    and mare-nox-amiga.adf (the game). All have the same files; the words_ids.h of the words is made here for the code."""
+    and mare-nox-amiga.adf (the game). All have the same files; the words_ids.h of the words and the no-memory message are
+    made here for the code."""
     OUT.mkdir(parents=True, exist_ok=True)
     run(sys.executable, HERE / "view" / "convert.py", OUT / "art.c", OUT / "warart.c")
     (OUT / "words_ids.h").write_text(campaign_files.words_header())
     values = reference_war()
     long_values = reference_war(WAR_LONG_TICKS)
-    packed = [layout.pack_file(name, data) for name, data in assets.files() + campaign_files.files()]
-    war_adf, war_size, war_memory = make_adf("war-check", game_sources(False), ["-DWAR_TEST"], packed)
+    pieces = assets.files() + campaign_files.files()
+    (OUT / "nomem_text.s").write_text(nomem_text_source(dict(pieces)["font"]))
+    packed = [layout.pack_file(name, data) for name, data in pieces]
+    war_adf, war_size, war_memory = make_adf("war-check", game_sources(False), ["-DWAR_TEST"], packed, two=True)
     (OUT / "war.orders").write_text(war_orders(values))
-    long_adf, _, _ = make_adf("war-long", game_sources(False), ["-DWAR_TEST", "-DWAR_CHECK_TICKS=%d" % WAR_LONG_TICKS], packed)
+    long_adf, _, _ = make_adf("war-long", game_sources(False), ["-DWAR_TEST", "-DWAR_CHECK_TICKS=%d" % WAR_LONG_TICKS],
+                                      packed, two=True)
     (OUT / "war-long.orders").write_text(war_orders(long_values, WAR_LONG_TICKS, walk=True))
     print("long war: %s, %d checksums for the test" % (long_adf.name, len(long_values)))
     (OUT / "war-input.orders").write_text(war_input_orders())
     (OUT / "campaign.orders").write_text(campaign_orders())
+    (OUT / "nomem.orders").write_text(nomem_orders())
+    (OUT / "nomem-probe.orders").write_text(
+        "run 250\npicture boot_05s 1\nrun 250\npicture boot_10s 1\n"
+        "run 700\npicture boot_24s 1\ntasks\n")
     (OUT / "player.orders").write_text(player_orders())
     (OUT / "diag.orders").write_text(diag_orders())
-    print("war: %s, the A500's program %d bytes on the disk, %d bytes of memory, %d checksums for the test"
+    print("war: %s, the A500's chip part %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (war_adf.name, war_size, war_memory, len(values)))
-    adf, file_size, memory = make_adf("campaign-test", game_sources(True), ["-DCAMP_TEST", "-DNOX_MISSIONS"], packed)
-    print("campaign test: %s, the A500's program %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
-    adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(True), ["-DNOX_MISSIONS"], packed)
-    size_table(packed, programs_bytes)           # the game's disk, the one that ships: both programs as they are on it
-    print("game: %s, the A500's program %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
+    adf, file_size, memory = make_adf("campaign-test", game_sources(True), ["-DCAMP_TEST", "-DNOX_MISSIONS"], packed, two=True)
+    print("campaign test: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
+    adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(True), ["-DNOX_MISSIONS"], packed, two=True)
+    print("game: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
+    memory_report("mare-nox-amiga-a500")
+    size_table(packed)
 
 
 def allocated_elf_bytes(path):
@@ -503,7 +742,7 @@ def check_game(text, ticks=WAR_TICKS):
 def check_input(text):
     """The pointer, the clicks and the orders ran to the end of the war: no fault, the told word of the end came, the pictures
     had colours, and the hand's counts are the ones the script makes: one unit ordered by one right click, two clicks that chose
-    (D1 and D2 at the end; the words 43 and 44 are checked by the orders themselves)."""
+    (D1 and D2 at the end; the words 19 and 20 are checked by the orders themselves)."""
     short = [int(n) for n in re.findall(r"too few, at least (\d+) were asked for", text)]
     if "fault:" in text or "of the Amiga in" not in text or "waited too long" in text or any(n != 99 for n in short):
         sys.exit("the test failed:\n" + text)
@@ -524,8 +763,10 @@ def check_campaign(text):
     short = [int(n) for n in re.findall(r"too few, at least (\d+) were asked for", text)]
     if "fault:" in text or "of the Amiga in" not in text or "waited too long" in text or any(n != 99 for n in short):
         sys.exit("the campaign test failed:\n" + text)
-    print("campaign: the title, the sides, a mission (story, briefing, war), a win by the test key, the stories and back to the "
-          "menus ran; the pictures are in the artifact")
+    title = re.search(r"([\d.]+) s: title,", text)
+    if not title:
+        sys.exit("the title was not captured:\n" + text)
+    print("campaign: title ready at %s s; menus, stories, task, goal, war and a win by the test key passed" % title.group(1))
 
 
 def check_view(text):
@@ -576,7 +817,27 @@ def check_loader(text):
     print("loader: the four test files load from the disk with the PC's sizes and sums")
 
 
+def test_rom():
+    """Build the ROM used only by the 512 KB emulator test."""
+    boot = HERE / "boot"
+    disk = HERE / "disk"
+    name = OUT / "test-512kb"
+    sources = [boot / "test512_start.s", boot / "test512.c", boot / "rt.c",
+               disk / "floppy_hw.c", disk / "floppy.c"]
+    objects = compile_sources(OUT / "obj" / name.name, sources, [])
+    elf, rom = name.with_suffix(".elf"), name.with_suffix(".rom")
+    gcc = tool("m68k-amiga-elf-gcc")
+    run(gcc, "-m68000", "-nostdlib", "-static", "-T", boot / "test512.ld", "-o", elf, *objects)
+    run(tool("m68k-amiga-elf-objcopy"), "-O", "binary", elf, rom)
+    data = rom.read_bytes()
+    if len(data) > 256 * 1024:
+        sys.exit("the 512 KB test ROM exceeds 256 KB")
+    rom.write_bytes(data.ljust(256 * 1024, b"\0"))
+
+
 def main(argv):
+    if argv[1:2] == ["test-rom"]:
+        return test_rom()
     if argv[1:2] == ["bench"]:
         return bench()
     if argv[1:2] == ["view"]:
@@ -599,6 +860,8 @@ def main(argv):
         return check_campaign(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 5 and argv[2] == "bench":
         return check_bench(argv[3], Path(argv[4]).read_text(errors="replace"))
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "nomem":
+        return check_nomem(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "view":
         return check_view(Path(argv[3]).read_text(errors="replace"))
     sys.exit(__doc__)

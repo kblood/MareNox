@@ -7,6 +7,7 @@
    This is the simple version of pc/story.c: pictures cut in (no transitions), the words all at once (no letter by letter),
    waits, choices and clears. Parts, faces, stars, scans and effects are not drawn yet (docs/AMIGA.md). Time counts pictures:
    one picture is 20 ms. Plain C89. */
+#include "../bench/tell.h"
 #include "disk.h"
 #include "input.h"
 #include "scene.h"
@@ -151,7 +152,7 @@ static int choose(const nox_u8 *e)
     rows[1].n = (int)len[1];
     rows[1].ok = 1;
     for (;;) {
-        r = ui_menu(rows, 2, &at, SAY_Y);
+        r = ui_menu(rows, 2, &at, SAY_Y, 0);
         if (r == UI_CHOSEN)
             return at;
         if (r == UI_BACK)
@@ -159,7 +160,7 @@ static int choose(const nox_u8 *e)
     }
 }
 
-int scene_play(const char *name, int lang)
+int scene_play(const char *name, int lang, int state)
 {
     int chooses = 0, lng = lang ? 1 : 0;
     unsigned long combo = 0, idx = 0, count, dur, now = 0, pause = 0, start;
@@ -174,6 +175,7 @@ int scene_play(const char *name, int lang)
     tl = timeline(tbl, chooses, lng, combo);
     dur = rd32(tl);
     count = rd32(tl + 4);
+    told[TELL_STATE] = 0;
     in_flush();
     start = scr_frames();
     for (;;) {
@@ -232,6 +234,8 @@ int scene_play(const char *name, int lang)
                 break;
             }
         }
+        if (now >= SKIP_AFTER)
+            told[TELL_STATE] = (nox_u16)state;
     }
     return 0;
 }

@@ -2,6 +2,7 @@
    the rules run by core/mission.c, the map, and the words. Plain C89. */
 #include "../../core/nox.h"
 #include "../../core/mission.h"
+#include "../bench/tell.h"
 #include "campaign.h"
 #include "disk.h"
 #include "input.h"
@@ -89,17 +90,17 @@ const nox_u8 *camp_text(const nox_u8 *blob, int i, int lang, int *n)
 }
 
 /* The war until it ends: the rules are ticked by war_frame; Esc leaves it. The result is the player's (slot 0). */
-static int run_war(void)
+static int run_war(int state)
 {
     war_begin(0);
+    war_look_at_ours();
     for (;;) {
         int k;
 
         if (nox_winner() != NOX_NONE)
             break;
-        if (war_ticks() == 0)
-            war_look_at_ours();
         war_frame();
+        told[TELL_STATE] = (nox_u16)state;
         k = in_key();
         if (k == KEY_ESC)
             return CAMP_QUIT;
@@ -119,7 +120,7 @@ int camp_mission_war(const nox_u8 *blob, nox_u16 seed)
         return CAMP_LOST;
     if (nox_mission(rules, map, seed))
         return CAMP_LOST;
-    return run_war();
+    return run_war(ST_WAR);
 }
 
 int camp_free_war(int side, int foe, int map, int level, nox_u16 seed)
@@ -129,5 +130,5 @@ int camp_free_war(int side, int foe, int map, int level, nox_u16 seed)
     nox_put_bld(MAIN[foe], 26, 27);
     nox_computer(1);
     nox_level(1, (nox_u8)level);
-    return run_war();
+    return run_war(ST_FREEWAR);
 }

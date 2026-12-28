@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
 
-      - name: Fetch the test harness and the emulator, make the test program
+      - name: Fetch the harness and emulator sources
         run: |
           mkdir -p ~/rust-amiga ~/vamiga ~/tools/gcc ~/tools/roms
           cd ~/rust-amiga && git init -q && git fetch -q --depth 1 "$RUST_AMIGA" "$RUST_AMIGA_COMMIT" && git checkout -q FETCH_HEAD
@@ -42,8 +42,35 @@ jobs:
           for rom in 20260820 svn55696; do for part in rom ext; do
             cp Resources/Assets.xcassets/Binary/aros-$rom-$part.dataset/*.bin ~/tools/roms/aros-$rom-$part.bin
           done; done
+      - name: Restore the headless runner
+        id: runner-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/tools/look
+          key: ${{ runner.os }}-${{ runner.arch }}-amiga-look-${{ env.RUST_AMIGA_COMMIT }}-${{ env.VAMIGA_COMMIT }}-slow-kb
+
+      - name: Build the headless runner
+        if: steps.runner-cache.outputs.cache-hit != 'true'
+        run: |
+          # The harness gives an A500 512 KB of slow memory; SLOW_KB (set by the test, or unset: 512) makes it another size, for
+          # the test of a machine with no slow memory (the copy is patched here only, not in rust-amiga)
+          python3 - <<'PYEOF'
+          from pathlib import Path
+          h = Path.home() / "rust-amiga" / "bare" / "test" / "look.h"
+          s = h.read_text()
+          old = "v.set(Opt::MEM_SLOW_RAM, aga ? 0 : 512);"
+          assert s.count(old) == 1, "look.h has no slow memory line"
+          h.write_text(s.replace(old, "v.set(Opt::MEM_SLOW_RAM, aga ? 0 : (std::getenv(\"SLOW_KB\") ? std::atoi(std::getenv(\"SLOW_KB\")) : 512));"))
+          PYEOF
           cmake -S ~/rust-amiga/bare/test -B ~/look -DVAMIGA="$HOME/vamiga" && cmake --build ~/look --target look -j 4
           cp ~/look/look ~/tools/
+
+      - name: Cache the headless runner
+        if: steps.runner-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/tools/look
+          key: ${{ steps.runner-cache.outputs.cache-primary-key }}
 
       - name: Fetch the GCC for the 68000
         run: |
@@ -62,111 +89,10 @@ jobs:
           python3 amiga/make.py view
           python3 amiga/make.py game
           python3 amiga/make.py loader
+          python3 amiga/make.py test-rom
 
-      - name: Run the war in vAmiga, A500 and A1200 (no sound, no window)
-        run: |
-          mkdir -p test-results/amiga
-          failed=0
-          rm -f test-results/amiga/aga-ok
-          # The war (step 1): 600 ticks against the PC's checksums, on the A500 and the A1200 with the test's memory ...
-          for machine in a500 aga; do
-            python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
-              amiga/built/war-check.adf amiga/built/war.orders test-results/amiga/war-$machine \
-              > test-results/amiga/war-$machine.txt 2>&1 || true
-            echo "== war on $machine"
-            if python3 amiga/make.py check game test-results/amiga/war-$machine.txt; then
-              if [ $machine = aga ]; then touch test-results/amiga/aga-ok; fi
-            else
-              failed=1
-            fi
-          done
-          # ... and on an A500 with one megabyte only: 512 KB of chip and 512 KB of slow memory, no fast memory (the older AROS starts on it)
-          python3 - <<'PYEOF'
-          import sys
-          from pathlib import Path
-          sys.path.insert(0, str(Path.home() / "rust-amiga" / "bare" / "test"))
-          import emulate
-          code, said = emulate.look(str(Path.home() / "tools" / "look"), "a500", Path.home() / "tools" / "roms", "amiga/built/war-check.adf",
-                                    "amiga/built/war.orders", Path("test-results/amiga/war-a500-1mb"), rom="aros-svn55696", fast=0)
-          Path("test-results/amiga/war-a500-1mb.txt").write_text(said)
-          print(said)
-          PYEOF
-          echo "== war on a500 with one megabyte"
-          python3 amiga/make.py check game test-results/amiga/war-a500-1mb.txt || failed=1
-          # The A1200 with the default AROS did not reach its marks: the older AROS (the one that starts on one megabyte) is tried as an
-          # experiment. Its result is printed and kept; it does not fail the job.
-          python3 - <<'PYEOF'
-          import sys
-          from pathlib import Path
-          if Path("test-results/amiga/aga-ok").exists():
-              sys.exit(0)
-          sys.path.insert(0, str(Path.home() / "rust-amiga" / "bare" / "test"))
-          import emulate
-          try:
-              code, said = emulate.look(str(Path.home() / "tools" / "look"), "aga", Path.home() / "tools" / "roms", "amiga/built/war-check.adf",
-                                        "amiga/built/war.orders", Path("test-results/amiga/war-aga-svn55696"), rom="aros-svn55696", fast=0)
-          except Exception as e:
-              said = "experiment failed: %s" % e
-          Path("test-results/amiga/war-aga-svn55696.txt").write_text(said)
-          print("== experiment: war on the A1200 with the older AROS")
-          print(said)
-          PYEOF
-          # The pointer and the orders (step 2): the mouse moves, two clicks, orders, the window at the edge; the pictures are kept
-          for machine in a500 aga; do
-            if [ $machine = aga ] && [ ! -f test-results/amiga/aga-ok ]; then continue; fi
-            python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
-              amiga/built/war-check.adf amiga/built/war-input.orders test-results/amiga/input-$machine \
-              > test-results/amiga/input-$machine.txt 2>&1 || true
-            echo "== pointer and orders on $machine"
-            python3 amiga/make.py check input test-results/amiga/input-$machine.txt || failed=1
-          done
-          # The campaign (menus, a mission from the disk with its story and briefing, a test win by Help, the menus again): the disk
-          # campaign-test.adf. The data is in slow memory at $C00000, so the A500 runs with 512 KB of chip and 512 KB of slow memory
-          # (the one-megabyte setting, the older AROS); the default A500 has no slow memory there. The A1200 runs as it is.
-          python3 - <<'PYEOF'
-          import sys
-          from pathlib import Path
-          sys.path.insert(0, str(Path.home() / "rust-amiga" / "bare" / "test"))
-          import emulate
-          code, said = emulate.look(str(Path.home() / "tools" / "look"), "a500", Path.home() / "tools" / "roms", "amiga/built/campaign-test.adf",
-                                    "amiga/built/campaign.orders", Path("test-results/amiga/campaign-a500-1mb"), rom="aros-svn55696", fast=0)
-          Path("test-results/amiga/campaign-a500-1mb.txt").write_text(said)
-          print(said)
-          PYEOF
-          echo "== campaign on a500 with one megabyte"
-          python3 amiga/make.py check campaign test-results/amiga/campaign-a500-1mb.txt || failed=1
-          for machine in aga; do
-            if [ ! -f test-results/amiga/aga-ok ]; then continue; fi
-            python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
-              amiga/built/campaign-test.adf amiga/built/campaign.orders test-results/amiga/campaign-$machine \
-              > test-results/amiga/campaign-$machine.txt 2>&1 || true
-            echo "== campaign on $machine"
-            python3 amiga/make.py check campaign test-results/amiga/campaign-$machine.txt || failed=1
-          done
-          exit $failed
-
-      - name: The long war in vAmiga, A500 (3000 ticks, the PC's checksums, the pointer moves round the window all the time)
-        run: |
-          mkdir -p test-results/amiga
-          python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms a500 \
-            amiga/built/war-long.adf amiga/built/war-long.orders test-results/amiga/war-long-a500 \
-            > test-results/amiga/war-long-a500.txt 2>&1 || true
-          echo "== long war on a500"
-          python3 amiga/make.py check war-long test-results/amiga/war-long-a500.txt
-
-      - name: Run the loader in vAmiga, A500 and A1200 (four files from the disk, their sums)
-        run: |
-          mkdir -p test-results/amiga
-          failed=0
-          for machine in a500 aga; do
-            if [ $machine = aga ] && [ ! -f test-results/amiga/aga-ok ]; then continue; fi
-            python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
-              amiga/built/loadtest.adf amiga/built/loadtest.orders test-results/amiga/loader-$machine \
-              > test-results/amiga/loader-$machine.txt 2>&1 || true
-            echo "== loader on $machine"
-            python3 amiga/make.py check loader test-results/amiga/loader-$machine.txt || failed=1
-          done
-          exit $failed
+      - name: Run the game, loader, bench and view in vAmiga
+        run: python3 amiga/test_emulator.py
 
       - name: The loader's tests on the PC (the track decoder, the unpacker, the loader; with sanitizers)
         if: always()
@@ -180,38 +106,6 @@ jobs:
           ./work/loader_test work
           python3 -c "import sys; sys.path.insert(0, '..'); import lz; open('work/u.bin','wb').write(bytes(i*i % 251 for i in range(30000))); open('work/u.pk','wb').write(lz.pack(bytes(i*i % 251 for i in range(30000))))"
           ./work/unpack_test work/u.pk work/u.bin 30000
-
-      - name: Run the bench and the view in vAmiga (after the war; also when the war failed)
-        if: always()
-        run: |
-          mkdir -p test-results/amiga
-          failed=0
-          # A probe first: where the processor is, and a watch of the places it runs in (for a bench that does not end). Never fails.
-          python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms a500 \
-            amiga/built/bench-fight.adf amiga/built/probe-fight.orders test-results/amiga/probe-fight-a500 \
-            > test-results/amiga/probe-fight-a500.txt 2>&1 || true
-          cp amiga/built/bench-fight-a500.elf test-results/amiga/
-          ~/tools/gcc-src/extension/bin/linux/opt/m68k-amiga-elf/bin/nm -n amiga/built/bench-fight-a500.elf > test-results/amiga/bench-fight.map || true
-          for part in fight walk game; do
-            for machine in a500 aga; do
-              # the A1200 only when the war got its marks on it (else each run waits 20 minutes for them)
-              if [ $machine = aga ] && [ ! -f test-results/amiga/aga-ok ]; then continue; fi
-              python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
-                amiga/built/bench-$part.adf amiga/built/bench-$part.orders test-results/amiga/$part-$machine \
-                > test-results/amiga/$part-$machine.txt 2>&1 || true
-              echo "== bench $part on $machine"
-              python3 amiga/make.py check bench $part test-results/amiga/$part-$machine.txt || failed=1
-            done
-          done
-          for machine in a500 aga; do
-            if [ $machine = aga ] && [ ! -f test-results/amiga/aga-ok ]; then continue; fi
-            python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
-              amiga/built/view.adf amiga/built/view.orders test-results/amiga/view-$machine \
-              > test-results/amiga/view-$machine.txt 2>&1 || true
-            echo "== view on $machine"
-            python3 amiga/make.py check view test-results/amiga/view-$machine.txt || failed=1
-          done
-          exit $failed
 
       - if: always()
         uses: actions/upload-artifact@v4

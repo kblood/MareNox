@@ -20,7 +20,7 @@
 static const char *const SIDE_KEY[3] = {"quorum", "mandate", "remnant"};
 
 static int lang;                     /* 0 English, 1 Danish */
-static int intro_seen;
+static int intro_seen, scenes_ready;
 static int free_side = 0, free_foe = 1, free_map = 0, free_level = 0;
 static nox_u16 pal[32];              /* 0..15 the story's colours, 16..20 the logo's, the rest black */
 static const nox_u8 *title_pic, *logo_pic;
@@ -87,6 +87,7 @@ static int full_paint = 1;
    cleared; the rows are drawn by ui_menu. */
 static void menu_screen(void)
 {
+    told[TELL_STATE] = 0;
     scr_palette(pal, 0);
     scr_night(0, 0);
     if (full_paint) {
@@ -99,9 +100,9 @@ static void menu_screen(void)
 }
 
 /* A scene: it draws over the menus' screen, so the next menu paints it all again. */
-static void scene(const char *name)
+static void scene(const char *name, int state)
 {
-    scene_play(name, lang);
+    scene_play(name, lang, state);
     full_paint = 1;
 }
 
@@ -179,6 +180,9 @@ static void play_from(int side, int k)
 {
     char name[24];
 
+    if (!scenes_ready) {
+        scenes_ready = scene_load(dk_file("scenes", 0)) == 0;
+    }
     for (;;) {
         const nox_u8 *blob = camp_mission(side * 6 + k);
         const nox_u8 *s;
@@ -186,20 +190,20 @@ static void play_from(int side, int k)
 
         if (!intro_seen) {
             intro_seen = 1;
-            scene("intro");
+            scene("intro", ST_INTRO);
         }
-        scene_mission(name, side, k + 1);
-        scene(name);
+        scene_mission(name, side, k);
+        scene(name, ST_STORY);
         if (!blob)
             return;
         sfx_tune("briefing");
         s = camp_text(blob, 0, lang, &n);        /* the task: word 0 */
         ui_clear_text();
-        if (s && n && ui_page(s, n))
+        if (s && n && ui_page(s, n, ST_TASK))
             return;
         s = camp_text(blob, camp_count(blob), lang, &n);   /* the goal */
         ui_clear_text();
-        if (s && ui_page(s, n))
+        if (s && ui_page(s, n, ST_GOAL))
             return;
         sfx_tune("calm");
         r = camp_mission_war(blob, (nox_u16)scr_frames());
@@ -209,18 +213,18 @@ static void play_from(int side, int k)
             return;
         if (r == CAMP_LOST) {
             sfx_tune("defeat");
-            scene("defeat");
+            scene("defeat", ST_LOST);
             return;
         }
         won[side][k] = 1;
         sfx_tune("victory");
         scene_name(name, "win", SIDE_KEY[side]);
-        scene(name);
+        scene(name, ST_WON);
         if (k == 5) {
             scene_name(name, "end", SIDE_KEY[side]);
-            scene(name);
+            scene(name, ST_STORY);
             if (won[0][5] && won[1][5] && won[2][5])
-                scene("end-hidden");
+                scene("end-hidden", ST_STORY);
             return;
         }
         if (!camp_mission(side * 6 + k + 1))
@@ -246,7 +250,7 @@ static void side_menu(int side)
             rows[k].n = len;
             rows[k].ok = made && (won[side][k] || reached);
         }
-        r = ui_menu(rows, 6, &at, ROW_Y);
+        r = ui_menu(rows, 6, &at, ROW_Y, ST_MISSIONS);
         if (r == UI_BACK)
             return;
         if (r == UI_CHOSEN)
@@ -263,7 +267,7 @@ static void campaign_menu(void)
         menu_screen();
         for (i = 0; i < 3; i++)
             row_word(&rows[i], AW_SIDE_QUORUM + i, 1);
-        r = ui_menu(rows, 3, &at, ROW_Y);
+        r = ui_menu(rows, 3, &at, ROW_Y, ST_SIDES);
         if (r == UI_BACK)
             return;
         if (r == UI_CHOSEN)
@@ -288,7 +292,7 @@ static void free_menu(void)
         len = row_with(text[3], sizeof text[3], AW_M_LEVEL, AW_LVL_0 + free_level);
         rows[3].s = text[3], rows[3].n = len, rows[3].ok = 1;
         row_word(&rows[4], AW_M_START, 1);
-        r = ui_menu(rows, 5, &at, FREE_Y);
+        r = ui_menu(rows, 5, &at, FREE_Y, ST_FREE);
         if (r == UI_BACK)
             return;
         if (r == UI_CHOSEN && at == 4) {
@@ -317,7 +321,7 @@ static void how_to(void)
     for (i = 0; i <= 7; i++) {
         s = txt_word(i < 7 ? AW_HOW_1 + i : AW_HOW_KEYS, lang, &n);
         ui_clear_text();
-        if (ui_page(s, n))
+        if (ui_page(s, n, ST_HELP))
             return;
     }
 }
@@ -334,7 +338,8 @@ static void title_menu(void)
         row_word(&rows[1], AW_M_FREE, 1);
         row_word(&rows[2], AW_M_HOWTO, 1);
         row_word(&rows[3], AW_M_LANG, 1);
-        r = ui_menu(rows, 4, &at, ROW_Y);
+        told[TELL_LANG] = (nox_u16)lang;
+        r = ui_menu(rows, 4, &at, ROW_Y, ST_TITLE);
         if (r == UI_CHOSEN) {
             if (at == 0)
                 campaign_menu();
@@ -364,6 +369,7 @@ int main(void)
     scr_palette(pal, 0);
     scr_fill(0, 0, SCR_W, SCR_H, 0);
     scr_on();
+    told[TELL_STATE] = ST_LOADING;
     if (!load_all())
         for (;;)
             scr_frame();

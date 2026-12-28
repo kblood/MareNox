@@ -13,6 +13,6 @@ int scene_exists(const char *name);
 
 /* Plays a scene in lang (0 English, 1 Danish) to its end. A key or a click after the first second ends it early. A choice
    is the two options, chosen with the mouse or the keys. Returns 1 when the scene was ended early, else 0. */
-int scene_play(const char *name, int lang);
+int scene_play(const char *name, int lang, int state);
 
 #endif

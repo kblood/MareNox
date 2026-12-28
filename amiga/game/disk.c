@@ -1,10 +1,11 @@
 /* The files of the disk for the game, and the memory they are read into (disk.h). Plain C89. */
 #include "../disk/floppy_hw.h"
 #include "../disk/loader.h"
+#include "../bench/tell.h"
 #include "disk.h"
 
 #ifndef DATA_BASE
-#define DATA_BASE 0xC00000UL          /* the A500's slow memory; make.py passes the A1200's place */
+#define DATA_BASE 0xC10000UL          /* the A500's slow memory above its Kickstart part; make.py passes each machine's place */
 #endif
 #define DATA_ROOM 0x40000UL           /* 256 KB for the data: the words, the story, the missions, the pictures */
 
@@ -32,13 +33,20 @@ void *dk_alloc(unsigned long n)
 
 int dk_size(const char *name, unsigned long *size)
 {
-    return nox_file_size(name, size);
+    int r;
+    told[TELL_BUSY] = 1;
+    r = nox_file_size(name, size);
+    told[TELL_BUSY] = 0;
+    return r;
 }
 
 int dk_load(const char *name, void *dest, unsigned long room, unsigned long *size)
 {
     unsigned long got = 0;
-    int r = nox_file_load(name, dest, room, &got);
+    int r;
+    told[TELL_BUSY] = 1;
+    r = nox_file_load(name, dest, room, &got);
+    told[TELL_BUSY] = 0;
     if (size)
         *size = got;
     return r;
@@ -48,7 +56,7 @@ const nox_u8 *dk_file(const char *name, unsigned long *size)
 {
     unsigned long n = 0;
     nox_u8 *mem;
-    if (nox_file_size(name, &n) != NOX_LOAD_OK)
+    if (dk_size(name, &n) != NOX_LOAD_OK)
         return 0;
     mem = (nox_u8 *)dk_alloc(n ? n : 1);
     if (!mem)

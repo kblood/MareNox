@@ -1,10 +1,6 @@
-| The boot block of the Mare Nox disk: 1024 bytes, made into a bootable block by make.py (checksum, the table).
-| Kickstart runs it with A1 = the IORequest of trackdisk.device (its io_Data holds these bytes) and A6 = exec.
-| One disk for both machines: the block looks at the chip set (DENISEID: $F8 in the low byte on AGA, the A1200's Lisa),
-| takes that machine's entry of the table at the end of the block, reserves the memory at the entry's base, reads the
-| program from the disk with trackdisk (CMD_READ), and jumps to the base. The program never gives the machine back.
-| Table entry (16 bytes, A500 first, A1200 second): disk offset of the program, its size on the disk, the memory it takes
-| (image, bss and stack), and its base address. make.py fills the table and the checksum.
+| The boot block reads the program through trackdisk before taking over the machine.
+| The table has two entries per machine: disk offset, disk size, RAM size, final address.
+| The second entry is empty on test disks that have only one part.
         .text
         .globl  bootblock
 bootblock:
@@ -12,32 +8,97 @@ bootblock:
         .byte   0
         .long   0                       | checksum: make.py
         .long   880                     | root block: not used
-        move.l  %a1,%a5                 | the IORequest
-        lea     table(%pc),%a2          | the A500's entry
-        move.w  0xdff07c,%d1            | DENISEID: $FFFF on OCS, $FFFC on ECS, $00F8 on AGA
+        movem.l %d2-%d7/%a2-%a5,-(%sp)
+        move.l  %a1,%a5                 | trackdisk IORequest
+        lea     table(%pc),%a2
+        move.w  0xdff07c,%d1
         andi.w  #0xFF,%d1
-        cmpi.w  #0xF8,%d1
-        bne.s   1f
-        lea     16(%a2),%a2             | the A1200's entry
-1:      move.l  8(%a2),%d0              | the bytes of memory the program takes
-        move.l  12(%a2),%a3             | the base (kept: exec keeps A2 to A6 for us)
+        cmpi.w  #0xF8,%d1               | DENISEID on AGA
+        bne.s   ocs
+        lea     32(%a2),%a2
+        bra.s   allocate
+ocs:    tst.l   20(%a2)
+        beq.s   allocate                | a test disk with no second part
+        move.l  #0xC10000,%a1
+        jsr     -534(%a6)               | TypeOfMem(a1)
+        tst.l   %d0
+        beq     nomem
+        move.l  #0xC7F000,%a1
+        jsr     -534(%a6)
+        tst.l   %d0
+        beq     nomem
+allocate:
+        move.l  8(%a2),%d5              | allocation for chip image, BSS and slow staging
+        move.l  12(%a2),%a3
         move.l  %a3,%a1
+        move.l  %d5,%d0
         jsr     -204(%a6)               | AllocAbs(d0, a1)
         tst.l   %d0
+        beq     fail
+        move.l  %a3,%a0
+        move.l  4(%a2),%d0
+        move.l  (%a2),%d1
+        bsr     read
+        bne     release
+        move.l  20(%a2),%d4
+        beq.s   go                      | the one-part test programs start in chip RAM
+        move.l  %a3,%a4
+        adda.l  4(%a2),%a4              | stage after the chip image, over its future BSS
+        move.l  %a4,%a0
+        move.l  %d4,%d0
+        move.l  16(%a2),%d1
+        bsr     read
+        bne.s   release
+        cmpa.l  #0x100000,%a3
+        bne.s   takeover
+        moveq   #0,%d0
+        moveq   #-1,%d1
+        jsr     -648(%a6)               | CacheControl: turn off caches on the A1200
+takeover:
+        jsr     -120(%a6)               | Disable: there are no more ROM calls
+        move.w  #0x7FFF,0xdff09a
+        move.w  #0x7FFF,0xdff096
+        move.l  28(%a2),%a3
+        move.l  %a3,%a0
+        lsr.l   #2,%d4
+copy:   move.l  (%a4)+,(%a0)+
+        subq.l  #1,%d4
+        bne.s   copy
+go:     jmp     (%a3)
+
+| The 512 KB machine only needs the message code and its screen.
+nomem:  move.l  #13312,%d5
+        move.l  %d5,%d0
+        moveq   #2,%d1                  | MEMF_CHIP
+        jsr     -198(%a6)               | AllocMem(d0, d1)
+        tst.l   %d0
         beq.s   fail
-        move.w  #2,28(%a5)              | io_Command = CMD_READ
-        move.l  %a3,40(%a5)             | io_Data = the base
-        move.l  4(%a2),36(%a5)          | io_Length: the program's bytes on the disk
-        move.l  0(%a2),44(%a5)          | io_Offset: where the program starts on the disk
-        move.l  %a5,%a1
-        jsr     -456(%a6)               | DoIO(a1)
-        tst.b   31(%a5)                 | io_Error
-        bne.s   fail
-        jmp     (%a3)
-fail:
+        move.l  %d0,%a3
+        move.l  %a3,%a0
+        move.l  #2048,%d0
+        move.l  (%a2),%d1
+        bsr.s   read
+        beq.s   go
+release:
+        move.l  %a3,%a1
+        move.l  %d5,%d0
+        jsr     -210(%a6)               | FreeMem(d0, a1)
+fail:   movem.l (%sp)+,%d2-%d7/%a2-%a5
         moveq   #0,%d0
         rts
-        .org    992
+
+| Read d0 bytes at disk offset d1 into a0. The flags report io_Error.
+read:   move.w  #2,28(%a5)              | CMD_READ
+        move.l  %a0,40(%a5)
+        move.l  %d0,36(%a5)
+        move.l  %d1,44(%a5)
+        move.l  %a5,%a1
+        jsr     -456(%a6)               | DoIO(a1)
+        tst.b   31(%a5)
+        rts
+        .org    960
 table:
-        .long   0, 0, 0, 0              | the A500's entry: make.py
-        .long   0, 0, 0, 0              | the A1200's entry: make.py
+        .long   0, 0, 0, 0              | A500 chip
+        .long   0, 0, 0, 0              | A500 slow
+        .long   0, 0, 0, 0              | A1200 chip
+        .long   0, 0, 0, 0              | A1200 CPU-only

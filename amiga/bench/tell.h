@@ -14,6 +14,15 @@
 #define TELL_COUNT 12
 #define TELL_FIRST 13
 
+#define TELL_STATE 60
+#define TELL_LANG 61
+#define TELL_BUSY 62
+
+enum {
+    ST_LOADING = 1, ST_TITLE, ST_SIDES, ST_MISSIONS, ST_STORY, ST_GOAL, ST_WAR,
+    ST_WON, ST_LOST, ST_FREE, ST_FREEWAR, ST_HELP, ST_NOMEM, ST_INTRO, ST_TASK
+};
+
 extern nox_u16 told[TELL_WORDS];
 
 void tell_start(void);       /* stops interrupts and DMA, starts CIA-A timer A counting E-clock pulses */

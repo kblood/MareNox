@@ -23,14 +23,14 @@ void ui_frame(void);
 /* The menu: rows from line y down (16 lines a row), the one at *at highlighted. It is drawn when it starts and when the
    cursor moves; the lines it uses are cleared first. It waits (a frame at a time) until a row is chosen, Esc is pressed, or
    Left or Right is pressed on a row; *at is the row then. Returns one of the UI_ codes. */
-int ui_menu(const struct ui_row *rows, int count, int *at, int y);
+int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state);
 
 /* Waits until a key or a click, for at least frames pictures (0: no minimum). Returns 1 when one came. */
 int ui_wait(unsigned long frames);
 
 /* The text of a page (glyphs, wrapped to 36 characters) in the text area, for How to play and the like: Next (Return,
    Space, a click) or Back (Esc) ends it. Returns 1 for Back, 0 for Next. */
-int ui_page(const nox_u8 *s, int n);
+int ui_page(const nox_u8 *s, int n, int state);
 
 /* Draws a line of centred text in the text area (lines 152 to 255), at line y. */
 void ui_centre(int y, int colour, const nox_u8 *s, int n);
