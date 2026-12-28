@@ -75,8 +75,8 @@ motes = [8, 10]
 en = "Foe houses gone before the clock is at 0"
 da = "Fjendens huse væk, før uret er nul"
 [task]
-en = "Build the refinery by the dark sand.|Haulers bring helium home.|Destroy Core B and what it builds."
-da = "Byg raffinaderi ved mørkt sand.|Høstere henter helium hjem.|Ødelæg Kerne B og det, den bygger."
+en = "Build the refinery by the dark sand.|Haulers bring helium home.|Destroy Core B. Not before 3 min."
+da = "Byg raffinaderi ved mørkt sand.|Høstere henter helium hjem.|Ødelæg Kerne B. Ikke før 3 min."
 [won]
 en = "Core B, hive and foundry: gone.|We count it."
 da = "Kerne B, bistade og støberi: væk.|Vi tæller det."

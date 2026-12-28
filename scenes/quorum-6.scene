@@ -11,7 +11,7 @@ wait 4.8
 say da "Mandatet kommer op ad ryggen.|De Efterladte kommer op fra randen.|Begge vil standse tællingen."
 say en "The Mandate comes up the ridge.|The Remnant come up from the rim.|Both want the count to stop."
 wait 4.8
-say da "Master 5 og 6 står i syd.|Deres signal er vores at holde.|Fnuggene holder sig ved kernen."
+say da "Master 5 og 6 står i syd.|Deres signal er vores at holde.|Støvfnuggene holder sig ved kernen."
 say en "Masts 5 and 6 stand in the south.|Their signal is ours to keep.|Motes stay near the core."
 wait 4.8
 clear

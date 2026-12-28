@@ -98,13 +98,13 @@ shaft = [14, 12]
 rim = [16, 3]
 mid = [12, 13]
 [goal]
-en = "Goal: kill Øje before the clock is at 0"
+en = "Kill the watcher before the clock is 0"
 da = "Mål: ødelæg Øje før uret er nul"
 [task]
-en = "Build an army first:|eight fighters. Øje comes up|on the rim in four minutes."
+en = "Build an army first:|eight fighters. The watcher comes|up on the rim in four minutes."
 da = "Byg først en hær:|otte kæmper. Øje kommer op|på randen om fire minutter."
 [won]
-en = "Øje is down.|We count it."
+en = "The watcher is down.|We count it."
 da = "Øje er nede.|Vi tæller det."
 [lost]
 en = "The landing fell.|No fighter is left.|We count again."
@@ -116,7 +116,7 @@ da = "To ryttere kommer mod basen|fra skaftet. De skyder fra|to felter. Hold bol
 en = "A stilt and two sparks come|from the mast, to the base."
 da = "En stylte og to gnister kommer|fra masten, mod basen."
 [say.eye]
-en = "Øje is on the rim, north-east.|Eight sparks, six stilts, a lance.|It sees our base. It calls waves."
+en = "A watcher is on the rim, north-east.|Eight sparks, six stilts, a lance.|It sees our base. It calls waves."
 da = "Øje er på randen i nordøst.|8 gnister, 6 stylter og en lanse.|Den ser basen. Den kalder bølger."
 [say.wave]
 en = "The first wave is on its way|to the base: one spark. Then two|more, and one more every 90 s."

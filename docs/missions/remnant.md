@@ -97,8 +97,8 @@ behind = [9, 9]
 - Lose: `gone 1 minehead`, `time 608`: the minehead falls, or the clock ends first. The win at 600 s comes before time 608, so that part is not reached.
 - Day and hour: D1 12:00, Minehome gate on the Rim. Night 0.
 - Task
-  - da: "Send rytterne til porten først.|Hold porten, til uret er nul.|Minen må ikke falde."
-  - en: "Send the riders to the gate first.|Hold it until the clock is at 0.|The minehead must not fall."
+  - da: "Ryttere til porten først.|Porten er klippegabet i randen.|Hold den, til uret er nul."
+  - en: "Riders to the gate first.|The gate is the rock gap in the rim.|Hold it until the clock is at 0."
 - Briefing (Old Bo)
   - side (first in the scene), da: "Du leder De Efterladte.|Vi graver, gemmer os og genbruger."
   - side (first in the scene), en: "You lead the Remnant.|We dig, hide and reuse."
@@ -225,7 +225,7 @@ behind = [4, 8]
 - Day and hour: D2 12:00, Dark Sand, the Mandate refinery on the field. Night 0. The Quorum motes are the third side (`third = true`).
 - Task
   - da: "Byg skrotplads først.|Okser bryder portvagterne.|Så ødelæg Mandatets huse."
-  - en: "Build a yard first.|Its oxen break gatekeepers.|Then raze all Mandate houses."
+  - en: "Build a Scrapyard first.|Its oxen break gatekeepers.|Then raze all Mandate houses."
 - Briefing (Signe Marr)
   - screen 1, da: "Det mørke sand er deres nu.|Vi har gravet under dem.|Helium kommer hjem."
   - screen 1, en: "The dark sand is theirs now.|We dug under them.|The helium comes home."
@@ -251,13 +251,13 @@ behind = [4, 8]
   - 150 s, da: "Kasernen laver en astronaut.|Den kommer ud ved siden af den."
   - 150 s, en: "The barracks makes a trooper.|It comes out beside it."
   - 240 s, da: "Skrotpladsen laver okser.|En okse slår et hus hårdt."
-  - 240 s, en: "The yard makes oxen.|An ox hits a building hard."
+  - 240 s, en: "The Scrapyard makes oxen.|An ox hits a building hard."
   - 300 s, da: "Et bolværk forlader kasernen.|Det går mod Mørksandet."
   - 300 s, en: "A bulwark leaves the barracks.|It goes for the dark sand."
   - 600 s, da: "To astronauter kommer op|bag minen. Vend dig om."
   - 600 s, en: "Two troopers come up|behind the minehead. Turn round."
-  - 900 s, da: "Raffinaderiet får kun lidt sand.|Hold øje med høsterne."
-  - 900 s, en: "The refinery gets little sand now.|Watch the haulers."
+  - 900 s, da: "To astronauter forlader kasernen.|De går mod minen.|Vær klar."
+  - 900 s, en: "Two troopers leave the barracks.|They march on the minehead.|Be ready."
 - Surprise (600 s): the hopper's troopers land behind the minehead, so the army must turn back before the refinery falls.
 - Found in the refinery office (Corvane)
   - da: `Raffinaderi 2, mørksand: | 14 helium pr. læs. | Faktureret til Mandatet.`
@@ -314,7 +314,7 @@ timetable = """
 180  move @eastgap
 180  say eastgap
 270  say hold
-300  unit 2 trooper @landing
+300  unit 1 trooper @landing
 300  attack @pad
 300  say wave1
 390  unit 1 trooper @landing
@@ -342,15 +342,15 @@ ne = [27, 6]
 - Lose: `gone 1 mole`, `time 1200`: the mole dies, with Signe in it, or the clock ends first.
 - Day and hour: D3 18:00, Minehome and the Rim. Night 37. The Quorum's watcher and the Mandate are the enemy (`third = true`). The mole and the riders are sent with move orders; the core digs (10 ticks a tile) and the riders ride under with the mole.
 - Task
-  - da: "Først: muldvarp og ryttere til Skjul|Venner kommer op i sydvest.|Ryd pladsen. Muldvarp kommer sidst."
-  - en: "First: mole and riders dig to Hide.|Friends come up in the south-west.|Clear the pad. The mole comes last."
+  - da: "Muldvarp og ryttere til Skjul.|Skjul er i sydvest-hjørnet.|Ryd pladsen i sydøst."
+  - en: "Mole and riders dig to Hide.|Hide is in the south-west corner.|Clear the pad, south-east corner."
 - Briefing (Signe Marr)
   - screen 1, da: "Jeg har set Jorden gennem en hjelm.|Nu vil jeg tale på en åben kanal.|Det er imod listen."
   - screen 1, en: "I have seen Earth through a helmet.|I want to talk on an open channel.|That breaks the list."
   - screen 2, da: "Muldvarpen tager Signe.|To ryttere graver med den.|Den graver til skjul i sydvest."
   - screen 2, en: "The mole takes Signe.|Two riders dig with it.|It digs to the hide, south-west."
-  - screen 3, da: "Venner kommer op i sydvest.|Astronauter holder øståbningen.|Brug ikke den korte vej."
-  - screen 3, en: "Friends come up in the south-west.|Troopers hold the east gap.|Do not take the short way."
+  - screen 3, da: "To kastere og en okse kommer op.|Astronauter holder øståbningen.|Brug ikke den korte vej."
+  - screen 3, en: "Two throwers and an ox come up.|Troopers hold the east gap.|Do not take the short way."
   - screen 4, da: "Astronauter vogter pladsen.|Et bolværk står der også.|Vent på vennerne."
   - screen 4, en: "Mandate troopers guard the pad.|A bulwark stands there too.|Wait for the friends."
 - Text when won
@@ -361,20 +361,20 @@ ne = [27, 6]
   - en: "The mole is lost, and Signe with it.|The names are not read."
 - What the places are: `start` is north of the rim, west; `hide` is in the south-west, out of the enemy's sight; `shaft` is the friends' shaft in the south-west; `patrol` is a Mandate trooper pair on the west side; `pad` is the Last Pad, a rock ring in the south-east, the goal; `eye` is where the Quorum watcher stands, 5 tiles north of the pad, so it sees a unit that hides there but is not within 3 tiles of it; `eastgap` is the east rim gap, and `ne` is where the east-gap troopers come from, north of the rim; `landing` is the south edge, where the waves come up.
 - Enemy at 0 s: the Mandate guard stands at `pad` (`trooper` x2 and a `bulwark`, `move` orders), `trooper` x2 at `patrol`, and the Quorum `watcher` at `eye`.
-- Enemy and friends, by time: at 0 s the Mandate guard stands at `pad` (2 troopers and a bulwark, `move` orders) and the Quorum watcher at `eye`. At 180 s two throwers and an ox come up at `shaft` (ours), and two troopers come from `ne` to `eastgap`. At 300 s two troopers come from `landing` with `attack` to `pad`, and at 390 s one trooper does (the two waves; the second wave has one trooper).
+- Enemy and friends, by time: at 0 s the Mandate guard stands at `pad` (2 troopers and a bulwark, `move` orders) and the Quorum watcher at `eye`. At 180 s two throwers and an ox come up at `shaft` (ours), and two troopers come from `ne` to `eastgap`. At 300 s one trooper comes from `landing` with `attack` to `pad`, and at 390 s one more does (the two waves; each has one trooper).
 - Events (the words said, from the timetable)
-  - 20 s, da: "Astronauter og bolværk har pladsen.|Et Kvorum-øje ser fra nord."
-  - 20 s, en: "Troopers and a bulwark hold the pad.|A Quorum eye watches from the north."
-  - 60 s, da: "Venner kommer op i sydvest snart.|Vent på dem. Hold muldvarpen skjult."
-  - 60 s, en: "Friends come up south-west soon.|Wait for them. Keep the mole hidden."
-  - 180 s, da: "Venner er i sydvest.|Hent dem."
-  - 180 s, en: "Friends are at the south-west.|Fetch them."
-  - 180 s, da: "Astronauter går til øståbningen.|Den korte vej til pladsen er set."
-  - 180 s, en: "Troopers walk to the east gap.|The short way to the pad is watched."
+  - 20 s, da: "Astronauter og bolværk har pladsen.|Et Øje fra Kvorum ser fra nord."
+  - 20 s, en: "Troopers and a bulwark hold the pad.|A Quorum watcher sees from north."
+  - 60 s, da: "To kastere og en okse kommer snart.|Vent på dem. Hold muldvarpen skjult."
+  - 60 s, en: "Two throwers and an ox come up soon.|Wait for them. Keep the mole hidden."
+  - 180 s, da: "Kastere og okse er i sydvest.|Hent dem."
+  - 180 s, en: "Throwers and the ox are south-west.|Fetch them."
+  - 180 s, da: "Astronauter går til øståbningen.|Den ligger midt i østmuren.|Den korte vej til pladsen er set."
+  - 180 s, en: "Troopers walk to the east gap.|It is in the east wall, mid-map.|The short way to the pad is watched."
   - 270 s, da: "Pladsen er ikke fri endnu. Ryd den.|Hold pladsen i et minut.|To bølger kommer."
   - 270 s, en: "The pad is not free yet. Clear it.|Hold the pad for one minute.|Two waves come to it."
-  - 300 s, da: "En bølge astronauter til pladsen.|Mød den med vennerne."
-  - 300 s, en: "A wave of troopers comes to the pad.|Meet it with the friends."
+  - 300 s, da: "En astronaut kommer til pladsen.|Mød den med vennerne."
+  - 300 s, en: "A trooper comes to the pad.|Meet it with the friends."
   - 390 s, da: "Den anden bølge er på vej.|Hold pladsen."
   - 390 s, en: "The second wave is on its way.|Hold the pad."
 - Mole and riders: they wait at `hide` until the first wave has come to the pad and the pad has been calm for 10 seconds; then the mole digs to the pad last. The riders go with it.
@@ -510,8 +510,8 @@ yardat = [22, 2]
   - 200 s, en: "A watcher sees the field.|Keep the shafts standing."
   - 300 s, da: "Et relæ bærer signalet|over randen."
   - 300 s, en: "A relay carries the signal|over the rim."
-  - 554 s, da: "En sten fra Mandatet kommer.|Mast 3 falder for den."
-  - 554 s, en: "A Mandate stone is coming.|Mast 3 falls for it."
+  - 554 s, da: "En sten fra Mandatet kommer.|Mast 3 falder under den."
+  - 554 s, en: "A Mandate stone is coming.|Mast 3 will fall to it."
   - 800 s, da: "Gnist og lanse kommer igennem.|Hold skakterne."
   - 800 s, en: "Spark and lance come through.|Hold the shafts."
   - 1000 s, da: "Fire stylter til kommer nordpå.|Skakterne skal holde."
@@ -601,12 +601,12 @@ north = [12, 10]
 - Briefing (Signe Marr)
   - screen 1, da: "Hovedbogen står på rampen.|Corvane skriver os ned også.|Vi tager den."
   - screen 1, en: "The ledger sits on the ramp.|Corvane writes us down too.|We take it."
-  - screen 2, da: "Adu har fire mand ved rampen.|Han lovede: ingen skud mod skakter.|Vi ser, om han holder."
-  - screen 2, en: "Adu has four men at the ramp.|He promised: no fire at shafts.|We shall see if he keeps it."
+  - screen 2, da: "Sergent Adu: fire mand ved rampen.|Han lovede: ingen skud mod skakter.|Vi ser, om han holder."
+  - screen 2, en: "Sergeant Adu: four men at the ramp.|He promised: no fire at shafts.|We shall see if he keeps it."
   - screen 3, da: "En okse bærer hovedbogen.|Hold den i live hele vejen.|Så ind i skakten."
   - screen 3, en: "An ox carries the ledger.|Keep it alive the whole way.|Then into the shaft."
-  - screen 4, da: "Hovedbogen skal væk før Lagunen.|Tiden går, og sandet kommer hjem.|Lad borerne arbejde."
-  - screen 4, en: "Ledger gone before Lagune leaves.|Time runs, and the sand comes home.|Let the borers work."
+  - screen 4, da: "Hovedbogen i skakten før Lagunen.|Tiden går, og sandet kommer hjem.|Lad borerne arbejde."
+  - screen 4, en: "Into the shaft before Lagune leaves.|Time runs, and the sand comes home.|Let the borers work."
 - Text when won
   - da: "Hovedbogen er i skakten.|Lagunen går uden den."
   - en: "The ledger is in the shaft.|The Lagune goes without it."
@@ -689,7 +689,7 @@ timetable = """
 430  say warn
 450  stone 90 @p2
 450  say stone
-500  unit 3 trooper @p5
+500  unit 4 trooper @p5
 500  attack @p4
 540  say soon
 600  unit 2 bulwark @p1
@@ -733,8 +733,8 @@ mid = [17, 12]
 - Lose: `time 1200`, `gone 1 minehead`: the clock ends first, or the minehead falls.
 - Day and hour: D9 16:00, the Last Pad.
 - Task
-  - da: "Byg en hær først.|Når skibet er over ringen, hold|dets tre pladser fri i et minut."
-  - en: "Build an army first.|When the ship is over the ring, keep|its three places clear for a minute."
+  - da: "Byg en hær først.|Hold ringens tre pladser fri.|Når skibet er over: et minut."
+  - en: "Build an army first.|Keep the ring's three places clear.|When the ship is over: one minute."
 - Briefing (Old Bo)
   - screen 1, da: "Skibet kommer, og det går tomt.|Navnene læses, et efter et.|Denne her står på ringen igen."
   - screen 1, en: "The ship comes and leaves empty.|The names are read, one by one.|This one stands on the ring again."
@@ -752,7 +752,7 @@ mid = [17, 12]
   - en: "The Mandate stands on the ring.|The names are not read."
 - What the places are: `p1`, `p2` and `p3` are the three ring places, inside the rock ring; the stone lands on `p2` at 450 s. `p4` is the minehead site, south of the ring, where our army starts. `p5` is the Mandate's landing, south of the rim. `p6` is the Landing Ridge, where the Mandate starts. `mid` is the middle of the ring, where the army waits between attacks, off the stone's tiles on `p2`; `rimgap` the gap in the rim; `burrowat`, `yardat` and `sandat` the burrow, the yard and the borers' sand.
 - Start, Mandate, at 0 s: `trooper` 4 at `p6`, attacking.
-- Enemy (Mandate): the timetable above gives the times. Troopers are set down at `p5`: 2 at 60 s, 3 at 200 s, 3 at 500 s, and they attack `p2`, `p1` and `p4`. Two bulwarks are set down at `p5` at 300 s and attack `p4`. Two petrels stand at `p5` at 400 s and shoot at `p4`. From 600 s, one group every 100 s goes to `p1`, `p2`, `p3`, `p1`, `p2`, `p3` in turn: 600 s, 2 bulwarks and 3 troopers; 700 s, 5 troopers; 800 s, 2 bulwarks and 3 troopers; 900 s, 2 bulwarks and 3 troopers; 1000 s, 5 troopers; 1100 s, 2 bulwarks and 3 troopers. The timetable sets the hoppers down; their flight is not played.
+- Enemy (Mandate): the timetable above gives the times. Troopers are set down at `p5`: 2 at 60 s, 3 at 200 s, 4 at 500 s, and they attack `p2`, `p1` and `p4`. Two bulwarks are set down at `p5` at 300 s and attack `p4`. Two petrels stand at `p5` at 400 s and shoot at `p4`. From 600 s, one group every 100 s goes to `p1`, `p2`, `p3`, `p1`, `p2`, `p3` in turn: 600 s, 2 bulwarks and 3 troopers; 700 s, 5 troopers; 800 s, 2 bulwarks and 3 troopers; 900 s, 2 bulwarks and 3 troopers; 1000 s, 5 troopers; 1100 s, 2 bulwarks and 3 troopers. The timetable sets the hoppers down; their flight is not played.
 - Events (the words said, from the timetable)
   - 60 s, da: "Skibet er på radaren.|Det er tomt, og det kommer."
   - 60 s, en: "The ship is on the radar.|It is empty, and it is coming."

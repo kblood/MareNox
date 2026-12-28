@@ -632,26 +632,7 @@ The made-up people (`core/test/person.py`) play the 18 missions on seeds 65 to 8
 
 `python core/test/person.py --margin --first 65 --seeds 16` (wins out of 16 for each F; the margin is the greatest F with 8 or more):
 
-| mission | F 0.8 | F 1 | F 1.15 | F 1.25 | F 1.4 | F 1.6 | F 1.8 | F 2 | F 2.2 | margin |
-|---|---|---|---|---|---|---|---|---|---|---|
-| quorum-1 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
-| quorum-2 | 16 | 16 | 16 | 16 | 15 | 15 | 16 | 16 | 16 | 2.2 or more |
-| quorum-3 | 14 | 14 | 14 | 14 | 14 | 0 | 0 | 0 | 0 | 1.4 |
-| quorum-4 | 14 | 14 | 14 | 7 | 7 | 0 | 0 | 0 | 0 | 1.15 |
-| quorum-5 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 2.2 or more |
-| quorum-6 | 15 | 16 | 13 | 6 | 4 | 0 | 0 | 0 | 0 | 1.15 |
-| mandate-1 | 16 | 16 | 16 | 16 | 16 | 16 | 12 | 12 | 12 | 2.2 or more |
-| mandate-2 | 16 | 16 | 16 | 12 | 12 | 11 | 3 | 3 | 3 | 1.6 |
-| mandate-3 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
-| mandate-4 | 15 | 15 | 15 | 5 | 5 | 3 | 0 | 0 | 0 | 1.15 |
-| mandate-5 | 16 | 16 | 16 | 3 | 3 | 3 | 0 | 0 | 0 | 1.15 |
-| mandate-6 | 13 | 13 | 13 | 4 | 4 | 4 | 4 | 4 | 4 | 1.15 |
-| remnant-1 | 15 | 15 | 15 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
-| remnant-2 | 11 | 11 | 11 | 9 | 9 | 4 | 4 | 4 | 4 | 1.4 |
-| remnant-3 | 16 | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 1.15 |
-| remnant-4 | 16 | 13 | 12 | 11 | 11 | 9 | 10 | 9 | 9 | 2.2 or more |
-| remnant-5 | 16 | 11 | 6 | 6 | 0 | 2 | 0 | 0 | 0 | 1 |
-| remnant-6 | 16 | 13 | 11 | 6 | 10 | 8 | 1 | 1 | 2 | 1.6 |
+Margins on seeds 65 to 80 (`--first 65 --seeds 16`, the first table of this round; the margin is the greatest F with 8 or more of 16): quorum-1 2.2 or more; quorum-2 2.2 or more; quorum-3 1.4; quorum-4 1.15; quorum-5 2.2 or more; quorum-6 1.15; mandate-1 2.2 or more; mandate-2 1.6; mandate-3 2.2 or more; mandate-4 1.15; mandate-5 1.15; mandate-6 1.15; remnant-1 2.2 or more; remnant-2 1.4; remnant-3 1.15; remnant-4 2.2 or more; remnant-5 1; remnant-6 1.6.
 
 Goals met and missed (seeds 65-80):
 - Margin met: quorum-1 (2.2 or more; the test stops at 2.2), quorum-2 (2.2 or more, at the top of its 1.6-2.2 band), quorum-3 (1.4), quorum-6 (1.15), mandate-1 (2.2 or more), mandate-2 (1.6), mandate-5 (1.15), mandate-6 (1.15), remnant-1 (2.2 or more).
@@ -715,26 +696,7 @@ The good person at F 1.0 (`--missions`, same seeds): remnant-3 50 % to 88 %, met
 
 Margin table after the change (wins out of 16 for each F; the margin is the greatest F with 8 or more):
 
-| mission | F 0.8 | F 1 | F 1.15 | F 1.25 | F 1.4 | F 1.6 | F 1.8 | F 2 | F 2.2 | margin |
-|---|---|---|---|---|---|---|---|---|---|---|
-| quorum-1 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
-| quorum-2 | 16 | 16 | 16 | 16 | 15 | 15 | 16 | 16 | 16 | 2.2 or more |
-| quorum-3 | 14 | 14 | 14 | 14 | 14 | 0 | 0 | 0 | 0 | 1.4 |
-| quorum-4 | 14 | 14 | 14 | 10 | 10 | 0 | 0 | 0 | 0 | 1.4 |
-| quorum-5 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 2.2 or more |
-| quorum-6 | 15 | 16 | 13 | 6 | 4 | 0 | 0 | 0 | 0 | 1.15 |
-| mandate-1 | 16 | 16 | 16 | 16 | 16 | 16 | 12 | 12 | 12 | 2.2 or more |
-| mandate-2 | 16 | 16 | 16 | 12 | 12 | 11 | 3 | 3 | 3 | 1.6 |
-| mandate-3 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
-| mandate-4 | 16 | 16 | 16 | 15 | 15 | 11 | 1 | 1 | 1 | 1.6 |
-| mandate-5 | 16 | 16 | 16 | 3 | 3 | 3 | 0 | 0 | 0 | 1.15 |
-| mandate-6 | 13 | 13 | 13 | 4 | 4 | 4 | 4 | 4 | 4 | 1.15 |
-| remnant-1 | 15 | 15 | 15 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
-| remnant-2 | 11 | 11 | 11 | 9 | 9 | 4 | 4 | 4 | 4 | 1.4 |
-| remnant-3 | 16 | 16 | 16 | 10 | 10 | 0 | 0 | 0 | 0 | 1.4 |
-| remnant-4 | 16 | 15 | 14 | 12 | 12 | 6 | 2 | 1 | 4 | 1.4 |
-| remnant-5 | 16 | 16 | 16 | 16 | 3 | 3 | 0 | 0 | 0 | 1.25 |
-| remnant-6 | 16 | 13 | 11 | 6 | 10 | 8 | 1 | 1 | 2 | 1.6 |
+Margins on seeds 65 to 96 after the wins lane's changes (`--first 65 --seeds 16`; 8 or more of 16): quorum-1 2.2 or more; quorum-2 2.2 or more; quorum-3 1.4; quorum-4 1.4; quorum-5 2.2 or more; quorum-6 1.15; mandate-1 2.2 or more; mandate-2 1.6; mandate-3 2.2 or more; mandate-4 1.6; mandate-5 1.15; mandate-6 1.15; remnant-1 2.2 or more; remnant-2 1.4; remnant-3 1.4; remnant-4 1.4; remnant-5 1.25; remnant-6 1.6.
 
 ### Still missed, and why
 - quorum-5 (2.2 or more, band 1.15-1.5) and mandate-3 (2.2 or more, band 1.4-1.9): the ordinary person wins at every F. Not moved in this lane: the time is over.
@@ -752,26 +714,7 @@ Margin table after the change (wins out of 16 for each F; the margin is the grea
 The wins lane measured the margins on seeds 65 to 80. Its numbers were checked again on seeds 81 to 96, which the lane did not use
 (`core/test/person.py --margin --seeds 16 --first 81`, ordinary person, normal computer, 16 games at each F). The bands are the ones above; the margin is the greatest F with 8 or more of the 16 wins. No mission or limit was changed by this check.
 
-| mission | F 1 wins | margin (seeds 81-96) | band | status |
-|---|---|---|---|---|
-| quorum-1 | 15 | 2.2 or more | 2.0 or more | met |
-| quorum-2 | 16 | 2.2 or more | 1.6 to 2.2 | met |
-| quorum-3 | 15 | 1.4 | 1.4 to 1.9 | met |
-| quorum-4 | 12 | 1.4 | 1.25 to 1.7 | met |
-| quorum-5 | 13 | 2.2 or more | 1.15 to 1.5 | missed (too easy) |
-| quorum-6 | 16 | 1.25 | 1.05 to 1.35 | met |
-| mandate-1 | 14 | 2.2 or more | 2.0 or more | met |
-| mandate-2 | 14 | 1.6 | 1.6 to 2.2 | met |
-| mandate-3 | 16 | 2.2 or more | 1.4 to 1.9 | missed (too easy) |
-| mandate-4 | 16 | 1.6 | 1.25 to 1.7 | met |
-| mandate-5 | 16 | 1.15 | 1.15 to 1.5 | met |
-| mandate-6 | 11 | 1.15 | 1.05 to 1.35 | met |
-| remnant-1 | 16 | 2.2 or more | 2.0 or more | met |
-| remnant-2 | 15 | 1.6 | 1.6 to 2.2 | met |
-| remnant-3 | 16 | 1.15 (7 wins at 1.25) | 1.4 to 1.9 | missed |
-| remnant-4 | 14 | 1.4 | 1.25 to 1.7 | met |
-| remnant-5 | 16 | 1.25 | 1.15 to 1.5 | met |
-| remnant-6 | 15 | 1.4 | 1.05 to 1.35 | missed (just above) |
+Margins on seeds 81 to 96 (`--seeds 16 --first 81`; 8 or more of 16), with the bands and status of their time: quorum-1 2.2 or more; quorum-2 2.2 or more; quorum-3 1.4; quorum-4 1.4; quorum-5 2.2 or more; quorum-6 1.25; mandate-1 2.2 or more; mandate-2 1.6; mandate-3 2.2 or more; mandate-4 1.6; mandate-5 1.15; mandate-6 1.15; remnant-1 2.2 or more; remnant-2 1.6; remnant-3 1.15 (7 wins at 1.25); remnant-4 1.4; remnant-5 1.25; remnant-6 1.4.
 
 Each of the 18 missions wins for the ordinary person at F 1.0 in 11 or more of 16 games (11 of 16 is about 69 %, the lowest is mandate-6).
 
@@ -914,26 +857,7 @@ Play script: the win at 413 s (6:53), idle lost at 277 s.
 Wins of the ordinary person (normal computer) out of 32 games each, seeds 97-128, `python core/test/person.py --margin --seeds 32 --first 97`.
 The margin is the greatest enemy-fighter factor at which the person wins 16 or more. The band column is the lane's band for the mission where the lane had one.
 
-| mission | F 0.8 | F 1 | F 1.15 | F 1.25 | F 1.4 | F 1.6 | F 1.8 | F 2.0 | F 2.2 | margin | band |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| quorum-1 | 32 | 32 | 32 | 32 | 32 | 32 | 32 | 32 | 32 | 2.2 or more | - |
-| quorum-2 | 32 | 32 | 32 | 31 | 31 | 31 | 32 | 32 | 32 | 2.2 or more | - |
-| quorum-3 | 31 | 31 | 31 | 31 | 31 | 1 | 1 | 1 | 1 | 1.4 | - |
-| quorum-4 | 27 | 27 | 27 | 17 | 17 | 0 | 0 | 0 | 0 | 1.4 | - |
-| quorum-5 | 30 | 31 | 31 | 26 | 26 | 6 | 6 | 7 | 7 | 1.4 | 1.15-1.5: met |
-| quorum-6 | 32 | 31 | 29 | 15 | 10 | 2 | 2 | 0 | 0 | 1.15 | - |
-| mandate-1 | 30 | 30 | 30 | 29 | 29 | 29 | 21 | 21 | 21 | 2.2 or more | - |
-| mandate-2 | 32 | 32 | 32 | 29 | 29 | 21 | 6 | 6 | 6 | 1.6 | - |
-| mandate-3 | 32 | 31 | 30 | 23 | 23 | 17 | 16 | 16 | 15 | 2.0 | 1.4-1.9: missed (2.0) |
-| mandate-4 | 28 | 28 | 28 | 28 | 28 | 16 | 1 | 1 | 1 | 1.6 | - |
-| mandate-5 | 32 | 32 | 32 | 5 | 5 | 5 | 0 | 0 | 0 | 1.15 | - |
-| mandate-6 | 20 | 20 | 20 | 10 | 10 | 10 | 5 | 5 | 5 | 1.15 | - |
-| remnant-1 | 32 | 32 | 32 | 32 | 32 | 30 | 32 | 32 | 32 | 2.2 or more | - |
-| remnant-2 | 30 | 30 | 30 | 25 | 25 | 20 | 18 | 18 | 18 | 2.2 or more | 1.6-2.2: met (2.2 or more) |
-| remnant-3 | 28 | 28 | 28 | 12 | 12 | 1 | 0 | 0 | 0 | 1.15 | 1.4-1.9: missed (1.15) |
-| remnant-4 | 32 | 29 | 26 | 18 | 16 | 13 | 10 | 9 | 6 | 1.4 | - |
-| remnant-5 | 32 | 32 | 31 | 31 | 5 | 5 | 0 | 0 | 0 | 1.25 | - |
-| remnant-6 | 26 | 29 | 26 | 13 | 20 | 10 | 2 | 2 | 1 | 1.4 | 1.05-1.35: missed (1.4) |
+Margins on seeds 97 to 128 (`--seeds 32 --first 97`; 16 or more of 32), with the lane's band: quorum-1 2.2 or more; quorum-2 2.2 or more; quorum-3 1.4; quorum-4 1.4; quorum-5 1.4; quorum-6 1.15; mandate-1 2.2 or more; mandate-2 1.6; mandate-3 2.0; mandate-4 1.6; mandate-5 1.15; mandate-6 1.15; remnant-1 2.2 or more; remnant-2 2.2 or more; remnant-3 1.15; remnant-4 1.4; remnant-5 1.25; remnant-6 1.4.
 
 Changed by the lane (margin on seeds 65-96 during the work, 32 games): quorum-5 1.4 (was 2.2 or more); mandate-3 1.6 (was 2.2 or more);
 remnant-3 1.4 (was 1.15); remnant-2 2.2 or more on seeds 65-128 (was 1.4 on 64 seeds).
@@ -967,13 +891,7 @@ The other ordinary rows are in their targets.
 
 ### Margins of the five banded missions (`core/test/person.py --margin --seeds 32 --first 129`, ordinary against normal)
 
-| mission | margin | band | result |
-|---|---|---|---|
-| quorum-5 | 1.4 | 1.15-1.5 | ok |
-| mandate-3 | 1.4 | 1.4-1.9 | ok (1.6: 15 of 32) |
-| remnant-2 | 2.2 or more | 1.6-2.2 | ok |
-| remnant-3 | 1.15 | 1.4-1.9 | missed (1.25: 15 of 32) |
-| remnant-6 | 1.4 | 1.05-1.35 | missed (1.25: 12 of 32; 1.4: 21 of 32) |
+Margins of the five banded missions on seeds 129 to 160 (`--seeds 32 --first 129`; 16 or more of 32): quorum-5 1.4; mandate-3 1.4; remnant-2 2.2 or more; remnant-3 1.15; remnant-6 1.4.
 
 ### Words and timetables, as a player
 quorum-5, mandate-3, remnant-2 and remnant-3: the numbers of units in the English and Danish lines match the timetable.
@@ -989,3 +907,77 @@ remnant-2's raid from behind at 600 s is named in the same tick it appears, abou
 - `python pc/pack.py`, `python pc/build.py head`, then `python pc/test/play.py run`: 113 of 113 scripts ran to the end.
 - `python c64/game/build.py`: 64 of 64 banks. `python c64/game/test.py rules mission`: all well.
 - GitHub, main at b08502c: amiga and amiga-sound completed success. The other workflows do not run on that commit (path filters).
+
+
+## Missions, lane missions (2026-12-29): remnant-3 and remnant-6 in their bands; the margins of all 18 on seeds 161-224
+
+The margin is the greatest F at which the ordinary person wins half of 32 games (`core/test/person.py --margin --only NAME --seeds 32
+--first N`; the flag is `--only`, `--missions NAME` does not select a mission for `--margin`). The bands are the lane's, by mission
+number (1 to 6, the same for each side): 2.0 or more; 1.6 to 2.2; 1.4 to 1.9; 1.25 to 1.7; 1.15 to 1.5; 1.05 to 1.35. The goals of the
+person: the ordinary 60 % or more at F 1 and the good 75 % or more at F 1.
+
+One change at a time, the first that met its band on both seed sets was kept; the later tries were not made.
+
+- remnant-3 (mission 3): the first wave at 300 s is one trooper, not two (`300 unit 1 trooper @landing`). Try (a) of the list. Before:
+  margin 1.4 on seeds 161-192 and 1.15 on 193-224. Now 1.4 and 1.4. Good at F 1: 81 % (26 of 32). Ordinary at F 1: 91 % (29 of 32; 100 %
+  before). Tries (b) to (e) were not made.
+- remnant-6 (mission 6): the wave at 500 s is four troopers, not three (`500 unit 4 trooper @p5`). Try (a). Before: 1.4 and 1.6. Now 1.15
+  and 1.15 (band 1.05 to 1.35). Ordinary at F 1: 81 % (26 of 32; 75 % before). Good: 84 % (27 of 32; 81 % before). Tries (b) to (d) were
+  not made.
+- The words follow the counts: the say line at 300 s of remnant-3 is "A trooper comes to the pad." (da: "En astronaut kommer til
+  pladsen."); the Events of remnant-3 and the enemy lines of remnant-3 and remnant-6 in `docs/missions/remnant.md` say one trooper at
+  300 s and four at 500 s.
+- The checker (`tools/check_missions.py --write`) wrote the screens of mandate-1 one screen out and gave both says of 180 s in
+  remnant-3 the same text. Why: the page numbers the screens from 0 (`Screen 0`, the side), and the writer took screen N as the
+  scene's N-th screen counting from 1, so screen 0 became the last one. Mended: the writer takes screens from 1 only and says so with a
+  fault otherwise; the page of mandate-1 is numbered 1 to 5 like the other pages; a second say at the same second takes the second
+  line of that second, per language. Two `--write` runs in a row change nothing (compared by `cmp`).
+- `core/test/plans/quorum-5.h`: its comment says what the plan does now (the post at 12, 22; the glass; the idle fighters that hold it).
+
+### Margins of the 18 missions, both seed sets
+
+Each row is one mission; only remnant-3 and remnant-6 changed. The other 16 missions were measured again on the same seeds (32 games each
+at each F; ordinary person, normal computer). The last column is the goal of `person.py --missions` (seeds 161-192, F 1, ordinary).
+
+| mission | margin, seeds 161-192 | margin, seeds 193-224 | band | ordinary at F 1 | good at F 1 | mission-table goal, ordinary |
+|---|---|---|---|---|---|---|
+| mandate-1 | 2.2 or more | 2.2 or more | 2.0 or more | 29 of 32 (91 %) | 32 of 32 (100 %) | 91 %, no goal |
+| mandate-2 | 1.6 | 1.6 | 1.6 to 2.2 | 29 of 32 (91 %) | 32 of 32 (100 %) | 91 %, met |
+| mandate-3 | 1.4 | 1.8 | 1.4 to 1.9 | 29 of 32 (91 %) | 30 of 32 (94 %) | 91 %, met |
+| mandate-4 | 1.4 | 1.6 | 1.25 to 1.7 | 30 of 32 (94 %) | 32 of 32 (100 %) | 94 %, OUT (want 50-85) |
+| mandate-5 | 1.15 | 1.15 | 1.15 to 1.5 | 32 of 32 (100 %) | 32 of 32 (100 %) | 100 %, OUT (want 50-85) |
+| mandate-6 | 1.15 | 1.15 | 1.05 to 1.35 | 20 of 32 (62 %) | 31 of 32 (97 %) | 62 %, met |
+| quorum-1 | 2.2 or more | 2.2 or more | 2.0 or more | 32 of 32 (100 %) | 32 of 32 (100 %) | 100 %, no goal |
+| quorum-2 | 2.2 or more | 2.2 or more | 1.6 to 2.2 | 32 of 32 (100 %) | 31 of 32 (97 %) | 100 %, OUT (want 70-95) |
+| quorum-3 | 1.4 | 1.4 | 1.4 to 1.9 | 29 of 32 (91 %) | 27 of 32 (84 %) | 91 %, met |
+| quorum-4 | 1.4 | 1.4 | 1.25 to 1.7 | 23 of 32 (72 %) | 29 of 32 (91 %) | 72 %, met |
+| quorum-5 | 1.4 | 1.4 | 1.15 to 1.5 | 30 of 32 (94 %) | 29 of 32 (91 %) | 94 %, OUT (want 50-85) |
+| quorum-6 | 1.25 | 1.15 | 1.05 to 1.35 | 32 of 32 (100 %) | 32 of 32 (100 %) | 100 %, OUT (want 35-70) |
+| remnant-1 | 2.2 or more | 2.2 or more | 2.0 or more | 31 of 32 (97 %) | 32 of 32 (100 %) | 97 %, no goal |
+| remnant-2 | 2.2 or more | 2.2 or more | 1.6 to 2.2 | 31 of 32 (97 %) | 31 of 32 (97 %) | 97 %, OUT (want 70-95) |
+| remnant-3 | 1.4 | 1.4 | 1.4 to 1.9 | 29 of 32 (91 %) | 26 of 32 (81 %) | 91 %, met |
+| remnant-4 | 1.4 | 1.25 | 1.25 to 1.7 | 30 of 32 (94 %) | 30 of 32 (94 %) | 94 %, OUT (want 50-85) |
+| remnant-5 | 1.25 | 1.25 | 1.15 to 1.5 | 32 of 32 (100 %) | 32 of 32 (100 %) | 100 %, OUT (want 50-85) |
+| remnant-6 | 1.15 | 1.15 | 1.05 to 1.35 | 26 of 32 (81 %) | 27 of 32 (84 %) | 81 %, OUT (want 35-70) |
+
+All 18 margins are in their bands on both seed sets. At F 1 the good person wins 75 % or more in all 18 (lowest remnant-3, 81 %), and
+the ordinary person 60 % or more in all 18 (lowest mandate-6, 62 %).
+
+### Goals still missed, not moved
+
+`python core/test/person.py --missions --only NAME --seeds 32 --first 161` prints "some out of their goals". The goals of those missions
+were not moved (a goal is not moved to pass): the ordinary person's wins at F 1 are outside the goal of quorum-2 (100 %, goal 70 to 95),
+quorum-5 (94 %, 50 to 85), quorum-6 (100 %, 35 to 70), mandate-4 (94 %, 50 to 85), mandate-5 (100 %, 50 to 85), remnant-2 (97 %, 70 to 95),
+remnant-4 (94 %, 50 to 85), remnant-5 (100 %, 50 to 85) and remnant-6 (81 %, 35 to 70; 75 % before this round, also outside).
+The goal of remnant-6 (35 to 70 %) is older than the lane's 60 % or more; at 81 % it is outside. The goal stays as it is.
+
+### Checks (2026-12-29, lane missions)
+
+- `python core/missions.py test`: 18 of 18 `ok`; each mission played won, the idle version lost. `remnant-3` and `remnant-6` with `--idle`: lost at 1200 s.
+- `python core/test/rush.py`: 18 of 18 `ok`, exit 0.
+- `python core/test/run.py`: exit 0; "ok   rules on the PC: 46 hold"; "ok   rules on the 6502: 46 hold"; "ok   missions: 18, checksums same, words ok".
+- `python pc/pack.py`, `python pc/build.py head`, `python pc/test/play.py run`: "113 of 113 scripts ran to the end", exit 0.
+  The win scripts of remnant-3 and remnant-6 end with their words: "Signe står på Sidste Plads." and "De tre pladser er vores.".
+- `python c64/game/build.py`: "64 of 64 banks", exit 0. `python c64/game/test.py rules mission`: "all well", exit 0.
+- Pictures: the won box of both changed missions was looked at (the words above). The pictures do not show the number of troopers;
+  the counts are proven by the simulator only.

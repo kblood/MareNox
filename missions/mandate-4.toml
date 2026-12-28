@@ -125,7 +125,7 @@ en = "Two riders and an ox are out.|Riders come out on the road.|Keep the refine
 da = "To ryttere og en okse er ude.|Ryttere kommer ud på vejen.|Hold vejen til raffinaderiet fri."
 [say.second]
 en = "Wave two: lance, watcher, sparks.|Hold the road."
-da = "Bølge to: lanse, vagt, gnister.|Hold vejen."
+da = "Bølge to: lanse, Øje, gnister.|Hold vejen."
 [say.dark]
 en = "The dark comes again. Hold the road."
 da = "Skyggen kommer igen. Hold vejen."

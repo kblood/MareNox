@@ -12,10 +12,10 @@ say da "Afbryderen står i Kerne A's galleri.|Står en astronaut tolv sekunder d
 say en "The switch is in Core A's gallery.|A trooper who stands twelve seconds|on it takes it. The count stops."
 wait 2.6
 say da "En sten falder mod værkstedet.|Skyggen kommer over galleriet.|Værkstedet må ikke gå tabt."
-say en "A rock falls toward the bay.|The shadow comes over the gallery.|The bay must not be lost."
+say en "A stone falls on the Vehicle Bay.|The shadow comes over the gallery.|The Vehicle Bay must not be lost."
 wait 2.6
-say da "Tally tæller 450 for, 450 imod.|Vi kan stoppe den. Tolv sekunder.|Stands ikke for de faldne."
-say en "Tally counts 450 for, 450 against.|We can stop the count.|Twelve seconds. Not for the dead."
+say da "Tally tæller 450 for, 450 imod.|Vi kan stoppe den. Tolv sekunder.|Lad de døde ligge."
+say en "Tally counts 450 for, 450 against.|We can stop the count.|Twelve seconds. Leave the dead."
 wait 2.6
 clear
 end

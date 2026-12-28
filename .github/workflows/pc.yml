@@ -144,7 +144,7 @@ jobs:
           cp test-results/pc/exit.png dist/linux-exit.png
           for p in test-results/pc/*.png; do
             case "$p" in
-              */window.png|*/exit.png|*/mission-*|*/free-*|*/keys-*|*/menu-languages-*|*/menus-*) ;;
+              */window.png|*/exit.png|*/keys-*|*/menu-languages-*|*/menus-*) ;;
               *) cp "$p" dist/ ;;
             esac
           done

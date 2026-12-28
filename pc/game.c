@@ -211,7 +211,8 @@ static void note_wrap(int r, const char *s, int width)
 
 static int menu(const char *head, const char *const *rows, const char *const *tails, const u8 *ok, int n, int at, int w)
 {
-    int px = (SCR_W - w) / 2, py = m_py, top = m_top, row = m_row, toff = row == G_ROW ? 3 : 1;
+    int px = (SCR_W - w) / 2, py = m_py, top = m_top, row = m_row, toff = row == G_ROW ? 3 : 0;
+    int mark_dy = row == G_ROW ? 0 : -1;         /* the marker bar: G_ROW rows keep 2 dots free under it; the title's 9-dot rows (7-dot text) get 1 dot above and below */
     int ys[MN_ROWS + 1], hi = at, i, k, r, ph;
     menu_dir = 0;
     for (i = 0; i < n; i++) {
@@ -229,7 +230,7 @@ static int menu(const char *head, const char *const *rows, const char *const *ta
         if (head && head[0]) txt(px + (w - txt_w(head)) / 2, py + 6, head, MN_TITLE);
         for (i = 0; i < n; i++) {
             int y = ys[i], on = i == hi && ok[i] == 1;
-            if (on) box(px + 6, y, w - 12, ys[i + 1] - y - 2, MN_HI);
+            if (on) box(px + 6, y + mark_dy, w - 12, row == G_ROW ? ys[i + 1] - y - 2 : ys[i + 1] - y, MN_HI);
             txt(px + 12, y + toff, rows[i], ok[i] == 0 ? MN_DIM : on ? MN_WHITE : MN_TEXT);
             if (tails && tails[i]) txt(px + w - 12 - txt_w(tails[i]), y + toff, tails[i], ok[i] == 0 ? MN_DIM : MN_LINE);
             if (menu_notes && menu_notes[i])
@@ -907,7 +908,7 @@ static void campaign(void)
         if (in.quit || r < 0 || r == 3) return;
         side = r;
         for (;;) {
-            char text[6][24];
+            char text[6][24], head[48];
             const char *lines[7], *tails[7];
             u8 on[7];
             int reached;
@@ -922,7 +923,8 @@ static void campaign(void)
                 else tails[k] = word(W_M_LOCKED);
             }
             lines[6] = word(W_M_BACK), tails[6] = 0, on[6] = 1;
-            k = menu(word(W_M_MISSIONS), lines, tails, on, 7, 0, 230);
+            sprintf(head, word(W_M_MISSIONS_OF), sname(side));      /* the heading names the side: "The Quorum: missions" */
+            k = menu(head, lines, tails, on, 7, 0, 230);
             if (in.quit || k < 0 || k == 6) break;
             play_from(side, k);
             if (in.quit) return;

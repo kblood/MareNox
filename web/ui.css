@@ -13,9 +13,10 @@
 .mn-stock { display: flex; flex-wrap: wrap; gap: 4px 10px; font-weight: bold; }
 .mn-sand { color: #ffc648; }
 .mn-he { color: #a45fd0; }
-.mn-pow { color: #6fe3ea; }
+.mn-pow { color: #6fe3ea; cursor: help; }
 .mn-short .mn-pow { color: #d8372f; }
 .mn-hint { min-height: 2.5em; color: #ffc648; }
+.mn-hint.mn-red { color: #d8372f; font-weight: bold; }
 .mn-what { min-height: 1.4em; color: #f4f8ff; }
 .mn-sel { display: flex; flex-direction: column; gap: 3px; min-height: 0; }
 .mn-sel-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -47,16 +48,21 @@
 @media (max-height: 500px) {
   .mn-btn { min-height: 44px; }                   /* a phone on its side: 44 px buttons too */
 }
+/* a phone held up (a narrow window): the panel under the map; a phone on its side (a short window): the panel at the right.
+   The small map floats left, the words run beside it, the chosen house's picture beside its name, the rows after. */
 @media (max-width: 720px) {
   .mn-root { flex-direction: column; }
   .mn-panel { flex: 0 0 auto; width: 100%; max-height: calc(45vh - 56px); font-size: 13px; border-left: 0; border-top: 3px solid #1f93a8; }   /* the top bar (6 + 44) and this panel: under 45 % of the height */
-  /* the panel under the map, 324 px at 844 high: the small map floats left, the words run beside it, so the list shows its first rows */
-  .mn-panel { display: block; }
+}
+@media (max-width: 720px), (max-height: 500px) {
+  .mn-panel { display: block; }                    /* the parts flow: the map floats, the words beside it */
   .mn-panel > * + * { margin-top: 6px; }
   .mn-mini { float: left; width: 120px; height: 120px; margin: 0 8px 6px 0; align-self: auto; }
-  .mn-hint, .mn-what { display: flow-root; }
-  .mn-sel { clear: left; flex-direction: row; align-items: center; gap: 8px; }   /* under the map; the picture beside its words */
+  .mn-sel { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 0; }   /* the house's picture beside its name */
   .mn-hint { min-height: 1.3em; }                  /* no empty line kept for a hint on a phone */
   .mn-what { min-height: 0; }
   .mn-btn { min-height: 44px; }                    /* a phone's buttons are at least 44 px high */
+}
+@media (max-height: 500px) and (min-width: 721px) {
+  .mn-mini { width: 100px; height: 100px; }        /* a phone on its side: the small map is 100 px */
 }

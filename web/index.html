@@ -54,11 +54,13 @@
   }
   @media (max-width: 720px) {
     .menu { flex-direction: column; justify-content: safe center; gap: 12px; overflow-y: auto; }
-    .menu-pic { width: 100%; }
-    .menu-box { width: 100%; max-width: 360px; }
+    /* the scene picture is small: the title's seven or eight buttons, the logo and the picture fit 640 px high */
+    .menu-pic { width: auto; max-width: 100%; height: min(15vh, 120px); }
+    .menu-box { width: 100%; max-width: 360px; gap: 6px; }
     .menu-name { font-size: 24px; margin-bottom: 4px; }
-    .menu.cmp-menu .menu-pic { width: 70%; }
-    .menu-box.cmp-page { max-width: 520px; }
+    .menu.cmp-menu .menu-pic { height: min(13vh, 100px); }
+    /* the sides and the missions: as wide as the title's buttons (360 px at most) */
+    .menu-box.cmp-page { width: 100%; max-width: 360px; }
     .menu-box.cmp-page .mn-btn { font-size: 16px; padding: 10px 12px; }
     .mn-btn { min-height: 44px; }   /* a phone's buttons are at least 44 px high */
     /* the war's top line is one row of 44 px buttons (Danish words too): 6 + 44 px, the clock last */
@@ -81,6 +83,22 @@
     .menu { overflow-y: auto; }
     .menu-box:not(.cmp-page) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(560px, 92vw); }   /* the title's seven buttons in two columns: 390 px high */
     .menu-box:not(.cmp-page) > .menu-logo, .menu-box:not(.cmp-page) > .cmp-small { grid-column: 1 / -1; }
+    /* the sides: the name across, then the three cards (button, then its line), then Back and open all: all in 390 px */
+    .menu.cmp-menu .menu-pic { width: auto; max-width: 40vw; height: 40vh; }
+    .menu-box.cmp-page { width: min(560px, 62vw); }
+    .menu-box.cmp-page:not(.cmp-list) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .menu-box.cmp-page:not(.cmp-list) > .menu-name { grid-column: 1 / -1; }
+    .menu-box.cmp-page:not(.cmp-list) > .cmp-side { order: 1; }
+    .menu-box.cmp-page:not(.cmp-list) > .cmp-note { order: 2; margin: 0; }
+    .menu-box.cmp-page:not(.cmp-list) > .cmp-back { order: 3; }
+    .menu-box.cmp-page:not(.cmp-list) > .mn-btn.cmp-small { order: 3; grid-column: span 2; }
+    .menu-box.cmp-page:not(.cmp-list) > div.cmp-small { order: 4; grid-column: 1 / -1; }
+    /* the six missions: two columns, the name across, Back across */
+    .menu-box.cmp-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .menu-box.cmp-list > .menu-name, .menu-box.cmp-list > .cmp-back { grid-column: 1 / -1; }
+    .menu-box.cmp-page .mn-btn { font-size: 15px; padding: 8px 10px; }   /* one line each: the side's name and its count */
+    /* the victory box is over the map only (the panel at the right, 300 px, keeps its words) and under the top bar (6 + 44 + 10) */
+    .end { left: calc((100% - 300px) / 2); max-width: calc(100% - 316px); top: 60px; transform: translateX(-50%); max-height: calc(100vh - 68px); overflow-y: auto; }
     .game-bar .mn-btn { min-height: 44px; min-width: 44px; padding: 0 6px; font-size: 13px; white-space: nowrap; }
     .game-clock { min-height: 44px; padding: 0 6px; font-size: 13px; box-sizing: border-box; display: flex; align-items: center; white-space: nowrap; }
     .end { max-height: calc(100vh - 16px); overflow-y: auto; }

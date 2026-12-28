@@ -4,6 +4,7 @@ import { EV, NONE, BLD, GROUND, ORDER } from './core.js';
 import { TEXT } from './texts.js';
 import { TEXT_RULES } from './texts-rules.js';
 import { UI_CSS } from './ui-css.js';
+import { createTipper, tipState } from './tips.js';
 
 const WORDS = { ...TEXT, ...TEXT_RULES };
 const AUTO = ['mote', 'hauler'];           // driven by a hive's or a refinery's field: never ordered one by one
@@ -98,12 +99,15 @@ export function createUI(opt) {
   const buildTicks = (e) => (e.seconds * 5) >> 1;   // building time in 4-tick steps
   const packTicks = (e) => (e.seconds * 5) >> 1;
   // price, and what it needs (shown even when it is there)
-  const costText = (e) => {
+  const costText = (e, withNeeds = true) => {
     let s = e.sand + ' ' + t('ui.sand');
     if (e.helium) s += ' ' + e.helium + ' ' + t('ui.helium');
-    if (e.needs_index >= 0) s += ' · ' + t('ui.needs', { b: nm(BD[e.needs_index]) });
+    if (withNeeds && e.needs_index >= 0) s += ' · ' + t('ui.needs', { b: nm(BD[e.needs_index]) });
     return s;
   };
+  // a phone (a narrow window or a short one): the panel's words and pictures are smaller, the buyable rows first
+  const phoneNow = () => !!(win.matchMedia && (win.matchMedia('(max-width: 720px)').matches || win.matchMedia('(max-height: 500px)').matches));
+  const PHONE_PIC = 0.5;                     // a building's picture on a phone: half size
 
   function finished(k) {
     for (let b = me * BPS; b < me * BPS + BPS; b++) if (core.b_kind[b] === k && core.b_left[b] === 0) return true;
@@ -265,32 +269,23 @@ export function createUI(opt) {
     msgs.push({ text, t: tnow });
     if (msgs.length > 6) msgs.shift();
   }
-  // the quiet hints of a war (as pc/hand.c): sand over 1000 with nothing made for 30 s, one in 3 minutes; the night's first
-  // touch on one of our houses, one line for the war
-  let sandIdleT = 0, sandHintT = 0, sandHinted = false, nightSaid = false;
-  function makingAny() {
+  // the tips of the free war (web/tips.js): one line at a time, once each in a war, 20 s apart, never over an alarm
+  const tipper = createTipper({ advice: !!opt.tips });
+  let sentSand = false;        // a collector was ordered to the sand: a borer has no field of its own
+  const COLLECTORS = ['mote', 'hauler', 'borer'];
+  function houseInShadow() {
     for (let b = me * BPS; b < me * BPS + BPS; b++) {
-      if (core.b_kind[b] !== NONE && (core.b_qn[b] || core.b_left[b])) return true;
+      if (core.b_kind[b] === NONE) continue;
+      const h = BD[core.b_kind[b]].size[1];
+      for (let y = core.b_y[b]; y < core.b_y[b] + h; y++) if (core.dark(y)) return true;
     }
     return false;
   }
   function hintsTick() {
-    if (makingAny() || core.g_sand[me] <= 1000) sandIdleT = tnow;
-    else if (tnow - sandIdleT >= 300 && (!sandHinted || tnow - sandHintT >= 1800)) {
-      msg(t('hint.sand'));
-      sandHinted = true;
-      sandHintT = tnow;
-      sandIdleT = tnow;
-    }
-    if (!nightSaid) {
-      for (let b = me * BPS; b < me * BPS + BPS && !nightSaid; b++) {
-        if (core.b_kind[b] === NONE) continue;
-        const h = BD[core.b_kind[b]].size[1];
-        for (let y = core.b_y[b]; y < core.b_y[b] + h; y++) {
-          if (core.dark(y)) { nightSaid = true; msg(t('hint.night')); break; }
-        }
-      }
-    }
+    if (!opt.tips) return;
+    const s = tipState(core, me, { field: sentSand, night: houseInShadow() });
+    const key = tipper.next(s, tnow, tnow - lastAlarmMsg < MSG_TICKS);
+    if (key) msg(t(key));
   }
   // what a unit or building is for (texts.js, keys what.<id>)
   const whatText = (id) => { const e = WORDS['what.' + id]; return e ? e[lang] || e.en : ''; };
@@ -432,6 +427,7 @@ export function createUI(opt) {
     const mode = ui.attackOn || held.a ? ORDER.ATTACK : ORDER.MOVE;
     const boulder = (core.m_ground[tt.y * W + tt.x] & 7) === GROUND.BOULDER;
     for (const u of orderable()) core.order(u, boulder && BOULDER_FIGHTERS.includes(idOf(u)) ? ORDER.ATTACK : mode, tt.x, tt.y);
+    if (orderable().some((u) => COLLECTORS.includes(idOf(u)))) sentSand = true;
     if (boulder && view.mark) view.mark(tt.x, tt.y, 2);
   }
   function orderHit(eu, eb) {
@@ -680,6 +676,8 @@ export function createUI(opt) {
   const stock = el('div', 'mn-stock');
   const stockEls = [el('span', 'mn-sand'), el('span', 'mn-he'), el('span', 'mn-pow')];
   stockEls.forEach((s) => stock.appendChild(s));
+  // a tap on the power words says what made and used are (a hover shows the same as its title)
+  stockEls[2].addEventListener('click', () => msg(t('ui.power_help')));
   const hint = el('div', 'mn-hint');
   const whatEl = el('div', 'mn-what');
   const sel = el('div', 'mn-sel');
@@ -728,7 +726,8 @@ export function createUI(opt) {
     let cw, ch, sw, sh, px, py, s;
     if (pic.size) {
       const fw = pic.size[0] * 32, fh = pic.size[1] * 32;   // frame 5 of 8, done
-      cw = fw; ch = fh; sw = 8 * fw; sh = fh; px = 4 * fw; py = 0; s = 1;
+      const k = pic.sc || 1;                                 // 1, or half on a phone
+      cw = fw; ch = fh; sw = 8 * fw; sh = fh; px = 4 * fw; py = 0; s = k;
     } else {
       cw = 32; ch = 32; sw = 160; sh = 128; px = 0; py = 0; s = 2;   // N, move a
     }
@@ -752,7 +751,7 @@ export function createUI(opt) {
     if (ui.building != null) {
       const b = ui.building, e = BD[core.b_kind[b]];
       m.title = nm(e);
-      m.pic = { id: e.id, size: e.size };
+      m.pic = { id: e.id, size: e.size, sc: phoneNow() ? PHONE_PIC : 1 };
       if (core.b_left[b]) {
         m.bar = 1 - core.b_left[b] / buildTicks(e);
         m.lines.push(t('ui.building', { p: pct(m.bar) }));
@@ -811,10 +810,15 @@ export function createUI(opt) {
   }
   function modelBuild() {
     const out = [];
+    const sc = phoneNow() ? PHONE_PIC : 1;
     BD.forEach((e, k) => {
       if (e.side_index !== side() || !mayBuild(k)) return;
-      out.push({ k, label: nm(e), cost: costText(e) + ' · ' + e.seconds + ' ' + t('ui.s'), pic: { id: e.id, size: e.size }, reason: buildReason(k), placing: ui.placing === k, what: whatText(e.id) });
+      // the warning line says "needs ..." when a needed building is missing: the price line leaves it out then
+      const warnNeeds = core.g_nb[me] < BPS && e.needs_index >= 0 && !finished(e.needs_index);
+      out.push({ k, label: nm(e), cost: costText(e, !warnNeeds) + ' · ' + e.seconds + ' ' + t('ui.s'), pic: { id: e.id, size: e.size, sc }, reason: buildReason(k), placing: ui.placing === k, what: whatText(e.id) });
     });
+    // on a phone the rows that can be bought now come first (the list keeps its order inside each group)
+    if (sc !== 1) out.sort((a, b) => (a.reason ? 1 : 0) - (b.reason ? 1 : 0));
     return out;
   }
   function onBuild(it) {
@@ -900,15 +904,21 @@ export function createUI(opt) {
       t('ui.power_mu', { m: core.g_made[me], u: core.g_used[me] }),
     ];
     vals.forEach((v, i) => { if (stockEls[i].textContent !== v) stockEls[i].textContent = v; });
+    const help = t('ui.power_help');
+    if (stockEls[2].title !== help) stockEls[2].title = help;
     panel.classList.toggle('mn-short', core.g_used[me] > core.g_made[me]);
   }
   function refreshHint() {
-    let s = '';
+    let s = '', red = false;
     if (ui.placing != null) {
       const h = ui.hover;
       s = t('ui.place');
-      if (h && !core.canBuild(ui.placing, h.x, h.y)) s = why(placeReason(ui.placing, h.x, h.y)) || t('r.cant');
-      else if (h && buildReason(ui.placing)) s = why(buildReason(ui.placing));
+      if (h && !core.canBuild(ui.placing, h.x, h.y)) {
+        const r = placeReason(ui.placing, h.x, h.y);
+        s = why(r) || t('r.cant');
+        // the signal's red line: no signal here, and why (only the core and the masts give a signal)
+        if (r && r.key === 'r.signal') { s = t('ui.signal'); red = true; }
+      } else if (h && buildReason(ui.placing)) s = why(buildReason(ui.placing));
     }
     else if (ui.aim != null) {
       s = t('ui.aim');
@@ -922,6 +932,7 @@ export function createUI(opt) {
     else if (core.g_used[me] > core.g_made[me]) s = t('ui.power_short');
     else if (ui.hover) s = orderHint(ui.hover);
     if (hint.textContent !== s) hint.textContent = s;
+    hint.classList.toggle('mn-red', red);
     // the line of what a thing is for: the pointer's, else the one tapped; nothing chosen: none
     const chosen = ui.placing != null || ui.building != null || ui.aim != null || ui.selected.size > 0;
     if (!chosen) whatTap = null;
