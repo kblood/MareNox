@@ -1448,7 +1448,8 @@ void hand_tick(void)
     if (aiming >= 0 && !own_b(aiming)) aiming = -1;
 }
 
-void hand_draw(void)
+/* the strip, the panel and the marks on the map: everything but the words, the messages, the hints and the pointer */
+static void draw_base(void)
 {
     list_build();
     hover_item = list_index(in.x, in.y);
@@ -1459,9 +1460,19 @@ void hand_draw(void)
     chosen_block();
     list_draw();
     overlay();
+}
+
+void hand_draw(void)
+{
+    draw_base();
     messages();
     say_draw();
     hint_band();
     advice_band();
     draw_pointer();
+}
+
+void hand_draw_clean(void)
+{
+    draw_base();
 }

@@ -609,9 +609,3 @@ const char *plat_file(const char *name)
 
 /* saves and settings: beside the program, with 8.3 names (save.c) */
 const char *plat_save_file(const char *name) { return plat_file(name); }
-/* DOS rename does not replace: the old save is taken away first (a stop in between is seen at the start: save_recover) */
-int plat_rename_over(const char *from, const char *to)
-{
-    remove(to);
-    return rename(from, to);
-}

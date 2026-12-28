@@ -339,8 +339,8 @@ da = "Hent"
 en = "Continue"
 da = "Fortsæt"
 [m_save_head]
-en = "Save in"
-da = "Gem i"
+en = "Save a game"
+da = "Gem et spil"
 [m_load_head]
 en = "Load a save"
 da = "Hent et spil"

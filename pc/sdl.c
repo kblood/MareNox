@@ -264,22 +264,6 @@ const char *plat_save_file(const char *name)
     return path;
 }
 
-/* saves.c: a save replaces the one before it. Windows: MoveFileExW with MOVEFILE_REPLACE_EXISTING, so the old save is never removed
- * first; the names are in the program's code page (UTF-8 by its manifest), as fopen takes them. Elsewhere rename. */
-#ifdef _WIN32
-#include <windows.h>
-#endif
-int plat_rename_over(const char *from, const char *to)
-{
-#ifdef _WIN32
-    wchar_t a[520], b[520];
-    if (!MultiByteToWideChar(CP_ACP, 0, from, -1, a, 520) || !MultiByteToWideChar(CP_ACP, 0, to, -1, b, 520)) return -1;
-    return MoveFileExW(a, b, MOVEFILE_REPLACE_EXISTING) ? 0 : -1;
-#else
-    return rename(from, to);
-#endif
-}
-
 /* ---- the picture to the window, and the wait ---- */
 static void present(void)
 {

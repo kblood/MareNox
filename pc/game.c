@@ -495,7 +495,9 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
             return WAR_QUIT;
         }
         if (!ended && has(K_ESC) && !hand_chosen() && take(K_ESC)) {   /* Esc with something chosen: hand lets go of it */
-            memcpy(back, scr, sizeof back);   /* the battle as it stands, dimmed by the menu's panel */
+            view_draw(0);                     /* the battle as it stands, with no words or messages on it */
+            hand_draw_clean();
+            memcpy(back, scr, sizeof back);   /* the backdrop of the war menu and of the save and load places */
             k = war_menu(idx, watch);
             if (k == 1) hand_say(say_of(idx, 0));
             if (k == 2) give = 1;

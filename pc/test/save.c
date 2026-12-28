@@ -148,6 +148,50 @@ static void damage_checks(void)
     check(save_info(0, &tmp) == 0, "the good save is still whole");
 }
 
+static int there(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (f) fclose(f);
+    return f != 0;
+}
+
+/* the old save is kept until the new one stands, and a change that stopped half way is finished at the start (save_recover) */
+static void swap_checks(void)
+{
+    static u8 good[200000];
+    static SaveInfo tmp;
+    char sav[300], old[300], nw[300];
+    long n;
+    strcpy(sav, plat_save_file("NOX2.SAV"));
+    strcpy(old, plat_save_file("NOX2.OLD"));
+    strcpy(nw, plat_save_file("NOX2.NEW"));
+    free_start();
+    save_pc(1, 0, 0, 0, 0);
+    n = read_file(sav, good, (long)sizeof good);
+    check(n > 40 && !there(old) && save_info(1, &tmp) == 0, "a save put in place leaves no old one");
+    if (n <= 40) return;
+    remove(sav);
+    write_file(old, good, n);
+    save_recover();
+    check(there(sav) && !there(old) && save_info(1, &tmp) == 0, "a stop with the old one moved away: the old one comes back");
+    remove(sav);
+    write_file(nw, good, n);
+    write_file(old, good, n);
+    save_recover();
+    check(there(sav) && !there(old) && !there(nw), "a stop after the new one was written: the new one is the save");
+    write_file(old, good, n);
+    save_recover();
+    check(there(sav) && !there(old) && save_info(1, &tmp) == 0, "a left over old one beside a save is removed");
+    remove(sav);
+    remove(nw);
+    write_file(nw, good, 100);
+    write_file(old, good, n);
+    save_recover();
+    check(there(sav) && !there(old) && save_info(1, &tmp) == 0, "a cut new one is left alone and the old one comes back");
+    remove(nw);
+    save_clear(1);
+}
+
 int main(void)
 {
     static SaveInfo si;
@@ -172,6 +216,7 @@ int main(void)
     free_start();
     round_trip("free war again", 0, 0, 0, 0, 0);
     damage_checks();
+    swap_checks();
     if (fails) printf("%d FAILED\n", fails);
     else printf("all checks passed\n");
     return fails ? 1 : 0;

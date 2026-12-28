@@ -10,10 +10,12 @@
  * Then the core's bytes to the end of the file, and nothing after them.
  *
  * Nothing is read into the war before the whole file is checked (the head, the core's head and check, the length): a damaged,
- * cut or foreign file is refused and the war stays as it was. A save is written under a new name (NOXn.NEW) and then renamed
- * over the old one. The names are given by plat_save_file (sdl.c: the preferences folder; dos.c and head.c: beside the program
- * or the data). C89, no allocation. Written with core/save.c (the war's bytes). save_recover, at the start, takes a whole NOXn.NEW
- * whose NOXn.SAV is missing. */
+ * cut or foreign file is refused and the war stays as it was. A save is written under a new name (NOXn.NEW). Then the old save
+ * (NOXn.SAV) is renamed to NOXn.OLD, the new one to NOXn.SAV, and the old one is removed. So the old save is never removed before
+ * the new one stands, on every system (DOS cannot rename over a file). The names are given by plat_save_file (sdl.c: the
+ * preferences folder; dos.c and head.c: beside the program or the data). C89, no allocation. Written with core/save.c (the war's
+ * bytes). save_recover, at the start, finishes a change that stopped half way: a whole NOXn.NEW with no NOXn.SAV is taken as the
+ * save, a NOXn.OLD with no NOXn.SAV is taken back, and a NOXn.OLD beside a NOXn.SAV is removed. */
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -29,6 +31,7 @@
 
 static const char *const PLACE_FILE[SAVE_PLACES] = {"NOX1.SAV", "NOX2.SAV", "NOX3.SAV", "NOXAUTO.SAV"};
 static const char *const PLACE_NEW[SAVE_PLACES] = {"NOX1.NEW", "NOX2.NEW", "NOX3.NEW", "NOXAUTO.NEW"};
+static const char *const PLACE_OLD[SAVE_PLACES] = {"NOX1.OLD", "NOX2.OLD", "NOX3.OLD", "NOXAUTO.OLD"};
 
 static u8 ck1, ck2;                       /* the check of the bytes so far */
 static FILE *io;                          /* the file of the core's bytes, while nox_save or nox_load runs */
@@ -174,26 +177,49 @@ int save_info(int place, SaveInfo *in)
     return check_path(place_path(place), in);
 }
 
-/* At the start: a NOXn.NEW whose NOXn.SAV is missing is a save that was written whole and not renamed yet (the game stopped
- * in between). It is checked, and when it is whole it is taken as the place's save. A NEW that is not whole is left alone. */
+static int there(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (f) fclose(f);
+    return f != 0;
+}
+
+/* The new save goes in place of the old one. The old one is kept under its own name until the new one stands; 0 when all is
+ * well. If the new one cannot be put in, the old one is put back and 1 is returned. */
+static int put_in_place(const char *tmp, const char *fin, const char *old)
+{
+    int had = there(fin);
+    remove(old);
+    if (had && rename(fin, old) != 0) return 1;
+    if (rename(tmp, fin) != 0) {
+        if (had) rename(old, fin);
+        return 1;
+    }
+    if (had) remove(old);
+    return 0;
+}
+
+/* At the start, a change that stopped half way is finished. No NOXn.SAV: a whole NOXn.NEW is the save (it was written and not put
+ * in yet); else a NOXn.OLD is taken back. A NOXn.OLD beside a NOXn.SAV is left over and is removed. A NEW that is not whole is left
+ * alone. */
 void save_recover(void)
 {
-    char nw[520], sav[520];
+    char nw[520], old[520], sav[520];
     SaveInfo si;
-    FILE *f;
     int p;
     for (p = 0; p < SAVE_PLACES; p++) {
         strcpy(nw, plat_save_file(PLACE_NEW[p]));
-        strcpy(sav, place_path(p));
-        f = fopen(sav, "rb");
-        if (f) {
-            fclose(f);
+        strcpy(old, plat_save_file(PLACE_OLD[p]));
+        strcpy(sav, plat_save_file(PLACE_FILE[p]));
+        if (there(sav)) {
+            remove(old);
             continue;
         }
-        f = fopen(nw, "rb");
-        if (!f) continue;
-        fclose(f);
-        if (check_path(nw, &si) == 0) plat_rename_over(nw, sav);
+        if (check_path(nw, &si) == 0) {
+            if (rename(nw, sav) == 0) remove(old);
+        } else if (there(old)) {
+            rename(old, sav);
+        }
     }
 }
 
@@ -224,7 +250,7 @@ int save_write(int place, SaveInfo *in, const u8 *row)
 {
     FILE *f;
     u8 hb[PC_FIXED + SAVE_SAY + 2];
-    char tmp[520], fin[520];
+    char tmp[520], old[520], fin[520];
     int hl;
     nox_u16 n;
     if (place < 0 || place >= SAVE_PLACES) return SAVE_FAIL;
@@ -232,7 +258,8 @@ int save_write(int place, SaveInfo *in, const u8 *row)
     in->ticks = nox_ticks();
     hl = head_bytes(in, hb);
     strcpy(tmp, plat_save_file(PLACE_NEW[place]));     /* plat_save_file gives back one buffer: copy each name before the next call */
-    strcpy(fin, place_path(place));
+    strcpy(old, plat_save_file(PLACE_OLD[place]));
+    strcpy(fin, plat_save_file(PLACE_FILE[place]));
     if (in->kind) nox_save_mission((nox_u8)in->idx, row);
     f = fopen(tmp, "wb");
     if (!f) return SAVE_FAIL;
@@ -249,7 +276,7 @@ int save_write(int place, SaveInfo *in, const u8 *row)
         remove(tmp);
         return SAVE_FAIL;
     }
-    if (plat_rename_over(tmp, fin) != 0) {      /* the old save stays when this fails (Windows: MoveFileExW replaces it in one step) */
+    if (put_in_place(tmp, fin, old) != 0) {     /* the old save is back in its place when this fails */
         remove(tmp);
         return SAVE_FAIL;
     }

@@ -45,7 +45,6 @@ u32 plat_ms(void);                        /* a clock; in head.c it goes 20 ms a 
 void plat_sound(int on);                  /* 0: the sound's interrupt or thread stands still (while snd.c changes its state) */
 const char *plat_file(const char *name);  /* where a file of the game lies */
 const char *plat_save_file(const char *name);   /* where a file of the user lies: saves, settings (sdl.c: the preferences folder) */
-int plat_rename_over(const char *from, const char *to);   /* 0 when from is now to, the old to replaced; sdl.c: MoveFileExW on Windows */
 
 /* ---- base.c: the data file, letters, simple drawing ---- */
 int pak_start(void);                      /* reads MARENOX.DAT; 0 when all is well */
@@ -114,6 +113,7 @@ int hand_saying(void);                   /* a story box is up: the end of a war 
 void hand_frame(void);                    /* once a picture, after plat_frame: input, scrolling */
 void hand_tick(void);                     /* once after every nox_tick: messages, alarms, the dead leave the choice */
 void hand_draw(void);                     /* strip, panel, messages, pointer; after view_draw */
+void hand_draw_clean(void);               /* the same without the words, messages, hints and pointer: the backdrop of a menu */
 void hand_say(const char *utf8);          /* words of a mission: up to 4 rows, "|" ends a row; over the map until pressed or 12 s */
 void hand_message(const char *utf8);      /* a short line */
 void hand_advice(int on);                /* the advice line in a first free war: on while the war's first 2 minutes last */
