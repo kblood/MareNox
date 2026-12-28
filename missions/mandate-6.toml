@@ -80,6 +80,9 @@ driver = [26, 16]
 core = [14, 2]
 switch = [15, 7]
 northW = [2, 2]
+[goal]
+en = "Goal: stand 12 seconds on the switch"
+da = "Mål: stå 12 sekunder på afbryderen"
 [task]
 en = "Stand twelve seconds on the switch.|Core A's gallery holds it.|The vote closes in 15 minutes."
 da = "Stå tolv sekunder på afbryderen.|Kerne A's galleri har den.|Afstemningen lukkes om 15 minutter."

@@ -69,6 +69,9 @@ refinery = [18, 22]
 barracks = [2, 15]
 field = [12, 16]
 hive = [24, 12]
+[goal]
+en = "Goal: no Mandate base; hold to 15:00"
+da = "Mål: intet Mandat; hold til 15:00"
 [task]
 en = "Destroy every Mandate building.|Hold the core for about 15 minutes."
 da = "Ødelæg alle Mandatets bygninger.|Hold kernen i ca. 15 minutter."

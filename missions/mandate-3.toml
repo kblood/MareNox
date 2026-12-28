@@ -66,6 +66,9 @@ eye = [20, 4]
 mast = [24, 16]
 shaft = [14, 12]
 gapEast = [18, 12]
+[goal]
+en = "Goal: destroy the watcher Eye by 15:04"
+da = "Mål: ødelæg vagten Øje, før 15:04"
 [task]
 en = "Destroy the watcher Øje.|Go round the boulders with wheels."
 da = "Ødelæg vagten Øje.|Gå uden om stenene med hjul."

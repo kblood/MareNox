@@ -74,6 +74,9 @@ quorum = [22, 2]
 roadW = [2, 20]
 westN = [2, 2]
 road = [8, 20]
+[goal]
+en = "Goal: Ortiz out at the exit, by 15:04"
+da = "Mål: Ortiz ud ved udgangen, før 15:04"
 [task]
 en = "Get Ortiz to the Landing Ridge exit.|She walks; you choose the way.|No base here: what you have is all."
 da = "Før Ortiz ud ad Landingsryggen.|Hun går; du vælger vejen.|Ingen base her. Det, du har, er alt."

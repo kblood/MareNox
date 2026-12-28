@@ -27,7 +27,7 @@ static const nox_u8 msn_map_quorum_1[256] = {
 };
 /* words of quorum-1: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_quorum_1[] = {
-    "Raise a hive on dust, by the field.|Bank 200 helium in 12 minutes.", "Rejs en bistade p\303\245 st\303\270v ved marken.|F\303\245 200 helium i banken p\303\245 12 min.",
+    "Raise a hive on dark sand.|The motes are your workers.|Bank 200 helium in 12 minutes.", "Rejs en bistade p\303\245 m\303\270rk sand.|St\303\270vfnugene er dine arbejdere.|F\303\245 200 helium i banken p\303\245 12 min.",
     "Two hundred helium in the bank.|We count it.", "200 helium i banken.|Vi t\303\246ller det.",
     "The count is short.|We count again.", "T\303\246llingen er for lav.|Vi t\303\246ller igen.",
     "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive keeps four motes.", "Bistaden inden for kernens signal.|Marken uden for, p\303\245 m\303\270rk sand.|Bistaden holder fire fnug.",
@@ -38,6 +38,9 @@ static const char *const msn_words_quorum_1[] = {
     "The south rows are dust now.|The hauler has taken them.|Work the north half.", "De sydligste r\303\246kker er st\303\270v nu.|H\303\270steren har taget dem.|Arbejd p\303\245 den nordlige halvdel.",
     "The shadow is on the field's south.|Petals give nothing in it.|Motes see one tile less.", "Skyggen er nu p\303\245 markens syd.|Solblade giver intet der.|Fnuggene ser et felt mindre.",
     0};
+/* the goal of quorum-1: English, Danish */
+static const char *const msn_goal_quorum_1[] = {
+    "Goal: 200 helium in the bank, by 12:00", "Mål: 200 helium i banken, før 12:00", 0};
 static const nox_u8 msn_rules_quorum_2[242] = {
     0, 1, 2, 0, 40, 0, 0, 0, 113, 1, 92, 0, 0, 7, 0, 0, 24, 37, 50, 0, 3, 0, 0, 0,
     6, 1, 0, 0, 0, 0, 1, 132, 3, 0, 0, 0, 0, 1, 136, 3, 0, 0, 0, 4, 1, 1, 0, 0,
@@ -77,6 +80,9 @@ static const char *const msn_words_quorum_2[] = {
     "A barracks is next, by the landing.|Stilts hold the front.|Sparks shoot from behind them.", "En kaserne er n\303\246ste, ved landingen.|Stylter holder forfronten.|Gnister skyder bagved.",
     "Four troopers march for the hive.|They count the hive as a target.|Keep the sparks together.", "Fire astronauter g\303\245r mod bistaden.|De t\303\246ller bistaden som m\303\245l.|Hold gnisterne samlet.",
     0};
+/* the goal of quorum-2: English, Danish */
+static const char *const msn_goal_quorum_2[] = {
+    "Goal: no Mandate base; hold to 15:00", "Mål: intet Mandat; hold til 15:00", 0};
 static const nox_u8 msn_rules_quorum_3[140] = {
     0, 1, 2, 0, 0, 0, 0, 0, 75, 188, 0, 0, 0, 0, 0, 0, 24, 31, 44, 0, 2, 0, 0, 0,
     5, 7, 3, 27, 22, 0, 0, 1, 88, 2, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 1, 4, 0,
@@ -108,6 +114,9 @@ static const char *const msn_words_quorum_3[] = {
     "A trooper stood by the exit.|Sparks shoot it; \303\230je stays behind.", "En astronaut stod ved udgangen.|Gnister skyder den; \303\230je bliver bag.",
     "Another rider comes out of shaft 4.|It comes to the same place.|Hold the exit until it passes.", "En rytter kommer op af skakt 4.|Den kommer til samme sted.|Hold udgangen, til den er forbi.",
     0};
+/* the goal of quorum-3: English, Danish */
+static const char *const msn_goal_quorum_3[] = {
+    "Goal: Eye and 2 out east, by 10:00", "Mål: Øje og to ud mod øst, før 10:00", 0};
 static const nox_u8 msn_rules_quorum_4[368] = {
     0, 1, 2, 0, 40, 0, 0, 0, 188, 1, 2, 0, 0, 0, 0, 0, 24, 31, 38, 0, 0, 0, 0, 0,
     1, 220, 5, 0, 0, 0, 0, 4, 3, 1, 0, 0, 0, 0, 0, 2, 1, 0, 8, 18, 0, 2, 1, 1,
@@ -158,6 +167,9 @@ static const char *const msn_words_quorum_4[] = {
     "Keep both masts up.|Dawn is at 1500 seconds.|Hold on.", "Hold begge master oppe.|Daggry er ved 1500 sekunder.|Hold ud.",
     "Dawn is close.|Masts 1 and 2 must still stand.|Hold on.", "Daggry er t\303\246t p\303\245.|Mast 1 og 2 skal stadig st\303\245.|Hold ud.",
     0};
+/* the goal of quorum-4: English, Danish */
+static const char *const msn_goal_quorum_4[] = {
+    "Goal: masts 1 and 2 stand to 25:00", "Mål: mast 1 og 2 står til 25:00", 0};
 static const nox_u8 msn_rules_quorum_5[218] = {
     0, 1, 0, 10, 40, 0, 0, 0, 90, 1, 126, 0, 0, 63, 0, 0, 24, 31, 44, 0, 0, 0, 0, 0,
     4, 16, 1, 0, 0, 0, 0, 1, 208, 2, 0, 0, 0, 5, 16, 1, 14, 30, 0, 0, 0, 2, 0, 0,
@@ -196,6 +208,9 @@ static const char *const msn_words_quorum_5[] = {
     "Lagune moves south with the ledger.|A moving freight is hard to burn.|Stop it now if you can.", "Lagune k\303\270rer sydp\303\245 med hovedbogen.|Et bev\303\246geligt m\303\245l er sv\303\246rt at ramme.|Stop den, mens du kan.",
     "The shadow is on the glass again.|The glass cannot fire into shadow.|The freight must burn before.", "Skyggen er p\303\245 glasset igen.|Glasset skyder ikke ind i skyggen.|Fragten m\303\245 br\303\246ndes f\303\270r.",
     0};
+/* the goal of quorum-5: English, Danish */
+static const char *const msn_goal_quorum_5[] = {
+    "Goal: burn the freight, by 12:00", "Mål: brænd fragten, før 12:00", 0};
 static const nox_u8 msn_rules_quorum_6[356] = {
     0, 1, 2, 0, 40, 0, 0, 0, 150, 1, 126, 0, 0, 63, 0, 0, 24, 31, 38, 0, 0, 0, 0, 0,
     1, 176, 4, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 0, 0, 14, 2, 0, 2, 4, 1,
@@ -239,6 +254,9 @@ static const char *const msn_words_quorum_6[] = {
     "The shadow is back from the south.|The count is nearly closed.|Core A must stand.", "Skyggen kommer op fra syd igen.|T\303\246llingen er n\303\246sten lukket.|Kerne A m\303\245 st\303\245.",
     "Core A is in the band again.|The count closes at the end.|Tally waits for the last vote.", "Kerne A er i skyggen igen.|T\303\246llingen lukkes til sidst.|Opt\303\246lleren venter p\303\245 stemmen.",
     0};
+/* the goal of quorum-6: English, Danish */
+static const char *const msn_goal_quorum_6[] = {
+    "Goal: Core A and signal hold to 20:00", "Mål: Kerne A og signal til 20:00", 0};
 static const nox_u8 msn_rules_mandate_1[206] = {
     1, 0, 0, 0, 40, 0, 0, 0, 90, 1, 0, 4, 0, 0, 0, 0, 24, 31, 44, 0, 3, 0, 0, 0,
     6, 1, 0, 0, 0, 0, 0, 1, 208, 2, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 8, 0,
@@ -273,6 +291,9 @@ static const char *const msn_words_mandate_1[] = {
     "The core is lit.|Keep our haulers alive.", "Dets kerne lyser.|Hold vore h\303\270stere i live.",
     "A stilt by the foundry door. Heavy.|Keep the troopers out of its reach.|It walks slowly.", "En stylte ved st\303\270beriets d\303\270r. Tung.|Hold astronauterne v\303\246k fra den.|Den g\303\245r langsomt.",
     0};
+/* the goal of mandate-1: English, Danish */
+static const char *const msn_goal_mandate_1[] = {
+    "Goal: the enemy's buildings, by 12:00", "Mål: fjendens bygninger, før 12:00", 0};
 static const nox_u8 msn_rules_mandate_2[224] = {
     1, 0, 0, 0, 40, 0, 0, 0, 83, 1, 0, 78, 0, 128, 0, 0, 24, 43, 56, 0, 3, 0, 0, 0,
     1, 152, 2, 0, 0, 0, 10, 10, 1, 0, 0, 0, 10, 8, 1, 0, 0, 0, 0, 4, 2, 1, 0, 0,
@@ -308,6 +329,9 @@ static const char *const msn_words_mandate_2[] = {
     "Tiles by the refinery run empty.|Find the next field: the west edge.|Choose quickly.", "Felterne ved raffinaderiet t\303\270mmes.|Find n\303\246ste felt: den vestlige kant.|V\303\246lg hurtigt.",
     "Wave two: a stilt and two sparks.", "B\303\270lge to: en stylte og to gnister.",
     0};
+/* the goal of mandate-2: English, Danish */
+static const char *const msn_goal_mandate_2[] = {
+    "Goal: hold the base to 11:04", "Mål: hold basen til 11:04", 0};
 static const nox_u8 msn_rules_mandate_3[218] = {
     1, 0, 2, 0, 40, 0, 0, 0, 113, 1, 0, 94, 0, 192, 5, 0, 24, 31, 50, 0, 1, 0, 0, 0,
     4, 4, 1, 0, 0, 0, 0, 1, 136, 3, 0, 0, 0, 4, 1, 1, 0, 0, 0, 7, 0, 0, 0, 0,
@@ -341,6 +365,9 @@ static const char *const msn_words_mandate_3[] = {
     "Riders come through the gap.|They shoot from two tiles.|Keep the bulwark whole.", "Ryttere kommer gennem \303\245bningen.|De skyder fra to felter.|Hold bolv\303\246rket helt.",
     "A stilt and two sparks, north path.|Keep the bulwark whole.", "En stylte og to gnister, nordstien.|Hold bolv\303\246rket helt.",
     0};
+/* the goal of mandate-3: English, Danish */
+static const char *const msn_goal_mandate_3[] = {
+    "Goal: destroy the watcher Eye by 15:04", "Mål: ødelæg vagten Øje, før 15:04", 0};
 static const nox_u8 msn_rules_mandate_4[404] = {
     1, 0, 2, 0, 40, 0, 0, 0, 62, 1, 0, 254, 0, 192, 15, 0, 24, 37, 44, 0, 7, 0, 0, 0,
     1, 240, 1, 0, 0, 0, 10, 8, 1, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 8, 0,
@@ -384,6 +411,9 @@ static const char *const msn_words_mandate_4[] = {
     "The dark comes again. Hold the road.", "Skyggen kommer igen. Hold vejen.",
     "Wave three at the landing.|The dark comes again.|Morning is near.", "B\303\270lge tre ved landingen.|Skyggen kommer igen.|Snart morgen.",
     0};
+/* the goal of mandate-4: English, Danish */
+static const char *const msn_goal_mandate_4[] = {
+    "Goal: hold the landing to 8:16", "Mål: hold landingen til 8:16", 0};
 static const nox_u8 msn_rules_mandate_5[218] = {
     1, 0, 2, 0, 0, 0, 0, 0, 113, 1, 0, 0, 0, 0, 0, 0, 24, 31, 44, 0, 0, 0, 0, 0,
     5, 1, 1, 2, 26, 0, 0, 4, 1, 1, 0, 0, 0, 1, 136, 3, 0, 0, 0, 0, 0, 1, 7, 0,
@@ -418,6 +448,9 @@ static const char *const msn_words_mandate_5[] = {
     "Riders are on the road.|They shoot from two tiles.|Keep Ortiz back.", "Ryttere er p\303\245 vejen.|De skyder fra to felter.|Hold Ortiz tilbage.",
     "A stone falls on the road.|Then take her through.", "En sten falder p\303\245 vejen.|Tag hende s\303\245 igennem.",
     0};
+/* the goal of mandate-5: English, Danish */
+static const char *const msn_goal_mandate_5[] = {
+    "Goal: Ortiz out at the exit, by 15:04", "Mål: Ortiz ud ved udgangen, før 15:04", 0};
 static const nox_u8 msn_rules_mandate_6[290] = {
     1, 0, 2, 0, 40, 30, 0, 0, 113, 15, 0, 254, 0, 192, 15, 0, 24, 37, 50, 0, 1, 0, 0, 0,
     9, 0, 1, 15, 7, 0, 1, 24, 1, 0, 0, 0, 0, 1, 136, 3, 0, 0, 0, 7, 0, 0, 0, 0,
@@ -455,6 +488,9 @@ static const char *const msn_words_mandate_6[] = {
     "Shadow on the gallery now.", "Skyggen over galleriet nu.",
     "A stone falls on the bay.|The bay will live, barely.", "En sten falder p\303\245 v\303\246rkstedet.|V\303\246rkstedet lever, knap.",
     0};
+/* the goal of mandate-6: English, Danish */
+static const char *const msn_goal_mandate_6[] = {
+    "Goal: stand 12 seconds on the switch", "Mål: stå 12 sekunder på afbryderen", 0};
 static const nox_u8 msn_rules_remnant_1[272] = {
     2, 1, 0, 0, 40, 0, 0, 0, 90, 1, 0, 0, 15, 0, 48, 0, 24, 37, 44, 0, 0, 0, 0, 0,
     1, 208, 2, 0, 0, 0, 10, 16, 1, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 16, 0,
@@ -496,6 +532,9 @@ static const char *const msn_words_remnant_1[] = {
     "A bulwark is on the road.|Riders die fast against it.", "Et bolv\303\246rk er p\303\245 vejen.|Rytterne d\303\270r hurtigt mod det.",
     "A petrel stands on the south road.|It shoots from eight tiles.", "En stormsvale st\303\245r p\303\245 syd-vejen.|Den skyder fra otte felter.",
     0};
+/* the goal of remnant-1: English, Danish */
+static const char *const msn_goal_remnant_1[] = {
+    "Goal: hold the minehead to 12:00", "Mål: hold minen til 12:00", 0};
 static const nox_u8 msn_rules_remnant_2[266] = {
     2, 1, 2, 0, 40, 0, 0, 0, 154, 1, 0, 0, 31, 0, 112, 0, 24, 31, 44, 0, 2, 0, 0, 0,
     6, 1, 0, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 1, 208, 4, 0, 0, 0, 0, 0, 2, 16, 0,
@@ -535,6 +574,9 @@ static const char *const msn_words_remnant_2[] = {
     "Two troopers come up|behind the minehead. Turn round.", "To astronauter kommer op|bag minen. Vend dig om.",
     "The refinery gets little sand now.|Watch the haulers.", "Raffinaderiet f\303\245r kun lidt sand.|Hold \303\270je med h\303\270sterne.",
     0};
+/* the goal of remnant-2: English, Danish */
+static const char *const msn_goal_remnant_2[] = {
+    "Goal: no Mandate base, before 20:32", "Mål: intet Mandat, før 20:32", 0};
 static const nox_u8 msn_rules_remnant_3[182] = {
     2, 1, 2, 37, 0, 0, 0, 0, 150, 75, 0, 0, 0, 0, 32, 1, 24, 31, 44, 0, 0, 0, 0, 0,
     5, 1, 1, 25, 23, 0, 0, 4, 1, 1, 0, 0, 0, 1, 176, 4, 0, 0, 0, 0, 0, 1, 16, 0,
@@ -570,6 +612,9 @@ static const char *const msn_words_remnant_3[] = {
     "The shade is over the rim.|Go now.", "Skyggen er over randen.|G\303\245 nu.",
     "Two troopers wait at the Last Pad.|Keep the mole off them.", "To astronauter st\303\245r p\303\245 Sidste Plads.|Hold muldvarpen v\303\246k.",
     0};
+/* the goal of remnant-3: English, Danish */
+static const char *const msn_goal_remnant_3[] = {
+    "Goal: Signe to the Last Pad, by 20:00", "Mål: Signe til Sidste Plads, før 20:00", 0};
 static const nox_u8 msn_rules_remnant_4[356] = {
     2, 0, 2, 0, 40, 0, 0, 0, 180, 1, 0, 0, 31, 0, 112, 0, 24, 31, 38, 0, 5, 0, 0, 0,
     1, 160, 5, 0, 0, 0, 0, 4, 14, 2, 0, 0, 0, 0, 0, 2, 16, 0, 10, 7, 0, 2, 19, 255,
@@ -614,6 +659,9 @@ static const char *const msn_words_remnant_4[] = {
     "Two more stilts come north.|The shafts must hold.", "To stylter til kommer nordp\303\245.|Skakterne skal holde.",
     "03:00 is near. The night is going.|Count the shafts.", "Kl. 03:00 n\303\246rmer sig. Natten g\303\245r.|T\303\246l skakterne.",
     0};
+/* the goal of remnant-4: English, Danish */
+static const char *const msn_goal_remnant_4[] = {
+    "Goal: two field shafts stand to 24:00", "Mål: to skakter står til 24:00", 0};
 static const nox_u8 msn_rules_remnant_5[194] = {
     2, 1, 2, 0, 40, 0, 0, 0, 150, 1, 0, 0, 63, 0, 112, 0, 24, 31, 44, 0, 0, 0, 0, 0,
     5, 4, 1, 8, 14, 0, 0, 4, 4, 1, 0, 0, 0, 1, 176, 4, 0, 0, 0, 0, 0, 2, 16, 0,
@@ -647,6 +695,9 @@ static const char *const msn_words_remnant_5[] = {
     "Two troopers come up the road.|They watch the shaft.", "To astronauter kommer op ad vejen.|De holder \303\270je med skakten.",
     "The Lagune starts loading.|About 200 seconds left.", "Lagunen begynder at laste.|Ca. 200 sekunder tilbage.",
     0};
+/* the goal of remnant-5: English, Danish */
+static const char *const msn_goal_remnant_5[] = {
+    "Goal: ledger down a shaft, by 20:00", "Mål: hovedbogen ned i skakt, før 20:00", 0};
 static const nox_u8 msn_rules_remnant_6[308] = {
     2, 1, 2, 0, 40, 0, 0, 0, 113, 1, 0, 0, 127, 0, 240, 3, 24, 49, 62, 0, 0, 0, 0, 0,
     1, 128, 3, 0, 0, 0, 8, 1, 2, 12, 7, 0, 8, 1, 2, 16, 9, 0, 8, 1, 2, 20, 7, 0,
@@ -685,6 +736,11 @@ static const char *const msn_words_remnant_6[] = {
     "A Mandate stone hits place 2.|We hold the other two places.", "En sten fra Mandatet rammer plads 2.|Vi holder de to andre pladser.",
     "A petrel stands on the south side.|It shoots from eight tiles.", "En stormsvale st\303\245r p\303\245 syd-siden.|Den skyder fra otte felter.",
     0};
+/* the goal of remnant-6: English, Danish */
+static const char *const msn_goal_remnant_6[] = {
+    "Goal: three ring places clear, 14:56", "Mål: tre pladser på ringen fri, 14:56", 0};
+/* by side * 6 + number: the goal line (English, Danish), 0 when not made yet */
+static const char *const *const nox_msn_goal[18] = {msn_goal_quorum_1, msn_goal_quorum_2, msn_goal_quorum_3, msn_goal_quorum_4, msn_goal_quorum_5, msn_goal_quorum_6, msn_goal_mandate_1, msn_goal_mandate_2, msn_goal_mandate_3, msn_goal_mandate_4, msn_goal_mandate_5, msn_goal_mandate_6, msn_goal_remnant_1, msn_goal_remnant_2, msn_goal_remnant_3, msn_goal_remnant_4, msn_goal_remnant_5, msn_goal_remnant_6};
 /* by side * 6 + number; 0: not made yet */
 static const nox_u8 *const nox_msn_rules[18] = {msn_rules_quorum_1, msn_rules_quorum_2, msn_rules_quorum_3, msn_rules_quorum_4, msn_rules_quorum_5, msn_rules_quorum_6, msn_rules_mandate_1, msn_rules_mandate_2, msn_rules_mandate_3, msn_rules_mandate_4, msn_rules_mandate_5, msn_rules_mandate_6, msn_rules_remnant_1, msn_rules_remnant_2, msn_rules_remnant_3, msn_rules_remnant_4, msn_rules_remnant_5, msn_rules_remnant_6};
 /* by side * 6 + number; 0: not made yet */

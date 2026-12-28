@@ -93,6 +93,9 @@ burrowat = [22, 18]
 yardat = [18, 18]
 sandat = [8, 18]
 mid = [16, 10]
+[goal]
+en = "Goal: three ring places clear, 14:56"
+da = "Mål: tre pladser på ringen fri, 14:56"
 [task]
 en = "Keep the three ring places clear|of Mandate units for 15 minutes,|while the names are read."
 da = "Hold de tre pladser på ringen fri|for Mandatet i femten minutter,|mens navnene læses."

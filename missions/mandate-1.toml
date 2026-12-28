@@ -69,6 +69,9 @@ coreB = [18, 24]
 hive = [22, 24]
 foundry = [14, 28]
 motes = [8, 10]
+[goal]
+en = "Goal: the enemy's buildings, by 12:00"
+da = "Mål: fjendens bygninger, før 12:00"
 [task]
 en = "Build the refinery by the dark sand.|Haulers bring helium home.|Destroy Core B and what it builds."
 da = "Byg raffinaderi ved mørkt sand.|Høstere henter helium hjem.|Ødelæg Kerne B og det, den bygger."

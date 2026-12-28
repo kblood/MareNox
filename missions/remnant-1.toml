@@ -98,6 +98,9 @@ sand = [5, 5]
 ridge = [13, 12]
 south = [15, 28]
 behind = [9, 9]
+[goal]
+en = "Goal: hold the minehead to 12:00"
+da = "Mål: hold minen til 12:00"
 [task]
 en = "Hold the gate until the shade|has crossed the sea once.|The minehead must not fall."
 da = "Hold porten, til skyggen|er gået en gang over havet.|Minen må ikke falde."

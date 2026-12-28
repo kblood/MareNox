@@ -95,6 +95,9 @@ mast6 = [20, 18]
 ridge = [1, 28]
 shaft = [24, 20]
 
+[goal]
+en = "Goal: Core A and signal hold to 20:00"
+da = "Mål: Kerne A og signal til 20:00"
 [task]
 en = "Hold Core A and its signal.|Until the count closes at 16:00."
 da = "Hold Kerne A og signalet.|Til tællingen lukkes kl. 16:00."

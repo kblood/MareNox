@@ -1129,10 +1129,20 @@ static void overlay(void)
     }
 }
 
-/* ---- messages over the top of the map, and the words of a mission ---- */
+/* ---- the goal line on the top of the map, messages over the map, and the words of a mission ---- */
+static const char *goal_text;            /* the goal of the mission in our language; 0 in a free war */
+void hand_goal(const char *utf8) { goal_text = utf8; }
+
+static void goal_line(void)
+{
+    if (!goal_text) return;
+    box(0, MAP_Y, MAP_WW, 9, 0);
+    txt(2, MAP_Y + 1, goal_text, COL(P_WHITE));
+}
+
 static void messages(void)
 {
-    int i, y = MAP_Y + 2, w;
+    int i, y = MAP_Y + 2 + (goal_text ? 9 : 0), w;
     for (i = 0; i < msg_n; i++) {
         if ((nox_u16)(nox_ticks() - msg_t[i]) >= HAND_MSG_TICKS) continue;
         w = txt_w(msg_text[i]);
@@ -1460,6 +1470,7 @@ static void draw_base(void)
     chosen_block();
     list_draw();
     overlay();
+    goal_line();
 }
 
 void hand_draw(void)

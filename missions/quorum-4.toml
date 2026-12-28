@@ -88,6 +88,9 @@ army = [14, 24]
 mid = [12, 18]
 road = [2, 28]
 hop = [28, 4]
+[goal]
+en = "Goal: masts 1 and 2 stand to 25:00"
+da = "Mål: mast 1 og 2 står til 25:00"
 [task]
 en = "Keep masts 1 and 2 standing.|Until dawn, about 25 minutes."
 da = "Hold mast 1 og 2 stående.|Til daggry, om ca. 25 minutter."

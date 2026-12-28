@@ -55,9 +55,12 @@ timetable = """
 [places]
 core = [4, 26]
 road = [24, 29]
+[goal]
+en = "Goal: 200 helium in the bank, by 12:00"
+da = "Mål: 200 helium i banken, før 12:00"
 [task]
-en = "Raise a hive on dust, by the field.|Bank 200 helium in 12 minutes."
-da = "Rejs en bistade på støv ved marken.|Få 200 helium i banken på 12 min."
+en = "Raise a hive on dark sand.|The motes are your workers.|Bank 200 helium in 12 minutes."
+da = "Rejs en bistade på mørk sand.|Støvfnugene er dine arbejdere.|Få 200 helium i banken på 12 min."
 [won]
 en = "Two hundred helium in the bank.|We count it."
 da = "200 helium i banken.|Vi tæller det."

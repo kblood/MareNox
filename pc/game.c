@@ -304,6 +304,7 @@ static void war_begin(const Fight *f, int watch)
     view_start();
     hand_start();
     hand_advice(f->idx < 0 && !watch && !free_done && advice_opt);
+    hand_goal(f->idx >= 0 && nox_msn_goal[f->idx] ? nox_msn_goal[f->idx][lang] : 0);
 }
 
 /* the places in a list: a row per place with its side, mission or free war, game time and date. Loading lists the auto place too.

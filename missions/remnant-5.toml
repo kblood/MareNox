@@ -58,6 +58,9 @@ ramp = [10, 18]
 s1 = [8, 14]
 s2 = [24, 14]
 road = [20, 20]
+[goal]
+en = "Goal: ledger down a shaft, by 20:00"
+da = "Mål: hovedbogen ned i skakt, før 20:00"
 [task]
 en = "Get the ledger into a shaft|before the Lagune leaves at 18:00."
 da = "Få hovedbogen ned i en skakt|før Lagunen går kl. 18."

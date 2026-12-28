@@ -83,6 +83,9 @@ barracks = [14, 25]
 haulers = [19, 15]
 motes = [16, 3]
 behind = [4, 8]
+[goal]
+en = "Goal: no Mandate base, before 20:32"
+da = "Mål: intet Mandat, før 20:32"
 [task]
 en = "Destroy every Mandate building|on the Dark Sand."
 da = "Ødelæg alle Mandatets bygninger|på Mørksandet."
