@@ -166,6 +166,31 @@ is read in the hold now (see the war below).
   step (fog, ground, buildings, units and selection are the only things a key holds). A picture with none of them costs a few
   dozen instructions.
 
+### A500 war profile
+
+Baseline on the PAL A500 with 512 KB chip and 512 KB slow RAM. The two fixtures start with 20 or 40 units a side and
+send them into combat. They retain the panel and minimap. Both ran 600 ticks with the PC's checksums.
+[GitHub Actions run 52395417468](https://github.com/kblood/MareNox/actions/runs/52395417468).
+
+| Part | 20 a side (E-clock counts per tick) | 40 a side (E-clock counts per tick) |
+| --- | ---: | ---: |
+| VBlank wait | 57,992.1 | 57,008.9 |
+| Small map | 30,732.3 | 36,479.3 |
+| Tile check | 14,953.6 | 15,025.0 |
+| Panel | 12,666.3 | 12,724.9 |
+| Terrain blits | 8,271.4 | 9,359.1 |
+| Rules | 4,549.3 | 8,890.5 |
+| Input | 1,735.6 | 1,734.3 |
+| Units and overlays | 1,265.3 | 1,777.8 |
+| Top bar | 887.0 | 887.2 |
+| Blitter wait | 471.2 | 568.4 |
+| Night | 126.9 | 131.8 |
+| Instrumented ticks per second | 3.93 | 3.70 |
+
+The top bar is measured separately from the panel. Blitter wait is included in the draw times.
+The instrumentation reads CIA-A around each measured part and adds work to the test disks.
+The regular short and long wars in the same run reached 5.38 and 4.74 ticks per second on the A500.
+
 ## The game (step 3): title, campaign, free war (`amiga/game/`, campaign)
 - Three disks from `make.py game`: `war-check.adf` (the war test of the section above, `-DWAR_TEST`), `campaign-test.adf`
   (`-DCAMP_TEST`: the key Help wins a war, for the test) and `mare-nox-amiga.adf` (the game). All carry the same files.
