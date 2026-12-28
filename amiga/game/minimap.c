@@ -33,13 +33,11 @@ static nox_u16 over_list[OVER_MAX];
 static int over_n, over_full;
 static nox_u8 shadow[MM_DOTS][MM_DOTS];
 static int next_row;
-static int drawn_before;
 
 void mm_reset(void)
 {
     fill_bytes(shadow, 0xFF, sizeof shadow);
     next_row = 0;
-    drawn_before = 0;
 }
 
 void mm_tile_at(int px, int py, int *tx, int *ty)
@@ -106,11 +104,9 @@ static void overlay(int slot)
 
 /* the colour of a dot: the window's frame in white; what stands there; else the ground, dim where it was seen once and
    black where it was never seen (the caller). */
-static int colour_of(int fogv, int tile, int x, int y, int x0, int x1, int y0, int y1)
+static int colour_of(int fogv, int tile)
 {
     int g, over;
-    if ((x == x0 || x == x1) && y >= y0 && y <= y1) return PC_WHITE;
-    if ((y == y0 || y == y1) && x >= x0 && x <= x1) return PC_WHITE;
     if (fogv == 0) return PC_BLACK;
     over = mm_over[tile];
     if (over == 1) return PC_CYAN2;
@@ -124,16 +120,12 @@ static int colour_of(int fogv, int tile, int x, int y, int x0, int x1, int y0, i
 
 void mm_frame(pnl_canvas *cv, int slot, int rows, int cam_x, int cam_y)
 {
-    int r, x, y, tile, x0, x1, y0, y1, c, fogv, run;
-    int sh = MM_SHIFT;
-    nox_u8 row[MM_DOTS];
+    int r, x, y, tile, x0, x1, y0, y1, c, fogv, run, ty;
+    int sh = MM_SHIFT, base_y = -1;
+    nox_u8 base[MM_DOTS], row[MM_DOTS];
     if (!cv) return;
     if (rows < 1) rows = 1;
     if (rows > MM_DOTS) rows = MM_DOTS;
-    if (!drawn_before) {
-        fill_bytes(shadow, 0xFF, sizeof shadow);
-        drawn_before = 1;
-    }
     overlay(slot);
     x0 = cam_x << sh;
     x1 = ((cam_x + MM_WINDOW_W) << sh) - 1;
@@ -142,12 +134,21 @@ void mm_frame(pnl_canvas *cv, int slot, int rows, int cam_x, int cam_y)
     for (r = 0; r < rows; r++) {
         y = next_row;
         next_row = (next_row + 1) % MM_DOTS;
-        for (x = 0; x < MM_DOTS; x++) {
-            tile = NOX_TILE(x >> sh, y >> sh);
-            fogv = s_fog[slot][NOX_CELL(x >> sh, y >> sh)];
-            c = colour_of(fogv, tile, x, y, x0, x1, y0, y1);
-            row[x] = (nox_u8)c;
+        ty = y >> sh;
+        if (ty != base_y) {
+            base_y = ty;
+            tile = NOX_TILE(0, ty);
+            for (x = 0; x < NOX_W; x++, tile++) {
+                fogv = s_fog[slot][NOX_CELL(x, ty)];
+                c = colour_of(fogv, tile);
+                fill_bytes(base + (x << sh), c, 1 << sh);
+            }
         }
+        copy_bytes(row, base, MM_DOTS);
+        if (y == y0 || y == y1)
+            fill_bytes(row + x0, PC_WHITE, (unsigned long)(x1 - x0 + 1));
+        else if (y > y0 && y < y1)
+            row[x0] = row[x1] = PC_WHITE;
         /* write runs of equal colour where the dot differs from the last picture */
         x = 0;
         while (x < MM_DOTS) {

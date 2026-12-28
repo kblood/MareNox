@@ -5,8 +5,8 @@
    (0, 16), the message line (lines 240 to 255), and the panel at the right (x 240 to 319, lines 16 to 239). The panel is drawn
    by panel.c and the small map by minimap.c; this file draws the tiles.
 
-   The rules run in war_frame, one tick every TICK_FRAMES pictures (ten a second when the picture keeps up; a tick that is
-   late makes the war later, it never makes it wrong). Every tile of the window has a key that says what it shows (its fog,
+   A PAL rule tick is due every five video fields. The clock keeps counting while the picture is drawn. A late picture
+   can leave up to three ticks to catch up over subsequent frames. Every tile of the window has a key that says what it shows (its fog,
    its ground, a building's kind and piece, a unit's kind, direction and step, the chosen corners, the placing square); a tile
    is drawn only when its key has changed since it was drawn. When the window moves, every key is new.
 
@@ -31,6 +31,7 @@
 #define DMACONR 0x002
 #define PLANES SCR_PLANES
 #define LAST_BAND_LINE 211           /* the copper waits are 8 bits: lines past 255 cannot change colour */
+#define CATCH_UP 3                   /* how much time a slow draw may leave to catch up */
 #define TICK_FRAMES 5                /* 10 ticks a second at 50 pictures */
 #define UNIT_STEP 8                  /* pictures between two steps of a unit's walk */
 #define CHECK_EVERY 100              /* test builds: a checksum told every 100 ticks */
@@ -388,6 +389,7 @@ static void paint_night(void)
 }
 
 static unsigned long next_tick, ticks, limit;
+static unsigned long last_field, war_fields;
 
 /* The files of the panel: the words and the font (once), the side's pictures (once a side). 0 when one is missing. */
 static int load_words(void)
@@ -478,7 +480,7 @@ void war_begin(unsigned long tick_limit)
 #endif
     forget_all();
     night_top = night_bottom = -1;
-    next_tick = scr_frames();
+    next_tick = war_fields = 0;
     ticks = 0;
     limit = tick_limit;
     scr_palette(palette_day, palette_night);
@@ -488,6 +490,7 @@ void war_begin(unsigned long tick_limit)
     pnl_set_cam(0, 0);
     pnl_cam(&cam_x, &cam_y);
     hand_start();
+    last_field = scr_fields();
 }
 
 unsigned long war_ticks(void)
@@ -515,25 +518,27 @@ void war_keep_key(int k)
 }
 
 /* A tick of the rules, and (test builds) what the told words keep of it. */
-static void tick(int spd)
+static void tick(void)
 {
-    int frames = TICK_FRAMES / (spd > 1 ? spd : 1);
     WAR_TICK();
     ticks++;
 #ifdef WAR_TEST
     if (ticks % CHECK_EVERY == 0)
         told[TELL_FIRST + ticks / CHECK_EVERY - 1] = nox_checksum();
 #endif
-    next_tick = scr_frames() + (frames < 1 ? 1 : frames);
     need_draw = 1;
 }
 
 void war_frame(void)
 {
     int spd, nx, ny, dirty, x, y;
+    unsigned long field, interval;
     unsigned long before = PROFILE_CLOCK();
     scr_frame();
     PROFILE_ADD(PROFILE_VBLANK, before);
+    field = scr_fields();
+    war_fields += (field - last_field) & 0xFFFFFFUL;
+    last_field = field;
     before = PROFILE_CLOCK();
     in_frame();
     hand_frame();
@@ -548,10 +553,15 @@ void war_frame(void)
     }
     spd = panel_on ? pnl_speed() : 1;
     told[TELL_SPEED] = (nox_u16)spd;
-    if (spd == 0)
-        next_tick = scr_frames() + TICK_FRAMES;   /* paused: no tick; the next one is due a while after the pause */
-    else if ((!limit || ticks < limit) && scr_frames() >= next_tick)
-        tick(spd);
+    if (spd == 0) {
+        next_tick = war_fields + TICK_FRAMES;
+    } else if ((!limit || ticks < limit) && war_fields >= next_tick) {
+        interval = TICK_FRAMES / (unsigned long)spd;
+        tick();
+        next_tick += interval;
+        if (war_fields > next_tick + CATCH_UP * interval)
+            next_tick = war_fields - CATCH_UP * interval;
+    }
     dirty = need_draw;
     redraw();
     if (panel_on) {

@@ -6,6 +6,9 @@
 #include "screen.h"
 
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
+#define CIA_TOD_LO (*(volatile nox_u8 *)0xBFE801UL)
+#define CIA_TOD_MID (*(volatile nox_u8 *)0xBFE901UL)
+#define CIA_TOD_HI (*(volatile nox_u8 *)0xBFEA01UL)
 #define VPOSR 0x004
 #define VHPOSR 0x006
 #define DMACONR 0x002
@@ -61,6 +64,9 @@ void scr_start(void)
     int p, i, c = 0;
     unsigned long a;
 
+    CIA_TOD_HI = 0;
+    CIA_TOD_MID = 0;
+    CIA_TOD_LO = 0;
     blit_idle();
     for (i = 0; i < 256; i++) {
         int b, bit, v = 0;
@@ -260,4 +266,13 @@ void scr_frame(void)
 unsigned long scr_frames(void)
 {
     return frames;
+}
+
+
+/* The high-byte read latches the 8520 counter until the low byte is read. */
+unsigned long scr_fields(void)
+{
+    unsigned long hi = CIA_TOD_HI;
+    unsigned long mid = CIA_TOD_MID;
+    return (hi << 16) | (mid << 8) | CIA_TOD_LO;
 }

@@ -50,4 +50,7 @@ void scr_frame(void);
 /* Pictures counted since the start; the game's clock is these. */
 unsigned long scr_frames(void);
 
+/* Physical video fields, including those missed by the renderer. Wraps at 24 bits. */
+unsigned long scr_fields(void);
+
 #endif
