@@ -1,0 +1,54 @@
+# Mare Nox - PC version
+
+This folder holds the PC program: the game core (in `core/`) with a window (SDL2) on Windows and Linux, a headless build that plays scripts without a window, and the test scripts that drive both.
+
+## Build
+
+Python 3 is needed for the build and the data file.
+
+    python pc/pack.py                  makes pc/built/MARENOX.DAT (the art, the words, the sound and the story)
+    python pc/build.py sdl             pc/built/marenox(.exe): the program with a window
+    python pc/build.py win64           pc/built/win64/marenox.exe: the Windows program, cross-built with mingw-w64
+    python pc/build.py head            pc/built/head(.exe): the game without a window, used by the tests
+    python pc/package.py               the zip packages for Windows and Linux
+
+Linux needs `libsdl2-dev` (SDL2 from pkg-config). Windows downloads the SDL2 development package once (checked by sha256) into the build cache, never into the repository. The compiler is clang, or gcc when clang is missing; `CC` chooses another one. The code is C89 with `-Wall -Wextra -pedantic -Werror`; it must also compile for Open Watcom on the DOS side (see `dos/`).
+
+To run the program with an AddressSanitizer and UBSan build on Linux:
+
+    CC=clang MARENOX_SANITIZE=1 python pc/build.py head
+
+## Play
+
+Start `marenox` (Windows: `marenox.exe`). The title menu has:
+
+- Campaign - the missions of both sides, in order. A mission stays locked until the one before it is won.
+- Watch two computers - two computer sides play each other.
+- Free war - choose your side (the Quorum or the Mandate), the map and start.
+- Language - switches between Dansk and English (the title menu shows the other language's name).
+- Volume - the sound level (Lyd 1 to 8 af 8).
+
+In a war, the left mouse button selects units and buildings (drag a box to select several) and orders them: a click on the ground moves, a click on an enemy attacks. The right mouse button cancels a choice. A building is placed from its panel on the right: pick it, then click on the ground where it goes. The map scrolls with the arrow keys or WASD, and the minimap in the top right jumps the view. `p` pauses, `+` and `-` change the speed, and `1`-`9` set control groups (Ctrl+number sets, number recalls). Esc deselects first; with nothing chosen it opens the war menu (go on, give up).
+
+The keys listed in `docs/WEB.md` are the ones the PC program is checked against.
+
+Save data goes to `MARENOX.SAV` in the folder of the program. The headless program (`head`) reads and writes its files in the folder named by `NOX_DATA`, or in `pc/built` when that is not set.
+
+## Tests and scripts
+
+`pc/test/*.txt` are scripts for the headless program: `wait N` (pictures of 20 ms), `move X Y`, `click X Y`, `rclick`, `down`/`up`, `key NAME`, `hold NAME`, `free NAME`, `shot FILE.png`, `sound FILE.wav N` and `quit`. Coordinates are in the 320x200 picture.
+
+- `python pc/build.py head` builds the headless program.
+- `python pc/test/play.py` writes the generated scripts (`free-quorum.txt`, `menu-languages.txt`, `keys.txt`).
+- `python pc/test/play.py run` runs every script in `pc/test/` and the 18 campaign missions. Pictures go to `test-results/pc/`. Each run uses its own save folder under `test-results/pc/data/`, so a clean run does not need a fresh `MARENOX.SAV`. The last line says how many scripts ran to the end.
+- `pc/test/NAME.c` files are unit checks built with `python pc/build.py test NAME`.
+
+The headless program makes no sound at all (its sound call does nothing). The window tests in CI run on the dummy audio driver, so nothing is played on the CI machine.
+
+CI (`.github/workflows/pc.yml`) builds both programs, runs all the scripts on Linux, runs the window under Xvfb, compares the menu pictures with the Windows program, and runs a separate job with AddressSanitizer and UBSan. The DOS build check and the DOSBox-X timing are in `dos.yml`, not yet green.
+
+## Not there yet
+
+- The free war has been played to the end of the build phase only: the Quorum reaches five buildings (hive, petals, mast, foundry, core), but the computer Mandate attacks at about 2:30 to 3:00 and destroys the Quorum base before ten fighters are built. Scripts for the Mandate and the Remnant in a free war, and the 6 minute watch game, are not written.
+- The head program has no middle mouse button and no wheel, so zoom and middle-button drag can only be tested by hand.
+- The Open Watcom build of `game.c` for DOS is wired into `dos.yml`; it has not been run on a green CI yet.
