@@ -3,12 +3,13 @@
 
   python amiga/make.py bench            amiga/built/bench-<part>.adf and .orders, for fight, walk and game
   python amiga/make.py view             amiga/built/view.adf and view.orders (the picture, 600 frames; one disk, both machines)
-  python amiga/make.py game             amiga/built/mare-nox-amiga.adf (the disk, both machines) and war.orders (the war of
-                                        600 ticks, the PC's checksums)
+  python amiga/make.py game             amiga/built/war-check.adf (the war of 600 ticks, the PC's checksums; war.orders and
+                                        war-input.orders), campaign-test.adf (campaign.orders) and mare-nox-amiga.adf (the game)
   python amiga/make.py loader           amiga/built/loadtest.adf and loadtest.orders (the loader's test, four files)
   python amiga/make.py sound            amiga/built/sound.adf (both machines; PAL sound timing)
   python amiga/make.py check loader <output of the test>
   python amiga/make.py check game <output of the test>
+  python amiga/make.py check campaign <output of the test with campaign.orders>
   python amiga/make.py check input <output of the test with war-input.orders>
   python amiga/make.py check bench <part> <output of the test>
   python amiga/make.py check view <output of the test>
@@ -324,6 +325,20 @@ def war_input_orders():
                WAIT_PICTURES))
 
 
+def campaign_orders():
+    """The campaign test (campaign-test.adf, CAMP_TEST: Help wins a war): the title, Campaign, Mandate, its first mission (the
+    story, the briefing, the war), a win by Help, the win's story, the next mission's story, Esc back to the missions and to
+    the title. The pictures are the ones to look at (the artifact); each has a few colours at least. Keys are Amiga codes:
+    Return 44, Esc 45, Down 4D, Help 5F."""
+    return ("# the campaign: the title, Campaign, Mandate, mission 1 (story, briefing, war), a test win (Help), the win's story,\n"
+            "# Esc back to the missions and to the title; each picture has colours (too few is a failure)\n"
+            "run 600\npicture title 12\nkey 44\nrun 20\npicture sides 6\nkey 4D\nkey 44\nrun 20\npicture missions 6\n"
+            "key 44\nrun 200\npicture intro 4\nkey 44\nrun 150\nkey 44\nrun 150\nkey 44\nrun 100\npicture briefing 4\n"
+            "key 44\nrun 60\npicture war 4\nrun 200\nkey 5F\nrun 150\npicture won 4\nkey 44\nrun 150\nkey 44\nrun 150\n"
+            "key 45\nrun 40\npicture missions_again 4\nkey 45\nrun 40\npicture title_again 12\n"
+            "picture time 99\n")
+
+
 def size_table(packed, programs):
     """Prints what is on the disk: each file's size unpacked and packed, the programs, the room left for the sound."""
     print("%-16s %9s %9s  %s" % ("file", "unpacked", "on disk", "method"))
@@ -349,6 +364,7 @@ def game():
     size_table(packed, 2 * file_size)
     (OUT / "war.orders").write_text(war_orders(values))
     (OUT / "war-input.orders").write_text(war_input_orders())
+    (OUT / "campaign.orders").write_text(campaign_orders())
     print("war: %s, the A500's program %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (adf.name, file_size, memory, len(values)))
     adf, file_size, memory = make_adf("campaign-test", game_sources(True), ["-DCAMP_TEST", "-DNOX_MISSIONS"], packed)
@@ -426,6 +442,16 @@ def check_input(text):
           % (orders, clicks, spent // WAR_TICKS, spent / WAR_TICKS / E_CLOCK * 1e6))
 
 
+def check_campaign(text):
+    """The campaign ran to the title again: no fault, the end of the test came, and every picture had its colours (a picture
+    with too few is printed as 'too few, at least N were asked for' with N not 99)."""
+    short = [int(n) for n in re.findall(r"too few, at least (\d+) were asked for", text)]
+    if "fault:" in text or "of the Amiga in" not in text or "waited too long" in text or any(n != 99 for n in short):
+        sys.exit("the campaign test failed:\n" + text)
+    print("campaign: the title, the sides, a mission (story, briefing, war), a win by the test key, the stories and back to the "
+          "menus ran; the pictures are in the artifact")
+
+
 def check_view(text):
     """The view ran to the end, every picture had enough colours, and the counts are in the registers."""
     if "fault:" in text or "of the Amiga in" not in text:
@@ -491,6 +517,8 @@ def main(argv):
         return check_game(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "input":
         return check_input(Path(argv[3]).read_text(errors="replace"))
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "campaign":
+        return check_campaign(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 5 and argv[2] == "bench":
         return check_bench(argv[3], Path(argv[4]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "view":
