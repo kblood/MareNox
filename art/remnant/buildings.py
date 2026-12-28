@@ -13,7 +13,7 @@ FINE = json.loads((ROOT / "art/palette.json").read_text())["colours"]
 BLACK, GREY = "#000000", "#b2b2b2"
 GREEN, YELLOW = "#5aa34c", "#eada70"
 GROUND = FINE["dust2"]
-IDS = ("minehead", "shaft", "kettle", "burrow", "yard", "den", "nailer", "thumper")
+IDS = ("minehead", "shaft", "kettle", "burrow", "yard", "den", "nailer", "hammer")
 NEAREST = Image.Resampling.NEAREST
 
 # Fine sprites are drawn on a 16-dot tile so the Amiga and DOS reduction
@@ -233,7 +233,7 @@ def nailer(p, live):
     lamp(p, 10, 10, live)
 
 
-def thumper(p, live):
+def hammer(p, live):
     for x in (4, 23):
         shell(p, (x - 1, 9, x + 5, 27))
     p.ellipse("k", (8, 11, 24, 28))
@@ -253,7 +253,7 @@ def thumper(p, live):
     window(p, 22, 24, 4, live)
 
 
-FINE_DESIGNS = (minehead, shaft, kettle, burrow, yard, den, nailer, thumper)
+FINE_DESIGNS = (minehead, shaft, kettle, burrow, yard, den, nailer, hammer)
 
 # C64 drawings are independent. The indices encode transparent, black,
 # grey and each character cell's one available accent.
@@ -376,7 +376,7 @@ def c_nailer(p, live):
     p.put(3, (5, 9 if live else 10))
 
 
-def c_thumper(p, live):
+def c_hammer(p, live):
     c_shell(p, (1, 8, 5, 27))
     c_shell(p, (10, 8, 14, 27))
     p.ellipse(1, (3, 14, 12, 29))
@@ -392,7 +392,7 @@ def c_thumper(p, live):
     p.put(3, (2, 20), (13, 22))
 
 
-C64_DESIGNS = (c_minehead, c_shaft, c_kettle, c_burrow, c_yard, c_den, c_nailer, c_thumper)
+C64_DESIGNS = (c_minehead, c_shaft, c_kettle, c_burrow, c_yard, c_den, c_nailer, c_hammer)
 
 
 def excavation(p, phase, rng, c64):

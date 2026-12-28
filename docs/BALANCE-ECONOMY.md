@@ -101,7 +101,7 @@ Order = build list from the start. Items are in the order they are started.
 - rush: borer > burrow > rider > rider > rider > rider > rider > rider > rider > rider
 - middle: borer > burrow > rider > rider > rider > rider > rider > rider > borer > rider > rider > rider > rider > rider > rider > rider > rider > borer > rider > rider
 - late: burrow > borer > yard > ox > ox > ox > ox > rider > borer > ox > ox > rider > borer > rider > borer
-- bigtime: burrow > borer > yard > borer > borer > borer > den > kettle > thumper
+- bigtime: burrow > borer > yard > borer > borer > borer > den > kettle > hammer
 - eco: borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > kettle > borer > borer > borer
 
 **Proposal orders**
@@ -122,7 +122,7 @@ Order = build list from the start. Items are in the order they are started.
 - rush: borer > burrow > rider > rider > rider > rider > rider > rider > rider > rider > rider
 - middle: borer > burrow > rider > rider > rider > rider > rider > rider > borer > rider > rider > rider > rider > rider > rider > rider > rider > rider > borer > rider
 - late: burrow > borer > yard > ox > ox > ox > ox > rider > borer > ox > ox > ox > borer > borer > ox > borer
-- bigtime: burrow > borer > yard > borer > borer > borer > den > borer > thumper > kettle
+- bigtime: burrow > borer > yard > borer > borer > borer > den > borer > hammer > kettle
 - eco: borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer
 
 ## First events, roster
@@ -465,7 +465,7 @@ Model assumptions (not roster numbers):
 - rush: borer > burrow > rider > rider > rider > rider > rider > rider > rider > rider
 - middle: borer > burrow > rider > rider > rider > rider > rider > rider > borer > rider > rider > rider > rider > rider > rider > rider > rider > borer > rider > rider
 - late: burrow > borer > yard > ox > ox > ox > ox > rider > borer > ox > ox > rider > borer > rider > borer
-- bigtime: burrow > borer > yard > borer > borer > borer > den > kettle > thumper
+- bigtime: burrow > borer > yard > borer > borer > borer > den > kettle > hammer
 - eco: borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > kettle > borer > borer > borer
 
 | side | plan | first unit | first combat | 3 combat units | first long | big weapon | first collector | first power | short 0-10 min | short 10-20 min |
@@ -731,7 +731,7 @@ order mandate eco: refinery > refinery > bay > hauler > hauler > hauler > refine
 order remnant rush: borer > burrow > rider > rider > rider > rider > rider > rider > rider > rider
 order remnant middle: borer > burrow > rider > rider > rider > rider > rider > rider > borer > rider > rider > rider > rider > rider > rider > rider > rider > borer > rider > rider
 order remnant late: burrow > borer > yard > ox > ox > ox > ox > rider > borer > ox > ox > rider > borer > rider > borer
-order remnant bigtime: burrow > borer > yard > borer > borer > borer > den > kettle > thumper
+order remnant bigtime: burrow > borer > yard > borer > borer > borer > den > kettle > hammer
 order remnant eco: borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > kettle > borer > borer > borer
 
 ### Set: proposal proposal-economy.toml
@@ -754,7 +754,7 @@ order remnant eco: borer > borer > borer > borer > borer > borer > borer > borer
 - rush: borer > burrow > rider > rider > rider > rider > rider > rider > rider > rider > rider
 - middle: borer > burrow > rider > rider > rider > rider > rider > rider > borer > rider > rider > rider > rider > rider > rider > rider > rider > rider > borer > rider
 - late: burrow > borer > yard > ox > ox > ox > ox > rider > borer > ox > ox > ox > borer > borer > ox > borer
-- bigtime: burrow > borer > yard > borer > borer > borer > den > borer > thumper > kettle
+- bigtime: burrow > borer > yard > borer > borer > borer > den > borer > hammer > kettle
 - eco: borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer
 
 | side | plan | first unit | first combat | 3 combat units | first long | big weapon | first collector | first power | short 0-10 min | short 10-20 min |
@@ -1033,7 +1033,7 @@ order mandate eco: refinery > bay > hauler > hauler > hauler > refinery > hauler
 order remnant rush: borer > burrow > rider > rider > rider > rider > rider > rider > rider > rider > rider
 order remnant middle: borer > burrow > rider > rider > rider > rider > rider > rider > borer > rider > rider > rider > rider > rider > rider > rider > rider > rider > borer > rider
 order remnant late: burrow > borer > yard > ox > ox > ox > ox > rider > borer > ox > ox > ox > borer > borer > ox > borer
-order remnant bigtime: burrow > borer > yard > borer > borer > borer > den > borer > thumper > kettle
+order remnant bigtime: burrow > borer > yard > borer > borer > borer > den > borer > hammer > kettle
 order remnant eco: borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer > borer
 ```
 

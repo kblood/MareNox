@@ -67,7 +67,7 @@
 #define NOX_B_YARD 20
 #define NOX_B_DEN 21
 #define NOX_B_NAILER 22
-#define NOX_B_THUMPER 23
+#define NOX_B_HAMMER 23
 
 #define NOX_G_DUST 0
 #define NOX_G_SAND 1

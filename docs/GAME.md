@@ -25,8 +25,8 @@ roster disagree, the roster is right.
 - **Sand** pays for buildings and simple units. **Helium** (helium-3, which sits in the dark sand) pays for what thinks: advanced units, the big
   weapon. **Power** is made and used from second to second; with less than is needed, production and turrets go at half pace.
 - Each side gathers in its own way:
-  - **Quorum**: a hive keeps up to four motes. They fly, carry 8, and cannot be ordered one by one: you give the hive a field. Outside the signal they stop.
-  - **Mandate**: haulers carry 48, are slow and strong, and drive to a refinery. Each is a loss that hurts.
+  - **Quorum**: a hive keeps up to four motes. They fly, carry 6, and cannot be ordered one by one: you give the hive a field. Outside the signal they stop.
+  - **Mandate**: haulers carry 56, are slow and strong, and drive to a refinery. Each is a loss that hurts.
   - **Remnant**: a borer drives to a field and digs in. From then on sand comes home under the ground, 1 every 8 ticks, whatever stands between.
     Reaches the tiles within 2. When these are empty it has to come up (6 s) and move.
 
@@ -54,7 +54,8 @@ So everybody has hours of strength, sees them coming and plans for them.
 - *Crew*: when a vehicle is destroyed its crew gets out as one trooper with a third of the health. Brought to a base or bay it gives back half of the vehicle's sand.
 - Weak spot: every loss is dear, haulers most of all.
 ### Remnant: from below
-- *Tunnels*: a unit that enters a shaft can come out of any other shaft 4 seconds later. A mole makes an opening anywhere, for itself and two others, that
+- *Tunnels*: a unit that enters a shaft can come out of any other shaft. It travels under the ground at 2 ticks a tile, plus 2 seconds to climb in and out:
+  a far shaft takes longer than a near one. A mole makes an opening anywhere, for itself and two others, that
   closes behind them.
 - *Ambush*: a unit that has stood still for 3 seconds is hard to see (from 2 tiles only) and its first shot does +50 %.
 - *Whispers* take over a machine that has less than half its health, from 3 tiles, in 4 seconds. Not troopers.
@@ -64,7 +65,7 @@ So everybody has hours of strength, sees them coming and plans for them.
 One each, dear, seen by the enemy when it is ready. It wounds a base; it does not end the game.
 - **Burning glass** (Quorum): sunlight on 3 x 3 tiles for 4 seconds. Glass and target must both lie in the sun.
 - **Mass driver** (Mandate): throws rock across the whole map; every throw costs 100 sand that is not built with.
-- **Thumper** (Remnant): a quake along a line of 8 tiles from any shaft; hurts buildings, not units that hover.
+- **Deep Hammer** (Remnant): a quake along a line of 8 tiles from any shaft; hurts buildings, not units that hover.
 
 ## How a mission ends
 Destroy all buildings; or hold a place for a time; or get somebody or something out; or last until the shadow has passed a number of times. Every mission says so in one sentence.

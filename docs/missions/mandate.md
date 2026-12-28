@@ -123,8 +123,8 @@ By M5 the player has met every Mandate unit and building except `driver`, which 
   - da: `Det vestlige felt er deres nu.|Ryd det, eller send høstere langt.|Vælg hurtigt.`
 - Shadow: the band enters from the south at 0 s. The Landing Ridge (tile row 44) is in it from 0 to 160 s. The dark sand (tile row 26) is in it from 96 to 304 s, and again from 816 to 1024 s. There the Mandate sees 2 tiles less, the panels give nothing, and Quorum units shoot 25 % faster.
 - Found by a player who looks around: a freight cargo list on Plume's ramp, at Core B.
-  - en: `Plume cargo: 40 t. Perihelion, paid.`
-  - da: `Plume: 40 t. Perihelion, betalt.`
+  - en: `Plume cargo: 40 t. Corvane, paid.`
+  - da: `Plume: 40 t. Corvane, betalt.`
 - Units: 5 Mandate at the start; the Quorum starts with its core alone; at most 40 a side.
 
 ## M2 Raffinaderiet holder / The Refinery Holds
@@ -204,8 +204,8 @@ By M5 the player has met every Mandate unit and building except `driver`, which 
   - da: `Felterne under raffinaderiet tømmes.|Noget graver under os.|Find næste felt: den vestlige kant.`
 - Shadow: the refinery (tile row 44) is in the band from 0 to 160 s. The south of the dark sand (tile row 30) is in it from 64 to 272 s; the north edge (tile row 18) from 160 to 368 s. Quorum shoots 25 % faster in it; the Mandate sees 2 tiles less.
 - Found by a player who looks around: a bill under the crate at the refinery.
-  - en: `Bill: paid in advance. Perihelion.`
-  - da: `Regning: betalt. Perihelion.`
+  - en: `Bill: paid in advance. Corvane.`
+  - da: `Regning: betalt. Corvane.`
 - Units: 3 Mandate and 2 Quorum at the start; at most 40 a side.
 
 ## M3 Øjet i randen / The Eye on the Rim
@@ -285,8 +285,8 @@ ssssssssssss..##ooooooooooo.....
   - da: `En hvisker kommer op ad muren.|Maskiner under halvt liv vender.|Hold bolværket helt.`
 - Shadow: the watcher's row (tile row 10) is in the band from 224 to 432 s, and the gap (tile row 12) from 208 to 416 s. The watcher sees 1 tile less there, the Mandate 2 less, and the Quorum shoots 25 % faster.
 - Found by a player who looks around: a log at the mast.
-  - en: `Øje log: shade times, by Perihelion.`
-  - da: `Øje-logbog: Perihelions tider.`
+  - en: `Øje log: shade times, by Corvane.`
+  - da: `Øje-logbog: Corvanes tider.`
 - Units: 6 Mandate and 4 Quorum at the start, plus a Remnant `whisper` at 420 s; at most 40 a side.
 
 ## M4 Mastenes nat / The Night of the Masts
@@ -371,8 +371,8 @@ ssssssssssss..##ooooooooooo.....
   - da: `Jorden åbner sig ved raffinaderiet.|To ryttere er ude. De lægger miner.|Vejen er deres, til vi rydder den.`
 - Shadow: the first pass covers the field's south edge (tile row 16) from 176 to 384 s, and the north masts (tile row 4) from 272 to 480 s. The second pass covers the south edge from 896 to 1104 s: that is the win. The landing (tile row 56) is in the band from 0 to 64 s only.
 - Found by a player who looks around: a cabinet on Mast 1.
-  - en: `Cabinet: serviced by Perihelion.`
-  - da: `Skab: serviceret af Perihelion.`
+  - en: `Cabinet: serviced by Corvane.`
+  - da: `Skab: serviceret af Corvane.`
 - Units: 8 Mandate and 8 Quorum at the start, plus Remnant units from 560 s; at most 40 a side.
 
 ## M5 Ud med Ortiz / Ortiz Out

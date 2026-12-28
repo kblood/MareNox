@@ -77,7 +77,7 @@ Map (Q1):
 ```
 - `1` core landing, on dust (Core B lands here).
 - `2` hive site, dust north of the field.
-- `3` Perihelion office, Dark Sand (the found radio line is here).
+- `3` Corvane office, Dark Sand (the found radio line is here).
 - `4` south edge: where the Mandate hauler comes up.
 
 - Start: `core` x1 at 1; 400 sand, 0 helium.
@@ -109,7 +109,7 @@ Map (Q1):
 
 - Surprise: at 300 s the hauler strips the south two rows of the field; the motes must move north.
 - Shadow: from about 510 s the band lies over the dark field. Petals give 0 power; the motes see 2 tiles.
-- Found at `3` (Perihelion office): Radio EN: "Shadow hire per pass: the Quorum."
+- Found at `3` (Corvane office): Radio EN: "Shadow hire per pass: the Quorum."
 - Radio DA: "Skygge-leje pr. passage, til Kvorum."
 
 ---
@@ -208,8 +208,8 @@ rrrrrddddddddddddddddddddsso....
 
 - Surprise: at 300 s a borer digs in under the field and takes the sand the motes expected. No unit is seen; the Quorum has no watcher here.
 - Shadow: the band enters at 600 s and reaches the field by about 790 s. The Quorum shoots 25 % faster in it; the Mandate sees 2 tiles less; solar gives nothing.
-- Found at `3` (the landing): Radio EN: "Perihelion owns the sand. Clause 4."
-- Radio DA: "Perihelion ejer sanden. Punkt 4."
+- Found at `3` (the landing): Radio EN: "Corvane owns the sand. Clause 4."
+- Radio DA: "Corvane ejer sanden. Punkt 4."
 
 ---
 
@@ -289,7 +289,7 @@ Map (Q3):
 - Event 120 s EN: "Two riders come up out of shaft 3.|They are fast, and they lay mines.|Øje shows a mine within 5 tiles."
 - Event 120 s DA: "To ryttere kommer op af skakt 3.|De er hurtige og lægger miner.|Øjet viser miner inden for 5."
 - Event 180 s EN: "Mines are laid in the rim gap.|A mine does 30 to a unit on legs.|Hover units pass over them."
-- Event 180 s DA: "Miner lægges i revens åbning.|Mine: 30 mod en gående enhed.|Svævende enheder går over."
+- Event 180 s DA: "Miner lægges i randens åbning.|Mine: 30 mod en gående enhed.|Svævende enheder går over."
 - Event 300 s EN: "A whisper comes up out of shaft 4.|It takes machines below half health.|Keep the sparks above half."
 - Event 300 s DA: "En hvisker kommer op af skakt 4.|Den tager maskiner under halvt liv.|Hold gnisterne over halvdelen."
 - Event 490 s EN: "The shadow reaches the rim.|The troopers see two tiles less.|Øje sees one tile less too."
@@ -404,8 +404,8 @@ rrrrrrrrr.......................
 
 - Surprise: at 330 s the Mandate's driver throws its stone and mast 3 falls. The plan to keep all three masts is gone; the army must hold the other two.
 - Shadow: the band leaves the north edge at 368 s and comes back from the south; it leaves at 1088 s. In the band the Quorum shoots 25 % faster and the Mandate sees 2 tiles less. The Remnant are not changed. No solar.
-- Found at `1` (mast 1): Radio EN: "On lease from Perihelion. Billed."
-- Radio DA: "Lejet af Perihelion. Faktureres."
+- Found at `1` (mast 1): Radio EN: "On lease from Corvane. Billed."
+- Radio DA: "Lejet af Corvane. Faktureres."
 
 ---
 
@@ -422,7 +422,7 @@ rrrrrrrrr.......................
 - Task DA: "Brænd fragten Lagune i solen.|Stop den før sydkanten."
 
 - Brief EN 1: "Lagune lands on our edge.|A freight, with a ledger on board.|Our glass is charged. Use it."
-- Brief DA 1: "Fragten Lagune lander på vores kant.|Fra Perihelion, med en hovedbog.|Vores glas er ladet op. Brug det."
+- Brief DA 1: "Fragten Lagune lander på vores kant.|Fra Corvane, med en hovedbog.|Vores glas er ladet op. Brug det."
 - Brief EN 2: "Glass and target both in sun.|Four seconds, on a square of 3 by 3.|Shoot the freight while it loads."
 - Brief DA 2: "Glas og mål skal ligge i solen.|Fire sekunder, på 3 x 3 felter.|Skyd fragten, mens den laster."
 - Brief EN 3: "Escort comes from the west soon.|Two bulwarks, a petrel. Do not wait.|The sun does not wait either."
@@ -612,7 +612,7 @@ rrrrrrrrr...............########
 
 ## Notes for the coordinator (not for the player)
 
-- Perihelion has no side in the roster. The freight Lagune in Q5 is written as a `hauler` of the Mandate, carrying the ledger; the found lines carry Perihelion's voice.
+- Corvane has no side in the roster. The freight Lagune in Q5 is written as a `hauler` of the Mandate, carrying the ledger; the found lines carry Corvane's voice.
 - Q4's driver is the Mandate's Mass Driver (building `driver`), placed off the map; only its throw is on the map.
 - The mission clocks are compressed against the world table: the band crosses the map in 12 minutes of game time, so Q4's two passes take about 18 minutes.
 - Q3 has no building at all; Q4 has masts only; Q5 starts with the glass ready, because the world table has it standing from D4.

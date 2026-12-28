@@ -14,7 +14,7 @@ instrument hum2
   pulse 1536 step 24 from 512 to 3584
   adsr 0 7 9 6
   slide 10
-  filter lp from 40 to 170 step 2 res 9 round
+  filter lp from 40 to 170 step 2 res 4 round
 end
 
 instrument drumk

@@ -16,7 +16,7 @@ Six missions, R1 to R6, of 10 to 25 minutes each. Speakers: **Old Bo** ("this on
 | R2 | Mørksandet / The dark sand | attack | every Mandate building is destroyed | D2 12:00 | the yard and the ox |
 | R3 | Sidste Plads / The last pad | getting somebody out, no base | Signe reaches place 5 alive in the mole | D3 18:00 | the mole and its passengers |
 | R4 | Mastefeltet / The masts field | hold | two of the field shafts stand at 03:00 | D5 22:40 | the whisper |
-| R5 | Fakturaen / The invoice | getting something out | the ledger crate goes into a shaft before 18:00 | D7 14:00 | the thumper |
+| R5 | Fakturaen / The invoice | getting something out | the ledger crate goes into a shaft before 18:00 | D7 14:00 | the hammer |
 | R6 | Ringen / The ring | hold | the three ring places are free of Mandate units after 15 min | D9 16:00 | nothing: all is known |
 
 No two missions are won in the same way. R4 and R6 both hold ground, but R4 counts shafts at a deadline and R6 counts free places on a ring.
@@ -97,7 +97,7 @@ No two missions are won in the same way. R4 and R6 both hold ground, but R4 coun
 - **Win**: at 720 s the minehead stands. **Lose**: the minehead falls.
 - **Surprise (300 s)**: the hopper lands north of the rim. Hoppers fly over rims, so the gate is no longer the only way up.
 - **Shadow**: the band lies over the gate at about 300 to 500 s. Mandate units see 2 tiles less there and cannot see the dug-in borers. The kettle works in the dark; the Remnant are not changed.
-- **Found on the wall (Perihelion)**
+- **Found on the wall (Corvane)**
   - da: `Portafgift: 1 soldat, 40 sand. | Faktureret til begge sider.`
   - en: `Gate toll: 1 trooper, 40 sand. | Billed to both sides.`
 
@@ -178,7 +178,7 @@ No two missions are won in the same way. R4 and R6 both hold ground, but R4 coun
 - **Win**: every Mandate building is destroyed. **Lose**: the minehead falls, or 1 500 s pass with a Mandate building standing.
 - **Surprise (600 s)**: the hopper lands two troopers behind your minehead, so the army must turn back before the refinery falls.
 - **Shadow**: the band crosses the field at about 400 to 600 s. Mandate units see 2 tiles less, and the Mandate's panels give nothing, so its refinery and barracks charge at half pace. Dug-in borers are not changed.
-- **Found in the refinery office (Perihelion)**
+- **Found in the refinery office (Corvane)**
   - da: `Raffinaderi 2, mørksand: | 12 helium pr. læs. | Faktureret til Mandatet.`
   - en: `Refinery 2, dark sand: | 12 helium a load. | Billed to the Mandate.`
 
@@ -190,7 +190,7 @@ No two missions are won in the same way. R4 and R6 both hold ground, but R4 coun
 - **Briefing (Signe Marr)**
   - screen 1, da: `Jeg har set Jorden gennem en hjelm. | Nu vil jeg tale på en åben kanal. | Det er imod listen.`
   - screen 1, en: `I have seen Earth through a helmet. | I want to talk on an open channel. | That breaks the list.`
-  - screen 2, da: `Mulen tager Signe og en rytter med. | Vi går under randen fra skakt 1 | til Sidste Plads.`
+  - screen 2, da: `Muldvarpen tager Signe og en rytter. | Vi går under randen fra skakt 1 | til Sidste Plads.`
   - screen 2, en: `The mole takes Signe and a rider. | We go under the rim from shaft 1 | to the Last Pad.`
   - screen 3, da: `Skakt 3 er tæt på vejen. | Skakt 2 er stille. | Brug den, hvis du kan.`
   - screen 3, en: `Shaft 3 is close to the road. | Shaft 2 is quiet. | Use it if you can.`
@@ -260,7 +260,7 @@ No two missions are won in the same way. R4 and R6 both hold ground, but R4 coun
 - **Win**: Signe, in the mole, stands on place 5 alive before 1 200 s. **Lose**: the mole dies (Signe with it), or 1 200 s pass.
 - **Surprise (300 s)**: the watcher sees shaft 3, so the road from shaft 3 is watched. Go by shaft 2 and under the rim, or dig the mole straight from shaft 2 to place 5.
 - **Shadow**: in the band from about 720 s the Mandate sees 2 tiles less and the mole can pass the road unseen. The mole and the riders are not changed. A rider that stands still for 30 ticks is hard to see (ambush).
-- **Found in shaft 3 (Perihelion)**
+- **Found in shaft 3 (Corvane)**
   - da: `Skakt 3 forseglet til inspektion. | Hold den åben til lejen.`
   - en: `Shaft 3 sealed for inspection. | Keep it open for the hire.`
 
@@ -347,28 +347,28 @@ No two missions are won in the same way. R4 and R6 both hold ground, but R4 coun
 - **Win**: at 1 500 s at least two of shafts 4, 5 and 6 stand (a cracked one counts). **Lose**: fewer than two stand at any time.
 - **Surprise (500 s)**: the stone takes Mast 3 and cracks shaft 6 at once, so the field loses its east side. The Quorum's second wave comes through the rim gap at 800 s.
 - **Shadow**: the shade lies over the field at 0 to 45 s, 650 to 695 s and 1 500 to 1 545 s. In each pass the Quorum shoots 25 % faster, sees 1 tile less and its petals give nothing. The Remnant are not changed; the kettle works in the dark.
-- **Found on the mast (Perihelion)**
+- **Found on the mast (Corvane)**
   - da: `Mast 3 faktura: 50 sand, Kvorum. | Mast 1 og 2 solgt til begge sider.`
   - en: `Mast 3 invoice: 50 sand to Quorum. | Masts 1 and 2 sold to both sides.`
 
 ## R5. Fakturaen / The invoice (getting something out)
-- **Day and hour**: D7 14:00, Dark Sand edge, the Perihelion ramp. The Lagune leaves at 18:00 (1 200 s; 5 s per sea minute). Length 20 minutes.
+- **Day and hour**: D7 14:00, Dark Sand edge, the Corvane ramp. The Lagune leaves at 18:00 (1 200 s; 5 s per sea minute). Length 20 minutes.
 - **Task**
   - da: `Få hovedbogen ned i en skakt | før Lagunen går kl. 18.`
   - en: `Get the ledger into a shaft | before the Lagune leaves at 18:00.`
 - **Briefing (Signe Marr)**
-  - screen 1, da: `Hovedbogen står på rampen. | Perihelion skriver os ned også. | Vi tager den.`
-  - screen 1, en: `The ledger sits on the ramp. | Perihelion writes us down too. | We take it.`
+  - screen 1, da: `Hovedbogen står på rampen. | Corvane skriver os ned også. | Vi tager den.`
+  - screen 1, en: `The ledger sits on the ramp. | Corvane writes us down too. | We take it.`
   - screen 2, da: `Adu har fire mand ved rampen. | Han lovede: ingen skud mod skakter. | Vi regner med det.`
   - screen 2, en: `Adu has four men at the ramp. | He promised: no fire at shafts. | We count on that.`
-  - screen 3, da: `En rytter kan løfte kassen. | Stå stille, mens den løftes. | Derpå ned i skakten.`
+  - screen 3, da: `En rytter kan løfte kassen. | Stå stille, mens den løftes. | Så ned i skakten.`
   - screen 3, en: `A rider can lift the crate. | Stand still while it is lifted. | Then down a shaft.`
-  - screen 4, da: `Dunderen kræver 120 helium. | Den rammer 8 felter i en linje. | Lad borerne arbejde.`
-  - screen 4, en: `The thumper needs 120 helium. | It hits 8 tiles in a line. | Let the borers work.`
+  - screen 4, da: `Dybhammeren kræver 120 helium. | Den rammer 8 felter i en linje. | Lad borerne arbejde.`
+  - screen 4, en: `The hammer needs 120 helium. | It hits 8 tiles in a line. | Let the borers work.`
 - **Places**
   - 1 = shaft mouth on the rim, west (start).
   - 2 = shaft mouth on the rim, east (start).
-  - 3 = the Perihelion ramp, rock. The ledger crate lies here.
+  - 3 = the Corvane ramp, rock. The ledger crate lies here.
   - 4 = the Lagune's landing pad, rock, south-east. The freight leaves from here.
   - 5 = the Mandate road, north-south.
 - **Map**
@@ -410,7 +410,7 @@ No two missions are won in the same way. R4 and R6 both hold ground, but R4 coun
 
 - **Start units**: `borer` 2, `rider` 2, `ox` 1, `mole` 1, `whisper` 1.
 - **Start buildings**: `minehead` 1, `shaft` 2 (places 1 and 2), `burrow` 1, `yard` 1, `den` 1. Start sand 400 in the minehead, helium 0.
-- **Allowed units**: all Remnant: `borer`, `rider`, `ox`, `thrower`, `mole`, `whisper`. **Allowed buildings**: all Remnant: `minehead`, `shaft`, `kettle`, `burrow`, `yard`, `den`, `nailer`, `thumper`.
+- **Allowed units**: all Remnant: `borer`, `rider`, `ox`, `thrower`, `mole`, `whisper`. **Allowed buildings**: all Remnant: `minehead`, `shaft`, `kettle`, `burrow`, `yard`, `den`, `nailer`, `hammer`.
 - **Enemy (Mandate), seconds from start**
   - 0: `trooper` 4 hold the ramp at place 3. `hauler` 2 load sand on the dark field.
   - 400: `trooper` 2 walk from place 5 to shaft 2 to watch it.
@@ -426,7 +426,7 @@ No two missions are won in the same way. R4 and R6 both hold ground, but R4 coun
 - **Win**: the ledger crate is carried into shaft 1 or shaft 2 before 1 200 s. **Lose**: 1 200 s pass with the crate outside the Remnant's hands, or the minehead falls. A crate that is dropped outside stays where it lies until somebody lifts it (prop.).
 - **Surprise (600 s)**: the crate goes onto a hauler and leaves for the Lagune. Stop the hauler; when it dies the crate drops on its tile (prop.). A whisper that takes the hauler (below half health) takes the crate with it.
 - **Shadow**: the band crosses the south sea at about 300 to 500 s. Mandate units see 2 tiles less at the ramp, and a rider that stands still for 30 ticks is hard to see.
-- **Found in the Perihelion ledger (page 14)**
+- **Found in the Corvane ledger (page 14)**
   - da: `Hovedbog s. 14: Minen, aktiv, 2049. | Pladser: 60, usolgt.`
   - en: `Ledger p. 14: Minehome, asset, 2049. | Seats: 60, unsold.`
 
@@ -508,7 +508,7 @@ No two missions are won in the same way. R4 and R6 both hold ground, but R4 coun
 - **Win**: at 900 s no Mandate unit stands on places 1, 2 or 3. **Lose**: a Mandate unit stands on one of them at 900 s, or the minehead falls.
 - **Surprise (450 s)**: the driver cuts the shaft at place 2 and its joins are lost, so the Mandate can come up there.
 - **Shadow**: the band crosses the ring at about 600 to 700 s. Mandate units see 2 tiles less; the Remnant are not changed.
-- **Found at the ring (Perihelion)**
+- **Found at the ring (Corvane)**
   - da: `Ringafgift: faktureret pr. navn, | til De Efterladte.`
   - en: `Ring fee: billed per name read, | to the Remnant.`
 

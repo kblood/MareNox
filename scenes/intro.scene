@@ -44,7 +44,7 @@ wait 7.0
 stars 0
 effect glitch 0.4
 picture lastship cut
-part ship 130 110 to 130 8 in 9.0
+part dustfall 0 124 to 160 132 in 9.0
 sound rumble
 say da "2049. Minerne blev automatiske.|Skibet havde plads til patenterne."
 say en "2049. The mines became automatic.|The ship had room for the patents."
@@ -59,8 +59,8 @@ say da "Denne her blev. Der kom børn.|Ingen kom tilbage efter os."
 say en "This one stayed. Children came.|Nobody came back for us."
 wait 5.0
 clear
-effect shadow 5.0
 picture marenox fade
+effect shadow 5.0
 sound hum
 say da "Skyggen går nordpå,|en linje ad gangen.|Den kommer altid tilbage."
 say en "The shadow goes north,|one line at a time.|It always comes back."

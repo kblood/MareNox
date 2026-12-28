@@ -5,17 +5,17 @@ music briefing
 picture invoice fade
 face signe left
 part ship 130 110 to 130 8 in 10.0
-say da "Hovedbogen står på rampen.|Perihelion skriver os ned også.|Vi tager den."
-say en "The ledger sits on the ramp.|Perihelion writes us down too.|We take it."
+say da "Hovedbogen står på rampen.|Corvane skriver os ned også.|Vi tager den."
+say en "The ledger sits on the ramp.|Corvane writes us down too.|We take it."
 wait 3.4
 say da "Adu har fire mand ved rampen.|Han lovede: ingen skud mod skakter.|Vi regner med det."
 say en "Adu has four men at the ramp.|He promised: no fire at shafts.|We count on that."
 wait 3.4
-say da "En rytter kan løfte kassen.|Stå stille, mens den løftes.|Derpå ned i skakten."
+say da "En rytter kan løfte kassen.|Stå stille, mens den løftes.|Så ned i skakten."
 say en "A rider can lift the crate.|Stand still while it is lifted.|Then down a shaft."
 wait 3.4
-say da "Dunderen kræver 120 helium.|Den rammer 8 felter i en linje.|Lad borerne arbejde."
-say en "The thumper needs 120 helium.|It hits 8 tiles in a line.|Let the borers work."
+say da "Dybhammeren kræver 120 helium.|Den rammer 8 felter i en linje.|Lad borerne arbejde."
+say en "The hammer needs 120 helium.|It hits 8 tiles in a line.|Let the borers work."
 wait 3.4
 clear
 end

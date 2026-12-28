@@ -18,14 +18,14 @@ stayed had children. Beside them live the old robots that the Quorum cut off as 
 list. Speaker: **Old Bo**, a mining robot who speaks of himself as "this one", and **Signe Marr**, 19, born under the ground, who has never seen the Earth from
 outside a helmet.
 
-**Perihelion Holdings.** The company that ran the mines, and left the miners. It sells chips to the Quorum and guns to the Mandate, and needs the war to go on: the
+**Corvane Holdings.** The company that ran the mines, and left the miners. It sells chips to the Quorum and guns to the Mandate, and needs the war to go on: the
 price of helium-3 has gone up by nine since it began. Nobody plays it. Everybody finds it in the end. Speaker: **Mr. Vale**, always friendly, always from somewhere with palms.
 
 **The shadow** has a meaning in the story too: in the dark the Quorum thinks best, the people are afraid, and the Remnant are at home.
 
 ## The arc
 Three campaigns of six missions, played in any order; each tells the same nine days from its own side, so that one side's victory in mission 4 is another's defeat.
-1. **Arrival**: each side comes to, or defends, the same sea of dust: *Mare Nox*, a name that stands on no map of the Moon, because Perihelion took it off.
+1. **Arrival**: each side comes to, or defends, the same sea of dust: *Mare Nox*, a name that stands on no map of the Moon, because Corvane took it off.
 2. **The dark sand**: why everybody is really here.
 3. **The voice from below**: somebody lives here.
 4. **The night of the masts**: the great battle, seen three ways.

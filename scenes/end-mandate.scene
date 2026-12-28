@@ -12,7 +12,7 @@ picture end-mandate fade
 face ines right
 part beam 20 62 to 300 62 in 50.0
 wait 5.0
-say da "Kontakten sidder i min hånd.|Den er ikke tung."
+say da "Afbryderen sidder i min hånd.|Den er ikke tung."
 say en "The switch is in my hand.|It is not heavy."
 wait 6.0
 say da "Hele natsiden lyser.|Jeg kan se den gennem ruden."

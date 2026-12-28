@@ -25,12 +25,12 @@ PROPOSAL = os.path.join(HERE, "proposal-economy.toml")
 
 SIDES = ("quorum", "mandate", "remnant")
 HQS = {"core", "landing", "minehead"}      # standing at the start, keep 400 sand
-BIG = {"glass", "driver", "thumper"}       # the big weapons
+BIG = {"glass", "driver", "hammer"}       # the big weapons
 EXCLUDED = {"shaft"}                       # tunnels only, no economy role here
 CAP_B = {"hive": 4, "foundry": 2, "mast": 2, "petals": 4, "thorn": 3,
          "refinery": 3, "bay": 2, "barracks": 2, "panels": 4, "gatekeeper": 3,
          "burrow": 2, "yard": 2, "kettle": 3, "nailer": 3, "lattice": 1,
-         "pad": 1, "den": 1, "glass": 1, "driver": 1, "thumper": 1}
+         "pad": 1, "den": 1, "glass": 1, "driver": 1, "hammer": 1}
 CAP_U = 16                                 # per unit name in one order
 END = 1200                                 # 20 minutes in seconds
 PLAN_T = {"rush": 240, "middle": 480, "late": 900}  # eco: value by 12:00

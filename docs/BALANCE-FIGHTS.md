@@ -216,7 +216,7 @@ Effect (2 seeds, same measurements):
 ## What the model leaves out
 
 - Dust, tunnels, mole bringing others along, hopper flight cycle and 2-trooper carry.
-- Big weapons, thumper, mass driver, burning glass, boulders.
+- Big weapons, hammer, mass driver, burning glass, boulders.
 - Half pace and power systems. Turret power is assumed full.
 - Healing rates other than the mender and veteran heal (model values).
 - Pathfinding: movement is greedy straight toward the target, with a sideways slide.
