@@ -865,6 +865,13 @@ def check_game(text, ticks=WAR_TICKS):
 
 def check_profile(text, units):
     check_game(text)
+    first = re.search(r"([\d.]+) s: first,", text)
+    fighting = re.search(r"([\d.]+) s: fighting,", text)
+    if not first or not fighting:
+        sys.exit("no time for the opening 99 ticks:\n" + text)
+    seconds = float(fighting.group(1)) - float(first.group(1))
+    print(f"profile: {units} units a side at the start; opening 99 ticks took {seconds:.1f} s, "
+          f"{99 / seconds:.2f} ticks a second")
     registers = re.search(r"D0 to D7, A0 to A7: ((?:[0-9a-f]+ ?){16})", text)
     if not registers:
         sys.exit("no profiling registers:\n" + text)

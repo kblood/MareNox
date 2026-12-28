@@ -8,7 +8,7 @@
    A PAL rule tick is due every five video fields. The clock keeps counting while the picture is drawn. A late picture
    can leave up to three ticks to catch up over subsequent frames. Every tile of the window has a key that says what it shows (its fog,
    its ground, a building's kind and piece, a unit's kind, direction and step, the chosen corners, the placing square); a tile
-   is drawn only when its key has changed since it was drawn. When the window moves, every key is new.
+   is drawn only when its key has changed since it was drawn. A one-tile scroll copies the overlap and keeps its keys.
 
    Units and buildings are cookie cut by the blitter (D = A and B or not A and C, A the mask). The night is the copper's:
    a band of the night colours, where the rules' night lies on the screen (scr_night, screen.c).
@@ -88,6 +88,7 @@ static int war_lang;
 static int panel_on;
 static int panel_x, panel_y, mini_rows_left;
 static int place_state;           /* 0 no placing on the window, 1 the place is allowed, 2 it is not (the pointer's tile) */
+static int place_w, place_h;
 static int ptile_x = -1, ptile_y = -1;   /* the tile under the pointer (hand.c), -1 when it is not on the window */
 static pnl_canvas cv;
 static nox_u16 frame_dots[2][PLANES][16];    /* the placing square: its frame in green (0) and red (1), by plane */
@@ -175,11 +176,9 @@ static nox_u16 *cell(int plane, int tx, int ty)
 }
 
 /* The key of a tile of the window: what it shows now. Equal keys show the same picture. */
-static unsigned long want(int tx, int ty)
+static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsigned long step)
 {
-    int x = cam_x + tx, y = cam_y + ty;
-    nox_u8 fog = s_fog[0][NOX_CELL(x, y)];
-    nox_u16 t = NOX_TILE(x, y);
+    nox_u8 fog = fog_row[x >> NOX_FS];
     nox_u8 occ;
     unsigned long k;
 
@@ -194,16 +193,14 @@ static unsigned long want(int tx, int ty)
     } else if (occ) {
         nox_u8 u = (nox_u8)(occ - 1);
         if (u < NOX_UPS || (fog == 2 && !NOX_HIDDEN(u))) {
-            unsigned long step = (scr_frames() / UNIT_STEP) & 1;
-            k |= K_UNIT | ((unsigned long)u_kind[u] << 16) | ((unsigned long)(u_dir[u] & 7) << 21) | (step << 24);
+            k |= K_UNIT | ((unsigned long)u_kind[u] << 16) | ((unsigned long)(u_dir[u] & 7) << 21) | step;
             if (u < NOX_UPS && pnl_chosen_unit(u))
                 k |= K_SEL;
         }
     }
-    if (place_state && ptile_x >= 0 && fog) {
-        int dx = x - ptile_x, dy = y - ptile_y, w, h;
-        pnl_place_size(&w, &h);
-        if (dx >= 0 && dy >= 0 && dx < w && dy < h) {
+    if (place_state) {
+        int dx = x - ptile_x, dy = y - ptile_y;
+        if (dx >= 0 && dy >= 0 && dx < place_w && dy < place_h) {
             k |= K_PLACE;
             if (place_state == 1)
                 k |= K_PLACE_OK;
@@ -282,12 +279,11 @@ void war_pointer(int tx, int ty)
 /* The placing's state for the pointer's tile: the core's rule for the anchor (pnl_place_ok), 1 green, 2 red, 0 none. */
 static void find_place_state(void)
 {
-    int w, h;
     place_state = 0;
     if (ptile_x < 0 || pnl_placing() < 0)
         return;
-    pnl_place_size(&w, &h);
-    if (w < 1 || h < 1)
+    pnl_place_size(&place_w, &place_h);
+    if (place_w < 1 || place_h < 1)
         return;
     place_state = pnl_place_ok(ptile_x, ptile_y) ? 1 : 2;
 }
@@ -295,7 +291,8 @@ static void find_place_state(void)
 static void redraw(void)
 {
     int tx, ty;
-    unsigned long step = (scr_frames() / UNIT_STEP) & 1;
+    unsigned long step = ((scr_frames() / UNIT_STEP) & 1) << 24;
+    unsigned long *last = shown;
 
     if (!need_draw && step == drawn_step)
         return;
@@ -303,13 +300,16 @@ static void redraw(void)
     drawn_step = step;
     find_place_state();
     for (ty = 0; ty < WIN_H; ty++) {
-        for (tx = 0; tx < WIN_W; tx++) {
+        int y = cam_y + ty;
+        nox_u16 t = NOX_TILE(cam_x, y);
+        const nox_u8 *fog_row = &s_fog[0][NOX_CELL(0, y)];
+        for (tx = 0; tx < WIN_W; tx++, t++, last++) {
             unsigned long before = PROFILE_CLOCK();
-            unsigned long k = want(tx, ty);
+            unsigned long k = want(t, cam_x + tx, y, fog_row, step);
             PROFILE_ADD(PROFILE_SCAN, before);
-            if (k != shown[ty * WIN_W + tx]) {
+            if (k != *last) {
                 draw(tx, ty, k);
-                shown[ty * WIN_W + tx] = k;
+                *last = k;
             }
         }
         in_poll();
