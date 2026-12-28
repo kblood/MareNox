@@ -1,0 +1,40 @@
+# end-mandate: Ines has the switch in her hand and learns of the eleven million. No choice. 54 s.
+# Beats (second, what moves, what is heard):
+#   0   the hand at the switch, the night side of Earth behind glass. A beam crosses low. Quiet.
+#   5   "The switch is in my hand. It is not heavy." Then silence.
+#   19  radio: Tally, "Eleven million." Faces change at each line.
+#   27  "You have known all along." / "You never asked."
+#   38  "Then I am asking now. Who counts them?"
+#   46  clear; the hand and the switch hold, the beam goes on.
+scene end-mandate
+music mandate-calm
+picture end-mandate fade
+face ines right
+part beam 20 62 to 300 62 in 50.0
+wait 5.0
+say da "Kontakten sidder i min hånd.|Den er ikke tung."
+say en "The switch is in my hand.|It is not heavy."
+wait 6.0
+say da "Hele natsiden lyser.|Jeg kan se den gennem ruden."
+say en "The whole night side is lit.|I can see it through the glass."
+wait 4.0
+sound radio
+face tally left
+say da "Elleve millioner.|Det er dem, der fryser.|Vi har regnet det igennem."
+say en "Eleven million.|Those are the ones who freeze.|We have checked it twice."
+wait 5.0
+face ines right
+say da "I har vidst det hele tiden."
+say en "You have known all along."
+wait 4.0
+face tally left
+say da "Du spurgte aldrig."
+say en "You never asked."
+wait 5.0
+face ines right
+say da "Så spørger jeg nu.|Hvem tæller dem?"
+say en "Then I am asking now.|Who counts them?"
+wait 7.0
+clear
+wait 8.0
+end

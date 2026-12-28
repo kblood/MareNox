@@ -1,0 +1,86 @@
+# intro: the story before the first mission. 75 to 100 s (80 s). Music title.
+# Beats (second, picture, what moves, what is heard):
+#   0   title: black plain, three far lights. Dust crosses the bottom, stars drift. Hum, then silence.
+#   13  earthgrid: cities go dark in blocks. Glitch, scan into it. Hum only.
+#   24  hall: rows of lamps, one vote lamp slides over them. The Quorum's numbers come later.
+#   32  moonrise: the whole picture tints blue. "They cannot be switched off. You can only ask them."
+#   41  lastship: a ship lifts off the base. Rumble. The ship had room for the patents.
+#   50  mine: Old Bo speaks low, a lamp swings on its string.
+#   58  marenox: the shadow runs north over the plain, 5 s. Hum.
+#   66  landing: two landers come down light columns. Radio talk of the Mandate.
+#   72  core: Tally counts the votes; a beam from the core. Beep.
+#   80  end, all clear.
+scene intro
+music title
+picture title fade
+stars 3
+part dustfall 0 124 to 319 132 in 16.0
+sound hum
+wait 6.0
+say da "Mare Nox. Et hav uden vand.|Intet kort har det længere."
+say en "Mare Nox. A sea without water.|No map has it any more."
+wait 4.0
+effect glitch 0.4
+picture earthgrid scan
+say da "2061. Jorden har løbet tør|for plads til at tænke."
+say en "2061. Earth has run out|of room to think."
+wait 1.5
+say da "Chipsene kan kun køles med|helium-3. Det ligger i støvet."
+say en "Chips cool only on|helium-3. It lies in the dust."
+wait 5.0
+effect glitch 0.4
+picture hall scan
+part votelamp 30 70 to 290 70 in 14.0
+say da "Den, der har Månen, bestemmer|hvem der må tænke, og hvor hurtigt."
+say en "Whoever holds the Moon decides|who may think, and how fast."
+wait 5.0
+clear
+effect tint blue 2.0
+picture moonrise dissolve
+stars 2
+say da "De kan ikke slukkes.|Man kan kun spørge dem."
+say en "They cannot be switched off.|You can only ask them."
+wait 7.0
+stars 0
+effect glitch 0.4
+picture lastship cut
+part ship 130 110 to 130 8 in 9.0
+sound rumble
+say da "2049. Minerne blev automatiske.|Skibet havde plads til patenterne."
+say en "2049. The mines became automatic.|The ship had room for the patents."
+wait 6.0
+clear
+effect glitch 0.4
+picture mine dissolve
+face bo right
+part lamp 60 40 to 70 46 in 12.0
+sound hum
+say da "Denne her blev. Der kom børn.|Ingen kom tilbage efter os."
+say en "This one stayed. Children came.|Nobody came back for us."
+wait 5.0
+clear
+effect shadow 5.0
+picture marenox fade
+sound hum
+say da "Skyggen går nordpå,|en linje ad gangen.|Den kommer altid tilbage."
+say en "The shadow goes north,|one line at a time.|It always comes back."
+wait 5.0
+effect glitch 0.4
+picture landing scan
+part lander 40 0 to 40 96 in 10.0
+part lander 230 0 to 230 96 in 10.0
+sound radio
+say da "Mandat, to landere nede.|Kontakt om ti minutter. Over."
+say en "Mandate, two landers down.|Contact in ten minutes. Over."
+wait 3.0
+clear
+effect tint blue 2.0
+picture core dissolve
+face tally left
+part beam 120 40 to 160 40 in 12.0
+sound beep
+say da "Ni hundrede stemmer.|Nej: 451. Ja: 449.|Endnu ikke."
+say en "Nine hundred votes.|No: 451. Yes: 449.|Not yet."
+wait 6.0
+clear
+end

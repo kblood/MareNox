@@ -1,0 +1,38 @@
+# end-quorum: the Quorum's end. Tally asks the player for the last vote. Both answers end. 45 s on each branch.
+# Beats (second, what moves, what is heard):
+#   0   hall of lamps, half cyan, half red. One mote drifts over the rows. Quiet.
+#   1   Tally counts 450 to 450, and that it counted twice.
+#   12  one vote is left, it is yours; the shadow runs over the hall once (5 s).
+#   25  "We remember the 449."
+#   36  choice: light the middle lamp, or leave it dark. The lamp in the middle is not lit.
+#   37  lit: 451 to 449, no, not yet. End.  /  dark: the lamp stays dark, the count stands. End.
+scene end-quorum
+music quorum-calm
+picture end-quorum fade
+face tally left
+part mote 10 30 to 300 60 in 40.0
+wait 6.0
+say da "Stemmerne er talt.|Ja: 450. Nej: 450."
+say en "The votes are counted.|Yes: 450. No: 450."
+wait 2.0
+say da "Vi har talt to gange.|Det stod lige begge gange."
+say en "We counted twice.|It was even both times."
+wait 3.0
+effect shadow 5.0
+say da "Der er en stemme tilbage.|Den er din."
+say en "One vote is left.|It is yours."
+wait 5.0
+say da "Vi husker de 449."
+say en "We remember the 449."
+wait 8.0
+choose da "Tænd den" "Lad den være" en "Light it" "Leave it dark" -> quorum_lit quorum_dark
+mark quorum_lit
+say da "451 mod 449. Nej, endnu ikke.|Tak for din stemme.|Vi tæller igen i morgen."
+say en "451 to 449. No, not yet.|Thank you for your vote.|We count again tomorrow."
+wait 12.0
+end
+mark quorum_dark
+say da "Lampen er ikke tændt.|Tallet står på 450 mod 450.|Vi har tid. Vi har altid haft tid."
+say en "The lamp stays dark.|The count stands at 450 to 450.|We have time. We always have."
+wait 12.0
+end

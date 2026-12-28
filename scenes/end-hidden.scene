@@ -1,0 +1,43 @@
+# end-hidden: the three speakers in one room, under the ground, and Mr. Vale's call that nobody takes. 45 s.
+# Beats (second, what moves, what is heard):
+#   0   round table, three chairs pulled out and empty: metal, canvas, scrap. Telephone light blinks. Quiet.
+#   7   Tally: "We do not count three as many."
+#   11  Ines: "I put it down again."
+#   15  Old Bo: "This one wanted air."
+#   23  "Someone is calling." Beep once.
+#   28  Mr. Vale on the line, friendly, his eyes do not move. Nobody answers.
+#   42  "I will call again." Clear. The telephone light goes on blinking.
+scene end-hidden
+music title
+picture end-hidden fade
+part phone 200 96 to 200 96 in 70.0
+wait 3.0
+say da "Tre stole. Ingen sidder i dem."
+say en "Three chairs. Nobody sits in them."
+wait 2.0
+face tally left
+say da "Vi er ni hundrede. Her er tre.|Vi tæller ikke tre som mange."
+say en "We are nine hundred. Here are three.|We do not count three as many."
+wait 2.0
+face ines right
+say da "Jeg havde skiftet i hånden.|Jeg lagde det ned igen."
+say en "I had the switch in my hand.|I put it down again."
+wait 2.0
+face bo right
+say da "Denne her ville ikke vinde.|Denne her ville have luft."
+say en "This one did not want to win.|This one wanted air."
+wait 6.0
+sound beep
+say da "Nogen ringer."
+say en "Someone is calling."
+wait 4.0
+face vale right
+say da "Hej. Jeg ringer bare for at høre,|hvordan I har det."
+say en "Hello. I am only calling to hear|how you are."
+wait 6.0
+say da "Jeg ringer igen."
+say en "I will call again."
+wait 6.0
+clear
+wait 3.0
+end

@@ -1,0 +1,13 @@
+# defeat: 8 s. A helmet in the dust; the shadow nearly there.
+# 0.0  picture fades in. The shadow runs over it (5 s). One dust fall across the helmet. Defeat music, once.
+# 1.5  "The shadow came first." Then silence.
+scene defeat
+music defeat
+picture defeat fade
+effect shadow 5.0
+part dustfall 200 60 to 280 96 in 6.0
+wait 1.0
+say da "Skyggen kom først."
+say en "The shadow came first."
+wait 6.0
+end

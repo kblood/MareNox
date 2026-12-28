@@ -1,0 +1,51 @@
+# end-remnant: the names are read out on every radio, one by one; the ship that can carry them goes up empty. 52 s.
+# Beats (second, what moves, what is heard):
+#   0   the mine. Stars move slowly, a door. Signe, low: the ship can take them all.
+#   8   radio: six names, one every 2.5 s. Nothing else moves but the stars.
+#   28  Old Bo: "This one is not on the list. This one stays."
+#   36  Signe: "The ship goes up. Empty."
+#   0.5-44  the ship goes up over the mine, the one moving part.
+#   42  "We let it go empty." Clear, then the end.
+scene end-remnant
+music remnant-calm
+picture end-remnant dissolve
+stars 2
+face signe left
+part ship 130 110 to 130 4 in 44.0
+sound door
+say da "Skibet kan tage dem alle.|Vi læser navnene op."
+say en "The ship can take them all.|We are reading the names."
+wait 6.0
+sound radio
+say da "Ada Brink."
+say en "Ada Brink."
+wait 2.5
+say da "Ivo Sand."
+say en "Ivo Sand."
+wait 2.5
+say da "Lise Harmann."
+say en "Lise Harmann."
+wait 2.5
+say da "Tomas Rey."
+say en "Tomas Rey."
+wait 2.5
+say da "Nina Kvist."
+say en "Nina Kvist."
+wait 2.5
+say da "Abel Dahl."
+say en "Abel Dahl."
+wait 5.0
+face bo right
+say da "Denne her står ikke på listen.|Denne her bliver."
+say en "This one is not on the list.|This one stays."
+wait 6.0
+face signe left
+say da "Skibet går op. Tomt."
+say en "The ship goes up. Empty."
+wait 4.0
+say da "Vi lader det gå tomt."
+say en "We let it go empty."
+wait 6.0
+clear
+wait 4.0
+end

@@ -1,0 +1,13 @@
+# win-quorum: 10 s. The masts stand; the count is unanimous.
+# 0.0  masts by night, cyan lamps, half dark. Flash once. One mote crosses the rows (10 s).
+# 1.5  "Yes: 900. No: 0. There were no questions." Then the held chord of the victory tune.
+scene win-quorum
+music quorum-victory
+picture masts fade
+effect flash
+part mote 10 30 to 300 20 in 10.0
+wait 1.0
+say da "Ja: 900. Nej: 0.|Der var ingen spørgsmål."
+say en "Yes: 900. No: 0.|There were no questions."
+wait 6.9
+end
