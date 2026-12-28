@@ -138,8 +138,8 @@ da = "Intet signal her"
 en = "Too far from base"
 da = "For langt fra basen"
 [r_sand_below]
-en = "Needs dark sand"
-da = "Kræver mørk sand"
+en = "Not on sand or dark sand"
+da = "Ikke på sand eller mørkt sand"
 [r_blocked]
 en = "Blocked"
 da = "Spærret"
@@ -264,8 +264,26 @@ da = "Til opgaver"
 en = "Time is up."
 da = "Tiden er gået."
 [m_why_core]
-en = "We lost what we held."
-da = "Vi tabte det, vi holdt."
+en = "The core fell."
+da = "Kernen faldt."
+[m_he_of]
+en = "%d of %d helium"
+da = "%d af %d helium"
+[m_to_destroy]
+en = "%d to destroy"
+da = "%d skal ødelægges"
+[m_time_missing]
+en = "Time missing: %d:%02d"
+da = "Mangler: %d:%02d tid"
+[side_quorum_note]
+en = "Machines that rule themselves. Many, cheap, strong in a crowd."
+da = "Selvstyrende maskiner. Mange, billige og stærke i flok."
+[side_mandate_note]
+en = "People sent from Earth. Few and costly, but they hit from afar."
+da = "Mennesker sendt fra Jorden. Få og dyre, men rammer langt."
+[side_remnant_note]
+en = "Miners forgotten on the Moon. They dig, hide and reuse."
+da = "Minefolk, der blev glemt på Månen. Graver, gemmer sig og genbruger."
 [side_quorum]
 en = "The Quorum"
 da = "Kvorum"
@@ -352,7 +370,7 @@ en = "The goal|Every side has a main building and a base around it. Destroy the 
 da = "Målet|Hver side har en hovedbygning og en base omkring den. Ødelæg fjendens bygninger, eller gør det missionen beder om: hold et sted, få nogen ud, eller hold ud, til skyggen har været forbi nok gange. En fri krig slutter, når en side er slået."
 [how_2]
 en = "Sand, helium and power|Sand pays for buildings and simple units. Helium, from dark sand, pays for the advanced units and the big weapon. Power is made and used every second; with too little, buildings and turrets work at half pace. The panel shows power as made/used: 20/16 means 20 made and 16 used. A band of night moves from the south to the north: solar power gives nothing in it, and everybody sees less."
-da = "Sand, helium og strøm|Sand betaler bygninger og enkle enheder. Helium, fra mørk sand, betaler de avancerede enheder og det store våben. Strøm laves og bruges hvert sekund; med for lidt arbejder bygninger og tårne i halv fart. Panelet viser strøm som lavet/brugt: 20/16 betyder 20 lavet og 16 brugt. Et bælte af nat går fra syd mod nord: solstrøm giver intet i det, og alle ser mindre."
+da = "Sand, helium og strøm|Sand betaler bygninger og enkle enheder. Helium, fra mørkt sand, betaler de avancerede enheder og det store våben. Strøm laves og bruges hvert sekund; med for lidt arbejder bygninger og tårne i halv fart. Panelet viser strøm som lavet/brugt: 20/16 betyder 20 lavet og 16 brugt. Et bælte af nat går fra syd mod nord: solstrøm giver intet i det, og alle ser mindre."
 [how_3]
 en = "The mouse|Click a unit to choose it, drag a box for several. A click on the ground moves them, on an enemy attacks. Right click sends the chosen units there too, and cancels a building or an aim you are placing. Pick a building in the panel, then click where it goes. Move the mouse to the edge of the map to scroll."
 da = "Musen|Klik på en enhed for at vælge den, træk en boks for flere. Klik på jorden for at flytte dem, på en fjende for at angribe. Højreklik sender også de valgte derhen og annullerer det, du sætter. Vælg en bygning i panelet, og klik så der den skal stå. Flyt musen til kanten af kortet for at rulle."

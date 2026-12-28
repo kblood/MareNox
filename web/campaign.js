@@ -17,7 +17,7 @@ export const WORDS = { TASK: 0, WON: 1, LOST: 2 };          // the first numbers
 export const NAMES = [
   [
     { en: 'The core lands', da: 'Kernen lander' },
-    { en: 'The dark sand', da: 'Mørksandet' },
+    { en: 'The dark sand', da: 'Det mørke sand' },
     { en: 'The shaft under the rim', da: 'Skakten under randen' },
     { en: 'The night of the masts', da: 'Mastenes nat' },
     { en: 'The invoice', da: 'Regningen' },
@@ -33,7 +33,7 @@ export const NAMES = [
   ],
   [
     { en: 'The gate', da: 'Porten' },
-    { en: 'The dark sand', da: 'Mørksandet' },
+    { en: 'The dark sand', da: 'Det mørke sand' },
     { en: 'The last pad', da: 'Sidste Plads' },
     { en: 'The masts field', da: 'Mastefeltet' },
     { en: 'The invoice', da: 'Fakturaen' },
@@ -230,6 +230,7 @@ export const CAMPAIGN_CSS = `
 .cmp-row{display:flex;justify-content:space-between;gap:12px}
 .cmp-row small{opacity:.75}
 .cmp-small{font-size:12px;opacity:.7;margin-top:10px}
+.cmp-note{font-size:12px;line-height:1.3;opacity:.8;margin:-2px 4px 4px}
 .cmp-end-words{margin:8px 0;font:15px/1.35 sans-serif;color:#ffe9b8}
 .cmp-end-words p{margin:2px 0}
 `;

@@ -10,6 +10,7 @@ const EV = { STEP: 1, SHOT: 2, DIE: 3, BLD: 4, BORN: 5, GROUND: 6, BIG: 7, DOWN:
 const MODE_UNDER = 3, MODE_FLY = 4;                 // nox.h NOX_UNDER, NOX_FLY
 const NOX_MINE = 8;                                 // m_ground bit 3: a mine (not on a boulder, where bits 3..5 count the blows)
 const HIDE_TURNS = 4;                               // nox.h NOX_HIDDEN: u_dark from 4 (3 seconds still)
+const ALARM_SHOW = 50;                              // core ticks (5 s) the mark of an attack on ours stays on the view and the small map
 const CHIP = '#b7c2d1';                             // palette steel3: the chips off a boulder
 // sheets by index (docs/GROUND.md); scorch and wall lie over the other ground
 const SHEETS = ['dust', 'sand', 'dark', 'rock', 'boulder', 'rim', 'ice', 'scorch', 'wall'];
@@ -582,6 +583,22 @@ export function createView(canvas, core, opt = {}) {
         if (ui.aim === b) ctx.drawImage(images.effects.cursor, 2 * TILE, 0, TILE, TILE, sxOf(x), syOf(y), sxOf(x + w) - sxOf(x), syOf(y + h) - syOf(y));
         if (core.b_hp[b] < r.hp || b === chosen) drawBar(sxOf(x) + Math.round(tileSize() * 0.1), syOf(y), Math.round(tileSize() * (w - 0.2)), core.b_hp[b] / r.hp);
       }
+      // an attack on ours: a red arrow at the edge of the view, toward the place, when the place is off the screen; it blinks
+      if (ui.alarm && T - ui.alarm.tick < ALARM_SHOW && T % 10 < 6) {
+        const ax = sxOf(ui.alarm.x + 0.5), ay = syOf(ui.alarm.y + 0.5);
+        if (ax < 0 || ay < 0 || ax >= cw || ay >= ch) {
+          const m = 14, cx = cw / 2, cy = ch / 2, dx = ax - cx, dy = ay - cy, len = Math.hypot(dx, dy) || 1;
+          const k = Math.min(dx ? (cw / 2 - m) / Math.abs(dx) : Infinity, dy ? (ch / 2 - m) / Math.abs(dy) : Infinity);
+          const px = cx + dx * k, py = cy + dy * k, ux = dx / len, uy = dy / len, s = Math.max(6, 3 * z + 4);
+          ctx.fillStyle = RED;
+          ctx.beginPath();
+          ctx.moveTo(px + ux * s, py + uy * s);
+          ctx.lineTo(px - ux * s * 0.5 - uy * s * 0.7, py - uy * s * 0.5 + ux * s * 0.7);
+          ctx.lineTo(px - ux * s * 0.5 + uy * s * 0.7, py - uy * s * 0.5 - ux * s * 0.7);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
       if (ui.box) {
         const bx0 = sxOf(ui.box.x0), by0 = syOf(ui.box.y0), bx1 = sxOf(ui.box.x1), by1 = syOf(ui.box.y1);
         ctx.fillStyle = WHITE;
@@ -624,6 +641,14 @@ export function createView(canvas, core, opt = {}) {
         out.fillRect(x + bxk * block * s, y + byk * block * s, block * s, block * s);
       }
       out.globalAlpha = 1;
+      // an attack on ours: a red ring on the small map at the place, while it blinks
+      if (ui.alarm && T - ui.alarm.tick < ALARM_SHOW && T % 10 < 6) {
+        const ax = x + (ui.alarm.x + 0.5) * s, ay = y + (ui.alarm.y + 0.5) * s;
+        out.globalAlpha = 1;
+        out.strokeStyle = RED;
+        out.lineWidth = 2;
+        out.strokeRect(ax - 5, ay - 5, 10, 10);
+      }
       // units: mine, and the enemy's that are seen now
       const dot = Math.max(1, Math.round(s));
       for (let u = 0; u < U; u++) {

@@ -4,7 +4,7 @@ scene remnant-2
 music briefing
 picture brief-remnant fade
 face signe left
-say da "Mørksandet er deres nu.|Vi har gravet under dem.|Helium kommer hjem."
+say da "Det mørke sand er deres nu.|Vi har gravet under dem.|Helium kommer hjem."
 say en "The dark sand is theirs now.|We dug under them.|The helium comes home."
 wait 3.4
 say da "Deres raffinaderi står oven på os.|Høsterne kommer for at hente.|Lad dem komme."

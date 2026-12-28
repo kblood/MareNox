@@ -6,8 +6,8 @@ A click takes 4 pictures (move, press, release, pause), a key 1, a move 1. The p
 test-results/pc/<name>-<m>m<ss>s.png. Layout facts used here are read from pc/hand.c, pc/view.c and pc/game.c:
   the title menu rows at y 100 + 9 i (pc/game.c title: m_top 100, m_row 9), a click at y 104 + 9 i (campaign row 1 at y 113, free
   war row 2 at y 122, watch row 3 at y 131, load row 4 at y 140, how to play row 5 at y 149, language row 6 at y 158, sound row 7
-  at y 167, advice row 8 at y 176); the menus below it at y 54 + 16 i (the free war's Start is row 4, y 118);
-  the panel: list cells 38 x 34 from x 241 (second column 281), y 116 (+36 a row), two rows shown; a picture's price below it;
+  at y 167, advice row 8 at y 176); the menus below it at y 54 + 16 i (the free war's Start is row 4, y 118); the campaign's sides at y 54 + 34 i (a line under each side);
+  the panel: list cells 38 x 42 from x 241 (second column 281), y 116 (+42 a row), two rows shown; a name, the picture, the price below it;
   the map: tile (x, y) is 16 dots at (16x - cam_x, 8 + 16y - cam_y); cam is 0,0 while the core is in the corner;
   the small map: tile (x, y) at (248 + 2x, 10 + 2y); a click there centres the camera on that tile (view_look)."""
 import os
@@ -211,7 +211,7 @@ def mission(side, k, ending="survive", lang=1):
     s.wait(5)
     s.click(100, 113)                            # title: campaign (row 0)
     s.wait(3)
-    s.click(160, 54 + 16 * side)                 # the sides: row side
+    s.click(160, 54 + 34 * side)                 # the sides: row side (each side has a line under it: 34 dots)
     s.wait(3)
     s.click(160, 54 + 16 * k)                    # the missions: row k
     s.wait(3)
@@ -895,7 +895,7 @@ class Emitter:
                 self.raw("key UP")
                 self.list_top -= 1
                 self.raw("wait 2")
-        self.raw(f"click {260 + 40 * col} {128 + 36 * (row - self.list_top)}")
+        self.raw(f"click {260 + 40 * col} {132 + 42 * (row - self.list_top)}")
         self.raw("wait 2")
 
     def own(self, kind, optional=False):
@@ -1016,7 +1016,7 @@ def won_save(won, lang=1):
 
 def campaign_setup(side, k):
     """from the title to the war of a campaign mission (the briefing left with Esc)"""
-    return ["wait 5", "click 100 109", "wait 3", f"click 160 {54 + 16 * side}", "wait 3", f"click 160 {54 + 16 * k}", "wait 3",
+    return ["wait 5", "click 100 109", "wait 3", f"click 160 {54 + 34 * side}", "wait 3", f"click 160 {54 + 16 * k}", "wait 3",
             "key ESC", "wait 3"]
 
 

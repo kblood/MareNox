@@ -66,6 +66,37 @@ const char *web_goal(nox_u8 n, nox_u8 lang)
     if (n >= WEB_MISSIONS || !nox_msn_goal[n]) return 0;
     return nox_msn_goal[n][lang ? 1 : 0];
 }
+/* How far a lost mission is: the first win condition that is not met. web_progress returns 0 when none stands, 1 helium (web_prog_a
+ * banked of web_prog_b), 2 things still to destroy (web_prog_a), 3 time missing (web_prog_a seconds). As in pc/game.c. */
+nox_u16 web_prog_a, web_prog_b;
+nox_u8 web_progress(nox_u8 n)
+{
+    const nox_u8 *m, *c;
+    nox_u16 secs, v;
+    nox_u8 i, gone;
+    if (n >= WEB_MISSIONS || !nox_msn_rules[n]) return 0;
+    m = nox_msn_rules[n];
+    secs = (nox_u16)(nox_ticks() / 10);
+    for (c = m + m[16]; *c; c += 6) {
+        v = (nox_u16)(c[1] | (c[2] << 8));
+        if (c[0] == NOX_MC_HELIUM && (nox_u16)(g_he4[0] >> 2) < v) {
+            web_prog_a = (nox_u16)(g_he4[0] >> 2), web_prog_b = v;
+            return 1;
+        }
+        if (c[0] == NOX_MC_GONE) {
+            for (gone = 0, i = 0; i < 8; i++) if ((c[1] & (1 << i)) && g_tag[i] == NOX_GONE) gone++;
+            if (gone < c[2]) {
+                web_prog_a = (nox_u16)(c[2] - gone);
+                return 2;
+            }
+        }
+        if (c[0] == NOX_MC_TIME && secs < v) {
+            web_prog_a = (nox_u16)(v - secs);
+            return 3;
+        }
+    }
+    return 0;
+}
 /* a Remnant fighter the enemy does not see (NOX_HIDDEN in core/nox.h) */
 nox_u8 web_hidden(nox_u8 u) { return NOX_HIDDEN(u) ? 1 : 0; }
 

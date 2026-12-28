@@ -5,6 +5,9 @@ music briefing
 picture brief-remnant fade
 face bo right
 effect glitch 0.4
+say da "Du leder De Efterladte.|Vi graver, gemmer os og genbruger."
+say en "You lead the Remnant.|We dig, hide and reuse."
+wait 1.0
 say da "Denne her står ved porten.|Mandatets folk kommer op ad randen.|De vil til åbningerne."
 say en "This one stands at the gate.|Mandate troopers climb the rim.|They want the gaps."
 wait 3.2

@@ -4,7 +4,7 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
 
 ## Toolchain (chosen)
 - **Open Watcom v2** (C compiler `wcc386`, linker `wlink`, driver `wcl386`), host Linux on GitHub Actions and Windows on the PC.
-  Snapshot tar of the Current-build release, pinned by sha256 in `dos.yml` (`OW_SHA256`). When the release moves, the check fails: bump the line on purpose.
+  Snapshot tar of the dated release 2026-12-05-Build (not the moving Current-build), pinned by sha256 in `dos.yml` (`OW_SHA256`). When a release changes, the check fails: bump the line on purpose.
 - **DOS/32A** extender (`-l=dos32a`), flat 32-bit code, `-4r` (486 instructions, no later ones).
 - Not chosen: DJGPP (its start-up stub CWSDPMI and parts of its library are GPL, more to explain for a sold program).
 

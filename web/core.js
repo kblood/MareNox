@@ -38,6 +38,7 @@ export async function loadCore() {
   c.g_limit = u16('g_limit', 1);      // seconds of the clock, 0: none
   c.g_tag = u8('g_tag', 8);           // unit, NOX_BLD | house, NOX_NONE: not come yet, GONE: lost
   c.g_won = u8('g_won', 1);
+  const progA = u16('web_prog_a', 1), progB = u16('web_prog_b', 1);
   const front = u8('g_front', 1), nev = u8('g_nev', 1), ev = u8('g_ev', EVENTS * 4), map = u8('web_map', 256);
 
   // ---- questions ----
@@ -111,5 +112,10 @@ export async function loadCore() {
   c.mayMake = (kind) => !!e.nox_may_make(kind);
   c.hidden = (u) => !!e.web_hidden(u);
   c.limit = () => c.g_limit[0];
+  // how far a lost mission is (web/glue.c): null, or { kind: 1 helium a of b | 2 to destroy a | 3 time missing a seconds, a, b }
+  c.progress = (n) => {
+    const k = e.web_progress(n);
+    return k ? { kind: k, a: progA[0], b: progB[0] } : null;
+  };
   return c;
 }

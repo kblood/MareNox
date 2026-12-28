@@ -62,6 +62,13 @@ function check(cond, what) {
   await shot(page, 'menu-da-1280x720.png');
   await context.close();
 }
+for (const lang of ['en', 'da']) {                 // the campaign's sides, each with its line under the name
+  const { context, page } = await openPage(DESK, `test=1&lang=${lang}`);
+  await page.getByRole('button', { name: lang === 'da' ? 'Kampagne' : 'Campaign', exact: true }).click();
+  await page.waitForTimeout(200);
+  await shot(page, `campaign-sides-${lang}-1280x720.png`);
+  await context.close();
+}
 for (let a = 0; a < 3; a++) {
   const b = (a + 1) % 3;
   for (const ticks of LAP) {
@@ -73,6 +80,33 @@ for (let a = 0; a < 3; a++) {
 {
   const { context, page } = await openPage(PHONE, 'test=1&a=0&b=1&map=0&seed=1&ticks=600', true);
   await shot(page, 'battle-phone-390x844.png');
+  await context.close();
+}
+// a mission on the phone: the goal line and the task box under the bar, then the end box (a lost mission), both languages
+for (const lang of ['en', 'da']) {
+  const { context, page } = await openPage(PHONE, `test=1&lang=${lang}`, true);
+  await page.evaluate(() => window.nox.mission(0, 0, 1));
+  await page.waitForFunction(() => !!document.querySelector('.game-speed') && !!window.nox.core, undefined, { timeout: 60000 });
+  await page.waitForTimeout(400);
+  await page.locator('.game-task').tap();
+  await page.waitForTimeout(200);
+  await shot(page, `mission-phone-${lang}-390x844.png`);
+  const boxes = await page.evaluate(() => ['.game-bar', '.cmp-goal', '.cmp-task'].map((s) => {
+    const e = document.querySelector(s);
+    const b = e ? e.getBoundingClientRect() : null;
+    return { s, ok: !!b && b.left >= 0 && b.right <= 390 && b.bottom <= 844 };
+  }));
+  for (const b of boxes) check(b.ok, `${lang} phone: ${b.s} is inside 390 x 844`);
+  await page.evaluate(() => window.nox.end(false));
+  await page.waitForFunction(() => !!document.querySelector('.end'), undefined, { timeout: 30000 });
+  await page.waitForTimeout(200);
+  const end = await page.evaluate(() => {
+    const b = document.querySelector('.end').getBoundingClientRect();
+    const btns = [...document.querySelectorAll('.end-go .mn-btn')].map((x) => x.getBoundingClientRect());
+    return { ok: b.left >= 0 && b.right <= 390 && b.bottom <= 844 && btns.every((r) => r.left >= 0 && r.right <= 390 + 0.5) };
+  });
+  check(end.ok, `${lang} phone: the end box and its buttons are inside 390 x 844`);
+  await shot(page, `mission-phone-end-${lang}-390x844.png`);
   await context.close();
 }
 {

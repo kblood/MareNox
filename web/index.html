@@ -43,6 +43,15 @@
     .menu-pic { width: 100%; }
     .menu-box { width: 100%; max-width: 360px; }
     .menu-name { font-size: 24px; margin-bottom: 4px; }
+    .game-bar { left: 6px; right: 6px; top: 6px; flex-wrap: wrap; gap: 4px; }   /* the bar wraps on a phone, the words stay whole */
+    .game-bar .mn-btn { padding: 3px 6px; font-size: 12px; }
+    .game-clock { padding: 3px 6px; font-size: 12px; }
+    .mn-root .cmp-goal { left: 8px; top: 76px; max-width: calc(100% - 16px); font-size: 12px; }   /* under the bar, even when it wraps */
+    .mn-root .cmp-task { left: 8px; top: 96px; max-width: calc(100% - 16px); font-size: 13px; }
+    .mn-root .cmp-strip { width: calc(100% - 16px); max-width: 360px; font-size: 14px; }
+    .end { width: calc(100% - 24px); max-width: 400px; min-width: 0; padding: 14px 16px; }   /* left:50% gives half the width; this one is set */
+    .end-title { font-size: 22px; }
+    .end-go .mn-btn { white-space: normal; }
   }
 </style>
 </head>

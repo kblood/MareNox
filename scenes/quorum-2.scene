@@ -4,7 +4,7 @@ scene quorum-2
 music briefing
 picture brief-quorum fade
 face tally left
-say da "Mandatet er landet på klippen.|De vil have helium fra mørksandet.|Vi tæller dem, så stopper vi dem."
+say da "Mandatet er landet på klippen.|De vil have helium fra mørkt sand.|Vi tæller dem, så stopper vi dem."
 say en "The Mandate is down on the rock.|They want the dark sand's helium.|We count them, then we stop them."
 wait 4.6
 effect flash 0.3

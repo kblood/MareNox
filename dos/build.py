@@ -4,7 +4,7 @@
 Usage: python dos/build.py [bench | game]     the default is bench
   bench   the core's bench as three DOS programs and their host reference (see docs/DOS.md)
   game    MARENOX.EXE and MARENOX.DAT in dos/built/, and marenox-dos.zip (for a MiSTer ao486: docs/DOS.md)
-Needs WATCOM_ROOT: the folder of an Open Watcom v2 snapshot (tar of Current-build, see docs/DOS.md).
+Needs WATCOM_ROOT: the folder of an Open Watcom v2 snapshot (tar of the dated release 2026-12-05-Build, see docs/DOS.md).
 On Windows the binnt tools are used, on Linux binl64. Output: dos/built/.
 
 The game is the PC's parts (pc/*.c) with dos/dos.c as its platform. Until pc/game.c exists the game is

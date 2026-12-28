@@ -21,6 +21,9 @@ RING_A = ("..##....", ".#..#...", "..##....", ".#..#...", ".####...", ".#..#..."
 # and its own advance of 8 dots (ADVANCE below); the other letters draw 6 dots a letter. Only this program's font.
 # Rows as given: the two dots left of the shared middle column are the a, the rest is the e.
 AE_LOWER = (".##.##.", "...#..#", ".######", "#..#...", ".##.###")
+# the PC's small p: the shared one has its bowl in rows 2 to 4 and stops at row 6, so it reads as a capital P ("Pauser"). Rows 2 to 7
+# like the q beside it: bowl in rows 2 to 5, the stem down to the descender in row 7. Only this program's font.
+P_LOWER = ("####.", "#...#", "#...#", "####.", "#....", "#....")
 # the advance of each letter in dots, in GLYPH_ORDER; the others are 6 (base.c's txt, txt_w)
 ADVANCE = {"æ": 8}
 DEFAULT_ADVANCE = 6
@@ -37,6 +40,11 @@ def base():
         for x, c in enumerate(row):
             ae[2 + y, 1 + x] = c == "#"
     FONT["æ"] = ae
+    pp = np.zeros((8, 8), dtype=bool)
+    for y, row in enumerate(P_LOWER):
+        for x, c in enumerate(row):
+            pp[2 + y, 1 + x] = c == "#"
+    FONT["p"] = pp
     rgb = lambda t: tuple(bytes.fromhex(t[1:]))
     day = list(json.loads((ROOT / "art" / "palette.json").read_text())["colours"].values())
     night = [NIGHT_COLOURS.get(c, c) for c in day]

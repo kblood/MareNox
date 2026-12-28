@@ -5,6 +5,9 @@ music briefing
 picture brief-mandate fade
 face ines right
 part dustfall 0 124 to 319 132 in 12.0
+say da "Du leder Mandatet.|Vi er få og dyre.|Kontakten skal tilbage."
+say en "You lead the Mandate.|We are few and costly.|The switch goes back to Earth."
+wait 1.0
 say da "Haab står på sten. Godt.|Vi har 400 sand og ingen helium.|Helium ligger i det mørke sand."
 say en "Haab is down on rock. Good.|We have 400 sand and no helium.|Helium lies in the dark sand."
 wait 2.8

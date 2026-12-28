@@ -259,6 +259,7 @@ function showCampaign() {
   box.appendChild(el('div', 'menu-name', t('menu.campaign')));
   SIDES.forEach((k, i) => {
     box.appendChild(button(sideName(i) + '   ' + progress.count(i) + ' / ' + MISSIONS, () => showMissions(i)));
+    box.appendChild(el('div', 'cmp-note', t('side.' + SIDE_KEYS[i] + '_note')));   // one line of what the side is, as pc/game.c
   });
   box.appendChild(button(t('menu.back'), () => showMenu()));
   const open = button(t(progress.openAll ? 'campaign.open_all_done' : 'campaign.open_all'), () => {
@@ -622,7 +623,16 @@ function endBattle(winner) {
   box.appendChild(el('div', 'end-title', t(won ? 'game.victory' : 'game.defeat')));
   // a lost mission says why; a won one that has a next mission names it (the words come after the title)
   const limit = battle.mission ? core.limit() : 0;
-  if (battle.mission && !won) box.appendChild(el('div', 'end-line', t(limit && core.ticks() >= limit * 10 ? 'game.why_time' : 'game.why_core')));
+  // a lost mission says the one reason that happened, then how far it was from its goal (helium banked, things left, time missing)
+  if (battle.mission && !won) {
+    box.appendChild(el('div', 'end-line', t(limit && core.ticks() >= limit * 10 ? 'game.why_time' : 'game.why_core')));
+    const p = core.progress(missionIndex(battle.mission.side, battle.mission.k));
+    if (p) {
+      const line = p.kind === 1 ? t('game.goal_he', { a: p.a, b: p.b }) : p.kind === 2 ? t('game.goal_gone', { n: p.a })
+        : t('game.goal_time', { t: clock(p.a * 10) });
+      box.appendChild(el('div', 'end-line', line));
+    }
+  }
   if (battle.mission && won && battle.mission.k < 5) box.appendChild(el('div', 'end-line', t('campaign.next_line', { n: battle.mission.k + 2 })));
   box.appendChild(el('div', 'end-line', t('game.time', { t: clock(core.ticks()) })));
   box.appendChild(el('div', 'end-line', t('game.made', { n: made })));

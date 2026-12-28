@@ -7,6 +7,7 @@
 #include <time.h>
 #include "pc.h"
 #include "../core/missions.h"             /* nox_msn_rules, nox_msn_map, nox_msn_words: made by core/missions.py */
+#include "../core/mission.h"              /* the NOX_MC_* conditions of a mission (the rules bytes) */
 #include "../core/maps/maps.h"            /* map_open .. map_poor: the eight free maps */
 
 
@@ -170,12 +171,53 @@ static int step(int at, int dir, const u8 *ok, int n)   /* the next row that may
 
 /* A menu: rows of text (tails at the right when given), the picked row or -1 for Esc and a right click.
  * ok per row: 1 may be picked, 0 is locked (dim), 2 is information (plain text, never picked).
- * Left and right on a row return it with menu_dir -1 or 1. The backdrop is `back`. */
+ * Left and right on a row return it with menu_dir -1 or 1. The backdrop is `back`.
+ * menu_notes (set by the side screen only): a note under a row, wrapped into lines of the box, MN_NOTE dots a line. */
+#define MN_NOTE 9                         /* a line of a note: 9 dots, the font is 7 high */
+#define MN_NOTE_MAX 3                     /* lines at most under a row */
+#define MN_NOTE_LEN 64
+static const char *const *menu_notes;     /* per row: the note's text or 0 */
+static char note_txt[8][MN_NOTE_MAX][MN_NOTE_LEN];
+static int note_n[8];                     /* the lines of each row's note */
+
+/* the note of a row, wrapped into lines no wider than width dots; the words stay whole */
+static void note_wrap(int r, const char *s, int width)
+{
+    char line[MN_NOTE_LEN], cand[MN_NOTE_LEN], w[MN_NOTE_LEN];
+    const char *p = s;
+    int n = 0, k;
+    line[0] = 0;
+    note_n[r] = 0;
+    while (*p) {
+        k = 0;
+        while (*p == ' ') p++;
+        while (*p && *p != ' ' && k < MN_NOTE_LEN - 1) w[k++] = *p++;
+        w[k] = 0;
+        if (!k) break;
+        if (line[0]) sprintf(cand, "%s %s", line, w);
+        else sprintf(cand, "%s", w);
+        if (line[0] && txt_w(cand) > width) {
+            if (n < MN_NOTE_MAX) sprintf(note_txt[r][n++], "%s", line);
+            sprintf(line, "%s", w);
+        } else {
+            sprintf(line, "%s", cand);
+        }
+    }
+    if (line[0] && n < MN_NOTE_MAX) sprintf(note_txt[r][n++], "%s", line);
+    note_n[r] = n;
+}
+
 static int menu(const char *head, const char *const *rows, const char *const *tails, const u8 *ok, int n, int at, int w)
 {
     int px = (SCR_W - w) / 2, py = m_py, top = m_top, row = m_row, toff = row == G_ROW ? 3 : 1;
-    int ph = top - py + row * n + 8, hi = at, i, k, r;
+    int ys[9], hi = at, i, k, r, ph;
     menu_dir = 0;
+    for (i = 0; i < n; i++) {
+        ys[i] = i == 0 ? top : ys[i - 1] + (menu_notes && menu_notes[i - 1] ? row + MN_NOTE * note_n[i - 1] : row);
+        if (menu_notes && menu_notes[i]) note_wrap(i, menu_notes[i], w - 24);
+    }
+    ys[n] = ys[n - 1] + (menu_notes && menu_notes[n - 1] ? row + MN_NOTE * note_n[n - 1] : row);
+    ph = ys[n] - py + 8;
     if (hi < 0 || hi >= n || ok[hi] != 1) hi = step(0, 1, ok, n);
     for (;;) {
         memcpy(scr, back, sizeof back);
@@ -184,10 +226,12 @@ static int menu(const char *head, const char *const *rows, const char *const *ta
         frame(px, py, w, ph, MN_LINE);
         if (head && head[0]) txt(px + (w - txt_w(head)) / 2, py + 6, head, MN_TITLE);
         for (i = 0; i < n; i++) {
-            int y = top + row * i, on = i == hi && ok[i] == 1;
-            if (on) box(px + 6, y, w - 12, row - 2, MN_HI);
+            int y = ys[i], on = i == hi && ok[i] == 1;
+            if (on) box(px + 6, y, w - 12, ys[i + 1] - y - 2, MN_HI);
             txt(px + 12, y + toff, rows[i], ok[i] == 0 ? MN_DIM : on ? MN_WHITE : MN_TEXT);
             if (tails && tails[i]) txt(px + w - 12 - txt_w(tails[i]), y + toff, tails[i], ok[i] == 0 ? MN_DIM : MN_LINE);
+            if (menu_notes && menu_notes[i])
+                for (k = 0; k < note_n[i]; k++) txt(px + 12, y + row - 4 + MN_NOTE * k, note_txt[i][k], ok[i] == 0 ? MN_DIM : MN_TEXT);
         }
         cursor();
         plat_frame();
@@ -206,8 +250,8 @@ static int menu(const char *head, const char *const *rows, const char *const *ta
                 return hi;
             }
         }
-        if (in.x >= px && in.x < px + w && in.y >= top && in.y < top + row * n) {
-            r = (in.y - top) / row;
+        if (in.x >= px && in.x < px + w && in.y >= top && in.y < ys[n]) {
+            for (r = 0; r < n - 1 && in.y >= ys[r + 1]; r++) ;
             if (ok[r] == 1) {
                 hi = r;
                 if (in.left_hit) return r;
@@ -431,11 +475,40 @@ static void after_tick(Fight *f)
     }
 }
 
+/* How far a lost mission was: the first goal of its win list that is not met, in numbers (the helium banked, the things still to destroy,
+ * the time missing). Returns 0 when no such goal stands in the rules. */
+static int goal_progress(int idx, char *out)
+{
+    const u8 *c;
+    u32 secs = nox_ticks() / 10;
+    int i, gone;
+    if (idx < 0 || !nox_msn_rules[idx]) return 0;
+    for (c = nox_msn_rules[idx] + nox_msn_rules[idx][16]; *c; c += 6) {
+        u16 v = (u16)(c[1] | (c[2] << 8));
+        if (c[0] == NOX_MC_HELIUM && (u16)(g_he4[0] >> 2) < v) {
+            sprintf(out, word(W_M_HE_OF), (int)(g_he4[0] >> 2), (int)v);
+            return 1;
+        }
+        if (c[0] == NOX_MC_GONE) {
+            for (gone = 0, i = 0; i < 8; i++) if ((c[1] & (1 << i)) && g_tag[i] == NOX_GONE) gone++;
+            if (gone < c[2]) {
+                sprintf(out, word(W_M_TO_DESTROY), (int)(c[2] - gone));
+                return 1;
+            }
+        }
+        if (c[0] == NOX_MC_TIME && secs < v) {
+            sprintf(out, word(W_M_TIME_MISSING), (int)((v - secs) / 60), (int)((v - secs) % 60));
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* The end: the stats of the war on a screen. A lost mission gives the reason and Try again or To missions (WAR_AGAIN, or
  * WAR_LOST); the other wars end with Go on. Returns res when the war goes on to the next thing. */
 static int end_screen(Fight *f, int res, int watch, int idx)
 {
-    static char t_time[40], t_made[40], t_lost[40], t_next[40];
+    static char t_time[40], t_made[40], t_lost[40], t_next[40], t_goal[40];
     const char *rows[6], *head;
     u8 ok[6];
     u32 secs = nox_ticks() / 10;
@@ -454,7 +527,8 @@ static int end_screen(Fight *f, int res, int watch, int idx)
         rows[n] = t_next, ok[n++] = 2;
     }
     if (out) {
-        rows[n] = word(g_limit && secs >= g_limit ? W_M_WHY_TIME : W_M_WHY_CORE), ok[n++] = 2;
+        rows[n] = word(g_limit && secs >= g_limit ? W_M_WHY_TIME : W_M_WHY_CORE), ok[n++] = 2;   /* the one reason that happened */
+        if (goal_progress(idx, t_goal)) rows[n] = t_goal, ok[n++] = 2;
         rows[n] = word(W_M_RETRY), ok[n++] = 1;
         rows[n] = word(W_M_TO_MISSIONS), ok[n++] = 1;
     } else {
@@ -670,10 +744,13 @@ static void campaign(void)
 {
     int side = 0, r, k;
     for (;;) {
-        const char *rows[4];
+        const char *rows[4], *notes[4];
         u8 ok[4] = {1, 1, 1, 1};
         rows[0] = sname(0), rows[1] = sname(1), rows[2] = sname(2), rows[3] = word(W_M_BACK);
-        r = menu(word(W_M_PICK), rows, 0, ok, 4, side, 230);
+        notes[0] = word(W_SIDE_QUORUM_NOTE), notes[1] = word(W_SIDE_MANDATE_NOTE), notes[2] = word(W_SIDE_REMNANT_NOTE), notes[3] = 0;
+        menu_notes = notes;                         /* a line under each side: what it is */
+        r = menu(word(W_M_PICK), rows, 0, ok, 4, side, 304);
+        menu_notes = 0;
         if (in.quit || r < 0 || r == 3) return;
         side = r;
         for (;;) {

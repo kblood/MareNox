@@ -472,14 +472,25 @@ test('a shot at our unit sets the alarm, a message; Space goes to it', () => {
   const env = setup(core);
   const u = core.putUnit(0, UK('spark'), 20, 20);
   core.putUnit(1, UK('trooper'), 25, 20);
-  core.evs.push({ what: EV.SHOT, a: 40, b: u, c: 0 });
+  core.evs.push({ what: EV.SHOT, a: 255, b: u, c: 0 });   // NONE: no shooter known, so the plain line
   env.ui.tick();
-  assert.deepEqual(env.ui.alarm, { x: 20, y: 20 });
+  assert.deepEqual(env.ui.alarm, { x: 20, y: 20, tick: 0 });
   env.ui.frame();
   assert.ok(msgTexts(env).includes('Under attack'));
   env.view.camera.x = 0;
   env.win.dispatch('keydown', { key: ' ' });
   assert.ok(Math.abs(env.view.camera.x - 10.5) < 1e-9);
+});
+
+test('an attack line names the side the shot comes from, as pc/hand.c does (east: the shooter is east of the target)', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const u = core.putUnit(0, UK('spark'), 20, 20);
+  const shooter = core.putUnit(1, UK('trooper'), 25, 20);
+  core.evs.push({ what: EV.SHOT, a: shooter, b: u, c: 0 });
+  env.ui.tick();
+  env.ui.frame();
+  assert.ok(msgTexts(env).includes('Attack from east!'), msgTexts(env).join(' | '));
 });
 
 test('arrows and WASD scroll by time, the mouse at the edge too; A scrolls only with nothing chosen', () => {

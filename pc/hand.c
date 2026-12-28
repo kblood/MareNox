@@ -23,11 +23,14 @@
 #define HAND_SAY_MAX 400
 #define HAND_SAY_PX 222             /* the width of a row of the words, in dots: the box is MAP_WW - 4 less a frame of 14 */
 #define HAND_SAY_LINES 12
-#define HAND_LIST_Y 116             /* the list: two columns, rows of 36 dots, two rows shown */
+#define HAND_LIST_Y 116             /* the list: two columns, rows of 42 dots, two rows shown (the last row ends on the last line) */
 #define HAND_CELL0 241              /* x of the first column; the second starts HAND_COLW dots on */
 #define HAND_COLW 40
-#define HAND_CELL 38                /* a cell is this wide; a row's picture 24 high, then the price */
-#define HAND_ROW 36
+#define HAND_CELL 38                /* a cell is this wide: the name (when it fits, 36 dots), the picture 24 high, then the price */
+#define HAND_ROW 42                 /* a row: the name 7 high, 1 gap, the picture at 8..31, the price at 33..40 */
+#define HAND_NAME_Y 0
+#define HAND_ICON_Y 8
+#define HAND_PRICE_Y 33
 #define HAND_ROWS 2
 #define HAND_BAND_Y 191             /* the hint line, over the bottom of the map */
 #define HAND_ADVICE_Y 182           /* the advice line, just above it */
@@ -975,10 +978,13 @@ static void chosen_block(void)
 }
 
 /* ---- the list: pictures two beside each other, price below ---- */
+static const char *item_name(const Item *it) { return it->act == ACT_MAKE ? NAME_UNIT(it->kind) : NAME_BLD(it->kind); }
+
 static void list_draw(void)
 {
     int idx, row, col, x, y, sand, he, isb;
     const Item *it;
+    const char *name;
     for (idx = list_top * 2; idx < n_items && idx < (list_top + HAND_ROWS) * 2; idx++) {
         it = &items[idx];
         row = idx / 2 - list_top;
@@ -988,14 +994,40 @@ static void list_draw(void)
         isb = it->act != ACT_MAKE;
         if (idx == hover_item) frame(x - 1, y - 1, HAND_CELL + 2, HAND_ROW - 1, COL(P_WHITE));
         if (it->act == ACT_PLACE && it->kind == placing) frame(x - 1, y - 1, HAND_CELL + 2, HAND_ROW - 1, COL(P_GREEN1));
-        view_icon(isb, it->kind, x + 7, y, 24, 24, it->reason != RS_NONE);
+        view_icon(isb, it->kind, x + 7, y + HAND_ICON_Y, 24, 24, it->reason != RS_NONE);
+        name = item_name(it);
+        if (it->act != ACT_AIM && txt_w(name) <= HAND_CELL - 2)          /* a name that fits is in its cell; the rest is in item_tag */
+            txt(x + (HAND_CELL - txt_w(name)) / 2 - 1, y + HAND_NAME_Y, name, COL(P_WHITE));
         if (it->act == ACT_AIM) continue;
         sand = it->act == ACT_MAKE ? nox_u_sand[it->kind] : nox_b_sand[it->kind];
         he = it->act == ACT_MAKE ? nox_u_helium[it->kind] : nox_b_helium[it->kind];
-        box(x - 1, y + 25, HAND_CELL - 3, 9, COL(P_BLACK));
-        x = num(x + 1, y + 26, sand, it->reason != RS_NONE ? COL(P_WHITE) : COL(P_AMBER2));
-        if (he) num(x + 4, y + 26, he, it->reason != RS_NONE ? COL(P_WHITE) : COL(P_HELIUM1));
+        box(x - 1, y + HAND_PRICE_Y, HAND_CELL - 3, 9, COL(P_BLACK));
+        x = num(x + 1, y + HAND_PRICE_Y + 1, sand, it->reason != RS_NONE ? COL(P_WHITE) : COL(P_AMBER2));
+        if (he) num(x + 4, y + HAND_PRICE_Y + 1, he, it->reason != RS_NONE ? COL(P_WHITE) : COL(P_HELIUM1));
     }
+}
+
+/* the name and the price of the cell under the pointer, in a line by the pointer, when its name does not fit the cell: at once, no click */
+static void item_tag(void)
+{
+    const Item *it;
+    const char *name;
+    char t[120];
+    int w, x, y;
+    if (hover_item < 0 || hover_item >= n_items) return;
+    it = &items[hover_item];
+    name = item_name(it);
+    if (it->act != ACT_AIM && txt_w(name) <= HAND_CELL - 2) return;
+    if (it->reason != RS_NONE) sprintf(t, "%s: %s", name, reason_text(it->reason, it->arg));
+    else sprintf(t, "%s", item_text(it));
+    w = txt_w(t) + 4;
+    x = in.x + 6;
+    if (x + w > SCR_W) x = in.x - w - 4;
+    if (x < 0) x = 0;
+    y = in.y - 10;
+    if (y < 0) y = in.y + 8;
+    box(x - 1, y - 1, w + 2, 10, COL(P_BLACK));
+    txt(x + 1, y, t, it->reason != RS_NONE ? COL(P_RED1) : COL(P_WHITE));
 }
 
 /* ---- the hints: what the pointer is on, what the chosen units can do with it ---- */
@@ -1515,6 +1547,7 @@ void hand_draw(void)
     say_draw();
     hint_band();
     advice_band();
+    item_tag();
     draw_pointer();
 }
 

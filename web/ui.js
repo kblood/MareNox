@@ -275,6 +275,31 @@ export function createUI(opt) {
     if (code >= 2 * UPS || core.u_kind[code] === NONE) return null;
     return { slot: slotU(code), x: core.u_x[code], y: core.u_y[code] };
   }
+  // the side a shot comes from, seen from the target: 0 north, then clockwise, as pc/hand.c's from_side (the same words)
+  const DIR_KEYS = ['dir.n', 'dir.ne', 'dir.e', 'dir.se', 'dir.s', 'dir.sw', 'dir.w', 'dir.nw'];
+  function fromSide(dx, dy) {
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    let v = dy < 0 ? -1 : dy > 0 ? 1 : 0, h = dx < 0 ? -1 : dx > 0 ? 1 : 0;
+    if (2 * ax < ay) h = 0;                  // nearly straight north or south
+    if (2 * ay < ax) v = 0;                  // nearly straight east or west
+    if (v < 0 && h === 0) return 0;
+    if (v < 0 && h > 0) return 1;
+    if (h > 0) return v === 0 ? 2 : 3;
+    if (v > 0 && h === 0) return 4;
+    if (v > 0) return h < 0 ? 5 : 4;
+    if (v < 0) return 7;
+    return h < 0 ? 6 : 0;
+  }
+  function shooterPos(code) {
+    if (code === NONE) return null;
+    if (code & BLD) {
+      const b = code & 0x7f;
+      if (b >= 2 * BPS || core.b_kind[b] === NONE) return null;
+      return { x: core.b_x[b], y: core.b_y[b] };
+    }
+    if (code >= 2 * UPS || core.u_kind[code] === NONE) return null;
+    return { x: core.u_x[code], y: core.u_y[code] };
+  }
   function onEvent(ev) {
     const { what, a, b, c } = ev;
     if (what === EV.BORN) {
@@ -296,8 +321,13 @@ export function createUI(opt) {
     } else if (what === EV.SHOT) {
       const p = targetPos(b);
       if (p && p.slot === me) {
-        ui.alarm = { x: p.x, y: p.y };
-        if (tnow - lastAlarmMsg > ALARM_GAP) { lastAlarmMsg = tnow; msg(t('m.attack')); }
+        ui.alarm = { x: p.x, y: p.y, tick: tnow };      // the mark on the small map and at the edge of the view
+        if (tnow - lastAlarmMsg > ALARM_GAP) {
+          lastAlarmMsg = tnow;
+          const from = shooterPos(a);
+          if (from) msg(t('m.attack_from', { d: t(DIR_KEYS[fromSide(from.x - p.x, from.y - p.y)]) }));
+          else msg(t('m.attack'));
+        }
       }
     } else if (what === EV.BIG) {
       if (BD[a] && BD[a].side_index === side()) msg(t('m.big_mine', { b: nm(BD[a]) }));
