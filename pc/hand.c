@@ -984,9 +984,7 @@ static void chosen_block(void)
     }
 }
 
-/* ---- the list: pictures two beside each other, price below ---- */
-static const char *item_name(const Item *it) { return it->act == ACT_MAKE ? NAME_UNIT(it->kind) : NAME_BLD(it->kind); }
-
+/* ---- the list: pictures two beside each other, price below; the name on top of each cell ---- */
 static void list_draw(void)
 {
     int idx, row, col, x, y, sand, he, isb;
@@ -1011,48 +1009,6 @@ static void list_draw(void)
         x = num(x + 1, y + HAND_PRICE_Y + 1, sand, it->reason != RS_NONE ? COL(P_WHITE) : COL(P_AMBER2));
         if (he) num(x + 4, y + HAND_PRICE_Y + 1, he, it->reason != RS_NONE ? COL(P_WHITE) : COL(P_HELIUM1));
     }
-}
-
-/* the name and the price of the cell under the pointer, in a line by the pointer, when its name does not fit the cell: at once, no click */
-static void item_tag(void)
-{
-    const Item *it;
-    const char *name;
-    char t[120];
-    int w, x, y;
-    if (hover_item < 0 || hover_item >= n_items) return;
-    it = &items[hover_item];
-    name = item_name(it);
-    if (hints_off) return;
-    if (it->act != ACT_AIM && txt_w(name) <= HAND_CELL - 2) return;
-    if (it->reason != RS_NONE && in.x >= PANEL_X) {
-        /* in the panel a line this long runs over the map's edge: the name and the reason, one under the other, at the panel's edge */
-        int w1, w2;
-        char r[120];
-        sprintf(t, "%s:", name);
-        sprintf(r, "%s", reason_text(it->reason, it->arg));
-        w1 = txt_w(t) + 4, w2 = txt_w(r) + 4;
-        w = w1 > w2 ? w1 : w2;
-        x = PANEL_X + 2;
-        if (x + w + 2 > SCR_W) x = SCR_W - w - 2;     /* the longest reason ends at the screen's edge, not past it */
-        y = in.y + 10;
-        if (y + 19 > SCR_H) y = SCR_H - 19;
-        box(x - 1, y - 1, w + 2, 20, COL(P_BLACK));
-        txt(x + 1, y, t, COL(P_WHITE));
-        txt(x + 1, y + 9, r, COL(P_RED1));
-        return;
-    }
-    if (it->reason != RS_NONE) sprintf(t, "%s: %s", name, reason_text(it->reason, it->arg));
-    else sprintf(t, "%s", item_text(it));
-    w = txt_w(t) + 4;
-    x = in.x + 6;
-    if (x + w > SCR_W) x = in.x - w - 4;
-    if (x < 0) x = 0;
-    y = in.y - 10;
-    if (y < 0) y = in.y + 8;
-    if (y + 10 > HAND_BAND_Y && x < MAP_WW) y = HAND_BAND_Y - 11;   /* over the map, the tag stays above the hint line */
-    box(x - 1, y - 1, w + 2, 10, COL(P_BLACK));
-    txt(x + 1, y, t, it->reason != RS_NONE ? COL(P_RED1) : COL(P_WHITE));
 }
 
 /* ---- the hints: what the pointer is on, what the chosen units can do with it ---- */
@@ -1643,7 +1599,6 @@ void hand_draw(void)
     hint_band();
     advice_band();
     what_band();
-    item_tag();
     draw_pointer();
 }
 
