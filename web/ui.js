@@ -436,7 +436,8 @@ export function createUI(opt) {
     }
     ui.building = null;
   }
-  // right button: cancels a placing or an aim; orders the chosen units; otherwise lets go of the choice
+  // right button: cancels a placing or an aim; orders the chosen units that take orders; with none of them it lets go
+  // of the chosen building and of the whole choice
   function clickAt(button, p, pr) {
     const tt = tileAt(p);
     if (button === 2) {

@@ -293,7 +293,7 @@ test('a box drag selects our units inside it; an empty box lets go', () => {
   assert.equal(env.ui.selected.size, 0);
 });
 
-test('right button orders the chosen units; alone it lets go of a building', () => {
+test('right button orders the chosen units; with none to order it lets go of the building and the choice', () => {
   const core = fakeCore();
   const env = setup(core);
   const u = core.putUnit(0, UK('spark'), 10, 10);

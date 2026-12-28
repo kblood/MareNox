@@ -44,7 +44,7 @@ level: *Easy* first, then the one you chose last (kept in the browser).
 
 **The map.** Left click chooses a unit or a building. Drag a box to choose several units. With units chosen, a click on
 the ground moves them, a click on an enemy attacks it; the *Attack* button makes a click on the ground attack-move.
-Right click orders too. The wheel zooms. Scroll with the edge of the screen, the arrows, WASD or a middle drag.
+Right click cancels a placing or an aim first, else orders the chosen units; with none of them to order it lets go of the building and the choice. The wheel zooms. Scroll with the edge of the screen, the arrows, WASD or a middle drag.
 Ctrl+1 to 9 makes a group, 1 to 9 calls it, twice centres on it. Esc lets go. Space goes to the last alarm. P pauses.
 On a phone: tap, drag, two fingers to scroll and zoom.
 

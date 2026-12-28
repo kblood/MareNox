@@ -43,7 +43,7 @@ ui.placing    kind being placed or null   ui.box   {x0, y0, x1, y1} in tiles or 
 ui.frame()    once a picture: scrolling, panel        ui.tick()    once after every core tick: messages, drops the dead from the choice
 ui.destroy()
 ```
-Mouse: left chooses or drags a box; with units chosen, left on ground or enemy orders (attack-move on ground when A is held or the attack button is on), right button orders too or lets go; wheel
+Mouse: left chooses or drags a box; with units chosen, left on ground or enemy orders (attack-move on ground when A is held or the attack button is on), the right button cancels a placing or an aim first, else orders the chosen units that take orders, and with none of those it lets go of the building and the choice; wheel
 zooms; the edge of the screen, arrows, WASD and middle drag scroll; Ctrl+1-9 makes a group, 1-9 calls it, twice centres; Esc lets go; space goes to the last alarm; P pauses. Double click chooses all
 of that kind on the screen. Touch: tap, drag, two fingers scroll and zoom. Panel on the right (below on narrow screens): small map on top, sand, helium and power, then what can be built or made
 with picture, price and what it needs, greyed with the reason when it cannot. The panel is where Dune-like games live or die: everything reachable in two clicks.
