@@ -145,6 +145,15 @@ jobs:
           done
           exit $failed
 
+      - name: The long war in vAmiga, A500 (3000 ticks, the PC's checksums, the pointer moves round the window all the time)
+        run: |
+          mkdir -p test-results/amiga
+          python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms a500 \
+            amiga/built/war-long.adf amiga/built/war-long.orders test-results/amiga/war-long-a500 \
+            > test-results/amiga/war-long-a500.txt 2>&1 || true
+          echo "== long war on a500"
+          python3 amiga/make.py check war-long test-results/amiga/war-long-a500.txt
+
       - name: Run the loader in vAmiga, A500 and A1200 (four files from the disk, their sums)
         run: |
           mkdir -p test-results/amiga

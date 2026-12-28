@@ -9,7 +9,9 @@
 #include "setup.h"
 #include "war.h"
 
-#define WAR_TICKS 600
+#ifndef WAR_CHECK_TICKS
+#define WAR_CHECK_TICKS 600         /* make.py: 600 (war-check.adf), 3000 (war-long.adf) */
+#endif
 
 /* The end: the time is final, and the processor holds at once, so the test reads the registers in the hold. */
 static void war_hold(void)
@@ -25,12 +27,12 @@ int main(void)
     scr_start();
     in_start();
     war_start();
-    war_begin(WAR_TICKS);
+    war_begin(WAR_CHECK_TICKS);
     scr_on();
-    while (war_ticks() < WAR_TICKS)
+    while (war_ticks() < WAR_CHECK_TICKS)
         war_frame();
     war_frame();                     /* the last tick is drawn too, before the end */
-    told[TELL_COUNT] = WAR_TICKS / 100;
+    told[TELL_COUNT] = WAR_CHECK_TICKS / 100;
     tell_done();                     /* sets told word 8: the test then reads the registers in war_hold */
     for (;;)
         war_hold();

@@ -9,6 +9,7 @@
   python amiga/make.py sound            amiga/built/sound.adf (both machines; PAL sound timing)
   python amiga/make.py check loader <output of the test>
   python amiga/make.py check game <output of the test>
+  python amiga/make.py check war-long <output of the test with war-long.orders (3000 ticks, the pointer moving)>
   python amiga/make.py check campaign <output of the test with campaign.orders>
   python amiga/make.py check input <output of the test with war-input.orders>
   python amiga/make.py check bench <part> <output of the test>
@@ -54,6 +55,7 @@ VIEW_FRAMES = 600                  # the view's FRAMES_TO_HOLD in view.h
 WAIT_PICTURES = 60000              # the test waits this many pictures (50 a second, 20 minutes) for a bench to end
 MARK0 = 0x4A7D                     # the first told word of the bench (tell.h: TELL_MARK(0)); it proves the table is there
 WAR_TICKS = 600                    # the war check: this many ticks, the checksum every 100 of them (game/ref.c)
+WAR_LONG_TICKS = 3000              # the long war (war-long.adf): 3000 ticks, the pointer moves all the time, no clicks
 
 
 def tool(name):
@@ -279,24 +281,31 @@ def game_sources(campaign):
                                game / "campaign.c", game / "main.c", CORE / "mission.c"] + core_sources())
 
 
-def reference_war():
+def reference_war(ticks=WAR_TICKS):
     """The PC's checksums of the same war (game/ref.c with game/setup.c), every 100 ticks."""
     OUT.mkdir(parents=True, exist_ok=True)
-    exe = OUT / ("pc-war%s" % (".exe" if os.name == "nt" else ""))
-    run(pc_compiler(), "-std=c89", "-O2", *core_sources(), HERE / "game" / "setup.c", HERE / "game" / "ref.c", "-o", exe)
+    exe = OUT / ("pc-war-%d%s" % (ticks, ".exe" if os.name == "nt" else ""))
+    run(pc_compiler(), "-std=c89", "-O2", "-DWAR_CHECK_TICKS=%d" % ticks, *core_sources(), HERE / "game" / "setup.c",
+        HERE / "game" / "ref.c", "-o", exe)
     values = [int(m.group(2), 16) for m in re.finditer(r"sum (\d+) ([0-9a-f]{4})", run(exe))]
-    if len(values) != WAR_TICKS // 100:
-        sys.exit("the PC's war gave %d checksums, not %d" % (len(values), WAR_TICKS // 100))
+    if len(values) != ticks // 100:
+        sys.exit("the PC's war gave %d checksums, not %d" % (len(values), ticks // 100))
     return values
 
 
-def war_orders(values):
-    lines = ["# the war: %d ticks, the computer on both sides, the checksums every 100 ticks are the PC's (game/ref.c)" % WAR_TICKS,
+def war_orders(values, ticks=WAR_TICKS, walk=False):
+    """The war's orders. walk: the pointer goes round the window all the time while the war runs (no clicks: the rules are
+    the same), so the war runs with the pointer and the window's scrolls on the screen."""
+    lines = ["# the war: %d ticks, the computer on both sides, the checksums every 100 ticks are the PC's (game/ref.c)" % ticks,
              "# 'first' is the picture of tick 1 and 'end' that of the last tick: their times give the ticks a second",
              "told 0 %d %d" % (MARK0, WAIT_PICTURES), "told 11 1 %d" % WAIT_PICTURES, "picture first 1", "run 100", "picture start 12",
-             "run 1000", "picture middle 12", "run 1000", "picture later 12",
-             "told 8 1 %d" % WAIT_PICTURES, "picture end 12",
-             "word 11 %d" % WAR_TICKS, "word 12 %d" % len(values)]
+             "run 1000", "picture middle 12", "run 1000", "picture later 12"]
+    if walk:
+        # a square round the window, 16 dots a step, 20 pictures a step: 1200 steps, more than the 3000 ticks need
+        for _ in range(300):
+            lines += ["move 16 0", "run 20", "move 0 16", "run 20", "move -16 0", "run 20", "move 0 -16", "run 20"]
+    lines += ["told 8 1 %d" % WAIT_PICTURES, "picture end 12",
+              "word 11 %d" % ticks, "word 12 %d" % len(values)]
     lines += ["word %d %d" % (13 + i, v) for i, v in enumerate(values)]
     lines.append("picture time 99")   # too few colours on purpose: the registers are printed, D0 holds the time of the rules
     return "\n".join(lines) + "\n"
@@ -361,10 +370,15 @@ def game():
     run(sys.executable, HERE / "view" / "convert.py", OUT / "art.c", OUT / "warart.c")
     (OUT / "words_ids.h").write_text(campaign_files.words_header())
     values = reference_war()
+    long_values = reference_war(WAR_LONG_TICKS)
     packed = [layout.pack_file(name, data) for name, data in assets.files() + campaign_files.files()]
     adf, file_size, memory = make_adf("war-check", game_sources(False), ["-DWAR_TEST"], packed)
     size_table(packed, 2 * file_size)
     (OUT / "war.orders").write_text(war_orders(values))
+    adf, file_size, memory = make_adf("war-long", game_sources(False), ["-DWAR_TEST", "-DWAR_CHECK_TICKS=%d" % WAR_LONG_TICKS],
+                                      packed)
+    (OUT / "war-long.orders").write_text(war_orders(long_values, WAR_LONG_TICKS, walk=True))
+    print("long war: %s, %d checksums for the test" % (adf.name, len(long_values)))
     (OUT / "war-input.orders").write_text(war_input_orders())
     (OUT / "campaign.orders").write_text(campaign_orders())
     print("war: %s, the A500's program %d bytes on the disk, %d bytes of memory, %d checksums for the test"
@@ -405,8 +419,8 @@ def sound():
     print(f"{adf.name}: {file_size} disk bytes, {memory} boot bytes, {resident} resident sound bytes")
 
 
-def check_game(text):
-    """The war ran its 600 ticks, every order to a told word was met, no picture was too poor, and the time of the rules."""
+def check_game(text, ticks=WAR_TICKS):
+    """The war ran its ticks, every order to a told word was met, no picture was too poor, and the time of the rules."""
     if "fault:" in text or "of the Amiga in" not in text:
         sys.exit("the test failed:\n" + text)
     if re.search(r"`[^`]*`: (it is|waited too long|there are no)", text) or "too few, at least 12 " in text:
@@ -422,8 +436,7 @@ def check_game(text):
     seconds = float(end.group(1)) - float(first.group(1))
     print("war: %d ticks, all checksums equal the PC's; a tick took %d E-clock units, %.0f us on a 68000 at 7.09 MHz; "
           "%d ticks took %.1f s of Amiga time, %.2f ticks a second (10 is the goal)"
-          % (WAR_TICKS, spent // WAR_TICKS, spent / WAR_TICKS / E_CLOCK * 1e6, WAR_TICKS - 1, seconds,
-             (WAR_TICKS - 1) / seconds))
+          % (ticks, spent // ticks, spent / ticks / E_CLOCK * 1e6, ticks - 1, seconds, (ticks - 1) / seconds))
 
 
 def check_input(text):
@@ -517,6 +530,8 @@ def main(argv):
         return check_loader(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "game":
         return check_game(Path(argv[3]).read_text(errors="replace"))
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "war-long":
+        return check_game(Path(argv[3]).read_text(errors="replace"), WAR_LONG_TICKS)
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "input":
         return check_input(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "campaign":
