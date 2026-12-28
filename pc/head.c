@@ -7,6 +7,17 @@
  *   hold NAME | free NAME
  *   shot FILE.png     the picture as it stands
  *   sound FILE.wav N  the next N pictures' sound (22050 Hz) goes to the file
+ *   tile X Y          a click on the ground at tile X Y as the view stands (rtile: the right button). A tile off the screen
+ *                     first gets a click on the small map, which moves the view there, as a player would do
+ *   own KIND          a click on the first of our buildings of kind KIND (a number of core/tables.h, NOX_B_*); own? KIND: none is no error
+
+ *   unit TAG          a click on our unit with the name TAG (0..7, the mission's names in the order of its timetable)
+ *   until COND        waits (pictures) until COND holds, at most 900 game seconds, then the script fails:
+ *                     time S | helium N | sand N | houses N KIND | units N KIND | gone N MASK (bit i: name i) | queue KIND N
+ *                     (our first building of KIND has fewer than N packs waiting) | over (the war is won or lost)
+ *   army MODE X Y     the core's orders (nox_order), not the mouse: every fighter of ours goes to X Y; MODE attack or move
+ *   group KIND MODE X Y   the same for every unit of ours of that kind (a number of core/tables.h)
+ *   hunt army TAG     the core's nox_hit: every fighter of ours shoots at the thing named TAG
  *   quit              (also at the end of the script) */
 #include <stdio.h>
 #include <stdlib.h>
@@ -121,12 +132,119 @@ const char *plat_save_file(const char *name) { return plat_file(name); }   /* th
 
 static void press(int k) { in.held[k & 127] = 1; if (in.n_hit < 16) in.hit[in.n_hit++] = (u8)k; }
 
+static char queued[400];                  /* a line done before the next line of the file: a tile click after the view moved, or a line
+                                             that waits for the words of a mission to be read */
+static char until_c[120];                 /* the condition an until waits for; waiting: an until is on */
+static int waiting, until_pics;
+#define UNTIL_MAX 45000                   /* pictures: 900 game seconds (50 pictures a game second at speed 1) */
+
+static void fail_script(const char *why)
+{
+    printf("the script says: %s\n", why);
+    exit(1);
+}
+
+/* the dot of the middle of tile tx, ty as the view stands; 0 when it is not on the map window */
+static int tile_dot(int tx, int ty, int *x, int *y)
+{
+    *x = TILE * tx + TILE / 2 - cam_x + MAP_X;
+    *y = TILE * ty + TILE / 2 - cam_y + MAP_Y;
+    return *x >= MAP_X && *x < MAP_X + MAP_WW && *y >= MAP_Y && *y < MAP_Y + MAP_HH;
+}
+
+/* a click (right: the right button) on the ground at a tile. Off the window: a click on the small map first, which centres the view
+ * there; the tile click is queued and comes after it. moved: the view has been moved already (the queued click) */
+static void tile_click(int right, int tx, int ty, int moved)
+{
+    static int tries;                     /* small map clicks that did not bring the tile into view yet */
+    int x, y;
+    if (tx < 0 || ty < 0 || tx >= NOX_W || ty >= NOX_W) fail_script("a tile outside the map");
+    if (nox_winner() != NOX_NONE) fail_script("the war is over before the tile click");
+    if (!tile_dot(tx, ty, &x, &y)) {
+        if (moved && ++tries > 3) {       /* the small map click is applied a frame or two late: a few tries */
+            printf("the script says: the view did not move to tile %d %d (cam %d %d)\n", tx, ty, cam_x, cam_y);
+            exit(1);
+        }
+        if (!moved) tries = 0;
+        sprintf(queued, "%s %d %d", right ? "rtile" : "tile", tx, ty);
+        in.x = SMALL_X + 2 * tx + 1, in.y = SMALL_Y + 2 * ty + 1;
+        in.left = in.left_hit = 1, after = 1, pause_ = 3;
+        return;
+    }
+    tries = 0;
+    in.x = x, in.y = y;
+    if (right) in.right = in.right_hit = 1;
+    else in.left = in.left_hit = 1;
+    after = 1, pause_ = 1;
+}
+
+static int own_bld(int kind)              /* our first building of this kind, or -1 */
+{
+    int b;
+    for (b = 0; b < NOX_BPS; b++) if (b_kind[b] == kind) return b;
+    return -1;
+}
+
+/* 1 when an until's condition holds (the words after until: see the usage at the top) */
+static int holds(const char *c)
+{
+    int n = 0, k = 0, b, u, i, cnt = 0;
+    if (sscanf(c, "time %d", &n) == 1) return nox_ticks() >= 10 * n;
+    if (sscanf(c, "helium %d", &n) == 1) return g_he4[0] / 4 >= n;
+    if (sscanf(c, "sand %d", &n) == 1) return g_sand[0] >= n;
+    if (sscanf(c, "houses %d %d", &n, &k) == 2) {
+        for (b = 0; b < NOX_BPS; b++) if (b_kind[b] == k && !b_left[b]) cnt++;
+        return cnt >= n;
+    }
+    if (sscanf(c, "units %d %d", &n, &k) == 2) {
+        for (u = 0; u < NOX_UPS; u++) if (u_kind[u] == k) cnt++;
+        return cnt >= n;
+    }
+    if (sscanf(c, "gone %d %d", &n, &k) == 2) {
+        for (i = 0; i < 8; i++) if (k >> i & 1 && g_tag[i] == NOX_GONE) cnt++;
+        return cnt >= n;
+    }
+    if (sscanf(c, "queue %d %d", &k, &n) == 2) {
+        b = own_bld(k);
+        return b >= 0 && b_qn[b] < n;
+    }
+    if (!strcmp(c, "over")) return nox_winner() != NOX_NONE;
+    if (!strcmp(c, "won")) {                /* a lost war ends the script at once: it cannot be won then */
+        if (nox_winner() == NOX_NONE) return 0;
+        if (nox_winner() == g_side[0]) return 1;
+        fail_script("the war is lost");
+    }
+    if (!strcmp(c, "reading")) return !hand_saying();   /* the words of a mission are up: a click or a key would only close them */
+    fail_script(c);
+    return 0;
+}
+
+/* 1 when an until may go on: its condition holds, or the war is over (then only won and over look at the war; a finished war has no
+ * more of the plan to wait for) */
+static int passes(const char *c)
+{
+    if (nox_winner() != NOX_NONE && strcmp(c, "won") && strcmp(c, "over")) return 1;
+    return holds(c);
+}
+
+/* the core's orders: every fighter of ours (it has a damage) goes to the tile, or attacks what it meets there; kind >= 0: every unit of
+ * that kind instead */
+static void army(int kind, int attack, int x, int y)
+{
+    int u;
+    for (u = 0; u < NOX_UPS; u++) {
+        if (u_kind[u] == NOX_NONE || u_mode[u] == NOX_UNDER || u_mode[u] == NOX_FLY) continue;
+        if (kind < 0 ? !nox_u_damage[u_kind[u]] : u_kind[u] != kind) continue;
+        nox_order((nox_u8)u, (nox_u8)(attack ? NOX_ATTACK : NOX_MOVE), (nox_u8)x, (nox_u8)y);
+    }
+}
+
 void plat_frame(void)
 {
     static i16 s[RATE / 50];
     static int let_key;
-    char line[400], w[4][256];
-    int i, n;
+    char line[400], w[5][256], c[120];
+    int i, n, k, t, moved;
     ms += 20;
     snd_mix(s, RATE / 50);
     if (wav_left) {
@@ -142,10 +260,37 @@ void plat_frame(void)
         in.right = 0, after = 0, pause_ = 1;
         return;
     }
-    while (fgets(line, sizeof line, script)) {
-        if (!strchr(line, '\n') && !feof(script)) { printf("the script says: a line is longer than 399 bytes: %.40s\n", line); exit(1); }
-        n = sscanf(line, "%255s %255s %255s %255s", w[0], w[1], w[2], w[3]);
+    if (waiting) {
+        if (!passes(until_c)) {
+            if (++until_pics > UNTIL_MAX) {
+                printf("the script says: until %s did not hold in 900 game seconds\n", until_c);
+                exit(1);
+            }
+            return;
+        }
+        waiting = 0;
+    }
+    for (;;) {
+        if (queued[0]) {
+            strcpy(line, queued);
+            queued[0] = 0;
+            moved = 1;
+        } else {
+            if (!fgets(line, sizeof line, script)) break;
+            if (!strchr(line, '\n') && !feof(script)) { printf("the script says: a line is longer than 399 bytes: %.40s\n", line); exit(1); }
+            moved = 0;
+        }
+        n = sscanf(line, "%255s %255s %255s %255s %255s", w[0], w[1], w[2], w[3], w[4]);
         if (n < 1 || w[0][0] == '#') continue;
+        if (hand_saying() && nox_winner() == NOX_NONE && (!strcmp(w[0], "click") || !strcmp(w[0], "rclick") || !strcmp(w[0], "tile") || !strcmp(w[0], "rtile") ||
+                              !strcmp(w[0], "own") || !strcmp(w[0], "own?") || !strcmp(w[0], "unit") || (!strcmp(w[0], "key") && strcmp(w[1], "ENTER")) ||
+                              !strcmp(w[0], "hold"))) {       /* ENTER is never held: it is what closes the words of a won war */
+            strcpy(queued, line);            /* the words of the mission are up: the line waits until they are read */
+            strcpy(until_c, "reading");
+            until_pics = 0;
+            waiting = 1;
+            return;
+        }
         if (!strcmp(w[0], "wait") && n > 1) { pause_ = atoi(w[1]) - 1; return; }
         if (!strcmp(w[0], "move") && n > 2) { in.x = atoi(w[1]), in.y = atoi(w[2]); return; }
         if (!strcmp(w[0], "down")) { in.left = in.left_hit = 1; return; }
@@ -154,6 +299,45 @@ void plat_frame(void)
         if (!strcmp(w[0], "rup")) { in.right = 0; return; }
         if (!strcmp(w[0], "click") && n > 2) { in.x = atoi(w[1]), in.y = atoi(w[2]), in.left = in.left_hit = 1, after = 1, pause_ = 1; return; }
         if (!strcmp(w[0], "rclick") && n > 2) { in.x = atoi(w[1]), in.y = atoi(w[2]), in.right = in.right_hit = 1, after = 1, pause_ = 1; return; }
+        if (!strcmp(w[0], "tile") && n > 2) { tile_click(0, atoi(w[1]), atoi(w[2]), moved); return; }
+        if (!strcmp(w[0], "rtile") && n > 2) { tile_click(1, atoi(w[1]), atoi(w[2]), moved); return; }
+        if (!strcmp(w[0], "own") && n > 1) {
+            k = own_bld(atoi(w[1]));
+            if (k < 0) fail_script(line);
+            tile_click(0, b_x[k], b_y[k], 0);
+            return;
+        }
+        if (!strcmp(w[0], "own?") && n > 1) {     /* as own, but nothing happens when we have none of that kind */
+            k = own_bld(atoi(w[1]));
+            if (k >= 0) tile_click(0, b_x[k], b_y[k], 0);
+            if (k >= 0) return;
+            continue;
+        }
+        if (!strcmp(w[0], "unit") && n > 1) {
+            t = g_tag[atoi(w[1]) & 7];
+            if (t == NOX_GONE || t == NOX_NONE) fail_script(line);
+            if (t & NOX_BLD) tile_click(0, b_x[t & 127], b_y[t & 127], 0);
+            else tile_click(0, u_x[t], u_y[t], 0);
+            return;
+        }
+        if (!strcmp(w[0], "until") && n > 1) {
+            strcpy(c, line + 6);
+            c[strcspn(c, "\r\n")] = 0;
+            strcpy(until_c, c);
+            until_pics = 0;
+            if (passes(c)) continue;
+            waiting = 1;
+            return;
+        }
+        if (!strcmp(w[0], "army") && n > 3) { army(-1, !strcmp(w[1], "attack"), atoi(w[2]), atoi(w[3])); continue; }
+        if (!strcmp(w[0], "group") && n > 4) { army(atoi(w[1]), !strcmp(w[2], "attack"), atoi(w[3]), atoi(w[4])); continue; }
+        if (!strcmp(w[0], "hunt") && n > 2) {
+            t = g_tag[atoi(w[2]) & 7];
+            if (t != NOX_GONE && t != NOX_NONE)
+                for (i = 0; i < NOX_UPS; i++)
+                    if (u_kind[i] != NOX_NONE && nox_u_damage[u_kind[i]] && u_mode[i] != NOX_UNDER && u_mode[i] != NOX_FLY) nox_hit((nox_u8)i, (nox_u8)t);
+            continue;
+        }
         if (!strcmp(w[0], "key") && n > 1) { press(let_key = key_of(w[1])); return; }
         if (!strcmp(w[0], "hold") && n > 1) { press(key_of(w[1])); return; }
         if (!strcmp(w[0], "free") && n > 1) { in.held[key_of(w[1]) & 127] = 0; return; }
