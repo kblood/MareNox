@@ -15,21 +15,23 @@ emulator tests. The disk contains no ROM.
 ## Boot and memory
 
 `amiga/boot/boot.s` is the 1024-byte boot block. It uses DENISEID (`$DFF07C`) to pick the A500 or A1200 entries. Each part's
-entry gives its disk offset, padded length, RAM size and address.
+entry gives its disk offset, padded length, RAM size, address, the address its packed bytes are read to, and its unpacked end.
 
 | Machine | Chip data | Code, constants, BSS and stack | File buffers |
 | --- | --- | --- | --- |
 | A500 | `$040000` | `$C50000` | `$C10000–$C4FFFF` |
 | A1200 | `$100000` | `$130000` | `$160000–$19FFFF` |
 
-The boot block reserves the chip region with Exec and reads both parts there using trackdisk. The CPU-only image sits after
-the chip image, in RAM the game can reuse for chip BSS. After the last ROM call, the boot block switches off interrupts and
-DMA and copies the CPU-only image to its linked address. The game then clears both BSS regions and starts on its own stack.
+Both parts are packed on the disk (`disk/lz.py`, as the files are): 241 KB become 133 KB for each machine, so the start reads
+less. The boot block reserves the chip region with Exec, reads the packed chip part with trackdisk so that it ends just behind
+its own target, and unpacks it in place. The packed CPU-only part is read behind it, into RAM the game later uses for BSS. After
+the last ROM call, the boot block switches off interrupts and DMA and unpacks that part to its linked address. `make.py` unpacks
+each part again as it builds, and places each so that no byte is written over before it is read. The game then clears both BSS regions and starts on its own stack.
 The planes, copper, pointer, blitter art and raw track buffer live in chip RAM. The build checks both linked regions and
 the temporary space needed for the two disk reads.
 
 The A500 checks the expansion with Exec's memory map. With 512 KB, the boot block allocates a small chip buffer and reads
-the four sectors that contain the message program and its text. The message draws on its own plane and uses a copper list
+the four sectors that contain the message program and its text (a copy that is not packed). The message draws on its own plane and uses a copper list
 to reload the plane pointer each frame.
 
 The bench, view and loader test disks use the single-part linker script. The war and campaign test disks use the same

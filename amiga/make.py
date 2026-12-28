@@ -34,6 +34,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "disk"))
+import lz  # noqa: E402  the packer (disk/lz.py)
 import layout  # noqa: E402  the disk's layout (disk/layout.py), shared with the loader's tests
 import assets  # noqa: E402  the campaign's files (disk/assets.py: pictures, texts, font, the story)
 import campaign_files  # noqa: E402  the words, the missions and the logo (disk/campaign_files.py)
@@ -45,7 +46,9 @@ OUT = HERE / "built"
 # Where the boot block puts each machine's program. The A500's chip memory at 0x40000 is free for AROS; on the A1200 that
 # place is taken (AllocAbs fails there: probe in CI, run 52251136553), 0x100000 is free. One disk holds both programs.
 DISK = layout.DISK                 # bytes of a DD disk (880 KB)
-TABLE = 960                        # the boot block's table at its end: four entries of four longs (chip and slow part, A500 and A1200)
+TABLE = 900                        # the boot block's table at its end: four entries of six longs (chip and slow part, A500 and
+                                   # A1200; boot.s has the fields), then the disk offset of the memory message
+MESSAGE = 2048                     # bytes the boot block reads of the memory message (boot/nomem.s)
 E_CLOCK = 709379                   # Hz: the CIA's clock on a PAL machine (the emulator is PAL)
 PARTS = {"fight": (0, 300), "walk": (1, 300), "game": (2, 1500)}   # part number and ticks, as bench.c takes them
 CORE_SRC = ["nox", "see", "way", "move", "fight", "work", "ai", "tables"]
@@ -154,9 +157,9 @@ def probe_orders(part):
             "watch probe.txt\nrun 500\nwatch\npicture p3 1\n" % (part, MARK0, WAIT_PICTURES))
 
 
-def build_boot(entries):
-    """The boot block, assembled and made bootable: the table (one entry for each machine, see boot.s), then the checksum.
-    entries: (disk offset, file size, memory, base) for the A500 and then the A1200."""
+def build_boot(entries, message):
+    """The boot block, assembled and made bootable: the table (two entries for each machine, see boot.s), then the checksum.
+    entries: (disk offset, file size, memory, base, read address, unpacked end); message: the memory message's disk offset."""
     gcc = tool("m68k-amiga-elf-gcc")
     OUT.mkdir(parents=True, exist_ok=True)
     obj = OUT / "boot.o"
@@ -168,8 +171,10 @@ def build_boot(entries):
         sys.exit("the boot block is %d bytes, not %d" % (len(block), layout.BOOT))
     for i, entry in enumerate(entries):
         for j, value in enumerate(entry):
-            at = TABLE + 16 * i + 4 * j
+            at = TABLE + 24 * i + 4 * j
             block[at:at + 4] = value.to_bytes(4, "big")
+    at = TABLE + 24 * 4
+    block[at:at + 4] = message.to_bytes(4, "big")
     block[4:8] = checksum(bytes(block)).to_bytes(4, "big")
     return bytes(block)
 
@@ -230,11 +235,38 @@ def build_program(name, sources, defines, machine):
     return data, file_size, memory
 
 
+def sectors(size):
+    return (size + 511) // 512 * 512
+
+
+def pack_part(name, data):
+    """One part of a program, packed for the boot block. Returns (packed bytes, gap): with the stream's last byte `gap` bytes
+    past the unpacked end, the boot block can unpack it in its own target and never write over a byte it has yet to read."""
+    packed = lz.pack(data)
+    if lz.unpack(packed, len(data)) != data:
+        sys.exit("%s: the packed part does not unpack to itself" % name)
+    read = written = lead = 0
+    while written < len(data):
+        c = packed[read]
+        # a token's bytes are written while it is read: its last byte is written after all of it is read
+        read += c + 2 if c < 128 else 3
+        written += c + 1 if c < 128 else c - 125
+        lead = max(lead, written - read)
+    if read != len(packed) or written != len(data):
+        sys.exit("%s: the packed part does not end where its bytes end" % name)
+    return packed, max(0, lead - (len(data) - len(packed)))
+
+
+def stage_behind(base, size, packed, gap):
+    """The lowest address (a multiple of four) to read a packed part to, so that it unpacks in place at base."""
+    return (base + size + gap - len(packed) + 3) // 4 * 4
+
+
 def build_two_parts(name, sources, defines, machine):
     """Compiles and links one game program with two parts (boot/program2.ld): the chip part (the custom chips' data, and the
     stub that says the machine needs one megabyte) at the machine's chip base, and the slow part (code, constants, data, bss
     and stack) at its slow base. make.py checks where each chip symbol went. Returns (chip, slow): each a tuple of
-    (image bytes, file size on the disk, memory it takes, base), the slow one None on a machine with no slow part."""
+    (packed bytes, file size on the disk, memory it takes, base, the address it is read to, its unpacked end)."""
     gcc = tool("m68k-amiga-elf-gcc")
     chip_base, slow_base = MACHINES[machine], SLOW_BASE[machine]
     chip_len, slow_len = CHIP_LEN[machine], SLOW_LEN[machine]
@@ -256,14 +288,23 @@ def build_two_parts(name, sources, defines, machine):
     check_placement(name, machine, sym, elf)
     chip_memory = sym["__chip_end"] - chip_base
     slow_memory = sym["_stack_top"] - slow_base
-    slow = (slow_data, (len(slow_data) + 511) // 512 * 512, slow_memory, slow_base)
-    chip_sectors = (len(chip_data) + 511) // 512 * 512
-    boot_memory = max(chip_memory, chip_sectors + slow[1])
+    chip_end, slow_end = chip_base + len(chip_data), slow_base + len(slow_data)
+    chip_packed, gap = pack_part(name + " chip", chip_data)
+    slow_packed, slow_gap = pack_part(name + " slow", slow_data)
+    chip_stage = stage_behind(chip_base, len(chip_data), chip_packed, gap)
+    if machine == "a500":              # in chip memory, behind the unpacked chip part: the slow memory is Exec's until the takeover
+        slow_stage = (chip_end + 3) // 4 * 4
+    else:                              # one memory: the packed bytes end behind the target's own end
+        slow_stage = max((chip_end + 3) // 4 * 4, stage_behind(slow_base, len(slow_data), slow_packed, slow_gap))
+    boot_memory = max(chip_memory, chip_stage + sectors(len(chip_packed)) - chip_base,
+                      slow_stage + sectors(len(slow_packed)) - chip_base)
     staging_room = chip_len + slow_len if machine == "a1200" else chip_len
     if boot_memory > staging_room:
         sys.exit("%s: the staged images exceed the chip region by %d bytes" % (name, boot_memory - staging_room))
-    chip = (chip_data, chip_sectors, boot_memory, chip_base)
+    chip = (chip_packed, sectors(len(chip_packed)), boot_memory, chip_base, chip_stage, chip_end)
+    slow = (slow_packed, sectors(len(slow_packed)), slow_memory, slow_base, slow_stage, slow_end)
     LAST_PARTS[name] = {"chip": chip_memory, "chip_image": len(chip_data), "slow": slow_memory, "slow_image": len(slow_data),
+                        "chip_packed": len(chip_packed), "slow_packed": len(slow_packed), "message": chip_data[:MESSAGE],
                         "sound_chip": sym["__sound_chip_end"] - sym["__sound_chip_start"],
                         "sound_cpu": sym["__sound_cpu_end"] - sym["__sound_cpu_start"],
                         "chip_symbols": {k: sym[k] for k in CHIP_SYMS if k in sym}}
@@ -299,7 +340,7 @@ def build_program_parts(name, sources, defines, machine, two):
     if two:
         return build_two_parts(name, sources, defines, machine)
     data, file_size, memory = build_program(name, sources, defines, machine)
-    return (data, file_size, memory, MACHINES[machine]), None
+    return (data, file_size, memory, MACHINES[machine], MACHINES[machine], 0), None
 
 
 def make_adf(name, sources, defines, files=(), two=False):
@@ -320,16 +361,21 @@ def make_adf(name, sources, defines, files=(), two=False):
             first = (chip[1], chip[2])
         for part in (chip, slow):
             if part is None:
-                entries.append((0, 0, 0, 0))
+                entries.append((0, 0, 0, 0, 0, 0))
                 continue
-            data, file_size, memory, base = part
-            entries.append((position, file_size, memory, base))
+            data, file_size, memory, base, stage, end = part
+            entries.append((position, file_size, memory, base, stage, end))
             images.append(data.ljust(file_size, b"\0"))
             position += file_size
+    message = 0
+    if two:                                    # the 512 KB machine reads the memory message by itself, not packed
+        message = position
+        images.append(LAST_PARTS[name + "-a500"]["message"].ljust(MESSAGE, b"\0"))
+        position += MESSAGE
     if position > layout.DISK:
         sys.exit("the disk is too full: %d bytes, the disk has %d" % (position, layout.DISK))
     disk = bytearray(layout.DISK)
-    disk[0:layout.BOOT] = build_boot(entries)
+    disk[0:layout.BOOT] = build_boot(entries, message)
     disk[layout.BOOT:layout.BOOT + layout.DIRECTORY] = layout.directory(placed)
     at = layout.BOOT + layout.DIRECTORY
     for part in images:
@@ -436,6 +482,8 @@ def memory_report(name_a500):
     chip_room = 0x80000 - MACHINES["a500"]
     slow_room = 0x80000 - 0x10000 - DATA_ROOM      # 512 KB less the Kickstart's low part and the data area
     slow_used = info["slow"]
+    print("A500 program: chip part %d bytes, %d packed; slow part %d bytes, %d packed"
+          % (info["chip_image"], info["chip_packed"], info["slow_image"], info["slow_packed"]))
     rows = [("A500 chip  $040000-$080000", chip_room, info["chip"], "stub, pictures, screen, copper, pointer, disk's raw track"),
             ("A500 slow  $C00000-$C10000", 0x10000, 0, "kept for Kickstart (low part of the slow memory)"),
             ("A500 slow  $C10000-$C50000", DATA_ROOM, 0, "data area: the words, the story, the missions, the pictures (reserved)"),
