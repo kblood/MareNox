@@ -2,6 +2,14 @@
 
 Status: proposal only. Nothing is written into `rules/roster.toml`. The coordinator decides.
 
+## Round 2 status (2026-12-28): not worked on yet
+- The economy model is unchanged in this round. `balance/economy.py` (owned by the economy lane) still has its own `HE_VALUE = 4`; `balance/common.py` holds the same value (4) and the fight model now reads it. The economy model does not yet import it: one line for the economy lane to change.
+- Open, not solved here: (1) Mandate income at minutes 8 and 12 (about 1440 a minute, others 800 to 870); (2) the Remnant's first three combat units at 0:36 (rider after a 14 s burrow). The round-1 proposal makes (1) worse at minute 8 (43 % to 80 % spread), see the summary below.
+- Tunnels (2 s plus 2 ticks a tile) are in `balance/common.py` as `tunnel_ticks`; neither model simulates tunnels yet.
+- Measured this round: `python balance/economy.py --no-proposal` on the roster, exit 0, 7.5 s. Output copy in `test-results/eco-base.txt` (not committed).
+
+The text below is round 1 and describes the roster before round 2.
+
 Source: `python balance/economy.py` (stdlib only, one pool of 6 processes, about 14 s on this PC). The proposed values are in `balance/proposal-economy.toml`. Every number below is copied from one fresh run; the full run output is in the appendix at the end.
 
 ## Summary

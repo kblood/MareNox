@@ -24,10 +24,14 @@ from multiprocessing import Pool
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import HELIUM_VALUE  # noqa: E402  one helium price for both simulators
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 ROSTER = os.path.join(ROOT, "rules", "roster.toml")
-PROPOSAL = os.path.join(HERE, "proposal-fights.toml")
+# The proposal read by --proposal. Env var MARE_PROPOSAL lets a run try another file (workers inherit it).
+PROPOSAL = os.environ.get("MARE_PROPOSAL", os.path.join(HERE, "proposal-2.toml"))
 
 # ---- model values: not in the roster; see docs/BALANCE-FIGHTS.md ("model values")
 FIELD_W = 48
@@ -153,7 +157,7 @@ def init_worker(apply_proposal, overrides=()):
 
 def pack_price(uid):
     u = UNITS[uid]
-    return u["sand"] + 3 * u["helium"]
+    return u["sand"] + HELIUM_VALUE * u["helium"]
 
 
 def worth(uid):

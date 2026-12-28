@@ -1,7 +1,26 @@
 # Balance by fights (fight model)
 
-Balance lane paper. Code: `balance/fight.py`. Proposal: `balance/proposal-fights.toml`.
-The roster (`rules/roster.toml`) is not changed by this work.
+Balance lane paper. Code: `balance/fight.py`, shared constants `balance/common.py`. Proposal: `balance/proposal-2.toml` (round 2; the older `balance/proposal-fights.toml` is kept for comparison). The roster (`rules/roster.toml`) is not changed by this work.
+
+## Result (round 2, 2026-12-28)
+
+Not met yet. Proposal 2 is a candidate, not a recommendation to apply.
+
+- Helium is now 4 sand in the fight model too (was 3). `balance/common.py` holds the value; the fight model reads it. This alone moved the triads from 20 to 19 of 27.
+- Triads with proposal 2 (7 changes: versus heavy>long 80 to 56, long>heavy 160 to 200, sight +1 for lance/petrel/thrower, petrel hp 70 to 84, petrel reload 36 to 29): 23 of 27 holds. Per kind, of 9 side pairings: fast > long 9 of 9, heavy > fast 9 of 9, long > heavy 5 of 9. Target was 7 of 9 for each kind. **Not met for long > heavy.**
+- The bulwark (heavy) beats every long unit in 1 v 1 at equal price in the same faction (petrel vs bulwark 0 % in both sides). Changing bulwark hp (200 to 170) or reload (16 to 18) on top did not fix it (23 of 27 either way).
+- Mixed armies (measure 3, 5 a side, sun and shadow): the limit is no side above 55 %. Roster: mandate 63 % at 800 and 56 % at 1500. Proposal 2: mandate 72 % at 800 and 64.5 % at 1500, quorum 56.5 % at 1500. **Not met; proposal 2 is worse at 800 and 1500.** The 300 worth size is within 48 to 52 %.
+- Margin (winner keeps 15 to 60 % of its worth): not checked as a rule in this round. The "Left over" table of measure 1 gives winners at 0.71 to 1.00 of their worth on the roster, so most 1 v 1 wins are too clear.
+- Not done in this round: the 2-measure mixed-army side shares at 600 are 51 / 56 / 43 % with proposal 2 (roster 58 / 47 / 44 %).
+
+Measured on this PC: `python balance/fight.py --only 1` about 4 s; `--only 3 --sizes 300,800,1500` about 6 s (2 seeds each, 6 processes).
+
+## What the model does with the bulwark
+The heavy units close in at pace 9 and deal 80 % of their damage to long units; a long unit has 55 to 70 hp and sees only 4 tiles while its range is 7 to 8. The versus-table and unit-number changes above move the long>heavy count by one or two pairings each. Sight is the largest single lever found, but still small: +1 sight on the three long units gives 20 of 27 (from 19), and with hp too 21.
+
+Open: long units need more than 30 % on the numbers above, or a rule change (for example long units hit first from range). Not decided here.
+
+## Earlier notes (round 1, roster before round 2)
 
 Status: the model runs, the full run takes about 27 s on this loaded PC (2 seeds).
 The proposal (2 numbers) does NOT meet the aims. The triads, the side shares and

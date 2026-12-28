@@ -1,0 +1,54 @@
+# Balance proposal 2 (fight lane, 2026-12-28). Not applied to rules/roster.toml.
+# Run: python balance/fight.py --proposal   (reads this file; MARE_PROPOSAL=<file> tries another)
+# Format: one [[change]] per number; id "versus" with field "A>B" for a cell of the [versus] table (percent).
+# Sight, hp and reload changes are unit numbers, each at most 30 %. Helium is now 4 sand in both models (balance/common.py); that is a
+# model change, not a roster change, and it moved several results before any number was changed.
+
+[[change]]
+id = "versus"
+field = "heavy>long"
+from = 80
+to = 56
+why = "Heavy units hit long units at 80 %, so a stilt kills a lance before it can kite. 56 is -30 %; long units then trade better against heavies (long>heavy 0 of 9 pairs at the start to 5 of 9)."
+
+[[change]]
+id = "versus"
+field = "long>heavy"
+from = 160
+to = 200
+why = "Long units hit heavies at 160 %, which is not enough to win a 1 v 1 at equal price. 200 is +25 %; it is the main lever for the long>heavy rule."
+
+[[change]]
+id = "lance"
+field = "sight"
+from = 4
+to = 5
+why = "Long units see 4 tiles and reach 7: they cannot shoot what they have not seen and the heavy walks in. +1 tile is +25 %. Same change for petrel and thrower (below)."
+
+[[change]]
+id = "petrel"
+field = "sight"
+from = 4
+to = 5
+why = "Petrel reaches 8 but sees 4. +1 tile (+25 %)."
+
+[[change]]
+id = "thrower"
+field = "sight"
+from = 4
+to = 5
+why = "Thrower reaches 7 but sees 4. +1 tile (+25 %)."
+
+[[change]]
+id = "petrel"
+field = "hp"
+from = 70
+to = 84
+why = "Petrel dies to any bulwark that reaches it (0 % of 1 v 1 wins against bulwark at 70 hp). +20 %."
+
+[[change]]
+id = "petrel"
+field = "reload"
+from = 36
+to = 29
+why = "Petrel fires once per 3.6 s; at 29 ticks (-19 %) it gets its second shot in before the heavy closes. The petrel is the Mandate's long unit; lance and thrower keep their numbers."
