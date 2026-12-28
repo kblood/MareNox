@@ -11,10 +11,10 @@ wait 3.2
 say da "Porten er den eneste vej op.|Skakterne mod vest og øst|er også veje. Hold dem åbne."
 say en "The gate is the only way up.|The shafts west and east|are roads too. Keep them open."
 wait 3.2
-say da "Grav borerne ned. Sand kommer hjem|under jorden. Det er lidt.|Det er nok."
-say en "Dig the borers in. Sand comes home|under the ground. It is not much.|It is enough."
+say da "Grav borerne ned. Sand kommer|hjem under jorden.|Det er ikke meget. Det er nok."
+say en "Dig the borers in. Sand comes|home under the ground.|It is not much. It is enough."
 wait 3.2
-say da "Riderne er hurtige og dør let.|Brug dem mod de første,|og hold borerne i jorden."
+say da "Rytterne er hurtige og dør let.|Brug dem mod de første,|og hold borerne i jorden."
 say en "Riders are fast and die easily.|Use them on the first ones,|and keep the borers under."
 wait 3.2
 clear

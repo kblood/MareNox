@@ -10,7 +10,7 @@
 scene end-hidden
 music title
 picture end-hidden fade
-part phone 200 96 to 200 96 in 70.0
+part phone 200 96 to 200 96 in 44.0
 wait 3.0
 say da "Tre stole. Ingen sidder i dem."
 say en "Three chairs. Nobody sits in them."

@@ -1,11 +1,11 @@
-# win-remnant: 10 s. The names have been read; Old Bo is on the list now.
-# 0.0  the mine, stars move. One lamp swings on its string (10 s).
+# win-remnant: 10 s. A won mission of the Remnant, any of them: the names have been read; Old Bo is on the list now. No place is named.
+# The mine picture already has its lamps on strings, so none is laid over it; the stars move.
+# 0.0  the mine, stars move (10 s).
 # 1.5  Old Bo, low: "The names have been read. This one is on the list now." Then the held chord.
 scene win-remnant
 music remnant-victory
 picture mine fade
 stars 2
-part lamp 60 40 to 90 40 in 10.0
 wait 1.0
 face bo right
 say da "Navnene er læst op.|Denne her står på listen nu."

@@ -4,18 +4,18 @@ scene mandate-4
 music briefing
 picture masts fade
 face ines right
-say da "Tre master og en kerne i feltet.|En lanse kommer fra støberiet.|Mørket rammer masterne først."
-say en "Three masts and a core stand|in the field. A lance comes|from the foundry."
+say da "Fire master står i feltet.|Ved en af dem rejses et gitter.|En lanse kommer fra støberiet."
+say en "Four masts stand in the field.|A lattice goes up beside one mast.|A lance comes from the foundry."
 wait 2.9
 effect shake 0.6
 say da "Stenkasteren er vores: 90 skade|for 100 sand, et skud i minuttet.|Den er klar nu."
 say en "The driver is ours: 90 damage|for 100 sand, once a minute.|It is ready now."
 wait 2.9
-say da "I skyggen skyder Kvorum hurtigere,|og vi ser to felter mindre.|Solpaneler giver intet i den."
+say da "I skyggen skyder Kvorum hurtigere,|og vi ser to felter mindre.|Solpanelerne giver intet i den."
 say en "In the shadow the Quorum shoots|faster, and we see two tiles less.|Solar panels give nothing in it."
 wait 2.9
-say da "Servicedæk kan bygges nu. Hoppere|kommer derfra. De flyver over randen|og stenene i tolv sekunder."
-say en "Pads can be built now. Hoppers come|from them. They fly over the rim|and boulders for twelve seconds."
+say da "Servicedæk kan nu bygges. Med det|laver værkstedet hoppere. De flyver|over randen i tolv sekunder."
+say en "Pads can be built now. With a pad,|the bay makes hoppers. They fly|over the rim for twelve seconds."
 wait 2.9
 clear
 end

@@ -7,7 +7,7 @@ face bo right
 part lamp 60 60 to 60 60 in 9.0
 part lamp 150 60 to 150 60 in 9.0
 part lamp 240 60 to 240 60 in 9.0
-say da "Skibet kommer, og det går tomt.|Navnene læses, navn for navn.|Denne her står på ringen igen."
+say da "Skibet kommer, og det går tomt.|Navnene læses, et efter et.|Denne her står på ringen igen."
 say en "The ship comes and leaves empty.|The names are read, one by one.|This one stands on the ring again."
 wait 3.1
 say da "Mandatets hoppere lander på ringen.|Vi har tre pladser. Hold dem.|Ingen skyder efter børn."

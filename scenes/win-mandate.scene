@@ -1,13 +1,15 @@
-# win-mandate: 10 s. The landers are down; a short radio line.
-# 0.0  landing, the wipe in. One lander comes down the light column (6 s).
-# 0.5  radio. 1.5  "All of Mare Nox is down. Over and out." Then the held chord.
+# win-mandate: 10 s. A won mission of the Mandate, any of them: a short radio line. No place is named.
+# The landing picture already shows its landers, so no lander part is laid over it.
+# 0.0  landing, the wipe in. The stars drift over the picture; the picture shakes on the radio.
+# 1.5  Ines, on the radio: "The line holds. Over and out." Then the held chord.
 scene win-mandate
 music mandate-victory
 picture landing wipe
-part lander 150 0 to 150 84 in 6.0
+stars 2
+effect shake 0.6
 sound radio
 wait 1.0
-say da "Alt Mare Nox er nede.|Over og ud."
-say en "All of Mare Nox is down.|Over and out."
+say da "Linjen holder.|Over og ud."
+say en "The line holds.|Over and out."
 wait 7.2
 end

@@ -14,8 +14,8 @@ wait 3.4
 say da "En rytter kan løfte kassen.|Stå stille, mens den løftes.|Så ned i skakten."
 say en "A rider can lift the crate.|Stand still while it is lifted.|Then down a shaft."
 wait 3.4
-say da "Dybhammeren kræver 120 helium.|Den rammer 8 felter i en linje.|Lad borerne arbejde."
-say en "The hammer needs 120 helium.|It hits 8 tiles in a line.|Let the borers work."
+say da "Dybhammeren: 480 sand og 120 helium.|Den rammer 8 felter i en linje.|Lad borerne arbejde."
+say en "The hammer: 480 sand, 120 helium.|It hits 8 tiles in a line.|Let the borers work."
 wait 3.4
 clear
 end

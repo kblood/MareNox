@@ -5,16 +5,16 @@ music briefing
 picture palms fade
 face ines right
 part phone 230 110 to 230 110 in 12.0
-say da "Fru Ortiz står på fragtskibets ramp.|Hun siger, hovedbogen er i lasten.|Vi henter hende. Intet andet."
+say da "Fru Ortiz står på fragtskibets ramp.|Hun siger, at den er i lasten.|Vi henter hende. Intet andet."
 say en "Ms. Ortiz is on the freight's ramp.|She says the ledger is in the hold.|We take her out. Nothing else."
 wait 2.6
 say da "Ingen base. Intet sand her.|Tre astronauter og to hoppere.|En hopper flyver i tolv sekunder."
 say en "No base. No landing, no sand here.|Three troopers and two hoppers.|A hopper flies for twelve seconds."
 wait 2.6
-say da "Kvorum sendte to gnister og en vagt.|Styltene går langsomt.|Her når signalet dem ikke."
+say da "Kvorum sendte to gnister og en vagt.|Stylterne går langsomt.|Her når signalet dem ikke."
 say en "The Quorum sent two sparks and a|watcher. Their stilts walk slowly.|Out here no signal reaches them."
 wait 2.6
-say da "Vejen går forbi stenene.|Ryttere lægger miner.|Randen stopper ben. Hoppere flyver."
+say da "Vejen går forbi stenene.|Ryttere lægger miner.|Randen stopper ben. Hopper flyver."
 say en "The road runs past the boulders.|Riders lay mines. The rim is a wall|for troopers. A hopper goes over."
 wait 2.6
 clear

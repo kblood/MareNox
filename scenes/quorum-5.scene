@@ -5,10 +5,10 @@ music briefing
 picture invoice fade
 face tally left
 part lander 250 0 to 250 96 in 10.0
-say da "Fragten Lagune lander på vores kant.|Fra Corvane, med en hovedbog.|Vores glas er ladet op. Brug det."
+say da "Fragten Lagune lander ved kanten.|Fra Corvane, med en hovedbog.|Glasset er ladet. Brug det."
 say en "Lagune lands on our edge.|A freight, with a ledger on board.|Our glass is charged. Use it."
 wait 4.7
-say da "Glas og mål skal ligge i solen.|Fire sekunder på 3 x 3 felter.|Skyd fragten, mens den laster."
+say da "Glas og mål skal være i solen.|Fire sekunder, på 3 x 3 felter.|Skyd fragten, mens den laster."
 say en "Glass and target both in sun.|Four seconds, on a square of 3 by 3.|Shoot the freight while it loads."
 wait 4.7
 say da "Eskorten kommer fra vest snart.|To bolværker og en stormsvale.|Vent ikke. Solen venter heller ikke."

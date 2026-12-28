@@ -5,8 +5,8 @@ music briefing
 picture masts fade
 face tally left
 effect shadow 5.0
-say da "Havet bliver mørkt to gange.|I mørket tænker Kvorum bedst.|Lanserne skyder 25 % hurtigere."
-say en "The sea goes dark for two passes.|In the dark the Quorum thinks best.|Lances shoot 25 % faster then."
+say da "Havet bliver mørkt to gange.|I mørket tænker Kvorum bedst.|Vores enheder skyder hurtigere."
+say en "The sea goes dark for two passes.|In the dark the Quorum thinks best.|Our units shoot faster then."
 wait 4.8
 say da "Masterne er hele vores hær.|Brækker man en, går en del af den.|Hold mast 1 og 2: signalet."
 say en "The masts are our one army.|Break one, and a piece of it breaks.|Keep masts 1 and 2: the signal."

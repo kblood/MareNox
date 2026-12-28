@@ -11,8 +11,8 @@ wait 3.2
 say da "Muldvarpen tager Signe og en rytter.|Vi går under randen fra skakt 1|til Sidste Plads."
 say en "The mole takes Signe and a rider.|We go under the rim from shaft 1|to the Last Pad."
 wait 3.2
-say da "Skakt 3 er tæt på vejen.|Skakt 2 er stille. Brug den,|hvis du kan."
-say en "Shaft 3 is close to the road.|Shaft 2 is quiet. Use it|if you can."
+say da "Skakt 3 er tæt på vejen.|Skakt 2 er stille.|Brug den, hvis du kan."
+say en "Shaft 3 is close to the road.|Shaft 2 is quiet.|Use it if you can."
 wait 3.2
 say da "Mandatets astronauter patruljerer.|I skyggen ser de to felter mindre.|Vent på skyggen."
 say en "Mandate troopers patrol in pairs.|In shade they see 2 tiles less.|Wait for the shade."
