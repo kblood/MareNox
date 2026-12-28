@@ -175,7 +175,7 @@ static u8 cell_at(u8 mx, u8 my)
             s = unit_slot(u);
             if (s) {
                 s += k;
-                cc = u < NOX_UPS && sel[u] ? MC | 1 : slot_col[s];
+                cc = u < NOX_UPS && sel[u] ? MC | 1 : u < NOX_UPS && u_dark[u] >= 4 && NOX_HIDDEN(u) ? MC | 6 : slot_col[s];
                 return s;
             }
         }
@@ -257,7 +257,7 @@ static void unit_draw(u8 u)
     if (near(v_x[u], v_y[u])) {
         s = unit_slot(u);
         if (s) {
-            put4(v_x[u], v_y[u], s, u < NOX_UPS && sel[u] ? MC | 1 : 0);
+            put4(v_x[u], v_y[u], s, u < NOX_UPS && sel[u] ? MC | 1 : u < NOX_UPS && u_dark[u] >= 4 && NOX_HIDDEN(u) ? MC | 6 : 0);   /* ours hidden: blue */
         }
     }
 }
@@ -490,7 +490,9 @@ static void events(void)
             if (near(x, y)) {
                 sfx = SFX_BOOM;
             }
-            restore4(x, y);
+            if (w == NOX_EV_MINE) {
+                restore4(x, y);             /* the ground under it, back; a unit that died is taken off by units() */
+            }
         } else if (w == NOX_EV_DOWN || w == NOX_EV_BLOW) {   /* under or up: a puff; a blow on a boulder: a spark */
             fx_new((u8)(e[2] << 1), (u8)(e[3] << 1), w == NOX_EV_BLOW ? SPR_SPARK : SPR_BOOM, 3);
         } else if (w == NOX_EV_BLD) {
@@ -520,7 +522,7 @@ static void units(void)
     u8 u, k, tx, ty, x, y, n = 0, r, changed, i;
     for (u = 0; u < NOX_UNITS; u++) {
         k = u_kind[u];
-        if (k == NOX_NONE || u_mode[u] == NOX_UNDER || (u >= NOX_UPS && NOX_HIDDEN(u))) {   /* not there: none, under, an enemy's hidden */
+        if (k == NOX_NONE || u_mode[u] == NOX_UNDER || (u >= NOX_UPS && u_dark[u] >= 4 && NOX_HIDDEN(u))) {   /* not there: none, under, an enemy's hidden */
             if (v_on[u]) {
                 v_on[u] = 0;
                 restore4(v_x[u], v_y[u]);

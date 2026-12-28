@@ -212,18 +212,19 @@ static u8 unit_at(u8 mx, u8 my, u8 from, u8 to)
 }
 
 /* Remnant units chosen: they go in at our shafts; riders only: they lay mines. */
-/* What is chosen: bit 0, a Remnant unit (it goes in at our shafts); bit 1, only riders (they lay mines). */
+/* What is chosen: bit 0, a Remnant unit (it goes in at our shafts); bit 1, only riders and one of them can still lay (2 in its life). */
 static __attribute__((noinline)) u8 chosen_kinds(void)
 {
-    u8 u, rem = 0, other = 0, any = 0;
+    u8 u, rem = 0, other = 0, any = 0, lay = 0;
     for (u = 0; u < NOX_UPS; u++) {
         if (sel[u] && u_kind[u] != NOX_NONE) {
             any = 1;
             rem |= nox_u_side[u_kind[u]] == NOX_SIDE_REMNANT;
             other |= u_kind[u] != NOX_U_RIDER;
+            lay |= u_kind[u] == NOX_U_RIDER && u_load[u] < 2;
         }
     }
-    return rem | (any && !other ? 2 : 0);
+    return rem | (any && !other && lay ? 2 : 0);
 }
 
 /* A finished shaft or minehead of ours: building b, or the building under m_occ's letter o. */
@@ -589,7 +590,7 @@ void hand_tick(void)
             look = nox_can_build(placing, tx, ty) ? SPR_CURSOR + 3 : SPR_CURSOR + 2;
         } else if (aiming != NOX_NONE) {
             look = SPR_CURSOR + 2;
-        } else if ((chosen_kinds() & 1) && shaft_at(m_occ[NOX_TILE(tx, ty)])) {   /* green: Remnant units go in here */
+        } else if (n_sel && (chosen_kinds() & 1) && shaft_at(m_occ[NOX_TILE(tx, ty)])) {   /* green: Remnant units go in here */
             look = SPR_CURSOR + 3;
         }
     }

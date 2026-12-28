@@ -482,6 +482,9 @@ def part_rules():
     p.press_tile(bx - 3, by + 3)
     p.press_tile(bx - 3, by + 3)
     check(p.at("u_load", 1) == 1 and p.at("m_ground", 32 * (by + 3) + bx - 3) & 8, "the mine from the joystick is laid")
+    poke(p, "u_load", 1, 2)
+    p.m.frames(20)
+    check(11 not in [p.at("item_do", i) for i in range(p.at("n_items"))], "a rider that has laid two mines is not offered Lay mine")
 
 
 def main():
