@@ -15,9 +15,16 @@ TEAM = {0: ("#0c3a4a", "#1f93a8", "#6fe3ea", "#d8fbff"), 1: ("#7a3b10", "#d07a1a
 SEEN = 0.5                                # how much is left of a colour where nobody looks now
 
 
+# the PC's capital A-ring: the shared font's one is a plain A with a one-dot ring (Aben slette read as Aben). Only this program's font.
+RING_A = ("..##....", ".#..#...", "..##....", ".#..#...", ".####...", ".#..#...", ".#..#...", "........")
+
+
 def base():
+    import numpy as np
     from board import NIGHT_COLOURS
     from scene import FONT, GLYPH_ORDER
+    FONT = dict(FONT)
+    FONT["Å"] = np.array([[c == "#" for c in row] for row in RING_A], dtype=bool)
     rgb = lambda t: tuple(bytes.fromhex(t[1:]))
     day = list(json.loads((ROOT / "art" / "palette.json").read_text())["colours"].values())
     night = [NIGHT_COLOURS.get(c, c) for c in day]

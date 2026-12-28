@@ -139,6 +139,8 @@ def files():
         px = load(ROOT / "art" / "effects" / "fine" / f"{name}.png", pal)
         out[f"vfx_{name}"] = blob([encode(halve(px, i * 32, 0, 32, 32)) for i in range(len(px[0]) // 32)])
     out["vgrey"] = grey_table(pal)
+    logo = load(ROOT / "art" / "logo" / "fine" / "logo.png", pal)   # the title wordmark, 256 x 40 dots: two cells (a cell is at most 255 wide)
+    out["vlogo"] = blob([encode([row[:128] for row in logo]), encode([row[128:] for row in logo])])
     return out
 
 

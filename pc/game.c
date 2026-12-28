@@ -40,6 +40,7 @@ static int won[3][6];                     /* the campaign: missions won, by side
 static int intro_seen, volume = 5;
 static int advice_opt = 1, free_done;     /* the advice line of a first free war (on by default); a free war has been played to its end */
 static int menu_dir;                      /* left or right pressed on the row that was picked: -1, 1 */
+static int m_py = 12, m_top = G_TOP, m_row = G_ROW, m_logo;   /* the menu's box, its first row, the row height; the title has the logo */
 
 static const u8 MENU_RGB[8 * 3] = {
     0x0b, 0x0f, 0x14,  0xc9, 0xa2, 0x4a,  0xd8, 0xe6, 0xf0,  0x1f, 0x5f, 0x73,
@@ -167,19 +168,21 @@ static int step(int at, int dir, const u8 *ok, int n)   /* the next row that may
  * Left and right on a row return it with menu_dir -1 or 1. The backdrop is `back`. */
 static int menu(const char *head, const char *const *rows, const char *const *tails, const u8 *ok, int n, int at, int w)
 {
-    int px = (SCR_W - w) / 2, py = 12, top = G_TOP, ph = top - py + G_ROW * n + 8, hi = at, i, k, r;
+    int px = (SCR_W - w) / 2, py = m_py, top = m_top, row = m_row, toff = row == G_ROW ? 3 : 1;
+    int ph = top - py + row * n + 8, hi = at, i, k, r;
     menu_dir = 0;
     if (hi < 0 || hi >= n || ok[hi] != 1) hi = step(0, 1, ok, n);
     for (;;) {
         memcpy(scr, back, sizeof back);
+        if (m_logo) view_logo(32, 10);
         box(px, py, w, ph, MN_BACK);
         frame(px, py, w, ph, MN_LINE);
-        txt(px + (w - txt_w(head)) / 2, py + 6, head, MN_TITLE);
+        if (head && head[0]) txt(px + (w - txt_w(head)) / 2, py + 6, head, MN_TITLE);
         for (i = 0; i < n; i++) {
-            int y = top + G_ROW * i, on = i == hi && ok[i] == 1;
-            if (on) box(px + 6, y, w - 12, G_ROW - 2, MN_HI);
-            txt(px + 12, y + 3, rows[i], ok[i] == 0 ? MN_DIM : on ? MN_WHITE : MN_TEXT);
-            if (tails && tails[i]) txt(px + w - 12 - txt_w(tails[i]), y + 3, tails[i], ok[i] == 0 ? MN_DIM : MN_LINE);
+            int y = top + row * i, on = i == hi && ok[i] == 1;
+            if (on) box(px + 6, y, w - 12, row - 2, MN_HI);
+            txt(px + 12, y + toff, rows[i], ok[i] == 0 ? MN_DIM : on ? MN_WHITE : MN_TEXT);
+            if (tails && tails[i]) txt(px + w - 12 - txt_w(tails[i]), y + toff, tails[i], ok[i] == 0 ? MN_DIM : MN_LINE);
         }
         cursor();
         plat_frame();
@@ -198,8 +201,8 @@ static int menu(const char *head, const char *const *rows, const char *const *ta
                 return hi;
             }
         }
-        if (in.x >= px && in.x < px + w && in.y >= top && in.y < top + G_ROW * n) {
-            r = (in.y - top) / G_ROW;
+        if (in.x >= px && in.x < px + w && in.y >= top && in.y < top + row * n) {
+            r = (in.y - top) / row;
             if (ok[r] == 1) {
                 hi = r;
                 if (in.left_hit) return r;
@@ -594,7 +597,9 @@ static void title(void)
         sprintf(advice, word(W_M_ADVICE), word(advice_opt ? W_ON : W_OFF));
         rows[0] = word(W_M_CAMPAIGN), rows[1] = word(W_M_FREE), rows[2] = word(W_M_WATCH);
         rows[3] = word(W_M_HOWTO), rows[4] = word(W_M_LANG), rows[5] = sound, rows[6] = advice, rows[7] = word(W_M_QUIT);
-        r = menu(word(W_TITLE), rows, 0, ok, 8, 0, 230);
+        m_py = 100, m_top = 104, m_row = 11, m_logo = 1;     /* the logo over the top half; the eight rows in the lower half */
+        r = menu("", rows, 0, ok, 8, 0, 230);
+        m_py = 12, m_top = G_TOP, m_row = G_ROW, m_logo = 0;
         if (in.quit || r < 0) {
             if (in.quit) return;
             continue;

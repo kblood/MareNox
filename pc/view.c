@@ -869,6 +869,15 @@ int view_near(int tx, int ty)
     return v < 0 ? 0 : v > 255 ? 255 : v;
 }
 
+static int blob_cells(const char *name, const u8 **out, int max);
+/* the title's wordmark (two cells of the packed logo, 256 x 40 dots) at x, y: over the whole screen, not the map */
+void view_logo(int x, int y)
+{
+    const u8 *cells[2];
+    int i, n = blob_cells("vlogo", cells, 2);
+    for (i = 0; i < n; i++) put_clip(cells[i], x + 128 * i, y, NULL, 0, 0, SCR_W, SCR_H);
+}
+
 /* ---- start: the pictures found by name, the team colours, the state cleared ---- */
 static int blob_cells(const char *name, const u8 **out, int max)
 {

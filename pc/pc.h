@@ -97,7 +97,8 @@ int view_unit(int sx, int sy, int slot);  /* the unit of that slot drawn under t
 int view_bld(int sx, int sy);             /* the building seen there, or -1 */
 void view_icon(int is_bld, int kind, int x, int y, int w, int h, int grey);    /* its picture in a box of the panel */
 int view_near(int tx, int ty);            /* 0..255: how near the window's middle: for how loud a thing is */
-int view_came_up(int u);                /* 1 when a unit's BORN this tick came up from under: it is not a new unit */
+int view_came_up(int u);
+void view_logo(int x, int y);             /* the title's wordmark at x, y (the title menu only) */                /* 1 when a unit's BORN this tick came up from under: it is not a new unit */
 
 /* ---- hand.c: pointer, keys, orders, panel ---- */
 extern u8 sel[NOX_UNITS];                 /* 1: chosen; the view marks them */
