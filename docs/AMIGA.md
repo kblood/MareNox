@@ -254,3 +254,14 @@ orders as the profile disks without reading the timer around each part of the re
   Its pictures had 38 (day), 16 (night) and 40 (held) colours.
 - A frame needs 22.6 ms of work on the A500 and 15.4 ms on the A1200, both more than or near one field (20 ms), so the view does not
   hold 50 frames a second. Most of the work is the 80 units: a restore and a redraw of five blits each, every frame.
+
+## Side colours, the top bar and How to play (amiga-look)
+- **Side colours** (`amiga/view/convert.py`, `side_palette`): the team dots of each side's pictures (units, buildings, panel
+  icons) take the side's four colours from `pc/pack.py` TEAM: the nearest palette colour within 60 in RGB, else a free team
+  entry (palette 28..31). Mandate: amber, amber, amber and a free light orange; Remnant: green, a free mid green, green1 and a
+  free light green; Quorum: cyan0, cyan1, cyan2, white. The ground sheets do not change.
+- **Top bar** (`panel.c`): sand, power, the clock and the speed each have a column (2, 76, 180, right edge); the bar's letters
+  step 7 dots (the glyphs are 5 dots wide), so the widest values keep a letter of space.
+- **How to play** (`ui.c` `ui_help`, `main.c`): seven pages on the whole screen, 36 glyphs a line, a mark for each page, the
+  keys on two lines, Left goes back a page. The title picture is painted again afterwards.
+- `python amiga/game/layout_test.py` checks the top bar's widest values and every page in both languages on the host.
