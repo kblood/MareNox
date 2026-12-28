@@ -82,6 +82,11 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
 2. Boot the core, `cd` to the folder, run `MARENOX`. Use `MARENOX -bench 300` to time a picture on the real 486 (see below).
 Not tried on a MiSTer yet: this is the plan. The image is not in the repository.
 
+**First MiSTer try (28 December 2026): not reached.** The public ao486 build was started, but the core booted the box's own hard disk
+(a Windows 98 image) and not our floppy, neither with the floppy as file index 0 nor 1. The floppy cannot be chosen from outside
+(the core's menu is not in the screenshots). So no title, no mission, no `-bench` figure yet. Log and pictures: `mister/log.md` in the lane's test-results folder (git-ignored, not in the repository).
+Next try: choose the floppy in the core's menu by hand (or a hard disk image of ours with DOS on it), then `MARENOX -bench 300`.
+
 ## Judging speed
 - The budget (`docs/PC.md`): 25 pictures a second is 40 ms a picture, the wish of 35 is 28.6 ms. `-bench N` prints the mean.
 - DOSBox-X with `cycles=fixed 3000` is **not** a 486: the number is a regression signal between two commits, nothing more. Nothing here is calibrated

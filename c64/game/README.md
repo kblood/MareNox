@@ -47,6 +47,11 @@ The Deep Hammer says why it refuses an aim: "Still charging" (its charge is not 
 Banks: 0-3 the program (copied to memory at the start), 4-7 pictures (822 of 2 x 2 letters), 8 words, letters, maps and sprites, 9 scrolling written out, 10-21 the tunes, each with the player, 22 the film player, its pictures and scenes after it, then nine for the 18 missions (8 KB each: map, rules, words in both languages) and one for the code
 that makes a war.
 
+## On a MiSTer (first try, 28 December 2026): not started
+The cartridge did not start on the FPGA core: BASIC "READY." each time (three ways of loading, the owner's plain 8 KB cartridge the same).
+Not reached: the intro, the menu, a war, the speed. Pictures and the suspected causes (no reset after the cartridge, slot index, EasyFlash in Ultimax mode):
+`mister/log.md` in the test-results folder (git-ignored, not in the repository).
+
 ## What was learnt
 - A tick is five pictures. With up to 20 units in play about three quarters of the time is used, the small map (drawn in what is left) included. The largest fights
   (80 units) have not been played here: the rules alone take half the time then. When a tick is late the war goes slower; pointer and music do not.
