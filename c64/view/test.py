@@ -33,12 +33,28 @@ def map_symbols(path: Path) -> dict:
     import re
     found = {}
     pattern = re.compile(r"^\s*([0-9a-f]+)\s+[0-9a-f]+\s+[0-9a-f]+\s+\d+\s+.*:\((\.(?:bss|data|rodata|zp\.bss|zp\.data)\.\w+)\)")
+    bare = re.compile(r"^\s*([0-9a-f]+)\s+[0-9a-f]+\s+[0-9a-f]+\s+\d+\s+(\w+)\s*$")   # zero-page symbols: no object named
     if path.exists():
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
             m = pattern.match(line)
             if m:
                 found[m.group(2).split(".")[-1]] = int(m.group(1), 16)
+                continue
+            m = bare.match(line)
+            if m and m.group(2) not in found:
+                found[m.group(2)] = int(m.group(1), 16)
     return found
+
+
+def state(v, symbols: dict, label: str) -> None:
+    """One line: where the cursor, the view and the frame counter are now, and whether the raster moves."""
+    parts = []
+    for name in ("cx", "cy", "vx", "vy", "frame_flag", "sc_phase"):
+        if name in symbols:
+            parts.append(f"{name} {v.ram(symbols[name], 1)[0]}")
+    raster = v.peek(0xD012, 1).hex()
+    joy = v.peek(0xDC00, 1).hex()
+    print(f"{label}: {' '.join(parts)} raster {raster} joystick port $DC00 {joy}", flush=True)
 
 
 def dump(v, to: Path, prg: Path) -> None:
@@ -119,8 +135,11 @@ def main() -> int:
             time.sleep(20)                              # the boot, the copy, the start-up of the view (no polling: it stalled VICE)
             dump(v, out, HERE / "built" / "view.prg")
             shot(v, out, "01-start")
+            symbols = map_symbols(HERE / "built" / "view.map")
+            state(v, symbols, "before right")
             press(v, RIGHT)                             # the cursor walks right, then the view scrolls
             time.sleep(6)
+            state(v, symbols, "after right")
             press(v, DOWN)                              # then down
             time.sleep(4)
             press(v, 0)
@@ -133,6 +152,7 @@ def main() -> int:
             press(v, 0)
             time.sleep(2)
             shot(v, out, "03-later")
+            state(v, symbols, "end")
         finally:
             v.close()
     return 0
