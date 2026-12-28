@@ -259,8 +259,9 @@ def build_two_parts(name, sources, defines, machine):
     slow = (slow_data, (len(slow_data) + 511) // 512 * 512, slow_memory, slow_base)
     chip_sectors = (len(chip_data) + 511) // 512 * 512
     boot_memory = max(chip_memory, chip_sectors + slow[1])
-    if boot_memory > chip_len:
-        sys.exit("%s: the staged images exceed the chip region by %d bytes" % (name, boot_memory - chip_len))
+    staging_room = chip_len + slow_len if machine == "a1200" else chip_len
+    if boot_memory > staging_room:
+        sys.exit("%s: the staged images exceed the chip region by %d bytes" % (name, boot_memory - staging_room))
     chip = (chip_data, chip_sectors, boot_memory, chip_base)
     LAST_PARTS[name] = {"chip": chip_memory, "chip_image": len(chip_data), "slow": slow_memory, "slow_image": len(slow_data),
                         "chip_symbols": {k: sym[k] for k in CHIP_SYMS if k in sym}}

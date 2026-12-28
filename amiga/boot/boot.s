@@ -61,8 +61,10 @@ takeover:
         move.w  #0x7FFF,0xdff096
         move.l  28(%a2),%a3
         move.l  %a3,%a0
+        adda.l  %d4,%a4
+        adda.l  %d4,%a0
         lsr.l   #2,%d4
-copy:   move.l  (%a4)+,(%a0)+
+copy:   move.l  -(%a4),-(%a0)           | the A1200 staging area may overlap its higher destination
         subq.l  #1,%d4
         bne.s   copy
 go:     jmp     (%a3)
