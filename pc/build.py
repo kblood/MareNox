@@ -140,8 +140,13 @@ def sdl_native_linux():
     got = subprocess.run([pk, "--cflags", "--libs", "sdl2"], capture_output=True, text=True)
     if got.returncode:
         sys.exit("SDL2 not found: install libsdl2-dev")
-    cflags = [w for w in got.stdout.split() if w.startswith("-I") or w.startswith("-D")]
-    libs = [w for w in got.stdout.split() if not (w.startswith("-I") or w.startswith("-D"))]
+    cflags = []
+    for w in got.stdout.split():          # SDL's headers are system headers: their warnings do not stop the build
+        if w.startswith("-I"):
+            cflags += ["-isystem", w[2:]]
+        elif w.startswith("-D"):
+            cflags.append(w)
+    libs = [w for w in got.stdout.split() if not w.startswith(("-I", "-D"))]
     return cflags, libs + ["-Wl,-rpath,$ORIGIN"], None
 
 
@@ -169,21 +174,23 @@ def icon_object(cc, folder):
     icons(folder)
     (folder / "marenox.rc").write_text('1 ICON "marenox.ico"\n', encoding="ascii")
     p = Path(cc)
-    windres = tool([str(p.with_name(p.name.replace("gcc", "windres")))] if "gcc" in p.name else [], "windres")
-    if windres:
-        out = folder / "marenox-icon.o"
-        r = subprocess.run([windres, "-O", "coff", "marenox.rc", "-o", str(out)], cwd=folder, capture_output=True, text=True)
-        if r.returncode:
-            sys.exit(r.stdout + r.stderr)
-        return out
-    rc = tool(["llvm-rc"], "C:/Program Files/LLVM/bin/llvm-rc.exe")
-    if rc:
-        out = folder / "marenox-icon.res"
-        r = subprocess.run([rc, "/FO", str(out), "marenox.rc"], cwd=folder, capture_output=True, text=True)
-        if r.returncode:
-            sys.exit(r.stdout + r.stderr)
-        return out
-    print("no resource compiler (windres, llvm-rc): the exe gets no icon")
+    if "gcc" in p.name:                   # gcc (mingw): its own windres, next to it
+        windres = tool([str(p.with_name(p.name.replace("gcc", "windres")))])
+        if windres:
+            out = folder / "marenox-icon.o"
+            r = subprocess.run([windres, "-O", "coff", "marenox.rc", "-o", str(out)], cwd=folder, capture_output=True, text=True)
+            if r.returncode:
+                sys.exit(r.stdout + r.stderr)
+            return out
+    else:                                 # clang for Windows: LLVM's resource compiler, the object is a .res
+        rc = tool(["llvm-rc"], "C:/Program Files/LLVM/bin/llvm-rc.exe")
+        if rc:
+            out = folder / "marenox-icon.res"
+            r = subprocess.run([rc, "/FO", str(out), "marenox.rc"], cwd=folder, capture_output=True, text=True)
+            if r.returncode:
+                sys.exit(r.stdout + r.stderr)
+            return out
+    print("no resource compiler (windres or llvm-rc): the exe gets no icon")
     return None
 
 

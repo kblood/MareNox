@@ -1,0 +1,146 @@
+# The PC version (docs/PC.md): the Linux and Windows programs (pc/sdl.c), the tests of pc/test/, a script played in the window.
+# Linux job: builds both programs, runs every pc/test/NAME.c (with pc/test/NAME.txt as its script when that is there, else a
+# short default; its pictures go to test-results/pc/), plays a script in the Linux window under Xvfb, then a few seconds of
+# window, and makes the two packages. Windows job: runs the Windows package's program on the dummy video and audio drivers,
+# plays the same script and must write the same pictures as Linux.
+name: PC
+
+on:
+  push:
+    paths: ["pc/**", "core/**", "art/**", "rules/**", "tools/**", "scenes/**", "missions/**", "music/**", ".github/workflows/pc.yml"]
+  pull_request:
+    paths: ["pc/**", "core/**", "art/**", "rules/**", "tools/**", "scenes/**", "missions/**", "music/**", ".github/workflows/pc.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Tools - SDL2 (Linux), mingw-w64 (Windows), Xvfb, Python libraries for the data file and the icon
+        run: sudo apt-get update -q && sudo apt-get install -yq libsdl2-dev gcc-mingw-w64-x86-64 xvfb python3-numpy python3-pil
+      - name: Data file
+        run: python3 pc/pack.py
+      - name: Build the Linux and the Windows programs
+        run: |
+          python3 pc/build.py sdl
+          python3 pc/build.py win64
+      - name: Tests - each pc/test/NAME.c that has a main(), with its script
+        run: |
+          set -eu
+          mkdir -p test-results/pc
+          for c in pc/test/*.c; do
+            n=$(basename "$c" .c)
+            grep -q "int main" "$c" || continue
+            python3 pc/build.py test "$n"
+            s="pc/test/$n.txt"
+            if [ ! -f "$s" ]; then
+              s="test-results/pc/$n.txt"
+              printf 'wait 5\nshot test-results/pc/%s.png\nquit\n' "$n" > "$s"
+            fi
+            timeout 120 "./pc/built/test-$n" "$s"
+          done
+      - name: The window - a script under Xvfb (pointer, a click, keys), the picture at the end and at exit
+        run: |
+          set -eu
+          mkdir -p test-results/pc
+          cat > test-results/pc/window.txt <<'SCRIPT'
+          # played by the window program: the same script runs on Windows
+          wait 5
+          move 100 60
+          click 100 60
+          wait 3
+          key a
+          key SPACE
+          hold SHIFT
+          key b
+          free SHIFT
+          key 7
+          wait 5
+          shot test-results/pc/window.png
+          quit
+          SCRIPT
+          xvfb-run -a env SDL_AUDIODRIVER=dummy ./pc/built/marenox --script test-results/pc/window.txt --shot test-results/pc/exit.png
+          test -s test-results/pc/window.png && test -s test-results/pc/exit.png
+      - name: The window again for 6 seconds, no script - the loop and the sound callback run; a timeout or a quit is fine
+        run: |
+          set +e
+          xvfb-run -a env SDL_AUDIODRIVER=dummy timeout 6 ./pc/built/marenox
+          rc=$?
+          echo "exit $rc"
+          test $rc -eq 0 -o $rc -eq 124
+      - name: Packages
+        run: python3 pc/package.py
+      - name: Gather what the Windows job and the artifact need
+        run: |
+          set -eu
+          mkdir -p dist
+          cp pc/built/mare-nox-windows.zip pc/built/mare-nox-linux.tar.gz dist/
+          cp test-results/pc/window.txt dist/window.txt
+          cp test-results/pc/window.png dist/linux-window.png
+          cp test-results/pc/exit.png dist/linux-exit.png
+          for p in test-results/pc/*.png; do
+            case "$p" in */window.png|*/exit.png) ;; *) cp "$p" dist/ ;; esac
+          done
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pc-linux
+          path: dist/
+          if-no-files-found: warn
+
+  windows:
+    needs: linux
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pc-linux
+          path: linux
+      - name: Unpack the Windows package
+        shell: pwsh
+        run: Expand-Archive -LiteralPath linux/mare-nox-windows.zip -DestinationPath win
+      - name: Play the same script on the dummy video and audio drivers, compare the pictures with Linux
+        shell: bash
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: |
+          set -eu
+          mkdir -p out
+          sed 's#test-results/pc/window.png#out/windows-window.png#' linux/window.txt > window.txt
+          ./win/mare-nox/marenox.exe --script window.txt --shot out/windows-exit.png
+          test -s out/windows-window.png && test -s out/windows-exit.png
+          for f in window exit; do
+            a=$(sha256sum "linux/linux-$f.png" | cut -d' ' -f1)
+            b=$(sha256sum "out/windows-$f.png" | cut -d' ' -f1)
+            echo "$f: linux $a windows $b"
+            test "$a" = "$b"
+          done
+      - name: The window for 6 seconds, no script - a timeout or a quit is fine
+        shell: bash
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: |
+          set +e
+          timeout 6 ./win/mare-nox/marenox.exe
+          rc=$?
+          echo "exit $rc"
+          test $rc -eq 0 -o $rc -eq 124
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pc-windows
+          path: out/
+          if-no-files-found: ignore
