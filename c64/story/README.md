@@ -28,7 +28,7 @@ in order: (1) two pictures and a cut, (2) texts typed, (3) dissolve and fade, (4
 
 - `pack.py`, `build.py`, `test.py`, `main.c`, `cut2.scene`: as above.
 - `shots/`: pictures of an earlier run (the first picture in VICE), kept for reference.
-- `boot.ld`: the linker script for the cartridge's boot code (copied from `c64/view/cart/boot.ld`).
+- `boot.ld`: the linker script for the cartridge's boot code .
 
 ## Where the parts come from
 

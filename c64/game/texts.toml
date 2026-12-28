@@ -1,0 +1,94 @@
+# The panel's words, at most 23 letters. The names of units and buildings come from rules/roster.toml.
+[sand]
+en = "Sand"
+da = "Sand"
+[helium]
+en = "He3"
+da = "He3"
+[power]
+en = "Power"
+da = "Strøm"
+[choose]
+en = "MARE NOX  Choose a side"
+da = "MARE NOX  Vælg en side"
+[quorum]
+en = "Quorum"
+da = "Kvorum"
+[mandate]
+en = "Mandate"
+da = "Mandatet"
+[remnant]
+en = "Remnant"
+da = "Efterladte"
+[language]
+en = "Dansk"
+da = "English"
+[build]
+en = "Build:"
+da = "Byg:"
+[place]
+en = "Choose the place"
+da = "Vælg pladsen"
+[stop]
+en = "Stop"
+da = "Stop"
+[all]
+en = "All"
+da = "Alle"
+[let_go]
+en = "Let go"
+da = "Slip"
+[fire]
+en = "Fire"
+da = "Affyr"
+[aim]
+en = "Choose the target"
+da = "Vælg målet"
+[no_room]
+en = "Not there"
+da = "Ikke der"
+[no_sand]
+en = "Too little sand"
+da = "For lidt sand"
+[needs]
+en = "Needs"
+da = "Kræver"
+[attack]
+en = "Our base is attacked!"
+da = "Basen bliver angrebet!"
+[won]
+en = "VICTORY"
+da = "SEJR"
+[lost]
+en = "DEFEAT"
+da = "NEDERLAG"
+[again]
+en = "Press fire"
+da = "Tryk på knappen"
+[give_up]
+en = "End war"
+da = "Slut krig"
+
+# A place of the menu holds 9 letters: these names are too long for it and have a short one here.
+[_short.petrel]
+da = "Svale"
+[_short.glass]
+en = "Burnglass"
+[_short.panels]
+da = "Solpanel"
+[_short.refinery]
+da = "Smelteri"
+[_short.bay]
+en = "Workshop"
+[_short.pad]
+en = "Service"
+da = "Service"
+[_short.gatekeeper]
+en = "Gate gun"
+[_short.driver]
+en = "Slinger"
+da = "Slynge"
+[_short.yard]
+da = "Skrot"
+[_short.hammer]
+en = "Hammer"

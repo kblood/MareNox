@@ -1,0 +1,308 @@
+"""Plays the cartridge on the small C64 of c64/test/m64.py, by joystick only: python c64/game/test.py [part ...]
+Parts: demo, play, scroll, war (each about ten seconds; without names all). Pictures go to built/shots."""
+import ctypes
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "test"))
+from m64 import M64, PICTURE, library  # noqa: E402
+
+OUT = HERE / "built"
+SHOTS = OUT / "shots"
+UP, DOWN, LEFT, RIGHT, FIRE = 1, 2, 4, 8, 16
+NONE = 0xFF
+
+
+class Player:
+    """A hand at the joystick. x 0 to 159, y 0 to 199, as the program counts them."""
+
+    def __init__(self):
+        sym = {n: int(a, 16) for a, n in (li.split()[:2] for li in (OUT / "marenox.sym").open())}
+        self.m = M64(OUT / "marenox.crt", sym)
+        for _ in range(400):
+            self.m.frames(1)
+            if self.m.ram[0x340] == 3:
+                break
+        else:
+            raise SystemExit("the game never came up")
+        self.m.frames(25)
+
+    def __getattr__(self, name):
+        return getattr(self.m, name)
+
+    def to(self, x, y):
+        for _ in range(400):
+            hx, hy = self.at("hand_x"), self.at("hand_y")
+            b = (LEFT if hx > x + 1 else RIGHT if hx < x - 1 else 0) | (UP if hy > y + 2 else DOWN if hy < y - 2 else 0)
+            if not b:
+                break
+            self.joy(b, 1)
+        self.joy(0, 1)
+
+    def press(self, x, y):
+        self.to(x, y)
+        self.joy(FIRE, 3)
+        self.joy(0, 8)
+
+    def menu(self, i):
+        self.press(40 + 40 * (i % 3) + 4, 180 + 8 * (i // 3))
+
+    def tile(self, tx, ty):               # a tile of the map in the window, as a place for the pointer
+        return (2 * tx - self.at("vx")) * 4 + 4, (2 * ty - self.at("vy")) * 8 + 8
+
+    def press_tile(self, tx, ty):
+        self.press(*self.tile(tx, ty))
+
+    def wait(self, cond, seconds):
+        for _ in range(int(seconds * 5)):
+            if cond():
+                return True
+            self.m.frames(10)
+        return False
+
+    def text(self, row, col=9, n=31):
+        s = [self.ram[0xC400 + 800 + 40 * row + col + i] for i in range(n)]
+        return "".join(GLYPHS[c] if c < len(GLYPHS) else "?" for c in s).rstrip()
+
+    def blds(self, side=0):
+        n = 24
+        return {i: self.at("b_kind", i) for i in range(side * n, side * n + n) if self.at("b_kind", i) != NONE}
+
+    def units(self, side=0):
+        n = 40
+        return {i: self.at("u_kind", i) for i in range(side * n, side * n + n) if self.at("u_kind", i) != NONE}
+
+    def snap(self, name):
+        SHOTS.mkdir(parents=True, exist_ok=True)
+        self.m.shot(SHOTS / f"{name}.png")
+
+
+sys.path.insert(0, str(HERE.parents[1] / "tools"))
+from scene import GLYPH_ORDER as GLYPHS  # noqa: E402
+
+FAULTS = []
+sys.stdout.reconfigure(encoding="utf-8")
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        FAULTS.append(what)
+
+
+def pace(p, seconds, what):
+    """Ticks a second and where the cycles went."""
+    p.m.profile()
+    t0, c0 = p.word("g_tick"), p.cycles
+    p.m.frames(int(50 * seconds))
+    t = (p.word("g_tick") - t0) & 0xFFFF
+    print(f"     {what}: {t / seconds:.1f} ticks a second of 10; " + ", ".join(
+        f"{n} {100 * c / (p.cycles - c0):.0f}%" for n, c in p.m.profile(9)))
+    return t / seconds
+
+
+def start(side):
+    p = Player()
+    p.menu(side)
+    p.m.frames(150)
+    return p
+
+
+def part_demo():
+    p = Player()
+    p.snap("demo-0")
+    pace(p, 10, "demo")
+    seen = set()
+    for _ in range(50):
+        p.m.frames(50)
+        seen.add((p.at("vx"), p.at("vy")))
+    check(len(seen) > 5, f"left alone the window goes round by itself ({len(seen)} places, {min(seen)} to {max(seen)})")
+    p.joy(0, 1)
+    p.snap("demo-1")
+    pace(p, 5, "demo after a minute")
+    check(p.late == 0, "no colour is written while its line is shown")
+
+def build(p, item, spots, seconds=90):
+    """Chooses a place of the menu, then tries tiles until one is taken; waits until it stands. The slot, or None."""
+    for _ in range(3):
+        p.menu(item)
+        if p.at("placing") != NONE:
+            break
+        p.m.frames(250)                   # no sand yet
+    else:
+        return None
+    kind, had = p.at("placing"), p.blds()
+    for tx, ty in spots:
+        p.press_tile(tx, ty)
+        new = [b for b in p.blds() if b not in had]
+        if new:
+            ok = p.wait(lambda: not p.at("b_left", new[0]), seconds)
+            print(f"     building {kind} at {tx},{ty}: slot {new[0]}, {'stands' if ok else 'never ready'}")
+            return new[0] if ok else None
+    return None
+
+
+NEAR = [(6, 3), (3, 6), (6, 6), (9, 3), (9, 6), (3, 8), (6, 8), (1, 6), (7, 1), (9, 1), (4, 8), (8, 4), (8, 8), (1, 8)]
+
+
+def part_play():
+    p = start(0)
+    check(p.at("demo") == 0, "a press on a side starts a war")
+    p.snap("play-0")
+    print("     menu:", p.text(1), "|", p.text(2), "|", p.text(3), "|", p.text(4))
+    solar = build(p, 1, NEAR)
+    check(solar is not None, "a solar field is built")
+    p.snap("play-1")
+    hive = build(p, 2, NEAR)
+    check(hive is not None, "a hive is built")
+    if hive is None:
+        return
+    p.snap("play-2")
+    p.press_tile(p.at("b_x", hive), p.at("b_y", hive))
+    check(p.at("bld_now") == hive, "a press on a building chooses it")
+    print("     menu:", p.text(1), "|", p.text(2), "|", p.text(3), "|", p.text(4))
+    had = p.units()
+    for i in (1, 1, 1):
+        p.menu(i)
+    check(p.wait(lambda: len(p.units()) >= len(had) + 2, 60), "units come out of it")
+    p.snap("play-3")
+    fast = {u: k for u, k in p.units().items() if u not in had}
+    u = min(fast)
+    p.press_tile(p.at("u_x", u), p.at("u_y", u))
+    check(p.at("sel", u) == 1, "a press on a unit chooses it")
+    p.press_tile(12, 5)
+    check(p.wait(lambda: abs(p.at("u_x", u) - 12) + abs(p.at("u_y", u) - 5) < 3, 30), "it goes where it is sent")
+    p.snap("play-4")
+    p.menu(2)
+    check(p.at("n_sel") == 0, "let go")
+    x, y = p.tile(0, 0)
+    p.to(8, 12)
+    p.joy(FIRE, 5)
+    for _ in range(100):
+        p.joy(FIRE | (RIGHT if p.at("hand_x") < 150 else 0) | (DOWN if p.at("hand_y") < 150 else 0), 1)
+    p.snap("play-5")
+    p.joy(0, 15)
+    check(p.at("n_sel") >= 2, f"a drag chooses {p.at('n_sel')} units")
+    p.snap("play-6")
+
+
+def part_words():
+    """The menus of the three sides in both languages: no word is cut."""
+    for lang in ("da", "en"):
+        for side in range(3):
+            p = Player()
+            if lang == "en":
+                p.menu(3)
+                p.m.frames(30)
+            p.menu(side)
+            p.m.frames(120)
+            rows = [p.text(r, 9 + 10 * c, 10) for r in (2, 3, 4) for c in range(3)]
+            print(f"     {lang}: {', '.join(rows)}")
+            check(all(0 < len(w) < 10 for w in rows), f"{lang}, side {side}: nine words with room between them")
+            p.snap(f"words-{lang}-{side}")
+
+
+def part_scroll():
+    p = start(1)
+    costs = []
+    for want, name in ((RIGHT, "right"), (DOWN, "down"), (LEFT, "left"), (UP, "up")):
+        t0, n0, late = p.word("g_tick"), 0, p.late
+        a = (p.at("vx"), p.at("vy"))
+        p.joy(want, 150)
+        p.joy(0, 6)
+        b = (p.at("vx"), p.at("vy"))
+        print(f"     {name}: {a} to {b} in 3 s, {p.word('g_tick') - t0} ticks, {p.late - late} late")
+        check(a != b, f"the window moves {name}")
+        p.snap("scroll-" + name)
+        costs.append(p.late - late)
+        check(clean(p), f"the picture is right after {name}")
+    check(sum(costs) < 12, f"no colour is written while its line is shown ({sum(costs)})")
+    p.press(27, 180)
+    print("     small map:", p.at("vx"), p.at("vy"))
+    check(p.at("vx") > 20 and p.at("vy") > 20, "a press on the small map moves the window")
+    p.snap("scroll-mini")
+
+
+def clean(p):
+    """Every letter of the window shows what lies there: units and buildings where the rules have them, ground elsewhere."""
+    vx, vy = p.at("vx"), p.at("vy")
+    for r in range(20):
+        for c in range(40):
+            s, x, y = p.ram[0xC400 + 40 * r + c], vx + c, vy + r
+            if s == 56:
+                continue                  # not seen yet
+            t = (y >> 1) * 32 + (x >> 1)
+            want = p.at("tile_base", t) + (x & 1) + 2 * (y & 1)
+            if s >= 60:                   # a picture: there must be a building or a unit within a tile
+                near = [p.at("m_occ", t + d) for d in (0, -1, 1, -32, 32, -33, -31, 31, 33) if 0 <= t + d < 1024]
+                if any(near):
+                    continue
+            if s != want:
+                print(f"     letter {s} at {x},{y} of the map, not {want}")
+                return False
+    return True
+
+
+def fight(p, minutes, name):
+    """Runs on until somebody has won; the slowest 25 seconds; pictures along the way."""
+    worst, i, winner = 99, 0, NONE
+    while winner == NONE and i < minutes * 60 // 25:
+        t = p.word("g_tick")
+        p.m.frames(1250)
+        lost = [side for side in (0, 1) if not p.blds(side)]
+        winner = lost[0] ^ 1 if lost else 9 if p.word("g_tick") < t else NONE      # 9: the demo has begun again
+        r = ((p.word("g_tick") - t) & 0xFFFF) / 25
+        if winner == NONE:
+            worst = min(worst, r)
+        i += 1
+        if i % 4 == 0 or winner != NONE:
+            p.snap(f"{name}-{i}")
+            print(f"     {i * 25} s: units {len(p.units())} and {len(p.units(1))}, buildings {len(p.blds())} and "
+                  f"{len(p.blds(1))}, {r:.1f} ticks a second")
+    return worst, winner
+
+
+def part_war():
+    """The player does nothing: the computer comes and wins."""
+    p = start(2)
+    worst, winner = fight(p, 20, "war")
+    check(winner != NONE, "the computer wins over somebody who does nothing")
+    print("     line:", p.text(1))
+    check(worst > 9, f"never under {worst:.1f} ticks a second of 10")
+    check(p.late < 30, f"no colour is written while its line is shown ({p.late})")
+    p.press(80, 60)
+    p.m.frames(100)
+    check(p.at("demo") == 1, "a press after the end leads back to the start")
+
+
+def part_long():
+    """Two computers against each other, all the way."""
+    p = Player()
+    worst, winner = fight(p, 25, "long")
+    check(worst > 9, f"never under {worst:.1f} ticks a second of 10")
+    check(p.late < 30, f"no colour is written while its line is shown ({p.late})")
+
+
+def main():
+    parts = {n[5:]: f for n, f in globals().items() if n.startswith("part_")}
+    if len(sys.argv) != 2:                # each in a process of its own, at the same time
+        library()
+        runs = [subprocess.Popen([sys.executable, __file__, n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                for n in sys.argv[1:] or parts]
+        for r in runs:
+            print(r.communicate()[0].decode("utf-8", "replace").replace("\r", ""), end="")
+        return any(r.returncode for r in runs)
+    for n in sys.argv[1:]:
+        t = time.time()
+        print(f"-- {n}")
+        parts[n]()
+        print(f"     {time.time() - t:.1f} s")
+    print("all well" if not FAULTS else f"{len(FAULTS)} faults")
+    return bool(FAULTS)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

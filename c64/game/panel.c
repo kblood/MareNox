@@ -1,0 +1,242 @@
+/* The panel: rows 20 to 24. On the left the small map, 8 x 4 letters of multicolour, a dot for each tile. On the right words
+ * in letters of 8 x 8 (tools/scene.py's), drawn only when they change. What stands in the nine places of the menu is hand.c's. */
+#include "game.h"
+#include "banks.h"
+#include "panel.h"
+#pragma clang attribute push(__attribute__((minsize)), apply_to = function)   /* room counts for more than time here */
+
+#define FIRST_MINI 128                    /* the small map's letters */
+#define ROW(r) (SCREEN + 800 + 40 * (r))
+#define COL_OF(p) ((p) + (COLOUR - SCREEN))
+
+u8 lang = 1;
+u8 item_text[ITEMS], item_col[ITEMS];
+u8 line_text, line_col, line_two, line_two_col;
+u16 line_n1, line_n2;
+
+static u8 was_text[ITEMS], was_col[ITEMS];
+static u8 was_line, was_line_col, was_two, was_two_col, side_col;
+static u16 was_n1, was_n2, was_sand, was_he;
+static u8 was_made, was_used;
+static u8 *const rows[5] = {ROW(0), ROW(1), ROW(2), ROW(3), ROW(4)};
+
+void say_text(u8 row, u8 col, u8 wide, u8 colour, u8 id)
+{
+    static u8 w[24];
+    u8 i = 0, *p = rows[row] + col, *q = COL_OF(p);
+    if (id != NO_TEXT) {
+        cart_get(w, BANK_MISC, (lang ? 0x9000 : 0x8000) + (u16)id * 24, 24);
+        while (i < wide && i < 24 && w[i] != 0xFF) {
+            p[i] = w[i];
+            q[i] = colour;
+            i++;
+        }
+    }
+    for (; i < wide; i++) {
+        p[i] = 0;
+    }
+}
+
+/* Up to four figures, from the left. */
+void say_number(u8 row, u8 col, u8 wide, u8 colour, u16 n)
+{
+    static const u16 TENS[4] = {1000, 100, 10, 1};
+    u8 i, d, any = 0, *p = rows[row] + col, *q = COL_OF(p);
+    if (n > 9999) {
+        n = 9999;
+    }
+    for (i = 0; i < 4; i++) {
+        d = 0;
+        while (n >= TENS[i]) {
+            n -= TENS[i];
+            d++;
+        }
+        if (d || any || i == 3) {
+            any = 1;
+            if (wide) {
+                *p++ = (u8)(16 + d);
+                *q++ = colour;
+                wide--;
+            }
+        }
+    }
+    while (wide) {
+        *p++ = 0;
+        wide--;
+    }
+}
+
+void panel_side(u8 side)
+{
+    static const u8 COL[3] = {3, 7, 5};
+    u8 r, c;
+    side_col = COL[side];
+    for (r = 0; r < 4; r++) {
+        for (c = 0; c < 8; c++) {
+            rows[r][c] = (u8)(FIRST_MINI + (r << 3) + c);
+            COL_OF(rows[r])[c] = side_col | MC;
+        }
+    }
+}
+
+/* Everything is drawn again at the next panel_words. */
+void panel_fresh(void)
+{
+    u8 i;
+    for (i = 0; i < ITEMS; i++) {
+        was_text[i] = NO_TEXT - 1;
+    }
+    was_line = was_two = NO_TEXT - 1;
+    was_n1 = was_n2 = was_sand = was_he = 0xFFFE;
+    was_made = was_used = 0xFF;
+    say_text(0, 9, 4, 7, T_SAND);
+    say_text(0, 19, 3, 7, T_HELIUM);
+    say_text(0, 27, 5, 7, T_POWER);
+}
+
+void panel_start(void)
+{
+    static u8 buf[64];
+    u8 i, j, *p = rows[0];
+    for (i = 0; i < 200; i++) {
+        p[i] = 0;
+        COL_OF(p)[i] = 1;
+    }
+    for (i = 0; i < 16; i++) {             /* the alphabet, then the sprites, under the chips */
+        cart_get(buf, BANK_MISC, 0xA000 + ((u16)i << 6), 64);
+        under_put(PANEL_LETTERS + ((u16)i << 6), buf, 64);
+    }
+    for (i = 0; i < 32; i++) {
+        cart_get(buf, BANK_MISC, 0xB000 + ((u16)i << 6), 64);
+        under_put(SPRITES + ((u16)i << 6), buf, 64);
+    }
+    for (j = 0; j < 64; j++) {
+        buf[j] = 0;
+    }
+    for (i = 16; i < 32; i++) {
+        under_put(PANEL_LETTERS + ((u16)i << 6), buf, 64);
+    }
+}
+
+/* One line of dots of the small map: 32 tiles. */
+void panel_mini(void)
+{
+    static u8 y;
+    static u8 out[8];
+    u8 i, k, v, o, c = (u8)((y >> 1) << 4), x = 0;
+    const u8 *occ = m_occ + NOX_W * (u16)y;
+    const u8 *fog = s_fog[ME] + c;
+    for (i = 0; i < 8; i++) {
+        v = 0;
+        for (k = 0; k < 4; k++) {
+            v <<= 2;
+            c = all_seen ? 2 : fog[x >> 1];
+            if (c) {
+                o = occ[x];
+                if (!o) {
+                    v |= 1;
+                } else if (o & NOX_BLD) {
+                    v |= (u8)(o & 0x7F) < NOX_BPS ? 3 : 2;
+                } else if ((u8)(o - 1) < NOX_UPS) {
+                    v |= 3;
+                } else {
+                    v |= c > 1 ? 2 : 1;
+                }
+            }
+            x++;
+        }
+        out[i] = v;
+    }
+    {
+        u8 *to = PANEL_LETTERS + FIRST_MINI * 8 + ((u16)(y >> 3) << 6) + (y & 7);
+        for (i = 0; i < 8; i++) {
+            under_put(to, out + i, 1);
+            to += 8;
+        }
+    }
+    y = (u8)((y + 1) & (NOX_W - 1));
+}
+
+void panel_window(void)
+{
+    volatile u8 *vic = (volatile u8 *)0xD000;
+    vic[14] = (u8)(24 + vx);
+    vic[15] = (u8)(210 + (vy >> 1));
+    spr_hi &= 0x7F;
+    vic[0x15] |= 0x80;
+}
+
+void panel_words(void)
+{
+    u8 i, r, c;
+    if (g_sand[ME] != was_sand) {
+        was_sand = g_sand[ME];
+        say_number(0, 14, 4, 1, was_sand);
+    }
+    if (g_he4[ME] != was_he) {
+        was_he = g_he4[ME];
+        say_number(0, 23, 3, 1, was_he >> 2);
+    }
+    if (g_made[ME] != was_made || g_used[ME] != was_used) {
+        was_made = g_made[ME];
+        was_used = g_used[ME];
+        c = was_made < was_used ? 2 : 1;
+        say_number(0, 33, 3, c, was_used);
+        rows[0][36] = 15;                  /* a stroke */
+        COL_OF(rows[0])[36] = 1;
+        say_number(0, 37, 3, c, was_made);
+    }
+    if (line_text != was_line || line_col != was_line_col) {
+        was_line = line_text;
+        was_line_col = line_col;
+        was_two = NO_TEXT - 1;
+        was_n1 = was_n2 = 0xFFFE;
+        say_text(1, 9, 31, line_col, line_text);
+    }
+    if (line_two != was_two || line_two_col != was_two_col) {
+        was_two = line_two;
+        was_two_col = line_two_col;
+        if (line_two != NO_TEXT) {
+            say_text(1, 21, 19, line_two_col, line_two);
+            was_n1 = was_n2 = 0xFFFE;
+        }
+    }
+    if (line_n1 != was_n1) {
+        was_n1 = line_n1;
+        if (line_n1 != NO_NUMBER) {
+            say_number(1, 31, 4, 1, line_n1);
+        } else if (line_two == NO_TEXT && line_text != NO_TEXT && was_n2 != 0xFFFE) {
+            say_text(1, 31, 4, 1, NO_TEXT);
+        }
+    }
+    if (line_n2 != was_n2) {
+        was_n2 = line_n2;
+        if (line_n2 != NO_NUMBER) {
+            say_number(1, 36, 4, 3, line_n2);
+        } else if (line_two == NO_TEXT) {
+            say_text(1, 36, 4, 1, NO_TEXT);
+        }
+    }
+    c = 9;
+    r = 2;
+    for (i = 0; i < ITEMS; i++) {
+        if (item_text[i] != was_text[i]) {
+            was_text[i] = item_text[i];
+            was_col[i] = item_col[i];
+            say_text(r, c, 10, item_col[i], item_text[i]);
+        } else if (item_col[i] != was_col[i]) {
+            u8 k, *q = COL_OF(rows[r]) + c;
+            was_col[i] = item_col[i];
+            for (k = 0; k < 10; k++) {
+                q[k] = item_col[i];
+            }
+        }
+        c += 10;
+        if (c == 39) {
+            c = 9;
+            r++;
+        }
+    }
+}
+
+#pragma clang attribute pop

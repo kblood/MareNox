@@ -25,7 +25,7 @@ coordinator alone; a wish for a change goes into the lane's report.
 | music tool | tools/music.py, c64/music/ |
 | composers | music/<their tunes>.mus |
 | core | core/ |
-| C64 view | c64/view/ |
+| C64 game | c64/game/, c64/test/ |
 | pictures | art/<side>/, art/ground/, art/effects/, art/scenes/ as the coordinator says |
 
 All lanes work in the same checkout, `C:/Devstuff/GameDev/MareNox`, branch `main`. Commit only your own files, named one by one or as your folder:

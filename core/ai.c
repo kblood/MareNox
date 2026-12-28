@@ -23,13 +23,14 @@ static nox_u16 a_save[2];                /* sand it will not spend on fighters *
 static u8 a_next[2];                     /* the building whose turn it is to make something */
 static u8 a_pick[2];
 static u8 a_wave[2];                     /* so many before it goes */
+static u8 a_idle[2];                     /* looks since then: who never gets so many goes with fewer */
 static u8 a_hx[2], a_hy[2], a_known[2];  /* its own main building */
 
 void ai_reset(void)
 {
     u8 s;
     for (s = 0; s < 2; s++) {
-        a_try[s] = a_next[s] = a_pick[s] = a_hx[s] = a_hy[s] = a_known[s] = 0;
+        a_try[s] = a_next[s] = a_pick[s] = a_hx[s] = a_hy[s] = a_known[s] = a_idle[s] = 0;
         a_wave[s] = 5;
         a_save[s] = 0;
     }
@@ -115,7 +116,8 @@ static void try_place(u8 slot, u8 kind)
         for (by = 0; by < h + 2 && ok; by++) {
             t = NOX_TILE(x - 1, y - 1 + by);
             for (bx = 0; bx < w + 2; bx++) {
-                if ((m_occ[t + bx] & NOX_BLD) || m_amt[t + bx]) {
+                /* no sand beside it either, but where there is little room that may be */
+                if ((m_occ[t + bx] & NOX_BLD) || (a_try[slot] < 100 && m_amt[t + bx])) {
                     ok = 0;
                     break;
                 }
@@ -224,8 +226,15 @@ static void army(u8 slot)
         }
         big_weapon(slot, x, y);
         if (n < a_wave[slot]) {
+            if (++a_idle[slot] == 20) {
+                a_idle[slot] = 0;
+                if (a_wave[slot] > 1) {
+                    a_wave[slot]--;
+                }
+            }
             return;
         }
+        a_idle[slot] = 0;
         if (a_wave[slot] < 14) {
             a_wave[slot] += 2;
         }

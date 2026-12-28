@@ -1,19 +1,19 @@
-# The Mare Nox C64 view: built with llvm-mos, its cycles measured in mos-sim, and its cartridge played in VICE
-# without sound. The screenshots are kept as an artifact. No ROM is published or needed (the stand-in KERNAL of c64/lib).
-name: C64 view
+# The Mare Nox C64 game: built with llvm-mos, played by joystick on a small machine of our own (c64/test) and in VICE,
+# without sound. The cartridge and the pictures are kept as an artifact. No ROM is published or needed.
+name: C64 game
 
 on:
   push:
-    paths: ["c64/**", ".github/workflows/c64.yml"]
+    paths: ["c64/game/**", "c64/test/**", "c64/lib/**", "c64/music/**", "core/**", "rules/**", "music/**", "art/**/c64/**", "tools/scene.py", "tools/music.py", ".github/workflows/c64.yml"]
   pull_request:
-    paths: ["c64/**", ".github/workflows/c64.yml"]
+    paths: ["c64/game/**", "c64/test/**", "c64/lib/**", "c64/music/**", "core/**", "rules/**", "music/**", "art/**/c64/**", "tools/scene.py", "tools/music.py", ".github/workflows/c64.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: c64-view-${{ github.ref }}
+  group: c64-game-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -21,9 +21,9 @@ env:
   MOS_SHA256: 0b1dbc8a2b15db88a1a400a687ea24cf1a38548c5ba9fdd61a473e4580ba00c1
 
 jobs:
-  view:
+  game:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -36,23 +36,21 @@ jobs:
           tar -xJf /tmp/mos.tar.xz -C ~
       - run: sudo apt-get update -q && sudo apt-get install -yq vice xvfb
       - run: python3 -m pip install --user pillow numpy
-      - name: Build the view
+      - name: Build the cartridge
         env:
           MOS_BIN: /home/runner/llvm-mos/bin
-        run: python3 c64/view/build.py
-      - name: Cycles in mos-sim
-        env:
-          MOS_BIN: /home/runner/llvm-mos/bin
-        run: python3 c64/view/bench/run.py
+        run: python3 c64/game/build.py
+      - name: Played on our own small C64
+        run: python3 c64/game/test.py
       - name: Played in VICE, no sound
-        run: timeout 300 python3 c64/view/test.py   # vice.py starts its own 24-bit display
+        run: timeout 300 python3 c64/game/vice_test.py   # vice.py starts its own 24-bit display
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: c64-view
+          name: c64-game
           path: |
-            c64/view/shots/*
-            c64/view/built/view.crt
-            c64/view/built/view.prg
+            c64/game/built/marenox.crt
+            c64/game/built/shots/*
+            c64/game/built/vice/*
             vice-*.log
           if-no-files-found: ignore

@@ -14,4 +14,4 @@ Copied on 2026-12-28 from bevy-retro, origin/main at commit 1049ba8, read with `
 | `cart.py` | `c64/cart/src/lib.rs`, `Banks::crt` | ported to Python: writes the .crt file from 64 banks |
 
 What the view does not take: the sprite, sound, input, scroll, flash and figure parts of bevy-retro (the view has its own
-raster interrupt in `c64/view/raster.s`).
+raster interrupt in `c64/game/low.s`).

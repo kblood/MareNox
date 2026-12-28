@@ -1,0 +1,520 @@
+/* The player's hand: one pointer and one button. A press on an own unit chooses it, a press again all of its kind in sight;
+ * a drag over the map chooses all fighters in the box. Then a press on the ground sends them, on an enemy lets them
+ * attack it. With nothing chosen the menu builds; an own building that makes units shows them. */
+#include "game.h"
+#include "banks.h"
+#include "panel.h"
+#pragma clang attribute push(__attribute__((minsize)), apply_to = function)   /* room counts for more than time here */
+
+#define WHITE 1
+#define RED 2
+#define CYAN 3
+#define PURPLE 4
+#define GREEN 5
+#define YELLOW 7
+
+/* what a place of the menu does */
+#define DO_NONE 0
+#define DO_BUILD 1
+#define DO_MAKE 2
+#define DO_STOP 3
+#define DO_ALL 4
+#define DO_LET_GO 5
+#define DO_FIRE 6
+#define DO_SIDE 7
+#define DO_LANGUAGE 8
+#define DO_END 9
+
+u8 bld_now, n_sel;
+static u8 item_do[ITEMS], item_arg[ITEMS], n_items;
+static u8 placing, aiming;                /* the kind to place; the big weapon to aim; NOX_NONE */
+static u8 stale;                          /* 1: the menu must be made again */
+static u8 msg, msg_time, msg_col;
+static u8 last_unit, last_time;           /* for the second press */
+static u8 dragging, over;
+static u8 quiet;                          /* ticks until the next cry of alarm */
+extern u8 g_alarm[2];                     /* core/nox_int.h: a building was hit */
+
+static void message(u8 text, u8 col, u8 sound)
+{
+    msg = text;
+    msg_col = col;
+    msg_time = 25;
+    if (sound) {
+        sfx = sound;
+    }
+}
+
+static void let_go(void)
+{
+    u8 u;
+    for (u = 0; u < NOX_UPS; u++) {
+        if (sel[u]) {
+            sel[u] = 0;
+            view_repaint(u);
+        }
+    }
+    n_sel = 0;
+    bld_now = NOX_NONE;
+    placing = aiming = NOX_NONE;
+    stale = 1;
+}
+
+static void choose(u8 u)
+{
+    if (!sel[u]) {
+        sel[u] = 1;
+        n_sel++;
+        view_repaint(u);
+    }
+    stale = 1;
+}
+
+static void item(u8 text, u8 what, u8 arg)
+{
+    if (n_items < ITEMS) {
+        item_text[n_items] = text;
+        item_do[n_items] = what;
+        item_arg[n_items] = arg;
+        n_items++;
+    }
+}
+
+static u8 have(u8 kind)                   /* a finished building of mine of this kind */
+{
+    u8 b;
+    for (b = 0; b < NOX_BPS; b++) {
+        if (b_kind[b] == kind && !b_left[b]) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void menu(void)
+{
+    u8 i, k, side = g_side[ME];
+    n_items = 0;
+    stale = 0;
+    if (demo) {
+        item(T_QUORUM, DO_SIDE, 0);
+        item(T_MANDATE, DO_SIDE, 1);
+        item(T_REMNANT, DO_SIDE, 2);
+        item(T_LANGUAGE, DO_LANGUAGE, 0);
+    } else if (n_sel) {
+        item(T_STOP, DO_STOP, 0);
+        item(T_ALL, DO_ALL, 0);
+        item(T_LET_GO, DO_LET_GO, 0);
+    } else {
+        k = bld_now == NOX_NONE ? NOX_NONE : b_kind[bld_now];
+        if (k != NOX_NONE) {
+            for (i = 0; i < NOX_NUNITS; i++) {
+                if (nox_u_made_at[i] == k) {
+                    item((u8)(U_MOTE + i), DO_MAKE, i);
+                }
+            }
+            if (k == NOX_B_GLASS || k == NOX_B_DRIVER || k == NOX_B_HAMMER) {
+                item(T_FIRE, DO_FIRE, bld_now);
+            }
+        }
+        if (n_items) {
+            item(T_LET_GO, DO_LET_GO, 0);
+        } else {
+            for (i = 0; i < NOX_NBLDS; i++) {
+                if (nox_b_side[i] == side) {
+                    if ((i == NOX_B_CORE || i == NOX_B_LANDING || i == NOX_B_MINEHEAD) && have(i)) {
+                        continue;
+                    }
+                    item((u8)(B_CORE + i), DO_BUILD, i);
+                }
+            }
+            item(T_ALL, DO_ALL, 0);
+            item(T_GIVE_UP, DO_END, 0);
+        }
+    }
+    for (i = n_items; i < ITEMS; i++) {
+        item_text[i] = NO_TEXT;
+        item_do[i] = DO_NONE;
+        item_col[i] = WHITE;
+    }
+}
+
+/* What the menu's place costs and may do, as a colour. */
+static u8 colour_of(u8 i)
+{
+    u8 a = item_arg[i], need;
+    u16 sand;
+    if (item_do[i] == DO_BUILD) {
+        need = nox_b_needs[a];
+        sand = nox_b_sand[a];
+        if (g_he4[ME] < (nox_b_helium[a] << 2)) {
+            return RED;
+        }
+    } else if (item_do[i] == DO_MAKE) {
+        need = nox_u_needs[a];
+        sand = nox_u_sand[a];
+        if (g_he4[ME] < ((u16)nox_u_helium[a] << 2)) {
+            return RED;
+        }
+    } else {
+        return item_do[i] == DO_SIDE ? (a == 0 ? CYAN : a == 1 ? YELLOW : GREEN) : CYAN;
+    }
+    if (need != NOX_NONE && !have(need)) {
+        return PURPLE;
+    }
+    return g_sand[ME] < sand ? RED : WHITE;
+}
+
+static u8 item_at(u8 x, u8 y)             /* the menu's place under the pointer */
+{
+    u8 c = x >> 2, i;
+    if (y < 176 || c < 9 || c > 38) {
+        return NOX_NONE;
+    }
+    i = (u8)((c < 19 ? 0 : c < 29 ? 1 : 2) + (y < 184 ? 0 : y < 192 ? 3 : 6));
+    return i < n_items ? i : NOX_NONE;
+}
+
+/* The unit under a point of the map: any letter it covers. */
+static u8 unit_at(u8 mx, u8 my, u8 from, u8 to)
+{
+    u8 u;
+    for (u = from; u < to; u++) {
+        if (v_on[u] && (u8)(mx - v_x[u]) < 2 && (u8)(my - v_y[u]) < 2) {
+            return u;
+        }
+    }
+    return NOX_NONE;
+}
+
+static void press_menu(u8 i)
+{
+    u8 a = item_arg[i], u;
+    switch (item_do[i]) {
+    case DO_BUILD:
+        if (colour_of(i) == WHITE) {
+            placing = a;
+            sfx = SFX_CLICK;
+        } else {
+            message(colour_of(i) == PURPLE ? T_NEEDS : T_NO_SAND, RED, SFX_NO);
+        }
+        break;
+    case DO_MAKE:
+        if (nox_make(bld_now, a)) {
+            sfx = SFX_CLICK;
+        } else {
+            message(colour_of(i) == PURPLE ? T_NEEDS : T_NO_SAND, RED, SFX_NO);
+        }
+        break;
+    case DO_STOP:
+        for (u = 0; u < NOX_UPS; u++) {
+            if (sel[u]) {
+                nox_order(u, NOX_STOP, 0, 0);
+            }
+        }
+        sfx = SFX_CLICK;
+        break;
+    case DO_ALL:
+        let_go();
+        for (u = 0; u < NOX_UPS; u++) {
+            if (u_kind[u] != NOX_NONE && nox_u_damage[u_kind[u]]) {
+                choose(u);
+            }
+        }
+        sfx = SFX_CLICK;
+        break;
+    case DO_LET_GO:
+        let_go();
+        sfx = SFX_CLICK;
+        break;
+    case DO_FIRE:
+        aiming = a;
+        sfx = SFX_CLICK;
+        break;
+    case DO_SIDE:
+        new_game(a, (u8)(a == 2 ? 0 : a + 1), 0);
+        break;
+    case DO_LANGUAGE:
+        lang ^= 1;
+        panel_fresh();
+        break;
+    case DO_END:
+        new_game(0, 1, 1);
+        break;
+    }
+}
+
+static void press_map(u8 mx, u8 my)
+{
+    u8 tx = mx >> 1, ty = my >> 1, u, o, any = 0, fight;
+    if (placing != NOX_NONE) {
+        if (nox_build(placing, tx, ty) != NOX_NONE) {
+            placing = NOX_NONE;
+            sfx = SFX_READY;
+        } else {
+            message(T_NO_ROOM, RED, SFX_NO);
+        }
+        return;
+    }
+    if (aiming != NOX_NONE) {
+        if (nox_fire(aiming, tx, ty)) {
+            sfx = SFX_BOOM;
+        } else {
+            message(T_NO_ROOM, RED, SFX_NO);
+        }
+        aiming = NOX_NONE;
+        return;
+    }
+    u = unit_at(mx, my, 0, NOX_UPS);
+    if (u != NOX_NONE) {
+        if (u == last_unit && (u8)(frames - last_time) < 30) {     /* twice: all of its kind in sight */
+            for (o = 0; o < NOX_UPS; o++) {
+                if (v_on[o] && u_kind[o] == u_kind[u] && (u8)(v_x[o] - vx) < COLS && (u8)(v_y[o] - vy) < ROWS) {
+                    choose(o);
+                }
+            }
+        } else {
+            let_go();
+            choose(u);
+        }
+        last_unit = u;
+        last_time = frames;
+        sfx = SFX_CLICK;
+        return;
+    }
+    o = m_occ[NOX_TILE(tx, ty)];
+    if ((o & NOX_BLD) && (u8)(o & 0x7F) < NOX_BPS) {
+        let_go();
+        bld_now = o & 0x7F;
+        sfx = SFX_CLICK;
+        return;
+    }
+    if (!n_sel) {
+        let_go();
+        return;
+    }
+    fight = unit_at(mx, my, NOX_UPS, NOX_UNITS);
+    if (fight == NOX_NONE && (o & NOX_BLD)) {
+        fight = o;
+    }
+    for (u = 0; u < NOX_UPS; u++) {
+        if (sel[u] && u_kind[u] != NOX_NONE) {
+            if (fight != NOX_NONE) {
+                nox_hit(u, fight);
+            } else {
+                nox_order(u, nox_u_damage[u_kind[u]] ? NOX_ATTACK : NOX_MOVE, tx, ty);
+            }
+            any = 1;
+        }
+    }
+    if (any) {
+        sfx = SFX_CLICK;
+    }
+}
+
+static void box(u8 x0, u8 y0, u8 x1, u8 y1)   /* in letters of the map */
+{
+    u8 u, t, w, h, all;
+    if (x0 > x1) {
+        t = x0; x0 = x1; x1 = t;
+    }
+    if (y0 > y1) {
+        t = y0; y0 = y1; y1 = t;
+    }
+    w = (u8)(x1 - x0 + 2);
+    h = (u8)(y1 - y0 + 2);
+    let_go();
+    for (all = 0; all < 2 && !n_sel; all++) {     /* fighters; when there are none, the others */
+        for (u = 0; u < NOX_UPS; u++) {
+            if (v_on[u] && (all || nox_u_damage[u_kind[u]]) && (u8)(v_x[u] + 1 - x0) < w && (u8)(v_y[u] + 1 - y0) < h) {
+                choose(u);
+            }
+        }
+    }
+    if (n_sel) {
+        sfx = SFX_CLICK;
+    }
+}
+
+static void corner(u8 on)
+{
+    volatile u8 *vic = (volatile u8 *)0xD000;
+    if (on) {
+        u16 x = (u16)(24 + ((u16)down_x << 1));
+        vic[12] = (u8)x;
+        vic[13] = (u8)(50 + down_y);
+        if (x >> 8) {
+            spr_hi |= 0x40;
+        } else {
+            spr_hi &= 0xBF;
+        }
+        vic[0x15] |= 0x40;
+    } else {
+        vic[0x15] &= 0xBF;
+    }
+}
+
+static u8 far(void)                       /* the pointer has left the place of the press */
+{
+    return (u8)(hand_x - down_x + 5) > 10 || (u8)(hand_y - down_y + 9) > 18;
+}
+
+void hand_do(void)
+{
+    u8 e = hand_ev, i, x, y;
+    if (hand_fire && down_y < 160 && !demo && placing == NOX_NONE && aiming == NOX_NONE) {
+        if (!dragging && far()) {
+            dragging = 1;
+            corner(1);
+        }
+    }
+    if (!e) {
+        return;
+    }
+    hand_ev = 0;
+    if (nox_winner() != NOX_NONE && (e & 1) && !demo) {
+        new_game(0, 1, 1);
+        return;
+    }
+    if (e & 2) {
+        if (dragging) {
+            dragging = 0;
+            corner(0);
+            y = up_y < 160 ? up_y : 159;
+            box((u8)(vx + (down_x >> 2)), (u8)(vy + (down_y >> 3)), (u8)(vx + (up_x >> 2)), (u8)(vy + (y >> 3)));
+        } else if (down_y < 160) {
+            if (!demo) {
+                press_map((u8)(vx + (down_x >> 2)), (u8)(vy + (down_y >> 3)));
+            }
+        } else if (down_x < 32 && down_y < 192) {        /* the small map: a dot is 2 wide and 1 high */
+            x = down_x > 10 ? (u8)((down_x - 10) << 1) : 0;
+            y = (u8)(down_y - 160);
+            y = y > 5 ? (u8)((y - 5) << 1) : 0;
+            vx = x > VX_MAX ? VX_MAX : x;
+            vy = y > VY_MAX ? VY_MAX : y;
+            view_all();
+            view_night();
+            panel_window();
+        } else {
+            i = item_at(down_x, down_y);
+            if (i != NOX_NONE) {
+                press_menu(i);
+            }
+        }
+        stale = 1;
+    }
+}
+
+/* Once a tick: who is still there, the menu, the line above it, the pointer's look. */
+void hand_tick(void)
+{
+    u8 u, first = NOX_NONE, n = 0, i, k, look = SPR_CURSOR;
+    static u8 count;
+    volatile u8 *vic = (volatile u8 *)0xD000;
+    count++;
+    for (u = 0; u < NOX_UPS; u++) {
+        if (sel[u]) {
+            if (u_kind[u] == NOX_NONE) {
+                sel[u] = 0;
+                stale = 1;
+            } else {
+                n++;
+                if (first == NOX_NONE) {
+                    first = u;
+                }
+            }
+        }
+    }
+    n_sel = n;
+    if (bld_now != NOX_NONE && b_kind[bld_now] == NOX_NONE) {
+        bld_now = NOX_NONE;
+        stale = 1;
+    }
+    if (stale || (count & 7) == 0) {
+        menu();
+    }
+    over = item_at(hand_x, hand_y);
+    for (i = 0; i < n_items; i++) {
+        item_col[i] = i == over ? (colour_of(i) == WHITE || demo ? YELLOW : colour_of(i)) : colour_of(i);
+    }
+    if (quiet) {
+        quiet--;
+    } else if (g_alarm[ME] && !demo) {
+        message(T_ATTACK, RED, SFX_NO);
+        quiet = 150;
+    }
+    if (!demo) {
+        g_alarm[ME] = 0;
+    }
+    line_two = NO_TEXT;
+    line_n1 = line_n2 = NO_NUMBER;
+    line_col = YELLOW;
+    if (nox_winner() != NOX_NONE && !demo) {
+        line_text = nox_winner() == g_side[ME] ? T_WON : T_LOST;
+        line_two = T_AGAIN;
+        line_two_col = WHITE;
+    } else if (msg_time) {
+        msg_time--;
+        line_text = msg;
+        line_col = msg_col;
+        if (msg == T_NEEDS && over != NOX_NONE) {
+            k = item_do[over] == DO_BUILD ? nox_b_needs[item_arg[over]] : item_do[over] == DO_MAKE ? nox_u_needs[item_arg[over]] : NOX_NONE;
+            if (k != NOX_NONE) {
+                line_two = (u8)(B_CORE + k);
+                line_two_col = RED;
+            }
+        }
+    } else if (demo) {
+        line_text = T_CHOOSE;
+    } else if (placing != NOX_NONE) {
+        line_text = T_PLACE;
+        line_two = (u8)(B_CORE + placing);
+        line_two_col = WHITE;
+    } else if (aiming != NOX_NONE) {
+        line_text = T_AIM;
+    } else if (over != NOX_NONE && (item_do[over] == DO_BUILD || item_do[over] == DO_MAKE)) {
+        k = item_arg[over];
+        line_text = item_text[over];
+        line_n1 = item_do[over] == DO_BUILD ? nox_b_sand[k] : nox_u_sand[k];
+        line_n2 = item_do[over] == DO_BUILD ? nox_b_helium[k] : nox_u_helium[k];
+    } else if (n) {
+        line_text = (u8)(U_MOTE + u_kind[first]);
+        line_col = WHITE;
+        line_n1 = u_hp[first];
+        line_n2 = n;
+    } else if (bld_now != NOX_NONE) {
+        line_text = (u8)(B_CORE + b_kind[bld_now]);
+        line_col = WHITE;
+        line_n1 = b_hp[bld_now];
+        line_n2 = b_qn[bld_now];
+    } else {
+        line_text = T_BUILD;
+    }
+    if (hand_y < 160) {
+        u8 tx = (u8)(vx + (hand_x >> 2)) >> 1, ty = (u8)(vy + (hand_y >> 3)) >> 1;
+        if (placing != NOX_NONE) {
+            look = nox_can_build(placing, tx, ty) ? SPR_CURSOR + 3 : SPR_CURSOR + 2;
+        } else if (aiming != NOX_NONE) {
+            look = SPR_CURSOR + 2;
+        }
+    }
+    SPRITE_PTR[0] = (u8)(SPRITE_0 + look);
+    vic[0x27] = look == SPR_CURSOR + 3 ? GREEN : look == SPR_CURSOR + 2 ? RED : WHITE;
+}
+
+void hand_start(void)
+{
+    u8 u;
+    for (u = 0; u < NOX_UPS; u++) {
+        sel[u] = 0;
+    }
+    n_sel = 0;
+    bld_now = placing = aiming = last_unit = NOX_NONE;
+    msg_time = quiet = 0;
+    dragging = 0;
+    hand_ev = 0;
+    corner(0);
+    menu();
+}
+
+#pragma clang attribute pop
