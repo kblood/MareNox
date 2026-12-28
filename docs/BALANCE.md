@@ -684,3 +684,65 @@ What the player lives through (one sentence each, from the goal and task lines):
 
 History: the mission tables of Rounds 6, 8 and 9 (seeds 1-16, the Mandate on 1-16, the margin on 1-16) were removed from this file; their numbers are in the git history of this file.
 The per-row bands of those tables are replaced by the goals above; the mission rules and words of this round are in `missions/*.toml` and `docs/missions/*.md`.
+
+## Missions, lane wins (2026-12-28): the margins moved, all 18 win in the PC program
+
+The lane's goals are the ones of "Missions (check-missions, 2026-12-28)" above: the margin bands m1 2.0 or more; m2 1.6 to 2.2; m3 1.4 to 1.9; m4 1.25 to 1.7; m5 1.15 to 1.5; m6 1.05 to 1.35 (the margin is one of the forces of `person.py --margin`, so a band can only hold 1.4, 1.6, 1.8 and so on); the ordinary person 60 % or more at F 1.0, the good 75 % or more. Seeds 65 to 80, 16 games each.
+
+### What moved (numbers and unit kinds only; the story and the acts are the same)
+- quorum-4: the trooper at 150 s, 2 to 1 (the road). Its words say one trooper.
+- mandate-4: the spark at 150 s, the lance at 260 s and the stilt at 340 s: 2 to 1 each (the spark at 340 s stays at 3). Its words say one spark, one lance and one stilt.
+- remnant-3: the troopers at the pad at 0 s, 3 to 2; the landing waves at 300 s and 390 s, 3 to 2 each. Its story page says two.
+- remnant-4: the stilt at the pad at 0 s, 2 to 3.
+- remnant-5: the north guard is a trooper, not a bulwark (one unit, the same place and time). Its words say trooper.
+
+### Margins, before and after (`core/test/person.py --margin --first 65 --seeds 16`)
+| mission | before | after | band | status |
+|---|---|---|---|---|
+| quorum-4 | 1.15 | 1.4 | 1.25-1.7 | met |
+| quorum-5 | 2.2 or more | 2.2 or more | 1.15-1.5 | missed (not changed) |
+| mandate-3 | 2.2 or more | 2.2 or more | 1.4-1.9 | missed (not changed) |
+| mandate-4 | 1.15 | 1.6 | 1.25-1.7 | met |
+| remnant-2 | 1.4 | 1.4 | 1.6-2.2 | missed (not changed, see below) |
+| remnant-3 | 1.15 | 1.4 | 1.4-1.9 | met |
+| remnant-4 | 2.2 or more | 1.4 | 1.25-1.7 | met |
+| remnant-5 | 1 | 1.25 | 1.15-1.5 | met |
+| remnant-6 | 1.6 | 1.6 | 1.05-1.35 | missed (not changed) |
+
+The other nine missions keep their margins (quorum-1, quorum-2, quorum-3, quorum-6, mandate-1, mandate-2, mandate-5, mandate-6, remnant-1): see the table of the margins below.
+
+The good person at F 1.0 (`--missions`, same seeds): remnant-3 50 % to 88 %, met; remnant-2 stays 69 %, missed. The ordinary at F 1.0 is 60 % or more in all 18 (lowest remnant-2, 69 %).
+
+Margin table after the change (wins out of 16 for each F; the margin is the greatest F with 8 or more):
+
+| mission | F 0.8 | F 1 | F 1.15 | F 1.25 | F 1.4 | F 1.6 | F 1.8 | F 2 | F 2.2 | margin |
+|---|---|---|---|---|---|---|---|---|---|---|
+| quorum-1 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
+| quorum-2 | 16 | 16 | 16 | 16 | 15 | 15 | 16 | 16 | 16 | 2.2 or more |
+| quorum-3 | 14 | 14 | 14 | 14 | 14 | 0 | 0 | 0 | 0 | 1.4 |
+| quorum-4 | 14 | 14 | 14 | 10 | 10 | 0 | 0 | 0 | 0 | 1.4 |
+| quorum-5 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 2.2 or more |
+| quorum-6 | 15 | 16 | 13 | 6 | 4 | 0 | 0 | 0 | 0 | 1.15 |
+| mandate-1 | 16 | 16 | 16 | 16 | 16 | 16 | 12 | 12 | 12 | 2.2 or more |
+| mandate-2 | 16 | 16 | 16 | 12 | 12 | 11 | 3 | 3 | 3 | 1.6 |
+| mandate-3 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
+| mandate-4 | 16 | 16 | 16 | 15 | 15 | 11 | 1 | 1 | 1 | 1.6 |
+| mandate-5 | 16 | 16 | 16 | 3 | 3 | 3 | 0 | 0 | 0 | 1.15 |
+| mandate-6 | 13 | 13 | 13 | 4 | 4 | 4 | 4 | 4 | 4 | 1.15 |
+| remnant-1 | 15 | 15 | 15 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
+| remnant-2 | 11 | 11 | 11 | 9 | 9 | 4 | 4 | 4 | 4 | 1.4 |
+| remnant-3 | 16 | 16 | 16 | 10 | 10 | 0 | 0 | 0 | 0 | 1.4 |
+| remnant-4 | 16 | 15 | 14 | 12 | 12 | 6 | 2 | 1 | 4 | 1.4 |
+| remnant-5 | 16 | 16 | 16 | 16 | 3 | 3 | 0 | 0 | 0 | 1.25 |
+| remnant-6 | 16 | 13 | 11 | 6 | 10 | 8 | 1 | 1 | 2 | 1.6 |
+
+### Still missed, and why
+- quorum-5 (2.2 or more, band 1.15-1.5) and mandate-3 (2.2 or more, band 1.4-1.9): the ordinary person wins at every F. Not moved in this lane: the time is over.
+- remnant-6 (1.6, band 1.05-1.35): not moved in this lane.
+- remnant-2 (1.4, band 1.6-2.2; good 69 %, goal 75): one trooper less at the barracks at 150 s and one less behind the minehead at 600 s gives the margin 1.6 and the good 88 % on the core's numbers, but the headless program then loses `mission-remnant-2-win` at 960 s (the core's player wins at 970 s). The cause is not found. The mission is left as it was.
+
+### Scripts and checks
+- All 18 win scripts win in the headless program (`pc/test/play.py run` ran each one: `mission-NAME-win`, exit 0), the 36 idle ones run to the end with their defeat (`lost`).
+- `core/test/rush.py`: 18 ok (no win before its minute).
+- `core/test/run.py`: rules 46 hold on the PC and the 6502; fight and walk checksums same, mean 61818 and 61635 cycles a tick (limit 62000); game 18718 (limit 20000); missions 18, checksums same; levels: hard beats normal 79 of 100 (at least 60), normal beats easy 98 of 100 (at least 75); attack orders 12261 of 12261 hit; goal 10 ok; saved games ok.
+- The defeat pictures: after the box the scripts now take "To missions" (not "Try again"), and the picture after it is the defeat scene. The box and the words are shot before it.
