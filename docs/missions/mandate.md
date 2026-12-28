@@ -572,12 +572,12 @@ Won and lost:
 
 Say lines:
 
-- Say wave en: "Wave one: two stilts and two sparks.|South along the ridge road."
-- Say wave da: "Bølge et: to stylter og to gnister.|Syd ad landevejen."
+- Say wave en: "Wave one: two stilts and a spark.|South along the ridge road."
+- Say wave da: "Bølge et: to stylter og en gnist.|Syd ad landevejen."
 - Say road en: "Two riders and an ox are out.|Riders come out on the road.|Keep the refinery road clear."
 - Say road da: "To ryttere og en okse er ude.|Ryttere kommer ud på vejen.|Hold vejen til raffinaderiet fri."
-- Say second en: "Wave two: lances, a watcher, sparks.|Hold the road."
-- Say second da: "Bølge to: lanser, en vagt, gnister.|Hold vejen."
+- Say second en: "Wave two: lance, watcher, sparks.|Hold the road."
+- Say second da: "Bølge to: lanse, vagt, gnister.|Hold vejen."
 - Say dark en: "The dark comes again. Hold the road."
 - Say dark da: "Skyggen kommer igen. Hold vejen."
 - Say morning en: "Wave three at the landing.|The dark comes again.|Morning is near."
