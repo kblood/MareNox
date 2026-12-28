@@ -1,0 +1,71 @@
+name: amiga-sound
+
+on:
+  push:
+    paths: ["amiga/sound/**", "amiga/boot/**", "amiga/make.py", "music/*.mus", "tools/music.py", "pc/pack_sound.py", "web/sound-effects.js", ".github/workflows/amiga-sound.yml"]
+  pull_request:
+    paths: ["amiga/sound/**", "amiga/boot/**", "amiga/make.py", "music/*.mus", "tools/music.py", "pc/pack_sound.py", "web/sound-effects.js", ".github/workflows/amiga-sound.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sound:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GCC: https://github.com/BartmanAbyss/vscode-amiga-debug/releases/download/1.8.2/amiga-debug-1.8.2.vsix
+      GCC_SHA256: c1e2b11175a5c5036d47eef095a21a616fbeb9f1a681364519c7910583d7ee3e
+      RUST_AMIGA: https://github.com/kblood/rust-amiga
+      RUST_AMIGA_COMMIT: ecb087cdba9bb62ba08fe42c4fd4e30e2244fb6f
+      VAMIGA: https://github.com/dirkwhoffmann/vAmiga
+      VAMIGA_COMMIT: 6691bdd8687f3762bad7cab25feca662964dfb01
+      AMIGA_GCC: /home/runner/tools/gcc/extension/bin/linux/opt/bin
+      PC_CC: gcc
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+
+      - name: Check Paula registers and build the timing disks
+        run: |
+          sudo apt-get install -yq python3-numpy python3-scipy
+          /usr/bin/python3 amiga/sound/paula.py
+          mkdir -p ~/tools/gcc
+          curl -sSfL -o /tmp/gcc.zip "$GCC"
+          echo "$GCC_SHA256  /tmp/gcc.zip" | sha256sum -c
+          unzip -q /tmp/gcc.zip 'extension/bin/linux/opt/*' -d ~/tools/gcc
+          chmod -R u+x ~/tools/gcc/extension/bin/linux/opt
+          /usr/bin/python3 amiga/make.py sound
+
+      - name: Build the headless A500 runner
+        run: |
+          mkdir -p ~/rust-amiga ~/vamiga
+          git -C ~/rust-amiga init -q
+          git -C ~/rust-amiga fetch -q --depth 1 "$RUST_AMIGA" "$RUST_AMIGA_COMMIT"
+          git -C ~/rust-amiga checkout -q FETCH_HEAD
+          git -C ~/vamiga init -q
+          git -C ~/vamiga fetch -q --depth 1 "$VAMIGA" "$VAMIGA_COMMIT"
+          git -C ~/vamiga checkout -q FETCH_HEAD
+          cp amiga/sound/test/look.cpp ~/rust-amiga/bare/test/look.cpp
+          cmake -S ~/rust-amiga/bare/test -B ~/look -DVAMIGA="$HOME/vamiga"
+          cmake --build ~/look --target look -j 4
+
+      - name: Read the A500 cycle counts
+        run: |
+          mkdir -p test-results/amiga-sound
+          roms=~/vamiga/Resources/Assets.xcassets/Binary
+          ~/look/look a500 "$roms"/aros-svn55696-rom.dataset/*.bin "$roms"/aros-svn55696-ext.dataset/*.bin 0 \
+            amiga/built/sound.adf amiga/built/sound.orders test-results/amiga-sound/a500 \
+            > test-results/amiga-sound/a500.txt || { cat test-results/amiga-sound/a500.txt; exit 1; }
+          cat test-results/amiga-sound/a500.txt
+          /usr/bin/python3 amiga/sound/timing.py test-results/amiga-sound/a500.txt | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: amiga-sound
+          path: |
+            amiga/built/sound*.adf
+            test-results/amiga-sound
+          if-no-files-found: ignore

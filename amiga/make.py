@@ -4,6 +4,7 @@
   python amiga/make.py bench            amiga/built/bench-<part>.adf and .orders, for fight, walk and game
   python amiga/make.py view             amiga/built/view.adf and view.orders (the picture, 600 frames)
   python amiga/make.py game             amiga/built/war.adf and war.orders (the war of 600 ticks, the PC's checksums)
+  python amiga/make.py sound            amiga/built/sound.adf and sound-a1200.adf (PAL sound timing)
   python amiga/make.py check game <output of the test>
   python amiga/make.py check input <output of the test with war-input.orders>
   python amiga/make.py check bench <part> <output of the test>
@@ -279,6 +280,23 @@ def game():
           % (adf.name, file_size, memory, len(values)))
 
 
+def sound():
+    source = HERE / "sound"
+    generated = OUT / "sound-bank"
+    run(sys.executable, source / "convert.py", generated)
+    adf, file_size, memory = make_adf("sound", [HERE / "boot" / "start.s", source / "music.c",
+                                                generated / "sound_data.c", source / "test" / "disk.c"],
+                                      ["-I", str(source), "-I", str(generated)])
+    size = tool("m68k-amiga-elf-size")
+    objects = OUT / "obj" / "sound"
+    listing = run(size, "-A", objects / "music.o", objects / "sound_data.o")
+    resident = sum(int(n) for n in re.findall(r"^\.(?:text|data|rodata|bss|chip\.sound)\s+(\d+)", listing, re.M))
+    if not 0 < resident <= 60000 - 256:
+        sys.exit("sound bank exceeds 60,000 bytes including the 256-byte stack allowance")
+    (OUT / "sound.orders").write_text(f"told 0 {MARK0} 3000\ntold 8 1 40000\nsound 12\n")
+    print(f"{adf.name}: {file_size} disk bytes, {memory} boot bytes, {resident} resident sound bytes")
+
+
 def check_game(text):
     """The war ran its 600 ticks, every order to a told word was met, no picture was too poor, and the time of the rules."""
     if "fault:" in text or "of the Amiga in" not in text:
@@ -326,6 +344,8 @@ def main(argv):
         return view()
     if argv[1:2] == ["game"]:
         return game()
+    if argv[1:2] == ["sound"]:
+        return sound()
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "game":
         return check_game(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "input":
