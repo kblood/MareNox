@@ -121,7 +121,7 @@ behind = [9, 9]
   - da: "Minen er faldet.|Åbningerne er åbne for dem."
   - en: "The minehead has fallen.|The gaps are open to them."
 - What the places are: `base` is the minehead; `burrowat` the burrow; `sand` where the borers are sent; `ridge` where the riders wait and attack from; `south` the south edge, where the Mandate troopers come up; `behind` the landing behind the rim, for the hopper.
-- Enemy (Mandate): the timetable above gives the times. Troopers, bulwarks and a petrel come from `south` and march to `base`. At 300 s a hopper and a trooper are set down at `behind`. The hopper's flight is later.
+- Enemy (Mandate): the timetable above gives the times. Troopers, bulwarks and a petrel come from `south` and march to `base`. At 300 s a hopper and two troopers are set down at `behind`. The hopper's flight is later.
 - Events (the words said, from the timetable)
   - 60 s, da: "Astronauter ved porten.|Tæl dem."
   - 60 s, en: "Troopers at the gate.|Count them."
@@ -319,7 +319,7 @@ mid = [21, 17]
 ```
 
 - Clock: 1200 s (20 minutes). The clock ends nothing; the win line does.
-- Start: `mole` x1, `rider` x2, 0 sand. No base: nothing may be built, and the mole carries Signe.
+- Start: `mole` x1, `rider` x2, 0 sand. No base: nothing may be built. The file has the mole alone; Signe is in the story only (see Later).
 - Allowed units: `mole`, `rider`.
 - Allowed buildings: none.
 - Places: `start` (5, 12), `pad` (25, 23), `patrol` (10, 20), `landing` (15, 28), `eye` (26, 10), `eastgap` (26, 16), `road` (8, 26), `mid` (21, 17)
@@ -344,7 +344,7 @@ mid = [21, 17]
 - Text when lost
   - da: "Muldvarpen er tabt, og Signe med.|Navnene bliver ikke læst."
   - en: "The mole is lost, and Signe with it.|The names are not read."
-- What the places are: `start` is just north of the west rim gap; `pad` is the Last Pad, a rock ring in the south-east, the goal; `patrol` is where the troopers patrol the Boulder Field; `landing` is the Mandate landing on the south edge; `eye` is where the Quorum watcher stands; `eastgap` is the east rim gap, close to the Mandate road; `road` is the Mandate road; `mid` is the middle rim gap, quiet.
+- What the places are: `start` is just north of the west rim gap; `pad` is the Last Pad, a rock ring in the south-east, the goal; `patrol` is where the troopers patrol the Boulder Field; `landing` is the Mandate landing on the south edge; `eye` is where the Quorum watcher stands; `eastgap` is the east rim gap, close to the Mandate road; `road` is the Mandate road; `mid` is a tile just south of the rim, between the middle gap and the east gap (the scene calls the middle gap quiet).
 - Start, Mandate, at 0 s: `trooper` 3 at `patrol`. Start, Quorum: the watcher comes at 120 s.
 - Enemy (Mandate and one Quorum watcher): the timetable above gives the times. The watcher stands at `eye` from 120 s. Troopers come to `landing`, `eastgap`, `road` and `pad`.
 - Events (the words said, from the timetable)
@@ -587,7 +587,7 @@ road = [20, 20]
   - en: "The ledger is lost.|It stays with Corvane."
 - What the places are: `base` the minehead; `burrowat` the burrow; `sand` where the borers are sent; `ramp` the Corvane ramp, held by the Mandate's four troopers, where the ledger starts; `s1` shaft 1 on the rim, west, the goal; `s2` shaft 2 on the rim, east; `road` the Mandate road.
 - Start, Mandate, at 0 s: `trooper` 4 at `ramp`, attacking. The ledger is an ox in the file, named `ledger`.
-- Enemy (Mandate): the timetable above gives the times. The troopers hold the ramp; two more come to `road` at 400 s. The crate that a hauler carries, the Hammer and the whisper's take-over are later.
+- Enemy (Mandate): the timetable above gives the times. The troopers hold the ramp; two more come to `road` at 400 s. The crate that a hauler carries and the Hammer are later.
 - Events (the words said, from the timetable)
   - 60 s, da: "Ortiz: I henhold til aftalen|faktureres havet."
   - 60 s, en: "Ortiz: As per our agreement,|the sea is billed."
@@ -673,7 +673,7 @@ sandat = [8, 18]
 mid = [16, 10]
 ```
 
-- Clock: 904 s. The win is looked at first, at 896 s: that is the step of 8 s nearest to the 900 s of the story. The names are read; the ship comes and leaves empty. Night 0. Third side: `third = true`.
+- Clock: 904 s. The win is looked at first, at 896 s: that is the 8 s step just before the 900 s of the story (904 is just after it, and loses). The names are read; the ship comes and leaves empty. Night 0. Third side: `third = true`.
 - Start: `borer` x2, `rider` x2, `ox` x2, `thrower` x1, `mole` x1, `whisper` x1, `minehead` x1, `burrow` x1, `yard` x1, 400 sand. No shaft stands at the start.
 - Allowed units: `borer`, `rider`, `ox`, `thrower`, `mole`, `whisper`.
 - Allowed buildings: `minehead`, `shaft`, `burrow`, `yard`, `kettle`, `den`, `nailer`.
@@ -721,8 +721,8 @@ mid = [16, 10]
 ## Later (not in the core yet)
 - The ledger's crate is lifted by a rider and carried by a hauler (R5). The file makes the ledger an ox.
 - A passenger in the mole, Signe (R3). The file has the mole alone.
-- The hoppers' flight (R1, R2, R3, R6). The files set their troopers down at a place.
+- The hoppers' flight (R1, R2, R6). The files set their troopers down at a place.
 - The mole's digging, and the shafts as one network (R3, R4, R5, R6).
-- The whisper's take-over of a hauler (R5), and ambush: a rider that stands still is hard to see (R3, R5).
+- The Whisper's take-over. R6 sets a whisper down at `p4`, and the file does nothing else with it. Ambush: a rider that stands still is hard to see. No mission file uses it.
 - The Deep Hammer's shot (R5) and the Mass Driver (R6). The files use a scripted `stone` and a `dust` line.
 - The kettle's use of helium, and the cracks in shafts (R4).
