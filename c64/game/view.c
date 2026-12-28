@@ -31,7 +31,7 @@ static u8 slot_col[256];                  /* the colour of a letter, with the bi
 static u8 tile_base[NOX_TILES];           /* the ground's first letter */
 #define SEEN_WAS ((volatile u8 *)0xD500)   /* cells of fog as they were drawn: 1 seen; under the chips, behind the panel's letters */
 #define UNDER(on) (*(volatile u8 *)1 = (on) ? 0x34 : 0x35)
-static u8 used[256];
+#define USED ((volatile u8 *)0xD600)       /* sweep's own, under the chips too: letters that some cell shows */
 static u8 edge[COLS], edge_col[COLS];
 static u8 edge_n;
 static u8 now, sun16, big_flash;
@@ -64,27 +64,30 @@ static u16 listed(u16 at)
 
 static void sweep(void)
 {
-    u8 i, g, *u;
+    u8 i, g;
+    volatile u8 *u;
     i = 0;
+    UNDER(1);                              /* no chip is needed until the end */
     do {
-        used[i] = 0;
+        USED[i] = 0;
     } while (++i);
     i = 200;
     do {
         i--;
-        used[SCREEN[i]] = 1;
-        used[(SCREEN + 200)[i]] = 1;
-        used[(SCREEN + 400)[i]] = 1;
-        used[(SCREEN + 600)[i]] = 1;
+        USED[SCREEN[i]] = 1;
+        USED[(SCREEN + 200)[i]] = 1;
+        USED[(SCREEN + 400)[i]] = 1;
+        USED[(SCREEN + 600)[i]] = 1;
     } while (i);
     for (i = 0; i < edge_n; i++) {         /* what is about to come in */
-        used[edge[i]] = 1;
+        USED[edge[i]] = 1;
     }
-    u = used + SLOT_STORE;
+    u = USED + SLOT_STORE;
     for (g = 0; g < GROUPS; g++) {
         g_free[g] = !(u[0] | u[1] | u[2] | u[3]);
         u += 4;
     }
+    UNDER(0);
 }
 
 /* The first letter of record rec, or 0 when the store is full of what is in sight. */

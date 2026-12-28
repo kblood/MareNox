@@ -862,3 +862,28 @@ the freight reached the south edge).
 - `python pc/test/play.py run` (headless, all 103 scripts): 103 of 103 ran to the end; `mission-quorum-5-win` ends in the victory box at 7:05.
 - `python c64/game/build.py`: links. The free bytes for the program are 52, the same as before this change (the origin main is 52).
   `python c64/game/test.py rules mission`: all well.
+## Round 9 (2026-12-28): the computer's income is its own; normal and hard in their goals
+
+Round 8 found no single number that made normal fair. The cause: `PAY` and `DIG` were read for the person's side too, so less income for normal
+was less income for both. Now a side that no computer plays always has the full load and the full digging pace, and the numbers are the computer's alone:
+
+| | easy | normal | hard |
+|---|---|---|---|
+| Quorum, Mandate, Remnant: eighths of a load (`PAY`) | 3, 3, 3 | 7, 8, 8 (was 8, 8, 8) | 7, 8, 8 (was 10, 10, 8) |
+| ticks between two grains of a Remnant digger (`DIG`) | 21 | 11 (was 8) | 11 (was 8) |
+
+Hard has no more income than normal: it is hard because it comes at 2 minutes, goes straight for the main building and does not wait.
+`PAY` does nothing for the Remnant, whose diggers bring no loads.
+
+Wins of a person in percent, the mean of the six pairs (8 maps; a pair in brackets is the lowest one):
+
+| person, computer | goal | before, seeds 1-8 | now, seeds 1-8 | now, seeds 101-108 | now, seeds 33-36 |
+|---|---|---|---|---|---|
+| ordinary, normal | 45-65 | 42 (25) | 58 (42) | 61 (50) | 58 (34) |
+| ordinary, hard | 10-30 | 9 (2) | 30 (9) | 29 (8) | 29 (6) |
+| good, hard | 40-70 | 14 (3) | 38 (17) | 44 (16) | 40 (6) |
+| good, normal | 65 or more | - | - | - | 64 (47) |
+
+At the edge or just outside on some seeds: good against hard (38 on seeds 1-8) and good against normal (64 on seeds 33-36, 74 on seeds 1-3).
+Mandate against Remnant and Remnant against Mandate stay under 25 % on hard. `core/test/run.py`: hard beats normal in 67 of 100 (at least 60),
+normal beats easy in 97 of 100 (at least 75). The margins of the 18 missions (seeds 97-112) are in the same bands as before the change.

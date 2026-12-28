@@ -52,14 +52,15 @@ On the **C64 Ultimate or Ultimate-II+**, EasyFlash writes live in the device's m
 | $0022-$00DE, $00E0-$00FC | the program's zero page, the music's |
 | $0200-$0313, $0344-$03FF | tables of the picture |
 | $0334-$033F | what the cartridge starts next (`wish.h`) |
-| $0400-$05FF, $0600-$07FF | music, interrupt variables, and selected game arrays |
+| $0400-$04FF, $0600-$07FF | music, interrupt variables, and selected game arrays |
+| $0500-$05FF | the colour of each of the map's letters (`slot_col` in `view.c`) |
 | $0800-$BFFF (up to $C33F) | program, tables, state. The cartridge shows itself at $8000 only while bytes are fetched: what the interrupt runs lies below that |
 | $0200-$02EF | flash driver during a write, with its mailbox at $02F0-$02FF. The overlay holds a copy of the picture tables that live here |
 | $1000-$12FF | room for a patched EasyAPI driver during writes, restored from bank 0 |
 | $2800-$47FF | save overlay during save or load, restored from bank 1 |
 | $C340-$C3FF | the stack of C: 192 bytes (`STACK_BYTES` in build.py; 69 at most in the tests). $C330-$C33F is a guard: test.py checks it is untouched |
 | $C400, $C800 | screen, the map's letters: 14 grounds of 4, the unseen, a store of 49 pictures of 4 |
-| $D000, $D800 | under the chips: the panel's letters, sprites. $D500-$D5FF: which cells of fog are drawn already (`view.c` sets $01 to $34 round each look). **$D600-$D7FF is free**: the place for the next small table that is not read often |
+| $D000, $D800 | under the chips: the panel's letters, sprites. $D500-$D5FF: which cells of fog are drawn already (`view.c` sets $01 to $34 round each look). $D600-$D6FF: `sweep`'s table of letters in use. **$D700-$D7FF is free**: the place for the next small table that is not read often |
 | $E000-$FFEF | ways, fog, signal, sand and drawing arrays. On start or Continue the cold code comes from the cartridge. The code at $F000 survives loading the ways before the late code is copied back over it |
 
 Bank 47 holds both flash code and the overlay. The loader and interrupt run below $1000. The game link supplies addresses of the rules state, and the overlay keeps its scratch bytes inside the swapped window. The build checks that both windows in the game image hold code, that no writable section crosses either window, and that the boot image contains the linked game code byte for byte. Save and Continue copy 8 KB for the overlay. The C64 prefixes the core format with a 12-byte header and stores the core bytes complemented so that zeros need no flash programming. `build.py` reports the exact overlay and free RAM sizes.

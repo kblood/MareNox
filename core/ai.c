@@ -30,10 +30,11 @@ static u8 a_level[2];                    /* 0 easy, 1 normal, 2 hard */
 static u8 a_idle[2];                     /* looks since then: who never gets so many goes with fewer */
 static u8 a_hx[2], a_hy[2], a_known[2];  /* its own main building */
 
-/* The levels: easy 0, normal 1, hard 2; the computer's side: Quorum 0, Mandate 1, Remnant 2. Normal is the game as it was,
- * but its first wave waits (FIRSTT).
+/* The levels: easy 0, normal 1, hard 2; the computer's side: Quorum 0, Mandate 1, Remnant 2. An ordinary person wins about 58 %
+ * against normal, about 30 % against hard (docs/BALANCE.md, Round 9).
+ * PAY and DIG are the computer's alone: a person (a slot no computer plays) always has 8 and 8.
  *   PAY    the sand a load brings home, in eighths (8 pays the whole load), by level and side
- *   DIG    ticks a Remnant digger waits between two grains of sand it digs home (8: the pace it always had), by level
+ *   DIG    ticks a Remnant digger waits between two grains of sand it digs home (8: a person's pace), by level
  *   MAXW   the largest wave: a wave grows by two while it stays under this, by level
  *   FIRSTW the size of the first wave, by level
  *   FIRSTT the first wave against a person goes no sooner than this many 16 ticks (1.6 s) into the war, by level: easy 6 minutes,
@@ -46,8 +47,8 @@ static u8 a_hx[2], a_hy[2], a_known[2];  /* its own main building */
 #else
 #define TAB static const u8
 #endif
-TAB PAY[3][3] = {{3, 3, 3}, {8, 8, 8}, {10, 10, 8}};
-TAB DIG[3] = {21, 8, 8};
+TAB PAY[3][3] = {{3, 3, 3}, {7, 8, 8}, {7, 8, 8}};
+TAB DIG[3] = {21, 11, 11};
 TAB MAXW[3] = {7, 15, 15};
 TAB FIRSTW[3] = {5, 5, 3};
 TAB FIRSTT[3] = {225, 150, 75};
@@ -65,16 +66,19 @@ void ai_reset(void)
     }
 }
 
-/* The sand a load of n brings home: the level's eighths, rounded to the nearest sand. Normal (8) pays n as it always did. */
+/* The sand a load of n brings home: the level's eighths, rounded to the nearest sand. A person's load is paid whole. */
 nox_u16 ai_pay(nox_u8 slot, nox_u16 n)
 {
-    return (nox_u16)((n * PAY[a_level[slot & 1]][g_side[slot & 1]] + 4) >> 3);
+    if (g_ai[slot]) {
+        n = (nox_u16)((n * PAY[a_level[slot]][g_side[slot]] + 4) >> 3);
+    }
+    return n;
 }
 
 /* Ticks a Remnant digger waits between two grains of sand it digs home: its pace by level (work.c, borer()). */
 u8 ai_dig(u8 slot)
 {
-    return DIG[a_level[slot & 1]];
+    return g_ai[slot] ? DIG[a_level[slot]] : 8;
 }
 
 /* Easy looks an eighth as often. Hard goes early, with few, straight for the enemy's main building, and does not wait long for
