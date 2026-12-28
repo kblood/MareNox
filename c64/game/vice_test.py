@@ -63,6 +63,18 @@ class Game:
     def menu(self, i):
         return self.press(44 + 40 * (i % 3), 180 + 8 * (i // 3))
 
+    def tap(self, i, done, what):
+        """A menu press, made again when what it does is not there a second later: a press can be lost in real time."""
+        for n in range(3):
+            self.menu(i)
+            time.sleep(1)
+            if done():
+                if n:
+                    print(f"{what}: made {n + 1} times", flush=True)
+                return True
+        state(self, f"{what}: not done")
+        return False
+
     def shot(self, name):
         w, rows, colours = self.v.picture()
         self.v.go()
@@ -74,6 +86,15 @@ def state(g, what):
     items = [g.at(g.sym["item_do"] + i) for i in range(g.at("n_items"))]
     print(what, "| free", g.at("free_war"), "demo", g.at("demo"), "stage", g.at(0x340),
           "hand", g.at("hand_x"), g.at("hand_y"), "items", items, flush=True)
+
+
+def soon(pred, seconds):
+    """Until the test is true, a second at a time, for so many seconds."""
+    for _ in range(seconds):
+        if pred():
+            return True
+        time.sleep(1)
+    return pred()
 
 
 def until(g, stage, seconds):
@@ -108,8 +129,8 @@ def play(g):
         return
     time.sleep(3)
     g.shot("1-title")
-    g.menu(4)                                                    # a war without a task
-    g.menu(1)                                                    # the Mandate
+    g.tap(4, lambda: g.at("free_war") == 1, "a war without a task")   # a war without a task
+    g.tap(1, lambda: soon(lambda: g.at("demo") == 0, 4), "the Mandate")                # the Mandate
     check(until(g, 3, 20), "a war without a task needs no story")
     time.sleep(3)
     check(g.at("demo") == 0, "it is the player's war")
@@ -123,7 +144,7 @@ def play(g):
         f0 = f
     ticks = g.at("g_tick", 2) - t0
     check(ticks > 20 and pictures / ticks < 5.3, f"{ticks} ticks in {pictures} pictures: 5 a tick")
-    g.menu(0)                                                    # the first house of the menu
+    g.tap(0, lambda: soon(lambda: g.at("placing") != 0xFF, 2), "the first house")  # the first house of the menu
     placing = g.at("placing")
     check(placing != 0xFF, f"the menu gives building {placing} to place")
     g.to(6 * 8 + 4, 3 * 16 + 8)
@@ -139,21 +160,13 @@ def play(g):
     check(9 in does, f"the menu can end the war ({does})")
     if 9 not in does:
         return
-    g.menu(does.index(9))
+    g.tap(does.index(9), lambda: soon(lambda: g.at("demo") == 1, 3), "give up")
     time.sleep(2)
     g.press(100, 100)
     time.sleep(4)
     check(g.at("demo") == 1, "after it the choice of a side is there again")
-    g.menu(4)                                                    # the campaign again
-    time.sleep(1)                                                # the menu is made again before the next press
-    if g.at("free_war"):                                         # a press that did not register (VICE runs in real time): once more
-        state(g, "the campaign press did not register")
-        g.menu(4)
-        time.sleep(1)
-    g.menu(1)
-    if not until(g, 9, 6):                                       # the side did not register either: once more, and say so
-        state(g, "the side press did not register")
-        g.menu(1)
+    g.tap(4, lambda: g.at("free_war") == 0, "the campaign")      # the campaign again
+    g.tap(1, lambda: until(g, 9, 6), "the Mandate's story")      # a press on a side starts its first story
     check(until(g, 9, 20), "a press on a side starts its first story")
     time.sleep(8)
     g.shot("6-story")
