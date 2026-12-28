@@ -25,11 +25,12 @@
   font: inherit; text-align: left; color: inherit; background: #38415c; border: 1px solid #56617d; }
 .mn-btn:hover { border-color: #6fe3ea; }
 .mn-btn.on, .mn-item.mn-on { border-color: #ffc648; box-shadow: inset 0 0 0 1px #ffc648; }
-.mn-off { opacity: 0.5; }
+.mn-off .mn-pic { opacity: 0.5; }                 /* the picture dims; the text keeps its contrast, the reason stays readable */
+.mn-off .mn-name, .mn-off .mn-cost { color: #8390a8; }
 .mn-item .mn-txt { display: flex; flex-direction: column; min-width: 0; }
 .mn-name { font-weight: bold; }
 .mn-cost { color: #b7c2d1; font-size: 12px; }
-.mn-why { color: #d8372f; font-size: 12px; }
+.mn-why { color: #ffc648; font-size: 12px; }
 .mn-pic { flex: 0 0 auto; image-rendering: pixelated; background-repeat: no-repeat; }
 .mn-nopic { background: #0b0d17; }
 .mn-bar { height: 4px; width: 100%; background: #0b0d17; border: 1px solid #56617d; box-sizing: border-box; }

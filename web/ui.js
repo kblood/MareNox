@@ -719,7 +719,7 @@ export function createUI(opt) {
     const vals = [
       t('ui.sand') + ' ' + core.g_sand[me],
       t('ui.helium') + ' ' + Math.floor(core.g_he4[me] / 4),
-      t('ui.power') + ' ' + core.g_made[me] + ' / ' + core.g_used[me],
+      t('ui.power_mu', { m: core.g_made[me], u: core.g_used[me] }),
     ];
     vals.forEach((v, i) => { if (stockEls[i].textContent !== v) stockEls[i].textContent = v; });
     panel.classList.toggle('mn-short', core.g_used[me] > core.g_made[me]);

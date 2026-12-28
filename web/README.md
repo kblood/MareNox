@@ -1,0 +1,61 @@
+# Mare Nox on the web
+
+One file, `built/mare-nox.html` (about 1.25 MB): open it with a double click. No server, no packages at run time.
+
+## Build and check
+
+```
+python web/build.py              # the rules core to WebAssembly, the names and prices from rules/roster.toml
+python web/scenes-build.py       # the story scenes
+python web/bundle.py             # everything into built/mare-nox.html (esbuild 0.25.5 through npx)
+node --test web/test/*.test.mjs  # the modules, in node (no browser)
+node web/test.mjs                # the web core gives the same games as the PC build (needs core/built/game)
+```
+
+The browser check is `node web/shots.mjs web/built/mare-nox.html test-results/shots` (Playwright 1.52.0, Chromium). It runs
+only on GitHub Actions (`.github/workflows/web.yml`): the pictures and the bundle go to the branch `web-shots`.
+Any error in the page or the console fails the run.
+
+## How to play (en)
+
+**Menu.** *Trial battle* is you against the computer. *Watch two computers* plays two computers and lets you look.
+*Story* plays the introduction and the briefings. *Language* and *Sound* are on the menu.
+
+**Trial battle.** Choose your side (*You play*), the enemy (*Against*), a map and a seed (the same seed gives the same game).
+*Start* begins. The top bar has *Menu*, the speed (x1, x2, x4) and the clock (game minutes and seconds).
+
+**The map.** Left click chooses a unit or a building. Drag a box to choose several units. With units chosen, a click on
+the ground moves them, a click on an enemy attacks it; the *Attack* button makes a click on the ground attack-move.
+Right click orders too. The wheel zooms. Scroll with the edge of the screen, the arrows, WASD or a middle drag.
+Ctrl+1 to 9 makes a group, 1 to 9 calls it, twice centres on it. Esc lets go. Space goes to the last alarm. P pauses.
+On a phone: tap, drag, two fingers to scroll and zoom.
+
+**The panel** (right, or below on a phone). The small map is on top. Under it: sand, helium and power ("made, used").
+Then what you have chosen: its health, its queue and its list. *Build* lists the buildings of your side with the price and
+the time; a building in grey says why it cannot be built yet (*too little sand*, *needs Hive*, *no signal here*).
+Click a building in the list, then a green square on the map. A building that makes units shows its list under the
+selection; click a unit to queue it.
+
+**Your units and enemies.** Your units and buildings have a cyan ring or a cyan bar under them; the enemy's are red.
+Bars over a unit show its health when it is hurt or chosen (green, amber, red as it gets low).
+
+**Power.** Buildings use power and some make it. With less power than is used, everything goes at half pace; the panel
+says so.
+
+**Sand and helium.** Sand pays for most things. Each side gathers it in its own way: Quorum with motes from a hive
+(give the hive a field by a click on the ground), Mandate with haulers to a refinery, Remnant with borers. A main building
+scrapes together a little sand by itself.
+
+**Night.** A band of shadow moves from south to north. Solar power gives nothing in it and everybody sees less.
+
+**The end.** A battle ends when the core says one side has won. The end screen shows time, made, lost and alive; *Play again*
+starts the same battle again.
+
+## Not there yet
+- The scripted battles (web/battle-shots.mjs) play one battle per side; their balance is not judged here.
+- No sound is checked in the build; the sound test runs in node.
+- The title picture is a frame of the introduction; there is no title logo.
+- Most of the map is black until it has been seen (the fog is the game; a minimap of the known land is not there).
+- Watch mode is checked by picture only; the mouse play in the check covers the Quorum side's hive and the trial setup.
+- Frame time in a real browser is not measured.
+- Languages: English and Danish only.

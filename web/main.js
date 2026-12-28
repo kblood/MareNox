@@ -296,6 +296,8 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null }) {
   nox.pageAt = pageAt;
   nox.centre = centre;
   nox.speed = (s) => setSpeed(s);
+  // the test's fast forward: n ticks at once and one picture (a human waits for the same ticks at x4)
+  nox.advance = (n) => { if (battle && !battle.over) { doTicks(n); drawFrame(0); } return core.ticks(); };
   setSpeed(1);
   sizeView();
   // the camera starts on our first building

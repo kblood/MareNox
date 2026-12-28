@@ -20,7 +20,7 @@ const MINI = [0x2f2d36, 0x8d868c, 0x4b2a73, 0x47444d, 0x66616a, 0x1c1b22, 0xb7c2
 // which unit picture cell shows each of the 8 directions: [column, mirrored]; columns N, NE, E, SE, S (docs/ART.md)
 const DIR_CELL = [[2, 0], [3, 0], [4, 0], [3, 1], [2, 1], [1, 1], [0, 0], [1, 0]];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];          // 4 x 4 threshold for the dither
-const WHITE = '#f4f8ff', INK = '#0b0d17', GREEN = '#5cc45a', AMBER = '#ffc648', RED = '#d8372f';
+const WHITE = '#f4f8ff', INK = '#0b0d17', GREEN = '#5cc45a', AMBER = '#ffc648', RED = '#d8372f', CYAN = '#6fe3ea';
 
 // A number that looks random per tile, the same on every run. Picks the kind of ground picture.
 export function tileHash(x, y) {
@@ -427,6 +427,8 @@ export function createView(canvas, core, opt = {}) {
         const s = buildingSprite(k, slot);
         ctx.drawImage(s, frame * w * TILE, 0, w * TILE, h * TILE, sxOf(core.b_x[b]), syOf(core.b_y[b]),
           sxOf(core.b_x[b] + w) - sxOf(core.b_x[b]), syOf(core.b_y[b] + h) - syOf(core.b_y[b]));
+        ctx.fillStyle = slot === me ? CYAN : RED;
+        ctx.fillRect(sxOf(core.b_x[b]), syOf(core.b_y[b] + h) - Math.max(2, 2 * c.zoom), sxOf(core.b_x[b] + w) - sxOf(core.b_x[b]), Math.max(2, 2 * c.zoom));
       }
       // units, from the top down; a unit that is hit or chosen gets its bar
       const uList = [];
@@ -439,6 +441,15 @@ export function createView(canvas, core, opt = {}) {
         uList.push([u, x, y]);
       }
       uList.sort((p, q) => p[2] - q[2]);
+      // who is whose: a ring under each unit, a bar under each building (cyan ours, red theirs), so the two sides never look alike
+      const ts = tileSize(), zz = Math.max(1, c.zoom);
+      for (const [u, x, y] of uList) {
+        ctx.strokeStyle = slotOfUnit(u) === me ? CYAN : RED;
+        ctx.lineWidth = zz;
+        ctx.beginPath();
+        ctx.ellipse(sxOf(x) + ts / 2, syOf(y) + ts * 0.86, ts * 0.34, ts * 0.12, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       for (const [u, x, y] of uList) {
         const k = core.u_kind[u], slot = slotOfUnit(u);
         const shooting = hasAim[u] && age(T, aimT[u]) <= 3;

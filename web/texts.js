@@ -5,6 +5,7 @@ export const TEXT = {
   'ui.sand': { en: 'Sand', da: 'Sand' },
   'ui.helium': { en: 'Helium', da: 'Helium' },
   'ui.power': { en: 'Power', da: 'Strøm' },
+  'ui.power_mu': { en: 'Power {m} made, {u} used', da: 'Strøm {m} lavet, {u} brugt' },
   'ui.power_short': { en: 'Power short: half pace', da: 'Lidt strøm: halv fart' },
   'ui.build': { en: 'Build', da: 'Byg' },
   'ui.attack': { en: 'Attack', da: 'Angreb' },
@@ -80,7 +81,7 @@ export const TEXT = {
   'game.defeat': { en: 'Defeat', da: 'Nederlag' },
   'game.made': { en: 'Made {n}', da: 'Lavet {n}' },
   'game.lost': { en: 'Lost {n}', da: 'Tabt {n}' },
-  'game.alive': { en: 'Alive {n}', da: 'I live {n}' },
+  'game.alive': { en: 'Alive {n}', da: 'Levende {n}' },
   'game.again': { en: 'Play again', da: 'Spil igen' },
   'game.watch': { en: 'Two computers play. Click the map to look.', da: 'To computere spiller. Klik på kortet for at se.' },
 };

@@ -3,11 +3,13 @@
 // Opens the one-file bundle from file:// muted, takes the pictures (menu, battle at 0, 60, 180, 400 s of game time
 // for each of the three sides on 1280 x 720, one on a phone, a scene), then plays with the mouse: starts a trial battle,
 // places a building, makes a unit, drags a box, gives an attack order, and checks each through window.nox.
+// Then three whole battles against the computer (battle-shots.mjs): a picture every 30 s of game time.
 // Any error in the console or on the page, or a failed check, makes the run fail.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { runBattles } from './battle-shots.mjs';
 
 const [, , bundleArg = 'web/built/mare-nox.html', outArg = 'test-results/shots'] = process.argv;
 const bundle = path.resolve(bundleArg);
@@ -209,6 +211,13 @@ async function playWithMouse() {
   }
 }
 await playWithMouse();
+
+// three whole battles, one per side against the computer, a picture every 30 s of game time (battle-shots.mjs)
+try {
+  await runBattles({ openPage, shot, check, step });
+} catch (e) {
+  errors.push('scripted battles: ' + (e && e.message ? e.message.split('\n')[0] : e));
+}
 
 await browser.close();
 writeFileSync(path.join(out, 'report.txt'), log.join('\n') + '\n' + (errors.length ? errors.join('\n') + '\n' : 'no errors\n'));
