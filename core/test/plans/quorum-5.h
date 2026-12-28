@@ -1,8 +1,10 @@
-/* Mission 5 of the Quorum (missions/quorum-5.toml): the invoice (Q5). The watcher keeps the freight in sight; the glass fires at
- * it in the sun. See docs/missions/quorum.md. */
-/* the invoice (Q5): the watcher goes to the landing edge and keeps the freight in sight; the glass fires at the freight when it is
- * charged and both the glass and the freight stand in the sun (a glass cannot fire into shadow). The fighters hit what the fog shows
- * (goal_order). */
+/* Mission 5 of the Quorum (missions/quorum-5.toml): the invoice (Q5). A watcher keeps the freight in sight from a post north of the
+ * landing; the glass fires at the freight in the sun; the idle fighters hold the glass when the raids come at it. See
+ * docs/missions/quorum.md, Q5. */
+/* the invoice (Q5): a watcher is made when none is left (at least 150 ticks after the last one) and goes to the post (12, 22), four
+ * tiles north of the landing (12, 26). The glass fires at the freight when the fog shows it, the glass is charged (GLASS_READY) and
+ * both stand in the sun: a glass cannot fire into shadow. When an enemy is within 6 tiles of the glass, the idle fighters go and hold
+ * it. Otherwise the plan returns 0 and goal_order (core/test/person.c) has the fighters hit what the fog shows. */
 static int plan_quorum_5(void)
 {
     static int watch_made = -1000;          /* the tick the last watcher was made: the raids kill it, so a new one comes */
