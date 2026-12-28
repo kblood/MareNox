@@ -50,7 +50,9 @@ One file for both machines, 880 KB, DD. `layout.py` says where everything is; `m
 - **Track format** (`disk/mfm.py` writes it, `disk/floppy.c` reads it): AmigaDOS: 160 tracks (cylinder t / 2, head t % 2, 0 the lower
   head), 11 sectors of 512 bytes, each sector `$4489 $4489`, then the info long (`$FF`, track, sector, sectors left), the label
   (4 longs, zero), the header checksum, the data checksum and the data; a long is coded as its odd bits then its even bits, each
-  block in its own run of odd then even parts; clock bits are MFM's.
+  block in its own run of odd then even parts; clock bits are MFM's. A checksum is the XOR of the raw (coded) longs of its block,
+  odd and even parts alike, masked with `$55555555`: the header's covers the info and the label (10 longs), the data's the 256 data
+  longs. (The first version XORed the decoded values; the emulator's drive showed the rule above, the PC's tests did not.)
 
 ### The calls (`disk/loader.h`)
 The game calls `nox_load_use(nox_floppy_track)` once, then:

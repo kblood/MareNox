@@ -42,22 +42,24 @@ int nox_floppy_decode(const unsigned char *raw, unsigned long track, unsigned ch
         sector = (info >> 8) & 0xFF;
         if (sector >= NOX_SECTORS || got[sector])
             continue;
-        /* the label: 4 longs, odd part at p + 8, even part at p + 24 */
-        sum = info;
-        for (i = 0; i < 4; i++)
-            sum ^= decode_long(p + 8 + 4 * i, p + 24 + 4 * i);
-        if (decode_long(p + 40, p + 44) != sum)           /* header checksum */
-            continue;
+        /* the header checksum: the XOR of the raw longs of the info and the label (10 longs, both parts) */
         sum = 0;
-        for (i = 0; i < 128; i++) {                       /* the data: 128 longs, odd part at p + 56 */
+        for (i = 0; i < 10; i++)
+            sum ^= long_at(p + 4 * i);
+        if (decode_long(p + 40, p + 44) != (sum & 0x55555555UL))
+            continue;
+        /* the data: 128 longs, odd part at p + 56, even part 512 bytes later; the checksum is the XOR of all 256 raw longs */
+        sum = 0;
+        for (i = 0; i < 256; i++)
+            sum ^= long_at(p + 56 + 4 * i);
+        for (i = 0; i < 128; i++) {
             value = decode_long(p + 56 + 4 * i, p + 56 + 512 + 4 * i);
-            sum ^= value;
             data[4 * i] = (unsigned char)(value >> 24);
             data[4 * i + 1] = (unsigned char)(value >> 16);
             data[4 * i + 2] = (unsigned char)(value >> 8);
             data[4 * i + 3] = (unsigned char)value;
         }
-        if (decode_long(p + 48, p + 52) != sum)           /* data checksum */
+        if (decode_long(p + 48, p + 52) != (sum & 0x55555555UL))
             continue;
         for (i = 0; i < 512; i++)
             out[sector * 512 + i] = data[i];

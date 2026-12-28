@@ -26,16 +26,22 @@ def encode_block(values):
     return [encode_long(v >> 1) for v in values] + [encode_long(v) for v in values]
 
 
+def checksum(raw):
+    """The checksum of a block: the XOR of its raw (coded) longs, odd and even parts alike, with the clock bits
+    masked off. The Amiga's own rule: the header's checksum covers the info and the label, the data's the data."""
+    c = 0
+    for v in raw:
+        c ^= v
+    return c & 0x55555555
+
+
 def sector_longs(track, sector, data):
     info = (0xFF << 24) | (track << 16) | (sector << 8) | (layout.SECTORS - sector)
     label = [0, 0, 0, 0]
-    header_sum = info ^ label[0] ^ label[1] ^ label[2] ^ label[3]
+    head = encode_block([info]) + encode_block(label)
     values = [int.from_bytes(data[i:i + 4], "big") for i in range(0, layout.SECTOR, 4)]
-    data_sum = 0
-    for v in values:
-        data_sum ^= v
-    longs = encode_block([info]) + encode_block(label) + encode_block([header_sum]) + encode_block([data_sum])
-    longs += encode_block(values)
+    body = encode_block(values)
+    longs = head + encode_block([checksum(head)]) + encode_block([checksum(body)]) + body
     return longs
 
 
