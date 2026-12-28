@@ -131,6 +131,8 @@ Task:
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-1.scene`):
 
+- Screen 0 (the side, first in the scene) en: "You lead the Mandate.|We are few and costly.|The switch goes back to Earth."
+- Screen 0 da: "Du leder Mandatet.|Vi er få og dyre.|Kontakten skal tilbage."
 - Screen 1 en: "Haab is down on rock. Good.|We have 400 sand and no helium.|Helium lies in the dark sand."
 - Screen 1 da: "Haab står på sten. Godt.|Vi har 400 sand og ingen helium.|Helium ligger i det mørke sand."
 - Screen 2 en: "A freight landed south of the sand.|Its core is lit. It counts us.|Destroy it."

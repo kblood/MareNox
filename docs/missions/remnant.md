@@ -106,6 +106,8 @@ behind = [9, 9]
   - da: "Hold porten, til skyggen|er gået en gang over havet.|Minen må ikke falde."
   - en: "Hold the gate until the shade|has crossed the sea once.|The minehead must not fall."
 - Briefing (Old Bo)
+  - side (first in the scene), da: "Du leder De Efterladte.|Vi graver, gemmer os og genbruger."
+  - side (first in the scene), en: "You lead the Remnant.|We dig, hide and reuse."
   - screen 1, da: "Denne her står ved porten.|Mandatets folk kommer op ad randen.|De vil til åbningerne."
   - screen 1, en: "This one stands at the gate.|Mandate troopers climb the rim.|They want the gaps."
   - screen 2, da: "Porten står midt på randen.|Åbningerne mod vest og øst|er også veje. Hold dem åbne."
@@ -225,7 +227,7 @@ behind = [4, 8]
   - da: "Ødelæg alle Mandatets bygninger|på Mørksandet."
   - en: "Destroy every Mandate building|on the Dark Sand."
 - Briefing (Signe Marr)
-  - screen 1, da: "Mørksandet er deres nu.|Vi har gravet under dem.|Helium kommer hjem."
+  - screen 1, da: "Det mørke sand er deres nu.|Vi har gravet under dem.|Helium kommer hjem."
   - screen 1, en: "The dark sand is theirs now.|We dug under them.|The helium comes home."
   - screen 2, da: "Deres raffinaderi står oven på os.|Høsterne kommer for at hente.|Lad dem komme."
   - screen 2, en: "Their refinery stands on top of us.|The haulers come to fetch.|Let them come."
