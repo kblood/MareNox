@@ -173,11 +173,15 @@ void panel_radio(u8 nr)
 
 void panel_clock(u16 s)
 {
-    u8 m = 0;
-    while (s >= 60) {
-        s -= 60;
-        m++;
+    u16 q = 0, d;
+    u8 m;
+    for (d = 1024; d; d >>= 1) {           /* minutes by restoring division: a library call would cost bytes */
+        if (s >= (u16)(60u * d)) {
+            s = (u16)(s - (u16)(60u * d));
+            q = (u16)(q + d);
+        }
     }
+    m = (u8)q;
     rows[4][1] = 0;
     say_number(4, m < 10 ? 2 : 1, m < 10 ? 1 : 2, m ? 1 : 2, m);
     rows[4][3] = 26;                       /* : */

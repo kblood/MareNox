@@ -100,7 +100,7 @@ COLD static void new_game(u8 me, u8 other, u8 is_demo)
     }
     seed = (u16)((frames << 8) | 0x5A);
     if (free) {
-        nox_start(CHARSET, me, other, (u8)(frames % NOX_SUN_LOOP), seed);
+        nox_start(CHARSET, me, other, mod_wide(frames, NOX_SUN_LOOP), seed);
         nox_put_bld(MAIN[me], 3, 3);
         nox_put_bld(MAIN[other], 26, 27);
         nox_computer(1);
@@ -306,7 +306,8 @@ static void tunes(void)
     u8 i, war = 0, w = nox_winner();
     if (demo) {
         if (w != NOX_NONE) {
-            war_new((u8)(frames % 3), (u8)((frames % 3) == 2 ? 0 : (frames % 3) + 1), 1);
+            u8 k = mod3_small(frames);
+            war_new(k, (u8)(k == 2 ? 0 : k + 1), 1);
         }
         return;
     }

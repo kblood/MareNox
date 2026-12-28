@@ -87,21 +87,25 @@ static const u8 AWAY[5] = {0, 1, 255, 2, 254};
 
 static void do_line(void)
 {
-    u8 op = m_line[1], a = m_line[2], b = m_line[3], x = m_line[4], y = m_line[5], i, h;
+    u8 op = m_line[1], a = m_line[2], b = m_line[3], x = m_line[4], y = m_line[5], i, h, row = 0, col = 0;
     switch (op) {
     case NOX_MO_UNIT:
         put_near(a, b, x, y);
         break;
     case NOX_MO_HOUSE:
     case NOX_MO_RAISE:
-        for (i = 0; i < 25; i++) {           /* somebody may stand there: then beside it */
-            h = bld_put(a, (u8)(x + AWAY[i % 5]), (u8)(y + AWAY[i / 5]),
+        for (i = 0; i < 25; i++) {           /* somebody may stand there: then beside it; no division (C64: 8-bit code) */
+            h = bld_put(a, (u8)(x + AWAY[col]), (u8)(y + AWAY[row]),
                         (u8)(op == NOX_MO_RAISE ? (nox_b_seconds[a] * 5) >> 1 : 0));
             if (h != NOX_NONE) {
                 if (b < 8) {
                     g_tag[b] = (u8)(h | NOX_BLD);
                 }
                 break;
+            }
+            if (++col == 5) {
+                col = 0;
+                row++;
             }
         }
         break;

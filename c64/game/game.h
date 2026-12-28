@@ -21,6 +21,47 @@ typedef int i16;
 
 #define ME 0                              /* the player's slot; the computer has the other */
 
+/* Remainders with no division: the compiler turns a loop of subtractions into a call of the library's division (about 100
+ * bytes each, and the C64 has little room). Each is exact for every byte it is given. */
+__attribute__((noinline, unused)) static u8 mod3_small(u8 x)    /* 4 is 1 mod 3: three folds leave at most 7 */
+{
+    x = (u8)((x & 3) + (x >> 2));
+    x = (u8)((x & 3) + (x >> 2));
+    x = (u8)((x & 3) + (x >> 2));
+    if (x >= 3) {
+        x = (u8)(x - 3);
+    }
+    if (x >= 3) {
+        x = (u8)(x - 3);
+    }
+    return x;
+}
+__attribute__((noinline, unused)) static u8 mod6_small(u8 x)    /* the residue mod 3, and the parity picks 0-2 or 3-5 */
+{
+    u8 c = mod3_small(x);
+    if ((c & 1) != (x & 1)) {
+        c = (u8)(c + 3);
+    }
+    return c;
+}
+#if NOX_SUN_LOOP < 32 || NOX_SUN_LOOP > 63
+#error "mod_wide: needs 8 times the divisor above 255 (n from 32 to 63)"
+#endif
+__attribute__((noinline, unused)) static u8 mod_wide(u8 x, u8 n) /* n from 32 to 63: restoring division, three steps */
+{
+    u16 r = x, d = n;
+    if (r >= 4 * d) {
+        r -= 4 * d;
+    }
+    if (r >= 2 * d) {
+        r -= 2 * d;
+    }
+    if (r >= d) {
+        r -= d;
+    }
+    return (u8)r;
+}
+
 /* ---- the screen ---- */
 #define SCREEN ((u8 *)0xC400)
 #define COLOUR ((u8 *)0xD800)

@@ -313,7 +313,7 @@ static void press_menu(u8 i)
         sfx = SFX_CLICK;
         break;
     case DO_SIDE:
-        war_story(a, free_war ? (u8)(FREE_WAR + (frames & 7)) : progress.won[a] % 6);
+        war_story(a, free_war ? (u8)(FREE_WAR + (frames & 7)) : mod6_small(progress.won[a]));
         break;
     case DO_LANGUAGE:
         lang ^= 1;
@@ -325,7 +325,7 @@ static void press_menu(u8 i)
         sfx = SFX_CLICK;
         break;
     case DO_LEVEL:
-        comp_level = (u8)((comp_level + 1) % 3);
+        comp_level = mod3_small((u8)(comp_level + 1));
         sfx = SFX_CLICK;
         say_text(3, 29, 10, CYAN, (u8)(T_LVL_0 + comp_level));
         save_progress();
