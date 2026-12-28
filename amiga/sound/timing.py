@@ -18,6 +18,9 @@ def main():
     rows = [tuple(map(int, row)) for row in re.findall(r"^sound (\d+) (\d+) (\d+) (\d+)$", text, re.M)]
     tunes, _ = convert.inputs()
     assert len(rows) == len(tunes) and "of the Amiga in" in text, text
+    calibration = re.search(r"^timer calibration (\d+)$", text, re.M)
+    if not calibration or not 990 <= int(calibration[1]) <= 1040:
+        raise SystemExit("unexpected CIA-A count for 10,004 cycles: " + (calibration[1] if calibration else "missing"))
     failures = []
     for expected, ((name, tune), (index, frames, total, worst)) in enumerate(zip(tunes, rows)):
         count = tune.speed * tune.rows * len(tune.play) + (60 if tune.once else tune.speed * tune.rows)

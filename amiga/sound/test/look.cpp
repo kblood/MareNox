@@ -9,6 +9,7 @@ struct SoundLook : Look {
         int count;
         if (!(args >> count) || count < 1 || count > 40 || !there() || word(8) != 1)
             throw std::runtime_error("no completed sound timing report");
+        std::cout << "timer calibration " << word(9 + 5 * count) << std::endl;
         for (int i = 0; i < count; ++i) {
             int at = 9 + 5 * i;
             std::cout << "sound " << word(at) << " " << word(at+1) << " "

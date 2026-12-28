@@ -8,7 +8,7 @@
 #define CIA_CRA (*(volatile unsigned char *)0xbfee01UL)
 #define REPORT_WORDS 5
 
-volatile unsigned short told[9 + REPORT_WORDS * SND_TUNE_COUNT];
+volatile unsigned short told[10 + REPORT_WORDS * SND_TUNE_COUNT];
 
 static unsigned short now(void)
 {
@@ -48,6 +48,12 @@ int main(void)
     CIA_TA_HI = 0xff;
     CIA_CRA = 0x11;
     for (i = 0; i < 8; ++i) told[i] = (unsigned short)((i * 0x1b35) ^ 0x4a7d);
+    {
+        unsigned short start = now();
+        /* DBRA takes 10 cycles when taken, plus the 14-cycle exit. */
+        __asm__ __volatile__("move.w #999,%%d0\n1: dbra %%d0,1b" : : : "d0", "cc", "memory");
+        told[9 + REPORT_WORDS * SND_TUNE_COUNT] = (unsigned short)(start - now());
+    }
     for (t = 0; t < SND_TUNE_COUNT; ++t) {
         unsigned long total = 0;
         unsigned int next_fx = 0;

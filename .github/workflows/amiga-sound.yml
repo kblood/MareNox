@@ -52,6 +52,7 @@ jobs:
           cmake --build ~/look --target look -j 4
 
       - name: Read the A500 cycle counts
+        shell: bash
         run: |
           mkdir -p test-results/amiga-sound
           roms=~/vamiga/Resources/Assets.xcassets/Binary
