@@ -298,6 +298,10 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null }) {
   nox.speed = (s) => setSpeed(s);
   setSpeed(1);
   sizeView();
+  // the camera starts on our first building
+  for (let b = 0; b < core.BPS; b++) {
+    if (core.b_kind[b] !== NONE) { centre(core.b_x[b] + 1, core.b_y[b] + 1); break; }
+  }
   if (ticks !== null) {
     // the picture for the build machine: play the ticks at once, draw one frame, stop
     doTicks(ticks);

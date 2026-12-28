@@ -80,95 +80,114 @@ for (let a = 0; a < 3; a++) {
 }
 
 // ---- the mouse: a real game from the menu ----
-{
+async function playWithMouse() {
   const { context, page } = await openPage(DESK, 'test=1&lang=en');
-  await page.getByRole('button', { name: 'Trial battle', exact: true }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.waitForFunction(() => window.nox && window.nox.ui && window.nox.core && window.nox.core.ticks() > 0, undefined, { timeout: 60000 });
-  step('battle started from the menu with the mouse');
-  await page.waitForTimeout(800);
-  await shot(page, 'play-00-start.png');
+  try {
+    await page.getByRole('button', { name: 'Trial battle', exact: true }).click();
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.waitForFunction(() => window.nox && window.nox.ui && window.nox.core && window.nox.core.ticks() > 0, undefined, { timeout: 60000 });
+    step('battle started from the menu with the mouse');
+    await page.waitForTimeout(800);
+    await shot(page, 'play-00-start.png');
 
-  // the main building of slot 0 (the first one), and where it stands
-  const main = await page.evaluate(() => {
-    const { core } = window.nox;
-    for (let b = 0; b < core.BPS; b++) if (core.b_kind[b] !== 255) return { b, x: core.b_x[b], y: core.b_y[b], kind: core.b_kind[b] };
-    return null;
-  });
-  check(main !== null, 'our main building stands');
+    // the main building of slot 0 (the first one), and where it stands
+    const main = await page.evaluate(() => {
+      const { core } = window.nox;
+      for (let b = 0; b < core.BPS; b++) if (core.b_kind[b] !== 255) return { b, x: core.b_x[b], y: core.b_y[b], kind: core.b_kind[b] };
+      return null;
+    });
+    check(main !== null, 'our main building stands');
 
-  // 1. place a building: pick one from the build list, then a green square
-  const before = await page.evaluate(() => window.nox.core.g_nb[0]);
-  await page.locator('.mn-build .mn-item:not(.mn-off)').first().click();
-  await page.waitForFunction(() => window.nox.ui.placing !== null, undefined, { timeout: 10000 });
-  const spot = await page.evaluate(() => {
-    const { core, ui } = window.nox;
-    for (let r = 2; r < 14; r++) {
-      for (let y = 0; y < core.W; y++) {
-        for (let x = 0; x < core.W; x++) {
-          if (Math.max(Math.abs(x - 4), Math.abs(y - 4)) === r && core.canBuild(ui.placing, x, y)) return { x, y };
+    // 1. place a building: pick one from the build list, then a green square
+    const before = await page.evaluate(() => window.nox.core.g_nb[0]);
+    await page.locator('.mn-build .mn-item:not(.mn-off)').first().click();
+    await page.waitForFunction(() => window.nox.ui.placing !== null, undefined, { timeout: 10000 });
+    const spot = await page.evaluate(() => {
+      const { core, ui } = window.nox;
+      for (let r = 2; r < 14; r++) {
+        for (let y = 0; y < core.W; y++) {
+          for (let x = 0; x < core.W; x++) {
+            if (Math.max(Math.abs(x - 4), Math.abs(y - 4)) === r && core.canBuild(ui.placing, x, y)) return { x, y };
+          }
         }
       }
-    }
-    return null;
-  });
-  check(spot !== null, 'a free square near the base to build on');
-  await page.evaluate(({ x, y }) => window.nox.centre(x, y), spot);
-  const at = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), spot);
-  await page.mouse.click(at.x, at.y);
-  await page.waitForFunction((n) => window.nox.core.g_nb[0] > n, before, { timeout: 10000 });
-  check(true, 'a building is placed by a click (count ' + before + ' to more)');
+      return null;
+    });
+    check(spot !== null, 'a free square near the base to build on');
+    await page.evaluate(({ x, y }) => window.nox.centre(x, y), spot);
+    const at = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), spot);
+    await page.mouse.click(at.x, at.y);
+    await page.waitForFunction((n) => window.nox.core.g_nb[0] > n, before, { timeout: 10000 });
+    check(true, 'a building is placed by a click (count ' + before + ' to more)');
 
-  // 2. choose our main building and make a unit from its list
-  await page.evaluate(({ x, y }) => window.nox.centre(x, y), { x: main.x, y: main.y });
-  const mainAt = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: main.x + 1, y: main.y + 1 });
-  await page.mouse.click(mainAt.x, mainAt.y);
-  await page.waitForFunction(() => window.nox.ui.building !== null, undefined, { timeout: 10000 });
-  const alive = () => page.evaluate(() => {
-    const { core } = window.nox;
-    let n = 0;
-    for (let u = 0; u < core.UPS; u++) if (core.u_kind[u] !== 255) n++;
-    return n;
-  });
-  const aliveBefore = await alive();
-  await page.locator('.mn-cmd .mn-item:not(.mn-off)').first().click();
-  await page.waitForFunction((n) => {
-    let k = 0;
-    for (let u = 0; u < window.nox.core.UPS; u++) if (window.nox.core.u_kind[u] !== 255) k++;
-    return k > n;
-  }, aliveBefore, { timeout: 120000 });
-  check(true, 'a unit is made from the building list (alive ' + aliveBefore + ' to more)');
-  await page.waitForTimeout(500);
+    // 2. choose our main building and make a unit from its list
+    await page.evaluate(({ x, y }) => window.nox.centre(x, y), { x: main.x, y: main.y });
+    const mainAt = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: main.x + 1, y: main.y + 1 });
+    await page.mouse.click(mainAt.x, mainAt.y);
+    await page.waitForFunction(() => window.nox.ui.building !== null, undefined, { timeout: 10000 });
+    const alive = () => page.evaluate(() => {
+      const { core } = window.nox;
+      let n = 0;
+      for (let u = 0; u < core.UPS; u++) if (core.u_kind[u] !== 255) n++;
+      return n;
+    });
+    const aliveBefore = await alive();
+    await page.locator('.mn-cmd .mn-item:not(.mn-off)').first().click();
+    await page.waitForFunction((n) => {
+      let k = 0;
+      for (let u = 0; u < window.nox.core.UPS; u++) if (window.nox.core.u_kind[u] !== 255) k++;
+      return k > n;
+    }, aliveBefore, { timeout: 120000 });
+    check(true, 'a unit is made from the building list (alive ' + aliveBefore + ' to more)');
+    await page.waitForTimeout(500);
 
-  // 3. drag a box round our first unit
-  const first = await page.evaluate(() => {
-    const { core } = window.nox;
-    for (let u = 0; u < core.UPS; u++) if (core.u_kind[u] !== 255) return { u, x: core.u_x[u], y: core.u_y[u] };
-    return null;
-  });
-  check(first !== null, 'a unit of ours stands on the map');
-  await page.evaluate(({ x, y }) => window.nox.centre(x, y), first);
-  const a = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: first.x - 2, y: first.y - 2 });
-  const z = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: first.x + 2, y: first.y + 2 });
-  await page.mouse.move(a.x, a.y);
-  await page.mouse.down();
-  await page.mouse.move(z.x, z.y, { steps: 8 });
-  await page.mouse.up();
-  await page.waitForFunction(() => window.nox.ui.selected.size > 0, undefined, { timeout: 10000 });
-  const sel = await page.evaluate(() => [...window.nox.ui.selected]);
-  check(sel.length > 0, 'a box selects ' + sel.length + ' unit(s)');
-  await shot(page, 'play-01-selected.png');
+    // 3. drag a box round our first unit
+    const first = await page.evaluate(() => {
+      const { core } = window.nox;
+      for (let u = 0; u < core.UPS; u++) if (core.u_kind[u] !== 255) return { u, x: core.u_x[u], y: core.u_y[u] };
+      return null;
+    });
+    check(first !== null, 'a unit of ours stands on the map');
+    await page.evaluate(({ x, y }) => window.nox.centre(x, y), first);
+    const a = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: first.x - 2, y: first.y - 2 });
+    const z = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: first.x + 2, y: first.y + 2 });
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(z.x, z.y, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForFunction(() => window.nox.ui.selected.size > 0, undefined, { timeout: 10000 });
+    const sel = await page.evaluate(() => [...window.nox.ui.selected]);
+    check(sel.length > 0, 'a box selects ' + sel.length + ' unit(s)');
+    await shot(page, 'play-01-selected.png');
 
-  // 4. an attack order: the attack button, then the ground beside them
-  await page.getByRole('button', { name: 'Attack', exact: true }).click();
-  const goal = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: first.x + 3, y: first.y + 3 });
-  await page.mouse.click(goal.x, goal.y);
-  await page.waitForFunction((list) => list.some((u) => window.nox.core.u_mode[u] === 2), sel, { timeout: 10000 });
-  check(true, 'an attack order is given (a unit in attack mode)');
-  await page.waitForTimeout(600);
-  await shot(page, 'play-02-ordered.png');
-  await context.close();
+    // 4. an attack order: the attack button, then the ground beside them
+    await page.getByRole('button', { name: 'Attack', exact: true }).click();
+    const goal = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: first.x + 3, y: first.y + 3 });
+    await page.mouse.click(goal.x, goal.y);
+    await page.waitForFunction((list) => list.some((u) => window.nox.core.u_mode[u] === 2), sel, { timeout: 10000 });
+    check(true, 'an attack order is given (a unit in attack mode)');
+    await page.waitForTimeout(600);
+    await shot(page, 'play-02-ordered.png');
+  } catch (e) {
+    // what the page looked like and what the core says, for the next run to show
+    const state = await page.evaluate(() => {
+      const nx = window.nox || {};
+      const c = nx.core, u = nx.ui;
+      if (!c) return { noCore: true };
+      const items = [...document.querySelectorAll('.mn-item')].map((x) => x.className + ' | ' + x.textContent.slice(0, 60));
+      return { ticks: c.ticks(), sand: c.g_sand[0], helium: c.g_he4[0], nb: c.g_nb[0],
+        buildings: [...Array(c.BPS).keys()].map((b) => [c.b_kind[b], c.b_x[b], c.b_y[b], c.b_left[b]]).filter((q) => q[0] !== 255),
+        placing: u ? u.placing : null, building: u ? u.building : null, selected: u ? [...u.selected] : null, items };
+    }).catch((err) => ({ evaluateFailed: String(err) }));
+    writeFileSync(path.join(out, 'play-error-state.json'), JSON.stringify(state, null, 1));
+    await page.screenshot({ path: path.join(out, 'play-error.png') }).catch(() => {});
+    errors.push('mouse play: ' + (e && e.message ? e.message.split('\n')[0] : e));
+    step('FAILED mouse play: ' + (e && e.message ? e.message.split('\n')[0] : e));
+  } finally {
+    await context.close();
+  }
 }
+await playWithMouse();
 
 await browser.close();
 writeFileSync(path.join(out, 'report.txt'), log.join('\n') + '\n' + (errors.length ? errors.join('\n') + '\n' : 'no errors\n'));
