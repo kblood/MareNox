@@ -32,6 +32,9 @@ int main(int argc, char **argv)
         return 2;
     if (nox_unpack(next_byte, &src, out, size) != 0) {
         printf("unpack: the stream is bad\n");
+        free(out);
+        fclose(src.f);
+        fclose(want);
         return 1;
     }
     for (i = 0; i < size; i++) {
@@ -42,5 +45,8 @@ int main(int argc, char **argv)
         }
     }
     printf(bad ? "unpack: differs at %lu\n" : "unpack: OK, %lu bytes\n", i);
+    free(out);
+    fclose(src.f);
+    fclose(want);
     return bad ? 1 : 0;
 }

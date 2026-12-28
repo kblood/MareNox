@@ -372,13 +372,12 @@ def loader():
     packed = [layout.pack_file(name, data) for name, data in files.items()]
     adf, file_size, memory = make_adf("loadtest", loader_sources(), [], packed)
     lines = ["# the loader on the Amiga: four files from the disk; for each, the status, size and sum (high and low word) are told",
-             "told 0 %d %d" % (MARK0, WAIT_PICTURES), "told 8 1 %d" % WAIT_PICTURES]
+             "# the picture order comes before the words: it prints the registers (the reader's first stages, see loadtest.c)",
+             "told 0 %d %d" % (MARK0, WAIT_PICTURES), "told 8 1 %d" % WAIT_PICTURES, "picture end 99"]
     for k, (name, data) in enumerate(files.items()):
         total = sum(data)
         words = [0, len(data), (total >> 16) & 0xFFFF, total & 0xFFFF]
         lines += ["word %d %d" % (13 + 4 * k + j, v) for j, v in enumerate(words)]
-    lines += ["word %d 1" % (30 + k) for k in range(24)]   # a diagnostic: the reader's stages, printed as the words' values
-    lines.append("picture end 99")
     (OUT / "loadtest.orders").write_text("\n".join(lines) + "\n")
     print("loader: %s, program %d bytes on the disk, %d files packed as %s"
           % (adf.name, file_size, len(packed), [(p[0], len(p[1]), p[3]) for p in packed]))

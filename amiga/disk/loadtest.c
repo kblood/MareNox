@@ -9,6 +9,7 @@
 #define DEST_BYTES 40000UL
 
 static nox_u8 dest[DEST_BYTES];
+static unsigned long regs[16];
 
 static const char *const names[FILES] = { "text", "noise", "empty", "pattern" };
 
@@ -37,6 +38,14 @@ int main(void)
     for (k = 0; k < NOX_DIAG; k++)                             /* the reader's stages, told from word 30 */
         told[30 + k] = nox_diag[k];
     told[TELL_DONE] = 1;
+    /* the first fifteen stages in D0 to D7 and A0 to A6 (A7 is the stack): the order "picture" prints the registers */
+    for (k = 0; k < 15; k++)
+        regs[k] = nox_diag[k];
+    {
+        register unsigned long *p __asm__("a0") = regs;
+        __asm__ volatile("movem.l (%0),%%d0-%%d7/%%a0-%%a6" : : "a"(p) : "memory",
+                         "d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a1", "a2", "a3", "a4", "a5", "a6");
+    }
     for (;;)
         ;
     return 0;
