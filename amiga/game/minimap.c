@@ -11,16 +11,9 @@ static void fill_bytes(void *p, int v, unsigned long n)
         *b++ = (nox_u8)v;
 }
 
-static void copy_bytes(void *d, const void *s, unsigned long n)
-{
-    nox_u8 *a = (nox_u8 *)d;
-    const nox_u8 *b = (const nox_u8 *)s;
-    while (n--)
-        *a++ = *b++;
-}
-
 #define MM_WINDOW_W 15
 #define MM_WINDOW_H 14
+#define ROW_LONGS (MM_DOTS / sizeof(unsigned long))
 
 /* the ground's colour, by NOX_G_* (dust, sand, dark, rock, boulder, rim, ice) */
 static const nox_u8 mm_ground[7] = {PC_DUST2, PC_RUST2, PC_DUST1, PC_STEEL1, PC_STEEL3, PC_RUST1, PC_CYAN1};
@@ -31,7 +24,7 @@ static nox_u8 mm_over[NOX_TILES];
 #define OVER_MAX 512
 static nox_u16 over_list[OVER_MAX];
 static int over_n, over_full;
-static nox_u8 shadow[MM_DOTS][MM_DOTS];
+static unsigned long shadow[MM_DOTS][ROW_LONGS];
 static int next_row;
 
 void mm_reset(void)
@@ -113,16 +106,19 @@ static int colour_of(int fogv, int tile)
     if (over == 2) return PC_RED1;
     if (over == 3) return PC_WHITE;
     if (over == 4) return PC_RED0;
+    if (fogv == 1) return PC_DUST0;
     g = m_ground[tile] & 7;
     if (g > 6) g = 0;
-    return fogv == 1 ? PC_DUST0 : mm_ground[g];
+    return mm_ground[g];
 }
 
 void mm_frame(pnl_canvas *cv, int slot, int rows, int cam_x, int cam_y)
 {
     int r, x, y, tile, x0, x1, y0, y1, c, fogv, run, ty;
     int sh = MM_SHIFT, base_y = -1;
-    nox_u8 base[MM_DOTS], row[MM_DOTS];
+    unsigned long base_words[ROW_LONGS], row_words[ROW_LONGS];
+    nox_u8 *base = (nox_u8 *)base_words, *row = (nox_u8 *)row_words;
+    unsigned int i;
     if (!cv) return;
     if (rows < 1) rows = 1;
     if (rows > MM_DOTS) rows = MM_DOTS;
@@ -132,19 +128,25 @@ void mm_frame(pnl_canvas *cv, int slot, int rows, int cam_x, int cam_y)
     y0 = cam_y << sh;
     y1 = ((cam_y + MM_WINDOW_H) << sh) - 1;
     for (r = 0; r < rows; r++) {
+        const nox_u8 *last;
         y = next_row;
         next_row = (next_row + 1) % MM_DOTS;
+        last = (const nox_u8 *)shadow[y];
         ty = y >> sh;
         if (ty != base_y) {
+            const nox_u8 *fog_row = &s_fog[slot][NOX_CELL(0, ty)];
             base_y = ty;
             tile = NOX_TILE(0, ty);
             for (x = 0; x < NOX_W; x++, tile++) {
-                fogv = s_fog[slot][NOX_CELL(x, ty)];
+                fogv = fog_row[x >> NOX_FS];
                 c = colour_of(fogv, tile);
-                fill_bytes(base + (x << sh), c, 1 << sh);
+                base[x << sh] = (nox_u8)c;
+                if (MM_SHIFT)
+                    base[(x << sh) + 1] = (nox_u8)c;
             }
         }
-        copy_bytes(row, base, MM_DOTS);
+        for (i = 0; i < ROW_LONGS; i++)
+            row_words[i] = base_words[i];
         if (y == y0 || y == y1)
             fill_bytes(row + x0, PC_WHITE, (unsigned long)(x1 - x0 + 1));
         else if (y > y0 && y < y1)
@@ -152,13 +154,18 @@ void mm_frame(pnl_canvas *cv, int slot, int rows, int cam_x, int cam_y)
         /* write runs of equal colour where the dot differs from the last picture */
         x = 0;
         while (x < MM_DOTS) {
-            if (row[x] == shadow[y][x]) { x++; continue; }
+            if (x % sizeof(unsigned long) == 0 && row_words[x / sizeof(unsigned long)] == shadow[y][x / sizeof(unsigned long)]) {
+                x += sizeof(unsigned long);
+                continue;
+            }
+            if (row[x] == last[x]) { x++; continue; }
             run = x;
             c = row[x];
-            while (x < MM_DOTS && row[x] == c && row[x] != shadow[y][x]) x++;
+            while (x < MM_DOTS && row[x] == c && row[x] != last[x]) x++;
             pnl_fill(cv, PNL_X + run, PNL_Y + y, x - run, 1, c);
         }
-        copy_bytes(shadow[y], row, MM_DOTS);
+        for (i = 0; i < ROW_LONGS; i++)
+            shadow[y][i] = row_words[i];
         if (cv->poll) cv->poll();
     }
 }
