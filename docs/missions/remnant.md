@@ -314,7 +314,7 @@ timetable = """
 180  move @eastgap
 180  say eastgap
 270  say hold
-300  unit 2 trooper @landing
+300  unit 1 trooper @landing
 300  attack @pad
 300  say wave1
 390  unit 1 trooper @landing
@@ -361,7 +361,7 @@ ne = [27, 6]
   - en: "The mole is lost, and Signe with it.|The names are not read."
 - What the places are: `start` is north of the rim, west; `hide` is in the south-west, out of the enemy's sight; `shaft` is the friends' shaft in the south-west; `patrol` is a Mandate trooper pair on the west side; `pad` is the Last Pad, a rock ring in the south-east, the goal; `eye` is where the Quorum watcher stands, 5 tiles north of the pad, so it sees a unit that hides there but is not within 3 tiles of it; `eastgap` is the east rim gap, and `ne` is where the east-gap troopers come from, north of the rim; `landing` is the south edge, where the waves come up.
 - Enemy at 0 s: the Mandate guard stands at `pad` (`trooper` x2 and a `bulwark`, `move` orders), `trooper` x2 at `patrol`, and the Quorum `watcher` at `eye`.
-- Enemy and friends, by time: at 0 s the Mandate guard stands at `pad` (2 troopers and a bulwark, `move` orders) and the Quorum watcher at `eye`. At 180 s two throwers and an ox come up at `shaft` (ours), and two troopers come from `ne` to `eastgap`. At 300 s two troopers come from `landing` with `attack` to `pad`, and at 390 s one trooper does (the two waves; the second wave has one trooper).
+- Enemy and friends, by time: at 0 s the Mandate guard stands at `pad` (2 troopers and a bulwark, `move` orders) and the Quorum watcher at `eye`. At 180 s two throwers and an ox come up at `shaft` (ours), and two troopers come from `ne` to `eastgap`. At 300 s one trooper comes from `landing` with `attack` to `pad`, and at 390 s one more does (the two waves; each has one trooper).
 - Events (the words said, from the timetable)
   - 20 s, da: "Astronauter og bolværk har pladsen.|Et Kvorum-øje ser fra nord."
   - 20 s, en: "Troopers and a bulwark hold the pad.|A Quorum eye watches from the north."
@@ -373,8 +373,8 @@ ne = [27, 6]
   - 180 s, en: "Troopers walk to the east gap.|The short way to the pad is watched."
   - 270 s, da: "Pladsen er ikke fri endnu. Ryd den.|Hold pladsen i et minut.|To bølger kommer."
   - 270 s, en: "The pad is not free yet. Clear it.|Hold the pad for one minute.|Two waves come to it."
-  - 300 s, da: "En bølge astronauter til pladsen.|Mød den med vennerne."
-  - 300 s, en: "A wave of troopers comes to the pad.|Meet it with the friends."
+  - 300 s, da: "En astronaut kommer til pladsen.|Mød den med vennerne."
+  - 300 s, en: "A trooper comes to the pad.|Meet it with the friends."
   - 390 s, da: "Den anden bølge er på vej.|Hold pladsen."
   - 390 s, en: "The second wave is on its way.|Hold the pad."
 - Mole and riders: they wait at `hide` until the first wave has come to the pad and the pad has been calm for 10 seconds; then the mole digs to the pad last. The riders go with it.

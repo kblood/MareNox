@@ -351,8 +351,8 @@ def rewrite_section(section, side, n, name, m, faults):
         parts = row.split()
         if len(parts) >= 3 and parts[1] == "say":
             times.setdefault(parts[2], []).append(parts[0])
-            at_time.setdefault(int(parts[0]), parts[2])
-    used = {}
+            at_time.setdefault(int(parts[0]), []).append(parts[2])
+    used, used_at = {}, {}
     out, top = [], ""
     for line in section.split("\n"):
         if line.startswith("- "):
@@ -390,12 +390,16 @@ def rewrite_section(section, side, n, name, m, faults):
             text = None
             if kind in ("task", "won", "lost"):
                 text = m.get(kind, {}).get(lang)
-            elif kind == "screen" and arg <= len(pairs):
+            elif kind == "screen" and 1 <= arg <= len(pairs):
                 text = pairs[arg - 1][0 if lang == "da" else 1]
             elif kind == "say":
                 text = m.get("say", {}).get(arg, {}).get(lang)
-            elif kind == "time" and arg in at_time:
-                text = m.get("say", {}).get(at_time[arg], {}).get(lang)
+            elif kind == "time":
+                k = used_at.get((arg, lang), 0)   # the k-th say at this second is the k-th Events line of it, in each language
+                used_at[(arg, lang)] = k + 1
+                names = at_time.get(arg, [])
+                if k < len(names):
+                    text = m.get("say", {}).get(names[k], {}).get(lang)
             if text is None:
                 faults.append(f"{tag}: no {lang} text for this line: {line.strip()[:60]}")
             else:

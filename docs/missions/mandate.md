@@ -131,16 +131,16 @@ Task:
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-1.scene`):
 
-- Screen 0 (the side, first in the scene) en: "You lead the Mandate.|We are few and costly.|The switch goes back to Earth."
-- Screen 0 da: "Du leder Mandatet.|Vi er få og dyre.|Kontakten skal tilbage."
-- Screen 1 en: "Haab is down on rock. Good.|We have 400 sand and no helium.|Helium lies in the dark sand."
-- Screen 1 da: "Haab står på sten. Godt.|Vi har 400 sand og ingen helium.|Helium ligger i det mørke sand."
-- Screen 2 en: "A freight landed south of the sand.|Its core is lit. It counts us.|Destroy it."
-- Screen 2 da: "Et fragtskib landede syd for sandet.|Kernen lyser. Den tæller os.|Ødelæg den."
-- Screen 3 en: "The refinery stands within six tiles|of the landing. Haulers bring 56.|A load of dark sand gives 14 helium."
-- Screen 3 da: "Raffinaderiet står højst seks felter|fra landingen. Høstere bærer 56.|Et læs mørkt sand giver 14 helium."
-- Screen 4 en: "Three troopers and two haulers.|Keep them together. No barracks.|Nobody else will come for us."
-- Screen 4 da: "Tre astronauter og to høstere.|Hold dem samlet. Ingen kaserne.|Ingen andre kommer for os."
+- Screen 1 (the side, first in the scene) en: "You lead the Mandate.|We are few and costly.|The switch goes back to Earth."
+- Screen 1 da: "Du leder Mandatet.|Vi er få og dyre.|Kontakten skal tilbage."
+- Screen 2 en: "Haab is down on rock. Good.|We have 400 sand and no helium.|Helium lies in the dark sand."
+- Screen 2 da: "Haab står på sten. Godt.|Vi har 400 sand og ingen helium.|Helium ligger i det mørke sand."
+- Screen 3 en: "A freight landed south of the sand.|Its core is lit. It counts us.|Destroy it."
+- Screen 3 da: "Et fragtskib landede syd for sandet.|Kernen lyser. Den tæller os.|Ødelæg den."
+- Screen 4 en: "The refinery stands within six tiles|of the landing. Haulers bring 56.|A load of dark sand gives 14 helium."
+- Screen 4 da: "Raffinaderiet står højst seks felter|fra landingen. Høstere bærer 56.|Et læs mørkt sand giver 14 helium."
+- Screen 5 en: "Three troopers and two haulers.|Keep them together. No barracks.|Nobody else will come for us."
+- Screen 5 da: "Tre astronauter og to høstere.|Hold dem samlet. Ingen kaserne.|Ingen andre kommer for os."
 
 Timetable, in words (seconds from the start):
 

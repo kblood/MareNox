@@ -59,7 +59,7 @@ timetable = """
 180  move @eastgap
 180  say eastgap
 270  say hold
-300  unit 2 trooper @landing
+300  unit 1 trooper @landing
 300  attack @pad
 300  say wave1
 390  unit 1 trooper @landing
@@ -105,8 +105,8 @@ da = "Astronauter går til øståbningen.|Den korte vej til pladsen er set."
 en = "The pad is not free yet. Clear it.|Hold the pad for one minute.|Two waves come to it."
 da = "Pladsen er ikke fri endnu. Ryd den.|Hold pladsen i et minut.|To bølger kommer."
 [say.wave1]
-en = "A wave of troopers comes to the pad.|Meet it with the friends."
-da = "En bølge astronauter til pladsen.|Mød den med vennerne."
+en = "A trooper comes to the pad.|Meet it with the friends."
+da = "En astronaut kommer til pladsen.|Mød den med vennerne."
 [say.wave2]
 en = "The second wave is on its way.|Hold the pad."
 da = "Den anden bølge er på vej.|Hold pladsen."
