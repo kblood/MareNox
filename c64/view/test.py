@@ -78,6 +78,16 @@ def shot(v, to: Path, name: str) -> bytes:
     return data
 
 
+def wait_stage(v, want: int, limit: float) -> float:
+    """Waits until main() has written its stage (at $0340, see main.c) to `want`, or the limit in seconds has passed."""
+    start = time.time()
+    while time.time() - start < limit:
+        if v.ram(0x0340, 1)[0] >= want:
+            break
+        time.sleep(1)
+    return time.time() - start
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=str(HERE / "shots"))
@@ -93,7 +103,9 @@ def main() -> int:
         vice.roms(rom_dir)
         v = vice.Vice(crt, rom_dir, more=("-sound",), system="-pal")
         try:
-            time.sleep(4)                               # the boot, the copy, the first frames
+            took = wait_stage(v, 8, 150)                # the boot, the copy, the start-up of the view (main's stage 8)
+            print(f"stage 8 reached after {took:.1f} s", flush=True)
+            time.sleep(2)                               # the first frames
             dump(v, out, HERE / "built" / "view.prg")
             shot(v, out, "01-start")
             press(v, RIGHT)                             # the cursor walks right, then the view scrolls
