@@ -1,0 +1,97 @@
+# The ring: the three ring places stay free of Mandate units until the names are read. docs/missions/remnant.md, R6
+# Not in the core yet: the shafts that open to the ring, the Mass Driver's shot (a scripted stone here) and the hoppers' flight (troopers are set down here).
+# The clock is 904 s: 896 s is the nearest step of 8 s to the 900 s of the story. Time 904 loses, so the win is looked at first at 896.
+foe = "mandate"
+third = true
+night = 0
+sand = 400
+clock = 904
+buildings = ["minehead", "shaft", "burrow", "yard", "kettle", "den", "nailer"]
+units = ["borer", "rider", "ox", "thrower", "mole", "whisper"]
+win = ["time 896", "free 2 @p1", "free 2 @p2", "free 2 @p3"]
+lose = ["time 904", "gone 1 minehead"]
+map = """
+................
+................
+....rrrrrrrr....
+....r......r....
+....r......r....
+....r......r....
+....rrrr..rr....
+................
+................
+................
+................
+cccccccc.ccccccc
+................
+.rrrr...........
+.rrrr...........
+................
+"""
+play = ["""
+army attack @p6
+until free 2 @p6
+army attack @p5
+until free 2 @p5
+army attack @p1
+until free 2 @p1
+"""]
+timetable = """
+0    house minehead @p4 as minehead
+0    house burrow @burrowat as burrow
+0    unit 4 trooper @p6
+0    attack @p6
+0    unit 2 rider @p4
+0    move @p4
+0    unit 2 ox @p4
+0    move @p4
+0    unit 2 borer @p4
+0    move @p4
+0    unit 1 thrower @p4
+0    unit 1 mole @p4
+0    unit 1 whisper @p4
+0    move @p4
+60   say ship
+200  unit 4 trooper @p5
+200  attack @p5
+200  say hop
+300  unit 2 bulwark @p6
+300  move @p5
+450  stone 90 @p2
+450  say stone
+500  unit 4 trooper @p1
+500  attack @p1
+650  unit 1 petrel @p5
+650  attack @p2
+650  say petrel
+"""
+[places]
+p1 = [12, 7]
+p2 = [16, 9]
+p3 = [20, 7]
+p4 = [14, 18]
+p5 = [22, 26]
+p6 = [4, 27]
+rimgap = [16, 22]
+burrowat = [22, 18]
+[task]
+en = "Keep the three ring places clear|of Mandate units for 15 minutes,|while the names are read."
+da = "Hold de tre pladser på ringen fri|for Mandatet i femten minutter,|mens navnene læses."
+[won]
+en = "The three places are ours.|The names are read."
+da = "De tre pladser er vores.|Navnene er læst op."
+[lost]
+en = "The Mandate stands on the ring.|The names are not read."
+da = "Mandatet står på ringen.|Navnene bliver ikke læst."
+[say.ship]
+en = "The ship is on the radar.|It is empty, and it is coming."
+da = "Skibet er på radaren.|Det er tomt, og det kommer."
+[say.hop]
+en = "Mandate troopers come up here.|We have three places. Hold them."
+da = "Mandatets astronauter kommer op.|Vi har tre pladser. Hold dem."
+[say.stone]
+en = "A Mandate stone hits place 2.|We hold the other two places."
+da = "En sten fra Mandatet rammer plads 2.|Vi holder de to andre pladser."
+[say.petrel]
+en = "A petrel stands on the south side.|It shoots from eight tiles."
+da = "En stormsvale står på syd-siden.|Den skyder fra otte felter."

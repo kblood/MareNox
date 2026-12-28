@@ -1,0 +1,78 @@
+# The invoice: the ledger goes into a shaft before the Lagune leaves. docs/missions/remnant.md, R5
+# Not in the core yet: the crate lifted by a rider, and the hauler that takes it. The ledger is an ox here, and the Hammer is not built.
+foe = "mandate"
+third = true
+night = 0
+sand = 400
+clock = 1200
+buildings = ["minehead", "shaft", "burrow", "yard", "kettle", "den"]
+units = ["borer", "rider", "ox"]
+win = ["at 1 ledger @s1"]
+lose = ["gone 1 ledger", "time 1200"]
+map = """
+................
+................
+....ssssss......
+....ssssss......
+..dddddddd......
+..dddddddd.bb...
+..dddddddd......
+cccc.ccccccc.ccc
+................
+....rrrr........
+....rrrr........
+................
+..dddddddddd....
+..dddddddddd....
+........ssss....
+................
+"""
+play = ["""
+army attack @ramp
+until free 4 @ramp
+wait 420
+send ledger move @s1
+"""]
+timetable = """
+0    house minehead @base as minehead
+0    house burrow @burrowat as burrow
+0    house shaft @s1
+0    house shaft @s2
+0    unit 4 trooper @ramp
+0    attack @ramp
+0    unit 2 borer @sand
+0    move @sand
+0    unit 2 rider @base
+0    move @base
+0    unit 1 ox @ramp as ledger
+60   say ortiz
+400  unit 2 trooper @road
+400  say road
+1000 say lagune
+"""
+[places]
+base = [4, 2]
+burrowat = [8, 2]
+sand = [10, 6]
+ramp = [10, 18]
+s1 = [8, 14]
+s2 = [24, 14]
+road = [20, 20]
+[task]
+en = "Get the ledger into a shaft|before the Lagune leaves at 18:00."
+da = "Få hovedbogen ned i en skakt|før Lagunen går kl. 18."
+[won]
+en = "The ledger is in the shaft.|The Lagune goes without it."
+da = "Hovedbogen er i skakten.|Lagunen går uden den."
+[lost]
+en = "The ledger is lost.|It stays with Corvane."
+da = "Hovedbogen er tabt.|Den bliver hos Corvane."
+[say.ortiz]
+en = "Ortiz: As per our agreement,|the sea is billed."
+da = "Ortiz: I henhold til aftalen|faktureres havet."
+[say.road]
+en = "Two troopers come up the road.|They watch the shaft."
+da = "To astronauter kommer op ad vejen.|De holder øje med skakten."
+[say.lagune]
+en = "The Lagune starts loading.|About 200 seconds left."
+da = "Lagunen begynder at laste.|Ca. 200 sekunder tilbage."
