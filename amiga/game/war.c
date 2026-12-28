@@ -96,6 +96,10 @@ extern const nox_u16 palette_night[32];
 
 static const nox_u16 zero16[16] = {0};            /* the black of a tile that no one has seen */
 static unsigned long shown[WIN_W * WIN_H];        /* the key of each tile as it was drawn */
+static unsigned long ticks;                       /* the ticks the rules have run */
+static unsigned long moved_at[NOX_UNITS];         /* the tick a unit last stood on another tile */
+static nox_u8 seen_x[NOX_UNITS], seen_y[NOX_UNITS];   /* where each unit stood at the last tick */
+#define WALK_TICKS 2                 /* a unit that moved within this many ticks walks (its step shows); else it stands */
 int cam_x, cam_y;                 /* war.h */
 nox_u8 sel[NOX_UPS];              /* war.h */
 /* the corners of a selection: colour 15 (planes 0 to 3, the same mask), nothing in plane 4 */
@@ -178,7 +182,7 @@ static unsigned long want(int tx, int ty)
     } else if (occ) {
         nox_u8 u = (nox_u8)(occ - 1);
         if (u < NOX_UPS || (fog == 2 && !NOX_HIDDEN(u))) {
-            unsigned long step = (scr_frames() / UNIT_STEP) & 1;
+            unsigned long step = (ticks - moved_at[u] < WALK_TICKS) ? (scr_frames() / UNIT_STEP) & 1 : 0;
             k |= K_UNIT | ((unsigned long)u_kind[u] << 16) | ((unsigned long)(u_dir[u] & 7) << 21) | (step << 24);
             if (u < NOX_UPS && sel[u])
                 k |= K_SEL;
@@ -231,6 +235,10 @@ static void draw(int tx, int ty, unsigned long k)
    chosen units), the window moved, or the unit step turned. Nothing else changes a key, so the scan is skipped otherwise. */
 static int need_draw;
 static unsigned long drawn_step;
+static unsigned long step_now(void)
+{
+    return (scr_frames() / UNIT_STEP) & 1;
+}
 
 void picture_changed(void)
 {
@@ -240,7 +248,7 @@ void picture_changed(void)
 static void redraw(void)
 {
     int tx, ty;
-    unsigned long step = (scr_frames() / UNIT_STEP) & 1;
+    unsigned long step = step_now();
 
     if (!need_draw && step == drawn_step)
         return;
@@ -296,7 +304,7 @@ static void paint_night(void)
     scr_night(top, bottom);
 }
 
-static unsigned long next_tick, ticks, limit;
+static unsigned long next_tick, limit;
 
 /* The colour the frame of the screen is filled with (the top and bottom lines, the panel): the most used colour of the sand. */
 static int ground_colour(void)
@@ -360,8 +368,15 @@ unsigned long war_ticks(void)
 /* A tick of the rules, and (test builds) what the told words keep of it. */
 static void tick(void)
 {
+    int u;
     WAR_TICK();
     ticks++;
+    for (u = 0; u < NOX_UNITS; u++)  /* a unit that stands on another tile now has moved this tick */
+        if (u_kind[u] != NOX_NONE && (u_x[u] != seen_x[u] || u_y[u] != seen_y[u])) {
+            seen_x[u] = u_x[u];
+            seen_y[u] = u_y[u];
+            moved_at[u] = ticks;
+        }
 #ifdef WAR_TEST
     if (ticks % CHECK_EVERY == 0)
         told[TELL_FIRST + ticks / CHECK_EVERY - 1] = nox_checksum();
