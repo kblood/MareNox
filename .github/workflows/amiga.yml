@@ -120,10 +120,23 @@ jobs:
             echo "== pointer and orders on $machine"
             python3 amiga/make.py check input test-results/amiga/input-$machine.txt || failed=1
           done
-          # The campaign (menus, a mission from the disk with its story and briefing, a test win by Help, the menus again): the
-          # disk campaign-test.adf. On one megabyte it cannot run: the data is in slow memory, and the A500 test is with 512 KB slow.
-          for machine in a500 aga; do
-            if [ $machine = aga ] && [ ! -f test-results/amiga/aga-ok ]; then continue; fi
+          # The campaign (menus, a mission from the disk with its story and briefing, a test win by Help, the menus again): the disk
+          # campaign-test.adf. The data is in slow memory at $C00000, so the A500 runs with 512 KB of chip and 512 KB of slow memory
+          # (the one-megabyte setting, the older AROS); the default A500 has no slow memory there. The A1200 runs as it is.
+          python3 - <<'PYEOF'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path.home() / "rust-amiga" / "bare" / "test"))
+          import emulate
+          code, said = emulate.look(str(Path.home() / "tools" / "look"), "a500", Path.home() / "tools" / "roms", "amiga/built/campaign-test.adf",
+                                    "amiga/built/campaign.orders", Path("test-results/amiga/campaign-a500-1mb"), rom="aros-svn55696", fast=0)
+          Path("test-results/amiga/campaign-a500-1mb.txt").write_text(said)
+          print(said)
+          PYEOF
+          echo "== campaign on a500 with one megabyte"
+          python3 amiga/make.py check campaign test-results/amiga/campaign-a500-1mb.txt || failed=1
+          for machine in aga; do
+            if [ ! -f test-results/amiga/aga-ok ]; then continue; fi
             python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
               amiga/built/campaign-test.adf amiga/built/campaign.orders test-results/amiga/campaign-$machine \
               > test-results/amiga/campaign-$machine.txt 2>&1 || true
