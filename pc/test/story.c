@@ -13,6 +13,8 @@ static const struct {
     u32 combo;                            /* the answers: bit i = pick i + 1 is 2 */
     u32 ms;                               /* the scene's time: frame * 80 ms (12.5 frames a second) */
 } MOMENT[] = {
+    {"intro", 1, 0, 14500},               /* 181, the skip hint card, all typed */
+    {"intro", 0, 0, 14500},               /* 181, the same in English */
     {"intro", 1, 0, 4800},                /* 60 */
     {"intro", 0, 0, 34400},               /* 430 */
     {"end-quorum", 1, 0, 16000},          /* 200, first answer */
