@@ -601,7 +601,7 @@ test('real core: the squares are canBuild, and a click builds and pays', async (
   for (let y = 1; y <= 15 && !spot; y++) for (let x = 1; x <= 20 && !spot; x++) if (c.canBuild(BK('hive'), x, y)) spot = [x, y];
   const before = c.g_sand[0];
   press(env, spot[0], spot[1]);
-  assert.equal(c.g_sand[0], before - 160, 'the hive is paid for');
+  assert.equal(c.g_sand[0], before - 150, 'the hive is paid for');
   let found = false;
   for (let b = 0; b < c.BPS; b++) if (c.b_x[b] === spot[0] && c.b_y[b] === spot[1] && c.b_kind[b] === BK('hive')) found = true;
   assert.ok(found, 'a hive stands where the click was');

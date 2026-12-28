@@ -46,11 +46,28 @@ sides. The two older simulators stay as sketches; where they disagree with the c
 (mean of battles with and without the Quorum's signal); at 1500 sand the Mandate is far ahead, see below. Computer against computer, 72 games: Quorum 13 - 10 Mandate, Quorum 11 - 12 Remnant,
 Mandate 13 - 11 Remnant, 2 without a winner after 33 minutes. (Most of what looked like a weak Quorum was a fault in the computer player.)
 
+## Round 3 (2026-12-28): the Remnant gives something back
+With tunnels, ambush, mines and whispers in the core, and played on all eight maps instead of two, the Remnant won 64 of 100 games against the Quorum
+and 74 against the Mandate. A search over prices and times (144 games for each set and level, all three computer levels) gave the smallest set that helps:
+
+| What | Was | Is | Why |
+|---|---|---|---|
+| borer | 90 sand, 14 s | 100, 18 s | its income ran away in long games |
+| rider | 50 sand | 60 | the same price as a trooper for more hp, pace and two mines |
+| burrow | 100 sand | 150 | riders at the enemy's door after 90 seconds |
+| hive | 160 sand | 150 | the Quorum was a little behind |
+| refinery | 200 sand | 180 | the Mandate lives with one hauler for very long |
+
+**Now**, 96 games a pair on eight maps, normal level: Quorum 48 - Mandate 52, Quorum 52 - Remnant 48, Mandate 33 - Remnant 67; with the three seeds
+of `core/test/run.py` 26 - 20, 26 - 20 and 25 - 23 games. Hard: 26 - 74, 39 - 61,
+58 - 42. Easy computers are not even (the Remnant wins nine of ten): its borers need no orders, and an easy computer gives few. It does not matter much,
+for the easy computer plays against people. All 18 missions can still be won.
+
 ## Open
 1. The hopper (130 sand, 30 helium) loses to everything but long units; its flight is not in the core yet, so it is not judged.
-2. The Remnant holds its own without tunnels, ambush, mines, Whispers and the Deep Hammer. When they come it has to give something back.
+2. Mandate against Remnant swings with the seeds at the normal level (33 to 67 in one set of 96 games, 25 to 23 in another), Quorum against Mandate 26 to 74 at the hard one.
 3. Outside its signal the Quorum loses mixed fights by about 50 %, inside it wins by about 40 %. That is the idea, but the swing may be too big.
-4. The computer player is one level only and always goes the same way.
+4. The computer player has three levels but always builds in the same order.
 5. In big battles (1500 sand and more, 25-40 units a side) the Mandate keeps about half its army against either enemy: its range pays more the
    thicker the crowd. Computer games are even all the same, for such armies are rare on a map of 32 x 32.
 6. The duel lines ("beats", "beaten by") in `UNITS.md` were computed from the numbers of round 1.

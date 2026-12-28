@@ -169,7 +169,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 
 ## 4. Remnant units
 
-### Borer (collector, wheels, 90 sand, 14 s, pack 1, hp 100, sight 3, pace 12, made at minehead)
+### Borer (collector, wheels, 100 sand, 18 s, pack 1, hp 100, sight 3, pace 12, made at minehead)
 - **World:** a drill on wheels that digs in under a field and sends the sand home through the ground.
 - **Fight:** none. It can be shot whether it is dug in or not (prop. Q27).
 - **Pictures:** move a: chains turning; move b: chains turned the other way, dust low; work (dug in): a mound of loose sand with a drill head pushing up.
@@ -180,7 +180,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Beaten by:** Spark 17 shots 13.6 s (no return); Stilt 6 shots 8.4 s (no return); Lance 5 shots 14.0 s (no return); Trooper 15 shots 18.0 s (no return); Bulwark 5 shots 8.0 s (no return); Petrel 4 shots 14.4 s (no return); Hopper 6 shots 7.2 s (no return).
 - **Computer player:** puts one borer on each dark field first, then on plain sand; keeps 2 borers near the minehead when a Mandate hopper or hauler is seen.
 
-### Rider (fast, wheels, 50 sand, 7 s, pack 1, hp 53, sight 6, range 2, damage 8, reload 9, pace 4, made at burrow)
+### Rider (fast, wheels, 60 sand, 7 s, pack 1, hp 53, sight 6, range 2, damage 8, reload 9, pace 4, made at burrow)
 - **World:** a fast raider on a light frame that leaves mines behind it.
 - **Fight:** fast; short reach; mines in the path.
 - **Pictures:** move a: wheels forward; move b: wheels back, dust low; shoot: short flash at the muzzle; laying a mine: arm down to the sand.
@@ -250,7 +250,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 | core | main building; signal 10; keeps 400 sand | 500 | 60 (15) | +20 always | 250 | side loses its signal centre; units outside the signal of any mast or relay slow to two thirds |
 | mast | signal 8; building allowed in signal | 50 | 8 (2) | -2 | 60 | signal 8 is gone; the other signals stay |
 | petals | solar, power 24 by day, 0 in shadow | 80 | 12 (3) | +24 (day) | 70 | no power from it; the sight 2 is gone |
-| hive | makes mote, watcher; keeps 4 motes; comes with 2 motes | 160 | 18 (4) | -8 | 120 | motes: Q19; no more motes or watchers |
+| hive | makes mote, watcher; keeps 4 motes; comes with 2 motes | 150 | 18 (4) | -8 | 120 | motes: Q19; no more motes or watchers |
 | foundry | makes stilt, spark; needs hive | 200 | 24 (6) | -10 | 180 | stilt, spark, lattice, thorn stop |
 | lattice | makes lance, relay; needs foundry | 180 + 20 He | 26 (6.5) | -14 | 120 | lance, relay stop; glass stops |
 | thorn | turret: range 5, damage 12, reload 10; needs foundry | 80 | 12 (3) | -4 | 110 | no fire |
@@ -262,7 +262,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 |---|---|---|---|---|---|---|
 | landing | main building; keeps 400 sand; placement within 6 tiles of any own building | 500 | 60 (15) | +20 always | 250 | placement rule ends (Q24); crews give sand back at a bay only |
 | panels | solar, power 24 by day, 0 in shadow | 80 | 12 (3) | +24 (day) | 80 | no power from it |
-| refinery | haulers unload 4 sand per 5 ticks (8 a second); comes with 1 hauler | 200 | 26 (6.5) | -10 | 200 | haulers go to another refinery or stop with their load |
+| refinery | haulers unload 4 sand per 5 ticks (8 a second); comes with 1 hauler | 180 | 26 (6.5) | -10 | 200 | haulers go to another refinery or stop with their load |
 | barracks | makes trooper; needs nothing | 100 | 14 (3.5) | -4 | 140 | no trooper; gatekeeper stops |
 | bay | makes hauler, bulwark, mender; needs refinery | 220 | 26 (6.5) | -10 | 200 | no new vehicles; crew sand returns at a landing or bay (Q11) |
 | pad | heals a unit on it 5 hp a second for 1 sand per 5 hp; hoppers refuel in 30 ticks; needs bay | 160 + 20 He | 20 (5) | -8 | 130 | petrel, hopper, driver stop; a hopper with no fuel lands on the nearest free tile (Q10) |
@@ -276,7 +276,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 | minehead | main building; is a shaft; makes borer; keeps 400 sand | 500 | 60 (15) | +20 always | 250 | shaft joins are kept by the other shafts; if none is left, units in the tunnels come up at the fallen minehead's tile |
 | shaft | a tunnel mouth; all shafts joined; building allowed within 5 tiles of shafts | 70 | 10 (2.5) | 0 | 80 | joins lost; units in the tunnels come up at the nearest other shaft (Q16) |
 | kettle | power 18 in the dark and day alike; burns helium (prop. Q6: 1 helium per 20 ticks) | 100 | 14 (3.5) | +18 | 100 | no power from it |
-| burrow | makes rider; needed by yard, nailer | 100 | 14 (3.5) | -4 | 130 | rider stops; yard and nailer stop |
+| burrow | makes rider; needed by yard, nailer | 150 | 14 (3.5) | -4 | 130 | rider stops; yard and nailer stop |
 | yard | makes ox, thrower (thrower also needs den); needs burrow | 200 | 24 (6) | -8 | 190 | ox stops; den stops |
 | den | makes mole, whisper; needed by thrower and hammer; needs yard | 160 + 20 He | 22 (5.5) | -10 | 110 | mole, whisper stop |
 | nailer | turret: range 4, damage 9, reload 6; needs burrow | 70 | 10 (2.5) | -2 | 100 | no fire |

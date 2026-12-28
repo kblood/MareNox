@@ -6,9 +6,9 @@
   - bench.c (a fight of 80 units, 80 units walking, a computer game) has the same checksums on both;
   - cycles a tick on the 6502 stay under the limits below;
   - the hard computer beats the normal one in 60 of 100 games or more, the normal one the easy one in 75;
-  - at least 9 of 10 computer games on the PC have a winner within 33 minutes, and every side wins some.
+  - at least 9 of 10 computer games on the PC have a winner within 33 minutes, and each side wins a fifth or more against each other.
 
-Usage: python core/test/run.py [--games N]    N seeds for each pair and map (default 6)
+Usage: python core/test/run.py [--games N]    N seeds for each pair and map (default 3)
 Tools: PC_CLANG and MOS_BIN in the environment, else the places on the PC where this was written.
 """
 import os
@@ -88,7 +88,7 @@ def missions(_):
 
 
 def games(exe, seeds):
-    jobs = [(a, b, m, s) for a in range(3) for b in range(3) if a != b for m in (0, 1) for s in range(1, seeds + 1)]
+    jobs = [(a, b, m, s) for a in range(3) for b in range(3) if a != b for m in range(8) for s in range(1, seeds + 1)]
     with ThreadPoolExecutor(8) as pool:
         res = list(pool.map(lambda j: sh([exe, *map(str, j), "20000"])[1].strip().splitlines()[-1], jobs))
     wins, open_, length = {}, 0, []
@@ -105,7 +105,7 @@ def games(exe, seeds):
         len(jobs), open_, min(length or [0]) / 600, max(length or [0]) / 600)
     for (a, b), w in sorted(wins.items()):
         text += "\n     %s %d - %d %s" % (SIDES[a], w[a], w[b], SIDES[b])
-    fair = all(min(w.values()) > 0 for w in wins.values()) and len(wins) == 3
+    fair = all(min(w.values()) * 5 >= sum(w.values()) for w in wins.values()) and len(wins) == 3
     return open_ * 10 <= len(jobs) and fair, text
 
 
@@ -123,7 +123,7 @@ def levels(exe):
 
 
 def main():
-    seeds = int(sys.argv[sys.argv.index("--games") + 1]) if "--games" in sys.argv else 6
+    seeds = int(sys.argv[sys.argv.index("--games") + 1]) if "--games" in sys.argv else 3
     os.makedirs(OUT, exist_ok=True)
     for script in ("tables.py", "maps/mapgen.py", "missions.py"):
         subprocess.run([sys.executable, os.path.join(CORE, script)], check=True, stdout=subprocess.DEVNULL)
