@@ -7,7 +7,7 @@ Conventions used below:
 - Places are tiles: x from the west, y from the north.
 - Each mission starts with a block of rules, copied from `missions/quorum-N.toml`. It holds the ten keys the page needs. `hold` is 0 where the file gives none.
 - Clock: the seconds the screen counts down. It ends nothing by itself; the win and lose lines do.
-- Units and buildings are roster ids (`rules/roster.toml`). A timetable line `unit N kind @place` puts N units; `house kind @place` puts a building that stands at once; `move`, `attack` and `march` send all units put since the last such order.
+- Units and buildings are roster ids (`rules/roster.toml`). A timetable line `unit N kind @place` puts N units; `house kind @place` puts a building that stands at once; `move` and `attack` send all units put since the last such order. `march` sends every enemy unit that can shoot to the place, and it attacks there.
 - `third = true` (Q2, Q3, Q4 and Q6): things of the Remnant come too, on the Mandate's side.
 - Each text screen has at most 3 lines of 36 signs. A `|` in a text is a line break.
 - The words of a mission are the file's texts (`[task]`, `[won]`, `[lost]`, `[say.*]`) and its briefing in `scenes/quorum-N.scene`. The found texts are marked Later: no rule in the files gives them yet.
@@ -301,7 +301,7 @@ What happens (the timetable above):
 ## Q4. Mastenes nat / The night of the masts
 
 - Day and hour: D5 22:40 (WORLD section 1). Length: 25 min. Dawn comes at 1500 s, about 03:10 on the sea.
-- Place: Masts Field, north side. Kind: defend. Base: masts only. There is no core in this mission. New: the signal: mast and relay.
+- Place: Masts Field. Kind: defend. Base: masts only. There is no core in this mission. New: the signal: mast and relay.
 
 ```toml
 foe = "mandate"
@@ -429,7 +429,7 @@ What happens (the timetable above):
 ## Q5. Regningen / The invoice
 
 - Day and hour: D7 14:00 (the Lagune lands; WORLD section 1). Length: 12 min.
-- Place: Dark Sand edge, with the Glass Terrace in the east. Kind: destroy-one. Base: core, hive, glass and petals; the Burning Glass stands charged at 0 s. New: the Burning Glass, the lattice and the lance.
+- Place: Dark Sand edge, with the Glass Terrace. Kind: destroy-one. Base: core, hive, glass and petals; the Burning Glass stands charged at 0 s. New: the Burning Glass, the lattice and the lance.
 
 ```toml
 foe = "mandate"
@@ -647,5 +647,5 @@ What happens (the timetable above):
 
 ## Open points
 
-- The shadow's effect on the Quorum's reload: UNITS.md says three quarters of the time; GAME.md says 25 % faster. Not decided here.
+- The shadow's effect on the Quorum's reload: UNITS.md says 25 % faster; GAME.md says three quarters of the time. Not decided here.
 - The found texts need a rule that places them; no file has one yet.
