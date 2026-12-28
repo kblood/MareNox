@@ -264,7 +264,7 @@ async function campaignPictures() {
       check(await page.getByRole('button', { name: '2. The dark sand' }).isDisabled(), 'mission 2 is locked before mission 1 is won');
       // the briefing of mission 1 (the intro is seen already: the progress says so)
       await page.getByRole('button', { name: '1. The core lands' }).click();
-      await page.waitForTimeout(6000);
+      await page.waitForTimeout(14000);
       await shot(page, 'campaign-briefing-quorum-1-1280x720.png');
     } catch (e) {
       errors.push('campaign menu: ' + (e && e.message ? e.message.split('\n')[0] : e));

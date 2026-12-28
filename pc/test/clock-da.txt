@@ -7,9 +7,12 @@ click 160 86
 wait 3
 key ESC
 wait 3
+move 300 105
 shot test-results/pc/clock-da-00m00s-start.png
-wait 3000
+wait 2999
+move 300 105
 shot test-results/pc/clock-da-01m00s-hold.png
-wait 24250
+wait 24249
+move 300 105
 shot test-results/pc/clock-da-09m05s-last-minute.png
 quit

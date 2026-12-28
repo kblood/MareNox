@@ -79,6 +79,7 @@ jobs:
           move 100 109
           click 100 109
           wait 3
+          move 30 190
           shot test-results/pc/window-campaign.png
           key ESC
           wait 3
@@ -89,6 +90,7 @@ jobs:
           free SHIFT
           key 7
           wait 5
+          move 300 105
           shot test-results/pc/window.png
           quit
           SCRIPT

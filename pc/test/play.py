@@ -55,6 +55,10 @@ class Script:
         self.move(30, 190)
         self.shot(tag)
 
+    def park(self):
+        """the pointer is parked in the empty side panel, off the box and the words of the map (in the game)"""
+        self.move(300, 105)
+
     def quit(self):
         self.lines.append("quit")
 
@@ -355,10 +359,13 @@ def clock_pages(lang):
     s.key("ESC")                                 # leave the briefing: the war begins
     s.wait(3)
     s.war_begins()
+    s.park()
     s.shot("start")
     s.at(60)
+    s.park()
     s.shot("hold")
     s.at(545)
+    s.park()
     s.shot("last-minute")
     s.quit()
     return s
