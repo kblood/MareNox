@@ -100,7 +100,7 @@ south = [15, 28]
 behind = [9, 9]
 [task]
 en = "Hold the gate until the shade|has crossed the sea once.|The minehead must not fall."
-da = "Hold porten, til skyggen|er gået een gang over havet.|Minen må ikke falde."
+da = "Hold porten, til skyggen|er gået en gang over havet.|Minen må ikke falde."
 [won]
 en = "The shade has crossed the sea.|The minehead stands."
 da = "Skyggen er gået over havet.|Minen står."

@@ -103,7 +103,7 @@ behind = [9, 9]
 - Lose: `gone 1 minehead`: the minehead falls.
 - Day and hour: D1 12:00, Minehome gate on the Rim. Night 0.
 - Task
-  - da: "Hold porten, til skyggen|er gået een gang over havet.|Minen må ikke falde."
+  - da: "Hold porten, til skyggen|er gået en gang over havet.|Minen må ikke falde."
   - en: "Hold the gate until the shade|has crossed the sea once.|The minehead must not fall."
 - Briefing (Old Bo)
   - screen 1, da: "Denne her står ved porten.|Mandatets folk kommer op ad randen.|De vil til åbningerne."

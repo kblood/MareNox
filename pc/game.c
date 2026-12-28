@@ -38,7 +38,7 @@ typedef struct {
 static u8 back[SCR_W * SCR_H];            /* the picture behind the menus */
 static int won[3][6];                     /* the campaign: missions won, by side and number - 1 */
 static int intro_seen, volume = 5;
-static int war_level = 1;                  /* the free war's computer: 0 easy, 1 normal, 2 hard */
+static int war_level = 0;                  /* the free war's computer: 0 easy (the first choice), 1 normal, 2 hard; kept in MARENOX.SAV */
 static int advice_opt = 1, free_done;     /* the advice line of a first free war (on by default); a free war has been played to its end */
 static int menu_dir;                      /* left or right pressed on the row that was picked: -1, 1 */
 static int m_py = 12, m_top = G_TOP, m_row = G_ROW, m_logo;   /* the menu's box, its first row, the row height; the title has the logo */
@@ -94,7 +94,7 @@ static void save_game(void)
     FILE *f = fopen(plat_file(G_SAVE), "w");
     int s, k;
     if (!f) return;
-    fprintf(f, "lang %d\nvol %d\nintro %d\nadvice %d\nfreedone %d\n", lang, volume, intro_seen, advice_opt, free_done);
+    fprintf(f, "lang %d\nvol %d\nintro %d\nadvice %d\nfreedone %d\nlevel %d\n", lang, volume, intro_seen, advice_opt, free_done, war_level);
     for (s = 0; s < 3; s++) for (k = 0; k < 6; k++) if (won[s][k]) fprintf(f, "won %d %d\n", s, k);
     fclose(f);
 }
@@ -111,6 +111,7 @@ static void load_game(void)
         else if (!strcmp(w, "intro") && fscanf(f, "%d", &v) == 1) intro_seen = v != 0;
         else if (!strcmp(w, "advice") && fscanf(f, "%d", &v) == 1) advice_opt = v != 0;
         else if (!strcmp(w, "freedone") && fscanf(f, "%d", &v) == 1) free_done = v != 0;
+        else if (!strcmp(w, "level") && fscanf(f, "%d", &v) == 1) war_level = v < 0 ? 0 : v > 2 ? 2 : v;
         else if (!strcmp(w, "won") && fscanf(f, "%d %d", &s, &k) == 2) {
             if (s >= 0 && s < 3 && k >= 0 && k < 6) won[s][k] = 1;
         }

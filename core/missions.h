@@ -484,7 +484,7 @@ static const nox_u8 msn_map_remnant_1[256] = {
 };
 /* words of remnant-1: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_1[] = {
-    "Hold the gate until the shade|has crossed the sea once.|The minehead must not fall.", "Hold porten, til skyggen|er g\303\245et een gang over havet.|Minen m\303\245 ikke falde.",
+    "Hold the gate until the shade|has crossed the sea once.|The minehead must not fall.", "Hold porten, til skyggen|er g\303\245et en gang over havet.|Minen m\303\245 ikke falde.",
     "The shade has crossed the sea.|The minehead stands.", "Skyggen er g\303\245et over havet.|Minen st\303\245r.",
     "The minehead has fallen.|The gaps are open to them.", "Minen er faldet.|\303\205bningerne er \303\245bne for dem.",
     "Troopers at the gate.|Count them.", "Astronauter ved porten.|T\303\246l dem.",

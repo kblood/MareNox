@@ -18,7 +18,9 @@ SEEN = 0.5                                # how much is left of a colour where n
 # the PC's capital A-ring: the shared font's one is a plain A with a one-dot ring (Aben slette read as Aben). Only this program's font.
 RING_A = ("..##....", ".#..#...", "..##....", ".#..#...", ".####...", ".#..#...", ".#..#...", "........")
 # the PC's small ae: the shared one reads as an e (a stroke missing). Rows 2 to 6 of the 5 x 7 cell, one more in the bottom row. Only this program's font.
-AE_LOWER = (".####", "#....", "####.", "#...#", ".####")
+# Looked at at 6x beside fortsætte, kæmper, lægge, træk (test-results/ae): the a's stem on the right keeps it from reading as an e.
+# The PC font draws 6 dots a letter (base.c), so a 7-dot glyph does not fit there; this stays 5 wide.
+AE_LOWER = (".####", "#.#..", "#####", "#...#", ".####")
 
 
 def base():

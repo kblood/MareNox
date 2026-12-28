@@ -288,8 +288,8 @@ da = "Tip: samlerne til sanden først."
 en = "Tip: build power: the works need it."
 da = "Tip: byg strøm: værkerne kræver den."
 [adv_fight]
-en = "Make %s before 2:30."
-da = "Byg %s før 2:30."
+en = "Make a fighter (%s) before 2:30."
+da = "Byg en kæmper, fx %s, før 2:30."
 [m_howto]
 en = "How to play"
 da = "Sådan spiller du"
