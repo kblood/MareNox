@@ -599,17 +599,19 @@ void hand_tick(void)
         k = colour_of(i);
         item_col[i] = i == over && (k == WHITE || demo) ? YELLOW : k;
     }
-    if (quiet) {
-        quiet--;
+    if (g_alarm[ME] && !demo) {            /* the words once; the dot and the quiet time follow the newest attack */
         if (!quiet) {
-            dot_on = 0;
+            message(attack_text(), RED, SFX_NO);
         }
-    } else if (g_alarm[ME] && !demo) {
-        message(attack_text(), RED, SFX_NO);
         quiet = 150;
         dot_on = 1;
         dot_x = g_alx[ME];
         dot_y = g_aly[ME];
+    } else if (quiet) {
+        quiet--;
+        if (!quiet) {
+            dot_on = 0;
+        }
     }
     if (!demo) {
         g_alarm[ME] = 0;

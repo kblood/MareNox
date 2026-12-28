@@ -593,6 +593,27 @@ def part_levels():
         check(worst > 9, f"level {want}: never under {worst:.1f} ticks a second of 10")
 
 
+def part_attack():
+    """An attack is said in words once; the dot marks the place of the newest attack, and goes 15 s after it."""
+    p = start(0)
+
+    def hit(x, y):
+        p.ram[p.sym["g_alx"]], p.ram[p.sym["g_aly"]], p.ram[p.sym["g_alarm"]] = x, y, 1
+
+    hit(9, 9)
+    p.m.frames(10)
+    check("Angreb fra sydøst" in p.text(1) and (p.at("dot_x"), p.at("dot_y")) == (9, 9), f"an attack: {p.text(1)!r}")
+    p.m.frames(250)
+    hit(9, 3)
+    p.m.frames(10)
+    check((p.at("dot_x"), p.at("dot_y"), p.at("dot_on")) == (9, 3, 1), "a second attack 5 s later: the dot goes to its place")
+    check(p.at("msg_time") == 0, "the words are not said again for the second attack")
+    p.m.frames(550)                       # 11 s after the second attack
+    check(p.at("dot_on") == 1, "the dot is still there 11 s after the newest attack")
+    p.m.frames(250)                       # 16 s after it
+    check(p.at("dot_on") == 0, "the dot is gone 15 s after the newest attack")
+
+
 def main():
     parts = {n[5:]: f for n, f in globals().items() if n.startswith("part_")}
     if len(sys.argv) != 2:                # each in a process of its own, at the same time
