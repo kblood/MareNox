@@ -363,7 +363,7 @@ def player_orders():
         return "".join("key %s\nrun 40\n" % code for _ in range(times))
     gap = "run %d\n" % PLAYER_GAP
     lines = ["# the player: boot, title, Danish, mission 1 of each side (story, briefing, war), then the free war on easy, 6 minutes",
-             "run 6000", "picture title-en 1",
+             "run 7000", "picture title-en 1",
              keys("4D", 3) + keys("44") + "run 60\npicture title-da 1",           # Language: Danish
              keys("4C", 3) + keys("44") + "run 60\npicture sides-da 1",           # Campaign: the three sides
              keys("44") + "run 60\npicture missions-quorum-da 1"]               # Quorum's six missions
@@ -389,13 +389,18 @@ def player_orders():
 
 
 def diag_orders():
-    """A short look at the title's menu: a picture 0.4 s, 5 s and 25 s after each key (Down, Down, Down, Return), so that a row
-    that is not drawn, or a screen that is drawn again and again, shows as the pictures change."""
-    lines = ["# the title's menu: a picture after 0.4 s, 5 s and 25 s, after each key", "run 6000", "picture d00-boot 1"]
-    for i, code in enumerate(["4D", "4D", "4D", "44"]):
-        lines += ["key %s" % code, "run 20", "picture d%02d-key%d-after-04s 1" % (i * 3 + 1, i + 1),
-                  "run 230", "picture d%02d-key%d-after-5s 1" % (i * 3 + 2, i + 1),
-                  "run 1000", "picture d%02d-key%d-after-25s 1" % (i * 3 + 3, i + 1)]
+    """A short look at the first steps of the campaign: the title's Campaign (the sides), Quorum (its missions), mission 1, and
+    the next key after it; a picture 0.4 s, 2 s, 7 s and 27 s after each key, so that a list that is not drawn (or drawn late)
+    shows as the pictures change."""
+    lines = ["# the first steps: the sides, the missions, mission 1, the next key; pictures 0.4 s, 2 s, 7 s and 27 s after each key",
+             "run 7000", "picture e00-title 1"]
+    steps = [("campaign-sides", "44"), ("quorum-missions", "44"), ("mission1", "44"), ("after-key", "44")]
+    n = 0
+    for name, code in steps:
+        lines += ["key %s" % code]
+        for wait, label in ((20, "04s"), (60, "2s"), (230, "7s"), (1000, "27s")):
+            lines += ["run %d" % wait, "picture e%02d-%s-%s 1" % (n, name, label)]
+            n += 1
     lines.append("picture end 99")
     return "\n".join(lines) + "\n"
 
