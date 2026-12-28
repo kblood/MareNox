@@ -38,7 +38,26 @@ A500 and an A1200 with AROS (no window, no sound), and `make.py check` fails unl
 Not yet measured on the Amiga. On this PC: the three disks build; the boot block checksum sums to all ones; `_start` is at 0x40000;
 the program is 22 to 23 KB on the disk and 52 KB in memory with its stack. The emulator run is in CI (see the workflow's log).
 
-## Layout of the picture (step 2, not yet built)
-Planned: a 320 x 256 screen with 5 bitplanes (32 colours), 16 x 16 ground tiles halved from the fine set (a fine tile is 32 x 32
-drawn on a 2 x 2 grid, so halving loses nothing), 20 x 16 tiles on the screen, scrolling in whole tiles, 80 units with blitter masks,
-and the night as a copper band that changes the colours.
+## The picture (step 2): `amiga/view/`
+- **Pictures** (`convert.py`, PC side): every 2 x 2 block of a fine tile has one colour, so the top left dot is the block's colour and
+  the half is exact. Checked: all blocks uniform, every colour on the palette (distance 0), and the planes decode back to the halved art
+  for all 1536 dots of the six grounds. Ground sheets are sheets of 32 x 32 tiles (`docs/GROUND.md`); the demo takes tile 0 of
+  dust, sand, dark, rock, rim and ice. Boulder, scorch and wall are overlays with transparent parts, so the demo leaves them out.
+  Units: column 0 of the 160 x 128 unit sheets, move a and move b, halved to 16 x 16, 18 sheets (quorum, mandate, remnant).
+- **Screen**: 320 x 256, lowres, 5 planes, 32 colours in OCS (12 bits). Each plane is 40 bytes a line, planes one after the other,
+  so the blitter's modulo is 38 after one word. Single buffer: a unit may be seen half drawn (no double buffer yet).
+- **Tiles and units by the blitter**: a tile is one word wide, 16 lines, one blit a plane (`A` to `D`, `$09F0`). A unit is the cookie
+  cut, five blits a unit (`$0FCA`: D = A and B or not A and C, A the mask, B the dots, C and D the screen). Units stand on tiles.
+  Each frame: restore the cells of last frame's units from the ground, move (every 8 frames), draw. When the camera moves (every 6 frames,
+  one tile) the screen is drawn again from the map, 320 cells, five blits each.
+- **Night**: the copper switches the 32 colours to a half-bright set between two waits; the band is 102 lines and rises two lines a
+  frame. The waits are the only copper words that change. Limit: the copper's wait is 8 bits, so lines beyond 255 (the last 44) do not
+  change colour.
+- **Memory**: the program is at 0x40000 with its screen (51 200 bytes), copper, units and the map. The image is 15 KB on the disk and 87 KB
+  in memory with the stack; all in chip memory, as the blitter and the copper need.
+- **Counts** in the test: the view holds after 600 frames and leaves D0 frames, D1 all work, D2 the camera redraws, D3 camera moves and
+  D4 the units, in CIA counts; `make.py check view` turns them into milliseconds per frame on a 68000 at 7.09 MHz.
+
+### Measured
+Not yet. The view has not been run on an emulated Amiga; on this PC it builds with `-Werror` and its data is checked as above.
+The run and its counts come from the CI job `amiga` (A500 and A1200, pictures with at least 20 colours).

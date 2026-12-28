@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""The rules core on the Amiga: bootable disks (ADF) of the bench for the 68000, and the orders that test them in vAmiga.
+"""The rules core and the picture on the Amiga: bootable disks (ADF) for the 68000, and the orders that test them in vAmiga.
 
-  python amiga/make.py bench            amiga/built/bench-<part>.adf and bench-<part>.orders, for fight, walk and game
-  python amiga/make.py check <part> <output of the test>
-                                        reads what the emulator said: the words of the bench and the time of a tick
+  python amiga/make.py bench            amiga/built/bench-<part>.adf and .orders, for fight, walk and game
+  python amiga/make.py view             amiga/built/view.adf and view.orders (the picture, 600 frames)
+  python amiga/make.py check bench <part> <output of the test>
+  python amiga/make.py check view <output of the test>
+                                        reads what the emulator said: no fault, and the counts
 
-The numbers that the Amiga must print are those the PC prints for the same bench (core/test/bench.c), taken from a
-host build made here: the checksums must be equal, and the time is what the CIA timer counted in nox_tick.
+The bench's numbers must be those the PC prints for the same bench (core/test/bench.c): made here by a host build,
+and written into the orders as word orders. The time of a tick is what the CIA timer counted in nox_tick.
 
 Tools, not shipped: AMIGA_GCC names the folder with m68k-amiga-elf-gcc, -nm and -objcopy (default: the GCC that
 `cargo amiga setup` of rust-amiga unpacks in ~/.cargo/amiga/gcc/bin). PC_CC names a host C compiler for the PC's numbers
@@ -29,6 +31,7 @@ PARTS = {"fight": (0, 300), "walk": (1, 300), "game": (2, 1500)}   # part number
 CORE_SRC = ["nox", "see", "way", "move", "fight", "work", "ai", "tables"]
 WARNINGS = ["-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror"]
 M68K = ["-m68000", "-Os", "-ffreestanding", "-fno-builtin", "-fno-common"]
+VIEW_FRAMES = 600                  # the view's FRAMES_TO_HOLD in view.h
 
 
 def tool(name):
@@ -43,9 +46,8 @@ def pc_compiler():
     for name in [os.environ.get("PC_CC"), "clang", "gcc"]:
         if name and shutil.which(name):
             return name
-    for path in ["C:/Program Files/LLVM/bin/clang.exe"]:
-        if Path(path).exists():
-            return path
+    if Path("C:/Program Files/LLVM/bin/clang.exe").exists():
+        return "C:/Program Files/LLVM/bin/clang.exe"
     sys.exit("no host C compiler: set PC_CC")
 
 
@@ -101,32 +103,30 @@ def orders_for(part, ticks, values):
     return "\n".join(lines) + "\n"
 
 
-def build_program(part, number, ticks):
-    """Compiles the bench of one part for the 68000 and returns the program's image (its bytes), memory size and file size."""
+def build_program(name, sources, defines):
+    """Compiles and links one program for the 68000 at PROGBASE. Returns its image, the file size on the disk
+    (a multiple of 512) and the memory it takes (image, bss and stack)."""
     gcc = tool("m68k-amiga-elf-gcc")
-    work = OUT / "obj" / part
+    work = OUT / "obj" / name
     work.mkdir(parents=True, exist_ok=True)
-    flags = [*M68K, "-I", HERE / "bench" / "inc"]
-    objects = [work / "start.o", work / "main.o", work / "tell.o"]
-    run(gcc, *flags, "-c", HERE / "boot" / "start.s", "-o", objects[0])
-    run(gcc, *WARNINGS, *flags, "-c", HERE / "bench" / "main.c", "-DPART=%d" % number, "-DTICKS=%d" % ticks, "-o", objects[1])
-    run(gcc, *WARNINGS, *flags, "-c", HERE / "bench" / "tell.c", "-o", objects[2])
-    run(gcc, *WARNINGS, *flags, "-c", HERE / "boot" / "rt.c", "-o", work / "rt.o")
-    objects.append(work / "rt.o")
-    for name in CORE_SRC:
-        obj = work / (name + ".o")
-        run(gcc, *WARNINGS, *flags, "-c", CORE / (name + ".c"), "-o", obj)
+    flags = [*M68K, "-I", HERE / "bench" / "inc", "-I", HERE / "view"]
+    objects = []
+    for src in sources:
+        obj = work / (src.stem + ".o")
+        if src.suffix == ".s":
+            run(gcc, "-m68000", "-c", src, "-o", obj)
+        else:
+            run(gcc, *WARNINGS, *flags, *defines, "-c", src, "-o", obj)
         objects.append(obj)
-    elf = OUT / ("bench-%s.elf" % part)
+    elf = OUT / (name + ".elf")
     run(gcc, "-m68000", "-nostdlib", "-static", "-T", HERE / "boot" / "program.ld", "-o", elf, *objects)
     symbols = run(tool("m68k-amiga-elf-nm"), elf)
     stack_top = int(re.search(r"([0-9a-f]+) [A-Za-z] _stack_top", symbols).group(1), 16)
-    image = OUT / ("bench-%s.bin" % part)
+    image = OUT / (name + ".bin")
     run(tool("m68k-amiga-elf-objcopy"), "-O", "binary", elf, image)
     data = image.read_bytes()
     file_size = (len(data) + 511) // 512 * 512
-    memory = stack_top - PROGBASE
-    return data, file_size, memory
+    return data, file_size, stack_top - PROGBASE
 
 
 def build_boot(file_size, memory):
@@ -146,28 +146,45 @@ def build_boot(file_size, memory):
     return bytes(block)
 
 
-def make_adf(part, ticks, number):
-    data, file_size, memory = build_program(part, number, ticks)
+def make_adf(name, sources, defines):
+    data, file_size, memory = build_program(name, sources, defines)
     if file_size + 1024 > DISK:
         sys.exit("the program is too big for a disk")
     block = build_boot(file_size, memory)
-    disk = block + data.ljust(file_size, b"\0")
-    disk = disk.ljust(DISK, b"\0")
-    adf = OUT / ("bench-%s.adf" % part)
+    disk = (block + data.ljust(file_size, b"\0")).ljust(DISK, b"\0")
+    adf = OUT / (name + ".adf")
     adf.write_bytes(disk)
     return adf, file_size, memory
 
 
+def bench_sources():
+    return ([HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "main.c", HERE / "bench" / "tell.c"]
+            + core_sources())
+
+
 def bench():
     for part, (number, ticks) in PARTS.items():
-        adf, file_size, memory = make_adf(part, ticks, number)
+        adf, file_size, memory = make_adf("bench-" + part, bench_sources(),
+                                          ["-DPART=%d" % number, "-DTICKS=%d" % ticks])
         values = numbers(reference(part, ticks, number))
         (OUT / ("bench-%s.orders" % part)).write_text(orders_for(part, ticks, values))
         print("%s: %s, program %d bytes on the disk, %d bytes of memory, %d numbers for the test"
               % (part, adf.name, file_size, memory, len(values)))
 
 
-def check(part, text):
+def view():
+    OUT.mkdir(parents=True, exist_ok=True)
+    art = OUT / "art.c"
+    run(sys.executable, HERE / "view" / "convert.py", art)
+    sources = [HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "view" / "view.c", art]
+    adf, file_size, memory = make_adf("view", sources, [])
+    orders = ("# the view: 100 frames, the night band moves, then the counts are held in D0 to D4\n"
+              "run 100\npicture day 20\nrun 100\npicture night 20\nrun 420\npicture held 20\npicture counts 99\n")
+    (OUT / "view.orders").write_text(orders)
+    print("view: %s, program %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
+
+
+def check_bench(part, text):
     """What the test said: no fault, and the time of a tick from D0 (the time order prints the registers)."""
     if "fault:" in text or "of the Amiga in" not in text:
         sys.exit("the test failed:\n" + text)
@@ -181,11 +198,32 @@ def check(part, text):
           % (part, ticks, spent // ticks, micro))
 
 
+def check_view(text):
+    """The view ran to the end, every picture had enough colours, and the counts are in the registers."""
+    if "fault:" in text or "of the Amiga in" not in text:
+        sys.exit("the test failed:\n" + text)
+    if len(re.findall(r"too few, at least 20 ", text)):
+        sys.exit("a picture has too few colours:\n" + text)
+    m = re.search(r"too few, at least 99 were asked for; D0 to D7, A0 to A7: ((?:[0-9a-f]+ ){5})", text)
+    if not m:
+        sys.exit("no counts in the test's output:\n" + text)
+    frames, all_work, scroll_work, moves, units = (int(x, 16) for x in m.group(1).split())
+    if frames != VIEW_FRAMES:
+        sys.exit("the view ran %d frames, not %d" % (frames, VIEW_FRAMES))
+    per = lambda n: n / frames / E_CLOCK * 1e3
+    print("view: %d frames, a frame took %.2f ms of work on a 68000 at 7.09 MHz (units %.2f ms, camera moves %d: "
+          "%.2f ms each)" % (frames, per(all_work), per(units), moves, scroll_work / max(moves, 1) / E_CLOCK * 1e3))
+
+
 def main(argv):
     if argv[1:2] == ["bench"]:
         return bench()
-    if argv[1:2] == ["check"] and len(argv) == 4:
-        return check(argv[2], Path(argv[3]).read_text(errors="replace"))
+    if argv[1:2] == ["view"]:
+        return view()
+    if argv[1:2] == ["check"] and len(argv) == 5 and argv[2] == "bench":
+        return check_bench(argv[3], Path(argv[4]).read_text(errors="replace"))
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "view":
+        return check_view(Path(argv[3]).read_text(errors="replace"))
     sys.exit(__doc__)
 
 

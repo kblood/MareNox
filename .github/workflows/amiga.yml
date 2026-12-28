@@ -52,11 +52,14 @@ jobs:
           chmod -R u+x ~/tools/gcc-src/extension/bin/linux/opt/bin
           ls ~/tools/gcc-src/extension/bin/linux/opt/bin | grep -c m68k-amiga-elf
 
-      - name: Build the bench disks and their orders
+      - name: Build the bench and the view (the converter needs Pillow)
         env:
           AMIGA_GCC: /home/runner/tools/gcc-src/extension/bin/linux/opt/bin
           PC_CC: gcc
-        run: python3 amiga/make.py bench
+        run: |
+          python3 -m pip install --user -q pillow
+          python3 amiga/make.py bench
+          python3 amiga/make.py view
 
       - name: Run the disks in vAmiga, A500 and A1200 (no sound, no window)
         run: |
@@ -65,9 +68,16 @@ jobs:
             python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
               amiga/built/bench-$part.adf amiga/built/bench-$part.orders test-results/amiga/$part-$machine \
               > test-results/amiga/$part-$machine.txt 2>&1 || true
-            echo "== $part on $machine"
-            python3 amiga/make.py check $part test-results/amiga/$part-$machine.txt
+            echo "== bench $part on $machine"
+            python3 amiga/make.py check bench $part test-results/amiga/$part-$machine.txt
           done; done
+          for machine in a500 aga; do
+            python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
+              amiga/built/view.adf amiga/built/view.orders test-results/amiga/view-$machine \
+              > test-results/amiga/view-$machine.txt 2>&1 || true
+            echo "== view on $machine"
+            python3 amiga/make.py check view test-results/amiga/view-$machine.txt
+          done
 
       - if: always()
         uses: actions/upload-artifact@v4
