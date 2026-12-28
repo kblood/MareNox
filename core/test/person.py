@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Made-up people against the computer: python core/test/person.py [--seeds N] [--table]
+"""Made-up people against the computer: python core/test/person.py [--seeds N] [--tune "inc=3,8,14"]
 
 core/test/person.c plays slot 0 through the core's orders and fog (beginner, ordinary, good); the computer plays slot 1 at easy,
 normal and hard. Every kind against every level, all six pairs of sides, eight maps, N seeds (default 2): 3 x 3 x 6 x 8 x 2 = 864 games
@@ -31,28 +31,33 @@ TARGET = {  # kind, level -> (lowest, highest) win share in percent; None: not j
 
 
 def build():
+    """The test build takes MN_TUNE (see person.c): the numbers of the levels can be changed for a sweep."""
     exe = os.path.join(OUT, "person.exe")
     os.makedirs(OUT, exist_ok=True)
-    cmd = [PC, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-O2", os.path.join(HERE, "person.c"), *SRC, "-o", exe]
+    cmd = [PC, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-O2", "-DNOX_TUNE", "-D_CRT_SECURE_NO_WARNINGS", os.path.join(HERE, "person.c"), *SRC,
+           *os.environ.get("PERSON_FLAGS", "").split(), "-o", exe]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
     if r.returncode:
         raise SystemExit("PC build of person.c failed:\n" + r.stdout + r.stderr)
     return exe
 
 
-def play(exe, job):
+def play(exe, job, tune=""):
     kind, level, side_p, side_c, m, seed = job
     r = subprocess.run([exe, str(kind), str(level), str(m), str(side_p), str(side_c), str(seed), str(LIMIT)],
-                       capture_output=True, text=True, timeout=600)
+                       capture_output=True, text=True, timeout=600, env=dict(os.environ, MN_TUNE=tune))
     f = r.stdout.split()
-    if r.returncode or len(f) != 9:
+    if r.returncode or len(f) != 10:
         raise SystemExit("person failed on %s: %s %s" % (job, r.stdout, r.stderr))
-    return {"kind": kind, "level": level, "p": side_p, "c": side_c, "map": m, "seed": seed, "result": f[6], "ticks": int(f[7])}
+    return {"kind": kind, "level": level, "p": side_p, "c": side_c, "map": m, "seed": seed, "result": f[6], "ticks": int(f[7]),
+            "found": int(f[9])}
 
 
-def matrix(seeds):
+def matrix(seeds, first=1):
+    """Every game: kinds x levels x pairs of sides x maps x seeds first .. first + seeds - 1."""
     pairs = list(itertools.permutations(range(3), 2))
-    return [(k, l, p, c, m, s) for k in range(3) for l in range(3) for (p, c) in pairs for m in range(8) for s in range(1, seeds + 1)]
+    return [(k, l, p, c, m, s) for k in range(3) for l in range(3) for (p, c) in pairs for m in range(8)
+            for s in range(first, first + seeds)]
 
 
 def report(games, seeds):
@@ -87,16 +92,21 @@ def report(games, seeds):
                 cells.append("%s-%s %.0f" % (SIDES[p], SIDES[c], share))
             lines.append("  %s vs %s (%.0f): %s" % (KINDS[k], LEVELS[l], mean, ", ".join(cells)))
     lines.append("")
+    found = sorted(x["found"] for x in games if x["found"] >= 0)
+    lines.append("found the enemy's buildings in %.1f %% of the games (median minute %.1f)" % (
+        100.0 * len(found) / len(games), found[len(found) // 2] / 600.0 if found else 0.0))
     lines.append("games: %d (%d seeds), without a winner: %d" % (len(games), seeds, sum(x["result"] == "none" for x in games)))
     return ok, "\n".join(lines)
 
 
 def main():
     seeds = int(sys.argv[sys.argv.index("--seeds") + 1]) if "--seeds" in sys.argv else 2
+    first = int(sys.argv[sys.argv.index("--first") + 1]) if "--first" in sys.argv else 1
+    tune = sys.argv[sys.argv.index("--tune") + 1] if "--tune" in sys.argv else ""
     exe = build()
-    jobs = matrix(seeds)
+    jobs = matrix(seeds, first)
     with ThreadPoolExecutor(8) as pool:
-        games = list(pool.map(lambda j: play(exe, j), jobs))
+        games = list(pool.map(lambda j: play(exe, j, tune), jobs))
     ok, text = report(games, seeds)
     print(text)
     print("made-up people: " + ("all in their goals" if ok else "some out of their goals"))

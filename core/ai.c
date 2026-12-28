@@ -1,6 +1,6 @@
 /* The computer player: one look at one side every 8 ticks. It builds from a list, keeps its houses
- * making units, answers an alarm and sends waves. It pays as a player pays and knows only where the
- * enemy's main building stood at the start. */
+ * making units, answers an alarm and sends waves. It pays as a player pays. Its level sets a few
+ * numbers (below); normal is the game as it was. */
 #include "nox_int.h"
 
 #define END NOX_NONE
@@ -27,6 +27,17 @@ static u8 a_level[2];                    /* 0 easy, 1 normal, 2 hard */
 static u8 a_idle[2];                     /* looks since then: who never gets so many goes with fewer */
 static u8 a_hx[2], a_hy[2], a_known[2];  /* its own main building */
 
+/* The levels: easy (0), normal (1), hard (2). Normal is the game as it was.
+ *   INC  sand a load brings home is paid in eighths: easy 3 (a bit over a third), normal 8, hard 14 (more than normal).
+ *   BIG  a wave grows by two while it is under this: easy 6 (so it stops at 7), normal and hard 14 (stops at 15).
+ * Easy looks an eighth as often (ai_tick). The test build (-DNOX_TUNE) can set INC for a level with nox_tune(). */
+#ifdef NOX_TUNE
+static u8 TUNE_INC[3] = {3, 8, 14};
+#define INC(l) TUNE_INC[l]
+#else
+#define INC(l) ((l) == 0 ? 3 : (l) == 2 ? 14 : 8)
+#endif
+
 void ai_reset(void)
 {
     u8 s;
@@ -38,14 +49,28 @@ void ai_reset(void)
     }
 }
 
-/* Easy looks an eighth as often. Hard has no more sand and sees no more: it goes early, with few, straight for the enemy's
- * main building, and does not wait long for more fighters or for its fourth house. */
+/* The sand a load of n brings home: the level's eighths, rounded to the nearest sand. Normal (8) pays n as it always did. */
+nox_u16 ai_pay(nox_u8 slot, nox_u16 n)
+{
+    return (nox_u16)((n * INC(a_level[slot & 1]) + 4) >> 3);
+}
+
+/* Easy looks an eighth as often. Hard goes early, with few, straight for the enemy's main building, and does not wait long for
+ * more fighters or for its fourth house. */
 NOX_COLD void nox_level(nox_u8 slot, nox_u8 level)
 {
     slot &= 1;
     a_level[slot] = level;
     a_wave[slot] = level == 2 ? 3 : 5;
 }
+
+#ifdef NOX_TUNE
+/* the test build: sets a level's income in eighths */
+void nox_tune(nox_u8 level, nox_u16 v)
+{
+    TUNE_INC[level] = (u8)v;
+}
+#endif
 
 /* What the plan wants next: counts what stands or is being built. */
 static u8 plan_next(u8 slot)
@@ -246,7 +271,7 @@ static void army(u8 slot)
             return;
         }
         a_idle[slot] = 0;
-        if (a_wave[slot] < 14) {
+        if (a_wave[slot] < (a_level[slot] ? 14 : 6)) {
             a_wave[slot] += 2;
         }
     }
