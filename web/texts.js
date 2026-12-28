@@ -115,5 +115,6 @@ export const TEXT = {
   'save.not': { en: 'This file is not a saved game of Mare Nox.', da: 'Filen er ikke et gemt spil fra Mare Nox.' },
   'save.version': { en: 'This saved game is from another version of the game.', da: 'Det gemte spil er fra en anden version af spillet.' },
   'save.sizes': { en: 'This saved game is for another build of the game.', da: 'Det gemte spil hører til en anden udgave af spillet.' },
+  'save.other': { en: 'This saved game belongs to another mission, and cannot be used here.', da: 'Det gemte spil hører til en anden mission og kan ikke bruges her.' },
   'save.failed': { en: 'The game could not be saved in this browser. Save as a file instead.', da: 'Spillet kunne ikke gemmes i denne browser. Gem som fil i stedet.' },
 };

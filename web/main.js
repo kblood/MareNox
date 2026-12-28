@@ -461,7 +461,7 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
     const code = core.load(restore.war, mission ? missionIndex(mission.side, mission.k) : null);
     if (code !== 0) {
       // the file was checked before; this is the core's word too (the war on the screen is gone then)
-      showMenu(t(code === 5 ? 'save.short' : code === 1 ? 'save.not' : code === 2 ? 'save.version' : code === 3 ? 'save.sizes' : 'save.damaged'));
+      showMenu(t(code === 5 ? 'save.short' : code === 1 ? 'save.not' : code === 2 ? 'save.version' : code === 3 ? 'save.sizes' : code === 4 ? 'save.other' : 'save.damaged'));
       return;
     }
   } else if (mission) {

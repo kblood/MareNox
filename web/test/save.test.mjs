@@ -100,7 +100,7 @@ test('a record: the page fields and the war round trip; a damaged record is refu
   run(c, 50);
   const war = c.save(null);
   const fields = {
-    when: Date.UTC(2026, 11, 28, 12, 0, 0), kind: 'free', mission: null, trial: { a: 0, b: 1, map: MAP, seed: SEED, watch: false },
+    when: Date.UTC(2026, 11, 28, 12, 0, 0), kind: 'free', mission: null, a: 0, b: 1, map: MAP, seed: SEED, watch: false,
     lang: 'da', level: 0, speed: 2, made: 7, taskLeft: 0, battleUntil: 120, words: { items: ['a'], shown: 'b', left: 30 },
   };
   const text = encodeRecord(fields, war);
@@ -150,11 +150,11 @@ test('the levels: easy, normal and hard play different games; each level gives i
 
 test('a mission record with a side or number outside the campaign is refused; storage text that is no record is not listed', async () => {
   const c = await loadCore();
-  trialWar(c);
+  assert.equal(c.mission(missionIndex(0, 0), 7), true, 'the first mission starts');
   run(c, 20);
-  const war = c.save(null);
+  const war = c.save(missionIndex(0, 0));
   const fields = {
-    when: Date.UTC(2026, 11, 28, 12, 0, 0), kind: 'mission', mission: { side: 0, k: 0 }, trial: null,
+    when: Date.UTC(2026, 11, 28, 12, 0, 0), kind: 'mission', mission: { side: 0, k: 0 }, seed: 7,
     lang: 'en', level: 0, speed: 1, made: 0, taskLeft: 0, battleUntil: -1, words: { items: [], shown: null, left: 0 },
   };
   const good = encodeRecord(fields, war);
@@ -170,4 +170,56 @@ test('a mission record with a side or number outside the campaign is refused; st
   assert.deepEqual(newestSaves(st), [], 'a text that is no object is not a save');
   putSave(st, KEY_AUTO, good);
   assert.equal(newestSaves(st).length, 1);
+});
+
+test('a save names its own mission: another mission, or a free record with a mission war, is refused in words', async () => {
+  const c = await loadCore();
+  assert.equal(c.mission(missionIndex(0, 0), 7), true);
+  run(c, 20);
+  const war = c.save(missionIndex(0, 0));
+  const fields = {
+    when: Date.UTC(2026, 11, 28, 12, 0, 0), kind: 'mission', mission: { side: 0, k: 0 }, seed: 7,
+    lang: 'en', level: 0, speed: 1, made: 0, taskLeft: 0, battleUntil: -1, words: { items: [], shown: null, left: 0 },
+  };
+  const good = encodeRecord(fields, war);
+  assert.equal(decodeRecord(good, sizesOf(c)).error, undefined);
+  const other = JSON.parse(good);
+  other.mission = { side: 1, k: 3 };
+  assert.equal(decodeRecord(JSON.stringify(other), sizesOf(c)).error, 'other', 'the war is the Quorum 1, the record says Mandate 4');
+  const free = JSON.parse(good);
+  free.kind = 'free';
+  free.mission = null;
+  free.a = 0;
+  free.b = 1;
+  free.map = MAP;
+  assert.equal(decodeRecord(JSON.stringify(free), sizesOf(c)).error, 'other', 'a mission war is not a free war');
+  trialWar(c);
+  const freeWar = c.save(null);
+  const freeRec = encodeRecord({ ...fields, kind: 'free', mission: null, a: 0, b: 1, map: MAP, seed: SEED }, freeWar);
+  assert.equal(decodeRecord(freeRec, sizesOf(c)).error, undefined);
+  const asMission = JSON.parse(freeRec);
+  asMission.kind = 'mission';
+  asMission.mission = { side: 0, k: 0 };
+  assert.equal(decodeRecord(JSON.stringify(asMission), sizesOf(c)).error, 'other', 'a free war is not a mission');
+});
+
+test('a tampered record: the trial sides, the map, the level and the seed must be what the page writes', async () => {
+  const c = await loadCore();
+  trialWar(c);
+  run(c, 20);
+  const war = c.save(null);
+  const fields = {
+    when: Date.UTC(2026, 11, 28, 12, 0, 0), kind: 'free', mission: null, a: 0, b: 1, map: MAP, seed: SEED, watch: false,
+    lang: 'en', level: 0, speed: 1, made: 0, taskLeft: 0, battleUntil: -1, words: { items: [], shown: null, left: 0 },
+  };
+  const good = encodeRecord(fields, war);
+  assert.equal(decodeRecord(good, sizesOf(c)).error, undefined);
+  for (const [key, v] of [['a', 3], ['b', -1], ['a', '0'], ['map', 8], ['map', 1.5], ['level', 3], ['seed', -4], ['seed', 70000], ['seed', null]]) {
+    const bad = JSON.parse(good);
+    bad[key] = v;
+    assert.equal(decodeRecord(JSON.stringify(bad), sizesOf(c)).error, 'damaged', `${key} = ${JSON.stringify(v)}`);
+  }
+  const noMap = JSON.parse(good);
+  delete noMap.map;
+  assert.equal(decodeRecord(JSON.stringify(noMap), sizesOf(c)).error, 'damaged', 'a free record needs its map');
 });

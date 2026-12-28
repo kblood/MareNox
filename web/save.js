@@ -88,8 +88,20 @@ export function decodeRecord(text, sizes) {
   if (!(rec.kind === 'free' || rec.kind === 'mission')) return { error: 'damaged' };
   if (rec.kind === 'mission' && !missionOk(rec.mission)) return { error: 'damaged' };
   if (!(Date.parse(rec.when) > 0)) return { error: 'damaged' };
+  if (!fieldsOk(rec)) return { error: 'damaged' };
+  // the war's head names its mission (core/save.c: the mission's number + 1, 0 for a free war): another one is refused
+  const named = rec.kind === 'mission' ? rec.mission.side * MISSIONS + rec.mission.k + 1 : 0;
+  if (war[8] !== named) return { error: 'other' };
   delete rec.war;
   return { rec, war };
+}
+
+// the page's own fields as the page writes them: a trial's sides and map, a level, a seed. A tampered record is refused.
+function fieldsOk(rec) {
+  const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  if (!int(rec.level, 0, 2) || !int(rec.seed, 0, 65535)) return false;
+  if (rec.kind === 'free' && !(int(rec.a, 0, SIDES - 1) && int(rec.b, 0, SIDES - 1) && int(rec.map, 0, 7))) return false;
+  return true;
 }
 
 // the storage: an object with getItem and setItem, or null; a storage that throws is taken as none
