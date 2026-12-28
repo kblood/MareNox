@@ -389,6 +389,7 @@ int main(void)
         wait_frame();
         frame();
     }
+    told[8] = 1;                     /* word 8 is 1 when the frames are done (the test waits for it: a frame can take longer than 20 ms) */
     for (;;)
         hold();
     return 0;

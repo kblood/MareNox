@@ -210,9 +210,10 @@ def view():
     run(sys.executable, HERE / "view" / "convert.py", art)
     sources = [HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "view" / "view.c", art]
     adf, file_size, memory = make_adf("view", sources, [])
-    orders = ("# the view: the test waits for the program (its told marks), 100 frames, the night band moves, then the counts are held in D0 to D4\n"
-              "told 0 %d %d\npicture start 20\nrun 100\npicture day 20\nrun 100\npicture night 20\nrun 420\npicture held 20\n"
-              "picture counts 99\n" % (MARK0, WAIT_PICTURES))
+    orders = ("# the view: the test waits for the program (its told marks), a day picture and a night picture, then the frames are done\n"
+              "# (told word 8) and the counts are held in D0 to D4; a frame can take longer than 20 ms, so the frames are waited for\n"
+              "told 0 %d %d\nrun 100\npicture day 20\nrun 100\npicture night 20\n"
+              "told 8 1 %d\npicture held 20\npicture counts 99\n" % (MARK0, WAIT_PICTURES, WAIT_PICTURES))
     (OUT / "view.orders").write_text(orders)
     print("view: %s, program %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
 
