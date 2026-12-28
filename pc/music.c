@@ -208,11 +208,15 @@ static Entry *find(const char *name)
     return 0;
 }
 
+/* folder + name + ".mp3" into out (PATH_MAX_M bytes): the folder is at most 400 bytes, the name at most 23 */
 static void path_of(char *out, const char *name)
 {
-    strcpy(out, folder);
-    strncat(out, name, NAME_MAX - 1);
-    strcat(out, ".mp3");
+    size_t nf = strlen(folder);
+    size_t nn = strlen(name);
+    if (nn > NAME_MAX - 1) nn = NAME_MAX - 1;
+    memcpy(out, folder, nf);
+    memcpy(out + nf, name, nn);
+    strcpy(out + nf + nn, ".mp3");
 }
 
 /* ---- a player: its decoders, the resampler, the ring ---- */
