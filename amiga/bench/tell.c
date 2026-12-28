@@ -42,7 +42,14 @@ static unsigned long now(void)
    part shorter than that is right when the wrap is taken off the difference: (later - earlier) & 0xFFFF). */
 unsigned int tell_clock16(void)
 {
-    unsigned int hi = CIA_TA_HI, lo = CIA_TA_LO;
+    /* The two bytes are read as hi, lo, hi again: when the low byte wraps between the reads, the high byte is read again
+       (a read that mixes the old high byte with the new low one is 256 counts back, and a short part would count a wrap). */
+    unsigned int hi, lo, again;
+    do {
+        hi = CIA_TA_HI;
+        lo = CIA_TA_LO;
+        again = CIA_TA_HI;
+    } while (hi != again);
     return 0xFFFFu - ((hi << 8) | lo);
 }
 

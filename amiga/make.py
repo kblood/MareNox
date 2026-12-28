@@ -443,20 +443,24 @@ def check_game(text, ticks=WAR_TICKS):
     print("war: %d ticks, all checksums equal the PC's; a tick took %d E-clock units, %.0f us on a 68000 at 7.09 MHz; "
           "%d ticks took %.1f s of Amiga time, %.2f ticks a second (10 is the goal)"
           % (ticks, spent // ticks, spent / ticks / E_CLOCK * 1e6, ticks - 1, seconds, (ticks - 1) / seconds))
+    return seconds
 
 
 def check_many(text):
     """The war of 40 units a side: the checks of check_game, then the parts of the picture (war.c): the E-clock units each part
     took over the war, per tick (the rules are D0 in check_game's line). D3 to D7: scan, ground, units, waits, hand and night."""
-    check_game(text)
+    seconds = check_game(text)
     m = re.search(r"too few, at least 99 were asked for; D0 to D7, A0 to A7: ((?:[0-9a-f]+ ){7}[0-9a-f]+)", text)
     if not m:
         sys.exit("no parts in the test's output:\n" + text)
     d = [int(x, 16) for x in m.group(1).split()]
-    names = ["scan of the tiles", "ground", "buildings and units", "waits for the beam", "pointer and keys"]
-    for name, value in zip(names, d[3:8]):
-        print("  %-20s %8.2f ms a tick (%.1f %%)" % (name, value / WAR_TICKS / E_CLOCK * 1000, 100.0 * value / d[0]))
-    print("  %-20s %8.2f ms a tick" % ("rules", d[0] / WAR_TICKS / E_CLOCK * 1000))
+    wall = seconds / (WAR_TICKS - 1) * 1000                    # ms of Amiga time a tick, the pictures in between included
+    names = [("rules", d[0]), ("scan of the tiles", d[3]), ("ground", d[4]), ("buildings and units", d[5]),
+             ("waits for the beam", d[6]), ("pointer and keys", d[7])]
+    print("  per tick, from the parts (E-clock units counted by timer A; a tick is %.1f ms of Amiga time):" % wall)
+    for name, value in names:
+        print("  %-20s %8.2f ms (%.0f %% of the tick)" % (name, value / WAR_TICKS / E_CLOCK * 1000,
+                                                          100.0 * value / WAR_TICKS / E_CLOCK * 1000 / wall))
 
 
 def check_input(text):
