@@ -287,7 +287,7 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null }) {
   battle = {
     canvas, root, view, ui, top, clockEl, speedBtns,
     speed: 1, acc: 0, raf: 0, last: performance.now(), running: true,
-    battleUntil: -1, music: '', over: null, side: core.g_side[0], watch: watch || WATCH,
+    battleUntil: -1, music: '', over: null, side: core.g_side[0], watch: watch || WATCH, made: 0,
     a, b, map, seed,
   };
   nox.ui = ui;
@@ -358,6 +358,7 @@ function doTicks(n) {
     core.tick();
     const evs = core.events();
     battle.view.events(evs);
+    for (const ev of evs) if (ev.what === EV.BORN && ev.a < core.UPS) battle.made++;   // our units that came out
     battle.ui.tick();
     scoreMusic(evs);
     const w = core.winner();
@@ -371,7 +372,7 @@ function endBattle(winner) {
   battle.over = won ? 'victory' : 'defeat';
   battle.running = false;
   if (sound) sound.music(won ? SIDE_KEYS[me] + '-victory' : 'defeat', { fade: 0.5 });
-  const made = core.g_made[0];
+  const made = battle.made;      // units of ours that came out (g_made is the power, not units)
   let alive = 0;
   for (let u = 0; u < core.UPS; u++) if (core.u_kind[u] !== NONE) alive++;
   const box = el('div', 'end');
