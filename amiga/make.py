@@ -388,6 +388,18 @@ def player_orders():
     return "\n".join(line for line in text.split("\n") if line) + "\n"
 
 
+def diag_orders():
+    """A short look at the title's menu: a picture 0.4 s, 5 s and 25 s after each key (Down, Down, Down, Return), so that a row
+    that is not drawn, or a screen that is drawn again and again, shows as the pictures change."""
+    lines = ["# the title's menu: a picture after 0.4 s, 5 s and 25 s, after each key", "run 6000", "picture d00-boot 1"]
+    for i, code in enumerate(["4D", "4D", "4D", "44"]):
+        lines += ["key %s" % code, "run 20", "picture d%02d-key%d-after-04s 1" % (i * 3 + 1, i + 1),
+                  "run 230", "picture d%02d-key%d-after-5s 1" % (i * 3 + 2, i + 1),
+                  "run 1000", "picture d%02d-key%d-after-25s 1" % (i * 3 + 3, i + 1)]
+    lines.append("picture end 99")
+    return "\n".join(lines) + "\n"
+
+
 def size_table(packed, programs):
     """Prints what is on the disk: each file's size unpacked and packed, the programs, the room left for the sound."""
     print("%-16s %9s %9s  %s" % ("file", "unpacked", "on disk", "method"))
@@ -419,6 +431,7 @@ def game():
     (OUT / "war-input.orders").write_text(war_input_orders())
     (OUT / "campaign.orders").write_text(campaign_orders())
     (OUT / "player.orders").write_text(player_orders())
+    (OUT / "diag.orders").write_text(diag_orders())
     print("war: %s, the A500's program %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (war_adf.name, war_size, war_memory, len(values)))
     adf, file_size, memory = make_adf("campaign-test", game_sources(True), ["-DCAMP_TEST", "-DNOX_MISSIONS"], packed)
