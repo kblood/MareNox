@@ -364,6 +364,7 @@ def part_mission():
     p.press(100, 184)
     items = [p.text(r, 9 + 10 * c, 10) for r in (2, 3, 4) for c in range(3)]
     check("Alle" in items, "a press on the words leads to the menu")
+    check(all(not p.text(r, 39, 1) for r in range(1, 5)), "no letter of the words is left behind the menu")
     print("     menu:", ", ".join(items))
     check(len([w for w in items if w]) == 4, "only what the mission allows can be built")
     clock = p.text(4, 0, 8)

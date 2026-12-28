@@ -118,7 +118,7 @@ def missions(code):
         for lang in (0, 1):
             rec = b""
             for key, w in m.words:
-                rows = textwrap.wrap(w[lang].replace("|", " "), WORD_WIDE)
+                rows = textwrap.wrap(w[lang].replace("|", " "), WORD_WIDE - 1)   # the menu does not draw over the last letter
                 assert len(rows) <= WORD_ROWS, f"{name}, {key}: {len(rows)} rows on the panel"
                 rec += b"".join(bytes(code[c] for c in r.ljust(WORD_WIDE)) for r in rows + [""] * (WORD_ROWS - len(rows))).ljust(128, b"\0")
             data += rec.ljust(128 * MISSION_WORDS, b"\0")
