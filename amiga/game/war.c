@@ -266,10 +266,103 @@ static void redraw(void)
         }
 }
 
-/* The window moves by whole tiles, kept on the map (hand.c moves it at the edge of the picture). Every tile is new then. */
+/* The picture moves by one tile: the window's rows are copied by the blitter, in the direction that does not overwrite
+   what is still to be copied (a move to the right or down copies upwards; to the left or up, the blitter goes backwards:
+   DESC, with negative modulos). The tiles that come in at the edge are new (SHOWN_NONE) and are drawn by the next scan.
+   The keys move with the picture: a tile's key says what it shows, and that does not change with the window. */
+static void scroll_plane_x(int dx)
+{
+    int p, words = WIN_W - 1, lines = WIN_H * TILE;
+    int mod = ROW_WORDS * 2 - words * 2;
+    for (p = 0; p < PLANES; p++) {
+        if (dx > 0) {
+            blit_wait();
+            REG(BLTCON0) = 0x09F0;
+            REG(BLTCON1) = 0;
+            REG(BLTAMOD) = (nox_u16)mod;
+            REG(BLTDMOD) = (nox_u16)mod;
+            set_pointer(BLTAPTH, cell(p, 1, 0));
+            set_pointer(BLTDPTH, cell(p, 0, 0));
+        } else {
+            blit_wait();
+            REG(BLTCON0) = 0x09F0;
+            REG(BLTCON1) = 0x0002;                       /* DESC */
+            REG(BLTAMOD) = (nox_u16)(-mod);
+            REG(BLTDMOD) = (nox_u16)(-mod);
+            set_pointer(BLTAPTH, cell(p, WIN_W - 2, WIN_H - 1));
+            set_pointer(BLTDPTH, cell(p, WIN_W - 1, WIN_H - 1));
+        }
+        REG(BLTAFWM) = 0xFFFF;
+        REG(BLTALWM) = 0xFFFF;
+        REG(BLTSIZE) = (nox_u16)((lines << 6) | words);
+    }
+}
+
+static void scroll_plane_y(int dy)
+{
+    int p, words = WIN_W, lines = (WIN_H - 1) * TILE;
+    int mod = ROW_WORDS * 2 - words * 2;
+    for (p = 0; p < PLANES; p++) {
+        blit_wait();
+        REG(BLTCON0) = 0x09F0;
+        REG(BLTAFWM) = 0xFFFF;
+        REG(BLTALWM) = 0xFFFF;
+        if (dy > 0) {
+            REG(BLTCON1) = 0;
+            REG(BLTAMOD) = (nox_u16)mod;
+            REG(BLTDMOD) = (nox_u16)mod;
+            set_pointer(BLTAPTH, cell(p, 0, 1));
+            set_pointer(BLTDPTH, cell(p, 0, 0));
+        } else {
+            REG(BLTCON1) = 0x0002;                       /* DESC */
+            REG(BLTAMOD) = (nox_u16)(-mod);
+            REG(BLTDMOD) = (nox_u16)(-mod);
+            set_pointer(BLTAPTH, cell(p, 0, WIN_H - 2));
+            set_pointer(BLTDPTH, cell(p, 0, WIN_H - 1));
+        }
+        REG(BLTSIZE) = (nox_u16)((lines << 6) | words);
+    }
+}
+
+/* The keys follow the picture: a tile takes the key of the tile it was over before the move. */
+static void shift_keys(int dx, int dy)
+{
+    int tx, ty;
+    if (dx > 0)
+        for (ty = 0; ty < WIN_H; ty++)
+            for (tx = 0; tx < WIN_W - 1; tx++)
+                shown[ty * WIN_W + tx] = shown[ty * WIN_W + tx + 1];
+    if (dx < 0)
+        for (ty = 0; ty < WIN_H; ty++)
+            for (tx = WIN_W - 1; tx > 0; tx--)
+                shown[ty * WIN_W + tx] = shown[ty * WIN_W + tx - 1];
+    if (dy > 0)
+        for (ty = 0; ty < WIN_H - 1; ty++)
+            for (tx = 0; tx < WIN_W; tx++)
+                shown[ty * WIN_W + tx] = shown[(ty + 1) * WIN_W + tx];
+    if (dy < 0)
+        for (ty = WIN_H - 1; ty > 0; ty--)
+            for (tx = 0; tx < WIN_W; tx++)
+                shown[ty * WIN_W + tx] = shown[(ty - 1) * WIN_W + tx];
+    if (dx > 0)
+        for (ty = 0; ty < WIN_H; ty++)
+            shown[ty * WIN_W + WIN_W - 1] = SHOWN_NONE;
+    if (dx < 0)
+        for (ty = 0; ty < WIN_H; ty++)
+            shown[ty * WIN_W] = SHOWN_NONE;
+    if (dy > 0)
+        for (tx = 0; tx < WIN_W; tx++)
+            shown[(WIN_H - 1) * WIN_W + tx] = SHOWN_NONE;
+    if (dy < 0)
+        for (tx = 0; tx < WIN_W; tx++)
+            shown[tx] = SHOWN_NONE;
+}
+
+/* The window moves by whole tiles, kept on the map (hand.c moves it at the edge of the picture). A move of one tile across and
+   one up or down is scrolled; anything more starts the picture again. */
 void cam_move(int dx, int dy)
 {
-    int i;
+    int i, ox = cam_x, oy = cam_y;
 
     cam_x += dx;
     cam_y += dy;
@@ -281,8 +374,20 @@ void cam_move(int dx, int dy)
         cam_y = 0;
     if (cam_y > NOX_W - WIN_H)
         cam_y = NOX_W - WIN_H;
-    for (i = 0; i < WIN_W * WIN_H; i++)
-        shown[i] = SHOWN_NONE;
+    dx = cam_x - ox;
+    dy = cam_y - oy;
+    if (dx == 0 && dy == 0)
+        return;
+    if (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1) {
+        if (dx)
+            scroll_plane_x(dx);
+        if (dy)
+            scroll_plane_y(dy);
+        shift_keys(dx, dy);
+    } else {
+        for (i = 0; i < WIN_W * WIN_H; i++)
+            shown[i] = SHOWN_NONE;
+    }
     need_draw = 1;
 }
 
