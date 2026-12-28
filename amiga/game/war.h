@@ -7,8 +7,9 @@
 #define WIN_W 20                     /* tiles across the screen */
 #define WIN_H 16                     /* tiles down the screen */
 #define TILE 16
-#define TELL_ORDERS 19              /* told words after the checksums (war.c, hand.c): the orders given, the clicks that chose */
-#define TELL_CHOICE 20
+/* The checksums take told words 13 to 42 (one a 100 ticks, up to 3000 ticks); the hand's counts come after them. */
+#define TELL_ORDERS 43              /* told word: the orders the hand gave (hand.c) */
+#define TELL_CHOICE 44              /* told word: the clicks that chose a unit (hand.c) */
 
 extern int cam_x, cam_y;             /* the window's corner on the map, in tiles: 0 .. NOX_W - WIN_W, 0 .. NOX_W - WIN_H */
 extern nox_u8 sel[NOX_UPS];          /* 1: one of ours is chosen (the picture marks it) */

@@ -1,7 +1,8 @@
 /* The war test program (WAR_TEST): the war of setup.c for 600 ticks, timed and checked, as the CI's war order reads it.
    Told words (amiga/bench/tell.h): word 8 is 1 when the 600 ticks are done, 9 and 10 the CIA time of the rules, 11 the ticks,
-   12 the count, 13.. the checksums every 100 ticks, 19 the orders the hand gave, 20 the clicks that chose. After the ticks
-   the program holds (as the bench does) so that the test can read the time from D0, D1 and D2. */
+   12 the count, 13.. the checksums every 100 ticks (13 to 42 for 3000 ticks), 43 the orders the hand gave, 44 the clicks
+   that chose (war.h). After the ticks the program holds (as the bench does) so that the test can read the time from
+   D0, D1 and D2. */
 #include "../../core/nox.h"
 #include "../bench/tell.h"
 #include "input.h"

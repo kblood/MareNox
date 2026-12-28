@@ -8,6 +8,7 @@
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
 #define VPOSR 0x004
 #define VHPOSR 0x006
+#define DMACONR 0x002
 #define COP1LCH 0x080
 #define COP1LCL 0x082
 #define DMACON 0x096
@@ -40,6 +41,14 @@ static nox_u8 *bytes_of(int plane)
     return (nox_u8 *)scr_bits[plane];
 }
 
+/* The processor writes the screen itself here. The war's last blits may still be running (the window covers the whole
+   screen), so the blitter is waited for first: a blit that finished after a processor write would undo it. */
+static void blit_idle(void)
+{
+    while (REG(DMACONR) & 0x4000)  /* BBUSY, bit 14 of DMACONR */
+        ;
+}
+
 static nox_u16 vpos(void)
 {
     return (nox_u16)(((REG(VPOSR) & 1) << 8) | ((REG(VHPOSR) >> 8) & 0xFF));
@@ -50,6 +59,7 @@ void scr_start(void)
     int p, i, c = 0;
     unsigned long a;
 
+    blit_idle();
     for (i = 0; i < 256; i++) {
         int b, bit, v = 0;
         for (b = 0; b < 8; b++) {
@@ -128,6 +138,7 @@ void scr_fill(int x, int y, int w, int h, int colour)
 {
     int p, line, xb0, xb1, b, x1 = x + w - 1, y1 = y + h - 1;
 
+    blit_idle();
     if (x < 0)
         x = 0;
     if (y < 0)
@@ -167,6 +178,7 @@ void scr_picture(const nox_u8 *file)
 
     if (w != PIC_W || h != SCR_PIC_H)
         return;
+    blit_idle();
     for (y = 0; y < SCR_PIC_H; y++) {
         for (p = 0; p < 4; p++) {
             const nox_u8 *src = planes + p * PIC_BYTES * h + y * PIC_BYTES;
@@ -185,6 +197,7 @@ void scr_logo(const nox_u8 *file, int x0, int y0)
     int i, j, p, w = (file[0] << 8) | file[1], h = (file[2] << 8) | file[3];
     const nox_u8 *dots = file + 4;
 
+    blit_idle();
     for (i = 0; i < h; i++) {
         int y = y0 + i;
         if (y < 0 || y > SCR_H - 1)
@@ -214,6 +227,7 @@ void scr_glyph(int x, int y, const nox_u8 *rows, int colour)
     int r, p, s = x & 7;
     if (x < 0 || x > SCR_W - 8 || y < 0 || y > SCR_H - 8)
         return;
+    blit_idle();
     for (r = 0; r < 8; r++) {
         nox_u8 b = rows[r];
         nox_u8 hi = (nox_u8)(b >> s), lo = (nox_u8)((b << (8 - s)) & 0xFF);

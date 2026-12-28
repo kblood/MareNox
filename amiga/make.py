@@ -319,7 +319,7 @@ def war_input_orders():
     """The pointer, the clicks and the orders (step 2): the war changes with the orders, so there is no checksum here. The
     rules are the PC's, so the unit is where the PC's run has it at tick INPUT_TICK: the test waits for that tick (told word 11),
     clicks the unit, orders it to a tile of ground, clicks the ground, and lets the window scroll at the edge. The hand's counts
-    are checked as told words (19: orders, 20: clicks that chose) and printed in the registers (D1, D2) at the end."""
+    are checked as told words (43: orders, 44: clicks that chose) and printed in the registers (D1, D2) at the end."""
     ux, uy = INPUT_UNIT
     # the pointer goes from (160, 128) to the unit's centre (ux * 16 + 8, uy * 16 + 8), then to the ground at (12, 9)
     to_unit = (ux * 16 + 8 - 160, uy * 16 + 8 - 128)
@@ -327,7 +327,7 @@ def war_input_orders():
     return ("# the pointer, clicks and orders: the unit at tick %d, one click chooses it, a right click orders it, a click on ground\n"
             "# chooses nothing, the window scrolls at the edge; the war's end holds with the counts in D1 and D2\n"
             "told 0 %d %d\ntold 11 %d %d\npicture pointer 12\nmove %d %d\nrun 2\npicture pointed 12\nleft\nrun 10\n"
-            "move %d %d\nrun 5\nright\nrun 10\npicture ordered 12\nleft\nrun 10\nword 19 1\nword 20 2\n"
+            "move %d %d\nrun 5\nright\nrun 10\npicture ordered 12\nleft\nrun 10\nword 43 1\nword 44 2\n"
             "move 200 0\nrun 300\npicture scrolled 4\n"      # the window is over unseen fog at the edge: few colours (6 and 7 in CI)
             "told 8 1 %d\npicture end 4\npicture time 99\n"
             % (INPUT_TICK, MARK0, WAIT_PICTURES, INPUT_TICK, WAIT_PICTURES, to_unit[0], to_unit[1], to_ground[0], to_ground[1],
@@ -372,17 +372,16 @@ def game():
     values = reference_war()
     long_values = reference_war(WAR_LONG_TICKS)
     packed = [layout.pack_file(name, data) for name, data in assets.files() + campaign_files.files()]
-    adf, file_size, memory = make_adf("war-check", game_sources(False), ["-DWAR_TEST"], packed)
-    size_table(packed, 2 * file_size)
+    war_adf, war_size, war_memory = make_adf("war-check", game_sources(False), ["-DWAR_TEST"], packed)
+    size_table(packed, 2 * war_size)
     (OUT / "war.orders").write_text(war_orders(values))
-    adf, file_size, memory = make_adf("war-long", game_sources(False), ["-DWAR_TEST", "-DWAR_CHECK_TICKS=%d" % WAR_LONG_TICKS],
-                                      packed)
+    long_adf, _, _ = make_adf("war-long", game_sources(False), ["-DWAR_TEST", "-DWAR_CHECK_TICKS=%d" % WAR_LONG_TICKS], packed)
     (OUT / "war-long.orders").write_text(war_orders(long_values, WAR_LONG_TICKS, walk=True))
-    print("long war: %s, %d checksums for the test" % (adf.name, len(long_values)))
+    print("long war: %s, %d checksums for the test" % (long_adf.name, len(long_values)))
     (OUT / "war-input.orders").write_text(war_input_orders())
     (OUT / "campaign.orders").write_text(campaign_orders())
     print("war: %s, the A500's program %d bytes on the disk, %d bytes of memory, %d checksums for the test"
-          % (adf.name, file_size, memory, len(values)))
+          % (war_adf.name, war_size, war_memory, len(values)))
     adf, file_size, memory = make_adf("campaign-test", game_sources(True), ["-DCAMP_TEST", "-DNOX_MISSIONS"], packed)
     print("campaign test: %s, the A500's program %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(True), ["-DNOX_MISSIONS"], packed)
@@ -442,7 +441,7 @@ def check_game(text, ticks=WAR_TICKS):
 def check_input(text):
     """The pointer, the clicks and the orders ran to the end of the war: no fault, the told word of the end came, the pictures
     had colours, and the hand's counts are the ones the script makes: one unit ordered by one right click, two clicks that chose
-    (D1 and D2 at the end; the words 19 and 20 are checked by the orders themselves)."""
+    (D1 and D2 at the end; the words 43 and 44 are checked by the orders themselves)."""
     short = [int(n) for n in re.findall(r"too few, at least (\d+) were asked for", text)]
     if "fault:" in text or "of the Amiga in" not in text or "waited too long" in text or any(n != 99 for n in short):
         sys.exit("the test failed:\n" + text)

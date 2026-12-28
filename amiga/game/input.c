@@ -15,16 +15,18 @@
 #define SCREEN_W 320
 #define SCREEN_H 256
 #define KEYS 8
-#define HANDSHAKE_LOOPS 300            /* about 85 microseconds at 7 MHz, more is harmless */
+#define HANDSHAKE_LOOPS 300            /* about 0.5 ms at 7 MHz (a volatile loop of about 15 cycles a turn); not measured */
 
 static int mx, my;
 static nox_u8 prev_jx, prev_jy;
 static int left, right, left_hit, left_up, right_hit;
 static int keys[KEYS], keys_n;
 
+/* The handshake holds the serial line low for a while. The loop's counter is volatile: GCC at -Os deletes a plain empty loop,
+   and then the line was low for only a few microseconds (seen in the assembly listing). */
 static void handshake(void)
 {
-    unsigned long i;
+    volatile unsigned long i;
     CIAA_CRA = (nox_u8)(CIAA_CRA | 0x40);
     for (i = 0; i < HANDSHAKE_LOOPS; i++)
         ;
