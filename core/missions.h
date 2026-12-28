@@ -328,18 +328,34 @@ static const char *const msn_words_mandate_2[] = {
 /* the goal of mandate-2: English, Danish */
 static const char *const msn_goal_mandate_2[] = {
     "Goal: hold the base to 11:04", "Mål: hold basen til 11:04", 0};
-static const nox_u8 msn_rules_mandate_3[242] = {
-    1, 0, 2, 0, 40, 0, 0, 0, 113, 1, 0, 94, 0, 192, 5, 0, 24, 31, 50, 0, 1, 0, 0, 0,
-    4, 4, 1, 0, 0, 0, 0, 1, 136, 3, 0, 0, 0, 4, 1, 1, 0, 0, 0, 7, 0, 0, 0, 0,
+static const nox_u8 msn_rules_mandate_3[644] = {
+    1, 0, 2, 0, 40, 0, 0, 0, 150, 1, 0, 94, 0, 192, 5, 0, 24, 31, 50, 0, 1, 0, 0, 0,
+    4, 8, 1, 0, 0, 0, 0, 1, 176, 4, 0, 0, 0, 4, 1, 1, 0, 0, 0, 7, 0, 0, 0, 0,
     0, 0, 0, 2, 8, 0, 2, 24, 0, 2, 10, 1, 6, 20, 0, 2, 11, 255, 6, 26, 0, 2, 9, 255,
     2, 28, 0, 1, 7, 255, 4, 8, 0, 1, 7, 255, 4, 8, 0, 1, 7, 255, 4, 8, 0, 1, 8, 255,
-    4, 8, 0, 1, 6, 255, 4, 8, 0, 1, 6, 255, 4, 8, 0, 4, 1, 0, 4, 8, 0, 1, 4, 2,
-    20, 4, 0, 1, 1, 255, 20, 4, 0, 1, 1, 255, 20, 4, 0, 1, 1, 255, 20, 4, 0, 1, 2, 255,
-    20, 4, 0, 4, 1, 0, 20, 4, 0, 2, 1, 3, 24, 16, 0, 1, 1, 255, 24, 16, 0, 1, 1, 255,
-    24, 16, 0, 1, 2, 255, 24, 16, 150, 4, 2, 0, 18, 12, 0, 1, 13, 255, 14, 12, 0, 1, 13, 255,
-    14, 12, 0, 4, 2, 0, 18, 12, 0, 6, 3, 0, 0, 0, 150, 1, 1, 255, 24, 16, 0, 1, 1, 255,
-    24, 16, 0, 1, 2, 255, 24, 16, 0, 4, 2, 0, 18, 12, 0, 6, 4, 0, 0, 0, 0, 0, 0, 0,
-    0, 0,
+    4, 8, 0, 1, 6, 255, 4, 8, 0, 1, 6, 255, 4, 8, 0, 4, 1, 0, 4, 8, 0, 2, 1, 2,
+    24, 16, 0, 1, 1, 255, 24, 16, 0, 1, 1, 255, 24, 16, 0, 1, 2, 255, 24, 16, 0, 4, 1, 0,
+    24, 16, 150, 1, 13, 255, 14, 12, 0, 1, 13, 255, 14, 12, 0, 4, 2, 0, 4, 24, 0, 6, 3, 0,
+    0, 0, 60, 1, 1, 255, 24, 16, 0, 1, 1, 255, 24, 16, 0, 1, 2, 255, 24, 16, 0, 4, 2, 0,
+    4, 24, 0, 6, 4, 0, 0, 0, 30, 1, 4, 3, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255,
+    16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 2, 255,
+    16, 3, 0, 1, 2, 255, 16, 3, 0, 4, 1, 0, 16, 3, 0, 6, 5, 0, 0, 0, 90, 1, 1, 255,
+    16, 3, 0, 4, 2, 0, 4, 24, 0, 6, 6, 0, 0, 0, 90, 1, 1, 255, 16, 3, 0, 1, 1, 255,
+    16, 3, 0, 4, 2, 0, 4, 24, 90, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255,
+    16, 3, 0, 4, 2, 0, 4, 24, 90, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255,
+    16, 3, 0, 1, 1, 255, 16, 3, 0, 4, 2, 0, 4, 24, 90, 1, 1, 255, 16, 3, 0, 1, 1, 255,
+    16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 4, 2, 0,
+    4, 24, 90, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255,
+    16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 4, 2, 0, 4, 24, 90, 1, 1, 255,
+    16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255,
+    16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 4, 2, 0, 4, 24, 90, 1, 1, 255,
+    16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255,
+    16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 4, 2, 0,
+    4, 24, 90, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255,
+    16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255,
+    16, 3, 0, 4, 2, 0, 4, 24, 90, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255,
+    16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255, 16, 3, 0, 1, 1, 255,
+    16, 3, 0, 1, 1, 255, 16, 3, 0, 4, 2, 0, 4, 24, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_mandate_3[256] = {
     46, 46, 46, 46, 46, 46, 46, 99, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 99,
@@ -356,15 +372,17 @@ static const nox_u8 msn_map_mandate_3[256] = {
 };
 /* words of mandate-3: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_mandate_3[] = {
-    "Destroy the watcher \303\230je.|Go round the boulders with wheels.", "\303\230del\303\246g vagten \303\230je.|G\303\245 uden om stenene med hjul.",
+    "Build an army first:|eight fighters. \303\230je comes up|on the rim in four minutes.", "Byg f\303\270rst en h\303\246r:|otte k\303\246mper. \303\230je kommer op|p\303\245 randen om fire minutter.",
     "\303\230je is down.|We count it.", "\303\230je er nede.|Vi t\303\246ller det.",
     "The landing fell.|No fighter is left.|We count again.", "Landingen faldt.|Ingen k\303\246mper er tilbage.|Vi t\303\246ller igen.",
-    "Riders come through the gap.|They shoot from two tiles.|Keep the bulwark whole.", "Ryttere kommer gennem \303\245bningen.|De skyder fra to felter.|Hold bolv\303\246rket helt.",
-    "A stilt and two sparks, north path.|Keep the bulwark whole.", "En stylte og to gnister, nordstien.|Hold bolv\303\246rket helt.",
+    "Two riders come to the base|from the shaft. They shoot from|two tiles. Keep the bulwark whole.", "To ryttere kommer mod basen|fra skaftet. De skyder fra|to felter. Hold bolv\303\246rket helt.",
+    "A stilt and two sparks come|from the mast, to the base.", "En stylte og to gnister kommer|fra masten, mod basen.",
+    "\303\230je is on the rim, north-east.|Five sparks and two stilts guard it.|It sees our base. It calls waves.", "\303\230je er p\303\245 randen i nord\303\270st.|Fem gnister og to stylter vogter.|Den ser basen. Den kalder b\303\270lger.",
+    "The first wave is on its way|to the base: one spark. Then one|more every 90 seconds.", "F\303\270rste b\303\270lge er p\303\245 vej mod basen:|en gnist. S\303\245 en mere|hvert 90. sekund.",
     0};
 /* the goal of mandate-3: English, Danish */
 static const char *const msn_goal_mandate_3[] = {
-    "Goal: destroy the watcher Eye by 15:04", "Mål: ødelæg vagten Øje, før 15:04", 0};
+    "Goal: kill Øje before the clock is at 0", "Mål: ødelæg Øje før uret er nul", 0};
 static const nox_u8 msn_rules_mandate_4[404] = {
     1, 0, 2, 0, 40, 0, 0, 0, 62, 1, 0, 254, 0, 192, 15, 0, 24, 37, 44, 0, 7, 0, 0, 0,
     1, 240, 1, 0, 0, 0, 10, 8, 1, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 8, 0,

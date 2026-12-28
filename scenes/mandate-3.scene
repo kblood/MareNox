@@ -8,11 +8,11 @@ say da "Vi er ved randen. Den stopper hjul|og ben. Åbningen er vores vej.|Sten 
 say en "We are at the rim. It stops wheels|and legs. The gap is our way.|Boulders stop everything."
 wait 3.0
 effect tint red 2.0
-say da "Øje er en vagt på et svævende stel.|Den ser 9 felter. Astronauter ser 5.|Find den og ødelæg den."
-say en "Øje is a watcher on a hover frame.|It sees 9 tiles. Troopers see 5.|Find it, kill it."
+say da "Øje er en vagt på et svævende stel.|Den kommer op på randen om fire|minutter. Den ser og kalder bølger."
+say en "Øje is a watcher on a hover frame.|It comes up on the rim in four|minutes. It sees us and calls waves."
 wait 3.0
-say da "Tre gnister og en stylte vogter den.|En mast sydøst har to gnister.|Hold bolværket mellem os og dem."
-say en "Three sparks and a stilt guard it.|A mast south-east has two sparks.|Keep the bulwark in front of us."
+say da "Byg først en hær: otte kæmper.|To ryttere prøver basen først.|Hold bolværket helt."
+say en "Build an army first: eight fighters.|Two riders test the base first.|Keep the bulwark whole."
 wait 3.0
 say da "Nu kan vi bygge et værksted.|Bolværk, lappere og høstere|kommer derfra."
 say en "A vehicle bay can be built now.|Bulwarks, menders and haulers|come from it."
