@@ -286,6 +286,28 @@ def part_long():
     check(p.late < 30, f"no colour is written while its line is shown ({p.late})")
 
 
+def part_rich():
+    """Two computers with all the sand they can use: large armies. How far the pace falls."""
+    p = Player()
+    worst, most = 99, 0
+    for i in range(40):
+        for side in (0, 1):
+            for k, v in (("g_sand", 3000), ("g_he4", 2000)):
+                a = p.sym[k] + 2 * side
+                p.ram[a], p.ram[a + 1] = v & 255, v >> 8
+        t = p.word("g_tick")
+        p.m.frames(500)
+        if p.word("g_tick") < t:
+            break
+        r, n = (p.word("g_tick") - t) / 10, len(p.units()) + len(p.units(1))
+        worst, most = min(worst, r), max(most, n)
+        if i % 5 == 4:
+            print(f"     {i * 10 + 10} s: {n} units, {len(p.blds()) + len(p.blds(1))} buildings, {r:.1f} ticks a second")
+            p.snap(f"rich-{i}")
+    check(most >= 30 and worst > 8, f"at most {most} units; never under {worst:.1f} ticks a second of 10")
+    check(p.late < 60, f"no colour is written while its line is shown ({p.late})")
+
+
 def main():
     parts = {n[5:]: f for n, f in globals().items() if n.startswith("part_")}
     if len(sys.argv) != 2:                # each in a process of its own, at the same time
