@@ -380,9 +380,10 @@ def game():
     (OUT / "war-long.orders").write_text(war_orders(long_values, WAR_LONG_TICKS, walk=True))
     print("long war: %s, %d checksums for the test" % (adf.name, len(long_values)))
     many_values = reference_war(WAR_TICKS, many=True)
-    adf, file_size, memory = make_adf("war-many", game_sources(False), ["-DWAR_TEST", "-DWAR_MANY"], packed)
+    adf_many, many_size, many_memory = make_adf("war-many", game_sources(False), ["-DWAR_TEST", "-DWAR_MANY"], packed)
     (OUT / "war-many.orders").write_text(war_orders(many_values))
-    print("war of many units: %s, %d checksums for the test" % (adf.name, len(many_values)))
+    print("war of many units: %s, the A500's program %d bytes on the disk, %d bytes of memory, %d checksums for the test"
+          % (adf_many.name, many_size, many_memory, len(many_values)))
     (OUT / "war-input.orders").write_text(war_input_orders())
     (OUT / "campaign.orders").write_text(campaign_orders())
     print("war: %s, the A500's program %d bytes on the disk, %d bytes of memory, %d checksums for the test"
