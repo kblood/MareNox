@@ -52,6 +52,6 @@ jobs:
           name: dos-bench
           path: |
             dos/built/*.exe
-            dos/built/b*.txt
+            dos/built/B*.TXT
             dos/built/host*.txt
           if-no-files-found: ignore

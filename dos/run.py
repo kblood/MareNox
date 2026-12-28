@@ -42,15 +42,17 @@ def run_dos(part):
     conf = os.path.join(OUT, "bench%d.conf" % part)
     with open(conf, "w", newline="\n") as f:
         f.write(conf_text(part))
-    txt = os.path.join(OUT, "b%d.txt" % part)
-    if os.path.exists(txt):
-        os.remove(txt)
+    names = [os.path.join(OUT, n % part) for n in ("B%d.TXT", "b%d.txt")]      # DOS writes its names in capitals
+    for n in names:
+        if os.path.exists(n):
+            os.remove(n)
     cmd = ["xvfb-run", "-a", "dosbox-x", "-conf", conf, "-exit"]
     try:
         r = subprocess.run(cmd, timeout=TIMEOUT, capture_output=True, text=True)
     except subprocess.TimeoutExpired:
         return None, "DOSBox-X did not exit in %d s" % TIMEOUT
-    if not os.path.exists(txt):
+    txt = next((n for n in names if os.path.exists(n)), None)
+    if not txt:
         tail = (r.stdout + r.stderr).splitlines()[-40:]
         listing = sorted(os.listdir(OUT))
         return None, "no output file from bench%d.exe (dosbox-x exit %d)\n  dosbox-x output tail:\n    %s\n  built/: %s" % (
