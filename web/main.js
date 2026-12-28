@@ -1,11 +1,15 @@
-// The page: menu, trial battle, watch two computers, story, end of battle. Plain modules, no packages.
+// The page: menu, campaign (three sides of six missions), trial battle, watch two computers, story, end of battle.
+// Plain modules, no packages.
 // Everything is built into one file by web/bundle.py. The rules are the core's alone (web/core.js).
 //
 // Test addresses (for the build machine): ?test=1 starts muted and shows the menu, title "ready";
 //   &a=0&b=1&map=0&seed=1&ticks=600 plays that many ticks at once, draws one picture, title "ready";
 //   &story=intro plays one scene, title "ready" after a moment. &lang=da sets the words. &watch=1: two computers.
+//   &mission=quorum-1&seed=1&ticks=600 plays one campaign mission (its words, task and clock) as the ticks say; no briefing.
 // window.nox gives the core, the hand (ui) and the view to the tests.
 import { loadCore, EV, NONE, BLD } from './core.js';
+import { SIDES, NAMES, MISSIONS, WORDS, CAMPAIGN_CSS, createProgress, createWordQueue, createStrip, linesOf, missionIndex,
+  parseMission, sceneOf, wordSlot, newSeed } from './campaign.js';
 import { createView } from './view.js';
 import { createUI } from './ui.js';
 import { createSound } from './sound.js';
@@ -30,6 +34,16 @@ let lang = params.get('lang') === 'da' ? 'da' : 'en';
 
 const app = document.getElementById('app');
 const nox = (window.nox = {});
+
+// the progress: the browser's storage when the page may use it (file:// and private windows may refuse), else for this visit
+function storageOrNull() {
+  try {
+    return window.localStorage || null;
+  } catch (e) {
+    return null;
+  }
+}
+const progress = createProgress(storageOrNull());
 
 // ---- the words ----
 function t(key, vars) {
@@ -72,11 +86,13 @@ app.addEventListener('pointerdown', () => { soundPromise.then((s) => s.unlock())
 // ---- screens: one at a time; each starts from an empty page ----
 let battle = null;       // the running battle (see startBattle)
 let story = null;        // the story player on screen
+let storyThen = null;    // what comes after the scenes on screen: called with true (all played) or false (left)
 let screen = 'none';
 
 function clear() {
   if (battle) stopBattle();
   if (story) { story.destroy(); story = null; }
+  storyThen = null;
   app.textContent = '';
 }
 
@@ -112,6 +128,7 @@ function showMenu() {
   const pic = el('canvas', 'menu-pic');
   const box = el('div', 'menu-box');
   box.appendChild(el('div', 'menu-name', 'MARE NOX'));
+  box.appendChild(button(t('menu.campaign'), () => showCampaign()));
   box.appendChild(button(t('menu.trial'), () => showSetup('trial')));
   box.appendChild(button(t('menu.watch'), () => showSetup('watch')));
   box.appendChild(button(t('menu.story'), () => showStoryMenu()));
@@ -181,6 +198,84 @@ function showSetup(mode) {
   if (TEST) ready();
 }
 
+// ---- the campaign: the sides, the six missions of each side, the briefings, the wars and their ends (as pc/game.c) ----
+function showCampaign() {
+  clear();
+  screen = 'campaign';
+  const page = el('div', 'menu');
+  const box = el('div', 'menu-box');
+  box.appendChild(el('div', 'menu-name', t('menu.campaign')));
+  SIDES.forEach((k, i) => {
+    box.appendChild(button(sideName(i) + '   ' + progress.count(i) + ' / ' + MISSIONS, () => showMissions(i)));
+  });
+  box.appendChild(button(t('menu.back'), () => showMenu()));
+  const open = button(t(progress.openAll ? 'campaign.open_all_done' : 'campaign.open_all'), () => {
+    progress.setOpenAll(true);
+    showCampaign();
+  }, 'mn-btn cmp-small');
+  open.disabled = progress.openAll;
+  box.appendChild(open);
+  if (!progress.kept) box.appendChild(el('div', 'cmp-small', t('campaign.not_kept')));
+  page.appendChild(box);
+  app.appendChild(page);
+  if (TEST) ready();
+}
+
+// the six missions of one side: done ones ticked, the next one open, the others locked
+function showMissions(side) {
+  clear();
+  screen = 'missions';
+  const page = el('div', 'menu');
+  const box = el('div', 'menu-box cmp-list');
+  box.appendChild(el('div', 'menu-name', sideName(side)));
+  for (let k = 0; k < MISSIONS; k++) {
+    const made = core.missionMade(missionIndex(side, k));
+    const won = progress.won(side, k);
+    const open = progress.reached(side, k, made);
+    const name = NAMES[side][k];
+    const tail = !made ? t('campaign.not_yet') : won ? t('campaign.done') : open ? t('campaign.open') : t('campaign.locked');
+    const row = el('button', 'mn-btn cmp-row' + (open ? '' : ' mn-off'));
+    row.type = 'button';
+    row.disabled = !open;
+    row.appendChild(el('span', '', (won ? '\u2713 ' : '') + (k + 1) + '. ' + (lang === 'da' ? name.da : name.en)));
+    row.appendChild(el('small', '', tail));
+    row.addEventListener('click', () => playBriefing(side, k));
+    box.appendChild(row);
+  }
+  box.appendChild(button(t('menu.back'), () => showCampaign()));
+  page.appendChild(box);
+  app.appendChild(page);
+  if (TEST) ready();
+}
+
+// a mission from its briefing on (pc/game.c play_from): the introduction once, the briefing, then the war
+function playBriefing(side, k) {
+  const brief = () => playStory([sceneOf(side, k)], (done) => {
+    if (done) startMission(side, k, newSeed());
+    else showMissions(side);
+  });
+  if (progress.introSeen) return brief();
+  progress.setIntroSeen();
+  return playStory(['intro'], (done) => (done ? brief() : showMissions(side)));
+}
+
+function startMission(side, k, seed) {
+  startBattle({ mission: { side, k }, seed });
+}
+
+// after a won mission: its win scene, then the next briefing; after the sixth the side's ending, and the hidden one when all three won
+function afterWin(m) {
+  const next = progress.next(m.side, m.k);
+  const names = ['win-' + SIDES[m.side]];
+  if (!next) names.push('end-' + SIDES[m.side]);
+  playStory(names, (done) => {
+    if (!done) return showMissions(m.side);
+    if (next) return playBriefing(next.side, next.k);
+    if (progress.hiddenEnding()) return playStory(['end-hidden'], () => showMissions(m.side));
+    return showMissions(m.side);
+  });
+}
+
 // the story: the introduction, or the briefings of one side in order (Esc or the end leaves)
 function showStoryMenu() {
   clear();
@@ -200,9 +295,11 @@ function showStoryMenu() {
   if (TEST) ready();
 }
 
-async function playStory(names) {
+// plays the scenes in order; then(true) when all were played, then(false) when Esc or the Menu button left (default: the menu)
+async function playStory(names, then = () => showMenu()) {
   clear();
   screen = 'story';
+  storyThen = then;
   const page = el('div', 'story');
   const canvas = el('canvas', 'stage');
   const bar = el('div', 'story-bar');
@@ -217,17 +314,24 @@ async function playStory(names) {
   const mine = story;
   const todo = names.filter((n) => getScene(n));
   if (TEST) setTimeout(ready, 1500);
+  let done = true;
   for (const n of todo) {
     if (story !== mine) return;
     const r = await story.play(n);
-    if (r && r.left) break;
+    if (r && r.left) { done = false; break; }
   }
-  if (story === mine) showMenu();
+  if (story !== mine) return;
+  const cb = storyThen;
+  storyThen = null;
+  if (cb) cb(done);
 }
 
 function leaveStory() {
+  const cb = storyThen;
+  storyThen = null;
   if (story) { story.destroy(); story = null; }
-  showMenu();
+  if (cb) cb(false);
+  else showMenu();
 }
 
 // ---- the battle ----
@@ -259,8 +363,9 @@ function centre(x, y) {
   cam.y = Math.max(0, Math.min(n - vh, y + 0.5 - vh / 2));
 }
 
-// the page's view of the battle: slot 0 is ours (the player), slot 1 the computer's (or the second one when watching)
-function startBattle({ a, b, map, seed, watch = false, ticks = null }) {
+// the page's view of the battle: slot 0 is ours (the player), slot 1 the computer's (or the second one when watching).
+// With mission {side, k} it is a campaign war: the core's mission, its words, its task, its clock and what may be built.
+function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = null }) {
   if (!core) return;
   clear();
   screen = 'battle';
@@ -270,32 +375,63 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null }) {
   const top = el('div', 'game-bar');
   const clockEl = el('span', 'game-clock', '0:00');
   const speedBtns = SPEEDS.map((s) => button('x' + s, () => setSpeed(s), 'mn-btn game-speed'));
-  top.appendChild(button(t('menu.menu'), () => { leaveBattle(); showMenu(); }, 'mn-btn game-menu'));
+  if (mission) {
+    top.appendChild(button(t('menu.menu'), () => { leaveBattle(); showMissions(mission.side); }, 'mn-btn game-menu'));
+  } else {
+    top.appendChild(button(t('menu.menu'), () => { leaveBattle(); showMenu(); }, 'mn-btn game-menu'));
+  }
   speedBtns.forEach((x) => top.appendChild(x));
+  if (mission) top.appendChild(button(t('campaign.task'), () => showTask(), 'mn-btn game-task'));
   top.appendChild(clockEl);
   page.appendChild(root);
   root.appendChild(canvas);
   root.appendChild(top);
+  let strip = null, taskEl = null;
+  if (mission) {
+    strip = createStrip(root);
+    taskEl = el('div', 'cmp-task off');
+    root.appendChild(taskEl);
+  }
   app.appendChild(page);
 
-  core.trial({ a, b, map, front: (seed * 7) % core.SUN_LOOP, seed: seed * 7919 + 1, watch: watch || WATCH });
+  if (mission) {
+    if (!core.mission(missionIndex(mission.side, mission.k), seed)) {
+      clear();
+      screen = 'missions';
+      const box = el('div', 'menu-box');
+      box.appendChild(el('div', 'menu-name', t('campaign.failed')));
+      box.appendChild(button(t('menu.back'), () => showMissions(mission.side)));
+      app.appendChild(el('div', 'menu', null)).appendChild(box);
+      return;
+    }
+  } else {
+    core.trial({ a, b, map, front: (seed * 7) % core.SUN_LOOP, seed: seed * 7919 + 1, watch: watch || WATCH });
+  }
   const view = createView(canvas, core, { me: 0, images });
   const ui = createUI({
     root, canvas, core, view, sound, lang, me: 0, picture: pictureOf,
     doc: document, win: window,
+    // the campaign's rules: what the mission allows (absent: all)
+    ...(mission ? { mayBuild: (kind) => core.mayBuild(kind), mayMake: (kind) => core.mayMake(kind) } : {}),
   });
   battle = {
     canvas, root, view, ui, top, clockEl, speedBtns,
     speed: 1, acc: 0, raf: 0, last: performance.now(), running: true,
     battleUntil: -1, music: '', over: null, side: core.g_side[0], watch: watch || WATCH, made: 0,
-    a, b, map, seed,
+    a, b, map, seed, mission,
+    words: mission ? createWordQueue({ show: (text) => strip.set(text) }) : null,
+    taskEl, taskLeft: 0,
   };
+  if (mission) showTask();
   nox.ui = ui;
   nox.view = view;
   nox.battle = battle;
   nox.pageAt = pageAt;
   nox.centre = centre;
   nox.speed = (s) => setSpeed(s);
+  nox.end = (won) => { if (battle && !battle.over) endBattle(won ? battle.side : (battle.side + 1) % 3); };
+  nox.mission = (side, k, seed) => startMission(side, k, seed);
+  nox.progress = progress;
   // the test's fast forward: n ticks at once and one picture (a human waits for the same ticks at x4)
   nox.advance = (n) => { if (battle && !battle.over) { doTicks(n); drawFrame(0); } return core.ticks(); };
   setSpeed(1);
@@ -315,6 +451,21 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null }) {
   }
   battle.last = performance.now();
   battle.raf = requestAnimationFrame(frame);
+}
+
+// the words of the current mission in the language: word number n (0 task, 1 won, 2 lost, then the timetable's)
+function missionWords(n) {
+  return core.words(missionIndex(battle.mission.side, battle.mission.k), wordSlot(n, lang));
+}
+
+// the task lines, three at most, on the map for 15 s (or again with the Task button)
+function showTask() {
+  if (!battle || !battle.taskEl) return;
+  const lines = linesOf(missionWords(WORDS.TASK));
+  battle.taskEl.textContent = '';
+  for (const line of lines) battle.taskEl.appendChild(el('p', '', line));
+  battle.taskEl.classList.remove('off');
+  battle.taskLeft = 150;
 }
 
 function setSpeed(s) {
@@ -359,6 +510,12 @@ function doTicks(n) {
     const evs = core.events();
     battle.view.events(evs);
     for (const ev of evs) if (ev.what === EV.BORN && ev.a < core.UPS) battle.made++;   // our units that came out
+    if (battle.words) {
+      // the timetable's words, one at a time on the map
+      for (const ev of evs) if (ev.what === EV.SAY) battle.words.push(missionWords(ev.a));
+      battle.words.tick(1);
+      if (battle.taskLeft > 0 && --battle.taskLeft === 0) battle.taskEl.classList.add('off');
+    }
     battle.ui.tick();
     scoreMusic(evs);
     const w = core.winner();
@@ -382,8 +539,22 @@ function endBattle(winner) {
   box.appendChild(el('div', 'end-line', t('game.lost', { n: Math.max(0, made - alive) })));
   box.appendChild(el('div', 'end-line', t('game.alive', { n: alive })));
   const row = el('div', 'end-go');
-  row.appendChild(button(t('game.again'), () => startBattle({ a: battle ? battle.a : 0, b: battle ? battle.b : 1, map: battle ? battle.map : 0, seed: battle ? battle.seed : 1, watch: battle ? battle.watch : false })));
-  row.appendChild(button(t('menu.menu'), () => { leaveBattle(); showMenu(); }));
+  if (battle.mission) {
+    const m = battle.mission;
+    if (won) progress.markWon(m.side, m.k);
+    const words = el('div', 'cmp-end-words');
+    for (const line of linesOf(missionWords(won ? WORDS.WON : WORDS.LOST))) words.appendChild(el('p', '', line));
+    box.insertBefore(words, box.children[1]);
+    if (won) row.appendChild(button(t('campaign.next'), () => afterWin(m)));
+    row.appendChild(button(t('campaign.again'), () => startMission(m.side, m.k, newSeed(battle ? battle.seed : 0))));
+    row.appendChild(button(t('campaign.list'), () => {
+      if (won) showMissions(m.side);
+      else playStory(['defeat'], () => showMissions(m.side));
+    }));
+  } else {
+    row.appendChild(button(t('game.again'), () => startBattle({ a: battle ? battle.a : 0, b: battle ? battle.b : 1, map: battle ? battle.map : 0, seed: battle ? battle.seed : 1, watch: battle ? battle.watch : false })));
+    row.appendChild(button(t('menu.menu'), () => { leaveBattle(); showMenu(); }));
+  }
   box.appendChild(row);
   battle.root.appendChild(box);
   battle.endBox = box;
@@ -407,7 +578,11 @@ function drawFrame(alpha) {
   sizeView();
   battle.view.draw(alpha, battle.ui);
   battle.ui.frame();
-  battle.clockEl.textContent = clock(core.ticks());
+  // a mission with a clock shows the time left; the others the time gone
+  const limit = battle.mission && core.g_mission[0] ? core.limit() : 0;
+  battle.clockEl.textContent = limit
+    ? t('campaign.left', { t: clock(Math.max(0, limit * 10 - core.ticks())) })
+    : clock(core.ticks());
 }
 
 function stopBattle() {
@@ -433,12 +608,20 @@ async function boot() {
   if (!document.getElementById('mn-ui-style')) {
     const style = el('style');
     style.id = 'mn-ui-style';
-    style.textContent = UI_CSS;
+    style.textContent = UI_CSS + CAMPAIGN_CSS;
     document.head.appendChild(style);
   }
   await Promise.all([corePromise, imagesPromise, soundPromise]);
   if (params.has('story')) {
     playStory(params.get('story').split(','));
+    return;
+  }
+  if (params.has('mission') && parseMission(params.get('mission'))) {
+    // the test address: one mission at once (ticks=N plays N ticks and draws one picture)
+    startBattle({
+      mission: parseMission(params.get('mission')), seed: Number(params.get('seed') || 1),
+      ticks: params.has('ticks') ? Number(params.get('ticks')) : null,
+    });
     return;
   }
   if (params.has('ticks') || params.has('a')) {

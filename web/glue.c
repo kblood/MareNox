@@ -31,3 +31,33 @@ void web_trial(nox_u8 a, nox_u8 b, nox_u8 front, nox_u16 seed, nox_u8 watch)
 /* any memcpy or memset the compiler puts in */
 void *memset(void *p, int c, unsigned long n) { nox_u8 *q = p; while (n--) *q++ = (nox_u8)c; return p; }
 void *memcpy(void *p, const void *s, unsigned long n) { nox_u8 *q = p; const nox_u8 *r = s; while (n--) *q++ = *r++; return p; }
+
+/* ---- the campaign: the 18 missions of core/missions.h (made by core/missions.py) ---- */
+#include "../core/missions.h"
+#include "../core/mission.h"
+#define WEB_MISSIONS 18
+
+nox_u8 web_msn_count(void) { return WEB_MISSIONS; }
+/* 1 when the mission is made (its rules are there) */
+nox_u8 web_msn_made(nox_u8 n) { return n < WEB_MISSIONS && nox_msn_rules[n] != 0; }
+/* starts mission n with the seed: its map is the mission's own. 0 when all is well */
+nox_u8 web_mission(nox_u8 n, nox_u16 seed)
+{
+    nox_u16 i;
+    if (!web_msn_made(n)) return 255;
+    for (i = 0; i < 256; i++) web_map[i] = nox_msn_map[n][i];
+    return nox_mission(nox_msn_rules[n], web_map, seed);
+}
+/* word k of mission n: k 0 the task, 1 won, 2 lost, then the words of the timetable; each is English, Danish pairs
+ * (k = 2 * number + lang). 0 when there is none. */
+const char *web_word(nox_u8 n, nox_u16 k)
+{
+    if (n >= WEB_MISSIONS || !nox_msn_words[n]) return 0;
+    {
+        nox_u16 i;
+        for (i = 0; nox_msn_words[n][i]; i++) if (i == k) return nox_msn_words[n][i];
+    }
+    return 0;
+}
+/* a Remnant fighter the enemy does not see (NOX_HIDDEN in core/nox.h) */
+nox_u8 web_hidden(nox_u8 u) { return NOX_HIDDEN(u) ? 1 : 0; }

@@ -3,7 +3,12 @@ import { ROSTER, WASM } from './built/data.js';
 
 export const NONE = 255, BLD = 0x80;
 export const ORDER = { STOP: 0, MOVE: 1, ATTACK: 2 };
-export const EV = { STEP: 1, SHOT: 2, DIE: 3, BLD: 4, BORN: 5, GROUND: 6, BIG: 7 };
+export const EV = { STEP: 1, SHOT: 2, DIE: 3, BLD: 4, BORN: 5, GROUND: 6, BIG: 7, SAY: 8 };
+// the campaign, as core/mission.h has them (the numbers are in the mission files)
+export const MF = { COMPUTER: 1, THIRD: 2 };
+export const MC = { TIME: 1, HELIUM: 2, SAND: 3, GONE: 4, AT: 5, NO_HOUSES: 6, NO_FIGHTERS: 7, FREE: 8, STAND: 9, HOUSES: 10, UNITS: 11 };
+export const MO = { END: 0, UNIT: 1, HOUSE: 2, RAISE: 3, GO: 4, HUNT: 5, SAY: 6, COMPUTER: 7, STONE: 8, WAIT: 9, DUST: 10, RICH: 11, MARCH: 12 };
+export const GONE = 0xFE;
 export const GROUND = { DUST: 0, SAND: 1, DARK: 2, ROCK: 3, BOULDER: 4, RIM: 5, ICE: 6 };
 // u_dir: the step a unit took last: 0 east, 1 south-east, 2 south ... 7 north-east
 export const DX = [1, 1, 0, -1, -1, -1, 0, 1], DY = [0, 1, 1, 1, 0, -1, -1, -1];
@@ -18,7 +23,7 @@ export async function loadCore() {
   const [W, UPS, BPS, NUNITS, NBLDS, EVENTS, SUN_ROWS, SUN_LOOP, FS, LOADS, START_SAND, GLASS_CHG, DRIVER_CHG] = u16('web_size', 13);
   const U = 2 * UPS, B = 2 * BPS, T = W * W;
   const c = { W, UPS, BPS, U, B, T, NUNITS, NBLDS, SUN_ROWS, SUN_LOOP, FS, LOADS, START_SAND, GLASS_CHG, DRIVER_CHG, roster: ROSTER };
-  for (const n of 'kind x y dir hp mode wake tgt kills load cell job'.split(' ')) c['u_' + n] = u8('u_' + n, U);
+  for (const n of 'kind x y dir hp mode wake tgt kills load cell job dark'.split(' ')) c['u_' + n] = u8('u_' + n, U);
   for (const n of 'kind x y hp left qn qk ql chg fx fy'.split(' ')) c['b_' + n] = u8('b_' + n, B);
   for (const n of ['m_ground', 'm_occ', 'm_amt']) c[n] = u8(n, T);
   c.s_fog = [u8('s_fog', 512).subarray(0, 256), u8('s_fog', 512).subarray(256)];
@@ -29,6 +34,10 @@ export async function loadCore() {
   c.g_used = u8('g_used', 2);
   c.g_side = u8('g_side', 2);
   c.g_nb = u8('g_nb', 2);
+  c.g_mission = u8('g_mission', 1);   // 1 while a mission is on
+  c.g_limit = u16('g_limit', 1);      // seconds of the clock, 0: none
+  c.g_tag = u8('g_tag', 8);           // unit, NOX_BLD | house, NOX_NONE: not come yet, GONE: lost
+  c.g_won = u8('g_won', 1);
   const front = u8('g_front', 1), nev = u8('g_nev', 1), ev = u8('g_ev', EVENTS * 4), map = u8('web_map', 256);
 
   // ---- questions ----
@@ -62,5 +71,22 @@ export async function loadCore() {
   c.field = (building, x, y) => e.nox_field(building, x, y);
   c.fire = (building, x, y) => !!e.nox_fire(building, x, y);
   c.computer = (slot) => e.nox_computer(slot);
+
+  // ---- the campaign ----
+  c.missions = 18;                                              // by side * 6 + number - 1
+  c.missionMade = (n) => !!e.web_msn_made(n);
+  c.mission = (n, seed) => e.web_mission(n, seed) === 0;        // starts it; false when it does not start
+  c.words = (n, k) => {                                         // word k of mission n: k 0 task, 1 won, 2 lost, then the timetable
+    const p = e.web_word(n, k);
+    if (!p) return null;
+    const mem = new Uint8Array(e.memory.buffer);
+    let q = p;
+    while (mem[q]) q++;
+    return new TextDecoder().decode(mem.subarray(p, q));
+  };
+  c.mayBuild = (kind) => !!e.nox_may_build(kind);
+  c.mayMake = (kind) => !!e.nox_may_make(kind);
+  c.hidden = (u) => !!e.web_hidden(u);
+  c.limit = () => c.g_limit[0];
   return c;
 }

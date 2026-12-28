@@ -28,8 +28,9 @@ const browser = await chromium.launch({
   args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-sandbox', '--disable-gpu-sandbox'],
 });
 
-async function openPage(viewport, query, mobile = false) {
+async function openPage(viewport, query, mobile = false, init = null) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
+  if (init) await context.addInitScript(init);          // e.g. the campaign's progress, before the page's first script
   const page = await context.newPage();
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console error (${query}): ${m.text()}`); });
   page.on('pageerror', (e) => errors.push(`page error (${query}): ${e.message}`));
@@ -211,6 +212,64 @@ async function playWithMouse() {
   }
 }
 await playWithMouse();
+
+// the progress with the introduction seen (the briefings then play at once in the pictures)
+const PROGRESS_INTRO_SEEN = "localStorage.setItem('mare-nox.campaign.v1', JSON.stringify({won: {}, intro: true, openAll: false}));";
+// ---- the campaign: the menu, the six missions of a side, the briefing, the first missions at the start and after 60 s,
+// and the two ends (window.nox.end: a won and a lost war) ----
+async function campaignPictures() {
+  {
+    const { context, page } = await openPage(DESK, 'test=1&lang=en', false, PROGRESS_INTRO_SEEN);
+    try {
+      await page.getByRole('button', { name: 'Campaign', exact: true }).click();
+      await page.waitForTimeout(300);
+      await shot(page, 'campaign-menu-1280x720.png');
+      await page.getByRole('button', { name: 'The Quorum', exact: false }).click();
+      await page.waitForTimeout(300);
+      await shot(page, 'campaign-missions-quorum-1280x720.png');
+      check(await page.getByRole('button', { name: '2. The dark sand' }).isDisabled(), 'mission 2 is locked before mission 1 is won');
+      // the briefing of mission 1 (the intro is seen already: the progress says so)
+      await page.getByRole('button', { name: '1. The core lands' }).click();
+      await page.waitForTimeout(6000);
+      await shot(page, 'campaign-briefing-quorum-1-1280x720.png');
+    } catch (e) {
+      errors.push('campaign menu: ' + (e && e.message ? e.message.split('\n')[0] : e));
+      step('FAILED campaign menu: ' + (e && e.message ? e.message.split('\n')[0] : e));
+    } finally {
+      await context.close();
+    }
+  }
+  for (const name of ['quorum-1', 'mandate-1', 'remnant-1']) {
+    const { context, page } = await openPage(DESK, `test=1&mission=${name}&seed=1&ticks=0`, false, PROGRESS_INTRO_SEEN);
+    try {
+      await page.waitForFunction(() => window.nox && window.nox.core && window.nox.core.g_mission[0] === 1, undefined, { timeout: 60000 });
+      check(true, name + ' is on the page as a campaign war (the core says so)');
+      await shot(page, `mission-${name}-start-1280x720.png`);
+    } finally {
+      await context.close();
+    }
+    const again = await openPage(DESK, `test=1&mission=${name}&seed=1&ticks=600`, false, PROGRESS_INTRO_SEEN);
+    try {
+      await shot(again.page, `mission-${name}-60s-1280x720.png`);
+    } finally {
+      await again.context.close();
+    }
+  }
+  for (const [won, name] of [[true, 'won'], [false, 'lost']]) {
+    const { context, page } = await openPage(DESK, 'test=1&mission=quorum-1&seed=1&ticks=0', false, PROGRESS_INTRO_SEEN);
+    try {
+      await page.evaluate((w) => window.nox.end(w), won);
+      await page.waitForFunction(() => document.querySelector('.end') !== null, undefined, { timeout: 10000 });
+      await page.waitForTimeout(300);
+      await shot(page, `mission-quorum-1-${name}-1280x720.png`);
+    } catch (e) {
+      errors.push(`mission end (${name}): ` + (e && e.message ? e.message.split('\n')[0] : e));
+    } finally {
+      await context.close();
+    }
+  }
+}
+await campaignPictures();
 
 // three whole battles, one per side against the computer, a picture every 30 s of game time (battle-shots.mjs)
 try {

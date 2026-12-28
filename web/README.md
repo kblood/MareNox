@@ -8,18 +8,31 @@ One file, `built/mare-nox.html` (about 1.25 MB): open it with a double click. No
 python web/build.py              # the rules core to WebAssembly, the names and prices from rules/roster.toml
 python web/scenes-build.py       # the story scenes
 python web/bundle.py             # everything into built/mare-nox.html (esbuild 0.25.5 through npx)
-node --test web/test/*.test.mjs  # the modules, in node (no browser)
+node --test web/test/*.test.mjs  # the modules, in node (no browser); campaign.test.mjs builds core/test/mission.c with clang
 node web/test.mjs                # the web core gives the same games as the PC build (needs core/built/game)
 ```
 
-The browser check is `node web/shots.mjs web/built/mare-nox.html test-results/shots` (Playwright 1.52.0, Chromium). It runs
+The browser check is `node web/shots.mjs web/built/mare-nox.html test-results/shots` (Playwright 1.52.0, Chromium). It takes the
+campaign's pictures too (the menu, a side's missions, the briefing, the first three missions at the start and after 60 s, a won
+and a lost end). It runs
 only on GitHub Actions (`.github/workflows/web.yml`): the pictures and the bundle go to the branch `web-shots`.
 Any error in the page or the console fails the run.
 
 ## How to play (en)
 
-**Menu.** *Trial battle* is you against the computer. *Watch two computers* plays two computers and lets you look.
-*Story* plays the introduction and the briefings. *Language* and *Sound* are on the menu.
+**Menu.** *Campaign* is the story in order: three sides of six missions. *Trial battle* is you against the computer.
+*Watch two computers* plays two computers and lets you look. *Story* plays the introduction and the briefings.
+*Language* and *Sound* are on the menu.
+
+**Campaign.** Choose a side, then a mission. A done mission is ticked; the next one after a win is open, the others are
+locked. Each mission starts with its briefing (the first time, the introduction before it). The war shows three lines of
+task at the start; *Task* shows them again. The clock (when the mission has one) shows the time left. The timetable's
+words come in a line over the bottom of the map, one at a time. *Menu* leaves the war for the list of missions.
+The end shows what was said; *Next* goes on with the win and the next briefing, *Again* plays the same mission with a new
+seed, *Missions* goes back to the list. Progress is kept in the browser; when the browser refuses storage (a file opened from
+a private window, for example), it lives for this visit only. *open all* at the foot of the campaign menu opens every
+mission (for looking; it does not count as won). The hidden ending comes when the sixth mission of all three sides is won.
+What a mission lets you build and make is the mission's own; the rest is not on the build and make lists.
 
 **Trial battle.** Choose your side (*You play*), the enemy (*Against*), a map and a seed (the same seed gives the same game).
 *Start* begins. The top bar has *Menu*, the speed (x1, x2, x4) and the clock (game minutes and seconds).
@@ -59,3 +72,5 @@ starts the same battle again.
 - Watch mode is checked by picture only; the mouse play in the check covers the Quorum side's hive and the trial setup.
 - Frame time in a real browser is not measured.
 - Languages: English and Danish only.
+- The missions' clock is in seconds (`g_limit`), the timetable's times in seconds as in `missions/README.md`.
+- The campaign's picture check is by picture only; the layout of the words over the map is seen in the CI pictures.
