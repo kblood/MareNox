@@ -509,6 +509,7 @@ void war_frame(void)
         }
     }
     spd = panel_on ? pnl_speed() : 1;
+    told[TELL_SPEED] = (nox_u16)spd;
     if (spd == 0)
         next_tick = scr_frames() + TICK_FRAMES;   /* paused: no tick; the next one is due a while after the pause */
     else if ((!limit || ticks < limit) && scr_frames() >= next_tick)

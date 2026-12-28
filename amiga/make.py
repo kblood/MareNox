@@ -602,7 +602,8 @@ def move_to(pos, x, y):
 
 
 def click_at(pos, x, y, button="left"):
-    return move_to(pos, x, y) + f"{button}\nrun 8\n"
+    return (move_to(pos, x, y) + f"told 66 {x} {WAIT_STATE}\ntold 67 {y} {WAIT_STATE}\n"
+            f"{button}\nrun 8\n")
 
 
 def gallery_orders():
@@ -646,6 +647,9 @@ def mission_win_orders():
     for state in ("sides", "missions", "intro", "story", "task", "goal", "war"):
         p += press("44") + wait_state(state)
     pos = [160, 128]
+    p += "word 65 1\n"
+    p += press("0C") + f"told 68 2 {WAIT_STATE}\n"
+    p += press("0C") + f"told 68 4 {WAIT_STATE}\n"
     p += click_at(pos, 301, 156) + click_at(pos, 168, 56)   # Hive at (10, 20).
     p += "told 11 250 6000\n"
     p += click_at(pos, 168, 56)                            # Choose the completed hive.
@@ -654,7 +658,6 @@ def mission_win_orders():
     for _ in range(3):
         p += click_at(pos, 259, 156)
     p += shot("gathering", 8, "war")
-    p += press("0C") * 2                                  # Use the player's speed control.
     p += "told %d %d %d\n" % (TELL_STATE, STATES["won"], WAIT_PICTURES)
     return p + shot("quorum-1-won", 2, "won")
 

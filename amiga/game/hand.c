@@ -233,6 +233,8 @@ void hand_frame(void)
     int cx, cy;
     mx = in_x();
     my = in_y();
+    told[TELL_MOUSE_X] = (nox_u16)mx;
+    told[TELL_MOUSE_Y] = (nox_u16)my;
     place_pointer();
     pnl_point(mx, my);
     if (in_left_press()) {

@@ -60,7 +60,7 @@ def run(roms, config, name, disk, orders, check):
 
 def panel_orders():
     """Replay the host clicks and check its observed counts in the Amiga core."""
-    text = "told %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("war")
+    text = "told 0 %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("war")
     text += "word 65 1\n"
     pos = [160, 128]
     pictures = {70: "power", 71: "producer", 72: "units", 73: "orders"}
@@ -74,7 +74,8 @@ def panel_orders():
             text += click_at(pos, x, y, action)
         elif action == "double":
             x, y = map(int, args)
-            text += move_to(pos, x, y) + "left\nleft\nrun 8\n"
+            text += (move_to(pos, x, y) + f"told 66 {x} 6000\ntold 67 {y} 6000\n"
+                     "left\nleft\nrun 8\n")
         elif action == "key":
             text += press(args[0])
         elif action == "told":

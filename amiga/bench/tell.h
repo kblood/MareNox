@@ -20,6 +20,9 @@
 #define TELL_MENU_AT 63
 #define TELL_SIDE 64
 #define TELL_PANEL 65
+#define TELL_MOUSE_X 66
+#define TELL_MOUSE_Y 67
+#define TELL_SPEED 68
 
 enum {
     ST_LOADING = 1, ST_TITLE, ST_SIDES, ST_MISSIONS, ST_STORY, ST_GOAL, ST_WAR,
