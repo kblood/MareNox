@@ -6,7 +6,7 @@ machine. No melody, bass line or chord row taken from an existing piece.
 ## The tunes: `music/<name>.mus`
 | Name | When | Length |
 |---|---|---|
-| title | the title page | 60-90 s, loops |
+| title | the title page | 150 s, loops from 90 s |
 | briefing | before a mission | 30-45 s, loops |
 | `<side>-calm` | nobody shoots | 60-90 s, loops |
 | `<side>-battle` | fighting | 45-60 s, loops |
@@ -56,5 +56,15 @@ that instrument's voice goes through it.
 - `python tools/music.py check music/x.mus` : faults with line numbers; length in seconds; notes a voice; how many bytes.
 - `... wav music/x.mus built/x.wav` : what the chip would play (own model of the SID with envelopes and filter, 44.1 kHz).
 - `... sid music/x.mus built/x.sid` : a PSID for PAL with our own player, for SID players and a real C64.
-- `... data music/x.mus built/x.bin` : what the game's player on the C64 reads. Layout in `c64/music/README.md`.
+- `... data music/x.mus built/x.bin` writes the row format used by the Python model, with three cells per row.
+- `... data64 music/x.mus built/x.bin` writes the C64 cartridge format, with identical per-voice tracks shared and empty rows stored as runs. A cartridge tune has an 8,192-byte limit. See [the C64 player](../c64/music/README.md).
 Tests are silent: nothing here ever plays a sound by itself; it only writes files.
+
+## Hard restart plan
+
+The proposed syntax is `D-2 low /10 !2`. It lowers the gate at the existing expiry and forces SID sustain/release to `$00` for two frames, then relies on the next note's normal ADSR write. On a real SID the envelope may still be above zero when that note starts.
+
+1. Parse `!2` only after a timed gate. In each occurrence of its pattern in the play list, require the next event on the same voice to be a note exactly `gate + 2` frames after the current note. Measure from the voice's scheduled read frame. Report the source row and play entry if a release, a once-only end, or another path violates the timing. A repeat through the loop must pass the same check. Reject a restart window that crosses a pattern boundary where a caller can request a tune change, unless all allowed successor tunes are validated at that boundary.
+2. Dedicate header flags bit 1 to extended gates in both encodings. In tunes with that flag, dedicate gate bit 7 to restart and accept timed gates through 127. Keep every byte of existing tunes unchanged, including gates of 128–255. Apply the same parser and encoding rules in `tools/music.py`, `web/sid.js` and the PC data packer in `pc/pack_sound.py`.
+3. Give each voice a restart flag for its current note. In the C64 player, Python model, web SID model and PC/DOS player (`pc/snd.c`), consume the flag on expiry, clear GATE and cache SR as zero, then queue an SR write. A subsequent note sets a new flag and restores both ADSR bytes. Tune changes clear pending restart flags. A borrowed third voice still updates its cached SR, and its first returning frame writes the current ADSR. Apply the same rule to any native Amiga player that consumes score events. For Amiga playback from rendered assets, regenerate those assets with the updated model.
+4. Add shared fixtures for the two release frames, the next attack, extended and legacy gate limits, reused patterns, loop and once boundaries, and borrowing before and across expiry. Compare all 25 registers across players. Re-run the C64 size and timing gates with restart-heavy fixtures before enabling the syntax in a shipped score.

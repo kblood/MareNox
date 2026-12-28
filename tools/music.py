@@ -3,12 +3,13 @@
     python tools/music.py check music/x.mus                  faults, length, notes per voice, bytes
     python tools/music.py wav music/x.mus built/x.wav        what the chip would play (own model, numpy)
     python tools/music.py sid music/x.mus built/x.sid        PSID, PAL, 50 Hz, with our player
-    python tools/music.py data music/x.mus built/x.bin       what the game's player reads (c64/music/README.md)
+    python tools/music.py data music/x.mus built/x.bin       the model's row format
+    python tools/music.py data64 music/x.mus built/x.bin     packed tracks for the C64 player
     python tools/music.py --selftest                         parse, model, 6502 against model, WAV, PSID
 
-The text format is docs/MUSIC.md. The model below reads the same bytes as the 6502 player, so the
-two agree by construction where the data is concerned; --selftest checks they write the same 25
-registers in every frame of a test tune, run in mos-sim. Nothing here plays a sound.
+The text format is docs/MUSIC.md. The model and the C64 player each read their own encoding of
+the score. --selftest compares all 25 SID registers in every frame, using the llvm-mos CPU simulator.
+Nothing here plays a sound.
 """
 
 import argparse
@@ -26,7 +27,8 @@ import wave
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MOS = pathlib.Path(os.environ.get("MARENOX_LLVM_MOS", "E:/Devstuff/GameDev/MareNox-tools/llvm-mos"))
+MOS_BIN = pathlib.Path(os.environ.get("MOS_BIN") or
+                       pathlib.Path(os.environ.get("MARENOX_LLVM_MOS", "E:/Devstuff/GameDev/MareNox-tools/llvm-mos")) / "bin")
 CLOCK = 985248            # PAL clock of the SID
 FRAME_CLOCKS = 19705      # one frame, 50 Hz
 RATE = 44100
@@ -46,6 +48,7 @@ HEADER = 16
 FREQ_AT = 16              # 97 * 16 words: the chip's frequency for pitch n + k/16 half tones, from here
 PTAB_AT = FREQ_AT + 2 * 97 * 16
 INST_HEAD = 22            # bytes of an instrument before its lists
+C64_BANK_TUNE = 0x2000    # available bytes at $A000 in a cartridge bank
 
 
 class MusicError(Exception):
@@ -390,6 +393,70 @@ def encode(t):
     data += b"".join(pat_blobs) + b"".join(inst_blobs)
     assert len(data) == pos
     return data
+
+
+def encode64(t, *, size_limit=C64_BANK_TUNE):
+    """The C64's sparse, shared voice tracks and their play list (c64/music/README.md)."""
+    instruments = {name: index for index, name in enumerate(t.inst_order)}
+    tracks = {}
+    patterns = {}
+    for name in dict.fromkeys(name for name, _ in t.play):
+        voices = []
+        for cells in zip(*t.patterns[name].rows):
+            track = bytearray()
+            empty = 0
+            for code, inst, gate in cells:
+                if code == 0:
+                    empty += 1
+                    continue
+                if empty:
+                    track.append(0x80 + empty - 1)
+                    empty = 0
+                track.append(code - 1)
+                if code >= 2:
+                    track.extend((2 * instruments[inst], gate))
+            if empty:
+                track.append(0x80 + empty - 1)
+            track = bytes(track)
+            tracks.setdefault(track, 0)
+            voices.append(track)
+        patterns[name] = voices
+
+    # Each play entry has three relative addresses. The addresses index the shared tracks directly.
+    play_at = PTAB_AT
+    itab_at = play_at + 6 * len(t.play)
+    pos = itab_at + 2 * len(instruments)
+    for track in tracks:
+        tracks[track] = pos
+        pos += len(track)
+    inst_offs, inst_blobs = [], []
+    for name in t.inst_order:
+        blob = bytearray(inst_bytes(t.instruments[name]))
+        # ROM list cursors are byte offsets from the instrument's own address.
+        first_arp = INST_HEAD + blob[2]
+        end_arp = first_arp + blob[3] if blob[3] else 0
+        restart_arp = end_arp - 1 if blob[4] else first_arp
+        blob[2:5] = bytes((first_arp, end_arp, restart_arp))
+        if t.instruments[name].pulse[0] > t.instruments[name].pulse[3]:
+            blob[6] |= 0x80  # initial pulse walk is downward
+        blob[20] <<= 4  # SID filter resonance is in the upper nibble
+        if blob[17] > blob[18]:
+            blob[21] |= 0x80  # initial filter walk is downward
+        inst_offs.append(pos)
+        inst_blobs.append(blob)
+        pos += len(blob)
+
+    if pos > size_limit:
+        raise MusicError(f"C64 tune {t.name} uses {pos} bytes, exceeding its {size_limit}-byte limit")
+    if len(t.play) > 255:
+        raise MusicError(f"C64 tune {t.name} has {len(t.play)} play entries, exceeding 255")
+    flags = 1 if t.once else 0
+    loop = 0 if t.once else t.loop
+    head = bytes([t.speed, t.rows, t.volume, flags, loop, len(t.play), 0, len(instruments)])
+    head += struct.pack("<HHHH", 0, itab_at, play_at, 0)
+    freq = struct.pack("<%dH" % (97 * 16), *fine_table(*freq_tables()))
+    play = b"".join(struct.pack("<3H", *(tracks[track] for track in patterns[name])) for name, _ in t.play)
+    return head + freq + play + struct.pack(f"<{len(inst_offs)}H", *inst_offs) + b"".join(tracks) + b"".join(inst_blobs)
 
 
 def stats(t):
@@ -842,15 +909,15 @@ def psid_bytes(payload, load, init, play, name, author):
 # ---------------------------------------------------------------- the 6502 side
 
 def _mos(tool):
-    p = MOS / "bin" / tool
+    p = MOS_BIN / tool
     for cand in (p, p.with_suffix(".exe")):
         if cand.exists():
             return str(cand)
-    raise MusicError(f"no {tool} in {MOS / 'bin'}; set MARENOX_LLVM_MOS")
+    raise MusicError(f"no {tool} in {MOS_BIN}; set MOS_BIN to the llvm-mos bin folder")
 
 
 def build_sim(workdir, sources, out_name):
-    cmd = [_mos("clang.exe"), "--config=" + str(MOS / "bin" / "mos-sim.cfg"), "-Oz", "-flto", "-nostartfiles",
+    cmd = [_mos("clang"), "--config=" + str(MOS_BIN / "mos-sim.cfg"), "-Oz", "-flto", "-nostartfiles",
            "-Wl,--no-gc-sections", "-fno-ident", *map(str, sources), "-o", out_name]
     r = subprocess.run(cmd, cwd=workdir, capture_output=True, text=True)
     if r.returncode:
@@ -890,11 +957,16 @@ go:
     lda cyc+1
     sta $FFF9
     inc fcount
-    bne loop
+    bne 1f
     inc fcount+1
-    jmp loop
+1:  jmp loop
 stop:
     jsr music_stop
+    jsr dump
+    lda #<{tune_a}
+    ldx #>{tune_a}
+    jsr music_change
+    jsr music_frame
     jsr dump
     lda #0
     sta $FFF8
@@ -952,9 +1024,10 @@ def sim_run(tune_a_bin, tune_b_bin, frames, events, workdir):
     (workdir / "main.s").write_text(src, encoding="ascii")
     player = (ROOT / "c64/music/music.s").as_posix()
     img = build_sim(workdir, [workdir / "main.s", player], "t.img")
-    r = subprocess.run([_mos("mos-sim.exe"), "--cycles", str(img)], cwd=workdir, capture_output=True)
+    r = subprocess.run([_mos("mos-sim"), "--cycles", str(img)], cwd=workdir, capture_output=True)
     # the simulator writes its stdout in text mode on Windows: every 0x0A byte comes out as 0x0D 0x0A
-    return r.stdout.replace(b"\r\n", b"\n"), r.stderr.decode("ascii", "replace")
+    out = r.stdout.replace(b"\r\n", b"\n") if os.name == "nt" else r.stdout
+    return out, r.stderr.decode("ascii", "replace")
 
 
 # ---------------------------------------------------------------- commands
@@ -977,12 +1050,13 @@ def cmd_check(path):
     return 0
 
 
-def cmd_data(path, out):
+def cmd_data(path, out, encoder=encode):
     t = load(path)
     if t.faults:
         return cmd_check(path)
+    data = encoder(t)
     pathlib.Path(out).parent.mkdir(parents=True, exist_ok=True)
-    pathlib.Path(out).write_bytes(encode(t))
+    pathlib.Path(out).write_bytes(data)
     return 0
 
 
@@ -1003,14 +1077,14 @@ def cmd_sid(path, out):
     t = load(path)
     if t.faults:
         return cmd_check(path)
-    data = encode(t)
+    data = encode64(t, size_limit=0xffff)
     with tempfile.TemporaryDirectory() as tmp:
         w = pathlib.Path(tmp)
         (w / "tune.bin").write_bytes(data)
         (w / "tune.s").write_text(f'    .globl tune_data\ntune_data:\n    .incbin "{(w / "tune.bin").as_posix()}"\n')
         elf = build_psid(w, [w / "tune.s"])
         raw = w / "player.bin"
-        subprocess.run([_mos("llvm-objcopy.exe"), "-O", "binary", str(elf), str(raw)], check=True)
+        subprocess.run([_mos("llvm-objcopy"), "-O", "binary", str(elf), str(raw)], check=True)
         syms = symbols(elf)
         payload = raw.read_bytes()
     load_at = syms["__psid_load"]
@@ -1022,7 +1096,7 @@ def cmd_sid(path, out):
 
 def build_psid(w, sources):
     out = w / "psid.elf"
-    cmd = [_mos("clang.exe"), "--config=" + str(MOS / "bin" / "mos-c64.cfg"), "-Oz", "-flto", "-nostartfiles",
+    cmd = [_mos("clang"), "--config=" + str(MOS_BIN / "mos-c64.cfg"), "-Oz", "-flto", "-nostartfiles",
            "-Wl,--no-gc-sections", "-fno-ident", f"-T{(ROOT / 'c64/music/psid.ld').as_posix()}",
            (ROOT / "c64/music/psid.s").as_posix(), (ROOT / "c64/music/music.s").as_posix(), *map(str, sources),
            "-o", str(out)]
@@ -1033,7 +1107,7 @@ def build_psid(w, sources):
 
 
 def symbols(elf):
-    text = subprocess.run([_mos("llvm-nm.exe"), str(elf)], capture_output=True, text=True, check=True).stdout
+    text = subprocess.run([_mos("llvm-nm"), str(elf)], capture_output=True, text=True, check=True).stdout
     out = {}
     for line in text.splitlines():
         p = line.split()
@@ -1047,33 +1121,44 @@ def symbols(elf):
 
 # ---------------------------------------------------------------- selftest
 
-TUNES = ["briefing", "defeat", "mandate-battle", "mandate-calm", "mandate-victory", "quorum-battle", "quorum-calm",
-         "quorum-victory", "remnant-battle", "remnant-calm", "remnant-victory", "title"]
 SELFTEST_FRAMES = 1500
 GOAL_MEAN = 1400          # cycles a frame, music_frame only, mos-sim
 GOAL_WORST = 2200
 
 
-def tune_check(name, frames):
-    """Plays one tune of music/ for `frames` frames in mos-sim and against the model.
-    Returns (all registers equal in every frame, mean cycles, worst cycles)."""
-    t = load(ROOT / "music" / f"{name}.mus")
-    if t.faults:
-        raise MusicError(f"{name}: {t.faults[0]}")
-    data = encode(t)
-    workdir = pathlib.Path(tempfile.mkdtemp(prefix="music-sim-"))
-    out, _ = sim_run(data, data, frames, [], workdir)
+def c64_check(tune, frames, events=(), next_tune=None):
+    """Compare both encodings and time the 6502 across the same schedule."""
+    model_data = {"tune_a": encode(tune)}
+    next_data = b""
+    if next_tune is not None:
+        model_data["tune_b"] = encode(next_tune)
+        next_data = encode64(next_tune)
+    with tempfile.TemporaryDirectory(prefix="music-sim-") as tmp:
+        out, err = sim_run(encode64(tune), next_data, frames, events, pathlib.Path(tmp))
+    if len(out) != frames * 27 + 50:
+        raise MusicError(f"6502: expected {frames * 27 + 50} output bytes, received {len(out)}: {err.strip()}")
+
     model = Model()
-    model.start(data)
-    exp = [model.frame() for _ in range(frames)]
-    got, cyc = [], []
-    i = 0
-    while len(got) < frames:
-        got.append(list(out[i:i + 25]))
-        cyc.append(out[i + 25] | (out[i + 26] << 8))
-        i += 27
-    same = got == exp
-    return same, sum(cyc) // frames, max(cyc)
+    model.start(model_data["tune_a"])
+    schedule = {frame: (kind, arg) for frame, kind, arg in events}
+    bad, cycles = [], []
+    for frame in range(frames):
+        if frame in schedule:
+            kind, arg = schedule[frame]
+            if kind == "borrow":
+                model.borrow3(arg)
+            else:
+                model.change(model_data[arg])
+        pos = frame * 27
+        if list(out[pos:pos + 25]) != model.frame():
+            bad.append(frame)
+        cycles.append(u16(out, pos + 25))
+    if list(out[-50:-25]) != model.stop():
+        bad.append(frames)
+    model.change(model_data["tune_a"])
+    if list(out[-25:]) != model.frame():
+        bad.append(frames + 1)
+    return bad, cycles
 
 
 def selftest():
@@ -1098,7 +1183,7 @@ def selftest():
         print(tf.faults, ts.faults)
         return 1
     da, db = encode(tf), encode(ts)
-    ok(len(da) < 8000 and len(db) < 8000, f"data sizes {len(da)} and {len(db)} bytes")
+    ok(len(da) < 0x10000 and len(db) < 0x10000, f"row-format data sizes {len(da)} and {len(db)} bytes")
 
     # PSID header and WAV at a short length
     t0 = time.time()
@@ -1122,56 +1207,45 @@ def selftest():
     t3 = time.time()
     ok(t3 - t1 < 20, f"wav: a minute in {t3 - t1:.1f} s (model {t2 - t1:.1f} s)")
 
-    # the 6502 against the model, frame by frame, with a borrow of voice 3 and a change of tune
-    workdir = pathlib.Path(tempfile.mkdtemp(prefix="music-sim-"))
-    stop_at = 899
-    events = [(150, "borrow", 20), (300, "change", "tune_b")]
-    try:
-        out, err = sim_run(da, db, stop_at, events, workdir)
-    except (MusicError, OSError) as e:
-        ok(False, f"6502 run: {e}")
-        return 1
-    model = Model()
-    model.start(da)
-    exp = []
-    ev = {150: ("borrow", 20), 300: ("change", db)}
-    for f in range(stop_at):
-        if f in ev:
-            kind, arg = ev[f]
-            if kind == "borrow":
-                model.borrow3(arg)
-            else:
-                model.change(arg)
-        exp.append(model.frame())
-    exp.append(model.stop())
-    got, cyc = [], []
-    i = 0
-    while i < len(out):
-        got.append(list(out[i:i + 25]))
-        if len(got) <= stop_at:
-            cyc.append(out[i + 25] | (out[i + 26] << 8))
-            i += 27
-        else:
-            i += 25
-    ok(len(got) == len(exp), f"6502: {len(got)} records against {len(exp)} in the model")
-    bad = [k for k in range(min(len(got), len(exp))) if got[k] != exp[k]]
-    ok(not bad, f"6502: all 25 registers equal in every frame ({len(bad)} differ"
-       + (f", first at frame {bad[0]})" if bad else ")"))
-    worst = max(cyc) if cyc else -1
-    print(f"      measured: {len(cyc)} frames, worst {worst}, mean {sum(cyc) // max(1, len(cyc))} cycles")
-    if err.strip():
-        print("      mos-sim:", err.strip()[-300:])
-
-    # every tune of the game, the first SELFTEST_FRAMES frames, the 6502 against the model, side by side
-    for name in TUNES:
+    def check_player(label, tune, nframes, events=(), next_tune=None):
         try:
-            ok_t, mean, worst_t = tune_check(name, SELFTEST_FRAMES)
-        except (MusicError, OSError) as e:
-            ok_t, mean, worst_t = False, 0, -1
-            print("      ", e)
-        ok(ok_t and mean <= GOAL_MEAN and worst_t <= GOAL_WORST,
-           f"{name}: {'equal' if ok_t else 'DIFFERENT'} to the model in every frame; mean {mean} worst {worst_t} cycles "
-           f"(goal {GOAL_MEAN} and {GOAL_WORST})")
+            if tune.faults:
+                raise MusicError(str(tune.faults[0]))
+            bad, cycles = c64_check(tune, nframes, events, next_tune)
+        except (MusicError, OSError) as exc:
+            ok(False, f"{label}: {exc}")
+            return
+        mismatch = f" ({len(bad)} differ, first at frame {bad[0]})" if bad else ""
+        ok(not bad, f"{label}: all 25 SID registers equal in every frame ({nframes} frames plus stop){mismatch}")
+        mean, worst = sum(cycles) / len(cycles), max(cycles)
+        ok(mean <= GOAL_MEAN and worst <= GOAL_WORST,
+           f"{label}: mean {mean:.1f}, worst {worst} cycles (goals {GOAL_MEAN} and {GOAL_WORST})")
+
+    # Play every tune through at least one full pass and two more patterns.
+    for path in sorted((ROOT / "music").rglob("*.mus")):
+        tune = load(path)
+        if tune.faults:
+            ok(False, f"{path.stem}: {tune.faults[0]}")
+            continue
+        pattern_frames = tune.rows * tune.speed
+        nframes = max(SELFTEST_FRAMES, (len(tune.play) + 2) * pattern_frames)
+        check_player(path.stem, tune, nframes)
+
+    # Cover borrowing while a note changes, a deferred change, and an immediate
+    # change after the once-only stress tune ends.
+    events = [(150, "borrow", 20), (300, "change", "tune_b"), (650, "change", "tune_a")]
+    check_player("features / stress with borrow and change", tf, 899, events, ts)
+
+    title = load(ROOT / "music/title.mus")
+    if title.faults:
+        ok(False, f"title with borrow and change: {title.faults[0]}")
+    else:
+        pattern_frames = title.rows * title.speed
+        loop_frame = len(title.play) * pattern_frames
+        events = [(pattern_frames - 2, "borrow", 8), (loop_frame - 3, "borrow", 10),
+                  (loop_frame + 3, "change", "tune_b"), (loop_frame + pattern_frames - 2, "borrow", 11)]
+        check_player("title with borrow and change after loop", title, loop_frame + 3 * pattern_frames,
+                     events, tf)
 
     # PSID header
     try:
@@ -1194,7 +1268,7 @@ def selftest():
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("cmd", nargs="?", choices=["check", "wav", "sid", "data"])
+    ap.add_argument("cmd", nargs="?", choices=["check", "wav", "sid", "data", "data64"])
     ap.add_argument("src", nargs="?")
     ap.add_argument("out", nargs="?")
     a = ap.parse_args(argv)
@@ -1207,7 +1281,12 @@ def main(argv):
         return cmd_check(a.src)
     if not a.out:
         ap.error(f"{a.cmd} needs an output file")
-    return {"wav": cmd_wav, "sid": cmd_sid, "data": cmd_data}[a.cmd](a.src, a.out)
+    try:
+        if a.cmd == "data64":
+            return cmd_data(a.src, a.out, encode64)
+        return {"wav": cmd_wav, "sid": cmd_sid, "data": cmd_data}[a.cmd](a.src, a.out)
+    except MusicError as exc:
+        ap.exit(1, f"{exc}\n")
 
 
 if __name__ == "__main__":

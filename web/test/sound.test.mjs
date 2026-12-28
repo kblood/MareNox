@@ -87,7 +87,7 @@ test('all 12 tunes and all effects parse with no faults', () => {
   for (const name of TUNES) {
     const enc = encodeTune(tuneText(name));
     assert.deepEqual(enc.faults, [], name);
-    assert.ok(enc.data.length > 100 && enc.data.length < 8000, `${name} ${enc.data.length} bytes`);
+    assert.ok(enc.data.length > 100 && enc.data.length < 0x10000, `${name} ${enc.data.length} bytes`);
   }
   for (const name of EFFECT_NAMES) {
     assert.deepEqual(encodeTune(effectText(name)).faults, [], name);

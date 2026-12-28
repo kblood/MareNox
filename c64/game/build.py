@@ -54,14 +54,15 @@ def music():
     elf = OUT / "music.bin.elf"
     sym = symbols(elf if elf.exists() else OUT / "music.bin")
     player = (OUT / "music.bin").read_bytes()
-    if len(player) > 0x2000:
-        raise SystemExit(f"the player (music.s) has {len(player)} bytes; its bank takes 8192")
+    if len(player) > BANK // 2:
+        raise SystemExit(f"the player (music.s) has {len(player)} bytes; its bank takes {BANK // 2}")
+    print(f"music player: {len(player)} of {BANK // 2} ROM bytes ({BANK // 2 - len(player)} free)")
     tool_py = ROOT / "tools" / "music.py"
 
     def encode(t):
-        src, data = ROOT / "music" / f"{t}.mus", OUT / f"{t}.tune"
+        src, data = ROOT / "music" / f"{t}.mus", OUT / f"{t}.tune64"
         if not data.exists() or data.stat().st_mtime < max(src.stat().st_mtime, tool_py.stat().st_mtime):
-            run(sys.executable, tool_py, "data", src, data)
+            run(sys.executable, tool_py, "data64", src, data)
         return data.read_bytes()
 
     with ThreadPoolExecutor(6) as pool:
@@ -71,7 +72,9 @@ def music():
         if len(d) > TUNE_MAX:
             raise SystemExit(f"music/{t}.mus makes {len(d)} bytes of tune data; a tune may take {TUNE_MAX} (8 KB, one bank "
                              f"with the player): shorten the tune or its instruments")
-        banks.append(player.ljust(0x2000, b"\xff") + d)
+        banks.append(player.ljust(BANK // 2, b"\xff") + d)
+    largest_tune, largest_data = max(zip(TUNES, tunes), key=lambda tune: len(tune[1]))
+    print(f"largest music tune ({largest_tune}): {len(largest_data)} of {TUNE_MAX} bytes ({TUNE_MAX - len(largest_data)} free)")
     return banks, {k: sym[k] for k in ("music_start", "music_frame", "music_borrow3")}
 
 
