@@ -1,0 +1,21 @@
+# remnant-2: R2 Signe. Shake on the ox blow.
+# Briefing, 20 to 30 s in each language. Music briefing.
+scene remnant-2
+music briefing
+picture brief-remnant fade
+face signe left
+say da "Mørksandet er deres nu.|Vi har gravet under dem.|Helium kommer hjem."
+say en "The dark sand is theirs now.|We dug under them.|The helium comes home."
+wait 3.4
+say da "Deres raffinaderi står oven på os.|Høsterne kommer for at hente.|Lad dem komme."
+say en "Their refinery stands on top of us.|The haulers come to fetch.|Let them come."
+wait 3.4
+effect shake 0.5
+say da "Skrotpladsen laver okser.|En okse bryder sten med et slag.|Byg den nu."
+say en "The scrapyard makes oxen.|An ox breaks stone in one blow.|Build it now."
+wait 3.4
+say da "Kvorums støvfnug er ved nordkanten.|De bærer sand og rører ikke ved os.|Lad dem være."
+say en "Quorum motes are at the north edge.|They carry sand and leave us alone.|Leave them be."
+wait 3.4
+clear
+end

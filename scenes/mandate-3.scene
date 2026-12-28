@@ -1,0 +1,21 @@
+# mandate-3: M3 Ines. Red tint when the watcher is named.
+# Briefing, 20 to 30 s in each language. Music briefing.
+scene mandate-3
+music briefing
+picture brief-mandate fade
+face ines right
+say da "Randen stopper hjul og ben.|Åbningen er spærret af sten.|Astronauter kan bryde dem."
+say en "We are at the rim. It stops wheels|and legs. The gap is blocked by|boulders. Troopers can break them."
+wait 3.0
+effect tint red 2.0
+say da "Øje er en vagt på et svævende stel.|Den ser 9 felter og ser det skjulte.|Find den og ødelæg den."
+say en "Øje is a watcher on a hover frame.|It sees 9 tiles, and it sees|what hides. Find it, kill it."
+wait 3.0
+say da "Der er en mast ved den, en stylte og|to gnister. Hold bolværket|mellem os og dem."
+say en "There is a mast by it, a stilt and|two sparks. Keep the bulwark|between us and them."
+wait 3.0
+say da "Nu kan vi bygge et værksted.|Bolværk, lappere og høstere|kommer derfra."
+say en "A vehicle bay can be built now.|Bulwarks, menders and haulers|come from it."
+wait 3.0
+clear
+end

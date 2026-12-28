@@ -1,0 +1,18 @@
+# quorum-4: Q4 Tally on masts. Shadow runs over the picture.
+# Briefing, 20 to 30 s in each language. Music briefing.
+scene quorum-4
+music briefing
+picture masts fade
+face tally left
+effect shadow 5.0
+say da "Havet bliver mørkt to gange.|I mørket tænker Kvorum bedst.|Lanserne skyder 25 % hurtigere."
+say en "The sea goes dark for two passes.|In the dark the Quorum thinks best.|Lances shoot 25 % faster then."
+wait 4.8
+say da "Masterne er hele vores hær.|Brækker man en, går en del af den.|Hold mast 1 og 2: signalet."
+say en "The masts are our one army.|Break one, and a piece of it breaks.|Keep masts 1 and 2: the signal."
+wait 4.8
+say da "Bolværkene kommer ned ad ryggen.|Stenkasteren kaster udefra.|Vi ved ikke hvornår. Stå fast."
+say en "Bulwarks come down the ridge soon.|A driver throws from off the map.|We do not know when. Stand firm."
+wait 4.8
+clear
+end

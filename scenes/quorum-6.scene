@@ -1,0 +1,18 @@
+# quorum-6: Q6 Tally. Vote lamps slide across.
+# Briefing, 20 to 30 s in each language. Music briefing.
+scene quorum-6
+music briefing
+picture brief-quorum fade
+face tally left
+part votelamp 40 120 to 270 120 in 14.0
+say da "Vi tæller 450 for, 450 imod.|Tællingen lukkes kl. 16:00.|Du er stemmen, der endnu mangler."
+say en "We count 450 for, 450 against.|The count closes at 16:00.|You are the vote not yet counted."
+wait 4.8
+say da "Mandatet kommer op ad ryggen.|De Efterladte kommer op fra randen.|Begge vil standse tællingen."
+say en "The Mandate comes up the ridge.|The Remnant come up from the rim.|Both want the count to stop."
+wait 4.8
+say da "Masterne 5 og 6 står i syd.|Deres signal er vores at holde.|Fnuggene bliver inden for kernen."
+say en "Masts 5 and 6 stand in the south.|Their signal is ours to keep.|Motes stay inside the core's reach."
+wait 4.8
+clear
+end

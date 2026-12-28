@@ -1,0 +1,21 @@
+# mandate-1: M1 Ines. Dust drifts across.
+# Briefing, 20 to 30 s in each language. Music briefing.
+scene mandate-1
+music briefing
+picture brief-mandate fade
+face ines right
+part dustfall 0 124 to 319 132 in 12.0
+say da "Haab står på sten. Godt.|Vi har 400 sand og ingen helium.|Helium ligger i det mørke sand."
+say en "Haab is down on rock. Good.|We have 400 sand and no helium.|Helium lies in the dark sand."
+wait 2.8
+say da "Et fragtskib landede syd for sandet.|Dens kerne lyser. Den tæller os.|Sluk den."
+say en "A freight landed south of the sand.|Its core is lit. It counts us.|Turn it off."
+wait 2.8
+say da "Raffinaderiet står højst seks felter|fra landingen. Høstere bærer 48.|Et læs mørkt sand giver 12 helium."
+say en "The refinery stands within six tiles|of the landing. Haulers bring 48.|A load of dark sand gives 12 helium."
+wait 2.8
+say da "Tre astronauter og to høstere.|Hold dem samlet. Ingen kaserne.|Ingen andre kommer for os."
+say en "Three troopers and two haulers.|Keep them together. No barracks.|Nobody else will come for us."
+wait 2.8
+clear
+end

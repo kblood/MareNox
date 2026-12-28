@@ -1,0 +1,21 @@
+# remnant-1: R1 Bo. Glitch as the troopers climb.
+# Briefing, 20 to 30 s in each language. Music briefing.
+scene remnant-1
+music briefing
+picture brief-remnant fade
+face bo right
+effect glitch 0.4
+say da "Denne her står ved porten.|Mandatets folk kommer op ad randen.|De vil til skakterne."
+say en "This one stands at the gate.|Mandate troopers climb the rim.|They want the shafts."
+wait 3.2
+say da "Porten er den eneste vej op.|Skakterne mod vest og øst|er også veje. Hold dem åbne."
+say en "The gate is the only way up.|The shafts west and east|are roads too. Keep them open."
+wait 3.2
+say da "Grav borerne ned. Sand kommer hjem|under jorden. Det er lidt.|Det er nok."
+say en "Dig the borers in. Sand comes home|under the ground. It is not much.|It is enough."
+wait 3.2
+say da "Riderne er hurtige og dør let.|Brug dem mod de første,|og hold borerne i jorden."
+say en "Riders are fast and die easily.|Use them on the first ones,|and keep the borers under."
+wait 3.2
+clear
+end

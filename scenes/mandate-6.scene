@@ -1,0 +1,21 @@
+# mandate-6: M6 Ines. Switch lamp in the gallery.
+# Briefing, 20 to 30 s in each language. Music briefing.
+scene mandate-6
+music briefing
+picture brief-mandate fade
+face ines right
+say da "Jeg skrev en del af Kvorums kode,|da jeg var ung. Ingen her ved det.|En linje, jeg aldrig har læst højt."
+say en "I wrote part of the Quorum's code,|when I was young. Nobody here knows.|An old line I never read aloud."
+wait 2.6
+part lamp 150 80 to 150 80 in 10.0
+say da "Afbryderen står i Kerne A's galleri.|En astronaut, ti sekunder på den,|og tællingen stopper."
+say en "The switch is in Core A's gallery.|A trooper who stands ten seconds|on it takes it. The count stops."
+wait 2.6
+say da "Brændglasset skyder kun i sol.|Skyggen kommer over galleriet.|De skyder hurtigere i den. Brug den."
+say en "The glass fires only in sun.|The shadow comes over the gallery.|They shoot faster in it. Use it."
+wait 2.6
+say da "Tally tæller 450 for, 450 imod.|Vi kan standse den. Ti sekunder.|Stop ikke for de døde."
+say en "Tally counts 450 for, 450 against.|We can stop the count. Ten seconds.|Do not stop for the dead."
+wait 2.6
+clear
+end

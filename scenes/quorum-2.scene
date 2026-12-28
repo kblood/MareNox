@@ -1,0 +1,18 @@
+# quorum-2: Q2 Tally. Flash on the fight line.
+# Briefing, 20 to 30 s in each language. Music briefing.
+scene quorum-2
+music briefing
+picture brief-quorum fade
+face tally left
+say da "Mandatet er landet på klippen.|De vil have helium fra mørksandet.|Vi tæller dem, så stopper vi dem."
+say en "The Mandate is down on the rock.|They want the dark sand's helium.|We count them, then we stop them."
+wait 4.6
+effect flash 0.3
+say da "Gnister i flok. Hold tre sammen.|Hurtig slår lang, lang slår tung,|tung slår hurtig. Lær det først."
+say en "Sparks swarm. Keep three together.|Fast beats long, long beats heavy,|heavy beats fast. Learn that first."
+wait 4.6
+say da "Stylter forrest, gnister ved siden.|Sæt støberiet på støv ved bistaden.|Torne vogter det, du har."
+say en "Stilts in front, sparks beside.|Put the foundry on dust by the hive.|Thorns guard what you have."
+wait 4.6
+clear
+end

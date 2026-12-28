@@ -1,0 +1,21 @@
+# remnant-3: R3 Signe. Scanlines like an open channel.
+# Briefing, 20 to 30 s in each language. Music briefing.
+scene remnant-3
+music briefing
+picture brief-remnant fade
+face signe left
+effect scanlines on
+say da "Jeg har set Jorden gennem en hjelm.|Nu vil jeg tale på en åben kanal.|Det er imod listen."
+say en "I have seen Earth through a helmet.|I want to talk on an open channel.|That breaks the list."
+wait 3.2
+say da "Mulen tager Signe og en rytter med.|Vi går under randen fra skakt 1|til Sidste Plads."
+say en "The mole takes Signe and a rider.|We go under the rim from shaft 1|to the Last Pad."
+wait 3.2
+say da "Skakt 3 er tæt på vejen.|Skakt 2 er stille. Brug den,|hvis du kan."
+say en "Shaft 3 is close to the road.|Shaft 2 is quiet. Use it|if you can."
+wait 3.2
+say da "Mandatets astronauter patruljerer.|I skyggen ser de to felter mindre.|Vent på skyggen."
+say en "Mandate troopers patrol in pairs.|In shade they see 2 tiles less.|Wait for the shade."
+wait 3.2
+clear
+end
