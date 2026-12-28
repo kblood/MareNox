@@ -26,6 +26,13 @@ free ROM, fetched on GitHub Actions only.
 `amiga/bench/main.c` includes `core/test/bench.c` unchanged. Its `printf` becomes `tell_printf` (numbers into the told words) and its
 `nox_tick` becomes `amiga_tick`, which counts CIA-A timer A (E-clock, 709 379 Hz on PAL) around each tick. Before the bench the
 program switches off interrupts and DMA (`INTENA`, `DMACON` = `$7FFF`), so that the operating system takes no time.
+Timer A wraps every 92 ms, so timer B counts its wraps (CRB input = timer A underflows) and a tick is timed as 32 bits; a tick
+longer than 92 ms was miscounted before.
+
+The first run (CI 52218094259) failed with `told 8 1 3000: waited too long` after 60.02 s of Amiga time (3000 pictures): the
+test counts pictures, not ticks, and the bench had not finished in that time. The orders now wait 60 000 pictures (20 minutes of
+Amiga time; the test takes about 4 minutes on the PC's clock at the emulator's speed of 5.6 times real time) and first wait for
+the told table (`told 0 19069`, the mark) so that a bench which never starts shows as that wait, not as a slow one.
 
 `python amiga/make.py bench` builds three disks, `bench-fight`, `bench-walk` (300 ticks) and `bench-game` (1500 ticks), and their
 orders. The orders are made from the PC's own output for the same bench: `word` orders for every number, `told` until done, then

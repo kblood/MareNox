@@ -9,17 +9,32 @@ nox_u16 told[TELL_WORDS] = { TELL_MARK(0), TELL_MARK(1), TELL_MARK(2), TELL_MARK
 /* CIA-A: the registers of the 8520 at 0xBFE001 come in steps of 0x100; timer A is register 4 and 5, its control A is E. */
 #define CIA_TA_LO (*(volatile unsigned char *)0xBFE401)
 #define CIA_TA_HI (*(volatile unsigned char *)0xBFE501)
+#define CIA_TB_LO (*(volatile unsigned char *)0xBFE601)
+#define CIA_TB_HI (*(volatile unsigned char *)0xBFE701)
 #define CIA_CRA (*(volatile unsigned char *)0xBFEE01)
+#define CIA_CRB (*(volatile unsigned char *)0xBFEF01)
 #define CUSTOM_INTENA (*(volatile unsigned short *)0xDFF09A)
 #define CUSTOM_DMACON (*(volatile unsigned short *)0xDFF096)
 
-static unsigned long spent;   /* timer counts in nox_tick */
+static unsigned long spent;   /* E-clock counts in nox_tick, all of them (a tick may be longer than one wrap of timer A) */
 
-static unsigned int count(void)
+/* Timer A counts the E clock and wraps every 65536 counts (92 ms); timer B counts those wraps (CRB: count timer A's
+   underflows), so timer B and timer A together count 32 bits. The two are read again if timer B moved between the reads. */
+static unsigned long now(void)
 {
-    unsigned int lo = CIA_TA_LO;   /* reading the low byte holds the high byte still */
-    unsigned int hi = CIA_TA_HI;
-    return (hi << 8) | lo;
+    unsigned int lo, hi, a, b1, b2;
+    do {
+        lo = CIA_TB_LO;
+        hi = CIA_TB_HI;
+        b1 = (hi << 8) | lo;
+        lo = CIA_TA_LO;
+        hi = CIA_TA_HI;
+        a = (hi << 8) | lo;
+        lo = CIA_TB_LO;
+        hi = CIA_TB_HI;
+        b2 = (hi << 8) | lo;
+    } while (b1 != b2);
+    return ((unsigned long)(0xFFFFu - b1) << 16) | (0xFFFFu - a);
 }
 
 void tell_start(void)
@@ -31,14 +46,19 @@ void tell_start(void)
     CIA_TA_HI = 0xFF;
     CIA_CRA = 0x10;                /* load the counter from the latch */
     CIA_CRA = 0x01;                /* start: continuous, counting the E clock */
+    CIA_CRB = 0x00;                /* stopped */
+    CIA_TB_LO = 0xFF;
+    CIA_TB_HI = 0xFF;
+    CIA_CRB = 0x50;                /* load; the input is timer A's underflows (bits 6..5 = 10) */
+    CIA_CRB = 0x41;                /* start */
     spent = 0;
 }
 
 void amiga_tick(void)
 {
-    unsigned int before = count();
+    unsigned long before = now();
     nox_tick();
-    spent += (before - count()) & 0xFFFF;   /* the counter counts down */
+    spent += now() - before;       /* unsigned: correct across any wrap of the 32 bits too */
     told[TELL_TICKS]++;
 }
 

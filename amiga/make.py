@@ -32,6 +32,8 @@ CORE_SRC = ["nox", "see", "way", "move", "fight", "work", "ai", "tables"]
 WARNINGS = ["-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror"]
 M68K = ["-m68000", "-Os", "-ffreestanding", "-fno-builtin", "-fno-common"]
 VIEW_FRAMES = 600                  # the view's FRAMES_TO_HOLD in view.h
+WAIT_PICTURES = 60000              # the test waits this many pictures (50 a second, 20 minutes) for a bench to end
+MARK0 = 0x4A7D                     # the first told word of the bench (tell.h: TELL_MARK(0)); it proves the table is there
 
 
 def tool(name):
@@ -102,7 +104,8 @@ def reference(part, ticks, number):
 
 def orders_for(part, ticks, values):
     lines = ["# the test of the bench (%s, %d ticks): what the PC prints, as told words" % (part, ticks),
-             "told 8 1 3000", "word 11 %d" % ticks, "word 12 %d" % len(values)]
+             "told 0 %d %d" % (MARK0, WAIT_PICTURES), "picture start 1",   # the boot has loaded the table; the first picture is kept
+             "told 8 1 %d" % WAIT_PICTURES, "word 11 %d" % ticks, "word 12 %d" % len(values)]
     lines += ["word %d %d" % (13 + i, v) for i, v in enumerate(values)]
     lines.append("picture time 99")   # too few colours on purpose: the registers are printed, D0 holds the time
     return "\n".join(lines) + "\n"
