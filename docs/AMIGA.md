@@ -213,12 +213,22 @@ orders as the profile disks without reading the timer around each part of the re
   sides, six missions each (won ones marked, the next one open after a win), each mission: its story, the task and goal pages, the war
   (`core/mission.c`), the win or the defeat, the win's story; the last one of a side plays its end. Free war: the sides, the
   map, the computer's level, Start. Esc leaves a war (nothing counted).
+- **The war's boxes and lines** (`game/war.c`, `game/box.c`, `game/panel.c`, `game/campaign.c`, `game/mission_blob.c`): the goal
+  is the top line of the message area and the goal's places are green frames on the map and green dots on the minimap (a place
+  to keep is red). The mission's say words come in a box (T gives them again; a click or a key closes it). An attack from a side
+  gives "Attack from <dir>!", a blinking red dot on the map, and Space looks at it. Power short, night, queue full and sand
+  lines are on the message area. Esc asks "Leave the war?" (Go on is the first choice). A war ends in a box with Victory or
+  Defeat, the time, the units made and lost, the reason (a lost one), and Next, Try again, To missions or Go on. A free war
+  gives its tips for two minutes (the first free war only). Shots that hit and blasts flash the tile (at most six at a time).
+  Words come from `pc/words.toml` only. Not yet: the save row of the leave box, the building steps, the won mission's say.
 - **Progress** is kept while the machine is on. It is not written to a disk yet.
 - **The story** (`game/scene.c`): pictures, words, waits, the choices and the music call; the parts, faces and effects are not drawn.
 - **Sound**: `game/sfx.c` has the three calls (tune, effect, frame) and no sound yet; the tunes are named at their places
   (`title`, `briefing`, `calm`, `battle`, `victory`, `defeat`).
 - **Loading** shows stripes as the title files arrive. The first mission loads the scene table, and the scene player
   reads pictures as it needs them.
+- **The boxes test** (`make.py warui`, `warui.orders`, `campaign-test.adf`): the say box, the leave box, and the end boxes of a loss
+  and a win, in English and Danish (F1 is the test's loss, F2 its win, both with their end box).
 - **CI** writes the screen state to told word 60, the language to 61 and the disk busy flag to 62. The campaign test waits
   for the screens and pages to be ready before it sends keys. Help wins the war only on the campaign test disk. The 512 KB
   check waits for the memory message's own told state. It uses a test-only bootstrap ROM that reads the player disk

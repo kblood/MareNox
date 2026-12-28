@@ -50,6 +50,7 @@
 #define K_FRAME 0x20000000UL         /* a goal frame on this tile (its edges come from the places when drawn) */
 #define K_LOSE 0x40000000UL          /* that frame is the red one, of a place to keep */
 #define K_ALARM 0x80000000UL         /* the alarm dot on this tile (it blinks with the frames) */
+#define K_FX 0x2000000UL             /* an effect (a shot that hit, a blast) on this tile: a flash in its middle */
 
 #ifdef WAR_TEST
 #define WAR_TICK amiga_tick          /* timed by the CIA (tell.c) */
@@ -244,6 +245,64 @@ static void alarm_draw(int tx, int ty)
         blit_cookie(dot_mask, ((PC_RED1 >> p) & 1) ? dot_mask : zero16, cell(p, tx, ty), 0);
 }
 
+/* Effects: a flash in the middle of a tile for a shot that hit it and for a blast. At most FX_SLOTS at a time (the oldest is
+   given up for a new one); a flash lasts FX_TICKS ticks, and its tile is drawn again when it ends (its key changes). */
+#define FX_SLOTS 6
+#define FX_TICKS 4
+static const nox_u16 fx_mask[16] = {0, 0, 0, 0, 0x0FF0, 0x0FF0, 0x0FF0, 0x0FF0, 0x0FF0, 0x0FF0, 0x0FF0, 0x0FF0, 0, 0, 0, 0};
+static struct {
+    int used, x, y;
+    nox_u16 t0;
+} fx_slot[FX_SLOTS];
+
+static void fx_add(int x, int y)
+{
+    int i, pick = 0;
+    nox_u16 now = nox_ticks();
+    for (i = 0; i < FX_SLOTS; i++) {
+        if (!fx_slot[i].used) {
+            pick = i;
+            break;
+        }
+        if ((nox_u16)(now - fx_slot[i].t0) > (nox_u16)(now - fx_slot[pick].t0))
+            pick = i;
+    }
+    fx_slot[pick].used = 1;
+    fx_slot[pick].x = x;
+    fx_slot[pick].y = y;
+    fx_slot[pick].t0 = now;
+}
+
+static int fx_live;                  /* 1 when a flash is up (counted once per redraw, so the tiles cost nothing when none is) */
+
+static void fx_count(void)
+{
+    int i;
+    nox_u16 now = nox_ticks();
+    fx_live = 0;
+    for (i = 0; i < FX_SLOTS; i++)
+        if (fx_slot[i].used && (nox_u16)(now - fx_slot[i].t0) < FX_TICKS)
+            fx_live = 1;
+}
+
+static int fx_at(int x, int y)
+{
+    int i;
+    nox_u16 now = nox_ticks();
+    for (i = 0; i < FX_SLOTS; i++)
+        if (fx_slot[i].used && fx_slot[i].x == x && fx_slot[i].y == y && (nox_u16)(now - fx_slot[i].t0) < FX_TICKS)
+            return 1;
+    return 0;
+}
+
+/* the flash: an 8 x 8 square of amber in the tile's middle, by the blitter */
+static void fx_draw(int tx, int ty)
+{
+    int p;
+    for (p = 0; p < PLANES; p++)
+        blit_cookie(fx_mask, ((PC_AMBER1 >> p) & 1) ? fx_mask : zero16, cell(p, tx, ty), 0);
+}
+
 /* The key of a tile of the window: what it shows now. Equal keys show the same picture. */
 static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsigned long step)
 {
@@ -281,6 +340,8 @@ static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsign
         if (alarm_on && x == alarm_x && y == alarm_y)
             k |= K_ALARM;
     }
+    if (fx_live && fx_at(x, y))
+        k |= K_FX;
     if (place_state) {
         int dx = x - ptile_x, dy = y - ptile_y;
         if (dx >= 0 && dy >= 0 && dx < place_w && dy < place_h) {
@@ -338,6 +399,8 @@ static void draw(int tx, int ty, unsigned long k)
         frame_draw(tx, ty, cam_x + tx, cam_y + ty, (k & K_LOSE) != 0);
     if (fog && (k & K_ALARM))
         alarm_draw(tx, ty);
+    if (fog && (k & K_FX))
+        fx_draw(tx, ty);
     PROFILE_ADD(PROFILE_UNITS, before);
 }
 
@@ -386,6 +449,7 @@ static int redraw(void)
     drawn_step = step;
     blink_mm_drawn = blink_on;
     find_place_state();
+    fx_count();
     for (ty = 0; ty < WIN_H; ty++) {
         int y = cam_y + ty;
         nox_u16 t = NOX_TILE(cam_x, y);
@@ -816,6 +880,19 @@ static void say_mission(int a)
 
 /* What the tick's events mean for the player: our units made and lost, the words of the mission, the alarm, the night over our
    buildings (once in a war). */
+/* a shot hit this code (a unit, or a building): its flash */
+static void fx_hit(int code)
+{
+    int k;
+    if (code & NOX_BLD) {
+        k = code & 0x7F;
+        if (k < NOX_BLDS && b_kind[k] != NOX_NONE)
+            fx_add(b_x[k], b_y[k]);
+    } else if (code < NOX_UNITS && u_kind[code] != NOX_NONE) {
+        fx_add(u_x[code], u_y[code]);
+    }
+}
+
 static void events(void)
 {
     int i, a, b;
@@ -830,6 +907,10 @@ static void events(void)
         case NOX_EV_DIE:
             if (mine_code(a))
                 war_lost++;
+            fx_add(b, g_ev[i][3]);
+            break;
+        case NOX_EV_BIG:
+            fx_add(b, g_ev[i][3]);
             break;
         case NOX_EV_SAY:
             say_mission(a);
@@ -837,6 +918,8 @@ static void events(void)
         case NOX_EV_SHOT:
             if (b != NOX_NONE && mine_code(b))
                 attacked(a, b);
+            if (b != NOX_NONE)
+                fx_hit(b);
             break;
         default:
             break;
@@ -861,6 +944,7 @@ static void tick(void)
 {
     WAR_TICK();
     events();
+    pnl_tip_tick();
     if (alarm_on && (nox_u16)(nox_ticks() - alarm_t) >= ALARM_TICKS) {
         alarm_on = 0;
         need_draw = 1;

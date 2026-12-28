@@ -11,6 +11,7 @@
   python amiga/make.py check game <output of the test>
   python amiga/make.py check war-long <output of the test with war-long.orders (3000 ticks, the pointer moving)>
   python amiga/make.py check campaign <output of the test with campaign.orders>
+  python amiga/make.py check warui <output of the test with warui.orders (the war's boxes, English and Danish)>
   python amiga/make.py check input <output of the test with war-input.orders>
   python amiga/make.py check bench <part> <output of the test>
   python amiga/make.py check view <output of the test>
@@ -643,6 +644,37 @@ def campaign_orders():
             + "picture time 99\n")
 
 
+def warui_run(tag, lang):
+    """One language of the war's boxes on the campaign test (CAMP_TEST): Quorum 1, then its war. T gives the say box, Esc closes
+    it and asks to leave (the leave box), Return goes on. F1 is the test's loss: the end box, and Return (Try again) plays the same
+    war again. F2 is the test's win: the end box, Down and Return (To missions), the win's scene, then Esc twice to the title.
+    Amiga codes: T 14, Esc 45, Return 44, Down 4D, Up 4C, F1 50, F2 51. Language: tag 'en' or 'da' (in the picture names)."""
+    text = press("4C") * 3 if lang else ""          # from the Lang row (Down three times) back to the Campaign row
+    for state in ("sides", "missions", "intro", "story", "task", "goal", "war"):
+        text += press("44") + wait_state(state)
+    text += press("14") + shot("say-" + tag, 2, "war")
+    text += press("45") + shot("leave-" + tag, 2, "war")
+    text += press("44") + "run 50\n"                # Return: Go on
+    text += press("50") + shot("lost-" + tag, 2, "war")
+    text += press("44") + "run 100\n"               # Try again: the same war once more
+    text += press("51") + shot("won-" + tag, 2, "war")
+    text += press("4D") + press("44") + wait_state("won") + press("44") + wait_state("missions")   # To missions
+    return text + press("45") + wait_state("sides") + press("45") + wait_state("title")
+
+
+def warui_orders():
+    """The war's boxes and tips on the campaign test (campaign-test.adf): the say box, the leave box, the end box of a loss and of
+    a win, in English and then Danish (the Lang row of the title, Down three times, Return). Each picture has colours at least as
+    asked (too few is a failure)."""
+    return ("# the war's boxes: each picture is taken when the screen is in its state (told word 60), with no file being read\n"
+            "told 0 %d %d\n" % (MARK0, WAIT_PICTURES)
+            + wait_state("title", 0) + "run 1\n"
+            + warui_run("en", 0)
+            + press("4D") * 3 + press("44") + shot("title-da", 10, "title", 1)
+            + warui_run("da", 1)
+            + "picture time 99\n")
+
+
 def nomem_orders():
     """The message of a machine with 512 KB only (the disk mare-nox-amiga.adf, no slow memory): after the boot the stub's
     picture has two colours at least (black and white text), and the picture is kept."""
@@ -842,6 +874,7 @@ def game():
     print("long war: %s, %d checksums for the test" % (long_adf.name, len(long_values)))
     (OUT / "war-input.orders").write_text(war_input_orders())
     (OUT / "campaign.orders").write_text(campaign_orders())
+    (OUT / "warui.orders").write_text(warui_orders())
     (OUT / "nomem.orders").write_text(nomem_orders())
     (OUT / "nomem-probe.orders").write_text(
         "run 250\npicture boot_05s 1\nrun 250\npicture boot_10s 1\n"
@@ -981,6 +1014,14 @@ def check_campaign(text):
     if float(title.group(1)) > TITLE_LIMIT:
         sys.exit("the title came at %s s, the limit is %d s" % (title.group(1), TITLE_LIMIT))
     print("campaign: title ready at %s s; menus, stories, task, goal, war and a win by the test key passed" % title.group(1))
+
+
+def check_warui(text):
+    """The war's boxes ran in English and Danish: no fault, the end of the test came, and every picture had its colours."""
+    short = [int(n) for n in re.findall(r"too few, at least (\d+) were asked for", text)]
+    if "fault:" in text or "of the Amiga in" not in text or "waited too long" in text or any(n != 99 for n in short):
+        sys.exit("the war's boxes test failed:\n" + text)
+    print("warui: say box, leave box, end boxes (lost and won) in English and Danish passed")
 
 
 def check_pictures(text, pictures):
@@ -1225,6 +1266,8 @@ def main(argv):
         return
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "campaign":
         return check_campaign(Path(argv[3]).read_text(errors="replace"))
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "warui":
+        return check_warui(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 5 and argv[2] == "bench":
         return check_bench(argv[3], Path(argv[4]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "nomem":

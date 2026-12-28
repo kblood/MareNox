@@ -249,8 +249,9 @@ static int war_end(int res, const nox_u8 *blob, int idx)
     return codes[pick];
 }
 
-/* The test's win (Help) goes straight back, as before the end box: camp_skip. */
-static int camp_skip;
+/* The test's win (Help) goes straight back, as before the end box: camp_skip. A free war is the first one only for its tips
+   (free_done: the first free war was played to its end). */
+static int camp_skip, free_done;
 
 /* The war until it ends: the rules are ticked by war_frame; Esc asks whether to leave (CAMP_QUIT when it is left). The result
    is the player's (slot 0). blob: the mission's, or NULL for a free war. */
@@ -260,6 +261,7 @@ static int run_war(int state, const nox_u8 *blob)
     war_begin(0);
     war_look_at_ours();
     war_mission(blob);
+    pnl_tip(blob == 0 && !free_done);
     for (;;) {
         int k;
 
@@ -283,6 +285,8 @@ static int run_war(int state, const nox_u8 *blob)
         }
         if (k == KEY_F1)                 /* the test's loss: the end box with Try again and To missions */
             return CAMP_LOST;
+        if (k == KEY_F2)                 /* the test's win with its end box: Next and To missions */
+            return CAMP_WON;
 #endif
     }
     return nox_winner() == g_side[0] ? CAMP_WON : CAMP_LOST;
@@ -317,7 +321,10 @@ int camp_free_war(int side, int foe, int map, int level, nox_u16 seed)
     nox_computer(1);
     nox_level(1, (nox_u8)level);
     r = run_war(ST_FREEWAR, 0);
-    if (r == CAMP_QUIT || camp_skip)
+    if (r == CAMP_QUIT)
+        return r;
+    free_done = 1;
+    if (camp_skip)
         return r;
     return war_end(r, 0, -1);
 }
