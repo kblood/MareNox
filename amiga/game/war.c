@@ -16,6 +16,7 @@
    The caller starts the rules (war_start in setup.c, or a mission), calls war_begin once, then war_frame in a loop.
    Test builds (WAR_TEST, war_check.c) time the ticks and write the told words (amiga/bench/tell.h). */
 #include "../../core/nox.h"
+#include "../../core/mission.h"
 #include "../bench/tell.h"
 #include "disk.h"
 #include "input.h"
@@ -83,6 +84,7 @@ static unsigned long shown[WIN_W * WIN_H];        /* the key of each tile as it 
 int cam_x, cam_y;                 /* war.h: the panel's window (pnl_cam) */
 static int war_lang;
 static int panel_on;
+static int panel_x, panel_y;
 static int place_state;           /* 0 no placing on the window, 1 the place is allowed, 2 it is not (the pointer's tile) */
 static int ptile_x = -1, ptile_y = -1;   /* the tile under the pointer (hand.c), -1 when it is not on the window */
 static pnl_canvas cv;
@@ -400,6 +402,7 @@ static void panel_begin(void)
     int p, i;
 
     panel_on = 0;
+    panel_x = panel_y = -1;
     if (!load_words())
         return;
     sd = side_bytes(g_side[0], &n);
@@ -491,7 +494,7 @@ static void tick(int spd)
 
 void war_frame(void)
 {
-    int spd, nx, ny;
+    int spd, nx, ny, dirty, x, y;
     scr_frame();
     in_frame();
     hand_frame();
@@ -508,10 +511,19 @@ void war_frame(void)
         next_tick = scr_frames() + TICK_FRAMES;   /* paused: no tick; the next one is due a while after the pause */
     else if ((!limit || ticks < limit) && scr_frames() >= next_tick)
         tick(spd);
-    redraw();                        /* a tick's change is drawn in the same picture */
+    dirty = need_draw;
+    redraw();
     if (panel_on) {
-        pnl_draw(&cv);
-        mm_frame(&cv, 0, MM_ROWS, cam_x, cam_y);
+        x = in_x();
+        y = in_y();
+        if (dirty || x != panel_x || y != panel_y) {
+            pnl_time_left(g_limit ? (long)g_limit * 10 - nox_ticks() : -1);
+            pnl_draw(&cv);
+            panel_x = x;
+            panel_y = y;
+        }
+        if (dirty)
+            mm_frame(&cv, 0, MM_ROWS, cam_x, cam_y);
     }
     paint_night();
 }

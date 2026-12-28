@@ -91,6 +91,9 @@ jobs:
           python3 amiga/make.py loader
           python3 amiga/make.py test-rom
 
+      - name: Exercise all six panel layouts and record the host input replay
+        run: python3 amiga/test-panel/run.py
+
       - name: Run the game, loader, bench and view in vAmiga
         run: python3 amiga/test_emulator.py
 

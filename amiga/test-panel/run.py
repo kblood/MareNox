@@ -43,7 +43,9 @@ def main():
                  *sources, "-o", exe])
         if r.returncode:
             return 1
-    r = run([exe, BUILT, OUT])
+    r = run([exe, BUILT, OUT], text=True, stdout=subprocess.PIPE)
+    print(r.stdout, end="")
+    (BUILT / "replay.txt").write_text(r.stdout)
     if r.returncode:
         return 1
     for planes in sorted(OUT.glob("*.planes")):

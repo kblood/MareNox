@@ -9,6 +9,7 @@ import tempfile
 HOME = Path.home()
 sys.path.insert(0, str(HOME / "rust-amiga" / "bare" / "test"))
 import emulate
+from make import MARK0, WAIT_PICTURES, click_at, move_to, press, wait_state
 
 BUILT = Path("amiga/built")
 OUT = Path("test-results/amiga")
@@ -57,13 +58,45 @@ def run(roms, config, name, disk, orders, check):
     return prefix, result.returncode == 0, result.stdout
 
 
+def panel_orders():
+    """Replay the host clicks and check its observed counts in the Amiga core."""
+    text = "told %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("war")
+    pos = [160, 128]
+    pictures = {70: "power", 71: "producer", 72: "units", 73: "orders"}
+    seen = set()
+    for line in Path("amiga/test-panel/built/replay.txt").read_text().splitlines():
+        if not line.startswith("replay "):
+            continue
+        _, action, *args = line.split()
+        if action in ("left", "right"):
+            x, y = map(int, args)
+            text += click_at(pos, x, y, action)
+        elif action == "double":
+            x, y = map(int, args)
+            text += move_to(pos, x, y) + "left\nleft\nrun 8\n"
+        elif action == "key":
+            text += press(args[0])
+        elif action == "told":
+            word, count = map(int, args)
+            seen.add(word)
+            text += f"told {word} {count} 6000\nrun 1\npicture {pictures[word]} 8\n"
+    if seen != set(pictures):
+        raise SystemExit("the host replay did not provide all four panel counts")
+    (BUILT / "panel.orders").write_text(text)
+
+
 def main():
+    panel_orders()
     cases = []
     cases += [(config, "war", "war-check", "war", ["game"]) for config in (*DEFAULT, "a500-1mb")]
     cases += [(config, "input", "war-check", "war-input", ["input"]) for config in DEFAULT]
     cases += [(config, "campaign", "campaign-test", "campaign", ["campaign"]) for config in ("a500-1mb", "aga")]
     cases += [
         ("a500", "war-long", "war-long", "war-long", ["war-long"]),
+        ("a500-1mb", "panel", "panel-check", "panel", ["panel"]),
+        ("aga", "panel", "panel-check", "panel", ["panel"]),
+        ("a500-1mb", "panel-gallery", "mare-nox-amiga", "panel-gallery", ["gallery"]),
+        ("a500-1mb", "mission-win", "mare-nox-amiga", "mission-win", ["mission-win"]),
         ("a500-512kb", "nomem", "mare-nox-amiga", "nomem", ["nomem"]),
         ("a500-512kb-aros", "nomem-probe", "mare-nox-amiga", "nomem-probe", []),
         ("a500-512kb-new-rom", "nomem-probe", "mare-nox-amiga", "nomem-probe", []),

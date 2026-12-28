@@ -170,8 +170,8 @@ static int panel_code(int raw)
     for (i = 0; i < 26; i++)
         if (LETTER_RAW[i] == raw) return 'a' + i;
     if (raw >= 0x01 && raw <= 0x09) return '1' + (raw - 0x01);
-    if (raw == 0x0B) return '+';
-    if (raw == 0x0C) return '-';
+    if (raw == 0x0B) return '-';
+    if (raw == 0x0C) return '=';
     return 0;
 }
 

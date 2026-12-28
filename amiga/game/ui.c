@@ -92,8 +92,10 @@ int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state)
     }
     draw_rows(rows, count, *at, y);
     in_flush();
-    if (state)
+    if (state) {
+        told[TELL_MENU_AT] = (nox_u16)*at;
         told[TELL_STATE] = (nox_u16)state;
+    }
     for (;;) {
         int k, hit, moved = 0;
         ui_frame();
@@ -113,7 +115,8 @@ int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state)
             hit = row_at_pointer(count, y);
             if (hit >= 0 && rows[hit].ok) {
                 *at = hit;
-                draw_rows(rows, count, *at, y);
+                if (state)
+                    told[TELL_STATE] = 0;
                 return UI_CHOSEN;
             }
         }
@@ -125,7 +128,8 @@ int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state)
                     dirty = 1;
                 }
             } else if (k == KEY_RETURN || k == KEY_SPACE) {
-                draw_rows(rows, count, *at, y);
+                if (state)
+                    told[TELL_STATE] = 0;
                 return UI_CHOSEN;
             } else if (k == KEY_ESC) {
                 return UI_BACK;
@@ -137,6 +141,8 @@ int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state)
         }
         if (dirty) {
             draw_rows(rows, count, *at, y);
+            if (state)
+                told[TELL_MENU_AT] = (nox_u16)*at;
             dirty = 0;
         }
     }

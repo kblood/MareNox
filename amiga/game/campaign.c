@@ -100,6 +100,8 @@ static int run_war(int state)
         if (nox_winner() != NOX_NONE)
             break;
         war_frame();
+        told[TELL_TICKS] = nox_ticks();
+        told[TELL_SIDE] = g_side[0];
         told[TELL_STATE] = (nox_u16)state;
         if (!war_take_key(&k))
             k = -1;

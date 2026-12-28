@@ -588,6 +588,76 @@ def check_nomem(text):
     print("nomem: the 512 KB A500 shows the memory message at %s s" % message.group(1))
 
 
+def move_to(pos, x, y):
+    """Move the emulated mouse in small steps so the game gets each counter change."""
+    parts = []
+    while pos != [x, y]:
+        dx = max(-20, min(20, x - pos[0]))
+        dy = max(-20, min(20, y - pos[1]))
+        parts.append(f"move {dx} {dy}\n")
+        pos[0] += dx
+        pos[1] += dy
+    return "".join(parts)
+
+
+def click_at(pos, x, y, button="left"):
+    return move_to(pos, x, y) + f"{button}\nrun 8\n"
+
+
+def gallery_orders():
+    """The player disk shows the panel for everyone in both languages."""
+    p = "told 0 %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("title", 0)
+    pos = [160, 128]
+    player, enemy = 0, 1
+
+    def select(start, end):
+        key = "4D" if end > start else "4C"
+        step = 1 if end > start else -1
+        return "".join(press(key) + f"told 63 {i} {WAIT_STATE}\n"
+                       for i in range(start + step, end + step, step))
+
+    for language in (0, 1):
+        p += select(0, 1) + press("44") + wait_state("free", language)
+        at = 0
+        for side, name in enumerate(("quorum", "mandate", "remnant")):
+            p += select(at, 0)
+            p += (press("44") + wait_state("free")) * ((side - player) % 3)
+            player = side
+            p += select(0, 1)
+            foe = (side + 1) % 3
+            p += (press("44") + wait_state("free")) * ((foe - enemy) % 3)
+            enemy = foe
+            p += select(1, 4) + press("44") + wait_state("freewar", language)
+            p += f"word 64 {side}\n"
+            p += move_to(pos, 301, 156)
+            p += shot(name + ("-da" if language else "-en"), 8, "freewar", language)
+            p += press("45") + wait_state("free")
+            at = 4
+        p += press("45") + wait_state("title")
+        if not language:
+            p += select(1, 3) + press("44") + wait_state("title", 1) + select(3, 0)
+    return p
+
+
+def mission_win_orders():
+    """Win Quorum 1 on the player disk by building a hive and gathering helium."""
+    p = "told 0 %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("title", 0)
+    for state in ("sides", "missions", "intro", "story", "task", "goal", "war"):
+        p += press("44") + wait_state(state)
+    pos = [160, 128]
+    p += click_at(pos, 301, 156) + click_at(pos, 168, 56)   # Hive at (10, 20).
+    p += "told 11 250 6000\n"
+    p += click_at(pos, 168, 56)                            # Choose the completed hive.
+    p += click_at(pos, 277, 49) + click_at(pos, 120, 136)   # Centre the map and set the field at (18, 16).
+    p += click_at(pos, 280, 131)                           # Make
+    for _ in range(3):
+        p += click_at(pos, 259, 156)
+    p += shot("gathering", 8, "war")
+    p += press("0C") * 2                                  # Use the player's speed control.
+    p += "told %d %d %d\n" % (TELL_STATE, STATES["won"], WAIT_PICTURES)
+    return p + shot("quorum-1-won", 2, "won")
+
+
 PLAYER_GAP = 1250                  # a picture every 25 s of game time (PAL: 50 pictures a second)
 PLAYER_FREE = 15                   # 15 pictures of 25 s: the free war runs 6 minutes
 
@@ -670,6 +740,9 @@ def game():
     (OUT / "nomem_text.s").write_text(nomem_text_source(dict(pieces)["font"]))
     packed = [layout.pack_file(name, data) for name, data in pieces]
     war_adf, war_size, war_memory = make_adf("war-check", game_sources(False), ["-DWAR_TEST"], packed, two=True)
+    panel_sources = [HERE / "game" / "panel_check.c" if src.name == "war_check.c" else src
+                     for src in game_sources(False)]
+    make_adf("panel-check", panel_sources, [], packed, two=True)
     (OUT / "war.orders").write_text(war_orders(values))
     long_adf, _, _ = make_adf("war-long", game_sources(False), ["-DWAR_TEST", "-DWAR_CHECK_TICKS=%d" % WAR_LONG_TICKS],
                                       packed, two=True)
@@ -682,6 +755,8 @@ def game():
         "run 250\npicture boot_05s 1\nrun 250\npicture boot_10s 1\n"
         "run 700\npicture boot_24s 1\ntasks\n")
     (OUT / "player.orders").write_text(player_orders())
+    (OUT / "panel-gallery.orders").write_text(gallery_orders())
+    (OUT / "mission-win.orders").write_text(mission_win_orders())
     (OUT / "diag.orders").write_text(diag_orders())
     print("war: %s, the A500's chip part %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (war_adf.name, war_size, war_memory, len(values)))
@@ -773,6 +848,16 @@ def check_campaign(text):
     print("campaign: title ready at %s s; menus, stories, task, goal, war and a win by the test key passed" % title.group(1))
 
 
+def check_pictures(text, pictures):
+    if ("fault:" in text or "of the Amiga in" not in text
+            or re.search(r"`[^`]*`: (it is|waited too long|there are no)", text)
+            or "too few, at least" in text):
+        sys.exit("the player input test failed:\n" + text)
+    for name in pictures:
+        if not re.search(rf"[\d.]+ s: {name}, ", text):
+            sys.exit("the test did not reach %s:\n%s" % (name, text))
+
+
 def check_view(text):
     """The view ran to the end, every picture had enough colours, and the counts are in the registers."""
     if "fault:" in text or "of the Amiga in" not in text:
@@ -860,6 +945,20 @@ def main(argv):
         return check_game(Path(argv[3]).read_text(errors="replace"), WAR_LONG_TICKS)
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "input":
         return check_input(Path(argv[3]).read_text(errors="replace"))
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] in ("panel", "gallery", "mission-win"):
+        test = argv[2]
+        pictures = {
+            "panel": ["power", "producer", "units", "orders"],
+            "gallery": [f"{side}-{lang}" for side in ("quorum", "mandate", "remnant") for lang in ("en", "da")],
+            "mission-win": ["gathering", "quorum-1-won"],
+        }
+        check_pictures(Path(argv[3]).read_text(errors="replace"), pictures[test])
+        print({
+            "panel": "panel: host and Amiga core counts match (power 1, producer 1, units 2, attacking 2)",
+            "gallery": "panel: all three sides captured in English and Danish",
+            "mission-win": "campaign: Quorum 1 won on the player disk by mouse and keyboard",
+        }[test])
+        return
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "campaign":
         return check_campaign(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 5 and argv[2] == "bench":

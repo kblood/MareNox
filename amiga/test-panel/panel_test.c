@@ -15,6 +15,7 @@
 #include "../game/panel.h"
 #include "../game/minimap.h"
 #include "words_ids.h"
+#include "replay.h"
 
 /* ---- the files ---- */
 static nox_u8 *read_file(const char *dir, const char *name, unsigned long *n)
@@ -347,6 +348,62 @@ static int play(int side, int lang, const struct pnl_setup *s)
     return 1;
 }
 
+static void replay_click(int x, int y, int buttons)
+{
+    printf("replay %s %d %d\n", buttons == PNL_LEFT ? "left" : "right", x, y);
+    pnl_do(x, y, buttons);
+}
+
+static void replay_expect(int word, int expected)
+{
+    int actual = replay_count(word);
+    check(actual == expected, "Mandate replay core count");
+    printf("replay told %d %d\n", word, actual);
+}
+
+static void replay_input(const struct pnl_setup *setup)
+{
+    struct pnl_setup s = *setup;
+    int i, x, y;
+    s.lang = 0;
+    replay_start();
+    check(pnl_start(&s) == 0, "Mandate replay panel starts");
+    pnl_set_cam(0, 0);
+
+    replay_click(301, 156, PNL_LEFT);
+    replay_click(104, 72, PNL_LEFT);
+    run_ticks(140);
+    replay_expect(REPLAY_POWER, 1);
+
+    replay_click(301, 189, PNL_LEFT);
+    replay_click(104, 120, PNL_LEFT);
+    run_ticks(160);
+    replay_expect(REPLAY_PRODUCER, 1);
+
+    replay_click(104, 120, PNL_LEFT);
+    replay_click(280, 131, PNL_LEFT);
+    replay_click(259, 156, PNL_LEFT);
+    replay_click(259, 156, PNL_LEFT);
+    run_ticks(180);
+    replay_expect(REPLAY_UNITS, 2);
+
+    printf("replay key 19\n");
+    pnl_key('p', 0);
+    for (i = 0; i < NOX_UPS && u_kind[i] != NOX_U_TROOPER; i++)
+        ;
+    if (i == NOX_UPS || !tile_xy(u_x[i], u_y[i], &x, &y)) {
+        check(0, "a trooper is on the map");
+        return;
+    }
+    printf("replay double %d %d\n", x, y);
+    pnl_do(x, y, PNL_LEFT);
+    pnl_do(x, y, PNL_LEFT | PNL_DBL);
+    printf("replay key 20\n");
+    pnl_key('a', 0);
+    replay_click(200, 152, PNL_RIGHT);
+    replay_expect(REPLAY_ATTACKING, 2);
+}
+
 int main(int argc, char **argv)
 {
     static const char *files_side[3] = {"panel-quorum.bin", "panel-mandate.bin", "panel-remnant.bin"};
@@ -376,6 +433,10 @@ int main(int argc, char **argv)
         }
         free(side);
     }
+    side = read_file(argv[1], "panel-mandate.bin", &setup.side_n);
+    setup.side = side;
+    replay_input(&setup);
+    free(side);
     printf("panel test: %d checks, %d failed\n", checks, fails);
     free(font);
     free(words);

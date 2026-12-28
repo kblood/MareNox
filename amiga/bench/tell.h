@@ -17,6 +17,8 @@
 #define TELL_STATE 60
 #define TELL_LANG 61
 #define TELL_BUSY 62
+#define TELL_MENU_AT 63
+#define TELL_SIDE 64
 
 enum {
     ST_LOADING = 1, ST_TITLE, ST_SIDES, ST_MISSIONS, ST_STORY, ST_GOAL, ST_WAR,
