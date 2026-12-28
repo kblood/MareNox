@@ -4,6 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { createStory } from '../story.js';
 import { sceneNames, getScene, timelineOf, renderFrame, toRGB, W, H } from '../scenes.js';
@@ -53,14 +55,20 @@ test('the scene list: 27 scenes, both languages', () => {
   }
 });
 
+// the expected hashes come from tools/scene.py now, computed when the test runs (web/scene-ref.py), so a changed scene
+// is compared with what the tool draws today; the sha1 in story-ref.json is only a record
 test('the frames equal tools/scene.py at the reference moments (sha1 of the 320 x 200 RGB screen)', () => {
   assert.equal(ref.length, 10);
-  for (const m of ref) {
+  const want = execFileSync(process.env.PYTHON || 'python',
+    [fileURLToPath(new URL('../scene-ref.py', import.meta.url)), fileURLToPath(new URL('./story-ref.json', import.meta.url))],
+    { encoding: 'utf8', maxBuffer: 1 << 24 }).trim().split(/\r?\n/);
+  assert.equal(want.length, ref.length);
+  ref.forEach((m, i) => {
     const sc = getScene(m.scene);
     const tl = timelineOf(sc, m.lang, m.picks);
     const sha = createHash('sha1').update(toRGB(renderFrame(tl, m.frame / 12.5))).digest('hex');
-    assert.equal(sha, m.sha1, `${m.scene} ${m.lang} ${m.picks.join(',')} frame ${m.frame}`);
-  }
+    assert.equal(sha, want[i], `${m.scene} ${m.lang} ${m.picks.join(',')} frame ${m.frame}`);
+  });
 });
 
 test('a frame is 320 x 200 colours of the C64 (0 to 15)', () => {

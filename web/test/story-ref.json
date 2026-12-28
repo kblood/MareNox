@@ -1,5 +1,5 @@
 {
- "about": "sha1 of the 320 x 200 RGB screen from tools/scene.py render()",
+ "about": "sha1 of the 320 x 200 RGB screen from tools/scene.py; recorded when made. story.test.mjs computes them live with web/scene-ref.py",
  "moments": [
   {
    "scene": "intro",
