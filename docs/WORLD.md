@@ -6,12 +6,12 @@ This page adds to `docs/STORY.md` and never changes it. Section 1 is the table t
 
 Sea time: day 1 starts at 00:00 on the Dark Sand. A row names the hour, the place, what happens, and how each side sees it. Missions with the same number run in the same hours, in different places, and each is that side's view of the same nine days.
 
-The shade (see section 4) covers the sea for about 9 minutes every 2 h 10 min. Rows name only the passes that matter.
+The band (section 4) darkens the sea in passes. For any one tile the dark lasts 208 mission seconds, and a whole pass over the sea lasts about 35 to 38 minutes, not 9. Rows name only the passes that matter. The band table below gives, for each of the 18 missions, the second at which the band's front enters the south edge.
 
 | When | Where | What happens | Quorum / Mandate / Remnant see it | Mission |
 |---|---|---|---|---|
 | D1 05:00 | Dark Sand, south edge | Freight *Plume* lands Core B on dust; its signal starts | Q: core lit, counts the Mandate ship in orbit / M: orbit logs the freight, no reply / R: a hum through the rock | Q1 starts (to D2 06:00) |
-| D1 06:30 | Landing Ridge | Lander *Haab* sets down on rock with haulers, troopers and Okafor-Lund | Q: dust on the ridge, counted / M: first base lot, rock under it / R: lights on the ridge | M1 starts (to D2 12:00) |
+| D1 06:30 | Landing Ridge | Lander *Haab*, the Mandate's only lander, sets down on rock with haulers, troopers and Okafor-Lund | Q: dust on the ridge, counted / M: first base lot, rock under it / R: lights on the ridge | M1 starts (to D2 12:00) |
 | D1 09:00 | Last Pad | The Remnant read the names at the 2049 ring; Old Bo reads first | Q: 40 small heat marks, not counted / M: not seen / R: names read in the cold | R1 starts (to D2 12:00) |
 | D1 12:00 | Minehome gate, rim | Mandate troopers come up the rim to the shafts | Q: no sight / M: troopers at the gate / R: the gate is held | R1 is the defence |
 | D2 02:00 | Masts Field | Quorum raises Mast 1 among the boulders | Q: "Mast 1: eight tiles." / M: a mast, reach unknown / R: the boulders hum | Q1 |
@@ -22,23 +22,24 @@ The shade (see section 4) covers the sea for about 9 minutes every 2 h 10 min. R
 | D4 06:00 | Open radio, all channels | Signe's voice goes out on every open channel: "We are the people under the rim." | Q: Tally records it; 449 asks who it is / M: Okafor-Lund orders the rim searched / R: the names are read again, longer | Q3, M3, R3 end (at D4 12:00) |
 | D4 20:00 | Glass Terrace | Quorum's Burning Glass stands, ready for the sun | Q: ready / M: seen from the ridge, logged / R: a glint from the rim | none |
 | D5 08:00 | Landing Ridge, Minehome | Mandate Mass Driver and Remnant Deep Hammer are both ready | Q: counts driver and hammer / M: sees hammer marks, not the den / R: Old Bo counts the driver | none |
-| D5 22:40 | Masts Field | First dark pass: the sea goes dark for 9 minutes. The Burning Glass sits idle | Q: units shoot 25 % faster / M: sight 2 tiles less / R: at home in the dark | Q4, M4, R4 start (to D6 03:10) |
+| D5 22:40 | Masts Field | First dark pass: the band enters the sea from the south and each tile is dark for about 35 minutes. The Burning Glass sits idle | Q: units shoot 25 % faster / M: sight 2 tiles less / R: at home in the dark | Q4, M4, R4 start (to D6 03:10) |
 | D5 23:05 | Under Mast 2 | Mole comes up under Mast 2 (20 damage to neighbours) and closes its way behind it | Q: Mast 2 hit from below / M: ground opens, a trooper lost / R: the way is open | R4 |
 | D6 00:20 | Mast 3, Masts Field | Mass Driver throws one stone (90 damage): Mast 3 falls | Q: signal 8 tiles lost / M: throw in the log from the ridge / R: dust, then quiet | M4 (the throw is in every version) |
 | D6 00:50 | Masts Field | Second dark pass | Q: the rest of the masts hold / M: the ridge road holds / R: shafts still open | Q4, M4, R4 go on |
 | D6 03:00 | Masts Field | Third dark pass; the night of the masts ends at 03:10 | Each side sees its own result (see below) | Q4, M4, R4 end |
 | D6 06:00 | All three sides | Corvane's invoice for the three passes goes to every side | Q: Tally reads it / M: it lands in the Landing's files / R: Old Bo hears it on the open channel | none |
 | D6 09:00 | Last Pad | The night's dead are read and entered on the list; the list grows | R: names read / Q: losses counted / M: losses counted | none |
-| D7 06:00 | Dark Sand, Landing Ridge, Last Pad | Invoice day: each side learns what it pays for | Q: Tally checks the bill against its own passes / M: the bill lists hire per pass / R: the bill lists Minehome as a 2049 asset | Q5, M5, R5 start (to D7 18:00) |
-| D7 14:00 | Dark Sand edge | Corvane freight *Lagune* lands for the ledger and for Ortiz; Mr. Vale's call goes out on open radio, and nobody takes it | Q: the freight in sight / M: Ortiz in sight / R: the ledger in sight | Q5 stops the freight; M5 gets Ortiz out; R5 takes the ledger |
+| D7 14:00 | Dark Sand edge, Landing Ridge exit | Invoice day: Corvane freight *Lagune* lands for the ledger and for Ortiz; Mr. Vale's call goes out on open radio, and nobody takes it | Q: Tally checks the bill against its own passes; the freight in sight / M: the bill lists hire per pass; Ortiz in sight / R: the bill lists Minehome as a 2049 asset; the ledger in sight | Q5 stops the freight; M5 gets Ortiz out; R5 takes the ledger |
 | D7 18:00 | Dark Sand edge | The freight leaves, or stays, as the mission decided | Q: ledger held or lost / M: Ortiz held or lost / R: ledger held or lost | Q5, M5, R5 end |
 | D8 all day | Everywhere | Quiet: the passes go on; the Quorum sets the vote for D9 16:00 | Q: Tally sets the vote / M: Okafor-Lund opens her own code / R: the names read again | none |
-| D9 16:00 | Core A, Dark Sand | The Quorum votes again: 450 to 450. Tally asks the player | Q: the vote / M: the switch is in its gallery, in her hand / R: no sight | Q6; M6 at the same hour in the gallery |
+| D9 16:00 | Core A, Dark Sand | The Quorum votes again: 450 to 450. Tally asks the player. The vote falls when the mission clock of Q6 and M6 runs out, whatever its length in seconds | Q: the vote / M: the switch is in its gallery, in her hand / R: no sight | Q6; M6 at the same hour in the gallery |
 | D9 16:00 | Last Pad | Remnant open the ring; names read one by one over the picture of a ship that can carry them; it leaves empty | R: their own names read | R6 |
 
 After Q6, M6 and R6 are all done, the hidden end (STORY) follows; it has no hour of its own.
 
 ### The night of the masts (Q4, M4, R4): what is true whoever wins
+Mission second 0 is sea time D5 22:40. One mission second is about 10.83 sea seconds in this night, so the passes enter at mission seconds 0, 720 and 1440 (22:40, 00:50, 03:00), and the night ends at about 1500 s (03:10).
+
 Common facts, in every version:
 1. Dark passes at D5 22:40, D6 00:50 and D6 03:00. The glass is idle all night: no sun.
 2. The mole comes up under Mast 2 at 23:05; the way closes behind it.
@@ -46,6 +47,7 @@ Common facts, in every version:
 4. Nobody fires the Deep Hammer that night. It stands at dawn.
 5. The night's dead go on the Remnant's list at D6 09:00.
 6. Corvane's invoice for the three passes goes to all three sides at D6 06:00.
+7. No Quorum core stands in Q4, M4 or R4. Where M4 or R4 show one, it is a mast with a lattice beside it.
 
 Who holds the masts at dawn is not common. Each side's own mission 4 decides its version:
 - Q4 won: the Quorum holds Masts 1 and 2 and the signal. M4 and R4 are lost.
@@ -53,6 +55,38 @@ Who holds the masts at dawn is not common. Each side's own mission 4 decides its
 - R4 won: the Remnant holds the shafts under the field. Q4 and M4 are lost.
 
 Only the winner's version is true for that campaign; the other two show it as their defeat. Missions 5 and 6 of each side start from that side's own result, on top of the six common facts.
+
+### The band in each mission
+Rule (section 4): the front is on the south edge (row 63) at second S of the mission. S may be negative: -200 means the front entered 200 s before the mission started, so the band is already on the map at second 0. Row r is reached at S + (63 - r) * 8 s; a tile is dark for 208 s from then, and the whole pattern repeats every 720 s. The next entry after S is at S + 720.
+
+Where the missions give row windows or times, the value is the one that fits them; where the papers disagree with each other, the value follows the paper that gives the most exact numbers, or the paper of the same hour and place. `test-results/world_band_check.py` checks these windows.
+
+| Mission | Sea start | Front enters the south edge at (s) | Basis |
+|---|---|---|---|
+| Q1 | D1 05:00 | 420 | Q1: "the band enters from the south edge" at 420 s; row 52 is reached at 508 s |
+| M1 | D1 06:30 | -200 | M1 windows: row 26 dark 96-304 and 816-1024; row 44 dark until 160 s. The paper's "enters at 0" is the cut at the start |
+| R1 | D1 12:00 | 0 | R1 conventions: enters at 0 s; the gate (row 25) is dark 304-512, the paper's "300 to 500" |
+| Q2 | D2 06:00 | 600 | Q2: "600 s: the band enters from the south" |
+| M2 | D2 12:00 | -200 | M2 windows agree: row 30 dark 64-272, row 18 dark 160-368, row 44 until 160 s |
+| R2 | D2 12:00 | -200 | Same place and hour as M2, so the same phase; R2's "400 to 600" cannot be kept |
+| Q3 | D3 12:00 | -200 | Same hour and place as M3; Q3's "490 s, the band reaches the rim" cannot be kept (the rim, row 12, is dark from 208 s) |
+| M3 | D3 12:00 | -200 | M3 windows agree: row 12 dark 208-416, row 10 dark 224-432 |
+| R3 | D3 18:00 | 312 | R3: "in the band from about 720 s"; with the rim (row 12) dark from 720 s the front enters at 312. The road rows are not given |
+| Q4 | D5 22:40 | 0 | Night of the masts: the passes enter at 0, 720 and 1440 |
+| M4 | D5 22:40 | 0 | The same night |
+| R4 | D5 22:40 | 0 | The same night |
+| Q5 | D7 14:00 | -200 | Same day and place as M5; Q5's "no shadow" cannot be kept, since every tile is dark 208 s in each 720 |
+| M5 | D7 14:00 | -200 | M5 windows agree: freight (row 14) dark 192-400; exit (row 54) dark until 80 s |
+| R5 | D7 14:00 | -200 | Same day and place as M5; R5's "300 to 500 s" cannot be kept |
+| Q6 | D9 16:00 | -200 | Same hour and place as M6; Q6's "540 s" cannot be kept |
+| M6 | D9 16:00 | -200 | M6 windows agree: gallery (row 4) dark 272-480 and 992-1200; glass (row 8) dark 240-448 |
+| R6 | D9 16:00 | -200 | Same hour and place as M6; the ring (row 53) is dark from 600 s, the paper's "600 to 700" |
+
+Open points, for the coordinator:
+1. The night's end (1500 s, 03:10) follows the coordinator's rule. The row arithmetic does not: the Masts Field lies at rows 4 to 16, so a tile there goes dark 376 to 472 s after each entry, and the third pass would not end at 1500 s. The masts' own windows in M4 and R4 need one decision.
+2. The sea-time phase is not one schedule across the missions: each mission gives its own S, and missions at different hours do not share a phase except by the rule above.
+3. Q3, M3 and R3 end "at D4 12:00" in the table, while R3 starts at D3 18:00 with 1200 s. The end time is not changed here.
+4. Q5 and M5 start at D7 14:00 now (were 06:00), with the Lagune landing at the start. Q5's landing time (06:04) and M5's start must follow.
 
 ## 2. The places
 
@@ -62,7 +96,7 @@ Only the winner's version is true for that campaign; the other two show it as th
 4. **Masts Field** (Mastefeltet). Dust among rows of boulders on the north side. Ground: dust and boulders. Wanted for the signal: whoever stands here holds the Quorum's reach.
 5. **Boulder Field** (Stenmarken). Grey boulders of 80 hp, some cracked, some broken. Ground: boulder. Wanted for cover; the road from the Dark Sand to the rim runs through it.
 6. **The Rim** (Randen). The wall of an old crater; it stops wheels, not hover. Ground: crater rim. Wanted because its shafts lead into the Remnant's tunnels.
-7. **Minehome** (Hjemmet). Old Corvane shafts under the rim; sand floors, rock walls, pipes that carry ice-melt. Ground: sand, rock in the walls. Wanted as the Remnant's home and air; the Deep Hammer stands here.
+7. **Minehome** (Hjemmet). Old Corvane shafts under the rim; sand floors, rock walls, pipes that carry ice-melt. Ground: sand, rock in the walls. Wanted as the Remnant's home and air; the Deep Hammer (Danish: Dybhammer) stands here.
 8. **Last Pad** (Sidste Plads). A concrete ring on rock where the *Homeward* lifted in 2049. Ground: rock. Wanted because it is the only pad a ship has used, and the list is read here.
 9. **Glass Terrace** (Glasterrassen). Flat rock terraces facing the sun at the sea's east edge. Ground: rock. Wanted for sun: the Burning Glass fires only when sun lies on both glass and target.
 10. **Isgraven** (the Ice Pit). A shaded crater with ice under a thin skin of dust. Ground: ice. Wanted for water and air; a mission goal only, never needed for building.
@@ -71,9 +105,7 @@ Only the winner's version is true for that campaign; the other two show it as th
 
 - 2041 Corvane opens its first helium-3 mine on the Mare Nox sea; the first sand comes home by hauler.
 - 2044 Heat takes the data halls of Earth; only helium-3 cooling is cold enough for the new chips.
-- 2048 The mines are made automatic; most miners are cut loose.
-- 2049 The *Homeward* lifts from the Last Pad with the patents and not all the miners. The rest stay at Minehome.
-- 2050 The first children are born under the rim.
+- 2049 The mines are made automatic, and most miners are cut loose. The *Homeward* lifts from the Last Pad with the patents and not all the miners. The rest stay at Minehome, and children are still being born under the rim after 2049.
 - 2051 Blackouts in Europe and the Americas; governments ask the machines to end them.
 - 2053 The Quorum's 900 minds run Earth's grids, and the blackouts end.
 - 2054 Core A lands on the Dark Sand; its gallery holds the switch.
@@ -90,9 +122,12 @@ Only the winner's version is true for that campaign; the other two show it as th
 - **Helium-3 and cooling.** The new chips give off more heat than any cooling on Earth can carry, except helium-3 cooled near absolute zero. Helium-3 lies in the dark sand, 1 for every 4 sand. The Moon's dust has it; Earth's ground does not. So the sea decides who keeps thinking.
 - **The vote.** A motion needs more than half of the 900 minds. A tie passes nothing, and the Quorum's rules name nobody to break one. A line that Okafor-Lund wrote long ago does (her secret, see persons). The 2058 vote was 451 to 449.
 - **The signal.** A core reaches 10 tiles, a mast 8, a relay 6. Inside it the Quorum's units keep their pace and their motes fly; outside it they slow to two thirds. The masts are the Quorum's one army: whoever breaks a mast breaks a piece of it.
-- **Tunnels.** The old mine shafts are one network, joined since 2049. A unit that goes into one comes out of any other; the farther the shaft, the longer the way. A mole digs its own way and closes it behind itself. The Remnant sit under the rim and hear every move on the surface.
+- **Tunnels.** The old mine shafts are one network, joined since 2049. A unit that goes into one comes out of any other, and the way takes 2 seconds plus 2 ticks a tile: the farther the shaft, the longer the way. A mole digs its own way and closes it behind itself. The Remnant sit under the rim and hear every move on the surface.
 - **Air.** The sea has no air. The halls are sealed, and they hold air made from ice by splitting it. Isgraven's ice feeds Minehome. A sealed hall without power is breathable for about a day, which is why the Mandate's bases carry power first.
-- **The shadow.** A moon day lasts about 14 Earth days, but the night over this sea lasts minutes. The reason is the shade: Corvane's black film sail on a low polar orbit, its track set to cross the sea on every pass and moving south to north. It passes every 2 h 10 min and darkens the sea for about 9 minutes. The Quorum asked for dark in 2059, because it thinks best in the dark, and Corvane sold the passes to both sides by the minute. The invoice of day 6 is that bill (STORY: in the dark the Quorum thinks best). The Remnant know the passes by heart, and the game's band is the shade drawn on the sea.
+- **The shadow.** A moon day lasts about 14 Earth days, but the night over this sea lasts minutes. The reason is the shade: Corvane's black film sail on a low polar orbit, its track set to cross the sea on every pass and moving south to north. The Quorum asked for dark in 2059, because it thinks best in the dark, and Corvane sold the passes to both sides by the minute. The invoice of day 6 is that bill (STORY: in the dark the Quorum thinks best). The Remnant know the passes by heart.
+  - The band is the shade drawn on the sea. Its north-south extent is 26 of the 64 rows, and it moves one row every 8 seconds (80 ticks). Its front enters the south edge at a second given by the mission (the band table in section 1); row r is reached (63 - r) x 8 seconds after that.
+  - A tile is dark for 208 seconds, then sunny for 512. The whole loop is 720 seconds (90 rows x 8 s).
+  - In the night of the masts one mission second is about 10.83 sea seconds, so the loop is 2 h 10 min of sea time, and one tile is dark for about 35 to 38 minutes per pass.
 
 ## 5. Persons
 
@@ -110,7 +145,7 @@ Speakers first. Each has a want, a secret, a way of speaking, and three lines in
 - EN: "This one counts the names, not the guns." / "This one stood on the ring in 2049." / "Quiet is a kind of air too."
 - DA: "Denne her tæller navnene, ikke våbnene." / "Denne her stod på ringen i 2049." / "Stilhed er også en slags luft."
 
-**Signe Marr** (Remnant, 19, born under the ground). Plain words, "up" for the surface. Want: to see Earth once through a window, not a helmet. Secret: she sent her voice on the open radio against the list's rule, and she listens to Earth's news on a set she built.
+**Signe Marr** (Remnant, 19, born at Minehome in 2042, under the ground). Plain words, "up" for the surface. Want: to see Earth once through a window, not a helmet. Secret: she sent her voice on the open radio against the list's rule, and she listens to Earth's news on a set she built.
 - EN: "Up there they say our names wrong." / "I have only seen Earth through a helmet." / "We are here. Count us."
 - DA: "Deroppe siger de vores navne forkert." / "Jeg har kun set Jorden gennem en hjelm." / "Vi er her. Tæl os."
 
@@ -159,7 +194,7 @@ Signs per line: at most 24 in each language.
 | Relay, chosen | Relay. Signal carrier. | Relæ. Bærer signalet. |
 | Quorum, ordered go | We go. | Vi går. |
 | Quorum, ordered hold | We hold. | Vi holder. |
-| Hauler, chosen | Hauler. Carries 48. | Høster. Bærer 48. |
+| Hauler, chosen | Hauler. Carries 56. | Høster. Bærer 56. |
 | Trooper, chosen | Trooper. Breaks stone. | Astronaut. Bryder sten. |
 | Bulwark, chosen | Bulwark. Heavy, slow. | Bolværk. Tung, langsom. |
 | Petrel, chosen | Petrel. Long reach, 8. | Stormsvale. Række 8. |
