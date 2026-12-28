@@ -377,6 +377,7 @@ def loader():
         total = sum(data)
         words = [0, len(data), (total >> 16) & 0xFFFF, total & 0xFFFF]
         lines += ["word %d %d" % (13 + 4 * k + j, v) for j, v in enumerate(words)]
+    lines += ["word %d 1" % (30 + k) for k in range(24)]   # a diagnostic: the reader's stages, printed as the words' values
     lines.append("picture end 99")
     (OUT / "loadtest.orders").write_text("\n".join(lines) + "\n")
     print("loader: %s, program %d bytes on the disk, %d files packed as %s"

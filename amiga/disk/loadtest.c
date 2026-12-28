@@ -34,6 +34,8 @@ int main(void)
             sum += dest[i];
         tell_file(k, r, size, sum);
     }
+    for (k = 0; k < NOX_DIAG; k++)                             /* the reader's stages, told from word 30 */
+        told[30 + k] = nox_diag[k];
     told[TELL_DONE] = 1;
     for (;;)
         ;

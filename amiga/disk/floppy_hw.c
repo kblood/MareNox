@@ -11,6 +11,15 @@
 #include "floppy_hw.h"
 #include "loader.h"
 
+#define D_READY 0          /* 1 when the drive was ready */
+#define D_SEEK 1           /* 1 when the head found its track */
+#define D_TRIES 2          /* how many reads were made */
+#define D_DSKBLK 3         /* 1 when the last DMA finished (DSKBLK) */
+#define D_SYNCS 4          /* sync pairs in the last raw track */
+#define D_GOOD 5           /* sectors good in the last decode */
+#define D_FIRST 6          /* word index of the first sync pair, then the raw words from it: 6 .. 6 + 7 */
+#define D_PRA 23           /* CIA-A port A when the last read ended */
+
 #define CIAA_PRA (*(volatile unsigned char *)0xBFE001UL)
 #define CIAB_PRB (*(volatile unsigned char *)0xBFD100UL)
 #define CIAB_DDRB (*(volatile unsigned char *)0xBFD300UL)
@@ -45,7 +54,12 @@
 
 static unsigned char prb = 0xFF;    /* what the CIA-B port is set to: all high (motor off, not selected) */
 static unsigned long head_cyl = 0xFFFFUL;
-static unsigned char raw[NOX_RAW_BYTES];
+/* The raw track is words: the DMA needs an even address, and a byte array has none. */
+static unsigned short raw_words[NOX_RAW_BYTES / 2];
+static unsigned char *raw = (unsigned char *)raw_words;
+
+/* What the last read did, for the tests: the stage of each part (see the D_ names) and the raw words after the first sync. */
+unsigned short nox_diag[NOX_DIAG];
 
 /* A delay of about ms milliseconds: the loop is slow on every Amiga, so this is at least that long. */
 static void delay_ms(unsigned long ms)
@@ -138,6 +152,23 @@ static int dma_read(void)
     return (CUSTOM(REG_INTREQR) & INT_DSKBLK) ? 0 : -1;
 }
 
+/* Counts the sync pairs in the raw track and keeps the first one's place. */
+static void look_at_syncs(void)
+{
+    unsigned long w, count = 0, first = 0xFFFF, k;
+    for (w = 0; w + 1 < NOX_RAW_BYTES / 2; w++) {
+        if (raw_words[w] == 0x4489 && raw_words[w + 1] == 0x4489) {
+            if (count == 0)
+                first = w;
+            count++;
+        }
+    }
+    nox_diag[D_SYNCS] = (unsigned short)count;
+    nox_diag[D_FIRST] = (unsigned short)first;
+    for (k = 0; k < 8; k++)
+        nox_diag[D_FIRST + 1 + k] = first + k < NOX_RAW_BYTES / 2 ? raw_words[first + k] : 0;
+}
+
 static void motor(int on)
 {
     if (on)
@@ -155,13 +186,17 @@ int nox_floppy_track(unsigned long track, unsigned char *out)
 
     CIAB_DDRB = 0xFF;
     motor(1);
-    if (!ready()) {
+    nox_diag[D_READY] = (unsigned short)ready();
+    nox_diag[D_TRIES] = 0;
+    if (!nox_diag[D_READY]) {
         motor(0);
+        nox_diag[D_PRA] = CIAA_PRA;
         return -1;
     }
     delay_ms(300);                                            /* the motor is at speed */
     for (try = 0; try < TRIES && good != 11; try++) {
-        if (seek(cyl) != 0)
+        nox_diag[D_SEEK] = (unsigned short)(seek(cyl) == 0);
+        if (!nox_diag[D_SEEK])
             break;
         /* the head: 0 is the lower one, which is DSKSIDE = 1 */
         if (track & 1)
@@ -169,9 +204,15 @@ int nox_floppy_track(unsigned long track, unsigned char *out)
         else
             port(prb | PRB_SIDE);
         delay_ms(2);
-        if (dma_read() == 0)
+        nox_diag[D_TRIES]++;
+        nox_diag[D_DSKBLK] = (unsigned short)(dma_read() == 0);
+        look_at_syncs();
+        if (nox_diag[D_DSKBLK]) {
             good = nox_floppy_decode(raw, track, out);
+            nox_diag[D_GOOD] = (unsigned short)good;
+        }
     }
+    nox_diag[D_PRA] = CIAA_PRA;
     motor(0);
     return good == 11 ? 0 : -1;
 }
