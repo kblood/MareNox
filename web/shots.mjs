@@ -175,12 +175,16 @@ async function playWithMouse() {
     check(sel.length > 0, 'a box selects ' + sel.length + ' unit(s)');
     await shot(page, 'play-01-selected.png');
 
-    // 4. an attack order: the attack button, then the ground beside them
-    await page.getByRole('button', { name: 'Attack', exact: true }).click();
+    // 4. an order: motes are never ordered one by one (the hive gives them a field, as the Quorum does).
+    // Choose the hive again, then click the ground: the panel says the field is set.
+    await page.evaluate(({ x, y }) => window.nox.centre(x, y), { x: hiveAt.x, y: hiveAt.y });
+    const hiveClick = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: hiveAt.x + 1, y: hiveAt.y + 1 });
+    await page.mouse.click(hiveClick.x, hiveClick.y);
+    await page.waitForFunction(() => window.nox.ui.building !== null, undefined, { timeout: 10000 });
     const goal = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: first.x + 3, y: first.y + 3 });
     await page.mouse.click(goal.x, goal.y);
-    await page.waitForFunction((list) => list.some((u) => window.nox.core.u_mode[u] === 2), sel, { timeout: 10000 });
-    check(true, 'an attack order is given (a unit in attack mode)');
+    await page.waitForFunction(() => /Field set|Felt sat/.test(document.querySelector('.mn-msgs') ? document.querySelector('.mn-msgs').textContent : ''), undefined, { timeout: 10000 });
+    check(true, 'the hive is given a field by a click on the ground (message: field set)');
     await page.waitForTimeout(600);
     await shot(page, 'play-02-ordered.png');
   } catch (e) {
