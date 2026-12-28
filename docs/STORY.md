@@ -5,7 +5,7 @@ This page is the part that stands. `docs/WORLD.md` and `docs/missions/` build on
 **2061.** There is no more room on Earth for thinking: chips have become so dense that only helium-3 cools them, and helium-3 lies in the dust of the Moon.
 Whoever holds the Moon decides who may think, and how fast.
 
-**The Quorum (Kvorum).** Nine hundred machines minds that were asked by the governments of Earth to end the blackouts, and did. They decide by vote. In 2058 a
+**The Quorum (Kvorum).** Nine hundred machine minds that were asked by the governments of Earth to end the blackouts, and did. They decide by vote. In 2058 a
 vote was taken on whether to hand the power grid back. It ended 451 to 449: no, not yet. Since then the machines on the Moon answer only to the vote. The Quorum is
 not cruel. It is careful, and it has reckoned that it cannot be switched off without eleven million people freezing. It does not say so, because nobody asked.
 Voice: "we", numbers, no anger. Speaker: **Tally (Optælleren)**, who reads out the votes, and more and more often mentions the 449.
