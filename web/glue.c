@@ -7,11 +7,14 @@ nox_u8 web_map[256];
 const nox_u16 web_size[] = {NOX_W, NOX_UPS, NOX_BPS, NOX_NUNITS, NOX_NBLDS, NOX_EVENTS, NOX_SUN_ROWS, NOX_SUN_LOOP, NOX_FS,
                             NOX_LOADS, NOX_START_SAND, GLASS_CHG, DRIVER_CHG};
 
-nox_u8 web_maps(void) { return 2; }
+/* the eight maps of the PC game (core/test/game.c), in the same order */
+static const nox_u8 *const WEB_MAPS[8] = {map_open, map_crater, map_strait, map_islands, map_rims, map_plain, map_boulders, map_poor};
+
+nox_u8 web_maps(void) { return 8; }
 /* copies a map that came with the core */
 void web_take_map(nox_u8 n)
 {
-    const nox_u8 *m = n ? map_crater : map_open;
+    const nox_u8 *m = WEB_MAPS[n & 7];
     nox_u16 i;
     for (i = 0; i < 256; i++) web_map[i] = m[i];
 }

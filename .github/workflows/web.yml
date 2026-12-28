@@ -1,0 +1,115 @@
+# The Mare Nox web game: builds the rules core as WebAssembly and the page as one file, runs the node tests against
+# a PC build of core/test/game.c, opens the bundle from file:// without sound, takes the pictures and plays a battle
+# with the mouse (web/shots.mjs). The pictures and the bundle are kept as an artifact and pushed to the branch
+# web-shots (force push of that branch only). No browser is started on the owner's PC.
+name: Web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "core/**"
+      - "rules/**"
+      - "music/**"
+      - "scenes/**"
+      - "art/**"
+      - "tools/scene.py"
+      - ".github/workflows/web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Tools (clang and lld for WebAssembly)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq clang lld
+          if ! command -v wasm-ld >/dev/null 2>&1; then
+            sudo ln -sf "$(ls /usr/bin/wasm-ld-* | sort -V | tail -1)" /usr/local/bin/wasm-ld
+          fi
+          clang --version | head -1
+          wasm-ld --version
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python packages
+        run: python -m pip install --user pillow numpy
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Core and data for the web (build.py)
+        run: python web/build.py
+
+      - name: PC build of the core's game (the checksums of the web are compared with it)
+        run: |
+          clang -std=c89 -Wall -Wextra -pedantic -Werror -O2 core/test/game.c \
+            core/nox.c core/see.c core/way.c core/move.c core/fight.c core/work.c core/ai.c core/tables.c \
+            -o core/built/game
+          core/built/game 0 1 0 1 300 | tail -1
+
+      - name: Node tests (the web's modules, in node)
+        run: node --test web/test/*.test.mjs
+
+      - name: The web core against the PC games
+        env:
+          NOX_GAME: ${{ github.workspace }}/core/built/game
+        run: node web/test.mjs
+
+      - name: Bundle (one file, esbuild through npx)
+        run: python web/bundle.py
+
+      - name: Browser (Playwright, Chromium)
+        working-directory: web
+        run: |
+          npm install --no-save --no-package-lock playwright@1.52.0
+          npx playwright install --with-deps chromium
+
+      - name: Pictures and a battle with the mouse
+        run: node web/shots.mjs web/built/mare-nox.html test-results/shots
+
+      - name: Keep the pictures and the bundle as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-shots
+          path: |
+            test-results/shots/
+            web/built/mare-nox.html
+          if-no-files-found: warn
+
+      - name: Push the pictures to the branch web-shots (this branch only)
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          rm -rf "$RUNNER_TEMP/shots-branch"
+          mkdir -p "$RUNNER_TEMP/shots-branch"
+          cd "$RUNNER_TEMP/shots-branch"
+          git init -q
+          cp "$GITHUB_WORKSPACE"/test-results/shots/* . 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE/web/built/mare-nox.html" . 2>/dev/null || true
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "web pictures from run $GITHUB_RUN_ID"
+          AUTH=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" \
+            push --force "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/web-shots

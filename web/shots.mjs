@@ -1,0 +1,179 @@
+// The browser check of the web game, run by .github/workflows/web.yml (never on the owner's PC):
+//   node web/shots.mjs web/built/mare-nox.html test-results/shots
+// Opens the one-file bundle from file:// muted, takes the pictures (menu, battle at 0, 60, 180, 400 s of game time
+// for each of the three sides on 1280 x 720, one on a phone, a scene), then plays with the mouse: starts a trial battle,
+// places a building, makes a unit, drags a box, gives an attack order, and checks each through window.nox.
+// Any error in the console or on the page, or a failed check, makes the run fail.
+import { chromium } from 'playwright';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const [, , bundleArg = 'web/built/mare-nox.html', outArg = 'test-results/shots'] = process.argv;
+const bundle = path.resolve(bundleArg);
+const out = path.resolve(outArg);
+mkdirSync(out, { recursive: true });
+
+const LAP = [0, 600, 1800, 4000];          // ticks: 0, 60, 180, 400 s of game time at 10 ticks a second
+const DESK = { width: 1280, height: 720 };
+const PHONE = { width: 390, height: 844 };
+const errors = [];
+const log = [];
+const step = (msg) => { log.push(msg); console.log(msg); };
+
+const browser = await chromium.launch({
+  headless: true,
+  args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-sandbox', '--disable-gpu-sandbox'],
+});
+
+async function openPage(viewport, query, mobile = false) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
+  const page = await context.newPage();
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console error (${query}): ${m.text()}`); });
+  page.on('pageerror', (e) => errors.push(`page error (${query}): ${e.message}`));
+  page.on('requestfailed', (r) => errors.push(`request failed (${query}): ${r.url()}`));
+  await page.goto(pathToFileURL(bundle).href + '?' + query, { waitUntil: 'load' });
+  await page.waitForFunction(() => document.title === 'ready', undefined, { timeout: 120000 });
+  return { context, page };
+}
+
+async function shot(page, name) {
+  const file = path.join(out, name);
+  await page.screenshot({ path: file });
+  step('picture ' + name);
+}
+
+function check(cond, what) {
+  if (!cond) throw new Error('check failed: ' + what);
+  step('ok   ' + what);
+}
+
+// ---- the pictures ----
+{
+  const { context, page } = await openPage(DESK, 'test=1&lang=en');
+  await shot(page, 'menu-en-1280x720.png');
+  await context.close();
+}
+{
+  const { context, page } = await openPage(DESK, 'test=1&lang=da');
+  await shot(page, 'menu-da-1280x720.png');
+  await context.close();
+}
+for (let a = 0; a < 3; a++) {
+  const b = (a + 1) % 3;
+  for (const ticks of LAP) {
+    const { context, page } = await openPage(DESK, `test=1&a=${a}&b=${b}&map=0&seed=1&ticks=${ticks}`);
+    await shot(page, `battle-side${a}-t${String(ticks).padStart(4, '0')}-1280x720.png`);
+    await context.close();
+  }
+}
+{
+  const { context, page } = await openPage(PHONE, 'test=1&a=0&b=1&map=0&seed=1&ticks=600', true);
+  await shot(page, 'battle-phone-390x844.png');
+  await context.close();
+}
+{
+  const { context, page } = await openPage(DESK, 'test=1&story=intro&lang=en');
+  await page.waitForTimeout(1500);
+  await shot(page, 'scene-intro-1280x720.png');
+  await context.close();
+}
+
+// ---- the mouse: a real game from the menu ----
+{
+  const { context, page } = await openPage(DESK, 'test=1&lang=en');
+  await page.getByRole('button', { name: 'Trial battle', exact: true }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.waitForFunction(() => window.nox && window.nox.ui && window.nox.core && window.nox.core.ticks() > 0, undefined, { timeout: 60000 });
+  step('battle started from the menu with the mouse');
+  await page.waitForTimeout(800);
+  await shot(page, 'play-00-start.png');
+
+  // the main building of slot 0 (the first one), and where it stands
+  const main = await page.evaluate(() => {
+    const { core } = window.nox;
+    for (let b = 0; b < core.BPS; b++) if (core.b_kind[b] !== 255) return { b, x: core.b_x[b], y: core.b_y[b], kind: core.b_kind[b] };
+    return null;
+  });
+  check(main !== null, 'our main building stands');
+
+  // 1. place a building: pick one from the build list, then a green square
+  const before = await page.evaluate(() => window.nox.core.g_nb[0]);
+  await page.locator('.mn-build .mn-item:not(.mn-off)').first().click();
+  await page.waitForFunction(() => window.nox.ui.placing !== null, undefined, { timeout: 10000 });
+  const spot = await page.evaluate(() => {
+    const { core, ui } = window.nox;
+    for (let r = 2; r < 14; r++) {
+      for (let y = 0; y < core.W; y++) {
+        for (let x = 0; x < core.W; x++) {
+          if (Math.max(Math.abs(x - 4), Math.abs(y - 4)) === r && core.canBuild(ui.placing, x, y)) return { x, y };
+        }
+      }
+    }
+    return null;
+  });
+  check(spot !== null, 'a free square near the base to build on');
+  await page.evaluate(({ x, y }) => window.nox.centre(x, y), spot);
+  const at = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), spot);
+  await page.mouse.click(at.x, at.y);
+  await page.waitForFunction((n) => window.nox.core.g_nb[0] > n, before, { timeout: 10000 });
+  check(true, 'a building is placed by a click (count ' + before + ' to more)');
+
+  // 2. choose our main building and make a unit from its list
+  await page.evaluate(({ x, y }) => window.nox.centre(x, y), { x: main.x, y: main.y });
+  const mainAt = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: main.x + 1, y: main.y + 1 });
+  await page.mouse.click(mainAt.x, mainAt.y);
+  await page.waitForFunction(() => window.nox.ui.building !== null, undefined, { timeout: 10000 });
+  const alive = () => page.evaluate(() => {
+    const { core } = window.nox;
+    let n = 0;
+    for (let u = 0; u < core.UPS; u++) if (core.u_kind[u] !== 255) n++;
+    return n;
+  });
+  const aliveBefore = await alive();
+  await page.locator('.mn-cmd .mn-item:not(.mn-off)').first().click();
+  await page.waitForFunction((n) => {
+    let k = 0;
+    for (let u = 0; u < window.nox.core.UPS; u++) if (window.nox.core.u_kind[u] !== 255) k++;
+    return k > n;
+  }, aliveBefore, { timeout: 120000 });
+  check(true, 'a unit is made from the building list (alive ' + aliveBefore + ' to more)');
+  await page.waitForTimeout(500);
+
+  // 3. drag a box round our first unit
+  const first = await page.evaluate(() => {
+    const { core } = window.nox;
+    for (let u = 0; u < core.UPS; u++) if (core.u_kind[u] !== 255) return { u, x: core.u_x[u], y: core.u_y[u] };
+    return null;
+  });
+  check(first !== null, 'a unit of ours stands on the map');
+  await page.evaluate(({ x, y }) => window.nox.centre(x, y), first);
+  const a = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: first.x - 2, y: first.y - 2 });
+  const z = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: first.x + 2, y: first.y + 2 });
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(z.x, z.y, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForFunction(() => window.nox.ui.selected.size > 0, undefined, { timeout: 10000 });
+  const sel = await page.evaluate(() => [...window.nox.ui.selected]);
+  check(sel.length > 0, 'a box selects ' + sel.length + ' unit(s)');
+  await shot(page, 'play-01-selected.png');
+
+  // 4. an attack order: the attack button, then the ground beside them
+  await page.getByRole('button', { name: 'Attack', exact: true }).click();
+  const goal = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), { x: first.x + 3, y: first.y + 3 });
+  await page.mouse.click(goal.x, goal.y);
+  await page.waitForFunction((list) => list.some((u) => window.nox.core.u_mode[u] === 2), sel, { timeout: 10000 });
+  check(true, 'an attack order is given (a unit in attack mode)');
+  await page.waitForTimeout(600);
+  await shot(page, 'play-02-ordered.png');
+  await context.close();
+}
+
+await browser.close();
+writeFileSync(path.join(out, 'report.txt'), log.join('\n') + '\n' + (errors.length ? errors.join('\n') + '\n' : 'no errors\n'));
+if (errors.length) {
+  console.error(errors.join('\n'));
+  process.exit(1);
+}
+console.log('all checks passed, pictures in ' + out);
