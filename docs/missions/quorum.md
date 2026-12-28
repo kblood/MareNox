@@ -94,7 +94,7 @@ What happens (the timetable above):
 
 ### Words
 
-- Task. EN: "Raise a hive on dust, by the field.|Bank 200 helium in 12 minutes." DA: "Rejs en bistade på støv ved marken.|Få 200 helium i banken på 12 min."
+- Task. EN: "Raise a hive on dust, by the field.|The motes are your workers.|Bank 200 helium in 12 minutes." DA: "Rejs en bistade på støv ved marken.|Støvfnugene er dine arbejdere.|Få 200 helium i banken på 12 min."
 - Briefing 1 (scenes/quorum-1.scene). EN: "Core B is down on the south edge.|We count it, and it counts us.|All of it starts from one core." DA: "Kerne B står på sydkanten.|Vi tæller den, og den tæller os.|Alt begynder med en kerne."
 - Briefing 2 (scenes/quorum-1.scene). EN: "Dark sand: 1 helium per 4 sand.|Helium thinks. Sand only pays.|The hive keeps the motes at work." DA: "Mørk sand: 1 helium pr. 4 sand.|Helium tænker. Sand betaler kun.|Bistaden holder fnuggene i gang."
 - Briefing 3 (scenes/quorum-1.scene). EN: "Put the hive on dust by the field.|The motes work the field.|A mote outside signal moves slowly." DA: "Sæt bistaden på støv ved marken.|Fnuggene arbejder på marken.|Et fnug uden signal går langsomt."

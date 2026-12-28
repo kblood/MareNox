@@ -27,7 +27,7 @@ static const nox_u8 msn_map_quorum_1[256] = {
 };
 /* words of quorum-1: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_quorum_1[] = {
-    "Raise a hive on dark sand.|The motes are your workers.|Bank 200 helium in 12 minutes.", "Rejs en bistade p\303\245 m\303\270rk sand.|St\303\270vfnugene er dine arbejdere.|F\303\245 200 helium i banken p\303\245 12 min.",
+    "Raise a hive on dust, by the field.|The motes are your workers.|Bank 200 helium in 12 minutes.", "Rejs en bistade p\303\245 st\303\270v ved marken.|St\303\270vfnugene er dine arbejdere.|F\303\245 200 helium i banken p\303\245 12 min.",
     "Two hundred helium in the bank.|We count it.", "200 helium i banken.|Vi t\303\246ller det.",
     "The count is short.|We count again.", "T\303\246llingen er for lav.|Vi t\303\246ller igen.",
     "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive keeps four motes.", "Bistaden inden for kernens signal.|Marken uden for, p\303\245 m\303\270rk sand.|Bistaden holder fire fnug.",
