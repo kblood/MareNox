@@ -267,6 +267,14 @@ async function orders(sideIndex, unitId) {
   await page.waitForTimeout(3000);
   const now = (await ownUnitsOf(unitId))[0];
   const msgs = await page.locator('.mn-msgs').innerText().catch(() => '');
+  const core_ = await page.evaluate(({ unitId }) => {
+    const c = nox.core;
+    const k = c.roster.units.findIndex((x) => x.id === unitId);
+    const out = [];
+    for (let i = 0; i < c.UPS; i++) if (c.u_kind[i] === k) out.push({ u: i, x: c.u_x[i], y: c.u_y[i], mode: c.u_mode[i], tgt: c.u_tgt[i], hp: c.u_hp[i], cell: c.m_ground[c.u_y[i] * c.W + c.u_x[i]] });
+    return out;
+  }, { unitId });
+  step('core state of the ' + unitId + 's after the order: ' + JSON.stringify(core_));
   if (now && (now.x !== u.x || now.y !== u.y)) ok(unitId + ' moved on the ground from ' + u.x + ',' + u.y + ' to ' + now.x + ',' + now.y);
   else miss(unitId + ' did not move from ' + u.x + ',' + u.y + ' (' + units.length + ' of them, ' + sel + ' selected; the panel says: ' + msgs.replace(/\s+/g, ' ').slice(0, 120) + ')');
   await shot('10-' + SIDE_NAMES[sideIndex].replace(/\W+/g, '').toLowerCase() + '-orders');
