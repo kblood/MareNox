@@ -3,3 +3,4 @@ __pycache__/
 built/
 /test-results/
 *.wav
+pc/gen/

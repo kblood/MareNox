@@ -1,0 +1,128 @@
+/* Mare Nox for Windows, Linux and DOS: one program, 320 x 200 dots in 256 colours. This is the contract between its
+ * parts; docs/PC.md says who writes what. C89, no floats, no allocation outside pak_start and the platform. */
+#ifndef PC_H
+#define PC_H
+#include "../core/nox.h"
+#include "../core/mission.h"
+#include "gen/words.h"                    /* W_*: made by pc/words.py from pc/words.toml and rules/roster.toml */
+
+typedef nox_u8 u8;
+typedef nox_u16 u16;
+typedef signed short i16;
+typedef unsigned int u32;                 /* 32 bits on all three */
+
+/* ---- the platform: sdl.c, dos.c or head.c (no window: a script plays, tests use it) ---- */
+#define SCR_W 320
+#define SCR_H 200
+extern u8 scr[SCR_W * SCR_H];             /* the picture; whoever draws writes here */
+typedef struct {
+    int x, y;                             /* the pointer, 0..319, 0..199 */
+    u8 left, right, middle;               /* held now */
+    u8 left_hit, right_hit;               /* pressed since the last plat_frame */
+    u8 left_up;                           /* let go since the last plat_frame */
+    int wheel;
+    u8 held[128];                         /* by K_* or a capital letter or a digit: held now */
+    u8 hit[16], n_hit;                    /* keys pressed since the last plat_frame, in order */
+    u8 quit;                              /* the window was closed: every loop ends at once */
+} Input;
+extern Input in;
+#define K_ESC 27
+#define K_ENTER 13
+#define K_SPACE 32
+#define K_LEFT 1
+#define K_RIGHT 2
+#define K_UP 3
+#define K_DOWN 4
+#define K_CTRL 5
+#define K_SHIFT 6
+#define K_TAB 9
+
+int plat_start(int argc, char **argv);    /* 0 when all is well */
+void plat_end(void);
+void plat_palette(const u8 *rgb, int first, int n);        /* 3 bytes of 0..255 a colour */
+void plat_frame(void);                    /* shows scr, waits for the next picture (50 to 70 a second), reads the input */
+u32 plat_ms(void);                        /* a clock; in head.c it goes 20 ms a plat_frame, so tests are the same every time */
+void plat_sound(int on);                  /* 0: the sound's interrupt or thread stands still (while snd.c changes its state) */
+const char *plat_file(const char *name);  /* where a file of the game lies */
+
+/* ---- base.c: the data file, letters, simple drawing ---- */
+int pak_start(void);                      /* reads MARENOX.DAT; 0 when all is well */
+const u8 *pak(const char *name, u32 *size);                /* 0 when it is not there; size may be 0 */
+void box(int x, int y, int w, int h, u8 colour);           /* all of these clip at the edges of the screen */
+void frame(int x, int y, int w, int h, u8 colour);
+int txt(int x, int y, const char *utf8, u8 colour);        /* 6 dots a letter, 8 high; returns the x after it */
+int txt_w(const char *utf8);
+int num(int x, int y, long n, u8 colour);
+void base_palette(void);                  /* sets colours 0..239 as below */
+
+/* ---- the colours ---- */
+#define C_DAY 1                           /* 1..32: art/palette.json in its order: P_* + C_DAY */
+#define C_NIGHT 33                        /* the same at night: only the ground's own colours differ */
+#define C_SEEN 65                         /* the same where nobody looks now: darker */
+#define C_SEEN_NIGHT 97
+#define C_TEAM 129                        /* 129..140: four a side, for team0..team3 */
+#define C_FREE 144                        /* 144..239: 144-175 the view's, 176-207 the panel's, 208-239 the menu's */
+#define C_STORY 240                       /* 240..255: the C64's colours, set by story.c */
+enum { P_BLACK, P_INK, P_NIGHT, P_STEEL0, P_STEEL1, P_STEEL2, P_STEEL3, P_WHITE, P_DUST0, P_DUST1, P_DUST2, P_DUST3, P_DUST4,
+       P_CYAN0, P_CYAN1, P_CYAN2, P_AMBER0, P_AMBER1, P_AMBER2, P_RED0, P_RED1, P_RUST0, P_RUST1, P_RUST2, P_GREEN0, P_GREEN1,
+       P_HELIUM0, P_HELIUM1, P_TEAM0, P_TEAM1, P_TEAM2, P_TEAM3 };
+#define COL(p) ((u8)(C_DAY + (p)))
+
+/* ---- the words ---- */
+extern u8 lang;                           /* 0 English, 1 Danish */
+const char *word(int w);                  /* W_* in the language */
+#define NAME_UNIT(k) word(W_UNIT0 + (k))
+#define NAME_BLD(k) word(W_BLD0 + (k))
+
+/* ---- where things stand on the screen ---- */
+#define MAP_X 0
+#define MAP_Y 8
+#define MAP_WW 240                        /* 15 x 12 tiles of 16 dots */
+#define MAP_HH 192
+#define TILE 16
+#define PANEL_X 240                       /* 80 wide, from line 8 down; line 0..7 is the strip with sand, helium, power, clock */
+#define SMALL_X 248                       /* the small map: 64 x 64, two dots a tile */
+#define SMALL_Y 10
+
+/* ---- view.c: the map ---- */
+extern u8 me;                             /* our slot: 0 */
+extern int cam_x, cam_y;                  /* the dot of the map in the window's corner: 0 .. 32 * 16 - MAP_WW (or MAP_HH) */
+void view_start(void);                    /* a war begins: the core has been started */
+void view_events(void);                   /* once after every nox_tick */
+void view_draw(int alpha);                /* the whole map window; alpha 0..255: how far we are into the next tick */
+void view_small(void);                    /* the small map with the window's frame */
+void view_look(int tx, int ty);           /* the camera so that this tile is in the middle, kept on the map */
+int view_unit(int sx, int sy, int slot);  /* the unit of that slot drawn under this dot of the screen, or -1 */
+int view_bld(int sx, int sy);             /* the building seen there, or -1 */
+void view_icon(int is_bld, int kind, int x, int y, int w, int h, int grey);    /* its picture in a box of the panel */
+int view_near(int tx, int ty);            /* 0..255: how near the window's middle: for how loud a thing is */
+
+/* ---- hand.c: pointer, keys, orders, panel ---- */
+extern u8 sel[NOX_UNITS];                 /* 1: chosen; the view marks them */
+extern int sel_bld, placing, aiming;      /* a building's number, a kind to place, a building about to fire; -1: none */
+extern int drag_on, drag_x0, drag_y0, drag_x1, drag_y1;    /* the box being pulled, in dots of the screen */
+extern int want_end;                      /* the player gives up */
+extern int speed;                         /* 0 stands still, 1, 2 or 4 */
+void hand_start(void);
+void hand_frame(void);                    /* once a picture, after plat_frame: input, scrolling */
+void hand_tick(void);                     /* once after every nox_tick: messages, alarms, the dead leave the choice */
+void hand_draw(void);                     /* strip, panel, messages, pointer; after view_draw */
+void hand_say(const char *utf8);          /* words of a mission: up to 4 rows, "|" ends a row; over the map until pressed or 12 s */
+void hand_message(const char *utf8);      /* a short line */
+
+/* ---- snd.c: tunes and effects ---- */
+enum { SFX_CHOOSE, SFX_ORDER, SFX_NO, SFX_PLACE, SFX_DONE, SFX_READY, SFX_ALARM, SFX_HIT, SFX_BOOM, SFX_BIGBOOM, SFX_SAND_HOME, SFX_NIGHT,
+       SFX_GLASS, SFX_DRIVER, SFX_HAMMER, SFX_SHOT0 };     /* SFX_SHOT0 + kind of unit; SFX_SHOT0 + 18: a turret */
+void snd_start(int rate);                 /* called by the platform when it has sound */
+void snd_mix(i16 *out, int n);            /* n samples, one channel; called by the platform's sound thread or interrupt */
+void snd_tune(const char *name);          /* a file of music/ without .mus; 0: silence. The same tune again: goes on */
+void snd_effect(int sfx, int near);       /* near 0..255 */
+extern int vol_tune, vol_effect;          /* 0..8 */
+
+/* ---- story.c ---- */
+int story_play(const char *name);         /* plays scenes/<name>.scene to its end; returns the last answer (1, 2) or 0 */
+
+/* ---- game.c: main, menus, the war's clock, campaign ---- */
+void game_run(void);
+
+#endif

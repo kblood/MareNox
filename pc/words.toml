@@ -1,0 +1,13 @@
+# The words of the PC and DOS version. Append only; a key becomes W_KEY. Names of units and buildings come from rules/roster.toml.
+[title]
+en = "MARE NOX"
+da = "MARE NOX"
+[sand]
+en = "Sand"
+da = "Sand"
+[helium]
+en = "Helium"
+da = "Helium"
+[power]
+en = "Power"
+da = "Strøm"
