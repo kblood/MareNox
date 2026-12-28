@@ -55,8 +55,8 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
   .mn-mini { width: 120px; height: 120px; grid-row: 1 / span 3; grid-column: 1; align-self: start; }
   .mn-stock, .mn-hint, .mn-what { grid-column: 2; }
   .mn-sel, .mn-cmd, .mn-build, .mn-msgs, .mn-tools { grid-column: 1 / -1; }
-  .mn-sel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; align-items: center; }
-  .mn-sel > .mn-pic { grid-row: 1 / span 2; grid-column: 1; }
+  .mn-sel { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-auto-rows: 32px; gap: 0 8px; align-items: center; }
+  .mn-sel > .mn-pic { grid-row: 1 / span 3; grid-column: 1; }   /* the picture (96 px at most) beside three rows of words */
   .mn-sel > .mn-title, .mn-sel > .mn-line { grid-column: 2; }
   .mn-sel > .mn-bar { grid-column: 1 / -1; }
   .mn-hint { min-height: 1.3em; }                  /* no empty line kept for a hint on a phone */
