@@ -469,7 +469,7 @@ Out of their targets after the change: ordinary against normal on seeds 49-56 (3
 
 ### Attacks on buildings (core/test/attack.c)
 - Before the fix in `fight.c` (f6258f6), 336 of 12261 attack orders never fired: a long unit (lance, petrel, thrower) standing beside a building could not hit it, so it walked into the corner and stayed. Now 0 of 12261. The balance numbers above are measured after that change.
-- This is a rule as built: a long unit hits a building one tile away, but not a unit nearer than 2 tiles. It is written as built in `core/README.md`; the owner should confirm it.
+- This is a rule as built: a long unit hits a building one tile away, but not a unit nearer than 2 tiles. It is written as built in `core/README.md`. Decided by the project's lead (Round 9).
 
 ## Open
 1. The hopper (130 sand, 30 helium) loses to everything but long units; its flight is in the core now, but these fights were run without it, so it is not judged.
@@ -479,9 +479,8 @@ Out of their targets after the change: ordinary against normal on seeds 49-56 (3
 5. In big battles (1500 sand and more, 25-40 units a side) the Mandate keeps about half its army against either enemy: its range pays more the
    thicker the crowd. Computer games are even all the same, for such armies are rare on a map of 32 x 32.
 6. The duel lines ("beats", "beaten by") in `UNITS.md` were computed from the numbers of round 1.
-7. The first wave of normal is 96 seconds (Round 8), not the 4 minutes asked for: at 4 minutes the computer games are unfair to the Mandate and the C64 pace falls. The lead decides whether the Mandate needs its own number.
+7. The first wave against a person is 4 minutes on normal (Round 9, decided by the lead); the computer games have no wait, so they are as before Round 8.
 8. Good people against normal (48 and 47 %) and against hard (24 and 22 %) miss their targets (65 and 40-70 %).
-9. The fight-beside-a-building rule (Round 8, attacks): a long unit one tile from a building hits it. The lead confirms it.
 
 ## Round 8 (2026-12-28, lane check-missions-mandate): the Mandate, checked from outside
 
@@ -583,3 +582,99 @@ Notes on the table:
 
 Not changed in this round: the made-up person's numbers, the computer's levels, the missions' timetables and the goals of the plain
 wars. Those are part 2 of the lane's task, landed after this part.
+
+## Round 9 part 2 (2026-12-28, lane people): the first wave against a person, and a person per game
+
+Decided by the project's lead: the first wave holds only against a person; a person is a slot no computer plays. The
+lead's numbers for the person (ranges for looks, fighters, chances) are in `core/test/person.c` (`persona()`).
+
+### What changed
+- `core/ai.c`: the first wave against a person waits FIRSTT: easy 6 minutes (225 units of 1.6 s, as before), normal 4 minutes
+  (150, was 60), hard 2 minutes (75, was 0). A computer with a person as its opponent waits; a computer against a computer does not
+  (the demo `c64/game/test.py rich`, `core/test/run.py`), so those games are as before the wait was made. The alarm at home answers at
+  any time (as before). Normal's computer also goes at 12 fighters (all of its fighters) from 3 minutes on (EARLY_F, EARLY_T). No state
+  is added: `g_ai`, which says which slot a computer plays, is saved already, so saved wars need no change and the web, PC, DOS, C64
+  and Amiga setups need no change. Old saves in progress follow the new numbers from their tick on.
+- `core/test/person.c`: each game draws its person from its seed (`persona()`): ticks between looks 6 to 14 s (beginner), 3 to 8 s
+  (ordinary), 1.5 to 4 s (good); fighters it gathers 70 to 130 % of the group; a chance to forget to build a house at a look (good 0-2 %,
+  ordinary 0-5 %, beginner 0-10 %); a chance to overlook a hurt fighter at a look (ordinary 0-10 %, good 0-5 %; the person pulls a fighter
+  under half its hp home, which it did not do before); a chance to choose the second best place for a hive or refinery (ordinary 0-10 %,
+  good 0-5 %). These chances are the test's own choice: the lead gave the ranges of looks and fighters, not of the chances.
+- `core/test/person.c`, the good and the ordinary play (found in lost games, see below): the house that makes the collectors is built
+  first (the Mandate's hauler is made at its bay), and while the collectors are fewer than wanted the sand for the next collector is kept
+  back from fighters and houses (`collector_reserve()`). Without them the Mandate's economy stayed at one collector on map 2.
+
+### Made-up people, seeds 1-4 (1728 games, `core/test/person.py --seeds 4`), win share in percent
+| kind | level | before (Round 8 numbers, seeds 1-8) | fixed old person, new first wave (seeds 1-4) | persona, economy (this round, seeds 1-4) | target |
+|---|---|---|---|---|---|
+| beginner | easy | 81 | 85 | 81 | 60-90 |
+| beginner | normal | 18 | 17 | 16 | |
+| beginner | hard | 5 | 5 | 3 | |
+| ordinary | easy | 98 | 99 | 96 | 90-100 |
+| ordinary | normal | 45 | 62 | 43 (missed) | 45-65 |
+| ordinary | hard | 21 | 30 | 8 (missed) | 10-30 |
+| good | easy | 100 | 100 | 98 | |
+| good | normal | 47 | 59 (missed) | 53 (missed) | 65-100 |
+| good | hard | 24 | 27 (missed) | 14 (missed) | 40-70 |
+
+The table moved down for every person with a per-game person: the lead's ranges make the ordinary and the good slower than the fixed
+person of Round 8 (its looks were 6 s, 2.5 s and 1 s; the ranges average about 10 s, 5.5 s and 2.75 s). "Averages stay as now" could
+not hold with these ranges; the table is reported as it moved. Missed: ordinary against normal (2 points short of 45), ordinary against hard
+(8, short of 10), good against normal (12 short of 65), good against hard (26 short of 40). The first wave alone (the fixed person,
+column 2) meets the ordinary's goals against normal and hard, but not the good's.
+
+Easy's goals are met: beginner 81 % (target 60-90), ordinary 96 % (90 or more); good against easy is not judged.
+
+### Good person, lost games (what it dies of)
+Ten lost games of good against normal and of good against hard were traced (`core/built/person.exe KIND LEVEL MAP SIDE_P SIDE_C SEED LIMIT 300`):
+- Before the collector change, the Mandate's good person (map 2) kept 1 collector and 0 helium all game: the hauler (150 sand) was
+  never affordable, the bay was never built, and the sand went to fighters and houses. That is now mended (above).
+- Good against hard, Quorum on map 4: the good person had 6 collectors and 0 to 4 fighters at 5 to 30 minutes; the hard computer's
+  first wave (at 2 minutes) took its collectors and houses, and the fighters it made were too few to hold them. The sand was 5 to 40 all game.
+  Not mended: the trade between fighters and collectors is the open question for the lead.
+- The collector count of the good (4 per gathering house) is high for the sand it has; the fighters wait on it.
+
+### Missions, after this round (`core/test/person.py --margin`, F 1 is the mission as it is)
+The per-game person also plays the missions, so the mission table moved as well. Ordinary person, 16 seeds, wins out of 16:
+
+| mission | F 0.8 | F 1 | F 1.15 | F 1.25 | F 1.4 | F 1.6 | F 1.8 | F 2 | F 2.2 | margin |
+|---|---|---|---|---|---|---|---|---|---|---|
+| quorum-1 | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 2.2 or more |
+| quorum-2 | 16 | 16 | 16 | 16 | 15 | 15 | 16 | 16 | 16 | 2.2 or more |
+| quorum-3 | 13 | 13 | 13 | 13 | 13 | 0 | 0 | 0 | 0 | 1.4 |
+| quorum-4 | 6 | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | below 0.8 |
+| quorum-5 | 14 | 14 | 14 | 15 | 15 | 15 | 15 | 15 | 15 | 2.2 or more |
+| quorum-6 | 16 | 15 | 15 | 13 | 10 | 10 | 1 | 2 | 2 | 1.6 |
+| mandate-1 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 15 | 2.2 or more |
+| mandate-2 | 15 | 15 | 15 | 15 | 15 | 15 | 14 | 14 | 14 | 2.2 or more |
+| mandate-3 | 15 | 15 | 15 | 14 | 14 | 7 | 8 | 8 | 8 | 2.2 or more |
+| mandate-4 | 14 | 15 | 15 | 8 | 8 | 3 | 0 | 0 | 0 | 1.4 |
+| mandate-5 | 6 | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | below 0.8 |
+| mandate-6 | 10 | 10 | 10 | 5 | 5 | 5 | 4 | 4 | 4 | 1.15 |
+| remnant-1 | 16 | 16 | 16 | 14 | 14 | 0 | 0 | 0 | 0 | 1.4 |
+| remnant-2 | 11 | 9 | 7 | 3 | 3 | 1 | 0 | 0 | 0 | 1 |
+| remnant-3 | 16 | 16 | 16 | 6 | 6 | 15 | 0 | 3 | 0 | 1.6 |
+| remnant-4 | 4 | 4 | 3 | 2 | 2 | 1 | 0 | 0 | 0 | below 0.8 |
+| remnant-5 | 16 | 16 | 15 | 9 | 6 | 3 | 0 | 0 | 0 | 1.25 |
+| remnant-6 | 2 | 2 | 2 | 2 | 2 | 0 | 0 | 2 | 2 | below 0.8 |
+
+Against the Round 8 table (`--missions`, same seeds) the ordinary person lost most: quorum-4 16 to 6, remnant-4 11 to 4, remnant-2 15 to 9,
+mandate-5 0 to 6 (now above 0 but still under the 50-85 target), quorum-2 14 to 16 and remnant-5 13 to 16 rose. The mission targets
+(`MTARGET` in person.py) are missed in several missions now; they are reported, not moved.
+
+### Checks (after this round)
+- `core/test/run.py`: rules 46 hold on the PC and the 6502; fight 61818 and walk 61635 cycles a tick (limit 62000); game 18718 (limit 20000);
+  missions 18, checksums same; computer games 144, without a winner 4, minutes 3.2 to 31.0, each side wins a fifth or more against each
+  other; levels: hard beats normal 79 of 100 (at least 60), normal beats easy 98 of 100 (at least 75); attack orders 12261 of 12261 hit;
+  goal 10 ok; saved games 42 cases, 0 wrong; 6502 8 cases, 0 wrong.
+- C64: `python c64/game/build.py`: 504 bytes free for the program (at least 150). `python c64/game/test.py`: all well.
+  The rich pace (`python c64/game/test.py rich`, two computers, no wait): normal 8.7 ticks a second at worst, at most 35 units (target 8.5 or better).
+  Easy 9.9, hard 9.9 (reported). `save_test.py`, `store_test.py`, `flash_test.py`: all well, OK, OK.
+- Web: `python web/build.py`, `python web/scenes-build.py`, `node --test web/test/*.test.mjs` pass; `node web/test.mjs` passes.
+
+### Open, for the lead
+1. The lead's look ranges make the good person miss 3 of its goals and the ordinary 2 (above). The choice is the lead's: the ranges, the
+   chances, or the computer's numbers (not moved here, the rules are not mine to move).
+2. The good against hard: the hard's first wave at 2 minutes takes the good's collectors. A good person would keep more fighters back.
+3. The chance numbers of `persona()` are the test's choice (above); the lead may give them.
+4. `core/README.md` still says the normal's first wave waits 96 seconds; it is not in this lane's files, so it is not changed here.

@@ -1,7 +1,7 @@
 /* The computer player: one look at one side every 8 ticks. It builds from a list, keeps its houses
  * making units, answers an alarm and sends waves. It pays as a player pays. Its level sets a few
- * numbers (below); normal is the game as it was, but its first wave waits 96 seconds (FIRSTT). It is not fogged where it
- * aims: army() and big_weapon() take any enemy building from the whole list, and aim_place() puts a turret towards the
+ * numbers (below). Against a person its first wave waits (FIRSTT: 6 min easy, 4 normal, 2 hard); against a computer it does not.
+ * It is not fogged where it aims: army() and big_weapon() take any enemy building from the whole list, and aim_place() puts a turret towards the
  * enemy's main building, at any level. Normal's games depend on this, so it stays until the owner
  * decides (docs/BALANCE.md, Round 5 and Round 7). */
 #include "nox_int.h"
@@ -36,7 +36,10 @@ static u8 a_hx[2], a_hy[2], a_known[2];  /* its own main building */
  *   DIG    ticks a Remnant digger waits between two grains of sand it digs home (8: the pace it always had), by level
  *   MAXW   the largest wave: a wave grows by two while it stays under this, by level
  *   FIRSTW the size of the first wave, by level
- *   FIRSTT the first wave goes no sooner than this many 16 ticks (1.6 s) into the war, by level: easy 6 minutes, normal 96 seconds
+ *   FIRSTT the first wave against a person goes no sooner than this many 16 ticks (1.6 s) into the war, by level: easy 6 minutes,
+ *          normal 4, hard 2. "A person" is a slot that no computer plays (g_ai, as nox_computer sets it): two computers (the demo,
+ *          run.py) have no wait, as before the wait was made.
+ * Normal's computer also goes at EARLY_F fighters, from EARLY_T on (3 minutes), before its wait is over: the C64's pace (c64/game/test.py rich).
  * Easy looks an eighth as often (ai_tick). The test build (-DNOX_TUNE) sets these with MN_TUNE (person.c, nox_tune). */
 #ifdef NOX_TUNE
 #define TAB static u8
@@ -47,7 +50,9 @@ TAB PAY[3][3] = {{3, 3, 3}, {8, 8, 8}, {10, 10, 8}};
 TAB DIG[3] = {21, 8, 8};
 TAB MAXW[3] = {7, 15, 15};
 TAB FIRSTW[3] = {5, 5, 3};
-TAB FIRSTT[3] = {225, 60, 0};
+TAB FIRSTT[3] = {225, 150, 75};
+#define EARLY_F 12                       /* normal: fighters that send the first wave before FIRSTT ... */
+#define EARLY_T 1800                     /* ... from this tick on (3 minutes): never sooner */
 
 void ai_reset(void)
 {
@@ -255,9 +260,19 @@ static void big_weapon(u8 slot, u8 x, u8 y)
     }
 }
 
+/* Whether the first wave may go now: at once against a computer; against a person from FIRSTT on, or earlier for normal's
+ * computer with EARLY_F fighters (all, idle or not) from EARLY_T on. */
+static u8 may_wave(u8 slot, u8 all)
+{
+    if (g_ai[slot ^ 1] || g_tick >= ((nox_u16)FIRSTT[a_level[slot]] << 4)) {
+        return 1;
+    }
+    return a_level[slot] == 1 && g_tick >= EARLY_T && all >= EARLY_F;
+}
+
 static void army(u8 slot)
 {
-    u8 u = slot ? NOX_UPS : 0, end = g_utop[slot], n = 0, x, y = 0, k, b, e, i;
+    u8 u = slot ? NOX_UPS : 0, end = g_utop[slot], n = 0, all = 0, x, y = 0, k, b, e, i;
     if (g_alarm[slot]) {
         x = g_alx[slot];
         y = g_aly[slot];
@@ -265,8 +280,11 @@ static void army(u8 slot)
     } else {
         for (; u < end; u++) {
             k = u_kind[u];
-            if (k != NOX_NONE && nox_u_damage[k] && u_mode[u] == NOX_STOP) {
-                n++;
+            if (k != NOX_NONE && nox_u_damage[k]) {
+                all++;
+                if (u_mode[u] == NOX_STOP) {
+                    n++;
+                }
             }
         }
         /* any building of the enemy, another one each time */
@@ -288,7 +306,7 @@ static void army(u8 slot)
             return;
         }
         big_weapon(slot, x, y);
-        if (g_tick < ((nox_u16)FIRSTT[a_level[slot]] << 4)) {
+        if (!may_wave(slot, all)) {
             return;
         }
         if (n < a_wave[slot]) {

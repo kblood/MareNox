@@ -1,7 +1,8 @@
 /* A made-up person plays slot 0 of the rules core, the computer plays slot 1 at a level. The person uses the core's orders only
  * (nox_build, nox_make, nox_order); it reads its own things, its sand, helium and power, and of the enemy only what the fog shows:
  * a thing of the enemy counts as seen when its cell is fresh in the fog. It sees the sand of ground the fog has shown. It gives one order at a time:
- * one every 6 s (beginner), 2.5 s (ordinary) or 1 s (good). Nothing of the computer's counts or start is read.
+ * one look every 6 to 14 s (beginner), 3 to 8 s (ordinary) or 1.5 to 4 s (good), drawn for each game from its seed (persona). Nothing of the
+ * computer's counts or start is read.
  *
  *   person KIND LEVEL MAP SIDE_P SIDE_C SEED LIMIT
  *   person mission KIND LEVEL NR SEED LIMIT [TRACE]: a mission (NOX_MISSIONS build), its goal from its rules; TRACE ticks a line.
@@ -60,10 +61,9 @@ static const int MCOLL[3] = {MCOLL_B, MCOLL_O, MCOLL_G};
 #endif
 #define NEAR_HOME 8                         /* tiles: an enemy this near the main building is a threat */
 
-#ifndef PERIOD_GOOD
-#define PERIOD_GOOD 10
-#endif
-static const int PERIOD[3] = {60, 25, PERIOD_GOOD};  /* ticks between two orders: 6 s, 2.5 s, 1 s */
+/* the person of a game is drawn from its seed (persona): ticks between two looks, by kind (beginner 6 to 14 s, ordinary 3 to 8,
+ * good 1.5 to 4) */
+static const int LOOK_LO[3] = {60, 30, 15}, LOOK_HI[3] = {140, 80, 40};
 #ifndef GROUP_GOOD
 #define GROUP_GOOD 10
 #endif
@@ -175,6 +175,9 @@ static int last_field;
 #endif
 static int kind_, side_, hx, hy, aim, launched, sc, sci, sct, la, lax, lay;   /* sc: the scout, sci: its target, sct: when ordered */
 static int found = -1;                                      /* the tick of the last group that went out */
+/* the person of this game (persona): ticks between two looks, fighters it gathers (plus or minus 30 %), and the chances in percent
+ * of forgetting to build a house at a look, of overlooking a hurt fighter at a look, of choosing the second best place for a house */
+static int per_look, per_group, per_forget, per_over, per_second;
 static int last_go;                                      /* the tick it first saw an enemy building, -1: none yet */
 static unsigned long rs;
 static nox_u8 eb_k[NOX_BPS], eb_x[NOX_BPS], eb_y[NOX_BPS];   /* the enemy's buildings it has seen: kind, or NOX_NONE */
@@ -190,6 +193,20 @@ static int rnd(int n)
 {
     rs = rs * 1103515245UL + 12345UL;
     return (int)((rs >> 16) % (unsigned long)n);
+}
+
+/* The person of this game, from its seed (rs): the same seed gives the same person. Ranges: looks 6 to 14 s, 3 to 8 s, 1.5 to 4 s;
+ * fighters 70 to 130 % of the group; forgets to build 0 to 10 %, overlooks a hurt fighter 0 to 30 %, second best place 0 to 30 %.
+ * The beginner has no hurt-fighter care and no second-best places (it places by the first it can). */
+static void persona(void)
+{
+    /* the chances fall with the kind: a good person forgets less, overlooks less, picks the second best place less */
+    static const int FORGET[3] = {11, 6, 3}, OVER[3] = {1, 11, 6}, SECOND[3] = {1, 11, 6};
+    per_look = LOOK_LO[kind_] + rnd(LOOK_HI[kind_] - LOOK_LO[kind_] + 1);
+    per_group = (GROUP[kind_] * (70 + rnd(61)) + 50) / 100;
+    per_forget = rnd(FORGET[kind_]);
+    per_over = rnd(OVER[kind_]);
+    per_second = rnd(SECOND[kind_]);
 }
 
 static int dist(int x, int y, int x2, int y2)
@@ -251,9 +268,12 @@ static int needs_ok(int need)
     return need == NOX_NONE || have(need);
 }
 
+/* sand the person keeps back for its next collector (see collector_reserve): a house or a fighter waits until the sand is there for both */
+static nox_u16 reserve;
+
 static int afford(int sand, int helium)
 {
-    return g_sand[0] >= sand && g_he4[0] >= (nox_u16)(helium * 4);
+    return g_sand[0] >= sand + reserve && g_he4[0] >= (nox_u16)(helium * 4);
 }
 
 /* the own finished building that makes a kind, with room in its queue; -1 when there is none */
@@ -328,10 +348,11 @@ static int area_seen(int kind, int x, int y)
 /* A place for a house near home, legal by the rules. A hive or refinery takes the spot with most sand round it. */
 static int put(int kind)
 {
-    int n, x, y, dx, dy, sc, best = -1, bx = 0, by = 0;
+    int n, x, y, dx, dy, sc, best = -1, bx = 0, by = 0, second = -1, sx = 0, sy = 0, scored;
     if (!MAY_B(kind)) {
         return 0;
     }
+    scored = (kind == NOX_B_HIVE || kind == NOX_B_REFINERY) && kind_ != BEG;
     for (n = 0; n < 60; n++) {
         x = hx - 8 + rnd(17);
         y = hy - 8 + rnd(17);
@@ -348,10 +369,22 @@ static int put(int kind)
             }
         }
         if (sc > best) {
+            second = best;
+            sx = bx;
+            sy = by;
             best = sc;
             bx = x;
             by = y;
+        } else if (sc > second) {
+            second = sc;
+            sx = x;
+            sy = y;
         }
+    }
+    if (scored && second >= 0 && rnd(100) < per_second) {
+        /* the second best place: the person did not see the best one as best */
+        bx = sx;
+        by = sy;
     }
     return best >= 0 && nox_build((nox_u8)kind, (nox_u8)bx, (nox_u8)by) != NOX_NONE;
 }
@@ -675,6 +708,22 @@ static int power(void)
     return 0;
 }
 
+/* The income first: while the house that gathers and the house that makes the collectors stand, and the collectors are fewer than
+ * wanted, the sand for the next collector is kept (the hauler of the Mandate costs 150 sand). Without it the sand went to fighters
+ * and houses at once and the economy stayed at one collector (test: good against normal, Mandate on map 2). The beginner keeps none. */
+static nox_u16 collector_reserve(void)
+{
+    int want, f = nox_u_made_at[COLL[side_]];
+    if (kind_ == BEG || !MAY_U(COLL[side_]) || !have(HOME[side_])) {
+        return 0;
+    }
+    if (!have(f)) {
+        return 0;                        /* the house that makes them is first (build), its sand is not kept back */
+    }
+    want = kind_ == GOOD ? COLL_GOOD * have(HOME[side_]) : COLL_ORD;
+    return coll_count() >= want ? 0 : nox_u_sand[COLL[side_]];
+}
+
 static int coll(void)
 {
     /* the good keeps four collectors for each house that gathers, the ordinary three, the beginner what comes with the house */
@@ -696,6 +745,9 @@ static int coll(void)
 static int build(void)
 {
     int i, k;
+    if (rnd(100) < per_forget) {
+        return 0;                        /* the person forgets to build at this look */
+    }
     if (kind_ != BEG) {
         /* the income first, then the house that makes the first fighter: it saves for them, before anything else. The fighter's
          * house waits for the one it needs to be finished, and the sand waits with it. */
@@ -707,6 +759,11 @@ static int build(void)
             afford(nox_b_sand[HOME[side_]], nox_b_helium[HOME[side_]])) {
             /* a second house that gathers, once the first has its collectors and the sand is there */
             return put(HOME[side_]);
+        }
+        /* the house that makes the collectors (the Mandate's bay): the income cannot start without it */
+        k = nox_u_made_at[COLL[side_]];
+        if (MAY_B(k) && !placed(k) && needs_ok(nox_b_needs[k])) {
+            return g_sand[0] >= nox_b_sand[k] && g_he4[0] >= (nox_u16)(nox_b_helium[k] * 4) && put(k);   /* its own sand, not the reserve */
         }
         k = ARMY[side_];
         if (MAY_B(k) && !placed(k) && (nox_b_needs[k] == NOX_NONE || placed(nox_b_needs[k]))) {
@@ -752,7 +809,7 @@ static int units(const int comp[3])
             n += cnt[r];
             order[r] = r;
         }
-        if (n >= 3 * GROUP[kind_]) {
+        if (n >= 3 * per_group) {
             return 0;
         }
         for (i = 0; i < 3; i++) {
@@ -1126,6 +1183,22 @@ static int run_plan(int nr)
 }
 #endif
 
+/* A fighter under half its hp, out in a fight, comes home, unless the person overlooks it at this look (per_over). */
+static int hurt_home(void)
+{
+    int u;
+    if (rnd(100) < per_over) {
+        return 0;
+    }
+    for (u = 0; u < NOX_UPS; u++) {
+        if (fighter(u) && u_mode[u] == NOX_ATTACK && 2 * u_hp[u] < nox_u_hp[u_kind[u]]) {
+            nox_order((nox_u8)u, NOX_MOVE, (nox_u8)(hx < NOX_W / 2 ? hx + 3 : hx - 3), (nox_u8)(hy < NOX_W / 2 ? hy + 3 : hy - 3));
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* One order at most: the beginner builds, then sends six; the ordinary and the good defend first, come home when half is lost,
  * power, collectors, houses, then the group, then fighters. */
 static void act(void)
@@ -1133,6 +1206,7 @@ static void act(void)
     int comp[3] = {0, 0, 0}, tx = 0, ty = 0, thr;
     look();
     thr = scan(comp, &tx, &ty);
+    reserve = 0;
 #ifdef NOX_MISSIONS
     /* the plan of the mission comes first: the generic orders below would pull the escort off its place */
     if (in_mission && run_plan(plan_nr)) {
@@ -1144,6 +1218,9 @@ static void act(void)
             return;
         }
         if (retreat()) {
+            return;
+        }
+        if (hurt_home()) {
             return;
         }
         if (power()) {
@@ -1176,6 +1253,7 @@ static void act(void)
     if (coll()) {
         return;
     }
+    reserve = collector_reserve();
     if (kind_ != BEG && count_mode(NOX_STOP) + count_mode(NOX_ATTACK) < 4 && role_count(0) + role_count(1) + role_count(2) < EARLY_OF[kind_]) {
         if (units(comp)) {               /* a few fighters before the houses: the base is not left empty */
             return;
@@ -1190,7 +1268,7 @@ static void act(void)
         return;
     }
 #ifdef NOX_MISSIONS
-    if (in_mission && gl_gone_foe && count_mode(NOX_STOP) >= GROUP[kind_] && nearest(&tx, &ty) < 0 && seen_enemy(&tx, &ty)) {
+    if (in_mission && gl_gone_foe && count_mode(NOX_STOP) >= per_group && nearest(&tx, &ty) < 0 && seen_enemy(&tx, &ty)) {
         /* a goal that names a unit of the enemy's, and no building of it known: the group goes where the fog shows one */
         if (gather(tx, ty)) {
             return;
@@ -1198,7 +1276,7 @@ static void act(void)
     }
 #endif
     /* a group that has waited for 2 minutes goes out with 4: the sand may never make the full one */
-    if (launch((int)nox_ticks() - last_go > STALE ? 4 : kind_ == GOOD && comp[0] + comp[1] + comp[2] <= 2 ? 8 : GROUP[kind_])) {
+    if (launch((int)nox_ticks() - last_go > STALE ? 4 : kind_ == GOOD && comp[0] + comp[1] + comp[2] <= 2 ? 8 : per_group)) {
         return;
     }
 #ifdef NOX_MISSIONS
@@ -1310,6 +1388,7 @@ static int mission_main(int argc, char **argv)
         hx = hy = NOX_W / 2;
     }
     rs = (unsigned long)seed * 2654435761UL + (unsigned long)kind;
+    persona();
     aim = -1;
     launched = 0;
     found = -1;
@@ -1324,7 +1403,7 @@ static int mission_main(int argc, char **argv)
         known[i] = 0;
     }
     for (t = 0; t < limit && nox_winner() == NOX_NONE; t++) {
-        if (nox_ticks() % PERIOD[kind] == 0) {
+        if (nox_ticks() % per_look == 0) {
             act();
         }
         nox_tick();
@@ -1420,6 +1499,7 @@ int main(int argc, char **argv)
     hx = b_x[0];
     hy = b_y[0];
     rs = (unsigned long)seed * 2654435761UL + (unsigned long)kind;
+    persona();
     aim = -1;
     launched = 0;
     found = -1;
@@ -1434,7 +1514,7 @@ int main(int argc, char **argv)
         known[i] = 0;
     }
     for (t = 0; t < limit && nox_winner() == NOX_NONE; t++) {
-        if (nox_ticks() % PERIOD[kind] == 0) {
+        if (nox_ticks() % per_look == 0) {
             act();
         }
         nox_tick();
