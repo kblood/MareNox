@@ -1132,9 +1132,10 @@ def victory_tail(stories):
 
 
 def lost_tail(em):
-    """a war the army loses: the words of the loss, the box (Nederlag), then the defeat's scene"""
+    """a war the army loses: the words of the loss, the box (Nederlag), then the defeat's scene. Down and Enter take To missions:
+    Enter alone is Try again, which begins the war again, so the picture after it would not show the defeat"""
     return ["until over", "wait 150", "move 300 190", f"shot {em.out}/{em.name}-lost-words.png", "key ENTER", "wait 150",
-            f"shot {em.out}/{em.name}-box.png", "key ENTER", "wait 100", f"shot {em.out}/{em.name}-defeat.png", "key ENTER",
+            f"shot {em.out}/{em.name}-box.png", "key DOWN", "key ENTER", "wait 400", f"shot {em.out}/{em.name}-defeat.png",
             "wait 20", "quit"]
 
 
