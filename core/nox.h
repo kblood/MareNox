@@ -86,6 +86,7 @@ nox_u8 nox_make(nox_u8 bld, nox_u8 kind);                          /* 1 when que
 void nox_field(nox_u8 bld, nox_u8 x, nox_u8 y);                    /* where a hive or refinery gathers */
 nox_u8 nox_fire(nox_u8 bld, nox_u8 x, nox_u8 y);                   /* the big weapon; 1 when it is on its way */
 void nox_computer(nox_u8 slot);                                    /* the computer plays this slot */
+void nox_level(nox_u8 slot, nox_u8 level);                         /* how well: 0 easy, 1 normal (after every start), 2 hard */
 
 /* ---- the state a view reads; only the core writes ---- */
 extern nox_u8 u_kind[NOX_UNITS];          /* NOX_NONE: no unit */

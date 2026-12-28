@@ -23,6 +23,7 @@ static nox_u16 a_save[2];                /* sand it will not spend on fighters *
 static u8 a_next[2];                     /* the building whose turn it is to make something */
 static u8 a_pick[2];
 static u8 a_wave[2];                     /* so many before it goes */
+static u8 a_level[2];                    /* 0 easy, 1 normal, 2 hard */
 static u8 a_idle[2];                     /* looks since then: who never gets so many goes with fewer */
 static u8 a_hx[2], a_hy[2], a_known[2];  /* its own main building */
 
@@ -33,7 +34,17 @@ void ai_reset(void)
         a_try[s] = a_next[s] = a_pick[s] = a_hx[s] = a_hy[s] = a_known[s] = a_idle[s] = 0;
         a_wave[s] = 5;
         a_save[s] = 0;
+        a_level[s] = 1;
     }
+}
+
+/* Easy looks an eighth as often. Hard has no more sand and sees no more: it goes early, with few, straight for the enemy's
+ * main building, and does not wait long for more fighters or for its fourth house. */
+NOX_COLD void nox_level(nox_u8 slot, nox_u8 level)
+{
+    slot &= 1;
+    a_level[slot] = level;
+    a_wave[slot] = level == 2 ? 3 : 5;
 }
 
 /* What the plan wants next: counts what stands or is being built. */
@@ -139,7 +150,7 @@ static void saves(u8 slot, u8 next)
             n = (u8)(n + c_unit[k]);
         }
     }
-    a_save[slot] = next != END && (g_nb[slot] < 4 || n > g_nb[slot]) ? nox_b_sand[next] : 0;
+    a_save[slot] = next != END && (g_nb[slot] < 4 - (a_level[slot] >> 1) || n > g_nb[slot]) ? nox_b_sand[next] : 0;
 }
 
 /* The next idle house makes something. */
@@ -209,7 +220,7 @@ static void army(u8 slot)
         /* any building of the enemy, another one each time */
         b = slot ? 0 : NOX_BPS;
         e = g_btop[slot ^ 1];
-        i = (u8)(random8() & 7);
+        i = a_level[slot] == 2 ? 0 : (u8)(random8() & 7);
         x = NOX_NONE;
         for (k = b; k < e; k++) {
             if (b_kind[k] != NOX_NONE) {
@@ -226,7 +237,7 @@ static void army(u8 slot)
         }
         big_weapon(slot, x, y);
         if (n < a_wave[slot]) {
-            if (++a_idle[slot] == 20) {
+            if (++a_idle[slot] == (a_level[slot] == 2 ? 10 : 20)) {
                 a_idle[slot] = 0;
                 if (a_wave[slot] > 1) {
                     a_wave[slot]--;
@@ -251,6 +262,9 @@ static void army(u8 slot)
 void ai_tick(u8 slot)
 {
     u8 k, b;
+    if (!a_level[slot] && ((u8)g_tick & 0xE0)) {
+        return;
+    }
     switch ((u8)(g_tick >> 4) & 3) {
     case 1:
         army(slot);

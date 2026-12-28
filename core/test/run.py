@@ -5,6 +5,7 @@
   - every rule in rules.c holds, on the PC and on the 6502;
   - bench.c (a fight of 80 units, 80 units walking, a computer game) has the same checksums on both;
   - cycles a tick on the 6502 stay under the limits below;
+  - the hard computer beats the normal one in 60 of 100 games or more, the normal one the easy one in 75;
   - at least 9 of 10 computer games on the PC have a winner within 33 minutes, and every side wins some.
 
 Usage: python core/test/run.py [--games N]    N seeds for each pair and map (default 6)
@@ -108,15 +109,29 @@ def games(exe, seeds):
     return open_ * 10 <= len(jobs) and fair, text
 
 
+def levels(exe):
+    ok, text = True, "levels, 384 games each:"
+    for up, low, least in ((2, 1, 60), (1, 0, 75)):
+        with ThreadPoolExecutor(4) as pool:
+            r = list(pool.map(lambda s: list(map(int, sh([exe, str(up), str(low), str(s)])[1].split())), range(1, 5)))
+        n, q, m, rem, none = map(sum, zip(*r))
+        share = 100 * (q + m + rem) // n
+        ok = ok and share >= least
+        text += "\n     %s beats %s in %d of 100 (at least %d); Q %d M %d R %d; %d without a winner" % (
+            ("easy", "normal", "hard")[up], ("easy", "normal", "hard")[low], share, least, q, m, rem, none)
+    return ok, text
+
+
 def main():
     seeds = int(sys.argv[sys.argv.index("--games") + 1]) if "--games" in sys.argv else 6
     os.makedirs(OUT, exist_ok=True)
     for script in ("tables.py", "maps/mapgen.py", "missions.py"):
         subprocess.run([sys.executable, os.path.join(CORE, script)], check=True, stdout=subprocess.DEVNULL)
     exe = pc("game.c", "game")
+    lev = pc("levels.c", "levels")
     with ThreadPoolExecutor(6) as pool:
         jobs = [pool.submit(rules, "PC"), pool.submit(rules, "6502")]
-        jobs += [pool.submit(bench, p) for p in PARTS] + [pool.submit(missions, 0), pool.submit(games, exe, seeds)]
+        jobs += [pool.submit(bench, p) for p in PARTS] + [pool.submit(missions, 0), pool.submit(games, exe, seeds), pool.submit(levels, lev)]
         res = [j.result() for j in jobs]
     for ok, text in res:
         print("ok  " if ok else "FAIL", text)

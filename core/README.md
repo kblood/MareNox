@@ -21,6 +21,9 @@ every machine; `nox_checksum()` tells it. A tick is a tenth of a second. `nox.h`
 
 See a game: `core/built/game.exe 0 1 0 1 20000 500` (sides 0 Quorum, 1 Mandate, 2 Remnant; map; seed; most ticks; a line every 500).
 
+Levels: `nox_level(slot, 0..2)` after the start. Easy looks an eighth as often and comes after 6 minutes; normal comes after 2 to 4; hard comes
+after 90 seconds, straight for the main building, with no more sand and no more sight than the others. `test/levels.c` plays them.
+
 ## How it stays cheap
 - **Nothing happens, nothing costs.** A unit has a wake time (`u_wake`); the tick only compares a byte. At most 6 units of a side act in one
   tick, the rest a tick later.
