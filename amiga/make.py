@@ -33,6 +33,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "disk"))
 import layout  # noqa: E402  the disk's layout (disk/layout.py), shared with the loader's tests
 import assets  # noqa: E402  the campaign's files (disk/assets.py: pictures, texts, font, the story)
+import campaign_files  # noqa: E402  the words, the missions and the logo (disk/campaign_files.py)
 import testfiles  # noqa: E402
 
 CORE = HERE.parent / "core"
@@ -143,7 +144,10 @@ def build_program(name, sources, defines, base):
     gcc = tool("m68k-amiga-elf-gcc")
     work = OUT / "obj" / name
     work.mkdir(parents=True, exist_ok=True)
-    flags = [*M68K, "-I", HERE / "bench" / "inc", "-I", HERE / "view"]
+    # the data area: the slow memory at $C00000 on the A500; on the A1200 a part of the chip memory above the program
+    data = 0xC00000 if base == 0x40000 else 0x160000
+    defines = [*defines, "-DDATA_BASE=0x%XUL" % data]
+    flags = [*M68K, "-I", HERE / "bench" / "inc", "-I", HERE / "view", "-I", OUT]
     objects = []
     for src in sources:
         obj = work / (src.stem + ".o")
@@ -162,7 +166,10 @@ def build_program(name, sources, defines, base):
     run(tool("m68k-amiga-elf-objcopy"), "-O", "binary", elf, image)
     data = image.read_bytes()
     file_size = (len(data) + 511) // 512 * 512
-    return data, file_size, stack_top - base
+    memory = stack_top - base
+    if base == 0x40000 and base + memory > 0x80000:      # the A500's chip memory is 512 KB: the program lives in the top 256 KB below $80000
+        sys.exit("%s is %d bytes too big for the chip memory above $40000" % (name, base + memory - 0x80000))
+    return data, file_size, memory
 
 
 def build_boot(entries):
@@ -259,10 +266,16 @@ def check_bench(part, text):
           % (part, ticks, spent // ticks, micro))
 
 
-def game_sources():
+def game_sources(campaign):
+    """The sources of a game build: the war (war_check.c for the test, else the campaign's main and its menus)."""
     game = HERE / "game"
-    return ([HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", game / "screen.c", game / "input.c",
-             game / "war.c", game / "hand.c", game / "setup.c", game / "war_check.c", OUT / "warart.c"] + core_sources())
+    common = [HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", game / "screen.c",
+              game / "input.c", game / "war.c", game / "hand.c", game / "setup.c", OUT / "warart.c"]
+    if not campaign:
+        return common + [game / "war_check.c"] + core_sources()
+    loader = [HERE / "disk" / name for name in ("loader.c", "floppy.c", "floppy_hw.c", "unpack.c")]
+    return (common + loader + [game / "disk.c", game / "text.c", game / "ui.c", game / "scene.c", game / "sfx.c",
+                               game / "campaign.c", game / "main.c", CORE / "mission.c"] + core_sources())
 
 
 def reference_war():
@@ -325,16 +338,23 @@ def size_table(packed, programs):
 
 
 def game():
+    """Three disks of the game: war-check.adf (the CI's war, timed), campaign-test.adf (the campaign with a test win: Help),
+    and mare-nox-amiga.adf (the game). All have the same files; the words_ids.h of the words is made here for the code."""
     OUT.mkdir(parents=True, exist_ok=True)
     run(sys.executable, HERE / "view" / "convert.py", OUT / "art.c", OUT / "warart.c")
+    (OUT / "words_ids.h").write_text(campaign_files.words_header())
     values = reference_war()
-    packed = [layout.pack_file(name, data) for name, data in assets.files()]
-    adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(), ["-DWAR_TEST"], packed)
+    packed = [layout.pack_file(name, data) for name, data in assets.files() + campaign_files.files()]
+    adf, file_size, memory = make_adf("war-check", game_sources(False), ["-DWAR_TEST"], packed)
     size_table(packed, 2 * file_size)
     (OUT / "war.orders").write_text(war_orders(values))
     (OUT / "war-input.orders").write_text(war_input_orders())
     print("war: %s, the A500's program %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (adf.name, file_size, memory, len(values)))
+    adf, file_size, memory = make_adf("campaign-test", game_sources(True), ["-DCAMP_TEST", "-DNOX_MISSIONS"], packed)
+    print("campaign test: %s, the A500's program %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
+    adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(True), ["-DNOX_MISSIONS"], packed)
+    print("game: %s, the A500's program %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
 
 
 def allocated_elf_bytes(path):

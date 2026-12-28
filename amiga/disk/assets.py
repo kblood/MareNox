@@ -9,7 +9,7 @@ From pc/pack_story.py (the story, as the PC and the C64 have it, with the same 1
   face-NN            the story's faces (4 frames of 64 x 64 dots, one byte a dot)
   font               the story's font: 101 glyphs of 8 rows, bit 7 of a row is the left column
   scenes             the story's timelines and strings (pack_story.build's stscn, as the PC reads it)
-From missions/ (the campaign): m-<name>  the mission's text file (TOML), as it is written, Danish and English inside.
+The missions and the words are in campaign_files.py.
 
 Nothing here changes the story: it reads what pc/pack_story.py makes, so the PC and the Amiga show the same pictures.
 """
@@ -117,8 +117,6 @@ def files():
     out += [("part-%02d" % i, p) for i, p in enumerate(parts)]
     out += [("face-%02d" % i, p) for i, p in enumerate(faces)]
     out += [("font", font), ("scenes", stscn)]
-    for path in sorted((ROOT / "missions").glob("*.toml")):
-        out.append(("m-" + path.stem, path.read_bytes()))
     return out
 
 
