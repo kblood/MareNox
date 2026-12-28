@@ -59,11 +59,12 @@ def finish_save(p, side, shot=False):
 
 
 def at_tick(p, tick):
-    """Take a snapshot after the view, mission and music have processed this rules tick."""
+    """Take a snapshot after the view, mission and music have processed this rules tick. A war that is won first
+    stops its ticks: the snapshot then is taken at that tick, and the reloaded war must stop at the same one."""
     for _ in range(610):
         p.m.run(1)
         stop(p, "tick_done", 2)
-        if p.word("g_tick") == tick:
+        if p.word("g_tick") == tick or p.at("g_won") != NONE:
             return state(p)
     raise AssertionError(f"tick {tick} did not come")
 
