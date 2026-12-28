@@ -122,7 +122,7 @@ COLD void panel_start(void)
 /* One line of dots of the small map: 32 tiles. */
 void panel_mini(void)
 {
-    static u8 y;
+    static u8 y, blink;
     static u8 out[8];
     u8 i, k, v, o, c = (u8)((y >> 1) << 4), x = 0;
     const u8 *occ = m_occ + NOX_W * (u16)y;
@@ -151,7 +151,10 @@ void panel_mini(void)
         }
         out[i] = v;
     }
-    if (dot_on && y == dot_y && (frames & 8)) {       /* the attack's place: colour 3, blinking */
+    if (y == dot_y) {                  /* the row comes round every 32 pictures: the dot blinks each time it is drawn */
+        blink ^= 1;
+    }
+    if (dot_on && y == dot_y && blink) {              /* the attack's place: colour 3 */
         out[dot_x >> 2] = (u8)(out[dot_x >> 2] | (3 << ((3 - (dot_x & 3)) * 2)));
     }
     {
