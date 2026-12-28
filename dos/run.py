@@ -1,75 +1,97 @@
 #!/usr/bin/env python3
-"""Runs the DOS bench programs in DOSBox-X (no window, no sound) and compares them with the host's.
+"""Runs the DOS programs in DOSBox-X (no window, no sound) and checks them.
 
-Usage: python dos/run.py [bench]     needs dos/built/ from dos/build.py, and dosbox-x on the path
+Usage: python dos/run.py [bench | game]     needs dos/built/ from dos/build.py, and dosbox-x on the path
        (CI installs it with apt; xvfb-run gives it a display that nobody looks at).
 
-For each part: the DOS program's text, every line but its last ("dos ms ..."), must equal the text
-of the same bench built for this host (checksums and units line). The last line is the time in DOSBox-X.
-The time is NOT a 486 time: DOSBox-X runs fixed cycles, see docs/DOS.md. It is only a sanity number.
+bench: for each bench part the DOS program's text, every line but its last ("dos ms ..."), must equal the text
+       of the same bench built for this host (checksums and units line). The last line is the time in DOSBox-X.
+       The time is NOT a 486 time: DOSBox-X runs fixed cycles, see docs/DOS.md. It is only a sanity number.
+game:  MARENOX.EXE -mute -script dos/picture.txt is played in DOSBox-X: its pictures (the PNG files it writes
+       from video memory) must equal the pictures of the same script played by the host's pc/head.c build
+       (pc/built/test-ground, or NOX_REF=path), dot for dot and palette for palette. Then MARENOX.EXE -bench 300
+       (with sound, when DOSBox-X offers a Sound Blaster) gives the time of a picture in DOSBox-X: see docs/DOS.md.
 
-Exit code 0 when all parts agree.
+Exit code 0 when all checks agree.
 """
 import os
+import shutil
+import struct
 import subprocess
 import sys
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "built")
 PARTS = (0, 1, 2)
 TIMEOUT = 300  # seconds for one DOSBox-X run
 CPU_CYCLES = "fixed 3000"  # DOSBox-X cycles; a rough guess at a 486, not calibrated
+SCRIPT = os.path.join(HERE, "picture.txt")
+SHOTS = ("P1.PNG", "P2.PNG", "P3.PNG")   # the names in picture.txt: 8.3, DOS writes them in capitals
+EXE = ".exe" if sys.platform == "win32" else ""
 
 
-def conf_text(part):
-    # mount the build folder as C:, run the part, redirect its text to a file, exit
-    folder = OUT.replace("\\", "/")
+def conf_text(folder, command, cycles=CPU_CYCLES):
+    # mount the build folder as C:, run one command, exit
     return "\n".join([
         "[sdl]", "fullscreen=false",
         "[dosbox]", "memsize=16",
-        "[cpu]", "cputype=486", "core=normal", "cycles=" + CPU_CYCLES,
+        "[cpu]", "cputype=486", "core=normal", "cycles=" + cycles,
         "[mixer]", "nosound=true",
         "[autoexec]",
-        'mount c "%s"' % folder,
+        'mount c "%s"' % folder.replace("\\", "/"),
         "c:",
-        "bench%d.exe > b%d.txt" % (part, part),
+        command,
         "exit",
         "",
     ])
 
 
-def run_dos(part):
-    conf = os.path.join(OUT, "bench%d.conf" % part)
+def dosbox(name, command):
+    """One DOSBox-X run of a command in dos/built; returns None when it went well, else the reason."""
+    conf = os.path.join(OUT, name + ".conf")
     with open(conf, "w", newline="\n") as f:
-        f.write(conf_text(part))
-    names = [os.path.join(OUT, n % part) for n in ("B%d.TXT", "b%d.txt")]      # DOS writes its names in capitals
+        f.write(conf_text(OUT, command))
+    try:
+        r = subprocess.run(["xvfb-run", "-a", "dosbox-x", "-conf", conf, "-exit"], timeout=TIMEOUT,
+                           capture_output=True, text=True)
+    except subprocess.TimeoutExpired:
+        return "DOSBox-X did not exit in %d s" % TIMEOUT
+    if r.returncode:
+        return "dosbox-x exit %d:\n    %s" % (r.returncode, "\n    ".join((r.stdout + r.stderr).splitlines()[-30:]))
+    return None
+
+
+def conf_names(part):
+    return [os.path.join(OUT, n % part) for n in ("B%d.TXT", "b%d.txt")]
+
+
+def run_dos(part):
+    names = conf_names(part)
     for n in names:
         if os.path.exists(n):
             os.remove(n)
-    cmd = ["xvfb-run", "-a", "dosbox-x", "-conf", conf, "-exit"]
-    try:
-        r = subprocess.run(cmd, timeout=TIMEOUT, capture_output=True, text=True)
-    except subprocess.TimeoutExpired:
-        return None, "DOSBox-X did not exit in %d s" % TIMEOUT
+    err = dosbox("bench%d" % part, "bench%d.exe > b%d.txt" % (part, part))
+    if err:
+        return None, err
     txt = next((n for n in names if os.path.exists(n)), None)
     if not txt:
-        tail = (r.stdout + r.stderr).splitlines()[-40:]
         listing = sorted(os.listdir(OUT))
-        return None, "no output file from bench%d.exe (dosbox-x exit %d)\n  dosbox-x output tail:\n    %s\n  built/: %s" % (
-            part, r.returncode, "\n    ".join(tail), ", ".join(listing))
+        return None, "no output file from bench%d.exe\n  built/: %s" % (part, ", ".join(listing))
     with open(txt, "r", errors="replace") as f:
         return f.read().splitlines(), None
 
 
 def run_host(part):
-    exe = os.path.join(OUT, "host%d" % part + (".exe" if sys.platform == "win32" else ""))
+    exe = os.path.join(OUT, "host%d" % part + EXE)
     r = subprocess.run([exe], capture_output=True, text=True, timeout=120)
     if r.returncode not in (0, 1):
         raise SystemExit("host %d exited with %d" % (part, r.returncode))
     return r.stdout.splitlines()
 
 
-def main(argv):
+def bench_main():
     ok_all = True
     for part in PARTS:
         dos, err = run_dos(part)
@@ -96,6 +118,104 @@ def main(argv):
                     print("   first difference at line %d: dos %r host %r" % (i + 1, a, b))
                     break
     return 0 if ok_all else 1
+
+
+def png_picture(path):
+    """(width, height, palette, dots) of a PNG as pc/head.c and dos.c write it: 8 bit, filter 0 a row."""
+    with open(path, "rb") as f:
+        data = f.read()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    pos, idat, plte, w, h = 8, b"", b"", 0, 0
+    while pos + 8 <= len(data):
+        n, kind = struct.unpack(">I", data[pos:pos + 4])[0], data[pos + 4:pos + 8]
+        body = data[pos + 8:pos + 8 + n]
+        pos += 12 + n
+        if kind == b"IHDR":
+            w, h = struct.unpack(">II", body[:8])
+            if body[8:10] != b"\x08\x03":
+                raise ValueError("not 8 bit palette")
+        elif kind == b"IDAT":
+            idat += body
+        elif kind == b"PLTE":
+            plte = body
+    raw = zlib.decompress(idat)
+    rows = []
+    for y in range(h):
+        if raw[y * (w + 1)] != 0:
+            raise ValueError("row %d has a filter" % y)
+        rows.append(raw[y * (w + 1) + 1:(y + 1) * (w + 1)])
+    return w, h, plte, b"".join(rows)
+
+
+def run_host_picture(ref, script):
+    """The host's pc/head.c build plays the same script; its pictures go to dos/built/ref/."""
+    ref_dir = os.path.join(OUT, "ref")
+    os.makedirs(ref_dir, exist_ok=True)
+    shutil.copyfile(script, os.path.join(ref_dir, "SCRIPT.TXT"))
+    env = dict(os.environ, NOX_DATA=os.path.join(ROOT, "pc", "built"))
+    r = subprocess.run([os.path.abspath(ref), "SCRIPT.TXT"], cwd=ref_dir, env=env, capture_output=True, text=True,
+                       timeout=300)
+    if r.returncode:
+        raise SystemExit("host reference exited with %d:\n%s" % (r.returncode, r.stdout + r.stderr))
+    return ref_dir
+
+
+def game_main():
+    ok_all = True
+    ref = os.environ.get("NOX_REF") or os.path.join(ROOT, "pc", "built", "test-ground" + EXE)
+    if not os.path.exists(ref):
+        raise SystemExit("no host reference %s: python pc/build.py test ground" % ref)
+    for n in os.listdir(OUT):
+        if n.endswith(".PNG") or n.endswith(".png") or n == "LOG.TXT" or n == "BENCH.TXT":
+            os.remove(os.path.join(OUT, n))
+    shutil.copyfile(SCRIPT, os.path.join(OUT, "SCRIPT.TXT"))
+    ref_dir = run_host_picture(ref, SCRIPT)
+    err = dosbox("game_script", "MARENOX.EXE -mute -script SCRIPT.TXT > LOG.TXT")
+    if err:
+        print("FAIL script run: " + err)
+        return 1
+    for shot in SHOTS:
+        dos_path, host_path = os.path.join(OUT, shot), os.path.join(ref_dir, shot)
+        if not os.path.exists(dos_path) or not os.path.exists(host_path):
+            print("FAIL %s: missing (dos %s, host %s)" % (shot, os.path.exists(dos_path), os.path.exists(host_path)))
+            ok_all = False
+            continue
+        a, b = png_picture(dos_path), png_picture(host_path)
+        same = a == b
+        ok_all = ok_all and same
+        print("%s %s: %dx%d dots, palette %s, dots %s" % ("ok  " if same else "FAIL", shot, a[0], a[1],
+              "equal" if a[2] == b[2] else "DIFFER", "equal" if a[3] == b[3] else "DIFFER"))
+    log = os.path.join(OUT, "LOG.TXT")
+    if os.path.exists(log):
+        with open(log, "r", errors="replace") as f:
+            print("dos log:\n    " + "\n    ".join(f.read().splitlines()[:8]))
+    else:
+        print("FAIL no LOG.TXT from the script run")
+        ok_all = False
+    err = dosbox("game_bench", "MARENOX.EXE -bench 300 > BENCH.TXT")
+    if err:
+        print("FAIL bench run: " + err)
+        ok_all = False
+    else:
+        bench = os.path.join(OUT, "BENCH.TXT")
+        text = open(bench, "r", errors="replace").read().splitlines() if os.path.exists(bench) else []
+        lines = [t for t in text if t.startswith("dos bench")]
+        print("bench (DOSBox-X, fixed cycles, not a 486 time): " + (lines[-1] if lines else "no line: %r" % text[-5:]))
+        ok_all = ok_all and bool(lines)
+        for t in text:
+            if t.startswith("sound"):
+                print("   " + t)
+    return 0 if ok_all else 1
+
+
+def main(argv):
+    what = argv[0] if argv else "bench"
+    if what == "bench":
+        return bench_main()
+    if what == "game":
+        return game_main()
+    raise SystemExit("unknown check %r: bench or game" % what)
 
 
 if __name__ == "__main__":

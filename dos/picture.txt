@@ -1,0 +1,16 @@
+# dos/picture.txt: pc/head.c's script (see its header). MARENOX.EXE -script plays it under DOS and writes
+# P1.PNG, P2.PNG, P3.PNG from video memory; the host's pc/head.c writes the same names. They must be equal.
+wait 2
+shot P1.PNG
+key SPACE
+hold SHIFT
+key A
+free SHIFT
+wait 2
+move 100 60
+click 120 60
+shot P2.PNG
+rclick 40 40
+wait 3
+shot P3.PNG
+quit

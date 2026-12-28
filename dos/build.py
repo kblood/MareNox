@@ -1,24 +1,30 @@
 #!/usr/bin/env python3
 """Builds the DOS programs of dos/ with Open Watcom v2 (C89 core, 32-bit, DOS/32A extender).
 
-Usage: python dos/build.py [bench]        the default is bench
+Usage: python dos/build.py [bench | game]     the default is bench
+  bench   the core's bench as three DOS programs and their host reference (see docs/DOS.md)
+  game    MARENOX.EXE and MARENOX.DAT in dos/built/, and marenox-dos.zip (for a MiSTer ao486: docs/DOS.md)
 Needs WATCOM_ROOT: the folder of an Open Watcom v2 snapshot (tar of Current-build, see docs/DOS.md).
 On Windows the binnt tools are used, on Linux binl64. Output: dos/built/.
 
-The same core sources as core/test/run.py are used. Host reference programs (the PC's own
-answers, built with CC or the first of clang/gcc on the path) are made by dos/build.py too, so
-that dos/run.py can compare the checksums. Nothing here runs a program.
+The game is the PC's parts (pc/*.c) with dos/dos.c as its platform. Until pc/game.c exists the game is
+pc/test/ground.c (and pc/test/quiet.c for the sound that is not there yet), as pc/build.py test ground does.
+The data file is made first by pc/words.py and pc/pack.py (Python with numpy and Pillow, as pack needs).
+Nothing here runs a program.
 """
 import os
 import shutil
 import subprocess
 import sys
+import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "built")
 CORE = os.path.join(ROOT, "core")
+PC = os.path.join(ROOT, "pc")
 SRC = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables".split()]
+CORE_GAME = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables mission".split()]
 PARTS = {0: 300, 1: 300, 2: 1500}  # ticks, as in core/test/run.py
 
 # Watcom flags: flat 32-bit code for 486 and later, DOS/32A extender (BSD licence, see docs/DOS.md)
@@ -77,17 +83,59 @@ def build_host_bench():
     return exes
 
 
+def make_data():
+    """pc/words.py and pc/pack.py, then the data file next to the program."""
+    for script in ("words.py", "pack.py"):
+        run([sys.executable, os.path.join(PC, script)], cwd=ROOT)
+    shutil.copyfile(os.path.join(PC, "built", "MARENOX.DAT"), os.path.join(OUT, "MARENOX.DAT"))
+
+
+def game_sources():
+    """The PC's parts that exist, the stand-ins for the rest, and the DOS platform."""
+    have = [n for n in ("view", "hand", "snd", "story", "game") if os.path.exists(os.path.join(PC, n + ".c"))]
+    srcs = CORE_GAME + [os.path.join(PC, "base.c")] + [os.path.join(PC, n + ".c") for n in have]
+    if "game" not in have:
+        srcs.append(os.path.join(PC, "test", "ground.c"))
+    if "snd" not in have:
+        srcs.append(os.path.join(PC, "test", "quiet.c"))
+    srcs.append(os.path.join(HERE, "dos.c"))
+    return srcs
+
+
+def build_game(root):
+    env, tool = watcom_env(root)
+    exe = os.path.join(OUT, "MARENOX.EXE")
+    make_data()
+    text = run([tool] + WATCOM_FLAGS + ["-DNOX_MISSIONS", "-fe=" + exe] + game_sources(), cwd=OUT, env=env)
+    if text.strip():
+        print(text.strip())
+    if "Error" in text or not os.path.exists(exe):
+        raise SystemExit("Watcom reported an error for MARENOX.EXE")
+    readme = os.path.join(HERE, "README.TXT")
+    zip_path = os.path.join(OUT, "marenox-dos.zip")
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(exe, "MARENOX.EXE")
+        z.write(os.path.join(OUT, "MARENOX.DAT"), "MARENOX.DAT")
+        z.write(readme, "README.TXT")
+    print("built: MARENOX.EXE %d bytes, MARENOX.DAT %d bytes, %s" % (
+        os.path.getsize(exe), os.path.getsize(os.path.join(OUT, "MARENOX.DAT")), os.path.basename(zip_path)))
+    return ["MARENOX.EXE", "MARENOX.DAT", "marenox-dos.zip"]
+
+
 def main(argv):
     os.makedirs(OUT, exist_ok=True)
     root = os.environ.get("WATCOM_ROOT")
     if not root:
         raise SystemExit("set WATCOM_ROOT to the Open Watcom v2 folder")
     what = argv[0] if argv else "bench"
-    if what != "bench":
-        raise SystemExit("unknown part %r" % what)
-    dos = build_dos_bench(root)
-    host = build_host_bench()
-    print("built:", ", ".join(dos + host))
+    if what == "bench":
+        dos = build_dos_bench(root)
+        host = build_host_bench()
+        print("built:", ", ".join(dos + host))
+    elif what == "game":
+        print("built:", ", ".join(build_game(root)))
+    else:
+        raise SystemExit("unknown part %r: bench or game" % what)
     return 0
 
 
