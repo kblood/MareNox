@@ -126,6 +126,21 @@ async function clickTile(x, y, button = 'left') {
   await page.mouse.click(at.x, at.y, { button });
   await page.waitForTimeout(250);
 }
+// a free tile of open ground near (x0, y0), for a move (no unit, no building, no rock or boulder)
+const openTileNear = (x0, y0) => page.evaluate(({ x0, y0 }) => {
+  const c = nox.core;
+  for (let r = 3; r < 10; r++) {
+    for (let y = y0 - r; y <= y0 + r; y++) {
+      for (let x = x0 - r; x <= x0 + r; x++) {
+        if (Math.max(Math.abs(x - x0), Math.abs(y - y0)) !== r) continue;
+        if (x < 2 || y < 2 || x >= c.W - 2 || y >= c.W - 2) continue;
+        const tt = y * c.W + x, g = c.m_ground[tt];
+        if (!c.m_occ[tt] && !(g & 0x80)) return { x, y };
+      }
+    }
+  }
+  return { x: x0, y: y0 };
+}, { x0, y0 });
 // a person picks an item of a list: the first enabled row with that name
 async function pickItem(panel, name) {
   const row = page.locator(panel + ' .mn-item:not(.mn-off)', { hasText: name }).first();
@@ -246,7 +261,9 @@ async function orders(sideIndex, unitId) {
   const u = units[0];
   await clickTile(u.x, u.y);
   const sel = await page.evaluate(() => nox.ui.selected.size);
-  await clickTile(u.x + 3, u.y + 2);
+  const to = await openTileNear(u.x + 4, u.y - 3);
+  step('move ' + unitId + ' from ' + u.x + ',' + u.y + ' to ' + to.x + ',' + to.y);
+  await clickTile(to.x, to.y);
   await page.waitForTimeout(3000);
   const now = (await ownUnitsOf(unitId))[0];
   const msgs = await page.locator('.mn-msgs').innerText().catch(() => '');
