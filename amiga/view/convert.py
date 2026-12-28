@@ -319,9 +319,199 @@ def war(war_out):
           % (len(WAR_GROUNDS), len(units_p), len(BLD_ORDER), report["mixed"], report["off_palette"]))
 
 
+# ---- the panel (amiga/game/panel.c): one file a side, and the words and font the panel's test reads ----
+# A side's file (panel-<side>.bin): u8 count, then a record a picture:
+#   u8 kind (0..17 a unit, 18 + b a building: the NOX_U_ / NOX_B_ numbers of core/tables.h; 100 + i an order icon),
+#   u8 width, u8 height, width * height bytes, one a dot (a palette index, 255 transparent),
+#   u8 length, glyphs of the English name; u8 length, glyphs of the Danish name (glyph numbers, amiga/disk/campaign_files.py).
+# A unit is its move-a picture facing north, halved (a fine cell is 2 x 2 dots of one colour, docs/ART.md): 16 x 16.
+# A building is its done picture (frame 4 of 8), shrunk to fit 24 x 20 with its shape kept (area average, nearest colour).
+# The order icons are drawn here as shapes, not shrunk from anything.
+PANEL_BLD_W, PANEL_BLD_H = 24, 20
+PANEL_TRANSPARENT = 255
+PANEL_ICON_BASE = 100
+NOX_NUNITS = 18                               # units; buildings are 18 + their NOX_B_ number (core/tables.h)
+ORDER_ICONS = ["stop", "attack", "fighters", "mine", "shaft", "aim", "field"]     # the order buttons of the panel, in this order
+PANEL_SIDE_UNITS = {"quorum": UNIT_ORDER[0:6], "mandate": UNIT_ORDER[6:12], "remnant": UNIT_ORDER[12:18]}
+PANEL_SIDE_BLDS = {"quorum": BLD_ORDER[0:8], "mandate": BLD_ORDER[8:16], "remnant": BLD_ORDER[16:24]}
+
+
+def shrink(img, x0, y0, fw, fh, bw, bh, pal):
+    """A picture of fw x fh dots at (x0, y0) of img, shrunk to bw x bh: each dot is the average of the visible dots of its
+    block (the nearest colour of the palette), transparent when less than half of the block is visible."""
+    rows = []
+    for j in range(bh):
+        ya, yb = y0 + j * fh // bh, y0 + (j + 1) * fh // bh
+        row = []
+        for i in range(bw):
+            xa, xb = x0 + i * fw // bw, x0 + (i + 1) * fw // bw
+            acc = [0, 0, 0]
+            n = 0
+            for y in range(ya, yb):
+                for x in range(xa, xb):
+                    r, g, b, a = img.getpixel((x, y))
+                    if a:
+                        acc[0] += r
+                        acc[1] += g
+                        acc[2] += b
+                        n += 1
+            if n * 2 < (xb - xa) * (yb - ya):
+                row.append(PANEL_TRANSPARENT)
+            else:
+                row.append(nearest(tuple(v // n for v in acc), pal)[0])
+        rows.append(row)
+    return rows
+
+
+def unit_dots(path, pal, report):
+    """The move-a picture of a unit facing north: 16 x 16 dots (the fine cell halved)."""
+    img = Image.open(path).convert("RGBA")
+    rows = cell(img, 0, 0, pal, report, path.name)
+    return [[index if visible else PANEL_TRANSPARENT for visible, index in row] for row in rows]
+
+
+def building_dots(path, pal):
+    """The done picture (frame 4 of 8, a row of frames): shrunk to fit PANEL_BLD_W x PANEL_BLD_H, the shape kept."""
+    img = Image.open(path).convert("RGBA")
+    frame_w = img.width // 8
+    fw, fh = frame_w, img.height
+    scale = min(PANEL_BLD_W / fw, PANEL_BLD_H / fh)
+    bw, bh = max(1, round(fw * scale)), max(1, round(fh * scale))
+    return shrink(img, 4 * frame_w, 0, fw, fh, bw, bh, pal)
+
+
+def icon_dots(name):
+    """An order button's picture, 16 x 16, drawn as shapes in the palette's colours (indices from palette())."""
+    # palette indices (the order of art/palette.json): black 0, white 7, steel1 4, steel3 6, amber2 18,
+    # red0 19, red1 20, cyan1 14, cyan2 15
+    black, white, steel, amber, red0, red1, cyan1, cyan2 = 0, 7, 4, 18, 19, 20, 14, 15
+    import math
+    dots = [[PANEL_TRANSPARENT] * 16 for _ in range(16)]
+    def put(x, y, c):
+        if 0 <= x < 16 and 0 <= y < 16:
+            dots[y][x] = c
+    def disc(r, c):
+        for y in range(16):
+            for x in range(16):
+                d = (x - 7.5) ** 2 + (y - 7.5) ** 2
+                if d <= r * r:
+                    put(x, y, c)
+    def ring(r, c):
+        for y in range(16):
+            for x in range(16):
+                d = (x - 7.5) ** 2 + (y - 7.5) ** 2
+                if (r - 1.2) ** 2 <= d <= (r + 0.4) ** 2:
+                    put(x, y, c)
+    if name == "stop":
+        disc(7.2, red1)
+        ring(7.2, black)
+        for y in range(5, 11):
+            for x in range(5, 11):
+                put(x, y, white)
+    elif name == "attack":
+        ring(6.4, amber)
+        for x in range(16):
+            if abs(x - 7.5) > 6 or abs(x - 7.5) < 2:
+                put(x, 7, amber)
+        for y in range(16):
+            if abs(y - 7.5) > 6 or abs(y - 7.5) < 2:
+                put(7, y, amber)
+        disc(1.4, amber)
+    elif name == "fighters":
+        for k in range(2):
+            for x in range(3, 13):
+                y = 4 + k * 5 + abs(x - 7) // 2
+                put(x, y, cyan2)
+                put(x, y + 1, cyan2)
+        put(7, 13, cyan1)
+    elif name == "mine":
+        disc(4.2, red1)
+        for a in range(8):
+            for t in range(2, 8):
+                put(round(7.5 + t * math.cos(a * math.pi / 4)), round(7.5 + t * math.sin(a * math.pi / 4)), red0)
+        disc(1.2, white)
+    elif name == "shaft":
+        for y in range(2, 10):
+            put(7, y, cyan2)
+            put(8, y, cyan2)
+        for y in range(8, 14):
+            for x in range(3, 13):
+                if abs(x - 7.5) <= (13 - y) * 0.9:
+                    put(x, y, cyan1)
+    elif name == "aim":
+        ring(5.6, red1)
+        ring(2.6, amber)
+        for x in range(16):
+            if abs(x - 7.5) > 6.5:
+                put(x, 7, amber)
+                put(x, 8, amber)
+        for y in range(16):
+            if abs(y - 7.5) > 6.5:
+                put(7, y, amber)
+                put(8, y, amber)
+    elif name == "field":
+        for y in range(1, 15):
+            put(4, y, steel)
+        for y in range(2, 8):
+            for x in range(5, 5 + (8 - y) + 4):
+                put(x, y, amber)
+    else:
+        sys.exit("no icon " + name)
+    return dots
+
+
+def panel(out):
+    """Writes the panel's files into the folder out: panel-<side>.bin for the three sides, and the words of the disk (words,
+    words_ids.h) and the font (font), so the panel's test reads the same bytes as the disk does."""
+    sys.path.insert(0, str(ROOT / "amiga" / "disk"))
+    sys.path.insert(0, str(ROOT / "pc"))
+    import campaign_files
+    import pack_story
+    import tomllib
+    out.mkdir(parents=True, exist_ok=True)
+    roster = tomllib.loads((ROOT / "rules" / "roster.toml").read_text(encoding="utf-8"))
+    pal = palette()
+    report = {"mixed": 0, "off_palette": 0}
+    for side in SIDES:
+        recs = []
+        for name in PANEL_SIDE_UNITS[side]:
+            kind = UNIT_ORDER.index(name)
+            recs.append((kind, unit_dots(ART / side / "fine" / "units" / (name + ".png"), pal, report), roster["units"][name]))
+        for name in PANEL_SIDE_BLDS[side]:
+            kind = NOX_NUNITS + BLD_ORDER.index(name)
+            recs.append((kind, building_dots(ART / side / "fine" / "buildings" / (name + ".png"), pal),
+                         roster["buildings"][name]))
+        for i, icon in enumerate(ORDER_ICONS):
+            recs.append((PANEL_ICON_BASE + i, icon_dots(icon), None))
+        data = bytearray([len(recs)])
+        for kind, dots, info in recs:
+            h = len(dots)
+            w = len(dots[0])
+            data += bytes([kind, w, h])
+            for row in dots:
+                data += bytes(row)
+            for key in ("en", "da"):
+                text = info[key] if info else ""
+                g = campaign_files.glyphs(text)
+                if len(g) > 255:
+                    sys.exit("a name is too long")
+                data += bytes([len(g)]) + g
+        if len(data) > 30 * 1024:
+            sys.exit("the panel's pictures of %s take %d bytes: more than 30 KB" % (side, len(data)))
+        (out / ("panel-%s.bin" % side)).write_bytes(bytes(data))
+        print("panel %s: %d pictures and names, %d bytes" % (side, len(recs), len(data)))
+    (out / "words").write_bytes(campaign_files.words_file())
+    (out / "words_ids.h").write_text(campaign_files.words_header(), encoding="ascii")
+    (out / "font").write_bytes(pack_story.font_bytes())
+    print("panel: words, words_ids.h and font written; blocks not uniform: %d" % report["mixed"])
+
+
 if __name__ == "__main__":
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
+    if len(sys.argv) == 3 and sys.argv[1] == "--panel":
+        panel(Path(sys.argv[2]))
+        sys.exit(0)
     main(Path(sys.argv[1]))
     if len(sys.argv) == 3:
         war(Path(sys.argv[2]))
