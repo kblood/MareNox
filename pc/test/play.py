@@ -607,7 +607,7 @@ def menu_pages():
     return s
 
 
-# ---- the plans of Missions/*.toml: the play lists, followed by the headless program ----
+# ---- the plans of missions/*.toml: the play lists, followed by the headless program ----
 # Each list of a mission's "play" becomes script lines: a click on the panel's cell (the list as pc/hand.c shows it), a click on
 # the ground (tile X Y), a click on a unit by its name (unit TAG), a click on a building (own KIND); the conditions of "until" are the
 # head's (pc/head.c, holds). Orders that a mouse cannot give at once are the core's: army (every fighter), group (every unit of a
@@ -616,7 +616,7 @@ def menu_pages():
 import re
 import tomllib
 
-MISSIONS = ROOT / "Missions"
+MISSIONS = ROOT / "missions"
 SIDE_NAMES = ["quorum", "mandate", "remnant"]
 INF = float("inf")
 
@@ -845,7 +845,7 @@ def merged_ops(plan, shots=()):
 
 
 def plan_script(name, mission_name, setup, tail, shots=(), ops=True):
-    """the lines of a script that follows the plan of Missions/<mission_name>.toml: setup (the title's keys, the war begins), the ops
+    """the lines of a script that follows the plan of missions/<mission_name>.toml: setup (the title's keys, the war begins), the ops
     in time order, the shots, then tail(emitter) (the lines after the war's end). ops=False: the plan's orders are left out"""
     plan = Plan(mission_name)
     em = Emitter(name, OUT.as_posix())

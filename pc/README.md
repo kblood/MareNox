@@ -56,7 +56,7 @@ CI (`.github/workflows/pc.yml`) builds both programs, runs all the scripts on Li
 
 ## Not there yet
 
-- No free war is won by a script. The free war against the computer is lost by giving up (the war menu) or by the core falling (`free-army-quorum`: the Quorum's army is lost at about 8 minutes). The campaign missions quorum-1, mandate-1, remnant-1, quorum-3, remnant-3 and mandate-6 are won by their plans from `Missions/*.toml` (`mission-*-win`, which reach the victory box and the scenes after it); mandate-6 also has the hidden ending (`mission-mandate-6-hidden`, a save with every sixth won). Quorum-1 is lost by the clock with its words (`mission-quorum-1-lost`).
+- No free war is won by a script. The free war against the computer is lost by giving up (the war menu) or by the core falling (`free-army-quorum`: the Quorum's army is lost at about 8 minutes). The campaign missions quorum-1, mandate-1, remnant-1, quorum-3, remnant-3 and mandate-6 are won by their plans from `missions/*.toml` (`mission-*-win`, which reach the victory box and the scenes after it); mandate-6 also has the hidden ending (`mission-mandate-6-hidden`, a save with every sixth won). Quorum-1 is lost by the clock with its words (`mission-quorum-1-lost`).
 - The plan scripts click the panel and the ground the way a player does, except `army`, `group` and `hunt army`, which call the core's orders because a mouse cannot give them (`army` is the same as a box, a key and a click on the ground).
 - The head program has no middle mouse button and no wheel, so zoom and middle-button drag can only be tested by hand.
 - The Open Watcom build of `game.c` for DOS is wired into `dos.yml`; it is run there, not on a 486.
