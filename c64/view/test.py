@@ -28,6 +28,22 @@ def press(v, bits):
     v.poke(CIA_PORT_A, bytes([0xFF & ~bits]))
 
 
+def dump(v, to: Path, prg: Path) -> None:
+    """The state of the machine in text: the registers, the chips the program sets, and the program's first bytes in RAM."""
+    lines = [f"registers PC/A/X/Y/SP {v.registers()}"]
+    for name, at, n in (("D011", 0xD011, 1), ("D018", 0xD018, 1), ("D020", 0xD020, 1), ("D021", 0xD021, 1),
+                        ("D015", 0xD015, 1), ("DD00", 0xDD00, 1), ("CPU01", 0x01, 1), ("FFFE", 0xFFFE, 2),
+                        ("RAM0801", 0x0801, 16), ("RAM080D", 0x080D, 16), ("SCREEN", 0xC400, 16), ("ROML8000", 0x8000, 8)):
+        try:
+            lines.append(f"{name} {v.ram(at, n).hex()}")
+        except Exception as e:  # the monitor answers with a fault for some of them
+            lines.append(f"{name} fault {e}")
+    want = prg.read_bytes()[2:18].hex() if prg.exists() else "?"
+    lines.append(f"prg first bytes at $0801 {want}")
+    (to / "diag.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines), flush=True)
+
+
 def shot(v, to: Path, name: str) -> bytes:
     w, rows, colours = v.picture()
     data = vice.png(w, rows, colours)
@@ -52,6 +68,7 @@ def main() -> int:
         v = vice.Vice(crt, rom_dir, more=("-sound",), system="-pal")
         try:
             time.sleep(4)                               # the boot, the copy, the first frames
+            dump(v, out, HERE / "built" / "view.prg")
             shot(v, out, "01-start")
             press(v, RIGHT)                             # the cursor walks right, then the view scrolls
             time.sleep(6)
