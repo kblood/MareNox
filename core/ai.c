@@ -297,3 +297,12 @@ void ai_tick(u8 slot)
         return;
     }
 }
+
+#ifdef NOX_SAVE
+/* The computer's own memory of each side. See save.c. */
+NOX_LATE void ai_state(save_fn h)
+{
+    SV8(h, a_try); SV8(h, a_px); SV8(h, a_py); SV16(h, a_save); SV8(h, a_next); SV8(h, a_pick); SV8(h, a_wave);
+    SV8(h, a_level); SV8(h, a_idle); SV8(h, a_hx); SV8(h, a_hy); SV8(h, a_known);
+}
+#endif

@@ -169,3 +169,12 @@ void way_tick(void)
         }
     }
 }
+
+#ifdef NOX_SAVE
+/* The way fields and the queue of the one being made. See save.c. */
+NOX_LATE void way_state(save_fn h)
+{
+    SV8(h, f_dir); SV8(h, f_tx); SV8(h, f_ty); SV8(h, f_shut); SV8(h, f_state); SV8(h, f_used);
+    SV16(h, q_t); SV8(h, q_head); SV8(h, q_tail); SV8(h, g_run); SV8(h, g_wipe);
+}
+#endif

@@ -403,3 +403,24 @@ nox_u16 nox_checksum(void)
 #endif
     return (u16)(((u16)ck2 << 8) | ck1);
 }
+
+#ifdef NOX_SAVE
+/* Every variable of the war that is not a table: see save.c. The order is the file's order: do not change it. */
+NOX_LATE void nox_state(save_fn h)
+{
+    SV8(h, u_kind); SV8(h, u_x); SV8(h, u_y); SV8(h, u_dir); SV8(h, u_hp); SV8(h, u_mode); SV8(h, u_wake);
+    SV8(h, u_tgt); SV8(h, u_kills); SV8(h, u_load); SV8(h, u_cell); SV8(h, u_tx); SV8(h, u_ty); SV8(h, u_shot);
+    SV8(h, u_prey); SV8(h, u_stuck); SV8(h, u_way); SV8(h, u_job); SV8(h, u_dark); SV8(h, u_home);
+    SV8(h, b_kind); SV8(h, b_x); SV8(h, b_y); SV8(h, b_hp); SV8(h, b_left); SV8(h, b_qn); SV8(h, b_qk); SV8(h, b_ql);
+    SV8(h, b_chg); SV8(h, b_fx); SV8(h, b_fy); SV8(h, b_dx); SV8(h, b_dy); SV8(h, b_tgt); SV8(h, b_wake); SV8(h, b_ax);
+    SV8(h, b_ay); SV8(h, b_aim);
+    SV8(h, m_ground); SV8(h, m_occ); SV8(h, m_amt);
+    SV8(h, s_fog); SV8(h, s_sig);
+    SV8(h, c_unit); SV8(h, c_bld);
+    SV16(h, g_sand); SV16(h, g_he4); SV16(h, g_tick); SV16(h, g_rng);
+    SV8(h, g_made); SV8(h, g_used); SV8(h, g_side); SV8(h, g_front); SV8(h, g_nev); SV8(h, g_ev);
+    SV8(h, g_nb); SV8(h, g_now); SV8(h, g_seeks); SV8(h, g_busy); SV8(h, g_power); SV8(h, g_lack); SV8(h, g_ai);
+    SV8(h, g_utop); SV8(h, g_btop); SV8(h, g_alarm); SV8(h, g_alx); SV8(h, g_aly); SV8(h, g_help); SV8(h, g_hx);
+    SV8(h, g_hy); SV8(h, g_sun); SV8(h, g_won); SV8(h, g_live); SV8(h, g_third);
+}
+#endif

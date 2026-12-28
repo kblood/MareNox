@@ -14,10 +14,11 @@ every machine; `nox_checksum()` tells it. A tick is a tenth of a second. `nox.h`
 | `work.c` | buildings, production, power, sand and helium |
 | `ai.c` | the computer player |
 | `mission.c`, `mission.h` | wars with a task (`-DNOX_MISSIONS`): goals, timetable, named things |
+| `save.c`, `save.h` | saved games (`-DNOX_SAVE`): the whole war as a file of bytes, and back |
 | `missions.py` -> `missions.h` | from `missions/*.toml`; it also plays them (`missions/README.md`) |
 | `tables.py` -> `tables.h`, `tables.c` | from `rules/roster.toml` |
 | `maps/*.txt`, `maps/mapgen.py` -> `maps/maps.h` | maps of 16 x 16 letters, a letter is 2 x 2 tiles |
-| `test/run.py` | the whole test, about 5 s: `rules.c` (rule by rule), `bench.c` (cycles, PC against 6502), `game.c` (computer games) |
+| `test/run.py` | the whole test, about 45 s: `rules.c` (rule by rule), `bench.c` (cycles, PC against 6502), `game.c` (computer games), `save.c` (saved games) |
 
 See a game: `core/built/game.exe 0 1 0 1 20000 500` (sides 0 Quorum, 1 Mandate, 2 Remnant; map; seed; most ticks; a line every 500).
 
@@ -47,6 +48,14 @@ let a tick last over a picture when it has to: the game then slows down a little
 Memory: about 10 KB of state (way fields 3 KB: half a byte a tile; map 3 KB; the rest units, buildings and fog). Code about 25 KB.
 What is marked `NOX_LATE` is never called while a war is being set up: the C64 puts it where the start code was.
 
+## Saved games (`-DNOX_SAVE`)
+`save.h` has the API. A save is a head (the letters `MNOX`, a version, the sizes of the war, the mission's number), every variable of
+the war, and a 2-byte check. A 32 x 32 war with 40 units and 24 buildings a side takes 10 402 bytes; the smaller one on the 6502 takes
+9 170. Numbers wider than a byte are written low byte first, so a file reads on every machine. `nox_state`, `way_state`, `ai_state` and
+`mission_state` hand their variables over, one list for saving and loading alike. A load checks the head first and refuses a wrong one
+without touching the war; a file that is cut, damaged or longer ends in an empty war. A mission is given again by its number and its
+rows (`nox_save_mission`); the rows are not in the file. `test/save.c` plays the round trips and the damaged files.
+
 ## Rules as built, where the plan left them open
 - Range is a circle: `dx*dx + dy*dy <= r*r + r`. Long units cannot hit nearer than 2 tiles.
 - Building on sand is forbidden. A building's queue holds one kind.
@@ -67,5 +76,5 @@ What is marked `NOX_LATE` is never called while a war is being set up: the C64 p
 - **The Deep Hammer** hits every enemy house once, 120, on 8 tiles straight from one of our shafts through the tile that was named.
 
 ## Not in the core yet
-Boulders that block the view, the kettle's use of helium, a watcher that shows mines, saved games. The computer player does not dig, tunnel or
+Boulders that block the view, the kettle's use of helium, a watcher that shows mines. The computer player does not dig, tunnel or
 fire the hammer on purpose; it lays mines.

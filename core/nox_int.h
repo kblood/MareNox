@@ -153,4 +153,19 @@ void power_count(void);
 void ai_tick(u8 slot);
 void ai_reset(void);
 
+/* Saved games (save.c, -DNOX_SAVE): a state hands its variables over, one call of h for each: n items at p, each w bytes (1: bytes;
+ * 2: whole numbers, written low byte first). Saving and loading go through the same calls. */
+#ifdef NOX_SAVE
+typedef void (*save_fn)(void *p, nox_u16 n, nox_u8 w);
+#define SV8(h, x) (h)((void *)&(x), (nox_u16)sizeof(x), 1)
+#define SV16(h, x) (h)((void *)&(x), (nox_u16)(sizeof(x) / 2), 2)
+void nox_state(save_fn h);                   /* nox.c: units, buildings, ground, fog, sides, the clock */
+void way_state(save_fn h);                   /* way.c */
+void ai_state(save_fn h);                    /* ai.c */
+#ifdef NOX_MISSIONS
+void mission_state(save_fn h);               /* mission.c */
+nox_u8 mission_nr(void);                     /* mission.c: the number the caller gave for this war, NOX_NONE: none */
+#endif
+#endif
+
 #endif

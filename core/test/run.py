@@ -6,11 +6,14 @@
   - bench.c (a fight of 80 units, 80 units walking, a computer game) has the same checksums on both;
   - cycles a tick on the 6502 stay under the limits below;
   - the hard computer beats the normal one in 60 of 100 games or more, the normal one the easy one in 75;
-  - at least 9 of 10 computer games on the PC have a winner within 33 minutes, and each side wins a fifth or more against each other.
+  - at least 9 of 10 computer games on the PC have a winner within 33 minutes, and each side wins a fifth or more against each other;
+  - saved games (save.c, -DNOX_SAVE): every round trip gives the same checksums, every damaged file is refused, on the PC (also with
+    the address and undefined-behaviour sanitizers, when clang has them, and with a file read by a second process) and on the 6502.
 
 Usage: python core/test/run.py [--games N]    N seeds for each pair and map (default 3)
 Tools: PC_CLANG and MOS_BIN in the environment, else the places on the PC where this was written.
 """
+import glob
 import os
 import re
 import subprocess
@@ -109,6 +112,62 @@ def games(exe, seeds):
     return open_ * 10 <= len(jobs) and fair, text
 
 
+SAVE_SRC = [os.path.join(CORE, n + ".c") for n in ("mission", "save")]
+SAVE_PC = ["-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-D_CRT_SECURE_NO_WARNINGS", "-DNOX_SAVE", "-DNOX_MISSIONS"]
+
+
+def save_check(text):
+    m = re.search(r"saves: (\d+) cases, (\d+) wrong, (\d+) still going, (\d+) bytes a save", text)
+    d = re.search(r"damaged: (\d+) files, (\d+) refused", text)
+    if not (m and d and int(m.group(2)) == 0 and d.group(1) == d.group(2) and int(m.group(1)) > 0):
+        return None
+    return "%s cases, %s wrong, %s still going; %s files damaged, all %s refused; %s bytes a save" % (
+        m.group(1), m.group(2), m.group(3), d.group(1), d.group(2), m.group(4))
+
+
+def saves(_):
+    """Saved games: the PC with files between two processes, the same with the sanitizers, and the 6502 (fewer cases)."""
+    lines, ok = [], True
+    src = os.path.join(HERE, "save.c")
+    exe = os.path.join(OUT, "save.exe")
+    code, text = sh([PC, *SAVE_PC, "-DSAVE_FILES", "-O2", src, *SRC, *SAVE_SRC, "-o", exe])
+    if code:
+        raise SystemExit("PC build of save.c failed:\n%s" % text)
+    _, full = sh([exe], limit=600)
+    got = save_check(full)
+    ok = ok and got is not None
+    lines.append("PC: " + (got or "FAILED\n" + full[-400:]))
+    for nr in ("-1", "0", "17"):                       # a war, and two missions: written by one process, read by another
+        path = os.path.join(OUT, "save%s.sav" % nr.replace("-", "w"))
+        _, w = sh([exe, "write", path, nr])
+        _, r = sh([exe, "read", path, nr])
+        same = re.findall(r"^C .*$", w, re.M) == re.findall(r"^C .*$", r, re.M) and len(re.findall(r"^C .*$", w, re.M)) == 15
+        ok = ok and same and "L 0" in r
+        lines.append("files %s: second process reads it %s" % (nr, "the same" if same and "L 0" in r else "DIFFERENT\n" + r[-200:]))
+    lib = sorted(glob.glob("C:/Program Files/LLVM/lib/clang/*/lib/windows"))
+    asan = os.path.join(OUT, "save-asan.exe")
+    code, text = sh([PC, *SAVE_PC, "-DSAVE_FILES", "-O1", "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined",
+                     src, *SRC, *SAVE_SRC, "-o", asan])
+    if code:
+        lines.append("sanitizers: clang without them here (%s)" % text.strip().splitlines()[-1][:80])
+    else:
+        env = dict(os.environ, PATH=(lib[0] if lib else "") + os.pathsep + os.environ.get("PATH", ""))
+        r = subprocess.run([asan], capture_output=True, text=True, timeout=600, env=env)
+        got = save_check(r.stdout + r.stderr)
+        ok = ok and got is not None and r.returncode == 0
+        lines.append("PC with address and undefined sanitizers: " + (got or "FAILED\n" + (r.stdout + r.stderr)[-400:]))
+    sim = os.path.join(OUT, "save-small.sim")
+    code, text = sh([MOS + "/clang.exe", "--config=mos-sim.cfg", "-Os", "-DSMALL", "-DNOX_UPS=20", "-DNOX_BPS=12", "-DNOX_SAVE",
+                     "-DNOX_MISSIONS", os.path.join(HERE, "save.c"), *SRC, *SAVE_SRC, "-o", sim])
+    if code:
+        raise SystemExit("6502 build of save.c failed:\n%s" % text)
+    _, b = sh([MOS + "/mos-sim.exe", sim], limit=600)
+    got = save_check(b)
+    ok = ok and got is not None
+    lines.append("6502 (20 units, 12 buildings a side): " + (got or "FAILED\n" + b[-400:]))
+    return ok, "saved games\n     " + "\n     ".join(lines)
+
+
 def levels(exe):
     ok, text = True, "levels, 384 games each:"
     for up, low, least in ((2, 1, 60), (1, 0, 75)):
@@ -132,6 +191,7 @@ def main():
     with ThreadPoolExecutor(6) as pool:
         jobs = [pool.submit(rules, "PC"), pool.submit(rules, "6502")]
         jobs += [pool.submit(bench, p) for p in PARTS] + [pool.submit(missions, 0), pool.submit(games, exe, seeds), pool.submit(levels, lev)]
+        jobs.append(pool.submit(saves, 0))
         res = [j.result() for j in jobs]
     for ok, text in res:
         print("ok  " if ok else "FAIL", text)

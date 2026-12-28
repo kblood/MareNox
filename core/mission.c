@@ -1,6 +1,9 @@
 /* Missions: see mission.h. */
 #include "nox_int.h"
 #include "mission.h"
+#ifdef NOX_SAVE
+#include "save.h"
+#endif
 
 #define HEAD 128
 
@@ -13,6 +16,9 @@ static u16 m_at;                             /* where the one after it lies */
 static u16 m_due;                            /* the tick it is for */
 static u8 m_new[8], m_n;                     /* units put since the last order */
 static u8 m_held;
+#ifdef NOX_SAVE
+static u8 m_nr = NOX_NONE;                   /* the number the caller gave for this mission (save.h); not part of the war */
+#endif
 
 #ifdef NOX_MISSION_FAR
 extern void nox_far(u8 *to, u16 at, u8 n);
@@ -245,6 +251,9 @@ void mission_tick(void)
 NOX_COLD nox_u8 nox_mission(const nox_u8 *m, const nox_u8 *map, nox_u16 seed)
 {
     u8 i;
+#ifdef NOX_SAVE
+    m_nr = NOX_NONE;                         /* the caller gives the number again: save.h */
+#endif
 #ifdef NOX_MISSION_FAR
     (void)m;
 #else
@@ -293,3 +302,27 @@ u16 mission_sum(void)
     }
     return (u16)(m_at + ((u16)s << 8));
 }
+
+#ifdef NOX_SAVE
+/* The war's variables of a mission, in the order of the file. See save.c. */
+NOX_LATE void mission_state(save_fn h)
+{
+    SV8(h, g_mission); SV16(h, g_limit); SV8(h, g_tag); SV8(h, m_head); SV8(h, m_line); SV16(h, m_at); SV16(h, m_due);
+    SV8(h, m_new); SV8(h, m_n); SV8(h, m_held);
+}
+
+nox_u8 mission_nr(void)
+{
+    return m_nr;
+}
+
+void nox_save_mission(nox_u8 nr, const nox_u8 *m)
+{
+    m_nr = nr;
+#ifdef NOX_MISSION_FAR
+    (void)m;
+#else
+    m_all = m;
+#endif
+}
+#endif
