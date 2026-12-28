@@ -127,7 +127,8 @@ def main() -> int:
                     diag.append(f"  bitmap at $2000 differs from its bank in {diff} of 8000 bytes")
                     for label, mem, part in (("screen $0400", screen_ram, pic_bank[8000:9000]),
                                              ("colour $D800", colour_ram, pic_bank[9000:10000])):
-                        first = next((q for q in range(len(part)) if (mem[q] & 15) != (part[q] & 15)), None)
+                        mask = 0xFF if label.startswith("screen") else 0x0F
+                        first = next((q for q in range(len(part)) if (mem[q] & mask) != (part[q] & mask)), None)
                         diag.append(f"  {label}: {'same' if first is None else f'first differs at +{first}: {mem[first]:02x} not {part[first]:02x}'}")
                 label = f"{k:02d}-{at:04d}"
                 (out / f"{label}.png").write_bytes(vice.png(w, rows, colours))
