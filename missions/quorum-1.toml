@@ -1,4 +1,4 @@
-# The core lands: a hive, dark sand, helium. docs/missions/quorum.md, Q1
+# The core lands: a hive, dark sand, helium. docs/missions/quorum.md, Q1. Half size: 32 x 32 tiles.
 foe = "mandate"
 night = 0
 sand = 400
@@ -9,51 +9,73 @@ win = ["helium 200"]
 lose = ["time 720", "gone 1 core"]
 map = """
 ................
-rrrrrrr..rrrrrrr
+.rrrrrr....rrrr.
+................
+....ss..........
+....ss......bb..
+................
+..bb............
 ................
 ................
-.sss............
-.sss..........b.
-..b.............
+........dddddd..
+........dddddd..
+........dddddd..
+........dddddd..
 ................
-................
-....ddddd..ss...
-....ddddd..ss...
-....ddddd..ss...
-....ddddd..ss.rr
-..............rr
-................
+...........rrrr.
 ................
 """
 play = ["""
-build hive 14,16
-field 14,20
+build hive 10,20
+field 18,16
 until houses 1 hive
-make 2 mote
+make 3 mote
 """, """
 until houses 1 hive
-build petals 10,26
+build petals 4,22
 """]
 timetable = """
 0   house core @core as core
+40 say start
+100 say signal
+180 say field
 240 unit 1 hauler @road
-240 move 23,24
+240 move 24,24
 240 say hauler
+300 dust 16,20
+300 dust 18,20
+300 dust 20,20
+300 dust 22,20
+300 dust 24,20
+300 dust 26,20
 300 say south
+360 say north
 510 say shadow
 """
 [places]
-core = [12, 26]
-road = [25, 30]
+core = [4, 26]
+road = [24, 29]
 [task]
-en = "Raise a hive on the dark sand.|Bank 200 helium in 12 minutes."
-da = "Rejs en bistade på mørk sand.|Få 200 helium i banken på 12 min."
+en = "Raise a hive on dust, by the field.|Bank 200 helium in 12 minutes."
+da = "Rejs en bistade på støv ved marken.|Få 200 helium i banken på 12 min."
 [won]
 en = "Two hundred helium in the bank.|We count it."
 da = "200 helium i banken.|Vi tæller det."
 [lost]
 en = "The count is short.|We count again."
 da = "Tællingen er for lav.|Vi tæller igen."
+[say.start]
+en = "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive keeps four motes."
+da = "Bistaden inden for kernens signal.|Marken uden for, på mørk sand.|Bistaden holder fire fnug."
+[say.signal]
+en = "Beyond the signal, motes slow down.|Three motes: each carries 6 sand.|Each 4 sand is 1 helium."
+da = "Uden for signal går fnug langsomt.|Tre fnug: hvert bærer 6 sand.|Pr. 4 sand er der 1 helium."
+[say.field]
+en = "Field: 12 x 8 tiles of dark sand.|Keep the motes on it.|Helium is what we bank."
+da = "Marken: 12 x 8 felter mørk sand.|Hold fnuggene på den.|Helium er det, vi banker."
+[say.north]
+en = "The south rows are dust now.|The hauler still stands on the edge.|Count the north half, and fast."
+da = "De sydlige rækker er støv nu.|Høsteren står stadig ved kanten.|Tæl den nordlige halvdel, hurtigt."
 [say.hauler]
 en = "A Mandate hauler comes up south.|It takes sand at the field's edge.|Nothing here can stop it yet."
 da = "En høster fra Mandatet kommer op.|Den tager sand ved marken.|Intet her kan stoppe den endnu."

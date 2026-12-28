@@ -1,0 +1,129 @@
+# The night of the masts: defend until dawn. docs/missions/quorum.md, Q4. Half size: 32 x 32 tiles.
+foe = "mandate"
+third = true
+night = 0
+clock = 1504
+buildings = ["mast"]
+units = []
+win = ["time 1500"]
+lose = ["gone 1 mast1 mast2"]
+map = """
+................
+.bb.........bb..
+................
+....bb......bb..
+................
+..............rr
+................
+.........ssss...
+rrrrrrrrrrrrrr..
+rrrrrrrrrrrrrr..
+................
+....ss..........
+...........bb...
+................
+................
+................
+"""
+play = ["""
+army attack @mid
+wait 300
+army attack @mid
+wait 300
+army attack @mid
+wait 300
+army attack @mid
+"""]
+timetable = """
+0   house mast @mast1 as mast1
+0   house mast @mast2 as mast2
+0   unit 3 stilt @army
+0   unit 2 lance @army
+0   unit 2 spark @army
+0   unit 1 watcher @army
+0   unit 1 relay @army
+0   say start
+150 say ridge
+150 unit 1 bulwark @road
+150 unit 2 trooper @road
+150 march @mid
+200 say mole
+200 unit 1 rider @mast2
+240 say hop
+240 unit 1 hopper @hop
+240 unit 2 trooper @hop
+240 march @mid
+320 say wait
+320 unit 2 trooper @road
+400 say road
+400 march @mid
+460 say rider
+600 unit 1 bulwark @road
+600 march @mid
+660 say pass
+720 unit 2 trooper @road
+780 say watch
+840 march @mid
+900 say second
+960 say watch
+1072 say third
+1200 unit 1 bulwark @road
+1200 march @mid
+1260 say near
+1440 say dawn
+"""
+[places]
+mast1 = [8, 18]
+mast2 = [16, 18]
+army = [14, 24]
+mid = [12, 18]
+road = [2, 28]
+hop = [28, 4]
+[task]
+en = "Keep masts 1 and 2 standing.|Until dawn, about 25 minutes."
+da = "Hold mast 1 og 2 stående.|Til daggry, om ca. 25 minutter."
+[won]
+en = "Mast 1 and 2 stand at dawn.|The signal holds. We count it."
+da = "Mast 1 og 2 står ved daggry.|Signalet holder. Vi tæller det."
+[lost]
+en = "Mast 1 or 2 is lost.|The signal is lost with it."
+da = "Mast 1 eller 2 er tabt.|Signalet går tabt med den."
+[say.start]
+en = "The shadow comes over the masts.|In shadow, the Quorum thinks best.|Keep the army between masts 1 and 2."
+da = "Skyggen kommer over masterne.|I skyggen tænker Kvorum bedst.|Hold hæren mellem mast 1 og 2."
+[say.ridge]
+en = "Bulwark, troopers up the ridge.|They come from the south-west road.|Meet them between the masts."
+da = "Bolværk og astronauter op ad ryggen.|De kommer fra sydvestvejen.|Mød dem mellem masterne."
+[say.mole]
+en = "A rider comes up under mast 2.|It comes out of the ground there.|Keep the army on it."
+da = "En rytter kommer op under mast 2.|Den kommer op af jorden der.|Hold hæren på den."
+[say.hop]
+en = "A hopper flies in from north-east.|Troopers come with it.|They come to the middle from there."
+da = "En hopper flyver ind fra nordøst.|Astronauter kommer med den.|De kommer til midten derfra."
+[say.wait]
+en = "Nothing comes for a while.|The army holds the middle.|Count the masts: two must stand."
+da = "Intet kommer et stykke tid.|Hæren holder midten.|Tæl masterne: to skal stå."
+[say.road]
+en = "Troopers walk the south-west road.|They come to the army.|Shoot first, then close in."
+da = "Astronauter går ad sydvestvejen.|De kommer til hæren.|Skyd først, og gå så nærmere."
+[say.rider]
+en = "Another rider comes from the ground.|It comes up under mast 1.|Stand with the army."
+da = "Endnu en rytter kommer op af jorden.|Den kommer op under mast 1.|Stå med hæren."
+[say.pass]
+en = "Bulwarks come up the road again.|They come to the army at mid.|Hold the army round the masts."
+da = "Bolværker kommer igen ad vejen.|De kommer til hæren ved midten.|Hold hæren rundt om masterne."
+[say.watch]
+en = "The shadow is over the masts.|Quorum guns reload faster in it.|Watch the south-west road."
+da = "Skyggen er over masterne.|Kvorums våben skyder hurtigt i den.|Hold øje med sydvestvejen."
+[say.second]
+en = "A rider comes up under mast 1.|It goes for the mast.|Stand with the army."
+da = "En rytter kommer op under mast 1.|Den går mod masten.|Stå med hæren."
+[say.third]
+en = "The shadow is on the masts again.|Dawn comes at 1500 seconds.|Keep both masts standing."
+da = "Skyggen er på masterne igen.|Daggry kommer ved 1500 sekunder.|Hold begge master stående."
+[say.near]
+en = "Keep both masts up.|Dawn is at 1500 seconds.|Hold on."
+da = "Hold begge master oppe.|Daggry er ved 1500 sekunder.|Hold ud."
+[say.dawn]
+en = "Dawn is close.|Masts 1 and 2 must still stand.|Hold on."
+da = "Daggry er tæt på.|Mast 1 og 2 skal stadig stå.|Hold ud."

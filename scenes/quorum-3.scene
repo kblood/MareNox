@@ -7,12 +7,12 @@ face tally left
 say da "Øje har set en skakt i randen.|En astronaut stod stille. Flere kom.|Her er ingen base. Intet kan bygges."
 say en "Øje has seen a shaft in the rim.|A trooper stood still. Others came.|No base here. Nothing can be built."
 wait 3.0
-say da "De Efterladte hører hver bevægelse.|Skakterne hænger sammen.|Gå langsomt. Miner ligger på vejen."
-say en "The Remnant hear every move here.|Shafts join: in one, out another.|Walk slowly. Mines lie on the road."
+say da "De Efterladte hører hver bevægelse.|To skakter står i randen.|Gå langsomt. Ryttere kommer fra dem."
+say en "The Remnant hear every move here.|Two shafts stand in the rim.|Walk slowly. Riders come from them."
 wait 3.0
 part lamp 150 60 to 150 60 in 8.0
-say da "Øjet viser det skjulte inden for 5.|Svæv over randen. Ben kan ikke.|Skyd først stenen i muren."
-say en "Øje shows what hides within 5 tiles.|Hover crosses the rim; legs cannot.|Shoot the wall boulder open first."
+say da "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst gennem åbningen i ringen."
+say en "Øje sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east through the gap in the ring."
 wait 3.0
 clear
 end

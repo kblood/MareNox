@@ -1,0 +1,101 @@
+# The dark sand: the fight. docs/missions/quorum.md, Q2. Half size: 32 x 32 tiles.
+foe = "mandate"
+third = true
+night = 0
+sand = 400
+clock = 904
+buildings = ["hive", "petals", "foundry", "thorn"]
+units = ["mote", "spark", "stilt"]
+win = ["no-houses foe"]
+lose = ["time 904", "gone 1 core"]
+map = """
+................
+..bb......bb....
+................
+rrrrr..sssss....
+rrrrr..sssss....
+rrrr..dddddd....
+rrrr..dddddd....
+rrrr..dddddd....
+....ddddddd.....
+....dddddd......
+rr..ddddddd.....
+rrr.............
+rrrr......bb....
+rrrr............
+rrrr............
+................
+"""
+play = ["""
+build foundry 24,8
+until houses 1 foundry
+make 2 spark
+make 2 stilt
+""", """
+until units 2 stilt
+army attack @landing
+until gone 1 landing
+army attack @refinery
+until gone 1 refinery
+until houses 1 barracks
+army attack @barracks
+"""]
+timetable = """
+0   house core @core as core
+0   house landing @landing as landing
+0   house hive @hive as hive
+0   unit 4 mote @hive
+0   unit 2 hauler @landing
+0   unit 2 trooper @landing
+60  say start
+150 say refinery
+180 house refinery @refinery as refinery
+240 say borer
+300 unit 1 borer @field
+300 say sand
+360 say next
+420 house barracks @barracks as barracks
+480 say barracks
+600 unit 4 trooper @barracks
+600 march @hive
+600 say wave
+780 unit 4 trooper @barracks
+780 march @hive
+"""
+[places]
+core = [24, 4]
+landing = [2, 12]
+refinery = [18, 22]
+barracks = [6, 26]
+field = [12, 16]
+hive = [24, 12]
+[task]
+en = "Destroy every Mandate building.|Hold the core for about 15 minutes."
+da = "Ødelæg alle Mandatets bygninger.|Hold kernen i ca. 15 minutter."
+[won]
+en = "Their three buildings are gone.|We count zero Mandate buildings."
+da = "Deres tre bygninger er væk.|Vi tæller nul Mandat-bygninger."
+[lost]
+en = "The core falls.|Or time runs out with one standing."
+da = "Kernen falder.|Eller tiden er ude, mens en står."
+[say.start]
+en = "Sparks swarm: keep three together.|Fast beats long, long beats heavy,|heavy beats fast. Learn that first."
+da = "Gnister i flok: hold tre sammen.|Hurtig slår lang, lang slår tung,|tung slår hurtig. Lær det først."
+[say.refinery]
+en = "The Mandate's refinery goes up.|It is their store of sand.|Take it down: it counts for them."
+da = "Mandatets raffinaderi bygges nu.|Det er deres lager af sand.|Tag det: det tæller for dem."
+[say.borer]
+en = "Something digs under the field.|Nothing is seen. No cause counted.|The motes come back light."
+da = "Noget graver under marken.|Intet ses. Ingen årsag tælles.|Fnuggene kommer halvtomme tilbage."
+[say.sand]
+en = "Sand goes missing under the field.|A borer takes it from 2 tiles off.|Find it, and shoot it."
+da = "Sand forsvinder under marken.|En bor tager den fra 2 felter væk.|Find den, og skyd den."
+[say.barracks]
+en = "The barracks stands by the landing.|Its troopers come out in fours.|Stilts first, sparks behind them."
+da = "Kasernen står ved landingen.|Dens astronauter kommer ud i fire.|Stylter først, gnister bagved."
+[say.next]
+en = "A barracks is next, by the landing.|Stilts hold the front.|Sparks shoot from behind them."
+da = "En kaserne er næste, ved landingen.|Stylter holder forfronten.|Gnister skyder bagved."
+[say.wave]
+en = "Four troopers march for the hive.|They count the hive as a target.|Keep the sparks together."
+da = "Fire astronauter går mod bistaden.|De tæller bistaden som mål.|Hold gnisterne samlet."
