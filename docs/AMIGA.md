@@ -139,8 +139,8 @@ is read in the hold now (see the war below).
   of slot 0 stands on tile (7, 7) (the PC's run; the rules are the same on both), clicks it, orders it to tile (12, 9), clicks the
   ground, and scrolls at the edge. The counts are told words (43 the orders, 44 the clicks that chose; the checksums take 13 to 42) and are printed in D1 and
   D2 at the end. CI run 52268649156: `orders 1, clicks that chose 2` on the A500 and the A1200.
-- **The 512 KB question**: the war program (`war-check.adf`) is 148 480 bytes on the disk and 220 828 bytes in memory (image, data,
-  bss, 8 KB stack), linked at 0x40000. Alone in a 512 KB chip RAM it would sit at 0x40000 to 0x75E9C and fit, but `AllocAbs` at
+- **The 512 KB question**: the war program (`war-check.adf`) is 148 480 bytes on the disk and 220 884 bytes in memory (image, data,
+  bss, 8 KB stack), linked at 0x40000. Alone in a 512 KB chip RAM it would sit at 0x40000 to 0x75ED4 and fit, but `AllocAbs` at
   0x40000 needs the operating system to leave that block free, and on 512 KB alone the Kickstart may take it. Not tested on 512 KB
   alone: the test harness gives every A500 512 KB of slow memory. The 1 MB test here is 512 KB chip plus 512 KB slow (the war loads
   no files, so it does not use the slow memory; the campaign does).
@@ -189,8 +189,8 @@ is read in the hold now (see the war below).
 - **Loading** shows stripes: a white screen with one more stripe for each file that came; a red one is a missing file, and a
   stripe that stops is the place. The A500 takes about 100 s to load everything (68000, unpacking): the stripes come at 60 s and
   90 s in CI (run 52293489526, A500 with one megabyte).
-- **Memory** (`make.py`, printed by `game`): the game's program (`mare-nox-amiga.adf`) is 259 712 bytes in memory (image, bss, an
-  8 KB stack), linked at `$40000`; the A500's chip memory above `$40000` is 262 144 bytes, so there are 2 432 bytes to spare. The
+- **Memory** (`make.py`, printed by `game`): the game's program (`mare-nox-amiga.adf`) is 259 768 bytes in memory (image, bss, an
+  8 KB stack), linked at `$40000`; the A500's chip memory above `$40000` is 262 144 bytes, so there are 2 376 bytes to spare. The
   build refuses a program that does not fit. Sound's chip data (about 11.5 KB) does not fit there, so it has to go to slow memory.
 - **What 512 KB of chip alone lacks**: the data area. Without slow memory at `$C00000` there is nowhere for the words, the
   missions, the scenes, the logo and the title picture (102 624 bytes unpacked, plus a 12 164-byte buffer for one story picture),
