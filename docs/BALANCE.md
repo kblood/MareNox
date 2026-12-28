@@ -845,10 +845,7 @@ won at every F. Its band is 1.15 to 1.5.
   (the person pulls a hurt watcher home, and then it could not see the freight), and sends the idle fighters to the glass when an
   enemy is within 6 tiles of it.
 
-### Margin, ordinary person, normal computer (`core/test/person.py --margin --only quorum-5`)
-| seeds | F 1 | F 1.15 | F 1.25 | F 1.4 | F 1.6 | F 1.8 | F 2.2 | margin |
-|---|---|---|---|---|---|---|---|---|
-| 65-96 (32 games each) | 30 | 29 | 27 | 27 | 6 | 6 | 6 | 1.4 (band 1.15-1.5: met) |
+Margin of quorum-5 on seeds 65-96 (32 games): 1.4 (band 1.15-1.5: met); the full table is in the final margins below.
 
 Before this change: 2.2 or more. Other numbers: `--missions --seeds 16 --first 65`: ordinary 15 of 16 (94 %, target 50-85: out, too easy at
 F 1), good 14 of 16 (88 %, at least 75: met), beginner 6 of 16 (38 %, not judged). Play script: won 4 of 5 seeds (seed 3 lost at 472 s,
@@ -901,10 +898,7 @@ every F. Its band is 1.4 to 1.9.
 - Words: the eye line says eight sparks, six stilts and a lance (en and da); the wave line says one spark, then two more (en and da).
 - The guard is 15 units, two orders of at most eight. A group of nine would not fit in one order (the first attempt broke the C64 build by 2 bytes).
 
-### Margin, ordinary person, normal computer (`core/test/person.py --margin --only mandate-3`)
-| seeds | F 0.8 | F 1 | F 1.15 | F 1.25 | F 1.4 | F 1.6 | F 1.8 | F 2.0 | F 2.2 | margin |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 65-96 (32 games each) | 31 | 30 | 32 | 28 | 28 | 18 | 13 | 11 | 13 | 1.6 (band 1.4-1.9: met) |
+Margin of mandate-3 on seeds 65-96 (32 games): 1.6 (band 1.4-1.9: met); wins at F 1.6 are 18 of 32, at F 1.8 13 of 32.
 
 Before this change: 2.2 or more. Other numbers, `--missions --seeds 16 --first 65` at F 1: this version ordinary 15 of 16 (94 %, target 70-95: met), good 15 of 16 (94 %, at least 75: met), beginner 16 of 16 (100 %, not judged). Two earlier versions, for the record: nine sparks, six stilts and a lance with the watcher walking to the middle with them gave a margin of 1.4 and ordinary 16 of 16 (100 %, out of the target); nine sparks with the watcher alone on the rim gave a margin of 2.2 or more.
 Play script: the win at 413 s (6:53), idle lost at 277 s.
@@ -915,3 +909,34 @@ Play script: the win at 413 s (6:53), idle lost at 277 s.
 - `python core/test/run.py`: exit 0; `ok missions: 18, checksums same, words ok`; PC 42 cases, 0 wrong; 6502 8 cases, 0 wrong.
 - `python pc/test/play.py run` (headless, 113 scripts): 113 of 113 scripts ran to the end; mission-mandate-3 and -win, -idle, -idle-en ok.
 - `python c64/game/build.py`: 64 of 64 banks. `python c64/game/test.py rules mission`: all well.
+## Missions, lane missions (2026-12-28): margins of the 18 missions on seeds 97-128
+
+Wins of the ordinary person (normal computer) out of 32 games each, seeds 97-128, `python core/test/person.py --margin --seeds 32 --first 97`.
+The margin is the greatest enemy-fighter factor at which the person wins 16 or more. The band column is the lane's band for the mission where the lane had one.
+
+| mission | F 0.8 | F 1 | F 1.15 | F 1.25 | F 1.4 | F 1.6 | F 1.8 | F 2.0 | F 2.2 | margin | band |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| quorum-1 | 32 | 32 | 32 | 32 | 32 | 32 | 32 | 32 | 32 | 2.2 or more | - |
+| quorum-2 | 32 | 32 | 32 | 31 | 31 | 31 | 32 | 32 | 32 | 2.2 or more | - |
+| quorum-3 | 31 | 31 | 31 | 31 | 31 | 1 | 1 | 1 | 1 | 1.4 | - |
+| quorum-4 | 27 | 27 | 27 | 17 | 17 | 0 | 0 | 0 | 0 | 1.4 | - |
+| quorum-5 | 30 | 31 | 31 | 26 | 26 | 6 | 6 | 7 | 7 | 1.4 | 1.15-1.5: met |
+| quorum-6 | 32 | 31 | 29 | 15 | 10 | 2 | 2 | 0 | 0 | 1.15 | - |
+| mandate-1 | 30 | 30 | 30 | 29 | 29 | 29 | 21 | 21 | 21 | 2.2 or more | - |
+| mandate-2 | 32 | 32 | 32 | 29 | 29 | 21 | 6 | 6 | 6 | 1.6 | - |
+| mandate-3 | 32 | 31 | 30 | 23 | 23 | 17 | 16 | 16 | 15 | 2.0 | 1.4-1.9: missed (2.0) |
+| mandate-4 | 28 | 28 | 28 | 28 | 28 | 16 | 1 | 1 | 1 | 1.6 | - |
+| mandate-5 | 32 | 32 | 32 | 5 | 5 | 5 | 0 | 0 | 0 | 1.15 | - |
+| mandate-6 | 20 | 20 | 20 | 10 | 10 | 10 | 5 | 5 | 5 | 1.15 | - |
+| remnant-1 | 32 | 32 | 32 | 32 | 32 | 30 | 32 | 32 | 32 | 2.2 or more | - |
+| remnant-2 | 30 | 30 | 30 | 25 | 25 | 20 | 18 | 18 | 18 | 2.2 or more | 1.6-2.2: met (2.2 or more) |
+| remnant-3 | 28 | 28 | 28 | 12 | 12 | 1 | 0 | 0 | 0 | 1.15 | 1.4-1.9: missed (1.15) |
+| remnant-4 | 32 | 29 | 26 | 18 | 16 | 13 | 10 | 9 | 6 | 1.4 | - |
+| remnant-5 | 32 | 32 | 31 | 31 | 5 | 5 | 0 | 0 | 0 | 1.25 | - |
+| remnant-6 | 26 | 29 | 26 | 13 | 20 | 10 | 2 | 2 | 1 | 1.4 | 1.05-1.35: missed (1.4) |
+
+Changed by the lane (margin on seeds 65-96 during the work, 32 games): quorum-5 1.4 (was 2.2 or more); mandate-3 1.6 (was 2.2 or more);
+remnant-3 1.4 (was 1.15); remnant-2 2.2 or more on seeds 65-128 (was 1.4 on 64 seeds).
+Not met: mandate-3 is 2.0 on seeds 97-128; remnant-3 is 1.15 on seeds 97-128; remnant-6 is 1.4 (band 1.05-1.35): one to three
+more troopers in its last wave at 1100 s changed nothing in the 32-game table (the wins are decided before that wave), so the lane left remnant-6 as it was.
+
