@@ -366,8 +366,9 @@ int main(void)
     for (i = 0; i < 32; i++)
         REG(COLOR00 + 2 * i) = palette_day[i];
     place_units();
-    draw_all();
+    /* the blitter must run before the first blit waits for it: with its DMA off, blit_wait would spin for ever */
     REG(DMACON) = SCREEN_DMA;
+    draw_all();
     for (i = 0; i < COUNT_UNITS; i++)
         draw_unit(&units[i]);
     /* the timer, as the bench has it */

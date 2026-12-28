@@ -27,7 +27,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CORE = HERE.parent / "core"
 OUT = HERE / "built"
-PROGBASE = 0x40000                 # the boot block loads the program here
+# Where the boot block puts the program. The A500's chip memory at 0x40000 is free for AROS; on the A1200 that place is taken
+# (AllocAbs fails there: probe in CI, run 52251136553), 0x100000 is free. Two disks: name.adf for the A500, name-a1200.adf.
+MACHINES = {"a500": 0x40000, "a1200": 0x100000}
 DISK = 901120                      # bytes of a DD disk (880 KB)
 E_CLOCK = 709379                   # Hz: the CIA's clock on a PAL machine (the emulator is PAL)
 PARTS = {"fight": (0, 300), "walk": (1, 300), "game": (2, 1500)}   # part number and ticks, as bench.c takes them
@@ -123,8 +125,8 @@ def probe_orders(part):
             "watch probe.txt\nrun 500\nwatch\npicture p3 1\n" % (part, MARK0, WAIT_PICTURES))
 
 
-def build_program(name, sources, defines):
-    """Compiles and links one program for the 68000 at PROGBASE. Returns its image, the file size on the disk
+def build_program(name, sources, defines, base):
+    """Compiles and links one program for the 68000 at base. Returns its image, the file size on the disk
     (a multiple of 512) and the memory it takes (image, bss and stack)."""
     gcc = tool("m68k-amiga-elf-gcc")
     work = OUT / "obj" / name
@@ -138,24 +140,28 @@ def build_program(name, sources, defines):
         else:
             run(gcc, *WARNINGS, *flags, *defines, "-c", src, "-o", obj)
         objects.append(obj)
+    script = OUT / ("program-%x.ld" % base)
+    script.write_text((HERE / "boot" / "program.ld").read_text().replace("PROGBASE = 0x40000;", "PROGBASE = 0x%X;" % base))
     elf = OUT / (name + ".elf")
-    run(gcc, "-m68000", "-nostdlib", "-static", "-T", HERE / "boot" / "program.ld", "-o", elf, *objects)
+    run(gcc, "-m68000", "-nostdlib", "-static", "-T", script, "-o", elf, *objects)
     symbols = run(tool("m68k-amiga-elf-nm"), elf)
     stack_top = int(re.search(r"([0-9a-f]+) [A-Za-z] _stack_top", symbols).group(1), 16)
     image = OUT / (name + ".bin")
     run(tool("m68k-amiga-elf-objcopy"), "-O", "binary", elf, image)
     data = image.read_bytes()
     file_size = (len(data) + 511) // 512 * 512
-    return data, file_size, stack_top - PROGBASE
+    return data, file_size, stack_top - base
 
 
-def build_boot(file_size, memory):
+def build_boot(file_size, memory, base):
     """The boot block, assembled and made bootable: sizes in its last eight bytes, then the checksum."""
     gcc = tool("m68k-amiga-elf-gcc")
     OUT.mkdir(parents=True, exist_ok=True)
-    obj = OUT / "boot.o"
-    run(gcc, "-m68000", "-c", HERE / "boot" / "boot.s", "-o", obj)
-    raw = OUT / "boot.bin"
+    source = OUT / ("boot-%x.s" % base)
+    source.write_text((HERE / "boot" / "boot.s").read_text().replace("0x40000", "0x%X" % base))
+    obj = OUT / ("boot-%x.o" % base)
+    run(gcc, "-m68000", "-c", source, "-o", obj)
+    raw = OUT / ("boot-%x.bin" % base)
     run(tool("m68k-amiga-elf-objcopy"), "-O", "binary", obj, raw)
     block = bytearray(raw.read_bytes())
     if len(block) != 1024:
@@ -167,14 +173,19 @@ def build_boot(file_size, memory):
 
 
 def make_adf(name, sources, defines):
-    data, file_size, memory = build_program(name, sources, defines)
-    if file_size + 1024 > DISK:
-        sys.exit("the program is too big for a disk")
-    block = build_boot(file_size, memory)
-    disk = (block + data.ljust(file_size, b"\0")).ljust(DISK, b"\0")
-    adf = OUT / (name + ".adf")
-    adf.write_bytes(disk)
-    return adf, file_size, memory
+    """One disk for each machine: name.adf for the A500, name-a1200.adf for the A1200. Returns (adf, file size, memory) of the A500's."""
+    first = None
+    for machine, base in MACHINES.items():
+        suffix = "" if machine == "a500" else "-" + machine
+        data, file_size, memory = build_program(name + suffix, sources, defines, base)
+        if file_size + 1024 > DISK:
+            sys.exit("the program is too big for a disk")
+        block = build_boot(file_size, memory, base)
+        disk = (block + data.ljust(file_size, b"\0")).ljust(DISK, b"\0")
+        adf = OUT / (name + suffix + ".adf")
+        adf.write_bytes(disk)
+        first = first or (adf, file_size, memory)
+    return first
 
 
 def bench_sources():

@@ -65,12 +65,13 @@ jobs:
       - name: Run the war in vAmiga, A500 and A1200 (no sound, no window)
         run: |
           mkdir -p test-results/amiga
+          disk() { if [ "$2" = aga ]; then echo "${1%.adf}-a1200.adf"; else echo "$1"; fi; }
           failed=0
           rm -f test-results/amiga/aga-ok
           # The war (step 1): 600 ticks against the PC's checksums, on the A500 and the A1200 with the test's memory ...
           for machine in a500 aga; do
             python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
-              amiga/built/war.adf amiga/built/war.orders test-results/amiga/war-$machine \
+              $(disk amiga/built/war.adf $machine) amiga/built/war.orders test-results/amiga/war-$machine \
               > test-results/amiga/war-$machine.txt 2>&1 || true
             echo "== war on $machine"
             if python3 amiga/make.py check game test-results/amiga/war-$machine.txt; then
@@ -114,7 +115,7 @@ jobs:
           for machine in a500 aga; do
             if [ $machine = aga ] && [ ! -f test-results/amiga/aga-ok ]; then continue; fi
             python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
-              amiga/built/war.adf amiga/built/war-input.orders test-results/amiga/input-$machine \
+              $(disk amiga/built/war.adf $machine) amiga/built/war-input.orders test-results/amiga/input-$machine \
               > test-results/amiga/input-$machine.txt 2>&1 || true
             echo "== pointer and orders on $machine"
             python3 amiga/make.py check input test-results/amiga/input-$machine.txt || failed=1
@@ -125,6 +126,7 @@ jobs:
         if: always()
         run: |
           mkdir -p test-results/amiga
+          disk() { if [ "$2" = aga ]; then echo "${1%.adf}-a1200.adf"; else echo "$1"; fi; }
           failed=0
           # A probe first: where the processor is, and a watch of the places it runs in (for a bench that does not end). Never fails.
           python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms a500 \
@@ -137,7 +139,7 @@ jobs:
               # the A1200 only when the war got its marks on it (else each run waits 20 minutes for them)
               if [ $machine = aga ] && [ ! -f test-results/amiga/aga-ok ]; then continue; fi
               python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
-                amiga/built/bench-$part.adf amiga/built/bench-$part.orders test-results/amiga/$part-$machine \
+                $(disk amiga/built/bench-$part.adf $machine) amiga/built/bench-$part.orders test-results/amiga/$part-$machine \
                 > test-results/amiga/$part-$machine.txt 2>&1 || true
               echo "== bench $part on $machine"
               python3 amiga/make.py check bench $part test-results/amiga/$part-$machine.txt || failed=1
@@ -146,7 +148,7 @@ jobs:
           for machine in a500 aga; do
             if [ $machine = aga ] && [ ! -f test-results/amiga/aga-ok ]; then continue; fi
             python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
-              amiga/built/view.adf amiga/built/view.orders test-results/amiga/view-$machine \
+              $(disk amiga/built/view.adf $machine) amiga/built/view.orders test-results/amiga/view-$machine \
               > test-results/amiga/view-$machine.txt 2>&1 || true
             echo "== view on $machine"
             python3 amiga/make.py check view test-results/amiga/view-$machine.txt || failed=1
