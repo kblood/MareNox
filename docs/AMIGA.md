@@ -35,9 +35,9 @@ One file for both machines, 880 KB, DD. `layout.py` says where everything is; `m
   Bytes 1024 to 5119 the **directory**: `MNX1`, the count (4 bytes), then 32 bytes a file: name (16 bytes, zero padded), disk
   offset, packed size, unpacked size, method (0 stored, 1 packed). 127 files at most. Read by the loader from byte 1024.
 - Then the A500's program (0x40000), the A1200's (0x100000), then the files. Every start is a multiple of 512 bytes.
-- **Sizes** (`make.py game` prints them): the two programs 296 960 bytes (the A500's 160 768 on the disk, the A1200's 136 192); the
-  files 58 of them, 431 380 bytes unpacked and 160 253 bytes on the disk (pictures, parts, faces, the font, the story's scenes and
-  the mission texts); 462 333 of the 901 120 bytes used in all, 61 440 kept for the sound (`SOUND_ROOM`), 438 787 bytes free for the
+- **Sizes** (`make.py game` prints them): the two programs 322 560 bytes together (`make.py` adds both); the
+  files 58 of them, 435 085 bytes unpacked and 162 810 bytes on the disk (pictures, parts, faces, the font, the story's scenes and
+  the mission texts); 490 490 of the 901 120 bytes used in all, 61 440 kept for the sound (`SOUND_ROOM`), 410 630 bytes free for the
   unit and building pictures and whatever comes later.
 - **Files** (`disk/assets.py`, from `pc/pack_story.py`, so the PC and the Amiga have the same story): `palette` (16 colours as OCS
   words `$0RGB`), `pic-00`..`pic-19` (film and story pictures: 160 x 152 dots of the 16 colours, four planes, a row 20 bytes, two
@@ -139,8 +139,8 @@ is read in the hold now (see the war below).
   of slot 0 stands on tile (7, 7) (the PC's run; the rules are the same on both), clicks it, orders it to tile (12, 9), clicks the
   ground, and scrolls at the edge. The counts are told words (43 the orders, 44 the clicks that chose; the checksums take 13 to 42) and are printed in D1 and
   D2 at the end. CI run 52268649156: `orders 1, clicks that chose 2` on the A500 and the A1200.
-- **The 512 KB question**: the war program (`war-check.adf`) is 148 480 bytes on the disk and 220 884 bytes in memory (image, data,
-  bss, 8 KB stack), linked at 0x40000. Alone in a 512 KB chip RAM it would sit at 0x40000 to 0x75ED4 and fit, but `AllocAbs` at
+- **The 512 KB question**: the war program (`war-check.adf`) is 148 480 bytes on the disk and 221 112 bytes in memory (image, data,
+  bss, 8 KB stack), linked at 0x40000. Alone in a 512 KB chip RAM it would sit at 0x40000 to 0x75FB8 and fit, but `AllocAbs` at
   0x40000 needs the operating system to leave that block free, and on 512 KB alone the Kickstart may take it. Not tested on 512 KB
   alone: the test harness gives every A500 512 KB of slow memory. The 1 MB test here is 512 KB chip plus 512 KB slow (the war loads
   no files, so it does not use the slow memory; the campaign does).
@@ -189,11 +189,11 @@ is read in the hold now (see the war below).
 - **Loading** shows stripes: a white screen with one more stripe for each file that came; a red one is a missing file, and a
   stripe that stops is the place. The A500 takes about 100 s to load everything (68000, unpacking): the stripes come at 60 s and
   90 s in CI (run 52293489526, A500 with one megabyte).
-- **Memory** (`make.py`, printed by `game`): the game's program (`mare-nox-amiga.adf`) is 259 768 bytes in memory (image, bss, an
-  8 KB stack), linked at `$40000`; the A500's chip memory above `$40000` is 262 144 bytes, so there are 2 376 bytes to spare. The
+- **Memory** (`make.py`, printed by `game`): the game's program (`mare-nox-amiga.adf`) is 260 120 bytes in memory (image, bss, an
+  8 KB stack), linked at `$40000`; the A500's chip memory above `$40000` is 262 144 bytes, so there are 2 024 bytes to spare. The
   build refuses a program that does not fit. Sound's chip data (about 11.5 KB) does not fit there, so it has to go to slow memory.
 - **What 512 KB of chip alone lacks**: the data area. Without slow memory at `$C00000` there is nowhere for the words, the
-  missions, the scenes, the logo and the title picture (102 624 bytes unpacked, plus a 12 164-byte buffer for one story picture),
+  missions, the scenes, the logo and the title picture (106 329 bytes unpacked, plus a 12 164-byte buffer for one story picture),
   so the campaign cannot run; the war can (`war-check.adf` loads nothing).
   Every A500 test in CI has 512 KB of slow memory at `$C00000` (`look.h`, `MEM_SLOW_RAM` 512), and the one-megabyte test has no
   fast memory. The campaign runs on the one-megabyte setting and on the A1200.
