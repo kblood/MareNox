@@ -72,7 +72,7 @@ static nox_u16 seed = 0x1989;
 /* The test waits for the program with the told marks of the bench (amiga/bench/tell.h): the first eight words are the marks,
    written at run time, so the test finds them and starts its pictures when the program runs. */
 #define TELL_MARK(i) ((nox_u16)(((i) * 0x1b35) ^ 0x4a7d))
-static nox_u16 told[16];
+volatile nox_u16 told[16];      /* global and volatile: the stores are never dropped (a static array that is never read is) */
 static unsigned long frames, all_work, scroll_work, scroll_moves, unit_work;
 
 static unsigned int count(void)
