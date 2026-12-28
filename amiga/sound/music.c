@@ -1,455 +1,488 @@
-/* Mare Nox sound on the Amiga: the tunes and the effects on Paula. See docs/AMIGA-SOUND.md.
- *
- * The player reads the songs that amiga/sound/convert.py made from the .mus files, and it does what tools/music.py's
- * model does, frame by frame (1/50 s): the same notes, slides, arpeggios, vibrato, pulse width and filter steps.
- * Differences: the envelope is linear in attack and exponential in decay and release; the wave is one of the
- * prepared tables (a pulse width and a band limit are chosen each frame; the filter is the band limit); ring and sync
- * are not done (a bell wave stands in for the ring of the glass). Every register write is made here: the PC build
- * (-DSND_PC_TEST) sends them to snd_poke instead of the chip, so the test can play them.
- *
- * Rules: C89, no library, no 64-bit, no division at run time, bytes read one at a time (the 68000 is big endian, the
- * PC is not: a song reads the same on both). Tables are in chip memory: Paula reads them by DMA. */
-
+/* PAL Paula player. Each frame reads sparse rows, updates the SID-style
+ * controls, then sets the four Paula channels. No library or allocation. */
 #include "music.h"
 #include "sound_data.h"
 
-#define PAULA_MIN_PERIOD 124    /* the shortest period the DMA plays (colour clocks) */
+#define NO_REQUEST 254
+#define REG_DMA 0x096
+#define REG_ADK 0x09e
+#define REG_AUD 0x0a0
+#define REG_VHPOS 0x006
+#define SONG_HEAD 8
+#define INST_HEAD 28
 #define PITCH_MAX (94 * 256 + 255)
-#define MAXLVL 65535UL          /* envelope level: 16 bits */
-#define F16 443362L             /* period of a 128 cycle * 16 * frequency: T * hz = F16 (see convert.py) */
-#define CH_FX 3                 /* the effects' channel */
-#define IN_WAVES 27             /* instrument record: the waves begin here (convert.py encode_inst) */
-#define SONG_HEAD 16
-
-#define W_OFF 5                 /* wave code of "off" (silence) */
-#define W_NOI 3
-#define W_BELL 4
+#define MASTER_DMA 0x8200
+#define AUDIO_DMA 15
+#define DRY_BAND (SND_BANDS - 1)
 
 #ifdef SND_PC_TEST
-/* the stand-in for the registers: a log of the writes (test/harness.c); an address is its offset in the wave tables */
-extern void snd_poke(unsigned int off, unsigned int val);
-#define POKE(off, val) snd_poke((unsigned int)(off), (unsigned int)((val) & 0xFFFF))
-#define ADDR(p) ((unsigned long)((p) - snd_wave_ptr))
+extern void snd_poke(unsigned int reg, unsigned int val);
+extern void snd_wait(unsigned int lines);
+extern void snd_note(unsigned int ch);
+extern void snd_envelope(unsigned int ch, unsigned int level, unsigned int rms);
+#define POKE(reg, val) snd_poke((reg), (unsigned short)(val))
+#define NOTE(ch) snd_note(ch)
+#define ENV(ch, level, rms) snd_envelope((ch), (level), (rms))
+#define WAVE_ADDR(at) ((unsigned long)(at))
 #else
-/* the custom chip at 0xDFF000 */
-#define POKE(off, val) (*(volatile unsigned short *)(0xDFF000UL + (unsigned long)(off)) = (unsigned short)(val))
-#define ADDR(p) ((unsigned long)(p))
+#define CUSTOM_WORD(reg) (*(volatile unsigned short *)(0xdff000UL + (reg)))
+#define POKE(reg, val) (CUSTOM_WORD(reg) = (unsigned short)(val))
+#define NOTE(ch) ((void)(ch))
+#define ENV(ch, level, rms) ((void)(ch))
+#define WAVE_ADDR(at) ((unsigned long)(snd_wave + (at)))
 #endif
 
-#define REG_DMACON 0x096
-#define REG_AUD(ch) (0x0A0 + 0x10 * (ch))   /* LCH, LCL, LEN, PER, VOL */
-
-static const int vt_tab[16] = {0, 3, 5, 8, 11, 13, 16, 19, 21, 24, 27, 29, 32, 35, 37, 40};
-
 typedef struct {
-    int val, ph, frm, to, step, rnd;      /* a value walks from frm to to, by step a frame; ph 0 going to to, 1 back, 2 stopped */
+    unsigned short val, target, other;
+    short step;
+    unsigned char round;
 } Walk;
 
 typedef struct {
-    int gate, gl;                         /* the gate is open; frames left of it (0: until a '---' or the next note) */
-    int alive;                            /* a note has started on this voice */
-    int ip;                               /* the instrument: its offset in the song */
-    int cur, tgt, slide, hasp;            /* pitch in 1/256 half tones, its target, the glide a frame */
-    int arpi, wavei;
-    int vd, vq, vc, vs, vstep, vv;        /* vibrato: delay, quarter, count, quarter length, step, offset */
-    Walk pw;                              /* pulse width, 12 bits */
-    int pwv;                              /* the pulse width of this frame */
-    unsigned long lvl, ea, df, sus, rf;   /* envelope: level, attack step, decay factor, sustain, release factor */
-    int eph;                              /* 0 attack, 1 decay and sustain, 2 release */
-    int ti;                               /* the pitch of this frame: index into snd_pitch */
-    int code;                             /* the wave of this frame (see convert.py) */
+    const unsigned char *track;
+    const unsigned char *inst;
+    const unsigned char *arp, *arp_start, *arp_end;
+    const unsigned char *wave, *wave_last;
+    const unsigned short *attack, *decay, *release;
+    short cur, tgt, vibrato;
+    unsigned short pitch;
+    unsigned char empty, gate, gl, has_pitch, form, level, phase, rms;
+    unsigned char vdelay, vcount, vquarter;
+    Walk pw;
+    unsigned short duty;
 } Voice;
 
 typedef struct {
-    int on, ended, song, pend;            /* pend: the song to start at the next pattern, or -1 */
-    const unsigned char *d;               /* the song */
-    int speed, rows, vt, once, loop, plen, ptab, itab, play;
-    int fr, row, pidx, rp;                /* frame in the row, row, index into the play list, offset of the row */
-    int nv, chan[3];                      /* voices, and their channels */
-    int rf[3];                            /* the frame of a row in which a voice reads its cell */
-    Voice v[3];
-    Walk f;                               /* the filter's cut-off, walking */
-    int fmode, owner;                     /* a filter is on, for the voice owner (the last that started one) */
+    Voice voice[3];
+    const unsigned char *data, *entry, *instruments;
+    Walk filter;
+    unsigned char route, res, cutoff;
+    unsigned char speed, rows, row, frame, pattern, count;
+    unsigned char once, ended, loop, gain, id, pending;
 } Player;
 
-static Player tune_p, fx_p;
-static int started;
-static unsigned long c_addr[4];
-static int c_words[4], c_per[4], c_vol[4];
+typedef struct {
+    unsigned short wave, period, words, volume;
+} Channel;
 
-static int rd16(const unsigned char *p)
+static Player tune, effect;
+static Channel channels[4];
+static unsigned char running, dma;
+static volatile unsigned char tune_request, effect_request, master;
+
+static unsigned short rd16(const unsigned char *p)
 {
-    return ((int)p[0] << 8) | (int)p[1];
+    return (unsigned short)((p[0] << 8) | p[1]);
 }
 
 static void walk(Walk *w)
 {
-    int tgt;
-    if (w->ph == 2 || w->step == 0) return;
-    tgt = (w->ph == 0) ? w->to : w->frm;
-    if (w->val < tgt) {
-        w->val += w->step;
-        if (w->val > tgt) w->val = tgt;
-    } else if (w->val > tgt) {
-        w->val -= w->step;
-        if (w->val < tgt) w->val = tgt;
+    int next = w->val + w->step;
+    int target = w->target;
+    if ((w->step > 0 && next >= target) || (w->step < 0 && next <= target)) {
+        next = target;
+        if (w->round && target != w->other) {
+            w->target = w->other;
+            w->other = (unsigned short)target;
+            if (w->target < target) w->step = (short)(w->step < 0 ? w->step : -w->step);
+            else if (w->step < 0) w->step = (short)-w->step;
+        } else w->step = 0;
     }
-    if (w->val == tgt) {
-        if (w->ph == 0) w->ph = w->rnd ? 1 : 2;
-        else w->ph = 0;
+    w->val = (unsigned short)next;
+}
+
+static void pattern(Player *p, unsigned int voices)
+{
+    unsigned int v;
+    for (v = 0; v < voices; ++v) {
+        p->voice[v].track = p->data + rd16(p->entry + 2 * v);
+        p->voice[v].empty = 0;
     }
 }
 
-/* the register writes of one channel; each is made only when it changes */
-static void put(int ch, unsigned long addr, int words, int per, int vol)
+static void switch_song(Player *p, unsigned int id, unsigned int voices)
 {
-    unsigned int base = REG_AUD(ch);
-    if (c_addr[ch] != addr) {
-        POKE(base + 0, (addr >> 16) & 0xFFFF);
-        POKE(base + 2, addr & 0xFFFE);
-        c_addr[ch] = addr;
-    }
-    if (c_words[ch] != words) {
-        POKE(base + 4, words);
-        c_words[ch] = words;
-    }
-    if (c_per[ch] != per) {
-        POKE(base + 6, per);
-        c_per[ch] = per;
-    }
-    if (c_vol[ch] != vol) {
-        POKE(base + 8, vol);
-        c_vol[ch] = vol;
-    }
-}
-
-static void silence(int ch)
-{
-    put(ch, ADDR(snd_wave_ptr), 8, PAULA_MIN_PERIOD, 0);   /* offset 0: 16 bytes of zero */
-}
-
-static int pat_base(const Player *p)
-{
-    return rd16(p->d + p->ptab + 2 * p->d[p->play + p->pidx]);
-}
-
-static void switch_song(Player *p, int song)
-{
-    int i;
-    const unsigned char *d = snd_songs + snd_song_at[song];
-    p->song = song;
-    p->d = d;
+    const unsigned char *d = snd_songs + snd_song_at[id];
+    unsigned int v;
+    p->data = d;
+    p->entry = d + SONG_HEAD;
+    p->instruments = d + rd16(d + 6);
     p->speed = d[0];
     p->rows = d[1];
-    p->vt = vt_tab[d[2] & 15];
-    p->once = d[3] & 1;
+    p->gain = d[2];
+    p->once = d[3];
     p->loop = d[4];
-    p->plen = d[5];
-    p->ptab = rd16(d + 8);
-    p->itab = rd16(d + 10);
-    p->play = rd16(d + 12);
-    p->fr = 0;
-    p->row = 0;
-    p->pidx = 0;
-    p->ended = 0;
-    p->pend = -1;
-    p->fmode = 0;
-    p->owner = 0;
-    p->f.val = 0;
-    p->f.ph = 2;
-    p->f.step = 0;
-    for (i = 0; i < 3; i++) {
-        Voice *x = &p->v[i];
-        x->gate = 0;                     /* the level stays: the voice releases what it had */
-        x->gl = 0;
-        x->alive = 0;
-        x->hasp = 0;
-        x->pw.ph = 2;
-        x->pw.step = 0;
-        p->rf[i] = (p->speed >= 3) ? i : 0;
+    p->count = d[5];
+    p->id = (unsigned char)id;
+    p->pending = NO_REQUEST;
+    p->frame = p->row = p->pattern = p->ended = 0;
+    for (v = 0; v < voices; ++v) {
+        Voice *x = &p->voice[v];
+        x->has_pitch = x->gate = x->gl = 0;
+        /* The SID keeps playing the previous oscillator's release until this
+         * voice starts a note in the new tune. Effects always restart fresh. */
+        if (voices == 1) {
+            x->inst = 0;
+            x->level = 0;
+            x->phase = 2;
+        }
     }
-    p->rp = pat_base(p);
+    if (voices == 1) p->route = 0;
+    pattern(p, voices);
 }
 
-static void start_player(Player *p, int song, int nv, int chan0)
+static void note(Player *p, Voice *x, unsigned int code, unsigned int v)
 {
-    int i;
-    p->nv = nv;
-    for (i = 0; i < nv; i++) p->chan[i] = chan0 + i;
-    p->on = 1;
-    switch_song(p, song);
-}
-
-static void voice_start(Player *p, int vi, int note, int inst, int gl)
-{
-    Voice *x = &p->v[vi];
-    const unsigned char *r;
-    int ip = rd16(p->d + p->itab + 2 * inst);
-    int tgt = note << 8;
-    r = p->d + ip;
+    const unsigned char *i = p->data + rd16(p->instruments + x->track[0]);
+    short target = (short)((code - 1) << 8);
+    int step;
+    x->inst = i;
+    x->gl = x->track[1];
+    x->track += 2;
     x->gate = 1;
-    x->gl = gl;
-    x->alive = 1;
-    x->ip = ip;
-    x->ea = (unsigned long)rd16(r + 0);
-    x->df = (unsigned long)rd16(r + 2);
-    x->sus = (unsigned long)rd16(r + 4);
-    x->rf = (unsigned long)rd16(r + 6);
-    x->eph = 0;
-    if (!(r[14] && x->hasp)) x->cur = tgt;
-    x->tgt = tgt;
-    x->hasp = 1;
-    x->slide = r[14];
-    x->arpi = 0;
-    x->wavei = 0;
-    x->vd = r[11];
-    x->vq = 0;
-    x->vc = 0;
-    x->vs = r[12];
-    x->vstep = r[13];
-    x->vv = 0;
-    x->pw.val = rd16(r + 15);
-    x->pw.ph = 0;
-    x->pw.frm = rd16(r + 18);
-    x->pw.to = rd16(r + 20);
-    x->pw.step = r[17];
-    x->pw.rnd = 1;
-    if (r[22]) {
-        p->fmode = 1;
-        p->owner = vi;
-        p->f.val = r[23];
-        p->f.ph = 0;
-        p->f.frm = r[23];
-        p->f.to = r[24];
-        p->f.step = r[25];
-        p->f.rnd = r[26];
+    x->attack = snd_env_dir + rd16(i);
+    x->decay = snd_env_dir + rd16(i + 2);
+    x->release = snd_env_dir + rd16(i + 4);
+    if (!x->has_pitch || !i[21]) x->cur = target;
+    x->tgt = target;
+    x->has_pitch = 1;
+    x->wave = i + INST_HEAD;
+    x->wave_last = x->wave + i[8] - 1;
+    x->arp = x->wave_last + 1;
+    x->arp_end = x->arp + i[9];
+    x->arp_start = (i[10] & 128) ? x->arp_end - 1 : x->arp;
+    x->vdelay = i[18];
+    x->vcount = x->vquarter = 0;
+    x->vibrato = 0;
+    x->pw.val = (unsigned short)(i[11] | (i[12] << 8));
+    step = i[13];
+    x->pw.other = (unsigned short)(i[14] | (i[15] << 8));
+    x->pw.target = (unsigned short)(i[16] | (i[17] << 8));
+    x->pw.step = (short)(x->pw.val > x->pw.target ? -step : step);
+    x->pw.round = 1;
+    if (i[22]) {
+        p->route = (unsigned char)(v + 1);
+        p->filter.val = p->filter.other = i[23];
+        p->filter.target = i[24];
+        step = i[25];
+        p->filter.step = (short)(i[23] > i[24] ? -step : step);
+        p->filter.round = i[27];
+        p->res = i[26];
     }
 }
 
-static void voice_update(Player *p, int vi)
+static void oscillator(Voice *x)
 {
-    Voice *x = &p->v[vi];
-    const unsigned char *r = p->d + x->ip;
-    int nw = r[8], na = r[9], arpflags = r[10];
-    int a = 0, vout, k, t;
-
-    if (x->slide && x->cur != x->tgt) {
-        if (x->cur < x->tgt) {
-            x->cur += x->slide;
-            if (x->cur > x->tgt) x->cur = x->tgt;
+    const unsigned char *i = x->inst;
+    int cur = x->cur;
+    int target = x->tgt;
+    int pitch;
+    if (cur != target) {
+        if (cur < target) {
+            cur += i[21];
+            if (cur > target) cur = target;
         } else {
-            x->cur -= x->slide;
-            if (x->cur < x->tgt) x->cur = x->tgt;
+            cur -= i[21];
+            if (cur < target) cur = target;
+        }
+        x->cur = (short)cur;
+    }
+    pitch = cur + x->vibrato;
+    if (x->arp != x->arp_end) {
+        pitch += (int)(signed char)*x->arp++ * 256;
+        if (x->arp == x->arp_end) x->arp = x->arp_start;
+    }
+    if (x->vdelay) --x->vdelay;
+    else if (i[20]) {
+        if (x->vquarter == 0 || x->vquarter == 3) x->vibrato += i[20];
+        else x->vibrato -= i[20];
+        if (++x->vcount == i[19]) {
+            x->vcount = 0;
+            x->vquarter = (x->vquarter + 1) & 3;
         }
     }
-    if (na) {
-        t = r[IN_WAVES + nw + x->arpi];
-        a = (t >= 128) ? t - 256 : t;
-        if (arpflags & 1) {
-            if (x->arpi < na - 1) x->arpi++;
-        } else {
-            x->arpi++;
-            if (x->arpi >= na) x->arpi = 0;
-        }
-    }
-    vout = x->vv;
-    if (x->vd) {
-        x->vd--;
-    } else if (x->vstep) {
-        x->vv += (x->vq == 0 || x->vq == 3) ? x->vstep : -x->vstep;
-        x->vc++;
-        if (x->vc == x->vs) {
-            x->vc = 0;
-            x->vq = (x->vq + 1) & 3;
-        }
-    }
-    t = x->cur + a * 256 + vout;
-    if (t < 0) t = 0;
-    if (t > PITCH_MAX) t = PITCH_MAX;
-    x->ti = (t >> 8) * 16 + ((t >> 4) & 15);
-
-    x->pwv = x->pw.val;
-    walk(&x->pw);
-
-    k = x->wavei;
-    if (k > nw - 1) k = nw - 1;
-    x->code = r[IN_WAVES + k];
-    if (x->wavei < nw - 1) x->wavei++;
+    if (pitch < 0) pitch = 0;
+    if (pitch > PITCH_MAX) pitch = PITCH_MAX;
+    x->pitch = (unsigned short)(pitch >> 4);
+    x->form = *x->wave;
+    if (x->wave != x->wave_last) ++x->wave;
+    x->duty = x->pw.val;
+    if (x->pw.step) walk(&x->pw);
 }
 
-/* the envelope of a voice, for every voice (a voice that was switched off goes on releasing) */
-static void env_step(Voice *x)
+static void envelope(Voice *x, unsigned int ch)
 {
+    unsigned int level = x->level;
+    const unsigned short *page;
+    unsigned int pair;
     if (x->gate) {
-        if (x->eph == 0) {
-            x->lvl += x->ea;
-            if (x->lvl >= MAXLVL) {
-                x->lvl = MAXLVL;
-                x->eph = 1;
-            }
-        } else if (x->lvl > x->sus) {
-            x->lvl = (x->lvl * x->df) >> 16;
-            if (x->lvl < x->sus) x->lvl = x->sus;
-        }
+        if (x->phase == 2) x->phase = 0;
+        if (x->phase == 0 && level == 255) x->phase = 1;
+        if (x->phase == 0) {
+            page = x->attack;
+            if (level >= x->inst[6]) x->phase = 1;
+        } else if (level <= x->inst[7]) {
+            x->rms = (unsigned char)level;
+            ENV(ch, level, level);
+            return;
+        } else page = x->decay;
     } else {
-        x->eph = 2;
-        x->lvl = (x->lvl * x->rf) >> 16;
+        x->phase = 2;
+        page = x->release;
     }
+    pair = snd_env[page[level >> 4] + (level & 15)];
+    x->level = (unsigned char)(pair >> 8);
+    x->rms = (unsigned char)pair;
+    ENV(ch, x->level, x->rms);
 }
 
-/* the registers of one voice for this frame: the period of the cycle that fits (the longest with a period of 124 or
- * more), the band limit the filter asks for, the volume */
-static void voice_out(Player *p, int vi)
+static void voices(Player *p, unsigned int count, unsigned int first)
 {
-    Voice *x = &p->v[vi];
-    int ch = p->chan[vi];
-    int T, s, fam, band, d, vol, per, words;
-    unsigned long addr;
-    long prod;
-
-    vol = 0;
-    if (x->code != W_OFF) vol = (int)((x->lvl * (unsigned long)p->vt) >> 16);
-    T = snd_pitch[x->ti];
-    s = 0;
-    while (s < 3 && ((T << s) >> 4) < PAULA_MIN_PERIOD) s++;
-    per = (T << s) >> 4;
-    words = (64 >> s);                       /* 128 >> s bytes, in words */
-
-    if (x->code == 0) {
-        fam = 0;                             /* triangle */
-    } else if (x->code == 1) {
-        fam = 1;                             /* saw */
-    } else if (x->code == 2) {
-        int xx = x->pwv;
-        if (xx > 2048) xx = 4096 - xx;
-        d = (xx + 256) >> 9;
-        if (d < 1) d = 1;
-        if (d > 4) d = 4;
-        fam = 1 + d;                         /* pulse, 1/8 to 1/2: families 2 to 5 */
-    } else if (x->code == W_NOI) {
-        fam = 6;
-    } else if (x->code == W_BELL) {
-        fam = 7;
-    } else {
-        fam = 0;                             /* off: silent, the volume is 0 */
-    }
-
-    band = 3;
-    if (p->fmode && p->owner == vi) {
-        prod = (long)snd_cut_hz[p->f.val] * (long)T;      /* cut-off / frequency = prod / F16 */
-        if (prod >= 64L * F16) band = 3;
-        else if (prod >= 8L * F16) band = 2;
-        else if (prod >= 3L * F16) band = 1;
-        else band = 0;
-    }
-    addr = ADDR(snd_wave_ptr + snd_wave_at[(fam * 4 + band) * 4 + s]);
-    if (x->code == W_OFF) addr = ADDR(snd_wave_ptr);
-    put(ch, addr, words, per, vol);
-}
-
-static void player_frame(Player *p)
-{
-    int v;
-    for (v = 0; v < p->nv; v++) {
-        Voice *x = &p->v[v];
-        if (x->gl) {
-            x->gl--;
-            if (x->gl == 0) x->gate = 0;
-        }
-        if (p->fr == p->rf[v] && !p->ended) {
-            const unsigned char *cell = p->d + p->rp + 3 * v;
-            int code = cell[0];
-            if (code == 1) {
-                x->gate = 0;
-                x->gl = 0;
-            } else if (code >= 2) {
-                voice_start(p, v, code - 2, cell[1], cell[2]);
+    unsigned int v;
+    for (v = 0; v < count; ++v) {
+        Voice *x = &p->voice[v];
+        if (x->gl && !--x->gl) x->gate = 0;
+        if (!p->ended && p->frame == (p->speed >= 3 ? v : 0)) {
+            if (x->empty) --x->empty;
+            else {
+                unsigned int code = *x->track++;
+                if (code >= 128) x->empty = (unsigned char)(code - 128);
+                else if (code == 0) x->gate = x->gl = 0;
+                else {
+                    note(p, x, code, v);
+                    NOTE(first + v);
+                }
             }
         }
-        if (x->alive) voice_update(p, v);
-        env_step(x);
+        if (x->inst) {
+            if (x->has_pitch) oscillator(x);
+            envelope(x, first + v);
+        }
     }
-    walk(&p->f);
-    for (v = 0; v < p->nv; v++) voice_out(p, v);
+    p->cutoff = (unsigned char)p->filter.val;
+    if (p->filter.step) walk(&p->filter);
+}
 
-    /* the next frame, the next row, the next pattern */
-    p->fr++;
-    if (p->fr < p->speed) return;
-    p->fr = 0;
-    p->row++;
-    p->rp += 9;
-    if (p->row < p->rows || p->ended) return;
+static void advance(Player *p, unsigned int count)
+{
+    unsigned int stride;
+    if (++p->frame < p->speed) return;
+    p->frame = 0;
+    if (++p->row < p->rows) return;
     p->row = 0;
-    p->pidx++;
-    if (p->pend >= 0) {
-        int song = p->pend;
-        p->pend = -1;
-        switch_song(p, song);
-    } else if (p->pidx == p->plen) {
+    if (p->ended) return;
+    if (p->pending != NO_REQUEST) {
+        switch_song(p, p->pending, count);
+        return;
+    }
+    stride = 2 * count;
+    if (++p->pattern == p->count) {
         if (p->once) {
             p->ended = 1;
-        } else {
-            p->pidx = p->loop;
-            p->rp = pat_base(p);
+            if (count == 1) p->voice[0].gate = p->voice[0].gl = 0;
+            return;
         }
-    } else {
-        p->rp = pat_base(p);
+        p->pattern = p->loop;
+        p->entry = p->data + SONG_HEAD + stride * p->loop;
+    } else p->entry += stride;
+    pattern(p, count);
+}
+
+static void output(Player *p, Channel *next, unsigned int count, unsigned int gain)
+{
+    unsigned int scale = ((unsigned short)(p->gain * gain * 17) + 4) >> 3;
+    unsigned int v;
+    for (v = 0; v < count; ++v) {
+        Voice *x = &p->voice[v];
+        unsigned int freq, length, per, g, band, vol, family = x->form;
+        next[v].volume = 0;
+        if (!scale || !x->inst || !x->rms || family == SND_W_OFF) continue;
+        freq = snd_pitch[x->pitch];
+        length = freq >> 12;
+        per = freq & 4095;
+        if ((x->inst[10] & 7) > length) {
+            unsigned int fixed = x->inst[10] & 7;
+            per <<= fixed - length;
+            length = fixed;
+        }
+        if (family == SND_W_PULSE) {
+            unsigned int duty = x->duty;
+            if (duty > 2048) duty = 4096 - duty;
+            duty = (duty + 256) >> 9;
+            if (!duty) duty = 1;
+            family += duty - 1;
+        }
+        band = DRY_BAND;
+        g = snd_dry[family];
+        if (p->route == v + 1) {
+            int diff = p->cutoff - snd_pcut[x->pitch] + SND_FILTER_ZERO;
+            unsigned int filter;
+            if (diff < 0) diff = 0;
+            if (diff >= SND_FILTER_SIZE) diff = SND_FILTER_SIZE - 1;
+            filter = snd_filter[p->res * SND_FILTER_SIZE + diff];
+            band = filter >> 8;
+            g = (unsigned short)(g * (filter & 255)) >> 6;
+        }
+        vol = ((unsigned short)(x->rms * scale) + 128) >> 8;
+        vol = (vol * g + 128) >> 8;
+        if (!vol) vol = 1;
+        if (vol > 64) vol = 64;
+        next[v].volume = (unsigned short)vol;
+        next[v].words = (unsigned short)((family == SND_W_NOISE ? 128U : 64U) >> length);
+        next[v].period = (unsigned short)per;
+        next[v].wave = snd_wave_at[(family * SND_BANDS + band) * SND_LENGTHS + length];
     }
+}
+
+/* Paula may finish the current two-byte word after clearing DMA. Wait two
+ * old sample periods rounded up in whole lines, plus the partial first line.
+ * Wait only while rearming a channel that was active in this same frame. */
+static void wait_audio(unsigned int period)
+{
+    unsigned int lines = 2;
+    while (period > 112) {
+        period -= 112;
+        ++lines;
+    }
+#ifdef SND_PC_TEST
+    snd_wait(lines);
+#else
+    {
+        unsigned int line = CUSTOM_WORD(REG_VHPOS) & 0xff00;
+        do {
+            unsigned int next;
+            do next = CUSTOM_WORD(REG_VHPOS) & 0xff00; while (line == next);
+            line = next;
+        } while (--lines);
+    }
+#endif
+}
+
+static void paula(Channel *next, unsigned int retrigger)
+{
+    unsigned int v, stop = 0, start = 0, bit = 1, period = 0, reg = REG_AUD;
+    for (v = 0; v < 4; ++v, bit <<= 1) {
+        if (dma & bit) {
+            if (!next[v].volume || next[v].words != channels[v].words || (retrigger & bit)) {
+                stop |= bit;
+                if (next[v].volume && channels[v].period > period) period = channels[v].period;
+            }
+        }
+        if (next[v].volume && (!(dma & bit) || (stop & bit))) start |= bit;
+    }
+    if (stop) POKE(REG_DMA, stop);
+    if (period) wait_audio(period);
+    for (v = 0; v < 4; ++v, reg += 16) {
+        Channel *have = &channels[v];
+        Channel *want = &next[v];
+        if (want->volume) {
+            if (have->wave != want->wave) {
+                unsigned long addr = WAVE_ADDR(want->wave);
+                POKE(reg, addr >> 16);
+                POKE(reg + 2, addr);
+                have->wave = want->wave;
+            }
+            if (have->words != want->words) {
+                POKE(reg + 4, want->words);
+                have->words = want->words;
+            }
+            if (have->period != want->period) {
+                POKE(reg + 6, want->period);
+                have->period = want->period;
+            }
+        }
+        if (have->volume != want->volume) {
+            POKE(reg + 8, want->volume);
+            have->volume = want->volume;
+        }
+    }
+    if (start) POKE(REG_DMA, 0x8000 | start);
+    dma = (unsigned char)((dma & ~stop) | start);
 }
 
 void snd_start(void)
 {
-    int ch;
-    for (ch = 0; ch < 4; ch++) {
-        c_addr[ch] = 0xFFFFFFFFUL;
-        c_words[ch] = -1;
-        c_per[ch] = -1;
-        c_vol[ch] = -1;
+    unsigned int v;
+    snd_stop();
+    for (v = 0; v < 4; ++v) {
+        channels[v].wave = 65535;
+        channels[v].words = channels[v].period = channels[v].volume = 0;
     }
-    tune_p.on = 0;
-    fx_p.on = 0;
-    started = 1;
-    for (ch = 0; ch < 4; ch++) silence(ch);          /* pointer, length, period first: DMA loads them when it starts */
-    POKE(REG_DMACON, 0x8000 | 0x0200 | 0x000F);     /* DMA on, channels 0 to 3 */
+    master = 8;
+    POKE(REG_ADK, 0x00ff);
+    POKE(REG_DMA, MASTER_DMA);
+    running = 1;
 }
 
 void snd_stop(void)
 {
-    int ch;
-    for (ch = 0; ch < 4; ch++) silence(ch);
-    POKE(REG_DMACON, 0x000F);                       /* the four channels off */
-    tune_p.on = 0;
-    fx_p.on = 0;
-    started = 0;
+    unsigned int v;
+    running = dma = 0;
+    POKE(REG_DMA, AUDIO_DMA);
+    for (v = 0; v < 4; ++v) POKE(REG_AUD + 16 * v + 8, 0);
+    tune.id = effect.id = SND_NO_TUNE;
+    tune_request = effect_request = NO_REQUEST;
+    tune.route = 0;
+    for (v = 0; v < 3; ++v) {
+        tune.voice[v].inst = 0;
+        tune.voice[v].level = 0;
+        tune.voice[v].phase = 2;
+    }
 }
 
-void snd_tune(unsigned char n)
+void snd_tune(unsigned char id)
 {
-    int ch;
-    if (!started) return;
-    if (n == SND_NO_TUNE) {
-        tune_p.on = 0;
-        for (ch = 0; ch < 3; ch++) silence(ch);
-        return;
-    }
-    if (n >= SND_TUNE_COUNT) return;
-    if (tune_p.on && tune_p.song == n && !tune_p.pend) return;
-    if (tune_p.on && !tune_p.ended) {
-        tune_p.pend = n;
-        return;
-    }
-    start_player(&tune_p, n, 3, 0);
+    if (id < SND_TUNE_COUNT || id == SND_NO_TUNE) tune_request = id;
 }
 
-void snd_effect(unsigned char n)
+void snd_effect(unsigned char id)
 {
-    if (!started || n >= SND_FX_COUNT) return;
-    start_player(&fx_p, SND_TUNES + n, 1, CH_FX);
+    if (id < SND_FX_COUNT) effect_request = id;
+}
+
+void snd_volume(unsigned char level)
+{
+    master = level > 8 ? 8 : level;
 }
 
 void snd_vblank(void)
 {
-    if (!started) return;
-    if (tune_p.on) player_frame(&tune_p);
-    if (fx_p.on) player_frame(&fx_p);
+    Channel next[4];
+    unsigned int v, requested, volume, retrigger = 0;
+    if (!running) return;
+    requested = tune_request;
+    tune_request = NO_REQUEST;
+    if (requested == SND_NO_TUNE) {
+        tune.id = SND_NO_TUNE;
+        tune.route = 0;
+        for (v = 0; v < 3; ++v) {
+            tune.voice[v].inst = 0;
+            tune.voice[v].level = 0;
+            tune.voice[v].phase = 2;
+        }
+    } else if (requested != NO_REQUEST) {
+        if (requested == tune.id) tune.pending = NO_REQUEST;
+        else if (tune.id == SND_NO_TUNE || tune.ended) switch_song(&tune, requested, 3);
+        else tune.pending = (unsigned char)requested;
+    }
+    requested = effect_request;
+    effect_request = NO_REQUEST;
+    if (requested != NO_REQUEST) {
+        switch_song(&effect, requested + SND_TUNE_COUNT, 1);
+        retrigger = 8;
+    }
+    for (v = 0; v < 4; ++v) next[v].volume = 0;
+    volume = master;
+    if (tune.id != SND_NO_TUNE) {
+        voices(&tune, 3, 0);
+        output(&tune, next, 3, volume);
+        advance(&tune, 3);
+    }
+    if (effect.id != SND_NO_TUNE) {
+        voices(&effect, 1, 3);
+        output(&effect, next + 3, 1, volume);
+        advance(&effect, 1);
+        if (effect.ended && !effect.voice[0].level) effect.id = SND_NO_TUNE;
+    }
+    paula(next, retrigger);
 }

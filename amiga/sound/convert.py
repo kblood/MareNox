@@ -1,26 +1,5 @@
-#!/usr/bin/env python3
-"""The sound of the Amiga: the wave tables, the pitch table and the tunes, as C data for amiga/sound/music.c.
-
-  python amiga/sound/convert.py [outdir]     writes outdir/sound_data.c, sound_data.h, sound_ids.h (default amiga/sound/built)
-
-What it makes (the same source as the PC: music/*.mus and web/sound-effects.js, read with tools/music.py):
-- Wave tables for Paula, 8-bit signed, looped. Families: triangle, saw, pulse with four widths (1/8, 1/4, 3/8, 1/2; a
-  wider pulse is the same sound with its sign turned round), noise, and a bell (sine with a third harmonic, for the
-  Quorum's ring modulated glass). Each family in four lengths (128, 64, 32, 16 bytes) and four band limits: the first
-  1, then 3, 8 and all harmonics. The band limit stands in for the SID's filter: a note is sent through the variant
-  whose harmonics are below the cut-off. A table of N bytes has no harmonic above N/2, so a note at the period the
-  chip allows (124 colour clocks at least) never folds back: that is why the lengths are short for high notes.
-  Index 0 of the table is 16 bytes of silence.
-- The pitch table: for each sixteenth of a half tone (97 notes), the chip's period for a 128-byte cycle, times 16,
-  as a 16-bit number T. A table of N bytes plays at period (T << s) >> 4 with N = 128 >> s; so the period of any length
-  is a shift of one number (see music.c).
-- The cut-off in Hz for each filter value 0-255 (the SID's 30 * 2^(cut/255*8)), for choosing the band limit.
-- Each tune and each effect as a song: header, pattern table, instrument table, play list, patterns and instruments.
-  Layout in music.c (the comments there and docs/AMIGA-SOUND.md). The envelopes are turned into per-frame steps
-  here: attack linear, decay and release exponential, with the time the SID's own rates take.
-
-The tunes are the twelve of TUNES below; their ids are in sound_ids.h. Effects are the names of web/sound-effects.js.
-"""
+"""Build the resident Amiga sound bank from the game's scores and effect recipes."""
+import argparse
 import math
 import struct
 import sys
@@ -31,317 +10,301 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "pc")]
-import music  # noqa: E402  (tools/music.py: the parser, the SID's tables and its envelope times)
-import pack_sound  # noqa: E402  (pc/pack_sound.py: the effects as text, read from web/sound-effects.js)
+import music
+import pack_sound
 
-TUNES = ["briefing", "defeat", "mandate-battle", "mandate-calm", "mandate-victory", "quorum-battle", "quorum-calm",
-         "quorum-victory", "remnant-battle", "remnant-calm", "remnant-victory", "title"]
-CLOCK = 3546895                 # PAL colour clock: Paula's clock
-FRAME_CLOCKS = 19705            # the SID's clocks in a frame (1/50 s); the same frame for the Amiga
-MAXLVL = 65535                  # envelope level, 16 bits
-PAULA_MIN_PERIOD = 124          # the shortest period the DMA plays safely
-F16 = CLOCK / 8.0               # T * f = F16: the period of a 128-byte cycle, times 16, times the frequency (443361.9)
-
-# wave families (the code in a song is 0-5; the table family is the same for 0-4, pulse has four)
-FAM_TRI, FAM_SAW, FAM_PUL, FAM_NOI, FAM_BELL = 0, 1, 2, 6, 7      # FAM_PUL + duty index 0-3 is 2-5
-CODE_TRI, CODE_SAW, CODE_PUL, CODE_NOI, CODE_BELL, CODE_OFF = 0, 1, 2, 3, 4, 5
-LENGTHS = [128, 64, 32, 16]     # index 0-3 (s = 0-3: length 128 >> s)
-BANDS = [1, 3, 8, 64]           # harmonics kept: index 0-3
-DUTIES = [1, 2, 3, 4]           # pulse widths in eighths of the cycle: 1/8, 1/4, 3/8, 1/2
-FAMILIES = 8                    # tri, saw, four pulses, noise, bell
-NSONG_TUNES = len(TUNES)
-
-# the instrument record (bytes): see INST_* in music.c
-IN_WAVES = 27
+CLOCK = 3546895
+MIN_PERIOD = 124
+LENGTHS = (128, 64, 32, 16, 8, 4)
+# The centre frequencies of the prepared low-pass waves, in multiples of the note.
+BANDS = (1, 2.8, 6, math.inf)
+TRI, SAW, PULSE, NOISE, RING, OFF = 0, 1, 2, 6, 7, 8
+FAMILIES = OFF
+WAVE_RMS = 0.48
+OUTPUT_GAIN = 0.65
+FILTER_ZERO = 64
+FILTER_SIZE = 128
+ENV_PAGE = 16
 
 
-def u16(v):
-    return struct.pack(">H", int(v) & 0xFFFF)
+def inputs():
+    tunes = [(path.stem, music.load(path)) for path in sorted((ROOT / "music").glob("*.mus"))]
+    effects = [(name, music.parse(score)) for name, score in pack_sound.effects_text()]
+    for name, tune in tunes + effects:
+        if tune.faults:
+            raise music.MusicError(f"{name}: {tune.faults}")
+    return tunes, effects
 
 
-def clamp(v, lo, hi):
-    return max(lo, min(hi, v))
+class Envelopes:
+    """Intern pages of exact SID frame-end level and rounded in-frame RMS."""
 
+    def __init__(self):
+        self.clocks = np.arange(music.PER_FRAME) * music.FRAME_CLOCKS // music.PER_FRAME
+        self.curves = {}
+        self.pages = {}
+        self.directory = []
 
-# ---------------------------------------------------------------- the wave tables
-
-def ideal(fam, n, duty_index=0):
-    """One cycle of n samples of a family, before the band limit. Returned without its mean."""
-    t = np.arange(n) / n
-    if fam == FAM_TRI:
-        x = 4.0 * np.abs(t - 0.5) - 1.0
-    elif fam == FAM_SAW:
-        x = 2.0 * t - 1.0
-    elif FAM_PUL <= fam <= FAM_PUL + 3:
-        d = DUTIES[fam - FAM_PUL] / 8.0
-        x = np.where(t < d, 1.0, -1.0)
-    elif fam == FAM_NOI:
-        x = np.random.default_rng(1000 + n).uniform(-1.0, 1.0, n)
-    elif fam == FAM_BELL:
-        x = np.sin(2 * np.pi * t) + 0.3 * np.sin(6 * np.pi * t)
-    else:
-        raise ValueError(fam)
-    return x - x.mean()
-
-
-def band_table(fam, n, band, scale):
-    """n bytes: the cycle with only the harmonics 1..band, scaled by `scale` (so that the full band has peak 127)."""
-    x = ideal(fam, n)
-    spec = np.fft.rfft(x)
-    if band < len(spec):
-        spec[band + 1:] = 0.0
-    spec[0] = 0.0
-    y = np.fft.irfft(spec, n)
-    q = np.clip(np.round(y * scale), -128, 127).astype(np.int64)
-    return bytes((q & 255).astype(np.uint8).tolist())
-
-
-def build_waves():
-    """Returns (bytes of all tables, the table index list [family][band][length] -> offset). Offset 0 is silence."""
-    body = bytearray(16)                # silence, 16 bytes
-    index = {}
-    for fam in range(FAMILIES):
-        for li, n in enumerate(LENGTHS):
-            full = ideal(fam, n)
-            scale = 127.0 / max(1e-9, float(np.max(np.abs(full))))
-            for bi, band in enumerate(BANDS):
-                table = band_table(fam, n, band, scale)
-                while len(body) % 4:
-                    body.append(0)
-                index[(fam, bi, li)] = len(body)
-                body += table
-    assert len(body) < 65536
-    return bytes(body), index
-
-
-def wave_at(index):
-    """snd_wave_at[(family * 4 + band) * 4 + length]: the offsets, families 0-7 (pulse: 2 + duty index)."""
-    out = []
-    for fam in range(FAMILIES):
-        for bi in range(4):
-            for li in range(4):
-                out.append(index[(fam, bi, li)])
-    return out
-
-
-def pitch_table():
-    """T = CLOCK / (8 * hz), rounded: the period at a 128-byte cycle is T / 16 (music.c). F16 = CLOCK / 8."""
-    out = []
-    for i in range(97 * 16):
-        hz = 440.0 * 2.0 ** ((i / 16.0 - 57) / 12.0)
-        out.append(int(math.floor(F16 * 1.0 / hz + 0.5)))
-    return out
-
-
-def cut_table():
-    return [min(7680, int(round(30 * 2 ** (c / 255.0 * 8)))) for c in range(256)]
-
-
-# ---------------------------------------------------------------- songs
-
-def env_factors(a, d, s, r):
-    """(attack step per frame, decay factor, sustain level, release factor) from the SID's four rates.
-    Factors are 16-bit: level = level * factor >> 16 each frame. The SID's own fall times set the lengths."""
-    frames_a = music.PACE[a] * 255.0 / FRAME_CLOCKS
-    step_a = int(clamp(round(MAXLVL / max(frames_a, 1.0)), 1, MAXLVL))
-    sus = s * 17
-    sus16 = s * 4369                       # 15 -> 65535
-    fall = music.FALL[d]
-    t_dec = max(0.5, (fall[255] - fall[sus]) / FRAME_CLOCKS) if sus < 255 else 1.0
-    if sus16 >= MAXLVL:
-        df = 65535
-    else:
-        df = int(clamp(round(65536 * (sus16 / MAXLVL) ** (1.0 / t_dec)), 0, 65535))
-    fall_r = music.FALL[r]
-    t_rel = max(0.25, fall_r[255] / FRAME_CLOCKS)
-    rf = int(clamp(round(65536 * (1.0 / MAXLVL) ** (1.0 / t_rel)), 0, 65535))
-    return step_a, df, sus16, rf
-
-
-def half_units(hundredths):
-    return music.half_to_units(hundredths)
-
-
-def encode_inst(i):
-    step_a, df, sus16, rf = env_factors(*i.adsr)
-    if i.vib and i.vib[0] > 0:
-        depth, vs, delay = i.vib
-        du = half_units(depth)
-        vstep = max(1, int(math.floor(du / vs + 0.5)))
-    else:
-        vs, delay, vstep = 1, (i.vib[2] if i.vib else 0), 0
-    slide = max(1, half_units(i.slide)) if i.slide else 0
-    if slide > 255:
-        raise SystemExit(f"slide too big in {i.name}")
-    if i.filt:
-        fm, ff, ft, fst, fres, fr = i.filt
-        if fm != 0x10:
-            raise SystemExit(f"{i.name}: only the low-pass filter is in the Amiga player")
-        filt = bytes([1, ff, ft, fst, fr])
-    else:
-        filt = bytes([0, 0, 0, 0, 0])
-    waves = []
-    for w in i.waves:
-        form = w & 0xF0
-        ring = w & 0x04
-        if form == 0x10:
-            waves.append(CODE_BELL if ring else CODE_TRI)
-        elif form == 0x20:
-            waves.append(CODE_SAW)
-        elif form == 0x40:
-            waves.append(CODE_PUL)
-        elif form == 0x80:
-            waves.append(CODE_NOI)
+    def curve(self, phase, ad, sr):
+        # Unused ADSR fields cannot affect the result. Share across scores.
+        if phase == 1:
+            ad &= 15
+            sr &= 240
+        elif phase == 2:
+            ad = 0
+            sr &= 15
         else:
-            waves.append(CODE_OFF)
-    arps = [a & 255 for a in i.arps]
-    st, step, frm, to = i.pulse
-    head = (u16(step_a) + u16(df) + u16(sus16) + u16(rf)
-            + bytes([len(waves), len(arps), 1 if i.arp_stay else 0, delay, vs, vstep, slide])
-            + u16(st) + bytes([step]) + u16(frm) + u16(to) + filt)
-    assert len(head) == IN_WAVES, len(head)
-    return head + bytes(waves) + bytes(arps)
+            sr &= 240
+        key = phase, ad, sr
+        if key in self.curves:
+            return self.curves[key]
+        at = len(self.directory)
+        self.curves[key] = at
+        table = bytearray()
+        for level in range(256):
+            env, (next_level, _) = music._env((level, phase), phase != 2, ad, sr, self.clocks)
+            rms = round(np.sqrt(np.mean(env * env)))
+            table.extend((next_level, rms))
+        for first in range(0, len(table), 2 * ENV_PAGE):
+            page = bytes(table[first:first + 2 * ENV_PAGE])
+            offset = self.pages.setdefault(page, len(self.pages) * ENV_PAGE)
+            self.directory.append(offset)
+        return at
+
+    def instrument(self, inst, length):
+        head = bytearray(music.inst_bytes(inst))
+        attack, decay, release = (self.curve(phase, *head[:2]) for phase in range(3))
+        # Attack can cross the top within a frame, so the phase transition is
+        # decided from the initial level and the attack clock count.
+        at_top = max(0, 255 - music.FRAME_CLOCKS // music.PACE[head[0] >> 4])
+        head[0] = at_top
+        head[4] = length if not head[4] else length | 128
+        head[1] = (head[1] >> 4) * 17
+        if inst.filt and inst.filt[0] != music.FILTER_BITS["lp"]:
+            raise music.MusicError("Paula bank supports low-pass filter recipes")
+        waves = [RING if w & 4 and w & 16 else {0: OFF, 16: TRI, 32: SAW, 64: PULSE, 128: NOISE}[w & 240]
+                 for w in inst.waves]
+        if any(w & 2 for w in inst.waves):
+            raise music.MusicError("Paula bank does not support oscillator sync")
+        head[music.INST_HEAD:music.INST_HEAD + len(waves)] = bytes(waves)
+        return struct.pack(">3H", attack, decay, release) + head
+
+    def words(self):
+        return struct.unpack(f">{len(self.pages) * ENV_PAGE}H", b"".join(self.pages))
 
 
-def encode_song(t):
-    """A tune (or an effect) as bytes; the header is 16 bytes, then the tables; offsets from the start of the song."""
-    npat, ninst, plen = len(t.pattern_order), len(t.inst_order), len(t.play)
-    pat_index = {n: k for k, n in enumerate(t.pattern_order)}
-    inst_index = {n: k for k, n in enumerate(t.inst_order)}
-    ptab, itab, play = 16, 16 + 2 * npat, 16 + 2 * npat + 2 * ninst
-    pos = play + plen
-    pats, pat_offs = [], []
-    for name in t.pattern_order:
-        blob = bytearray()
-        for row in t.patterns[name].rows:
-            for code, inst, gl in row:
-                blob += bytes([code, inst_index[inst] if inst else 0, gl])
-        pat_offs.append(pos)
-        pats.append(bytes(blob))
-        pos += len(blob)
-    insts, inst_offs = [], []
-    for name in t.inst_order:
-        blob = encode_inst(t.instruments[name])
-        inst_offs.append(pos)
-        insts.append(blob)
-        pos += len(blob)
-    head = bytes([t.speed, t.rows, t.volume, 1 if t.once else 0, 0 if t.once else t.loop, plen, npat, ninst])
-    head += u16(ptab) + u16(itab) + u16(play) + u16(0)
-    data = head + b"".join(u16(o) for o in pat_offs) + b"".join(u16(o) for o in inst_offs)
-    data += bytes(pat_index[n] for n, _ in t.play) + b"".join(pats) + b"".join(insts)
-    assert len(data) == pos
-    assert len(data) < 65536
-    return bytes(data)
+def song_block(tune, envelopes, effect=False):
+    """Each play entry points to shared sparse tracks, as in the C64 bank."""
+    channel_count = 1 if effect else 3
+    instruments = {name: index for index, name in enumerate(tune.inst_order)}
+    highs = dict.fromkeys(instruments, 0)
+    highest_note = max((code - 2 for pat in tune.patterns.values() for row in pat.rows
+                        for code, _, _ in row if code > 1), default=0)
+    for pat in tune.patterns.values():
+        for row in pat.rows:
+            for code, name, _ in row:
+                if name:
+                    highs[name] = max(highs[name], code - 2)
+    pitch_words, _ = pitch()
+    tracks = {}
+    entries = []
+    for name, _ in tune.play:
+        pattern = tune.patterns[name]
+        entry = []
+        for cells in list(zip(*pattern.rows))[:channel_count]:
+            track = bytearray()
+            empty = 0
+            for code, inst, gate in cells:
+                if not code:
+                    empty += 1
+                    continue
+                if empty:
+                    track.append(127 + empty)
+                    empty = 0
+                track.append(code - 1)
+                if code > 1:
+                    track.extend((2 * instruments[inst], gate))
+            if empty:
+                track.append(127 + empty)
+            track = bytes(track)
+            entry.append(track)
+            tracks[track] = 0
+        entries.append(entry)
+
+    play_at = 8
+    inst_at = play_at + 2 * channel_count * len(entries)
+    at = inst_at + 2 * len(instruments)
+    for track in tracks:
+        tracks[track] = at
+        at += len(track)
+    instrument_data = bytearray()
+    instrument_offsets = []
+    for name in instruments:
+        instrument_offsets.append(at + len(instrument_data))
+        inst = tune.instruments[name]
+        # Keeping the playback length stable across an instrument's glide,
+        # arpeggio and vibrato avoids a DMA restart every time pitch crosses
+        # a length boundary. The register still changes on every such frame.
+        hi = highest_note if inst.slide else highs[name]
+        hi += max(inst.arps, default=0)
+        vb = music.inst_bytes(inst)
+        top = min(music.PITCH_MAX, max(0, 256 * hi + vb[13] * vb[14]))
+        length = pitch_words[top >> 4] >> 12
+        instrument_data.extend(envelopes.instrument(inst, length))
+    play = pack_words(tracks[track] for entry in entries for track in entry)
+    assert at + len(instrument_data) < 65536
+    return (bytes((tune.speed, tune.rows, tune.volume, int(tune.once), tune.loop, len(entries)))
+            + pack_words([inst_at]) + play + pack_words(instrument_offsets) + b"".join(tracks)
+            + instrument_data)
 
 
-def parse_checked(text, what):
-    t = music.parse(text)
-    if t.faults:
-        raise SystemExit(f"{what}: {t.faults}")
-    if t.patterns and any(len(p.rows) != t.rows for p in t.patterns.values()):
-        raise SystemExit(f"{what}: rows")
-    return t
+def pack_words(words):
+    words = tuple(words)
+    return struct.pack(f">{len(words)}H", *words)
 
 
-def build_songs():
-    """(bytes of all songs, offsets, names): songs 0-11 are the tunes in TUNES order, 12 on are the effects.
-    Each song starts on an even address; the offsets are from the start of the blob."""
-    songs, names = [], []
-    for name in TUNES:
-        t = parse_checked((ROOT / "music" / f"{name}.mus").read_text(encoding="utf-8"), name)
-        songs.append(encode_song(t))
-        names.append(name)
-    for name, text in pack_sound.effects_text():
-        songs.append(encode_song(parse_checked(text, name)))
-        names.append(name)
-    body = bytearray()
-    offs = []
-    for s in songs:
-        while len(body) % 2:
-            body.append(0)
-        offs.append(len(body))
-        body += s
-    assert len(body) < 65536
-    return bytes(body), offs, names
+def pulse_width(family):
+    return (family - PULSE + 1) / 8
 
 
-# ---------------------------------------------------------------- the C files
-
-def c_bytes(data, per=16):
-    lines = []
-    for i in range(0, len(data), per):
-        lines.append("    " + ", ".join("0x%02x" % b for b in data[i:i + per]) + ",")
-    return "\n".join(lines)
-
-
-def c_words(values, per=8):
-    lines = []
-    for i in range(0, len(values), per):
-        lines.append("    " + ", ".join("%d" % v for v in values[i:i + per]) + ",")
-    return "\n".join(lines)
-
-
-def ident(name):
-    return name.upper().replace("-", "_")
-
-
-def build(outdir):
-    waves, index = build_waves()
-    pitch = pitch_table()
-    cut = cut_table()
-    blob, offs, names = build_songs()
-    n_fx = len(names) - NSONG_TUNES
-    outdir.mkdir(parents=True, exist_ok=True)
-    header_ids = ["/* made by amiga/sound/convert.py: the ids of the tunes and effects (music.h includes this). */",
-                  "#ifndef SND_IDS_H", "#define SND_IDS_H"]
-    for i, name in enumerate(TUNES):
-        header_ids.append("#define SND_TUNE_%s %d" % (ident(name), i))
-    header_ids.append("#define SND_TUNE_COUNT %d" % NSONG_TUNES)
-    for i, name in enumerate(names[NSONG_TUNES:]):
-        header_ids.append("#define SND_FX_%s %d" % (ident(name), i))
-    header_ids.append("#define SND_FX_COUNT %d" % n_fx)
-    header_ids.append("#endif")
-    (outdir / "sound_ids.h").write_text("\n".join(header_ids) + "\n", encoding="utf-8")
-
-    h = ["/* made by amiga/sound/convert.py: the data of the Amiga sound (see music.c). Do not edit. */",
-         "#ifndef SOUND_DATA_H", "#define SOUND_DATA_H",
-         "extern const unsigned char *const snd_wave_ptr;      /* the wave tables (in chip memory) */",
-         "extern const unsigned short snd_wave_at[%d];        /* (family * 4 + band) * 4 + length: offsets */" % (
-             FAMILIES * 16),
-         "extern const unsigned short snd_pitch[%d];          /* 97 notes * 16: T, the period of a 128 cycle * 16 */" % (
-             97 * 16),
-         "extern const unsigned short snd_cut_hz[256];         /* the filter's cut-off in Hz for each value */",
-         "extern const unsigned char snd_songs[];              /* the songs: tunes, then effects */",
-         "extern const unsigned short snd_song_at[%d];" % len(offs),
-         "#define SND_SONGS %d" % len(offs),
-         "#define SND_TUNES %d" % NSONG_TUNES,
-         "#endif"]
-    (outdir / "sound_data.h").write_text("\n".join(h) + "\n", encoding="utf-8")
-
-    c = ["/* made by amiga/sound/convert.py from the tunes and web/sound-effects.js. Do not edit. */",
-         '#include "sound_data.h"', "",
-         "/* the wave tables, in a struct that starts on an even address: Paula ignores bit 0 of a pointer */",
-         "static const struct { unsigned long align; unsigned char b[%d]; } snd_pack = {" % len(waves),
-         "    0UL, {", c_bytes(waves), "    } };",
-         "const unsigned char *const snd_wave_ptr = snd_pack.b;", "",
-         "const unsigned short snd_wave_at[%d] = {" % (FAMILIES * 16), c_words(wave_at(index)), "};", "",
-         "const unsigned short snd_pitch[%d] = {" % (97 * 16), c_words(pitch), "};", "",
-         "const unsigned short snd_cut_hz[256] = {", c_words(cut), "};", "",
-         "const unsigned char snd_songs[%d] = {" % len(blob), c_bytes(blob), "};", "",
-         "const unsigned short snd_song_at[%d] = {" % len(offs), c_words(offs), "};", ""]
-    (outdir / "sound_data.c").write_text("\n".join(c), encoding="utf-8")
-    (outdir / "sound_wave.bin").write_bytes(waves)
-    return {"waves": len(waves), "pitch": 2 * len(pitch), "songs": len(blob), "cut": 512, "fx": n_fx}
+def waveform(family, length, cutoff, repeats):
+    """Fourier synthesis without partials at or above the sample Nyquist limit."""
+    phase = np.arange(length * repeats) / (length * repeats)
+    harmonic = np.arange(1, length * repeats // 2, dtype=float)
+    freq = harmonic / repeats
+    response = np.ones_like(freq) if math.isinf(cutoff) else 1 / np.sqrt(1 + (freq / cutoff) ** 4)
+    if family == NOISE:
+        # A long prepared noise loop keeps individual blows from sounding pitched.
+        rng = np.random.default_rng(16)
+        coeffs = np.exp(2j * np.pi * rng.random(len(harmonic)))
+        response *= np.sinc(freq / 32)
+    elif family == TRI or family == RING:
+        coeffs = -np.where(harmonic % 2, 1 / harmonic ** 2, 0).astype(complex)
+        if family == RING:
+            coeffs = np.where(harmonic == 1, -0.75, coeffs * 2.2)
+            if len(coeffs) >= 2:
+                coeffs[1] = 0.34j
+    elif family == SAW:
+        coeffs = 1j / harmonic
+    else:
+        # Centred duty cycle keeps the pulse's phase stable across width steps.
+        coeffs = np.sin(np.pi * harmonic * pulse_width(family)) / harmonic
+    values = np.real((response * coeffs) @ np.exp(2j * np.pi * harmonic[:, None] * phase))
+    values = values / np.sqrt(np.mean(values ** 2)) * (128 * WAVE_RMS)
+    return np.clip(np.round(values), -127, 127).astype(np.int8).tobytes()
 
 
-def main(argv):
-    outdir = Path(argv[1]) if len(argv) > 1 else HERE / "built"
-    sizes = build(outdir)
-    print("made in %s: wave tables %d bytes, pitch table %d bytes, songs %d bytes (%d tunes, %d effects), "
-          "cut-off table %d bytes" % (outdir, sizes["waves"], sizes["pitch"], sizes["songs"], NSONG_TUNES,
-                                      sizes["fx"], sizes["cut"]))
-    return 0
+def waves():
+    bank = bytearray()
+    offsets = []
+    cache = {}
+    for family in range(FAMILIES):
+        for cutoff in BANDS:
+            for length in LENGTHS:
+                repeats = 2 if family == NOISE else 1
+                wave = waveform(family, length, cutoff, repeats)
+                if wave not in cache:
+                    cache[wave] = len(bank)
+                    bank.extend(wave)
+                offsets.append(cache[wave])
+    return bytes(bank), offsets
+
+
+def pitch():
+    words, cutoff = [], []
+    for f in music.fine_table(*music.freq_tables())[:music.PITCH_MAX // 16 + 1]:
+        hz = f * music.CLOCK / 2**24
+        index, period = next((index, max(MIN_PERIOD, round(CLOCK / (length * hz))))
+                             for index, length in enumerate(LENGTHS)
+                             if CLOCK / (length * hz) >= MIN_PERIOD - 0.5)
+        words.append(index << 12 | period)
+        cutoff.append(round(255 / 8 * math.log2(hz / 30)))
+    return words, cutoff
+
+
+def gain_tables(resonances):
+    # The AC power of the source shapes. A pulse has duty-dependent DC, which
+    # the Amiga output removes, so only its AC power is matched.
+    raw = [1 / math.sqrt(3), 1 / math.sqrt(3)]
+    raw += [2 * math.sqrt(pulse_width(w) * (1 - pulse_width(w))) for w in range(PULSE, NOISE)]
+    raw += [1 / math.sqrt(3), 1 / math.sqrt(3)]
+    dry = [round(64 * OUTPUT_GAIN * rms / WAVE_RMS) for rms in raw]
+    filt = []
+    # Band and gain at a log cutoff difference in units of the SID cutoff register.
+    for res in range(resonances):
+        for i in range(-FILTER_ZERO, FILTER_SIZE - FILTER_ZERO):
+            ratio = 2 ** (i * 8 / 255)
+            omega = 1 / ratio
+            q = 0.5 + 0.5 * res
+            response = 1 / math.hypot(1 - omega**2, omega / q)
+            band = sum(ratio > x for x in (1.7, 4, 10))
+            filt.append(band << 8 | max(1, min(255, round(64 * response))))
+    return dry, filt
+
+
+def write_array(ctype, name, data, prefix=""):
+    lines = [", ".join(str(x) for x in data[i:i+16]) + "," for i in range(0, len(data), 16)]
+    return f"const {ctype} {name}[{len(data)}]{prefix} = {{\n    " + "\n    ".join(lines) + "\n};\n"
+
+
+def build(out):
+    tunes, effects = inputs()
+    env = Envelopes()
+    blob = bytearray()
+    sizes, offsets = {}, []
+    for effect, scores in enumerate((tunes, effects)):
+        for name, tune in scores:
+            block = song_block(tune, env, effect=bool(effect))
+            sizes[name] = len(block)
+            offsets.append(len(blob))
+            blob.extend(block)
+    wave, wave_offsets = waves()
+    periods, cutoff = pitch()
+    resonances = 1 + max(i.filt[4] for _, t in tunes + effects for i in t.instruments.values() if i.filt)
+    dry, filt = gain_tables(resonances)
+    out.mkdir(parents=True, exist_ok=True)
+    fields = [
+        ("unsigned char", "snd_wave", wave),
+        ("unsigned short", "snd_wave_at", wave_offsets),
+        ("unsigned short", "snd_pitch", periods),
+        ("signed char", "snd_pcut", cutoff),
+        ("unsigned char", "snd_dry", dry),
+        ("unsigned short", "snd_filter", filt),
+        ("unsigned short", "snd_env_dir", env.directory),
+        ("unsigned short", "snd_env", env.words()),
+        ("unsigned char", "snd_songs", bytes(blob)),
+        ("unsigned short", "snd_song_at", offsets),
+    ]
+    defs = {"SND_FILTER_ZERO": FILTER_ZERO, "SND_FILTER_SIZE": FILTER_SIZE}
+    for name in ("TRI", "SAW", "PULSE", "NOISE", "RING", "OFF"):
+        defs["SND_W_" + name] = globals()[name]
+    defs["SND_BANDS"] = len(BANDS)
+    defs["SND_LENGTHS"] = len(LENGTHS)
+    ids = {f"SND_{kind}_COUNT": len(scores) for kind, scores in (("TUNE", tunes), ("FX", effects))}
+    for kind, scores in (("TUNE", tunes), ("FX", effects)):
+        ids.update((f"SND_{kind}_{name.upper().replace('-', '_')}", i) for i, (name, _) in enumerate(scores))
+    notice = "/* Generated by amiga/sound/convert.py. */\n"
+    (out / "sound_ids.h").write_text(notice + "".join(f"#define {k} {v}\n" for k, v in ids.items()), encoding="ascii")
+    (out / "sound_data.h").write_text(notice + "".join(f"#define {k} {v}\n" for k, v in defs.items())
+                                      + "".join(f"extern const {t} {n}[{len(d)}];\n" for t, n, d in fields), encoding="ascii")
+    (out / "sound_data.c").write_text(notice + '#include "sound_data.h"\n'
+                                     + "".join(write_array(t, n, d, ' __attribute__((section(".chip.sound"), aligned(2)))'
+                                                           if n == "snd_wave" else "") for t, n, d in fields), encoding="ascii")
+    (out / "sound_wave.bin").write_bytes(wave)
+    frames = [t.speed * t.rows * len(t.play) + (60 if t.once else t.speed * t.rows) for _, t in tunes]
+    (out / "sound_frames.h").write_text(notice + "static const unsigned short sound_frames[] = {"
+                                        + ", ".join(map(str, frames)) + "};\n", encoding="ascii")
+    return sizes, {n: len(d) * (2 if t == "unsigned short" else 1) for t, n, d in fields}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path, nargs="?", default=HERE / "built")
+    args = parser.parse_args()
+    sizes, sections = build(args.out)
+    print(f"{len(sizes)} scores ({sections['snd_songs']} bytes), {sections['snd_wave']} bytes of chip waves, "
+          f"{sum(sections.values())} bytes of data")
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    main()

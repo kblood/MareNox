@@ -1,35 +1,48 @@
-/* The PC test of amiga/sound/music.c: plays one tune or one effect for a number of frames and prints every write to a
- * register (the stand-in of snd_poke) and the frame it was made in. paula.py reads this and plays the four voices.
- *
- *   harness t <tune> <frames>      the tune SND_TUNE_* (0-11)
- *   harness f <effect> <frames>    the effect SND_FX_* (0-27)
- *
- * Output: "f k" before the vertical blank of frame k, then "w offset value" for each register write of that frame.
- * Writes before "f 0" (the start and the first tune) belong to frame 0. Nothing is played: it writes text only. */
+/* Host harness for the exact player C source. Prints a frame-stamped trace. */
 #include <stdio.h>
 #include <stdlib.h>
 #include "music.h"
 
-void snd_poke(unsigned int off, unsigned int val)
+void snd_poke(unsigned int reg, unsigned int val)
 {
-    printf("w %u %u\n", off, val);
+    printf("w %u %u\n", reg, val);
+}
+
+void snd_wait(unsigned int lines)
+{
+    printf("h %u\n", lines);
+}
+
+void snd_note(unsigned int ch)
+{
+    printf("n %u\n", ch);
+}
+
+void snd_envelope(unsigned int ch, unsigned int level, unsigned int rms)
+{
+    printf("e %u %u %u\n", ch, level, rms);
 }
 
 int main(int argc, char **argv)
 {
-    int id, frames, i;
-    if (argc != 4 || (argv[1][0] != 't' && argv[1][0] != 'f')) {
-        fprintf(stderr, "usage: harness t|f <id> <frames>\n");
-        return 2;
-    }
-    id = atoi(argv[2]);
-    frames = atoi(argv[3]);
+    int frame, at = 2;
+    if (argc < 2 || (argc - 2) % 3) return 2;
     snd_start();
-    if (argv[1][0] == 't') snd_tune((unsigned char)id);
-    else snd_effect((unsigned char)id);
-    for (i = 0; i < frames; i++) {
-        printf("f %d\n", i);
+    for (frame = 0; frame < atoi(argv[1]); ++frame) {
+        printf("f %d\n", frame);
+        while (at < argc && atoi(argv[at]) == frame) {
+            unsigned char id = (unsigned char)atoi(argv[at + 2]);
+            switch (argv[at + 1][0]) {
+            case 't': snd_tune(id); break;
+            case 'e': snd_effect(id); break;
+            case 'v': snd_volume(id); break;
+            case 's': snd_stop(); break;
+            case 'b': snd_start(); break;
+            default: return 2;
+            }
+            at += 3;
+        }
         snd_vblank();
     }
-    return 0;
+    return at != argc;
 }
