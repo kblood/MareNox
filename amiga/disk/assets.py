@@ -2,6 +2,7 @@
 
 From pc/pack_story.py (the story, as the PC and the C64 have it, with the same 16 colours):
   palette            the 16 colours as Amiga OCS words: $0RGB, 4 bits a channel, 32 bytes
+  palette8           the same 16 colours, 8 bits a channel (48 bytes): the story's effects are worked out in these
   pic-NN             the film and story pictures, in the order of the story's picture numbers: 160 x 152 dots of colour
                      numbers 0..15, made into the Amiga's planes: 4 planes one after the other, each row 20 bytes (160 dots,
                      first dot in the top bit), 12 160 bytes a picture. Two bytes width and two bytes height come first.
@@ -112,7 +113,7 @@ def files():
     """(name, data) for the disk, in the order the story uses. Calls pack_story.build (about a minute of work on a PC)."""
     stpic, stscn, _ = pack_story.build()
     palette, pictures, parts, faces, font = split_stpic(stpic)
-    out = [("palette", ocs_palette(palette))]
+    out = [("palette", ocs_palette(palette)), ("palette8", bytes(v for rgb in palette for v in rgb))]
     out += [("pic-%02d" % i, picture_planes(p)) for i, p in enumerate(pictures)]
     out += [("part-%02d" % i, p) for i, p in enumerate(parts)]
     out += [("face-%02d" % i, p) for i, p in enumerate(faces)]

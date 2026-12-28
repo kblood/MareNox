@@ -398,7 +398,7 @@ def game_sources(campaign, sound=False):
     loader += [game / "disk.c", game / "text.c"]
     if not campaign:
         return stub + common + loader + [game / "war_check.c", CORE / "mission.c"] + core_sources()
-    return (stub + common + loader + [game / "ui.c", game / "scene.c",
+    return (stub + common + loader + [game / "ui.c", game / "scene.c", game / "scene_pic.c",
                                game / "campaign.c", game / "main.c", CORE / "mission.c"] + core_sources())
 
 
