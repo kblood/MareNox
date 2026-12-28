@@ -10,6 +10,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { runBattles } from './battle-shots.mjs';
+import { measureLayout } from './layout.mjs';
 
 const [, , bundleArg = 'web/built/mare-nox.html', outArg = 'test-results/shots'] = process.argv;
 const bundle = path.resolve(bundleArg);
@@ -50,6 +51,101 @@ function check(cond, what) {
   if (!cond) throw new Error('check failed: ' + what);
   step('ok   ' + what);
 }
+
+// ---- the layout: six screens at each size (a phone at 390 x 844 and 360 x 640, a phone on its side 844 x 390, the desktops
+// 1280 x 720 and 1920 x 1080); both languages at 390 x 844 and 1280 x 720. Each picture is measured in the page (layout.mjs):
+// a broken rule is an error, so the run fails. The numbers go to layout.txt beside the pictures. ----
+const SIZES = [[390, 844], [360, 640], [844, 390], [1280, 720], [1920, 1080]];
+const layoutLog = [];
+async function layoutPictures() {
+  for (const [vw, vh] of SIZES) {
+    const viewport = { width: vw, height: vh };
+    const mobile = vw <= 900 && vh <= 900;                // a phone or a phone on its side: touch
+    const langs = (vw === 390 && vh === 844) || vw === 1280 ? ['en', 'da'] : ['en'];
+    for (const lang of langs) {
+      const tag = `${vw}x${vh}-${lang}`;
+      const measure = async (page, kind, screen) => {
+        const r = await measureLayout(page, kind, vw, vh);
+        const line = `${screen} ${tag}: ${JSON.stringify(r.facts)} ${r.problems.length ? 'BROKEN' : 'ok'}`;
+        layoutLog.push(line);
+        console.log(line);
+        for (const p of r.problems) errors.push(`layout ${screen} ${tag}: ${p}`);
+        await shot(page, `layout-${screen}-${tag}.png`);
+      };
+      try {
+        // the title
+        {
+          const { context, page } = await openPage(viewport, `test=1&lang=${lang}`, mobile);
+          await page.waitForTimeout(300);
+          await measure(page, 'menu', 'title');
+          await context.close();
+        }
+        // the sides of the campaign
+        {
+          const { context, page } = await openPage(viewport, `test=1&lang=${lang}`, mobile);
+          await page.getByRole('button', { name: lang === 'da' ? 'Kampagne' : 'Campaign', exact: true }).click();
+          await page.waitForTimeout(300);
+          await measure(page, 'cmp', 'sides');
+          await context.close();
+        }
+        // a briefing (the scene of the first mission of the Quorum)
+        {
+          const { context, page } = await openPage(viewport, `test=1&story=quorum-1&lang=${lang}`, mobile);
+          await page.waitForTimeout(12000);
+          await measure(page, 'story', 'briefing');
+          await context.close();
+        }
+        // a war with a chosen building: its list is on the panel
+        {
+          const { context, page } = await openPage(viewport, `test=1&a=0&b=1&map=0&seed=1&ticks=600&lang=${lang}`, mobile);
+          const at = await page.evaluate(() => {
+            const { core } = window.nox;
+            for (let b = 0; b < core.BPS; b++) if (core.b_kind[b] !== 255) return { x: core.b_x[b], y: core.b_y[b] };
+            return null;
+          });
+          check(at !== null, `${tag}: our main building stands`);
+          const p = await page.evaluate(({ x, y }) => window.nox.pageAt(x + 1, y + 1), at);
+          await page.mouse.click(p.x, p.y);
+          await page.waitForFunction(() => window.nox.ui.building !== null, undefined, { timeout: 10000 }).catch(() => {});
+          await page.waitForTimeout(200);
+          await measure(page, 'war', 'war-chosen');
+          await context.close();
+        }
+        // a war at night: the shadow over our main building (the sun's band moves on the core's clock)
+        {
+          const { context, page } = await openPage(viewport, `test=1&a=0&b=1&map=0&seed=1&ticks=0&lang=${lang}`, mobile);
+          const dark = await page.evaluate(() => {
+            const { core } = window.nox;
+            let y0 = 0;
+            for (let b = 0; b < core.BPS; b++) if (core.b_kind[b] !== 255) { y0 = core.b_y[b]; break; }
+            for (let i = 0; i < 600 && !core.dark(y0); i++) window.nox.advance(40);
+            return core.dark(y0);
+          });
+          check(dark, `${tag}: the night is over our main building`);
+          await page.waitForTimeout(200);
+          await measure(page, 'war', 'war-night');
+          await context.close();
+        }
+        // a victory: the end box of a won mission
+        {
+          const { context, page } = await openPage(viewport, `test=1&mission=quorum-1&seed=1&ticks=600&lang=${lang}`, mobile, PROGRESS_INTRO_SEEN);
+          await page.evaluate(() => window.nox.end(true));
+          await page.waitForFunction(() => document.querySelector('.end') !== null, undefined, { timeout: 10000 });
+          await page.waitForTimeout(300);
+          await measure(page, 'end', 'victory');
+          await context.close();
+        }
+      } catch (e) {
+        errors.push(`layout pictures ${tag}: ` + (e && e.message ? e.message.split('\n')[0] : e));
+        step('FAILED layout pictures ' + tag + ': ' + (e && e.message ? e.message.split('\n')[0] : e));
+      }
+    }
+  }
+  writeFileSync(path.join(out, 'layout.txt'), layoutLog.join('\n') + '\n');
+}
+// the progress with the introduction seen (the briefings then play at once in the pictures)
+const PROGRESS_INTRO_SEEN = "localStorage.setItem('mare-nox.campaign.v1', JSON.stringify({won: {}, intro: true, openAll: false}));";
+await layoutPictures();
 
 // ---- the pictures ----
 {
@@ -247,8 +343,6 @@ async function playWithMouse() {
 }
 await playWithMouse();
 
-// the progress with the introduction seen (the briefings then play at once in the pictures)
-const PROGRESS_INTRO_SEEN = "localStorage.setItem('mare-nox.campaign.v1', JSON.stringify({won: {}, intro: true, openAll: false}));";
 // ---- the campaign: the menu, the six missions of a side, the briefing, the first missions at the start and after 60 s,
 // and the two ends (window.nox.end: a won and a lost war) ----
 async function campaignPictures() {

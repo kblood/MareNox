@@ -4,8 +4,8 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
 .mn-root { position: relative; display: flex; flex-direction: row; width: 100%; height: 100%; min-width: 0; min-height: 0; }
 .mn-root > canvas:not(.mn-overlay) { flex: 1 1 auto; min-width: 0; min-height: 0; }
 .mn-overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
-.mn-panel { flex: 0 0 268px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 8px;
-  overflow-y: auto; font: 13px/1.25 Verdana, Arial, sans-serif; color: #f4f8ff; background: #161b2e; border-left: 3px solid #1f93a8; }
+.mn-panel { flex: 0 0 300px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 8px;
+  overflow-y: auto; font: 14px/1.25 Verdana, Arial, sans-serif; color: #f4f8ff; background: #161b2e; border-left: 3px solid #1f93a8; }
 .mn-quorum { background: #161b2e; border-left-color: #1f93a8; color: #b7c2d1; }
 .mn-mandate { background: #2f2d36; border-left-color: #d07a1a; color: #f4f8ff; }
 .mn-remnant { background: #4a2417; border-left-color: #8a4a28; color: #f4f8ff; }
@@ -31,21 +31,23 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
 .mn-off .mn-name, .mn-off .mn-cost { color: #8390a8; }
 .mn-item .mn-txt { display: flex; flex-direction: column; min-width: 0; }
 .mn-name { font-weight: bold; }
-.mn-cost { color: #b7c2d1; font-size: 13px; }
-.mn-why { color: #ffc648; font-size: 13px; }
+.mn-cost { color: #b7c2d1; }   /* the panel's size (14 px, 16 px wide, 13 px on a phone) */
+.mn-why { color: #ffc648; }
 .mn-pic { flex: 0 0 auto; image-rendering: pixelated; background-repeat: no-repeat; }
 .mn-nopic { background: #0b0d17; }
 .mn-bar { height: 4px; width: 100%; background: #0b0d17; border: 1px solid #56617d; box-sizing: border-box; }
 .mn-bar-in { height: 100%; background: #6fe3ea; }
-.mn-msgs { display: flex; flex-direction: column; gap: 2px; min-height: 2em; font-size: 13px; color: #f4f8ff; }
+.mn-msgs { display: flex; flex-direction: column; gap: 2px; min-height: 2em; color: #f4f8ff; }
 .mn-msg { border-left: 2px solid #d07a1a; padding-left: 4px; }
 .mn-tools { display: flex; gap: 6px; }
 .mn-tools .mn-btn { justify-content: center; text-align: center; }
+@media (min-width: 1600px) {
+  .mn-panel { flex-basis: 360px; font-size: 16px; }
+}
 @media (max-width: 720px) {
   .mn-root { flex-direction: column; }
-  .mn-panel { flex: 0 0 auto; width: 100%; max-height: 45vh; border-left: 0; border-top: 3px solid #1f93a8; }
+  .mn-panel { flex: 0 0 auto; width: 100%; max-height: calc(45vh - 56px); font-size: 13px; border-left: 0; border-top: 3px solid #1f93a8; }   /* the top bar (6 + 44) and this panel: under 45 % of the height */
   .mn-mini { width: 120px; height: 120px; }
-  .mn-btn { min-height: 40px; }                    /* a phone's buttons are at least 40 px high */
-  .mn-cost, .mn-why, .mn-msgs { font-size: 13px; }
+  .mn-btn { min-height: 44px; }                    /* a phone's buttons are at least 44 px high */
 }
 `;

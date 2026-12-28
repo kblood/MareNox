@@ -219,9 +219,9 @@ export const CAMPAIGN_CSS = `
 .cmp-strip:empty{display:none}
 .cmp-strip.off{display:none}
 .menu-logo{display:block;width:512px;max-width:100%;height:auto;margin:0 auto 12px;image-rendering:pixelated;image-rendering:crisp-edges}
-.game-save-note{font-size:13px;opacity:.8;margin-left:8px}
+.game-save-note{font-size:14px;opacity:.8;margin-left:8px}
 .cmp-strip p{margin:2px 0}
-.cmp-goal{position:absolute;left:10px;top:44px;max-width:min(88%,460px);color:#ffe9b8;font:13px/1.3 sans-serif;text-shadow:0 0 3px #000;pointer-events:none}
+.cmp-goal{position:absolute;left:10px;top:44px;max-width:min(88%,460px);color:#ffe9b8;font:14px/1.3 sans-serif;text-shadow:0 0 3px #000;pointer-events:none}
 .cmp-goal.off{display:none}
 .cmp-task{position:absolute;left:10px;top:66px;max-width:min(88%,460px);background:rgba(11,15,20,.9);color:#d8e6f0;
   border-left:4px solid #5cc45a;padding:8px 12px;font:14px/1.35 sans-serif;z-index:6}
@@ -230,9 +230,9 @@ export const CAMPAIGN_CSS = `
 .cmp-list{display:flex;flex-direction:column;gap:6px;min-width:300px}
 .cmp-row{display:flex;justify-content:space-between;gap:12px}
 .cmp-row small{opacity:.75}
-.cmp-small{font-size:13px;opacity:.7;margin-top:10px}
-.cmp-note{font-size:13px;line-height:1.3;opacity:.8;margin:-2px 4px 4px}
-.cmp-end-words{margin:8px 0;font:15px/1.35 sans-serif;color:#ffe9b8}
+.cmp-small{font-size:14px;opacity:.7;margin-top:10px}
+.cmp-note{font-size:14px;line-height:1.3;opacity:.8;margin:-2px 4px 4px}
+.cmp-end-words{margin:8px 0;font:16px/1.35 sans-serif;color:#ffe9b8}
 .cmp-end-words p{margin:2px 0}
 `;
 

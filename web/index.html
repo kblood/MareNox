@@ -22,7 +22,7 @@
   .setup { display: flex; flex-direction: column; gap: 12px; width: min(560px, 92vw); padding: 18px; box-sizing: border-box;
     background: #161b2e; border-left: 3px solid #1f93a8; }
   .setup-row { display: flex; flex-direction: column; gap: 4px; }
-  .setup-label { color: #b7c2d1; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+  .setup-label { color: #b7c2d1; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
   .setup-opts { display: flex; flex-wrap: wrap; gap: 6px; }
   .setup-opts .mn-btn { width: auto; }
   .setup-seed { width: 110px; font: inherit; padding: 5px; background: #0b0d17; color: #f4f8ff; border: 1px solid #56617d; }
@@ -43,25 +43,33 @@
   .story { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .stage { display: block; width: min(100vw, calc((100vh - 52px) * 1.6)); height: auto; image-rendering: pixelated; }
   .story-bar { display: flex; gap: 12px; align-items: center; width: min(100vw, calc((100vh - 52px) * 1.6)); padding: 6px 4px; box-sizing: border-box; }
-  .story-hint { flex: 1; color: #b7c2d1; font-size: 13px; }
+  .story-hint { flex: 1; color: #b7c2d1; font-size: 14px; }
   .mn-btn.story-back { width: auto; }
+  /* the big screens: the words of a menu and of a war are 16 px at 1600 wide and more (the test measures) */
+  @media (min-width: 1600px) {
+    .menu-box .mn-btn, .setup .mn-btn, .setup-seed, .end-line, .end-go .mn-btn, .story-hint, .setup-label { font-size: 16px; }
+    .menu-box.cmp-page .cmp-note, .menu-box.cmp-page .cmp-row small, .menu-box.cmp-page .cmp-small { font-size: 16px; }
+    .game-bar .mn-btn, .game-clock { font-size: 16px; }
+    .cmp-goal, .cmp-task, .cmp-strip, .cmp-small, .cmp-note, .game-save-note { font-size: 16px; }
+  }
   @media (max-width: 720px) {
-    .menu { flex-direction: column; justify-content: flex-start; gap: 12px; }
+    .menu { flex-direction: column; justify-content: flex-start; gap: 12px; overflow-y: auto; }
     .menu-pic { width: 100%; }
     .menu-box { width: 100%; max-width: 360px; }
     .menu-name { font-size: 24px; margin-bottom: 4px; }
     .menu.cmp-menu .menu-pic { width: 70%; }
     .menu-box.cmp-page { max-width: 520px; }
     .menu-box.cmp-page .mn-btn { font-size: 16px; padding: 10px 12px; }
-    .mn-btn { min-height: 40px; }   /* a phone's buttons are at least 40 px high */
-    .game-bar { left: 6px; right: 6px; top: 6px; flex-wrap: wrap; gap: 4px; }   /* the bar wraps on a phone, the words stay whole */
-    .game-bar .mn-btn { padding: 4px 8px; font-size: 13px; min-height: 44px; }   /* a finger's target: 44 px high */
+    .mn-btn { min-height: 44px; }   /* a phone's buttons are at least 44 px high */
+    /* the war's top line is one row of 44 px buttons (Danish words too): 6 + 44 px, the clock last */
+    .game-bar { left: 6px; right: 6px; top: 6px; flex-wrap: nowrap; gap: 3px; }
+    .game-bar .mn-btn { padding: 0 4px; font-size: 13px; min-width: 44px; min-height: 44px; white-space: nowrap; }
     .game-bar .mn-btn.game-speed { min-width: 44px; }                           /* x1 x2 x4: 44 px wide as well */
-    .game-clock { padding: 3px 6px; font-size: 13px; min-height: 44px; box-sizing: border-box; display: flex; align-items: center; }
-    .mn-root .cmp-goal { left: 8px; top: 98px; max-width: calc(100% - 16px); font-size: 13px; }   /* under the bar (two rows of 44 px: 6 + 44 + 4 + 44), even when it wraps */
-    .mn-root .cmp-task { left: 8px; top: 122px; max-width: calc(100% - 16px); font-size: 13px; }
+    .game-clock { padding: 0 4px; font-size: 13px; min-height: 44px; box-sizing: border-box; display: flex; align-items: center; white-space: nowrap; }
+    .mn-root .cmp-goal { left: 8px; top: 56px; max-width: calc(100% - 16px); font-size: 13px; }   /* under the bar, 6 + 44 + 6 */
+    .mn-root .cmp-task { left: 8px; top: 96px; max-width: calc(100% - 16px); font-size: 13px; }
     .mn-root .cmp-strip { width: calc(100% - 16px); max-width: 360px; font-size: 14px; }
-    .end { width: calc(100% - 24px); max-width: 400px; min-width: 0; padding: 14px 16px; top: 98px; transform: translateX(-50%); max-height: calc(55vh - 104px); overflow-y: auto; }   /* the map's part of the screen, under the bar: not over the panel */
+    .end { width: calc(100% - 24px); max-width: 400px; min-width: 0; padding: 14px 16px; top: 60px; transform: translateX(-50%); max-height: calc(55vh - 66px); overflow-y: auto; }   /* the map's part of the screen, under the bar: not over the panel */
     .end-title { font-size: 22px; }
     .end-go .mn-btn { white-space: normal; }
   }
