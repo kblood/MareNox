@@ -42,8 +42,8 @@ da = "På pause"
 en = "%d chosen"
 da = "%d valgt"
 [power_short]
-en = "Power short: half pace"
-da = "Lidt strøm: halv fart"
+en = "Too little power: all works slower"
+da = "For lidt strøm: alt går langsommere"
 [hint_place]
 en = "Click a green square to build"
 da = "Klik på et grønt felt for at bygge"
@@ -141,8 +141,8 @@ da = "For langt fra basen"
 en = "Not on sand or dark sand"
 da = "Ikke på sand eller mørkt sand"
 [r_blocked]
-en = "Blocked"
-da = "Spærret"
+en = "No room here"
+da = "Ikke plads her"
 [r_max]
 en = "No room for more"
 da = "Ingen plads til flere"
