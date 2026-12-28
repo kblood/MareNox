@@ -120,6 +120,8 @@ const freeSquares = (id, x0, y0, n) => page.evaluate(({ id, x0, y0, n }) => {
 async function clickTile(x, y, button = 'left') {
   await page.evaluate(({ x, y }) => nox.centre(x, y), { x, y });
   const at = await page.evaluate(({ x, y }) => nox.pageAt(x, y), { x, y });
+  await page.mouse.move(at.x, at.y);
+  await page.waitForTimeout(120);
   await page.mouse.click(at.x, at.y, { button });
   await page.waitForTimeout(250);
 }
@@ -140,10 +142,11 @@ async function build(id, label, x0, y0) {
   for (const s of cands) {
     const before = await page.evaluate(() => nox.core.g_nb[0]);
     await clickTile(s.x, s.y);
-    const placed = await page.waitForFunction((n) => nox.core.g_nb[0] > n, before, { timeout: 4000 }).then(() => true, () => false);
-    if (placed) { ok(label + ' placed at ' + s.x + ',' + s.y); return true; }
     const why = await page.locator('.mn-msgs').innerText().catch(() => '');
-    step('try ' + label + ' at ' + s.x + ',' + s.y + ' did not place; the panel says: ' + why.replace(/\s+/g, ' ').slice(0, 140));
+    const placed = await page.waitForFunction((n) => nox.core.g_nb[0] > n, before, { timeout: 3000 }).then(() => true, () => false);
+    if (placed) { ok(label + ' placed at ' + s.x + ',' + s.y); return true; }
+    const placing = await page.evaluate(() => nox.ui.placing);
+    step('try ' + label + ' at ' + s.x + ',' + s.y + ' did not place (still placing: ' + placing + '); the panel says: ' + why.replace(/\s+/g, ' ').slice(0, 140));
   }
   await page.keyboard.press('Escape');
   miss(label + ' not placed near ' + x0 + ',' + y0);
@@ -173,6 +176,7 @@ await page.locator('.cmp-row').nth(0).click();
 const quorumIn = await throughStory(240000, 'quorum');
 if (!quorumIn) miss('the war of quorum-1 did not start');
 await warStarted(60000);
+step('quorum war: ticks at the first look ' + (await page.evaluate(() => nox.core.ticks())));
 await shot('03-quorum-war-start');
 const taskText = await page.locator('.cmp-task').innerText().catch(() => '');
 const topText = await page.evaluate(() => document.querySelector('.game-speed').parentElement.innerText);
@@ -263,6 +267,7 @@ if (await throughStory(120000, 'mandate')) {
   await fast();
   await page.waitForTimeout(600);
   await shot('08-mandate-war-start');
+  step('mandate start: landing ' + JSON.stringify(await ownBuilding('landing')) + ' haulers ' + JSON.stringify(await ownUnitsOf('hauler')) + ' ticks ' + (await page.evaluate(() => nox.core.ticks())));
   await build('refinery', 'Refinery', 6, 22);
   await orders(1, 'hauler');
   await leaveWar();
@@ -350,15 +355,16 @@ if (riders.length && shafts.length >= 2) {
   await clickTile(s.x + 1, s.y + 1);
   // the way the rider goes, a tile each second (it must walk: no jump), and a picture each second
   const path = [];
-  for (let i = 0; i < 6; i++) {
-    await page.waitForTimeout(1000);
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(150);
     const at = (await ownUnitsOf('rider'))[0];
-    if (at) path.push(at.x + ',' + at.y);
-    if (i < 4) await shot('14-trial-tunnel-' + i);
+    const key = at ? at.x + ',' + at.y : '-';
+    if (path[path.length - 1] !== key) path.push(key);
+    if (i === 3 || i === 9 || i === 15) await shot('14-trial-tunnel-' + String(i).padStart(2, '0'));
   }
   const after = await ownUnitsOf('rider');
   const moved = before[0] && after[0] && (before[0].x !== after[0].x || before[0].y !== after[0].y);
-  step('tunnel path (a tile a second): ' + [before[0] ? before[0].x + ',' + before[0].y : '?'].concat(path).join(' > '));
+  step('tunnel path (each tile it was on, sampled every 150 ms over 6 s): ' + [before[0] ? before[0].x + ',' + before[0].y : '?'].concat(path).join(' > '));
   if (moved) ok('a rider goes through the tunnel (from ' + before[0].x + ',' + before[0].y + ' to ' + after[0].x + ',' + after[0].y + ')');
   else miss('no rider moved after the click on the shaft');
 } else {
