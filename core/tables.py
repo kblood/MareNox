@@ -78,19 +78,6 @@ def dmg_row(damage, role_row):
     return out
 
 
-def circle_table(maxr=10):
-    rows = []
-    for r in range(maxr + 1):
-        row = []
-        for dy in range(maxr + 1):
-            w = 0
-            while (w + 1) * (w + 1) + dy * dy <= r * r + r:
-                w += 1
-            row.append(w)
-        rows.append(row)
-    return rows
-
-
 def build():
     data = load_roster()
     versus = data["versus"]
@@ -163,7 +150,6 @@ def build():
     H("#define NOX_SUN_TILE_TICKS %d" % int(data["sun"]["tile_ticks"]))
     H("#define NOX_START_SAND %d" % int(data["start"]["sand"]))
     H("#define NOX_START_HELIUM %d" % int(data["start"]["helium"]))
-    H("#define NOX_CIRC_MAX 10")
     H("")
     H("/* units: per kind */")
     unit_fields = [
@@ -209,8 +195,6 @@ def build():
     H("")
     H("/* damage per attacker kind (units then buildings) and target role, times [versus] */")
     H("extern const nox_u8 nox_dmg[NOX_NKINDS * NOX_NROLES];")
-    H("/* half width of a sight circle: nox_circ[r][dy] for radius r and row distance dy, 0..10 */")
-    H("extern const nox_u8 nox_circ[NOX_CIRC_MAX + 1][NOX_CIRC_MAX + 1];")
     H("/* ground number of a letter of the text map, 255 for other letters */")
     H("extern const nox_u8 nox_letter_ground[256];")
     H("")
@@ -282,14 +266,6 @@ def build():
     C("const nox_u8 nox_dmg[NOX_NKINDS * NOX_NROLES] = {")
     for i in range(0, len(dmg), 6):
         C("    " + ", ".join(cint(v) for v in dmg[i:i + 6]) + ",")
-    C("};")
-    C("")
-
-    circ = circle_table()
-    flat = [v for row in circ for v in row]
-    C("const nox_u8 nox_circ[NOX_CIRC_MAX + 1][NOX_CIRC_MAX + 1] = {")
-    for i in range(0, len(flat), 11):
-        C("    {" + ", ".join(cint(v) for v in flat[i:i + 11]) + "},")
     C("};")
     C("")
 

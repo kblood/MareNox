@@ -1,120 +1,113 @@
-/* Sight of the sides and the shadow band. The sight of one side is rebuilt from
- * scratch every NOX_VIS_EVERY ticks (one side per half of that period): rows of
- * bits, a disc per unit and building, cut at boulders in its own row. */
+/* Sight and signal, in cells of 2^NOX_FS tiles: 16 x 16 cells, so a cell's number is one byte. */
 #include "nox_int.h"
 
-nox_u8 in_shadow_row(int y)
+/* half widths of a round spot: radius in cells, rows from the middle */
+static const u8 HW[7][7] = {
+    {0, 0, 0, 0, 0, 0, 0}, {1, 1, 0, 0, 0, 0, 0}, {2, 2, 1, 0, 0, 0, 0}, {3, 3, 2, 1, 0, 0, 0},
+    {4, 4, 3, 3, 1, 0, 0}, {5, 5, 4, 4, 3, 2, 0}, {6, 6, 5, 5, 4, 3, 2}};
+
+/* What stands in this cell sees so far. In the night everybody sees a tile less, the Mandate two. */
+void see_mark(u8 slot, u8 cell, u8 sight, u8 y)
 {
-    return (nox_u8)(((y + NOX_H - g_band) & (NOX_H - 1)) < NOX_SUN_ROWS);
-}
-
-/* Bits from bit i up (LMASK) and bits 0 .. i (RMASK): tables, so that no variable
- * shift runs on the 6502. */
-static const nox_u8 LMASK[8] = {0xFF, 0xFE, 0xFC, 0xF8, 0xF0, 0xE0, 0xC0, 0x80};
-static const nox_u8 RMASK[8] = {0x01, 0x03, 0x07, 0x0F, 0x1F, 0x3F, 0x7F, 0xFF};
-
-/* Sets bits l..r of one row (both the seen-now and the ever-seen rows). */
-static void span(nox_u8 *v, nox_u8 *s, int l, int r)
-{
-    int bl = l >> 3;
-    int br = r >> 3;
-    int b;
-
-    if (bl == br) {
-        v[bl] |= LMASK[l & 7] & RMASK[r & 7];
-        s[bl] |= LMASK[l & 7] & RMASK[r & 7];
-        return;
+    u8 *fog = s_fog[slot];
+    u8 cx = cell & 15, cy = cell >> 4, r, k, w, l, n, row;
+    const u8 *hw;
+    if (NOX_DARK(y)) {
+        r = g_side[slot] == NOX_SIDE_MANDATE ? 2 : 1;
+        sight = sight > r ? (u8)(sight - r) : 1;
     }
-    v[bl] |= LMASK[l & 7];
-    s[bl] |= LMASK[l & 7];
-    for (b = bl + 1; b < br; b++) {
-        v[b] = 0xFF;
-        s[b] = 0xFF;
-    }
-    v[br] |= RMASK[r & 7];
-    s[br] |= RMASK[r & 7];
-}
-
-/* A disc of radius r around cx, cy. A boulder in a row ends the sight in that row
- * (the boulder itself is seen). Coordinates fit in 8 bits: the loops use them so. */
-static void disc(nox_u8 slot, nox_u8 cx, nox_u8 cy, nox_u8 r)
-{
-    signed char dy;
-    nox_u8 row, w, l, rr, xx;
-    const nox_u8 *circ;
-    nox_u8 (*vis)[NOX_ROWBYTES];
-    nox_u8 (*seen)[NOX_ROWBYTES];
-
-    if (r < 1) {
-        r = 1;
-    }
-    if (r > NOX_CIRC_MAX) {
-        r = NOX_CIRC_MAX;
-    }
-    circ = nox_circ[r];
-    vis = s_vis[slot];
-    seen = s_seen[slot];
-    for (dy = -(signed char)r; dy <= (signed char)r; dy++) {
-        signed char ady = dy < 0 ? (signed char)-dy : dy;
-        int ry = (int)cy + dy;
-        if (ry < 0 || ry >= NOX_H) {
-            continue;
+    r = (u8)((sight + (1 << (NOX_FS - 1))) >> NOX_FS);
+    hw = HW[r];
+    for (k = 0; k <= r; k++) {
+        w = hw[k];
+        l = cx >= w ? (u8)(cx - w) : 0;
+        n = (u8)(cx + w);
+        if (n > 15) {
+            n = 15;
         }
-        row = (nox_u8)ry;
-        w = circ[ady];
-        l = (nox_u8)(cx >= w ? cx - w : 0);
-        rr = (nox_u8)(cx + w >= NOX_W ? NOX_W - 1 : cx + w);
-        if (m_rowboulder[row] != 0) {
-            nox_u16 base = (nox_u16)row << NOX_WS;
-            for (xx = cx; xx > l; xx--) {
-                if (ground_at(base + xx - 1) == NOX_G_BOULDER) {
-                    l = xx - 1;
-                    break;
-                }
+        n = (u8)(n - l);
+        if (cy >= k) {
+            u8 i = n, c;
+            row = (u8)(cell - cx - (k << 4) + l);
+            c = row;
+            do {
+                fog[c] = FOG_FRESH;
+                c++;
+            } while (i--);
+        }
+        if (k && cy + k < 16) {
+            u8 i = n, c;
+            row = (u8)(cell - cx + (k << 4) + l);
+            c = row;
+            do {
+                fog[c] = FOG_FRESH;
+                c++;
+            } while (i--);
+        }
+    }
+}
+
+/* The Quorum's signal: how many cores, masts and relays reach a cell. add: 1 or 0xFF. */
+void sig_disc(u8 cell, u8 r, u8 add)
+{
+    u8 cx = cell & 15, cy = cell >> 4, k, w, l, n, c, i;
+    const u8 *hw = HW[r];
+    for (k = 0; k <= r; k++) {
+        w = hw[k];
+        l = cx >= w ? (u8)(cx - w) : 0;
+        n = (u8)(cx + w);
+        if (n > 15) {
+            n = 15;
+        }
+        n = (u8)(n - l);
+        if (cy >= k) {
+            c = (u8)(cell - cx - (k << 4) + l);
+            i = n;
+            do {
+                s_sig[c] = (u8)(s_sig[c] + add);
+                c++;
+            } while (i--);
+        }
+        if (k && cy + k < 16) {
+            c = (u8)(cell - cx + (k << 4) + l);
+            i = n;
+            do {
+                s_sig[c] = (u8)(s_sig[c] + add);
+                c++;
+            } while (i--);
+        }
+    }
+}
+
+/* Every tick: a sixteenth of the fog fades one step, a sixteenth of all eyes look again. */
+void see_tick(void)
+{
+    u8 i, c = (u8)(g_now << 4), v, u, k;
+    for (i = 16; i; i--) {
+        v = s_fog[0][c];
+        if (v > 1) {
+            s_fog[0][c] = (u8)(v - 1);
+        }
+        v = s_fog[1][c];
+        if (v > 1) {
+            s_fog[1][c] = (u8)(v - 1);
+        }
+        c++;
+    }
+    for (u = g_now & 15; u < NOX_UNITS; u += 16) {
+        k = u_kind[u];
+        if (k != NOX_NONE) {
+            see_mark(NOX_USLOT(u), u_cell[u], nox_u_sight[k], u_y[u]);
+            /* old hands of the Mandate mend themselves */
+            if (u_kills[u] >= 5 && u_hp[u] < nox_u_hp[k] && nox_u_side[k] == NOX_SIDE_MANDATE) {
+                u_hp[u]++;
             }
-            for (xx = cx; xx < rr; xx++) {
-                if (ground_at(base + xx + 1) == NOX_G_BOULDER) {
-                    rr = xx + 1;
-                    break;
-                }
-            }
-        }
-        span(vis[row], seen[row], l, rr);
-    }
-}
-
-void see_refresh(nox_u8 slot)
-{
-    int u, b, r, y;
-    nox_u8 kind, row, k;
-
-    for (row = 0; row < NOX_H; row++) {
-        for (k = 0; k < NOX_ROWBYTES; k++) {
-            s_vis[slot][row][k] = 0;
         }
     }
-    for (u = 0; u < NOX_MAX_UNITS; u++) {
-        if (u_kind[u] == NOX_NONE || u_slot[u] != slot) {
-            continue;
+    for (u = g_now & 15; u < NOX_BLDS; u += 16) {
+        k = b_kind[u];
+        if (k != NOX_NONE && b_left[u] == 0) {
+            see_mark(NOX_BSLOT(u), NOX_CELL(b_x[u] + 1, b_y[u] + 1), nox_b_sight[k], b_y[u]);
         }
-        kind = u_kind[u];
-        y = u_y[u];
-        /* in the shadow everybody sees one tile less, Mandate units two */
-        r = nox_u_sight[kind];
-        if (in_shadow_row(y)) {
-            r -= (nox_u_side[kind] == NOX_SIDE_MANDATE) ? 2 : 1;
-        }
-        disc(slot, u_x[u], y, r);
-    }
-    for (b = 0; b < NOX_MAX_BLDS; b++) {
-        if (b_kind[b] == NOX_NONE || b_slot[b] != slot || !(b_flags[b] & BF_DONE)) {
-            continue;
-        }
-        kind = b_kind[b];
-        r = nox_b_sight[kind];
-        if (in_shadow_row(b_y[b])) {
-            r -= 1;
-        }
-        disc(slot, b_x[b] + nox_b_w[kind] / 2, b_y[b] + nox_b_h[kind] / 2, r);
     }
 }

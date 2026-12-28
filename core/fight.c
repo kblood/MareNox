@@ -1,539 +1,360 @@
-/* Fighting: targets (seeks budgeted per tick), shots with reload, minimum range,
- * the damage table, the bonuses (swarm, veterans, shadow and signal for the
- * Quorum), turrets, deaths, crew, flat area hits (glass, driver), healing (mender,
- * veterans) and the crew's sand. C89, no library. */
+/* What a unit does when its time has come: shoot, walk, work or look about. Turrets, wounds, deaths. */
 #include "nox_int.h"
 
-#define TGT_NONE NOX_NONE
+static u8 far(u8 a, u8 b) { return a > b ? (u8)(a - b) : (u8)(b - a); }
 
-static int iabs(int v)
+/* steps outside a stretch of w tiles that begins at a */
+static u8 off(u8 x, u8 a, u8 w)
 {
-    return v < 0 ? -v : v;
-}
-
-static int imax(int a, int b)
-{
-    return a > b ? a : b;
-}
-
-/* The tile of a target (unit or building centre); 0 when it is gone. */
-static nox_u8 target_pos(nox_u8 tgt, int *tx, int *ty)
-{
-    nox_u8 b;
-
-    if (tgt == TGT_NONE) {
-        return 0;
+    if (x < a) {
+        return (u8)(a - x);
     }
-    if (tgt < TGT_BLD) {
-        if (tgt >= NOX_MAX_UNITS || u_kind[tgt] == NOX_NONE) {
-            return 0;
+    a = (u8)(a + w - 1);
+    return x > a ? (u8)(x - a) : 0;
+}
+
+/* Square of the distance from x, y to a target, 255 when it is gone or too far to matter. */
+static u8 dist(u8 x, u8 y, u8 tg)
+{
+    u8 dx, dy, k;
+    if (tg & NOX_BLD) {
+        tg &= 0x7F;
+        k = b_kind[tg];
+        if (k == NOX_NONE) {
+            return 255;
         }
-        *tx = u_x[tgt];
-        *ty = u_y[tgt];
-        return 1;
+        dx = off(x, b_x[tg], nox_b_w[k]);
+        dy = off(y, b_y[tg], nox_b_h[k]);
+    } else {
+        if (u_kind[tg] == NOX_NONE) {
+            return 255;
+        }
+        dx = far(x, u_x[tg]);
+        dy = far(y, u_y[tg]);
     }
-    b = (nox_u8)(tgt & 0x7F);
-    if (b >= NOX_MAX_BLDS || b_kind[b] == NOX_NONE) {
-        return 0;
+    if (dx > 10 || dy > 10) {
+        return 255;
     }
-    *tx = b_x[b] + nox_b_w[b_kind[b]] / 2;
-    *ty = b_y[b] + nox_b_h[b_kind[b]] / 2;
-    return 1;
+    return (u8)(SQ[dx] + SQ[dy]);
 }
 
-static nox_u8 target_slot(nox_u8 tgt)
+static u8 seen(u8 slot, u8 tg)
 {
-    if (tgt < TGT_BLD) {
-        return u_slot[tgt];
+    if (tg & NOX_BLD) {
+        tg &= 0x7F;
+        return s_fog[slot][NOX_CELL(b_x[tg], b_y[tg])] > 1;
     }
-    return b_slot[tgt & 0x7F];
+    return s_fog[slot][u_cell[tg]] > 1;
 }
 
-/* 1 when the tile is seen now by the slot. */
-static nox_u8 seen(nox_u8 slot, int x, int y)
+/* The nearest enemy within r2 (a square), not nearer than least. Units before buildings. */
+static u8 look(u8 slot, u8 x, u8 y, u8 r, u8 r2, u8 least)
 {
-    return (nox_u8)((s_vis[slot][y][x >> 3] >> (x & 7)) & 1);
-}
-
-/* 1 when a target of the other side is still there, seen, and in reach. */
-static nox_u8 tgt_ok(nox_u8 slot, int x, int y, int rng, int minr, nox_u8 tgt)
-{
-    int tx, ty, d;
-
-    if (!target_pos(tgt, &tx, &ty) || target_slot(tgt) == slot) {
-        return 0;
-    }
-    if (!seen(slot, tx, ty)) {
-        return 0;
-    }
-    d = imax(iabs(x - tx), iabs(y - ty));
-    return d <= rng && d >= minr;
-}
-
-/* The nearest target in reach that the slot sees: units first on a tie. */
-static nox_u8 find_target(nox_u8 slot, int x, int y, int rng, int minr)
-{
-    nox_u8 j, b, best = TGT_NONE;
-    int tx, ty, d, bestd = 1000;
-
-    for (j = 0; j < NOX_MAX_UNITS; j++) {
-        if (u_kind[j] == NOX_NONE || u_slot[j] == slot) {
+    u8 best = NOX_NONE, j, end, d, dx, k;
+    const u8 *fog = s_fog[slot];
+    r2++;
+    j = slot ? 0 : NOX_UPS;
+    end = g_utop[slot ^ 1];
+    for (; j < end; j++) {
+        d = u_x[j];
+        dx = d > x ? (u8)(d - x) : (u8)(x - d);
+        if (dx > r) {
             continue;
         }
-        tx = u_x[j];
-        ty = u_y[j];
-        d = imax(iabs(x - tx), iabs(y - ty));
-        if (d <= rng && d >= minr && d < bestd && seen(slot, tx, ty)) {
-            bestd = d;
+        d = u_y[j];
+        d = d > y ? (u8)(d - y) : (u8)(y - d);
+        if (d > r) {
+            continue;
+        }
+        d = (u8)(SQ[d] + SQ[dx]);
+        if (d < r2 && d >= least && u_kind[j] != NOX_NONE && fog[u_cell[j]] > 1) {
+            r2 = d;
             best = j;
         }
     }
-    for (b = 0; b < NOX_MAX_BLDS; b++) {
-        if (b_kind[b] == NOX_NONE || b_slot[b] == slot) {
+    if (best != NOX_NONE) {
+        return best;
+    }
+    j = slot ? 0 : NOX_BPS;
+    end = g_btop[slot ^ 1];
+    for (; j < end; j++) {
+        k = b_kind[j];
+        if (k == NOX_NONE) {
             continue;
         }
-        target_pos(TGT_BLD | b, &tx, &ty);
-        d = imax(iabs(x - tx), iabs(y - ty));
-        if (d <= rng && d >= minr && d < bestd && seen(slot, tx, ty)) {
-            bestd = d;
-            best = TGT_BLD | b;
+        dx = off(x, b_x[j], nox_b_w[k]);
+        if (dx > r) {
+            continue;
+        }
+        d = off(y, b_y[j], nox_b_h[k]);
+        if (d > r) {
+            continue;
+        }
+        d = (u8)(SQ[d] + SQ[dx]);
+        if (d < r2 && d >= least && seen(slot, (u8)(j | NOX_BLD))) {
+            r2 = d;
+            best = (u8)(j | NOX_BLD);
         }
     }
     return best;
 }
 
-/* Swarm: +10 % for each other fighting Quorum unit within 2 tiles, at most +30 %. */
-static nox_u8 swarm_pct(nox_u8 u)
+/* How many of three other Quorum fighters stand within a tile or two and have a target. */
+static u8 swarm(u8 u)
 {
-    int dx, dy, x = u_x[u], y = u_y[u], xx, yy;
-    nox_u8 occ, j, n = 0;
-
-    for (dy = -2; dy <= 2; dy++) {
-        for (dx = -2; dx <= 2; dx++) {
-            xx = x + dx;
-            yy = y + dy;
-            if (xx < 0 || yy < 0 || xx >= NOX_W || yy >= NOX_H || (dx == 0 && dy == 0)) {
-                continue;
-            }
-            occ = m_occ[TILE(xx, yy)];
-            if (occ == 0 || (occ & 0x80)) {
-                continue;
-            }
-            j = (nox_u8)(occ - 1);
-            if (u_kind[j] != NOX_NONE && u_slot[j] == u_slot[u] &&
-                nox_u_side[u_kind[j]] == NOX_SIDE_QUORUM && u_tgt[j] != TGT_NONE) {
-                n++;
-            }
-        }
-    }
-    if (n > 3) {
-        n = 3;
-    }
-    return (nox_u8)(n * 10);
-}
-
-/* base + base * pct / 100, rounded down, at least 1; pct is one of the bonuses used. */
-static nox_u8 with_pct(nox_u8 base, nox_u8 pct)
-{
-    int add = 0, r;
-
-    switch (pct) {
-    case 10:
-        add = base / 10;
-        break;
-    case 15:
-        add = (base * 3) / 20;
-        break;
-    case 20:
-        add = base / 5;
-        break;
-    case 30:
-        add = (base * 3) / 10;
-        break;
-    default:
-        add = 0;
-        break;
-    }
-    r = base + add;
-    if (r < 1) {
-        r = 1;
-    }
-    if (r > 255) {
-        r = 255;
-    }
-    return (nox_u8)r;
-}
-
-/* Reload of a unit's shot: in the shadow a Quorum unit fires at 3/4 of its reload,
- * outside its signal at 3/2 (rounded up). */
-static nox_u8 unit_reload(nox_u8 u)
-{
-    nox_u8 kind = u_kind[u];
-    int r = nox_u_reload[kind];
-
-    if (nox_u_side[kind] == NOX_SIDE_QUORUM) {
-        if (in_shadow_row(u_y[u])) {
-            r = (r * 3) / 4;
-            if (r < 1) {
-                r = 1;
-            }
-        }
-        if (!in_signal(u_slot[u], u_x[u], u_y[u])) {
-            r = (r * 3 + 1) / 2;
-        }
-    }
-    return (nox_u8)r;
-}
-
-/* Damage to a target, a unit (killer: its number or NOX_NONE) or a building. */
-static void hurt(nox_u8 tgt, nox_u8 dmg, nox_u8 killer)
-{
-    nox_u8 b;
-
-    if (tgt < TGT_BLD) {
-        if (u_hp[tgt] <= dmg) {
-            kill_unit(tgt, killer);
-        } else {
-            u_hp[tgt] = (nox_u8)(u_hp[tgt] - dmg);
-        }
-        return;
-    }
-    b = (nox_u8)(tgt & 0x7F);
-    if (b_hp[b] <= dmg) {
-        kill_bld(b);
-    } else {
-        b_hp[b] = (nox_u8)(b_hp[b] - dmg);
-    }
-}
-
-static void unit_fire(nox_u8 u, nox_u8 tgt)
-{
-    nox_u8 kind = u_kind[u], trole, base, pct = 0, eff;
-
-    trole = (tgt < TGT_BLD) ? nox_u_role[u_kind[tgt]] : NOX_ROLE_BUILDING;
-    base = nox_dmg[kind * NOX_NROLES + trole];
-    if (nox_u_side[kind] == NOX_SIDE_QUORUM) {
-        pct = swarm_pct(u);
-    } else if (nox_u_side[kind] == NOX_SIDE_MANDATE && u_kills[u] >= 2) {
-        pct = 15;
-    }
-    eff = with_pct(base, pct);
-    u_rel[u] = unit_reload(u);
-    hurt(tgt, eff, u);
-}
-
-static void unit_fight(nox_u8 u)
-{
-    nox_u8 kind = u_kind[u], slot = u_slot[u], tgt, minr;
-    int x, y, rng;
-
-    if (u_rel[u] > 0) {
-        u_rel[u]--;
-    }
-    if (nox_u_damage[kind] == 0 || nox_u_range[kind] == 0) {
-        return;
-    }
-    x = u_x[u];
-    y = u_y[u];
-    rng = nox_u_range[kind];
-    /* long units cannot hit what is nearer than 2 tiles */
-    minr = (nox_u_role[kind] == NOX_ROLE_LONG) ? 2 : 0;
-    tgt = u_tgt[u];
-    if (tgt != TGT_NONE && !tgt_ok(slot, x, y, rng, minr, tgt)) {
-        tgt = TGT_NONE;
-        u_tgt[u] = TGT_NONE;
-    }
-    if (tgt == TGT_NONE) {
-        if (u_seek[u] > 0) {
-            u_seek[u]--;
-            return;
-        }
-        if (g_seeks == 0 || u_rel[u] != 0) {
-            return;
-        }
-        g_seeks--;
-        tgt = find_target(slot, x, y, rng, minr);
-        u_tgt[u] = tgt;
-        if (tgt == TGT_NONE) {
-            u_seek[u] = NOX_SEEK_WAIT;
-            return;
-        }
-    }
-    if (u_rel[u] != 0) {
-        return;
-    }
-    unit_fire(u, tgt);
-}
-
-/* A turret (a building with range and damage) fires at what it sees in reach. */
-static void turret_fight(nox_u8 b)
-{
-    nox_u8 kind = b_kind[b], slot = b_slot[b], tgt, trole, eff, minr = 0;
-    int x, y, rng;
-
-    if (b_rel[b] > 0) {
-        b_rel[b]--;
-    }
-    if (!(b_flags[b] & BF_DONE) || nox_b_damage[kind] == 0 || nox_b_range[kind] == 0) {
-        return;
-    }
-    x = b_x[b] + nox_b_w[kind] / 2;
-    y = b_y[b] + nox_b_h[kind] / 2;
-    rng = nox_b_range[kind];
-    tgt = b_tgt[b];
-    if (tgt != TGT_NONE && !tgt_ok(slot, x, y, rng, minr, tgt)) {
-        tgt = TGT_NONE;
-        b_tgt[b] = TGT_NONE;
-    }
-    if (tgt == TGT_NONE) {
-        if (b_seek[b] > 0) {
-            b_seek[b]--;
-            return;
-        }
-        if (g_seeks == 0 || b_rel[b] != 0) {
-            return;
-        }
-        g_seeks--;
-        tgt = find_target(slot, x, y, rng, minr);
-        b_tgt[b] = tgt;
-        if (tgt == TGT_NONE) {
-            b_seek[b] = NOX_SEEK_WAIT;
-            return;
-        }
-    }
-    if (b_rel[b] != 0) {
-        return;
-    }
-    trole = (tgt < TGT_BLD) ? nox_u_role[u_kind[tgt]] : NOX_ROLE_BUILDING;
-    eff = nox_dmg[(NOX_NUNITS + kind) * NOX_NROLES + trole];
-    if (eff < 1) {
-        eff = 1;
-    }
-    b_rel[b] = (nox_u8)(nox_b_reload[kind] * (g_lack[slot] ? 2 : 1));
-    hurt(tgt, eff, NOX_NONE);
-}
-
-void fight_tick(void)
-{
-    nox_u8 u, b;
-
-    g_seeks = NOX_SEEK_PER_TICK;
-    for (u = 0; u < NOX_MAX_UNITS; u++) {
-        if (u_kind[u] != NOX_NONE) {
-            unit_fight(u);
-        }
-    }
-    for (b = 0; b < NOX_MAX_BLDS; b++) {
-        if (b_kind[b] != NOX_NONE) {
-            turret_fight(b);
-        }
-    }
-}
-
-/* ---- deaths ---- */
-void kill_unit(nox_u8 j, nox_u8 killer)
-{
-    nox_u8 kind = u_kind[j], slot = u_slot[j];
-    nox_u16 t;
-    int ox = 0, oy = 0;
-
-    if (kind == NOX_NONE) {
-        return;
-    }
-    t = TILE(u_x[j], u_y[j]);
-    if (m_occ[t] == (nox_u8)(j + 1)) {
-        m_occ[t] = 0;
-    }
-    dirty_add(t);
-    if (killer != NOX_NONE && killer < NOX_MAX_UNITS && u_kind[killer] != NOX_NONE &&
-        u_kills[killer] < 255) {
-        u_kills[killer]++;
-    }
-    u_kind[j] = NOX_NONE;
-    u_flags[j] = 0;
-    u_tgt[j] = TGT_NONE;
-    u_job[j] = JOB_NONE;
-    u_carry[j] = 0;
-    g_sig_dirty = 1;
-    /* a Mandate vehicle leaves its crew: a trooper with a third of the health, and
-     * half the vehicle's sand to give back at a landing or bay */
-    if (nox_u_side[kind] == NOX_SIDE_MANDATE &&
-        (kind == NOX_U_HAULER || kind == NOX_U_BULWARK || kind == NOX_U_PETREL ||
-         kind == NOX_U_MENDER || kind == NOX_U_HOPPER)) {
-        if (ring_free(NOX_MOVE_LEGS, u_x[j], u_y[j], 1, 1, 0, 2, &ox, &oy)) {
-            nox_u8 c = unit_make(NOX_U_TROOPER, slot, (nox_u8)ox, (nox_u8)oy);
-            if (c != NOX_NONE) {
-                u_hp[c] = (nox_u8)(nox_u_hp[NOX_U_TROOPER] / 3);
-                u_carry[c] = (nox_u8)(nox_u_sand[kind] / 2);
-                u_home[c] = NOX_NONE;
-            }
-        }
-    }
-}
-
-void kill_bld(nox_u8 b)
-{
-    nox_u8 kind = b_kind[b], slot = b_slot[b], i, j, u, w, h, home;
-    nox_u16 t;
-
-    if (kind == NOX_NONE) {
-        return;
-    }
-    w = nox_b_w[kind];
-    h = nox_b_h[kind];
-    for (j = 0; j < h; j++) {
-        for (i = 0; i < w; i++) {
-            t = TILE(b_x[b] + i, b_y[b] + j);
-            if (m_occ[t] == (nox_u8)(0x80 | b)) {
-                m_occ[t] = 0;
-            }
-            /* rubble: ground for walkers; no building goes on it */
-            if (ground_at(t) != NOX_G_BOULDER) {
-                set_ground(t, NOX_G_RIM);
-            }
-            dirty_add(t);
-        }
-    }
-    g_nb[slot]--;
-    b_kind[b] = NOX_NONE;
-    b_flags[b] = 0;
-    b_qn[b] = 0;
-    b_pn[b] = 0;
-    b_pl[b] = 0;
-    b_bt[b] = 0;
-    b_tgt[b] = TGT_NONE;
-    b_seek[b] = 0;
-    b_fx[b] = NOX_NONE;
-    b_fy[b] = NOX_NONE;
-    g_sig_dirty = 1;
-    /* collectors go to another building of their kind, or stop */
-    for (u = 0; u < NOX_MAX_UNITS; u++) {
-        if (u_kind[u] != NOX_NONE && u_home[u] == b) {
-            home = find_done(kind, slot);
-            u_home[u] = home;
-        }
-    }
-}
-
-/* Flat damage on a rectangle: units standing in it, buildings touching it. */
-void area_hit(int x0, int y0, int w, int h, nox_u8 dmg)
-{
-    nox_u8 j, b;
-    int bx, by, bw, bh;
-
-    for (j = 0; j < NOX_MAX_UNITS; j++) {
-        if (u_kind[j] != NOX_NONE && u_x[j] >= x0 && u_x[j] < x0 + w &&
-            u_y[j] >= y0 && u_y[j] < y0 + h) {
-            hurt(j, dmg, NOX_NONE);
-        }
-    }
-    for (b = 0; b < NOX_MAX_BLDS; b++) {
-        if (b_kind[b] == NOX_NONE) {
-            continue;
-        }
-        bx = b_x[b];
-        by = b_y[b];
-        bw = nox_b_w[b_kind[b]];
-        bh = nox_b_h[b_kind[b]];
-        if (bx < x0 + w && bx + bw > x0 && by < y0 + h && by + bh > y0) {
-            hurt(TGT_BLD | b, dmg, NOX_NONE);
-        }
-    }
-}
-
-/* ---- healing and crew, every tick ---- */
-/* The mender gives 4 hp to the hurt own unit next to it that has the least. */
-static void mend(nox_u8 u)
-{
-    int dx, dy, xx, yy, x = u_x[u], y = u_y[u];
-    nox_u8 occ, j, best = TGT_NONE, slot = u_slot[u];
-
-    for (dy = -1; dy <= 1; dy++) {
-        for (dx = -1; dx <= 1; dx++) {
-            xx = x + dx;
-            yy = y + dy;
-            if ((dx == 0 && dy == 0) || xx < 0 || yy < 0 || xx >= NOX_W || yy >= NOX_H) {
-                continue;
-            }
-            occ = m_occ[TILE(xx, yy)];
-            if (occ == 0 || (occ & 0x80)) {
-                continue;
-            }
-            j = (nox_u8)(occ - 1);
-            if (u_slot[j] != slot || u_hp[j] >= nox_u_hp[u_kind[j]]) {
-                continue;
-            }
-            if (best == TGT_NONE || u_hp[j] < u_hp[best]) {
-                best = j;
-            }
-        }
-    }
-    if (best != TGT_NONE) {
-        j = (nox_u8)(u_hp[best] + 4);
-        if (j > nox_u_hp[u_kind[best]]) {
-            j = nox_u_hp[u_kind[best]];
-        }
-        u_hp[best] = j;
-    }
-}
-
-/* A crew next to an own landing or bay gives its sand back. */
-static void deposit(nox_u8 u)
-{
-    int dx, dy, xx, yy, x = u_x[u], y = u_y[u];
-    nox_u8 occ, b, slot = u_slot[u];
-
-    for (dy = -1; dy <= 1; dy++) {
-        for (dx = -1; dx <= 1; dx++) {
-            xx = x + dx;
-            yy = y + dy;
-            if ((dx == 0 && dy == 0) || xx < 0 || yy < 0 || xx >= NOX_W || yy >= NOX_H) {
-                continue;
-            }
-            occ = m_occ[TILE(xx, yy)];
-            if (!(occ & 0x80)) {
-                continue;
-            }
-            b = (nox_u8)(occ & 0x7F);
-            if (b_kind[b] != NOX_NONE && b_slot[b] == slot && (b_flags[b] & BF_DONE) &&
-                (b_kind[b] == NOX_B_LANDING || b_kind[b] == NOX_B_BAY)) {
-                g_sand[slot] = (nox_u16)(g_sand[slot] + u_carry[u]);
-                u_carry[u] = 0;
-                return;
-            }
-        }
-    }
-}
-
-void heal_tick(void)
-{
-    nox_u8 u, kind;
-
-    for (u = 0; u < NOX_MAX_UNITS; u++) {
-        kind = u_kind[u];
-        if (kind == NOX_NONE) {
-            continue;
-        }
-        if (kind == NOX_U_MENDER) {
-            if (u_aux[u] > 0) {
-                u_aux[u]--;
-            } else {
-                u_aux[u] = NOX_MEND_EVERY;
-                mend(u);
-            }
-        } else if (nox_u_side[kind] == NOX_SIDE_MANDATE && u_kills[u] >= 5) {
-            /* veterans heal 1 hp every 20 ticks */
-            if (u_aux[u] > 0) {
-                u_aux[u]--;
-            } else {
-                u_aux[u] = NOX_VET_EVERY;
-                if (u_hp[u] < nox_u_hp[kind]) {
-                    u_hp[u]++;
+    u16 t = NOX_TILE(u_x[u], u_y[u]);
+    u8 k, o, n = 0, tx = NOX_USLOT(u);
+    for (k = 0; k < 8; k++) {
+        o = m_occ[t + D8[k]];
+        if (o && !(o & NOX_BLD)) {
+            o--;
+            if (NOX_USLOT(o) == tx && u_tgt[o] != NOX_NONE) {
+                if (++n == 3) {
+                    break;
                 }
             }
         }
-        if (u_carry[u] > 0) {
-            deposit(u);
+    }
+    return n;
+}
+
+static u8 plus(u8 v, u8 add)
+{
+    v = (u8)(v + add);
+    return v < add ? 255 : v;
+}
+
+static u8 role_of(u8 tg)
+{
+    return tg & NOX_BLD ? NOX_ROLE_BUILDING : nox_u_role[u_kind[tg]];
+}
+
+static void unit_shoot(u8 u, u8 tg)
+{
+    u8 k = u_kind[u], dmg, tenth, wait, n;
+    dmg = nox_dmg[(u8)(k * 6 + role_of(tg))];
+    wait = nox_u_reload[k];
+    if (k <= NOX_U_RELAY) {
+        tenth = (u8)(((u16)dmg * 13) >> 7);
+        for (n = swarm(u); n; n--) {
+            dmg = plus(dmg, tenth);
+        }
+        if (NOX_DARK(u_y[u])) {
+            wait = (u8)(wait - (wait >> 2));
+        }
+        if (!s_sig[u_cell[u]]) {
+            wait = (u8)(wait + (wait >> 1));
+        }
+    } else if (k <= NOX_U_HOPPER) {
+        if (u_kills[u] >= 2) {
+            dmg = plus(dmg, (u8)(((u16)dmg * 19) >> 7));
+        }
+    }
+    u_shot[u] = (u8)(g_now + wait);
+    event(NOX_EV_SHOT, u, tg, 0);
+    hurt(tg, dmg, u);
+}
+
+/* The mender: 4 hp to the worst hurt friend beside it. */
+static void mend(u8 u)
+{
+    u16 t = NOX_TILE(u_x[u], u_y[u]);
+    u8 k, o, most, best = NOX_NONE, low = 255;
+    for (k = 0; k < 8; k++) {
+        o = m_occ[t + D8[k]];
+        if (o && !(o & NOX_BLD)) {
+            o--;
+            if (NOX_USLOT(o) == NOX_USLOT(u) && u_hp[o] < low && u_hp[o] < nox_u_hp[u_kind[o]]) {
+                low = u_hp[o];
+                best = o;
+            }
+        }
+    }
+    if (best != NOX_NONE) {
+        most = nox_u_hp[u_kind[best]];
+        low = (u8)(low + 4);
+        u_hp[best] = low > most ? most : low;
+        event(NOX_EV_SHOT, u, best, 0);
+    }
+}
+
+/* A crew without its vehicle stands beside a landing or a bay: the sand is given back. */
+static void crew_home(u8 u)
+{
+    u8 b;
+    for (b = NOX_USLOT(u) ? NOX_BPS : 0; b < g_btop[NOX_USLOT(u)]; b++) {
+        if ((b_kind[b] == NOX_B_LANDING || b_kind[b] == NOX_B_BAY) && !b_left[b] && beside(u, b)) {
+            g_sand[NOX_USLOT(u)] += u_load[u];
+            u_load[u] = 0;
+            return;
+        }
+    }
+}
+
+void unit_act(u8 u)
+{
+    u8 k = u_kind[u], tg, r, w, least, d;
+
+    if (nox_u_damage[k]) {
+        r = nox_u_range[k];
+        least = nox_u_role[k] == NOX_ROLE_LONG ? 4 : 0;
+        tg = u_prey[u];
+        if (tg != NOX_NONE) {
+            /* told to get this one: follow it until it is in reach */
+            d = (tg & NOX_BLD) ? b_kind[tg & 0x7F] : u_kind[tg];
+            if (d == NOX_NONE) {
+                u_prey[u] = NOX_NONE;
+                u_mode[u] = NOX_STOP;
+                tg = NOX_NONE;
+            } else {
+                if (tg & NOX_BLD) {
+                    u_tx[u] = b_x[tg & 0x7F];
+                    u_ty[u] = b_y[tg & 0x7F];
+                } else {
+                    u_tx[u] = u_x[tg];
+                    u_ty[u] = u_y[tg];
+                }
+            }
+        } else {
+            tg = u_tgt[u];
+        }
+        if (tg != NOX_NONE) {
+            d = dist(u_x[u], u_y[u], tg);
+            if (d > R2[r] || d < least || !seen(NOX_USLOT(u), tg)) {
+                tg = NOX_NONE;
+            }
+        }
+        if (tg == NOX_NONE && g_seeks) {
+            g_seeks--;
+            tg = look(NOX_USLOT(u), u_x[u], u_y[u], r, R2[r], least);
+        }
+        u_tgt[u] = tg;
+        w = (u8)(u_shot[u] - g_now);
+        if (w == 0 || w > 127) {
+            w = 0;
+            u_shot[u] = g_now;
+        }
+        if (tg != NOX_NONE) {
+            if (w == 0) {
+                unit_shoot(u, tg);
+                w = (u8)(u_shot[u] - g_now);
+            }
+            if (u_mode[u] != NOX_MOVE) {
+                u_wake[u] = (u8)(g_now + w);
+                return;
+            }
+        }
+    } else if (k == NOX_U_MENDER && u_mode[u] == NOX_STOP) {
+        mend(u);
+        u_wake[u] = (u8)(g_now + 10);
+        return;
+    }
+    if (u_job[u] == JOB_HOME && u_home[u] != NOX_NONE && b_kind[u_home[u]] != NOX_NONE && beside(u, u_home[u])) {
+        u_mode[u] = NOX_STOP;
+    }
+    if (u_mode[u] != NOX_STOP) {
+        unit_step(u);
+        return;
+    }
+    if (nox_u_role[k] == NOX_ROLE_COLLECTOR) {
+        job_act(u);
+        return;
+    }
+    if (k == NOX_U_TROOPER && u_load[u]) {
+        crew_home(u);
+    }
+    u_wake[u] = (u8)(g_now + IDLE);
+}
+
+void turret_act(u8 b)
+{
+    u8 k = b_kind[b], slot = NOX_BSLOT(b), tg = b_tgt[b], r = nox_b_range[k], w, d;
+    if (tg != NOX_NONE) {
+        d = dist(b_x[b], b_y[b], tg);
+        if (d > R2[r] || !seen(slot, tg)) {
+            tg = NOX_NONE;
+        }
+    }
+    if (tg == NOX_NONE) {
+        tg = look(slot, b_x[b], b_y[b], r, R2[r], 0);
+    }
+    b_tgt[b] = tg;
+    if (tg == NOX_NONE) {
+        b_wake[b] = (u8)(g_now + IDLE);
+        return;
+    }
+    w = nox_b_reload[k];
+    if (g_lack[slot]) {
+        w = (u8)(w << 1);
+    }
+    b_wake[b] = (u8)(g_now + w);
+    event(NOX_EV_SHOT, (u8)(b | NOX_BLD), tg, 0);
+    hurt(tg, nox_dmg[(u8)((NOX_NUNITS + k) * 6 + role_of(tg))], (u8)(b | NOX_BLD));
+}
+
+static void unit_dies(u8 u)
+{
+    u8 k = u_kind[u], x = u_x[u], y = u_y[u], c;
+    event(NOX_EV_DIE, k, x, y);
+    unit_gone(u);
+    if (nox_u_side[k] == NOX_SIDE_MANDATE && k != NOX_U_TROOPER) {
+        /* the crew gets out, with half the price in its pockets */
+        c = unit_new(NOX_U_TROOPER, x, y);
+        if (c != NOX_NONE) {
+            u_hp[c] = 15;
+            u_load[c] = (u8)(nox_u_sand[k] >> 1);
+        }
+    }
+}
+
+/* by: the unit or building code that did it, NOX_NONE for the sky. */
+void hurt(u8 target, u8 dmg, u8 by)
+{
+    u8 b, slot;
+    if (target & NOX_BLD) {
+        b = target & 0x7F;
+        slot = NOX_BSLOT(b);
+        if (by < NOX_BLD) {
+            g_alarm[slot] = 1;
+            g_alx[slot] = u_x[by];
+            g_aly[slot] = u_y[by];
+        }
+        if (b_hp[b] > dmg) {
+            b_hp[b] = (u8)(b_hp[b] - dmg);
+            return;
+        }
+        bld_gone(b);
+    } else {
+        if (u_hp[target] > dmg) {
+            u_hp[target] = (u8)(u_hp[target] - dmg);
+            /* hit from out of its reach: it goes for the one who did it */
+            if (by < NOX_BLD && u_mode[target] == NOX_STOP && u_tgt[target] == NOX_NONE &&
+                nox_u_damage[u_kind[target]]) {
+                unit_goto(target, NOX_ATTACK, u_x[by], u_y[by]);
+            }
+            return;
+        }
+        unit_dies(target);
+    }
+    if (by < NOX_BLD && u_kills[by] < 255) {
+        u_kills[by]++;
+    }
+}
+
+/* The big weapons: everything in a rectangle, whoever it belongs to. */
+void area_hit(u8 x, u8 y, u8 w, u8 h, u8 dmg)
+{
+    u8 j, k;
+    for (j = 0; j < NOX_UNITS; j++) {
+        if (u_kind[j] != NOX_NONE && !off(u_x[j], x, w) && !off(u_y[j], y, h)) {
+            hurt(j, dmg, NOX_NONE);
+        }
+    }
+    for (j = 0; j < NOX_BLDS; j++) {
+        k = b_kind[j];
+        if (k != NOX_NONE && b_x[j] < x + w && b_x[j] + nox_b_w[k] > x && b_y[j] < y + h &&
+            b_y[j] + nox_b_h[k] > y) {
+            hurt((u8)(j | NOX_BLD), dmg, NOX_NONE);
         }
     }
 }

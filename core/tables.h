@@ -81,7 +81,6 @@
 #define NOX_SUN_TILE_TICKS 80
 #define NOX_START_SAND 400
 #define NOX_START_HELIUM 0
-#define NOX_CIRC_MAX 10
 
 /* units: per kind */
 extern const nox_u8 nox_u_side[NOX_NUNITS];
@@ -119,8 +118,6 @@ extern const nox_u8 nox_b_needs[NOX_NBLDS];
 
 /* damage per attacker kind (units then buildings) and target role, times [versus] */
 extern const nox_u8 nox_dmg[NOX_NKINDS * NOX_NROLES];
-/* half width of a sight circle: nox_circ[r][dy] for radius r and row distance dy, 0..10 */
-extern const nox_u8 nox_circ[NOX_CIRC_MAX + 1][NOX_CIRC_MAX + 1];
 /* ground number of a letter of the text map, 255 for other letters */
 extern const nox_u8 nox_letter_ground[256];
 

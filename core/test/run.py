@@ -1,211 +1,117 @@
 #!/usr/bin/env python3
-"""Test of the rules core on the PC and on the simulated 6502.
+"""Test of the rules core on the PC and on the simulated 6502. About half a minute.
 
-Makes the tables and the maps, builds core/test/main.c with the PC clang and with
-llvm-mos (for mos-sim), runs both and checks:
-  - every rule (R lines) passes, on both machines; no invariant errors (E lines);
-  - the checksum of every tick is the same on the PC and on the sim (the sim runs
-    the first ticks of each phase, the PC all of them);
-  - a computer game ends with a winner on both test maps (PC run);
-  - cycles a tick of nox_tick on the sim: the stress phase (80 units, 48 buildings)
-    has mean and worst at most 45 000; cycles by part are printed;
-  - program and state size on the 6502, from the sim ELF (bytes).
+  - tables and maps are made again from rules/roster.toml and core/maps/*.txt;
+  - every rule in rules.c holds, on the PC and on the 6502;
+  - bench.c (a fight of 80 units, 80 units walking, a computer game) has the same checksums on both;
+  - cycles a tick on the 6502 stay under the limits below;
+  - computer games on the PC end with a winner.
 
-Usage: python core/test/run.py [--strict]
-  --strict: exit 1 also when the cycle goal is missed.
-Exit 1 also on a failed rule, a checksum difference, an invariant error, no winner
-or a failed build.
+Usage: python core/test/run.py [--games N]    N seeds for each pair and map (default 2)
+Tools: PC_CLANG and MOS_BIN in the environment, else the places on the PC where this was written.
 """
 import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CORE = os.path.dirname(HERE)
-BUILT = os.path.join(CORE, "built")
-PC_CLANG = "C:/Program Files/LLVM/bin/clang.exe"
-MOS_BIN = "E:/Devstuff/GameDev/MareNox-tools/llvm-mos/bin"
-MOS_CLANG = MOS_BIN + "/clang.exe"
-MOS_SIM = MOS_BIN + "/mos-sim.exe"
-MOS_OBJDUMP = MOS_BIN + "/llvm-objdump.exe"
-SOURCES = [
-    os.path.join(CORE, "nox.c"),
-    os.path.join(CORE, "move.c"),
-    os.path.join(CORE, "see.c"),
-    os.path.join(CORE, "econ.c"),
-    os.path.join(CORE, "fight.c"),
-    os.path.join(CORE, "ai.c"),
-    os.path.join(CORE, "tables.c"),
-    os.path.join(CORE, "maps", "maps_gen.c"),
-    os.path.join(HERE, "main.c"),
-]
-GOAL_CYCLES = 45000
-LINE_T = re.compile(r"^T (\S+) (\d+) ([0-9a-f]{4}) (\d+)$")
-LINE_P = re.compile(r"^P (\S+) (\S+) (\d+) (\d+)$")
-LINE_W = re.compile(r"^W (\S+) (\d+) (\S+)$")
-SECTION = re.compile(r"^\s*\d+\s+(\S+)\s+([0-9a-fA-F]+)\s")
+OUT = os.path.join(CORE, "built")
+PC = os.environ.get("PC_CLANG", "C:/Program Files/LLVM/bin/clang.exe")
+MOS = os.environ.get("MOS_BIN", "E:/Devstuff/GameDev/MareNox-tools/llvm-mos/bin")
+SRC = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables".split()]
+PARTS = {0: ("fight", 300, 55000), 1: ("walk", 300, 60000), 2: ("game", 1500, 15000)}  # name, ticks, most cycles (mean)
+SIDES = "QMR"
 
 
-def make_tables():
-    for script in ("tables.py", "mapgen.py"):
-        subprocess.run([sys.executable, os.path.join(CORE, script)], check=True,
-                       cwd=CORE, stdout=subprocess.DEVNULL)
+def sh(cmd, limit=120):
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=limit)
+    return r.returncode, r.stdout + r.stderr
 
 
-def build():
-    os.makedirs(BUILT, exist_ok=True)
-    host = os.path.join(BUILT, "host.exe")
-    sim = os.path.join(BUILT, "sim.elf")
-    host_cmd = [PC_CLANG, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror",
-                "-O2", "-o", host] + SOURCES
-    sim_cmd = [MOS_CLANG, "--config=mos-sim.cfg", "-Os", "-Wall", "-o", sim] + SOURCES
-    p1 = subprocess.Popen(host_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    p2 = subprocess.Popen(sim_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    out1 = p1.communicate()[0].decode("utf-8", "replace")
-    out2 = p2.communicate()[0].decode("utf-8", "replace")
-    if p1.returncode != 0:
-        print("PC build failed:\n" + out1)
-        sys.exit(1)
-    if p2.returncode != 0:
-        print("mos build failed:\n" + out2)
-        sys.exit(1)
-    if out1.strip() or out2.strip():
-        print("build messages:\n" + out1 + out2)
-    return host, sim
+def pc(main, name, *opts):
+    exe = os.path.join(OUT, name + ".exe")
+    code, text = sh([PC, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-O2", *opts, os.path.join(HERE, main), *SRC, "-o", exe])
+    if code:
+        raise SystemExit("PC build of %s failed:\n%s" % (main, text))
+    return exe
 
 
-def run(cmd):
-    p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=600)
-    return p.returncode, p.stdout.decode("utf-8", "replace"), p.stderr.decode("utf-8", "replace")
+def mos(main, name, *opts):
+    out = os.path.join(OUT, name + ".sim")
+    code, text = sh([MOS + "/clang.exe", "--config=mos-sim.cfg", "-Os", *opts, os.path.join(HERE, main), *SRC, "-o", out])
+    if code:
+        raise SystemExit("6502 build of %s failed:\n%s" % (main, text))
+    return out
 
 
-def parse(text):
-    r = {"T": {}, "P": [], "W": [], "R": [], "E": [], "END": None, "order": []}
-    for ln in text.splitlines():
-        m = LINE_T.match(ln)
-        if m:
-            r["T"][(m.group(1), int(m.group(2)))] = (m.group(3), int(m.group(4)))
-            r["order"].append((m.group(1), int(m.group(2))))
+def rules(where):
+    if where == "PC":
+        code, text = sh([pc("rules.c", "rules")])
+    else:
+        code, text = sh([MOS + "/mos-sim.exe", mos("rules.c", "rules")])
+    fails = re.findall(r"^FAIL .*$", text, re.M)
+    good = len(re.findall(r"^ok ", text, re.M))
+    done = "0 wrong" in text and good
+    return bool(done), "rules on the %s: %d hold%s" % (where, good, "" if done else "\n  " + "\n  ".join(fails or [text[-400:]]))
+
+
+def bench(part):
+    name, ticks, most = PARTS[part]
+    opts = ["-DNOX_PROF", "-DPART=%d" % part, "-DTICKS=%d" % ticks]
+    _, a = sh([pc("bench.c", name, *opts)])
+    out = mos("bench.c", name, *opts)
+    _, b = sh([MOS + "/mos-sim.exe", out])
+    ta, tb = (re.findall(r"^T \d+ \w{4}$", t, re.M) for t in (a, b))
+    m = re.search(r"mean (\d+) worst (\d+)", b)
+    mean, worst = (int(m.group(1)), int(m.group(2))) if m else (10 ** 9, 10 ** 9)
+    ok = ta == tb and len(ta) == ticks // 25 and mean <= most
+    text = "%-5s checksums %s, cycles a tick: mean %d (limit %d), worst %d\n     %s" % (
+        name, "same" if ta == tb and ta else "DIFFER", mean, most, worst, b.strip().splitlines()[-1].strip())
+    if part == 2:
+        _, s = sh([MOS + "/llvm-size.exe", "-A", out + ".elf"])
+        size = dict(re.findall(r"^\.(text|rodata|bss)\S*\s+(\d+)", s, re.M))
+        text += "\n     bytes with the test's own printf: " + ", ".join("%s %s" % kv for kv in size.items())
+    return ok, text
+
+
+def games(exe, seeds):
+    jobs = [(a, b, m, s) for a in range(3) for b in range(3) if a != b for m in (0, 1) for s in range(1, seeds + 1)]
+    with ThreadPoolExecutor(8) as pool:
+        res = list(pool.map(lambda j: sh([exe, *map(str, j), "20000"])[1].strip().splitlines()[-1], jobs))
+    wins, open_, length = {}, 0, []
+    for (a, b, _, _), line in zip(jobs, res):
+        w = re.search(r": (\w+) at (\d+)", line)
+        if w.group(1) == "none":
+            open_ += 1
             continue
-        m = LINE_P.match(ln)
-        if m:
-            r["P"].append((m.group(1), m.group(2), int(m.group(3)), int(m.group(4))))
-            continue
-        m = LINE_W.match(ln)
-        if m:
-            r["W"].append((m.group(1), int(m.group(2)), m.group(3)))
-            continue
-        if ln.startswith("R "):
-            r["R"].append(ln[2:])
-        elif ln.startswith("E "):
-            r["E"].append(ln)
-        elif ln.startswith("END "):
-            r["END"] = [int(v) for v in ln.split()[1:3]]
-    return r
-
-
-def sizes(elf):
-    """Section sizes of the 6502 ELF: program (code, read-only, initial data) and state (bss)."""
-    rc, out, err = run([MOS_OBJDUMP, "-h", elf])
-    found = {}
-    for ln in out.splitlines():
-        m = SECTION.match(ln)
-        if m:
-            found[m.group(1)] = int(m.group(2), 16)
-    return found
+        length.append(int(w.group(2)))
+        win = a if w.group(1) == "first" else b
+        key = tuple(sorted((a, b)))
+        wins.setdefault(key, {a: 0, b: 0})[win] += 1
+    text = "computer games: %d, without a winner: %d, minutes: %.1f to %.1f" % (
+        len(jobs), open_, min(length or [0]) / 600, max(length or [0]) / 600)
+    for (a, b), w in sorted(wins.items()):
+        text += "\n     %s %d - %d %s" % (SIDES[a], w[a], w[b], SIDES[b])
+    return open_ == 0, text
 
 
 def main():
-    strict = "--strict" in sys.argv[1:]
-    problems = []
-    make_tables()
-    host, sim = build()
-    rc_h, out_h, err_h = run([host])
-    rc_s, out_s, err_s = run([MOS_SIM, "--cycles", sim])
-    h = parse(out_h)
-    s = parse(out_s)
-
-    if rc_h != 0 or h["END"] is None or h["END"] != [0, 0]:
-        problems.append("PC run: exit %d, END %s" % (rc_h, h["END"]))
-    if rc_s != 0 or s["END"] is None or s["END"] != [0, 0]:
-        problems.append("sim run: exit %d, END %s" % (rc_s, s["END"]))
-    for name, r in (("PC", h), ("sim", s)):
-        bad = [ln for ln in r["R"] if ln.endswith("FAIL")]
-        if bad:
-            problems.append("%s rules failed:\n    %s" % (name, "\n    ".join(bad)))
-        if r["E"]:
-            problems.append("%s invariant errors: %d" % (name, len(r["E"])))
-            for ln in r["E"][:5]:
-                print(ln)
-    print("rules: %d on the PC, %d on the sim" % (len(h["R"]), len(s["R"])))
-
-    # checksums: every tick the sim ran must match the PC at the same phase, map and tick
-    same = 0
-    diff = []
-    for key in s["order"]:
-        if key not in h["T"]:
-            diff.append("missing on the PC: %s %d" % key)
-            continue
-        if h["T"][key][0] != s["T"][key][0]:
-            diff.append("%s tick %d: PC %s sim %s" % (key[0], key[1], h["T"][key][0], s["T"][key][0]))
-        else:
-            same += 1
-    if diff:
-        problems.append("checksum differs in %d ticks, first: %s" % (len(diff), diff[0]))
-    print("checksums: %d ticks equal on the PC and the sim%s" % (same, "" if not diff else " (NOT all equal)"))
-
-    # the game: a winner on both maps, on the PC
-    for name in ("game-open", "game-crater"):
-        w = [x for x in h["W"] if x[0] == name]
-        if not w or w[0][2] in ("none", "draw"):
-            problems.append("no winner on %s (PC): %s" % (name, w[0][2] if w else "no game line"))
-        else:
-            print("game %s: %s wins at tick %d" % (name, w[0][2], w[0][1]))
-
-    # cycles on the sim, the stress phase is the goal (80 units, 48 buildings)
-    met = True
-    worst_all = 0
-    for name in ("stress-open", "stress-crater"):
-        tot = [x for x in s["P"] if x[0] == name and x[1] == "total"]
-        if not tot:
-            problems.append("no cycle lines for %s" % name)
-            met = False
-            continue
-        _, _, mean, worst = tot[0]
-        worst_all = max(worst_all, worst)
-        if mean > GOAL_CYCLES or worst > GOAL_CYCLES:
-            met = False
-        print("cycles a tick, sim, %s (80 units, 48 buildings): mean %d worst %d" % (name, mean, worst))
-        for p in s["P"]:
-            if p[0] == name and p[1] != "total":
-                print("    %-10s mean %6d worst %6d" % (p[1], p[2], p[3]))
-    for name in ("game-open", "game-crater"):
-        tot = [x for x in s["P"] if x[0] == name and x[1] == "total"]
-        if tot:
-            print("cycles a tick, sim, %s (the game): mean %d worst %d" % (name, tot[0][2], tot[0][3]))
-    print("  goal: mean and worst at most %d: %s" % (GOAL_CYCLES, "MET" if met else "MISSED"))
-
-    # size of the program and the state on the 6502
-    secs = sizes(sim)
-    if secs:
-        prog = sum(secs.get(k, 0) for k in (".text", ".rodata", ".data"))
-        state = secs.get(".bss", 0)
-        print("6502 sizes (bytes): program %d (text %d, rodata %d, data %d), state (bss) %d"
-              % (prog, secs.get(".text", 0), secs.get(".rodata", 0), secs.get(".data", 0), state))
-    else:
-        print("6502 sizes: no section table from llvm-objdump")
-
-    if problems:
-        print("FAILED:")
-        for p in problems:
-            print("  " + p)
-        sys.exit(1)
-    print("PASS: all rules pass, both machines agree, both maps have a winner"
-          + ("" if met else " (cycle goal missed)"))
-    if strict and not met:
-        sys.exit(1)
+    seeds = int(sys.argv[sys.argv.index("--games") + 1]) if "--games" in sys.argv else 2
+    os.makedirs(OUT, exist_ok=True)
+    for script in ("tables.py", "maps/mapgen.py"):
+        subprocess.run([sys.executable, os.path.join(CORE, script)], check=True, stdout=subprocess.DEVNULL)
+    exe = pc("game.c", "game")
+    with ThreadPoolExecutor(6) as pool:
+        jobs = [pool.submit(rules, "PC"), pool.submit(rules, "6502")]
+        jobs += [pool.submit(bench, p) for p in PARTS] + [pool.submit(games, exe, seeds)]
+        res = [j.result() for j in jobs]
+    for ok, text in res:
+        print("ok  " if ok else "FAIL", text)
+    return 0 if all(ok for ok, _ in res) else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
