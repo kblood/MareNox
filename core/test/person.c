@@ -4,6 +4,7 @@
  * one every 6 s (beginner), 2.5 s (ordinary) or 1 s (good). Nothing of the computer's counts or start is read.
  *
  *   person KIND LEVEL MAP SIDE_P SIDE_C SEED LIMIT
+ *   person mission KIND LEVEL NR SEED LIMIT [TRACE]: a mission (NOX_MISSIONS build), its goal from its rules; TRACE ticks a line.
  *   KIND 0 beginner, 1 ordinary, 2 good. LEVEL 0 easy, 1 normal, 2 hard (the computer). MAP 0..7 as in game.c. Sides 0 Quorum,
  *   1 Mandate, 2 Remnant. SEED 1: the person's main building top left, 2: bottom right. LIMIT: ticks.
  * Prints: kind level map side_p side_c seed win|lose|none ticks checksum found: the tick it first saw an enemy building, -1 none. */
@@ -12,6 +13,10 @@
 #include <string.h>
 #include "../nox.h"
 #include "../maps/maps.h"
+#ifdef NOX_MISSIONS
+#include "../mission.h"
+#include "../missions.h"
+#endif
 
 #define BEG 0
 #define ORD 1
@@ -38,6 +43,19 @@ static const int EARLY_OF[3] = {4, 4, 6};
 #endif
 #ifndef COLL_GOOD
 #define COLL_GOOD 4                         /* collectors the good keeps for each house that gathers */
+#endif
+#ifdef NOX_MISSIONS
+#ifndef MCOLL_B
+#define MCOLL_B 3
+#endif
+#ifndef MCOLL_O
+#define MCOLL_O 5
+#endif
+#ifndef MCOLL_G
+#define MCOLL_G 6
+#endif
+/* collectors a person keeps in a mission: the beginner, the ordinary, the good */
+static const int MCOLL[3] = {MCOLL_B, MCOLL_O, MCOLL_G};
 #endif
 #define NEAR_HOME 8                         /* tiles: an enemy this near the main building is a threat */
 
@@ -70,6 +88,90 @@ static const nox_u8 MAIN[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
 static const nox_u8 TURRET[3] = {NOX_B_THORN, NOX_B_GATEKEEPER, NOX_B_NAILER};
 static const nox_u8 *const MAPS[8] = {map_open, map_crater, map_strait, map_islands, map_rims, map_plain, map_boulders, map_poor};
 
+#ifdef NOX_MISSIONS
+#define MAY_B(k) nox_may_build((nox_u8)(k))
+#define MAY_U(k) nox_may_make((nox_u8)(k))
+#else
+#define MAY_B(k) 1
+#define MAY_U(k) 1
+#endif
+#ifdef NOX_MISSIONS
+/* The goal of a mission, read from the line of its win conditions: what the words say and the goal line shows. Named
+ * things are ours; the person knows them by the words. Nothing of the timetable is read. */
+static int gl_at_mask, gl_at_n, gl_at_x, gl_at_y;        /* at N of the tags in the mask, within 2 of x, y */
+static int gl_stand, gl_stand_r, gl_stand_x, gl_stand_y;  /* a fighter of ours within r of x, y */
+static int gl_free_n, gl_free_r[3], gl_free_x[3], gl_free_y[3];  /* no enemy unit within r of x, y */
+static int gl_nh, gl_hk[4], gl_hn[4];                    /* houses: at least n of kind k */
+static int gl_nu, gl_uk[4], gl_un[4];                    /* units: at least n of kind k */
+static int gl_gone_foe;                                  /* a win: some of the enemy's things gone (attack) */
+static int gl_gone_mask, gl_escort, gl_last_hit;          /* the named things to destroy; when the escort set out; the last hit */
+static int gl_last_stand, gl_last_free;                  /* when the last such order went */
+static int tag_unit[8], tag_bld[8];                      /* the tags seen as a unit or a house, for the reason of a loss */
+
+/* The goal of mission nr, from its rules (missions.h): the win conditions, 6 bytes each, after the offset in head byte 16. */
+static void read_goal(const nox_u8 *m)
+{
+    const nox_u8 *c;
+    int i;
+    gl_at_mask = gl_at_n = gl_stand = gl_free_n = gl_nh = gl_nu = gl_gone_foe = gl_gone_mask = 0;
+    gl_escort = -1000;
+    for (c = m + m[16]; *c; c += 6) {
+        switch (c[0]) {
+        case NOX_MC_AT:
+            gl_at_mask = c[1];
+            gl_at_n = c[2];
+            gl_at_x = c[3];
+            gl_at_y = c[4];
+            break;
+        case NOX_MC_STAND:
+            gl_stand = 1;
+            gl_stand_r = c[2];
+            gl_stand_x = c[3];
+            gl_stand_y = c[4];
+            break;
+        case NOX_MC_FREE:
+            if (gl_free_n < 3) {
+                gl_free_r[gl_free_n] = c[2];
+                gl_free_x[gl_free_n] = c[3];
+                gl_free_y[gl_free_n] = c[4];
+                gl_free_n++;
+            }
+            break;
+        case NOX_MC_HOUSES:
+            if (gl_nh < 4) {
+                gl_hk[gl_nh] = c[1];
+                gl_hn[gl_nh++] = c[2];
+            }
+            break;
+        case NOX_MC_UNITS:
+            if (gl_nu < 4) {
+                gl_uk[gl_nu] = c[1];
+                gl_un[gl_nu++] = c[2];
+            }
+            break;
+        case NOX_MC_NO_HOUSES:
+            gl_gone_foe = 1;
+            break;
+        case NOX_MC_GONE:
+            gl_gone_foe = 1;
+            gl_gone_mask |= c[1];
+            break;
+        default:
+            break;
+        }
+    }
+    for (i = 0; i < 8; i++) {
+        tag_unit[i] = tag_bld[i] = 0;
+    }
+    gl_last_stand = gl_last_free = gl_last_hit = -1000;
+}
+
+#endif
+
+static int in_mission;                                      /* a mission is played: the goal and its lists are on */
+#ifdef NOX_MISSIONS
+static int last_field;
+#endif
 static int kind_, side_, hx, hy, aim, launched, sc, sci, sct, la, lax, lay;   /* sc: the scout, sci: its target, sct: when ordered */
 static int found = -1;                                      /* the tick of the last group that went out */
 static int last_go;                                      /* the tick it first saw an enemy building, -1: none yet */
@@ -185,7 +287,7 @@ static int busy(int k)
 
 static int do_make(int k)
 {
-    int b = factory(k);
+    int b = MAY_U(k) ? factory(k) : -1;
     return b >= 0 && afford(nox_u_sand[k], nox_u_helium[k]) && nox_make((nox_u8)b, (nox_u8)k);
 }
 
@@ -226,6 +328,9 @@ static int area_seen(int kind, int x, int y)
 static int put(int kind)
 {
     int n, x, y, dx, dy, sc, best = -1, bx = 0, by = 0;
+    if (!MAY_B(kind)) {
+        return 0;
+    }
     for (n = 0; n < 60; n++) {
         x = hx - 8 + rnd(17);
         y = hy - 8 + rnd(17);
@@ -276,6 +381,36 @@ static void look(void)
 }
 
 /* the enemy's fighters in sight: how many of each role, and the nearest one that is near home (1 when there is one) */
+#ifdef NOX_MISSIONS
+/* whether a fighter of its side may be made in this mission */
+static int any_fighter_allowed(void)
+{
+    int r;
+    for (r = 0; r < 3; r++) {
+        if (nox_may_make(PANEL_U[side_][r])) {
+            return 1;
+        }
+    }
+    return 0;
+}
+#endif
+
+/* The distance of a tile to the person's own finished houses, the nearest; to home when it has none. A threat near any of them
+ * is a threat (a mission may name a house that is far from home). */
+static int house_dist(int x, int y)
+{
+    int b, d, bd = 999;
+    for (b = 0; b < NOX_BPS; b++) {
+        if (b_kind[b] != NOX_NONE && !b_left[b]) {
+            d = dist(x, y, b_x[b], b_y[b]);
+            if (d < bd) {
+                bd = d;
+            }
+        }
+    }
+    return bd == 999 ? dist(x, y, hx, hy) : bd;
+}
+
 static int scan(int comp[3], int *tx, int *ty)
 {
     int u, k, d, bd = 99, found = 0;
@@ -285,7 +420,7 @@ static int scan(int comp[3], int *tx, int *ty)
             continue;
         }
         comp[nox_u_role[k]]++;
-        d = dist(u_x[u], u_y[u], hx, hy);
+        d = in_mission ? house_dist(u_x[u], u_y[u]) : dist(u_x[u], u_y[u], hx, hy);
         if (d <= NEAR_HOME && d < bd) {
             bd = d;
             *tx = u_x[u];
@@ -537,6 +672,12 @@ static int coll(void)
 {
     /* the good keeps four collectors for each house that gathers, the ordinary three, the beginner what comes with the house */
     int want = kind_ == GOOD ? COLL_GOOD * have(HOME[side_]) : kind_ == ORD ? COLL_ORD : 2;
+#ifdef NOX_MISSIONS
+    if (in_mission && MAY_U(COLL[side_])) {
+        /* a mission's helium is the dark sand the collectors bring: as many as the sand pays for, up to the number below */
+        want = MCOLL[kind_];
+    }
+#endif
     if (coll_count() >= want) {
         return 0;
     }
@@ -552,16 +693,16 @@ static int build(void)
         /* the income first, then the house that makes the first fighter: it saves for them, before anything else. The fighter's
          * house waits for the one it needs to be finished, and the sand waits with it. */
         k = HOME[side_];
-        if (!placed(k)) {
+        if (MAY_B(k) && !placed(k)) {
             return afford(nox_b_sand[k], nox_b_helium[k]) && put(k);
         }
-        if (kind_ == GOOD && placed(HOME[side_]) < 2 && coll_count() >= 4 && g_sand[0] >= EXTRA_HOME_SAND &&
+        if (kind_ == GOOD && MAY_B(HOME[side_]) && placed(HOME[side_]) < 2 && coll_count() >= 4 && g_sand[0] >= EXTRA_HOME_SAND &&
             afford(nox_b_sand[HOME[side_]], nox_b_helium[HOME[side_]])) {
             /* a second house that gathers, once the first has its collectors and the sand is there */
             return put(HOME[side_]);
         }
         k = ARMY[side_];
-        if (!placed(k) && (nox_b_needs[k] == NOX_NONE || placed(nox_b_needs[k]))) {
+        if (MAY_B(k) && !placed(k) && (nox_b_needs[k] == NOX_NONE || placed(nox_b_needs[k]))) {
             return needs_ok(nox_b_needs[k]) && afford(nox_b_sand[k], nox_b_helium[k]) && put(k);
         }
         /* a good person stands its turret at home as soon as the house that makes fighters stands */
@@ -592,7 +733,7 @@ static int units(const int comp[3])
 {
     int r, i, j, t, best, first, cnt[3], order[3], n = 0, k;
     if (kind_ == BEG) {
-        if (!have(TURRET[side_])) {
+        if (MAY_B(TURRET[side_]) && !have(TURRET[side_])) {
             return 0;                    /* no turret yet: the sand is kept for it */
         }
         for (r = 0; r < 3; r++) {
@@ -638,7 +779,7 @@ static int units(const int comp[3])
     /* the first role in order whose house stands is the one wanted: the person waits for its queue and for its sand */
     for (r = 0; r < 3; r++) {
         k = PANEL_U[side_][order[r]];
-        if (!needs_ok(nox_u_needs[k]) || !have(nox_u_made_at[k])) {
+        if (!MAY_U(k) || !needs_ok(nox_u_needs[k]) || !have(nox_u_made_at[k])) {
             continue;
         }
         if (nox_u_helium[k] && g_he4[0] < (nox_u16)(nox_u_helium[k] * 4)) {
@@ -651,6 +792,190 @@ static int units(const int comp[3])
     }
     return 0;
 }
+
+#ifdef NOX_MISSIONS
+/* A thing of the enemy's the fog shows within r of x, y: any enemy unit. */
+static int enemy_near(int r, int x, int y)
+{
+    int u;
+    for (u = NOX_UPS; u < NOX_UNITS; u++) {
+        if (u_kind[u] != NOX_NONE && dist(u_x[u], u_y[u], x, y) <= r && seen(u_x[u], u_y[u])) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Our fighters that stand idle go to x, y with NOX_ATTACK: the group that holds a place or clears a ring. */
+static int gather(int x, int y)
+{
+    return send_group(NOX_STOP, NOX_ATTACK, x, y) > 0;
+}
+
+/* One order for the goal: a named unit of ours goes to its place with an escort first, the fighters hold the stand place or clear
+ * a ring, and the fighters hit a named thing of the enemy's when the fog shows it. */
+static int goal_order(void)
+{
+    int i, t, j, near, n = 0;
+    if (gl_gone_mask && (int)nox_ticks() - gl_last_hit > 100) {
+        for (i = 0; i < 8; i++) {
+            if (!((gl_gone_mask >> i) & 1)) {
+                continue;
+            }
+            t = g_tag[i];
+            if (t == NOX_GONE || t == NOX_NONE) {
+                continue;
+            }
+            if (t < NOX_BLD ? (u_kind[t] != NOX_NONE && seen(u_x[t], u_y[t])) : (b_kind[t & 127] != NOX_NONE && seen(b_x[t & 127], b_y[t & 127]))) {
+                for (j = 0; j < NOX_UPS; j++) {
+                    if (fighter(j)) {
+                        nox_hit((nox_u8)j, (nox_u8)t);
+                        n++;
+                    }
+                }
+                gl_last_hit = (int)nox_ticks();
+                if (n) {
+                    return 1;
+                }
+            }
+        }
+    }
+    for (i = 0; i < 8; i++) {
+        if (!((gl_at_mask >> i) & 1)) {
+            continue;
+        }
+        t = g_tag[i];
+        if (t < NOX_BLD && u_kind[t] != NOX_NONE && u_mode[t] != NOX_MOVE && dist(u_x[t], u_y[t], gl_at_x, gl_at_y) > 2) {
+            /* the escort first: the fighters go to the place, and the named one follows when they are there or 15 s have gone */
+            if (gl_escort < -999) {
+                gl_escort = (int)nox_ticks();
+                if (gather(gl_at_x, gl_at_y)) {
+                    return 1;
+                }
+            }
+            near = 0;
+            for (j = 0; j < NOX_UPS; j++) {
+                if (fighter(j) && dist(u_x[j], u_y[j], gl_at_x, gl_at_y) <= 3) {
+                    near = 1;
+                }
+            }
+            if (!near && (int)nox_ticks() - gl_escort < 150) {
+                return 0;
+            }
+            nox_order((nox_u8)t, NOX_MOVE, (nox_u8)gl_at_x, (nox_u8)gl_at_y);
+            return 1;
+        }
+    }
+    if (gl_stand && (int)nox_ticks() - gl_last_stand > 300) {
+        near = 0;
+        for (j = 0; j < NOX_UPS; j++) {
+            if (fighter(j) && dist(u_x[j], u_y[j], gl_stand_x, gl_stand_y) <= gl_stand_r) {
+                near = 1;
+            }
+        }
+        gl_last_stand = (int)nox_ticks();
+        if (!near && gather(gl_stand_x, gl_stand_y)) {
+            return 1;
+        }
+    }
+    for (j = 0; j < gl_free_n; j++) {
+        if (!enemy_near(gl_free_r[j], gl_free_x[j], gl_free_y[j]) || (int)nox_ticks() - gl_last_free < 150) {
+            continue;
+        }
+        gl_last_free = (int)nox_ticks();
+        if (gather(gl_free_x[j], gl_free_y[j])) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Our units of a kind, all of them, unfinished or not: the goal's units count. */
+static int kind_count(int k)
+{
+    int u, n = 0;
+    for (u = 0; u < NOX_UPS; u++) {
+        if (u_kind[u] == k) {
+            n++;
+        }
+    }
+    return n;
+}
+
+/* The houses and units the goal names, when fewer than asked stand or are made, what it can pay for. */
+static int goal_build(void)
+{
+    int i, k;
+    for (i = 0; i < gl_nh; i++) {
+        k = gl_hk[i];
+        if (k < NOX_NBLDS && nox_may_build((nox_u8)k) && have(k) < gl_hn[i] && placed(k) < gl_hn[i] + 1 && needs_ok(nox_b_needs[k]) &&
+            afford(nox_b_sand[k], nox_b_helium[k]) && put(k)) {
+            return 1;
+        }
+    }
+    for (i = 0; i < gl_nu; i++) {
+        k = gl_uk[i];
+        if (k < NOX_NUNITS && nox_may_make((nox_u8)k) && kind_count(k) < gl_un[i] && do_make(k)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The enemy's unit the fog shows nearest to home (for a goal that names a unit): its place, 1 when there is one. */
+static int seen_enemy(int *ox, int *oy)
+{
+    int u, d, bd = 999, n = 0;
+    for (u = NOX_UPS; u < NOX_UNITS; u++) {
+        if (u_kind[u] != NOX_NONE && seen(u_x[u], u_y[u])) {
+            d = dist(u_x[u], u_y[u], hx, hy);
+            if (d < bd) {
+                bd = d;
+                *ox = u_x[u];
+                *oy = u_y[u];
+                n = 1;
+            }
+        }
+    }
+    return n;
+}
+/* The gathering place of the helium: the tile of dark sand the fog shows, with most dark sand round it (2 tiles) and near home.
+ * Every house that gathers is set to it. Helium comes from dark sand only, so the motes must stay on it. */
+static void field(void)
+{
+    int x, y, dx, dy, sc, best = -1, bx = 0, by = 0, b;
+    for (y = 1; y < NOX_W - 1; y++) {
+        for (x = 1; x < NOX_W - 1; x++) {
+            if (!s_fog[0][NOX_CELL(x, y)] || !m_amt[NOX_TILE(x, y)] || (m_ground[NOX_TILE(x, y)] & 7) != NOX_G_DARK) {
+                continue;
+            }
+            sc = 0;
+            for (dy = -2; dy <= 2; dy++) {
+                for (dx = -2; dx <= 2; dx++) {
+                    if (x + dx >= 0 && y + dy >= 0 && x + dx < NOX_W && y + dy < NOX_W && s_fog[0][NOX_CELL(x + dx, y + dy)] &&
+                        m_amt[NOX_TILE(x + dx, y + dy)] && (m_ground[NOX_TILE(x + dx, y + dy)] & 7) == NOX_G_DARK) {
+                        sc++;
+                    }
+                }
+            }
+            sc = sc * 64 - dist(x, y, hx, hy);
+            if (sc > best) {
+                best = sc;
+                bx = x;
+                by = y;
+            }
+        }
+    }
+    if (best < 0) {
+        return;
+    }
+    for (b = 0; b < NOX_BPS; b++) {
+        if (b_kind[b] == HOME[side_] && !b_left[b]) {
+            nox_field((nox_u8)b, (nox_u8)bx, (nox_u8)by);
+        }
+    }
+}
+#endif
 
 /* One order at most: the beginner builds, then sends six; the ordinary and the good defend first, come home when half is lost,
  * power, collectors, houses, then the group, then fighters. */
@@ -670,13 +995,22 @@ static void act(void)
             return;
         }
     }
+#ifdef NOX_MISSIONS
+    if (in_mission && (int)nox_ticks() - last_field >= 300) {
+        last_field = (int)nox_ticks();
+        field();
+    }
+    if (in_mission && goal_order()) {
+        return;
+    }
+#endif
     if (scout()) {
         return;
     }
     if (retarget()) {
         return;
     }
-    if (kind_ != BEG && !placed(HOME[side_])) {
+    if (kind_ != BEG && MAY_B(HOME[side_]) && !placed(HOME[side_])) {
         /* the house that gathers is gone: the sand is kept for it, nothing else is paid until it stands */
         build();
         return;
@@ -689,13 +1023,32 @@ static void act(void)
             return;
         }
     }
+#ifdef NOX_MISSIONS
+    if (in_mission && goal_build()) {
+        return;
+    }
+#endif
     if (build()) {
         return;
     }
+#ifdef NOX_MISSIONS
+    if (in_mission && gl_gone_foe && count_mode(NOX_STOP) >= GROUP[kind_] && nearest(&tx, &ty) < 0 && seen_enemy(&tx, &ty)) {
+        /* a goal that names a unit of the enemy's, and no building of it known: the group goes where the fog shows one */
+        if (gather(tx, ty)) {
+            return;
+        }
+    }
+#endif
     /* a group that has waited for 2 minutes goes out with 4: the sand may never make the full one */
     if (launch((int)nox_ticks() - last_go > STALE ? 4 : kind_ == GOOD && comp[0] + comp[1] + comp[2] <= 2 ? 8 : GROUP[kind_])) {
         return;
     }
+#ifdef NOX_MISSIONS
+    /* a mission that allows no fighter to be made: the fighters it has go out as they are */
+    if (in_mission && !any_fighter_allowed() && launch(1)) {
+        return;
+    }
+#endif
     if (!units(comp) && kind_ == BEG) {
         extra();
     }
@@ -722,10 +1075,149 @@ static void tune(void)
 }
 #endif
 
+#ifdef NOX_MISSIONS
+/* Whether a lose condition is true now, and the word for why: time, core (a house of ours gone), died (a unit gone), other. */
+static const char *why_lost(const nox_u8 *m)
+{
+    const nox_u8 *c;
+    int i, a;
+    for (c = m + m[17]; *c; c += 6) {
+        a = c[1] + 256 * c[2];
+        if (c[0] == NOX_MC_TIME && (int)nox_ticks() >= 10 * a) {
+            return "time";
+        }
+        if (c[0] == NOX_MC_GONE) {
+            for (i = 0; i < 8; i++) {
+                if (((c[1] >> i) & 1) && g_tag[i] == NOX_GONE) {
+                    return tag_bld[i] && !tag_unit[i] ? "core" : "died";
+                }
+            }
+        }
+        if (c[0] == NOX_MC_NO_FIGHTERS) {
+            return "died";
+        }
+    }
+    return "other";
+}
+
+/* made-up person in a mission: person mission KIND LEVEL NR SEED LIMIT. Sides and map come from the mission. */
+static int mission_main(int argc, char **argv)
+{
+    int kind, level, nr, seed, limit, t, i, w, sp, sc_side, b, u;
+    const nox_u8 *rules;
+    nox_u16 tk;
+    if (argc < 7) {
+        fprintf(stderr, "usage: person mission KIND LEVEL NR SEED LIMIT\n");
+        return 2;
+    }
+    kind = atoi(argv[2]);
+    level = atoi(argv[3]);
+    nr = atoi(argv[4]);
+    seed = atoi(argv[5]);
+    limit = atoi(argv[6]);
+    if (nr < 0 || nr >= 18 || !nox_msn_rules[nr]) {
+        fprintf(stderr, "no mission %d\n", nr);
+        return 2;
+    }
+    rules = nox_msn_rules[nr];
+    if (nox_mission(rules, nox_msn_map[nr], (nox_u16)(seed * 7919 + nr)) != 0) {
+        fprintf(stderr, "mission %d does not start\n", nr);
+        return 1;
+    }
+    sp = rules[0];
+    sc_side = rules[1];
+    nox_level(1, (nox_u8)level);
+    kind_ = kind;
+    side_ = sp;
+    in_mission = 1;
+    last_field = -1000;
+    read_goal(rules);
+    /* the person's home: its first house, else its first unit, else the middle of the map */
+    hx = hy = -1;
+    for (b = 0; b < NOX_BPS && hx < 0; b++) {
+        if (b_kind[b] != NOX_NONE) {
+            hx = b_x[b];
+            hy = b_y[b];
+        }
+    }
+    for (u = 0; u < NOX_UPS && hx < 0; u++) {
+        if (u_kind[u] != NOX_NONE) {
+            hx = u_x[u];
+            hy = u_y[u];
+        }
+    }
+    if (hx < 0) {
+        hx = hy = NOX_W / 2;
+    }
+    rs = (unsigned long)seed * 2654435761UL + (unsigned long)kind;
+    aim = -1;
+    launched = 0;
+    found = -1;
+    last_go = 0;
+    sc = -1;
+    sci = -1;
+    la = 0;
+    for (i = 0; i < NOX_BPS; i++) {
+        eb_k[i] = NOX_NONE;
+    }
+    for (i = 0; i < 256; i++) {
+        known[i] = 0;
+    }
+    for (t = 0; t < limit && nox_winner() == NOX_NONE; t++) {
+        if (nox_ticks() % PERIOD[kind] == 0) {
+            act();
+        }
+        nox_tick();
+        if (argc > 7 && nox_ticks() % (unsigned)atoi(argv[7]) == 0) {
+            int nu = 0, nb = 0, ne = 0;
+            for (u = 0; u < NOX_UPS; u++) {
+                nu += u_kind[u] != NOX_NONE;
+            }
+            for (b = 0; b < NOX_BPS; b++) {
+                nb += b_kind[b] != NOX_NONE && !b_left[b];
+            }
+            for (u = NOX_UPS; u < NOX_UNITS; u++) {
+                ne += u_kind[u] != NOX_NONE && seen(u_x[u], u_y[u]);
+            }
+            printf("t%5u sand %4u he %3u units %2d houses %2d seen enemy units %2d tags", (unsigned)nox_ticks(), (unsigned)g_sand[0],
+                   (unsigned)(g_he4[0] / 4), nu, nb, ne);
+            for (i = 0; i < 8; i++) {
+                if (g_tag[i] < NOX_BLD) {
+                    printf(" %d@%d,%d/m%d", i, u_x[g_tag[i]], u_y[g_tag[i]], u_mode[g_tag[i]]);
+                } else if (g_tag[i] != NOX_GONE && g_tag[i] != NOX_NONE) {
+                    printf(" %d=b%d", i, g_tag[i] & 127);
+                } else if (g_tag[i] == NOX_GONE) {
+                    printf(" %d=gone", i);
+                }
+            }
+            printf("\n");
+        }
+        for (i = 0; i < 8; i++) {
+            if (g_tag[i] < NOX_BLD) {
+                tag_unit[i] = 1;
+            } else if (g_tag[i] != NOX_GONE && g_tag[i] != NOX_NONE) {
+                tag_bld[i] = 1;
+            }
+        }
+    }
+    w = nox_winner();
+    tk = nox_ticks();
+    printf("%d %d %d %d %d %d %s %u %04x %d %s\n", kind, level, nr, sp, sc_side, seed,
+           w == NOX_NONE ? "none" : w == sp ? "win" : "lose", (unsigned)tk, (unsigned)nox_checksum(), found,
+           w == sp || w == NOX_NONE ? "-" : why_lost(rules));
+    return 0;
+}
+#endif
+
 int main(int argc, char **argv)
 {
     int kind, level, map, sp, sc_side, seed, limit, i, w, verb = 0, b, n;
     nox_u16 t;
+#ifdef NOX_MISSIONS
+    if (argc > 1 && !strcmp(argv[1], "mission")) {
+        return mission_main(argc, argv);
+    }
+#endif
     if (argc < 8) {
         fprintf(stderr, "usage: person KIND LEVEL MAP SIDE_P SIDE_C SEED LIMIT\n");
         return 2;

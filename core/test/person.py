@@ -9,6 +9,9 @@ Prints the table of wins and lengths, and the checks of docs/BALANCE.md ("Made-u
   beginner wins 60-90 % against easy, every pair of sides at least 40 %; ordinary over 90 % against easy, every pair at least 70 %;
   ordinary 45-65 % against normal, 10-30 % against hard, no pair under 3 %; good 65 % or more against normal, 40-70 % against hard;
   every pair of sides within 15 points of the mean of its row (the spread check of round 4, reported as it was).
+Missions: python core/test/person.py --missions [--seeds N] plays the 18 missions with the three kinds, N seeds each (default 16),
+knowing only the goal line of each mission and what the fog shows. It prints the table (wins, median minutes, why lost) and checks
+the goals of MTARGET. The build is person.c with -DNOX_MISSIONS and mission.c; the skirmish build has neither.
 Tools: clang for PC, from PC_CLANG in the environment (default C:/Program Files/LLVM/bin/clang.exe).
 """
 import itertools
@@ -103,7 +106,86 @@ def report(games, seeds):
     return ok, "\n".join(lines)
 
 
+# ---- the missions: a made-up person plays each of the 18 missions, knowing only its goal line and what the fog shows
+MISSION_NAMES = ["quorum-%d" % i for i in range(1, 7)] + ["mandate-%d" % i for i in range(1, 7)] + ["remnant-%d" % i for i in range(1, 7)]
+FIRST = (0, 6, 12)          # mission 1 of each side: the beginner wins 85 % or more
+TWO_THREE = (1, 2, 7, 8, 13, 14)   # 2 and 3: the ordinary 70-95 %
+FOUR_FIVE = (3, 4, 9, 10, 15, 16)  # 4 and 5: the ordinary 50-85 %
+SIX = (5, 11, 17)           # 6: the ordinary 35-70 %, the good 65 % or more
+MTARGET = {}
+for _n in FIRST:
+    MTARGET[(_n, 0)] = (85, 100)
+for _n in TWO_THREE:
+    MTARGET[(_n, 1)] = (70, 95)
+for _n in FOUR_FIVE:
+    MTARGET[(_n, 1)] = (50, 85)
+for _n in SIX:
+    MTARGET[(_n, 1)] = (35, 70)
+    MTARGET[(_n, 2)] = (65, 100)
+
+
+def build_missions():
+    """The mission build: the same core with the mission rules (-DNOX_MISSIONS, mission.c) and missions.h made from missions/."""
+    exe = os.path.join(OUT, "mperson.exe")
+    os.makedirs(OUT, exist_ok=True)
+    subprocess.run([sys.executable, os.path.join(CORE, "missions.py")], capture_output=True, text=True, timeout=300, check=True)
+    cmd = [PC, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-O2", "-DNOX_TUNE", "-DNOX_MISSIONS", "-D_CRT_SECURE_NO_WARNINGS",
+           os.path.join(HERE, "person.c"), *SRC, os.path.join(CORE, "mission.c"), "-o", exe]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    if r.returncode:
+        raise SystemExit("PC build of the missions person failed:\n" + r.stdout + r.stderr)
+    return exe
+
+
+def play_mission(exe, job):
+    kind, nr, seed = job
+    r = subprocess.run([exe, "mission", str(kind), "1", str(nr), str(seed), str(LIMIT)], capture_output=True, text=True, timeout=600)
+    f = r.stdout.split()
+    if r.returncode or len(f) != 11:
+        raise SystemExit("mission person failed on %s: %s %s" % (job, r.stdout, r.stderr))
+    return {"kind": kind, "nr": nr, "seed": seed, "result": f[6], "ticks": int(f[7]), "why": f[10]}
+
+
+def missions_report(games, seeds):
+    lines, ok = [], True
+    lines.append("| mission | made-up person | wins | games | wins % | war minutes (median) | lost: core, time, died, other |")
+    lines.append("|---|---|---|---|---|---|---|")
+    for nr in range(18):
+        for k in range(3):
+            g = [x for x in games if x["nr"] == nr and x["kind"] == k]
+            if not g:
+                continue
+            w = sum(x["result"] == "win" for x in g)
+            share = 100.0 * w / len(g)
+            lens = sorted(x["ticks"] / 600.0 for x in g)
+            why = {c: sum(x["why"] == c for x in g) for c in ("core", "time", "died", "other")}
+            t = MTARGET.get((nr, k))
+            flag = ""
+            if t is not None:
+                good = t[0] <= share <= t[1]
+                ok = ok and good
+                flag = " ok" if good else " OUT (want %d-%d)" % t
+            lines.append("| %s | %s | %d | %d | %.0f%s | %.1f | %d, %d, %d, %d |" % (
+                MISSION_NAMES[nr], KINDS[k], w, len(g), share, flag, lens[len(lens) // 2], why["core"], why["time"], why["died"], why["other"]))
+    lines.append("")
+    lines.append("games: %d (%d seeds)" % (len(games), seeds))
+    return ok, "\n".join(lines)
+
+
+def missions_main(seeds):
+    exe = build_missions()
+    jobs = [(k, nr, s) for nr in range(18) for k in range(3) for s in range(1, seeds + 1)]
+    with ThreadPoolExecutor(8) as pool:
+        games = list(pool.map(lambda j: play_mission(exe, j), jobs))
+    ok, text = missions_report(games, seeds)
+    print(text)
+    print("missions: " + ("all in their goals" if ok else "some out of their goals"))
+    return 0
+
+
 def main():
+    if "--missions" in sys.argv:
+        return missions_main(int(sys.argv[sys.argv.index("--seeds") + 1]) if "--seeds" in sys.argv else 16)
     seeds = int(sys.argv[sys.argv.index("--seeds") + 1]) if "--seeds" in sys.argv else 2
     first = int(sys.argv[sys.argv.index("--first") + 1]) if "--first" in sys.argv else 1
     tune = sys.argv[sys.argv.index("--tune") + 1] if "--tune" in sys.argv else ""

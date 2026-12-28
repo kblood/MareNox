@@ -256,6 +256,96 @@ Pairs (person's side against the computer's side), seeds 1-8, before to after:
 
 **Not checked.** No emulator, no browser, no other machine. The old-save check is the save test of `core/test/save.c` (a save written in this build loads in this build); a save written by the HEAD build was not loaded by this build. The made-up person is still the only fair player: the computer is not fogged (see Round 5), so the computer's early rush is not a fair one for a human either. A fair computer is an owner decision.
 
+## Missions (lane sides-2, 2026-12-28)
+
+The made-up people play the 18 missions (`core/test/person.py --missions`, 16 seeds each, `core/test/person.c` in the mission build). A
+person knows its own things, the goal line (the win conditions of the mission's rules), its panel as the mission allows it, and what the
+fog shows. It does not read the timetable. Goals that the lane had to check: mission 1 of each side, beginner 85 % or more; missions 2
+and 3, ordinary 70 to 95 %; 4 and 5, ordinary 50 to 85 %; 6, ordinary 35 to 70 % and good 65 % or more.
+
+Changes of numbers: `quorum-1` start sand 400 to 500 (beginner 81 % to 94 %); `remnant-4` start sand 400 to 800 (ordinary 6 % to 62 %).
+The Start lines of `docs/missions/quorum.md` (Q1) and `remnant.md` (R4) say the new sand. Person changes (not numbers): the goal is read
+from the rules; named things are escorted and hit when the fog shows them; a threat near any own house is a threat; a group that cannot
+grow goes out as it is; a field of dark sand is set for the helium; the collectors of a mission are 3, 5 and 6.
+
+Missed goals, 16 seeds, from the table below (the lane's target is in brackets):
+
+- Ordinary in mission 2 and 3: quorum-3 0 % (70-95), mandate-2 100 % (70-95), remnant-2 100 % (70-95), remnant-3 100 % (70-95).
+- Ordinary in mission 4 and 5: quorum-4 100 % (50-85), quorum-5 0 % (50-85), mandate-4 94 % (50-85), mandate-5 0 % (50-85), remnant-5 100 % (50-85).
+- Mission 6: quorum-6 ordinary 100 % (35-70); remnant-6 ordinary and good 0 % (35-70, 65 or more).
+
+Why, from the traces (`person mission KIND LEVEL NR SEED LIMIT TRACE`):
+
+- quorum-3: the sparks are killed by the two riders that march on the start at 120 s and 200 s, before the Eye and two sparks reach the exit.
+- quorum-5: the freight leaves the landing at about 390 s, far from the person's fog; it is not seen until it is near the south edge, and the person has no fighter there to hit it.
+- mandate-5: Ortiz is shot at the first contact with the Quorum's guards; the scripted player moves Ortiz with a hopper that holds the guards.
+- remnant-5: the ledger starts 3 tiles from its shaft and the goal radius is 2, so the mission is won at 2 s by any order. That is a place of
+  the map, not a number, and the lane may not move it: reported, not changed.
+- quorum-4, quorum-6, mandate-2, mandate-4, remnant-2 and remnant-3 are too easy for the ordinary person: the enemy's waves and houses are
+  few against 6 to 16 fighters. Start sand does not move them (tried at 200). The waves are in the words ("two riders", "two troopers"), so
+  the counts were not changed.
+- remnant-6: the three ring places are not cleared; the time runs out in 16 of 16 games for the ordinary and the good person.
+
+Not checked: the PC game's mission scripts (`pc/test/play.py`) and the mission endings on a window, which need the PC game (CI runs them);
+the C64 films (`c64/film/test.py`); the old-save check across builds.
+
+| mission | made-up person | wins | games | wins % | war minutes (median) | lost: core, time, died, other |
+|---|---|---|---|---|---|---|
+| quorum-1 | beginner | 15 | 16 | 94 ok | 9.4 | 0, 1, 0, 0 |
+| quorum-1 | ordinary | 16 | 16 | 100 | 7.6 | 0, 0, 0, 0 |
+| quorum-1 | good | 16 | 16 | 100 | 8.6 | 0, 0, 0, 0 |
+| quorum-2 | beginner | 16 | 16 | 100 | 15.0 | 0, 0, 0, 0 |
+| quorum-2 | ordinary | 14 | 16 | 88 ok | 15.0 | 0, 2, 0, 0 |
+| quorum-2 | good | 16 | 16 | 100 | 15.0 | 0, 0, 0, 0 |
+| quorum-3 | beginner | 0 | 16 | 0 | 0.9 | 0, 0, 16, 0 |
+| quorum-3 | ordinary | 0 | 16 | 0 OUT (want 70-95) | 10.0 | 0, 16, 0, 0 |
+| quorum-3 | good | 0 | 16 | 0 | 10.0 | 0, 16, 0, 0 |
+| quorum-4 | beginner | 11 | 16 | 69 | 25.0 | 5, 0, 0, 0 |
+| quorum-4 | ordinary | 16 | 16 | 100 OUT (want 50-85) | 25.0 | 0, 0, 0, 0 |
+| quorum-4 | good | 16 | 16 | 100 | 25.0 | 0, 0, 0, 0 |
+| quorum-5 | beginner | 0 | 16 | 0 | 7.9 | 0, 0, 0, 16 |
+| quorum-5 | ordinary | 0 | 16 | 0 OUT (want 50-85) | 7.9 | 0, 0, 0, 16 |
+| quorum-5 | good | 0 | 16 | 0 | 7.9 | 0, 0, 0, 16 |
+| quorum-6 | beginner | 15 | 16 | 94 | 20.0 | 1, 0, 0, 0 |
+| quorum-6 | ordinary | 16 | 16 | 100 OUT (want 35-70) | 20.0 | 0, 0, 0, 0 |
+| quorum-6 | good | 16 | 16 | 100 ok | 20.0 | 0, 0, 0, 0 |
+| mandate-1 | beginner | 16 | 16 | 100 ok | 2.9 | 0, 0, 0, 0 |
+| mandate-1 | ordinary | 16 | 16 | 100 | 3.5 | 0, 0, 0, 0 |
+| mandate-1 | good | 16 | 16 | 100 | 3.7 | 0, 0, 0, 0 |
+| mandate-2 | beginner | 16 | 16 | 100 | 11.1 | 0, 0, 0, 0 |
+| mandate-2 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 11.1 | 0, 0, 0, 0 |
+| mandate-2 | good | 16 | 16 | 100 | 11.1 | 0, 0, 0, 0 |
+| mandate-3 | beginner | 16 | 16 | 100 | 0.6 | 0, 0, 0, 0 |
+| mandate-3 | ordinary | 14 | 16 | 88 ok | 0.5 | 0, 2, 0, 0 |
+| mandate-3 | good | 16 | 16 | 100 | 0.5 | 0, 0, 0, 0 |
+| mandate-4 | beginner | 16 | 16 | 100 | 8.3 | 0, 0, 0, 0 |
+| mandate-4 | ordinary | 15 | 16 | 94 OUT (want 50-85) | 8.3 | 1, 0, 0, 0 |
+| mandate-4 | good | 16 | 16 | 100 | 8.3 | 0, 0, 0, 0 |
+| mandate-5 | beginner | 16 | 16 | 100 | 0.5 | 0, 0, 0, 0 |
+| mandate-5 | ordinary | 0 | 16 | 0 OUT (want 50-85) | 0.2 | 0, 0, 16, 0 |
+| mandate-5 | good | 0 | 16 | 0 | 0.1 | 0, 0, 16, 0 |
+| mandate-6 | beginner | 16 | 16 | 100 | 5.1 | 0, 0, 0, 0 |
+| mandate-6 | ordinary | 11 | 16 | 69 ok | 7.7 | 0, 1, 4, 0 |
+| mandate-6 | good | 16 | 16 | 100 ok | 5.1 | 0, 0, 0, 0 |
+| remnant-1 | beginner | 16 | 16 | 100 ok | 12.0 | 0, 0, 0, 0 |
+| remnant-1 | ordinary | 16 | 16 | 100 | 12.0 | 0, 0, 0, 0 |
+| remnant-1 | good | 16 | 16 | 100 | 12.0 | 0, 0, 0, 0 |
+| remnant-2 | beginner | 16 | 16 | 100 | 2.8 | 0, 0, 0, 0 |
+| remnant-2 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 2.6 | 0, 0, 0, 0 |
+| remnant-2 | good | 16 | 16 | 100 | 2.5 | 0, 0, 0, 0 |
+| remnant-3 | beginner | 16 | 16 | 100 | 1.6 | 0, 0, 0, 0 |
+| remnant-3 | ordinary | 16 | 16 | 100 OUT (want 70-95) | 1.5 | 0, 0, 0, 0 |
+| remnant-3 | good | 16 | 16 | 100 | 1.5 | 0, 0, 0, 0 |
+| remnant-4 | beginner | 5 | 16 | 31 | 13.8 | 11, 0, 0, 0 |
+| remnant-4 | ordinary | 10 | 16 | 62 ok | 24.0 | 6, 0, 0, 0 |
+| remnant-4 | good | 11 | 16 | 69 | 24.0 | 5, 0, 0, 0 |
+| remnant-5 | beginner | 16 | 16 | 100 | 0.2 | 0, 0, 0, 0 |
+| remnant-5 | ordinary | 16 | 16 | 100 OUT (want 50-85) | 0.2 | 0, 0, 0, 0 |
+| remnant-5 | good | 16 | 16 | 100 | 0.2 | 0, 0, 0, 0 |
+| remnant-6 | beginner | 1 | 16 | 6 | 15.1 | 0, 15, 0, 0 |
+| remnant-6 | ordinary | 0 | 16 | 0 OUT (want 35-70) | 15.1 | 0, 16, 0, 0 |
+| remnant-6 | good | 0 | 16 | 0 OUT (want 65-100) | 15.1 | 0, 16, 0, 0 |
+
 ## Open
 1. The hopper (130 sand, 30 helium) loses to everything but long units; its flight is in the core now, but these fights were run without it, so it is not judged.
 2. Mandate against Remnant swings with the seeds at the normal level (33 to 67 in one set of 96 games, 25 to 23 in another), Quorum against Mandate 26 to 74 at the hard one.

@@ -78,7 +78,7 @@ road = [24, 29]
 ```
 
 - Clock: 720 s on the screen. It ends nothing; `time 720` in Lose ends the mission.
-- Start: `core` x1 at its place. 400 sand, 0 helium.
+- Start: `core` x1 at its place. 500 sand, 0 helium.
 - Allowed units: `mote`.
 - Allowed buildings: `hive`, `petals`.
 - Places: `core` (4, 26), `road` (24, 29). The core lands on dust. The road is on the south edge, where the Mandate hauler comes up.

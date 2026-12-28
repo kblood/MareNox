@@ -1,7 +1,7 @@
 # The core lands: a hive, dark sand, helium. docs/missions/quorum.md, Q1. Half size: 32 x 32 tiles.
 foe = "mandate"
 night = 0
-sand = 400
+sand = 500
 clock = 720
 buildings = ["hive", "petals"]
 units = ["mote"]

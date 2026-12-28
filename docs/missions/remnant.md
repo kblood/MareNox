@@ -453,7 +453,7 @@ yardat = [22, 2]
 ```
 
 - Clock: 1440 s (0 s = 22:40, so 1440 s is 03:00). The clock ends nothing; the win line does.
-- Start: `borer` x2, `ox` x2, `rider` x2, `shaft` x3, `minehead` x1, `burrow` x1, `yard` x1, 400 sand.
+- Start: `borer` x2, `ox` x2, `rider` x2, `shaft` x3, `minehead` x1, `burrow` x1, `yard` x1, 800 sand.
 - Allowed units: `borer`, `rider`, `ox`.
 - Allowed buildings: `minehead`, `shaft`, `kettle`, `burrow`, `yard`.
 - Places: `p1` (6, 3), `p2` (16, 3), `p3` (26, 3), `p4` (6, 7), `sandat` (19, 8), `p5` (16, 7), `p6` (26, 7), `p7` (16, 28), `p8` (16, 14), `field` (16, 9), `lat` (18, 27), `burrowat` (4, 2), `mh` (10, 7), `yardat` (22, 2)

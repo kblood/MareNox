@@ -4,7 +4,7 @@
 foe = "quorum"
 third = true
 night = 0
-sand = 400
+sand = 800
 clock = 1440
 buildings = ["minehead", "shaft", "burrow", "yard", "kettle"]
 units = ["borer", "rider", "ox"]
