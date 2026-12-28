@@ -11,11 +11,11 @@ wait 3.2
 say da "Muldvarpen tager Signe.|To ryttere venter ved randen.|Den graver under til Sidste Plads."
 say en "The mole takes Signe.|Two riders wait at the rim.|It digs under to the Last Pad."
 wait 3.2
-say da "Øståbningen er over Sidste Plads.|Midteråbningen er stille.|Brug den, hvis du kan."
+say da "Øståbningen: nord for Sidste Plads.|Midteråbningen er stille.|Brug den, hvis du kan."
 say en "The east gap is north of the pad.|The middle gap is quiet.|Use it if you can."
 wait 3.2
 say da "Mandatets astronauter patruljerer.|I skyggen ser de to felter mindre.|Vent på skyggen."
-say en "Mandate troopers patrol in pairs.|In shade they see 2 tiles less.|Wait for the shade."
+say en "Mandate troopers patrol.|In shade they see 2 tiles less.|Wait for the shade."
 wait 3.2
 clear
 end

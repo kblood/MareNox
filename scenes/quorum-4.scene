@@ -12,7 +12,7 @@ say da "Masterne er hele vores hær.|Brækker man en, går en del af den.|Hold m
 say en "The masts are our one army.|Break one, and a piece of it breaks.|Keep masts 1 and 2: the signal."
 wait 4.8
 say da "Bolværkene kommer ned ad ryggen.|Vi ved ikke hvad der kommer efter.|Stå fast."
-say en "Bulwarks come down the ridge soon.|We do not know what comes after.|Stand firm."
+say en "Bulwarks come down the ridge.|We do not know what comes after.|Stand firm."
 wait 4.8
 clear
 end
