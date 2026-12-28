@@ -1,0 +1,73 @@
+# The web version (also Windows and Linux until they have their own window)
+
+One page, no server needed: `web/built/mare-nox.html` holds everything (rules core as WebAssembly, pictures, tunes, scenes) and starts by a double click.
+The look is the **fine** picture set, big square dots, never smoothed. The rules are the core's alone: the page never keeps its own copy of a rule.
+
+## Files and who calls whom
+| File | What | Gives |
+|---|---|---|
+| `web/build.py`, `web/glue.c` | core to `built/core.wasm`, roster to `built/data.js` | |
+| `web/core.js` | the core with names: read it first | `loadCore()` |
+| `web/view.js` | draws the map | `createView(canvas, core, opt)` |
+| `web/ui.js` | hand and panel | `createUI(opt)` |
+| `web/sound.js` | tunes and effects | `createSound()` |
+| `web/story.js` | plays `scenes/*.scene` | `createStory(opt)` |
+| `web/main.js` | menu, clock, war, end | |
+| `web/bundle.py` | everything into one file | `built/mare-nox.html` |
+
+`me` is the player's slot, 0 or 1; the enemy is `me ^ 1`. Languages: `da` and `en`, every word on the screen in both, from `web/texts.js` (`export const TEXT = {key: {en, da}}`; each
+module may add its own keys there: append only, one line a key).
+
+### view.js
+```
+const view = createView(canvas, core, {me, lang, images});
+view.resize(cssWidth, cssHeight)
+view.camera = {x, y, zoom}          // x, y: the tile (may be a fraction) in the canvas's upper left corner; zoom 1, 2 or 3: 32, 64, 96 dots a tile
+view.toTile(px, py) -> {x, y}       // fractions
+view.events(list)                   // once after every core.tick(), with core.events()
+view.draw(alpha, ui)                // alpha 0..1: how far we are into the next tick; ui: see below
+view.minimap(ctx, x, y, size, ui)
+loadImages() -> Promise<images>     // all of art/*/fine, as data already in the bundle
+```
+Units glide: a unit that made its step at tick t stands `alpha` of the way between its old and new tile; the step lasts until `u_wake` (at most 40 ticks). Sheets: `docs/ART.md` and `docs/GROUND.md`
+(five headings, the other three mirrored; heading from `u_dir`; when it shoots it faces its target). Buildings: pictures 1-4 follow `b_left` against the roster's `seconds * 10 / 4`, 5 and 6
+take turns when done, 7 below half health, and rubble for a while where it stood. What lies in fog: never seen is black; seen before shows ground and nothing alive, darker;
+seen now is clear. The night is a colour change of the ground with one hard edge, not a grey film (`NIGHT_COLOURS` in `tools/board.py`). Health bar over what is hurt or chosen. Shots, booms, dust, scorch from the
+events. The player only sees shots and deaths in cells he sees.
+
+### ui.js
+```
+const ui = createUI({root, canvas, core, view, sound, lang, me});
+ui.selected   Set of unit numbers      ui.building   chosen building or null
+ui.placing    kind being placed or null   ui.box   {x0, y0, x1, y1} in tiles or null     ui.aim   building about to fire its big weapon or null
+ui.frame()    once a picture: scrolling, panel        ui.tick()    once after every core tick: messages, drops the dead from the choice
+ui.destroy()
+```
+Mouse: left chooses or drags a box; with units chosen, left on ground or enemy orders (attack-move on ground when A is held or the attack button is on), right button orders too or lets go; wheel
+zooms; the edge of the screen, arrows, WASD and middle drag scroll; Ctrl+1-9 makes a group, 1-9 calls it, twice centres; Esc lets go; space goes to the last alarm; P pauses. Double click chooses all
+of that kind on the screen. Touch: tap, drag, two fingers scroll and zoom. Panel on the right (below on narrow screens): small map on top, sand, helium and power, then what can be built or made
+with picture, price and what it needs, greyed with the reason when it cannot. The panel is where Dune-like games live or die: everything reachable in two clicks.
+
+### sound.js
+```
+const sound = await createSound();   sound.unlock()   // on the first click
+sound.music(name | null, {fade})     // names: music/*.mus       sound.effect(name, {near: 0..1})
+sound.volume = {music, effects}      sound.muted = true | false
+```
+Tunes are played live by the same SID model as `tools/music.py`, from the `.mus` files. **The default in every automatic test is muted.**
+
+### story.js
+```
+const story = createStory({canvas, lang, sound});
+await story.play('quorum-1')  -> {picks: [1, 2]}       // key or click: next text; Esc: leave
+```
+The same timing and pictures as `tools/scene.py`, with its C64 look.
+
+### main.js
+Menu (title picture, tune `title`): *Trial battle* (your side, enemy, map, seed), *Watch* (two computers), *Story* (the intro and the briefings that exist), language, sound. Battle: 10 ticks a second whatever the
+picture rate, speed x1, x2, x4; music `<side>-calm`, `<side>-battle` from the first shot near ones own until 12 s without one, `<side>-victory` or `defeat` at the end; the end screen shows time, made,
+lost. `?test=1&a=0&b=1&map=0&seed=1&ticks=600&lang=da` starts muted, plays that many ticks at once, draws one picture and sets `document.title` to `ready`: for the pictures the build machine takes.
+
+## Tests
+`node web/test.mjs`: whole games have the PC's checksums. `.github/workflows/web.yml`: builds, runs the tests, opens the bundle in a browser without a window, takes pictures and clicks through a
+battle; fails on any error in the console. Browsers are never started on the owner's PC.
