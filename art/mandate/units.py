@@ -10,233 +10,197 @@ UNITS = ("hauler", "trooper", "bulwark", "petrel", "mender", "hopper")
 
 
 class Tile:
-    """Plot fine art in 16-dot tile coordinates, allowing half-dot accents."""
+    """The native 16-dot grid. The exporter doubles every dot."""
 
     def __init__(self):
-        self.image = Image.new("RGBA", (32, 32))
+        self.image = Image.new("RGBA", (16, 16))
         self.draw = ImageDraw.Draw(self.image)
 
     def box(self, color, x, y, w, h):
-        self.draw.rectangle(
-            (int(x * 2), int(y * 2), int((x + w) * 2) - 1, int((y + h) * 2) - 1),
-            fill=FINE[color],
-        )
+        self.draw.rectangle((x, y, x + w - 1, y + h - 1), fill=FINE[color])
 
     def shape(self, color, *points):
-        self.draw.polygon([(int(x * 2), int(y * 2)) for x, y in points], fill=FINE[color])
-
-    def disk(self, color, x, y, w, h):
-        self.draw.ellipse(
-            (int(x * 2), int(y * 2), int((x + w) * 2) - 1, int((y + h) * 2) - 1),
-            fill=FINE[color],
-        )
+        self.draw.polygon(points, fill=FINE[color])
 
     def plate(self, x, y, w, h):
         self.box("ink", x, y, w, h)
-        self.box("steel3", x + .5, y + .5, w - 1, h - 1)
-        self.box("steel2", x + .5, y + h - 1, w - 1, .5)
-        self.box("steel1", x + w - 1, y + 1, .5, h - 2)
-        self.box("white", x + 1, y + .5, w - 2, .5)
+        self.box("steel3", x + 1, y + 1, w - 2, h - 2)
+        self.box("steel2", x + 1, y + h - 2, w - 2, 1)
+        self.box("steel1", x + w - 2, y + 2, 1, h - 4)
 
-    def glass(self, x, y, w, h):
-        self.box("night", x, y, w, h)
-        self.box("cyan0", x + .5, y + .5, w - 1, h - 1)
-        self.box("cyan2", x + .5, y + .5, w - 1.5, .5)
+    def glass(self, x, y, w):
+        self.box("night", x, y, w, 3)
+        self.box("cyan1", x + 1, y + 1, w - 2, 1)
+        self.box("cyan2", x + 1, y + 1, 1, 1)
 
     def team(self, x, y, w, h):
         self.box("team0", x, y, w, h)
-        self.box("team1", x, y, w - .5, h - .5)
-        self.box("team2", x, y, w - .5, .5)
-        self.box("team3", x, y, .5, .5)
+        self.box("team1", x, y, w, h - 1)
+        self.box("team2", x, y, w, 1)
+        self.box("team3", x, y, 1, 1)
 
     def hazard(self, x, y, w):
-        self.box("amber0", x, y, w, 1.5)
-        self.box("amber2", x, y, w, 1)
-        for stripe in range(1, w, 2):
-            self.box("ink", x + stripe, y + .5, 1, 1)
-            self.box("night", x + stripe + .5, y, .5, .5)
+        self.box("ink", x, y, w, 2)
+        for stripe in range(w):
+            self.box("amber2" if stripe % 2 == 0 else "amber1",
+                     x + stripe, y + stripe % 2, 1, 1)
 
-    def wheels(self, xs, ys, phase, length=2.5):
+    def wheels(self, xs, ys, phase):
         for x in xs:
             for y in ys:
-                self.box("ink", x, y, 2, length)
-                self.box("steel0", x + .5, y + .5, 1.5, length - 1)
-                self.box("steel3" if phase == 1 else "steel2",
-                         x + .5, y + (length - 1 if phase == 1 else .5), 1.5, 1)
+                self.box("ink", x, y, 2, 3)
+                self.box("steel1", x, y + 1, 1, 1)
+                self.box("steel3" if phase == 1 else "steel0", x, y + (2 if phase == 1 else 0), 1, 1)
 
-    def bolts(self, *points):
-        for x, y in points:
-            self.box("white", x, y, .5, .5)
-            self.box("steel1", x + .5, y + .5, .5, .5)
-
-    def lamps(self, x1, x2, y, phase):
-        for x in (x1, x2):
-            self.box("red0", x, y, 1.5, 1)
-            self.box("red1" if phase else "amber1", x, y, 1, .5)
+    def lamps(self, x, y, w, phase):
+        color = "red1" if phase == 1 else "red0"
+        self.box(color, x, y, 1, 1)
+        self.box(color, x + w - 1, y, 1, 1)
 
 
 def hauler(t, phase):
-    t.wheels((2, 12), (5, 8, 11), phase)
-    t.plate(3, 3.5, 10, 11)
-    t.team(3.5, 7, 1.5, 5)
-    t.team(11, 7, 1.5, 5)
-    t.glass(5, 5, 6, 2.5)
-    t.box("steel0", 5, 8, 6, 5)
-    t.box("amber0", 5.5, 8.5, 5, 4)
-    t.box("dust3", 6, 9, 4, 3)
+    t.wheels((2, 12), (4, 8, 11), phase)
+    t.plate(3, 3, 10, 11)
+    t.glass(5, 5, 6)
+    t.team(4, 7, 1, 5)
+    t.team(11, 7, 1, 5)
+    t.box("steel0", 5, 7, 6, 5)
+    t.box("rust1", 6, 8, 4, 3)
+    t.box("dust4", 7, 8, 2, 3)
     if phase == 1:
-        t.box("amber2", 5.5, 12, 5, .5)
-    for x in (6, 7.5, 9):
-        t.box("dust4", x, 9, .5, 2.5)
-    t.bolts((4, 6), (11.5, 6), (4, 12.5), (11.5, 12.5))
-    t.lamps(4, 10.5, 13, phase)
-    lip = .5 if phase == 2 else 1.5
-    t.shape("ink", (1.5, lip), (14.5, lip), (14, lip + 2.5),
-            (12, lip + 3.5), (4, lip + 3.5), (2, lip + 2.5))
-    t.box("steel2", 2, lip + .5, 12, 2.5)
-    t.box("steel0", 2.5, lip + .5, 11, 1.5)
-    t.hazard(2.5, lip + 1.5, 11)
+        t.box("amber2", 6, 11, 4, 1)
+    t.lamps(4, 12, 8, phase)
+    lip = 1 if phase == 2 else 2
+    t.shape("ink", (2, lip), (13, lip), (13, lip + 2), (11, lip + 3),
+            (4, lip + 3), (2, lip + 2))
+    t.hazard(3, lip + 1, 10)
     if phase == 2:
-        t.box("dust4", 3, 0, 1, .5)
-        t.box("amber1", 11.5, 0, 1.5, .5)
+        t.box("dust4", 4, 0, 1, 1)
+        t.box("amber1", 11, 0, 1, 1)
 
 
 def trooper(t, phase):
-    step = (phase == 1) * 2
-    for x, y in ((5, 11.5 - step), (8.5, 9.5 + step)):
-        t.plate(x, y, 3, 3)
-        t.box("amber1", x + .5, y + 1.5, 2, 1)
+    for x, y in ((5, 11 - 2 * (phase == 1)), (8, 9 + 2 * (phase == 1))):
+        t.box("ink", x, y, 3, 4)
+        t.box("steel2", x, y + 2, 2, 1)
+        t.box("amber1", x + 1, y + 2, 1, 1)
     t.plate(4, 6, 8, 6)
-    t.box("amber1", 4.5, 6.5, 1.5, 3.5)
-    t.team(5.5, 8.5, 4.5, 2)
-    t.disk("ink", 4.5, 2, 6.5, 6.5)
-    t.disk("steel3", 5, 2.5, 5.5, 5.5)
-    t.disk("white", 5.5, 2.5, 3.5, 2)
-    t.disk("cyan0", 5.5, 3, 4.5, 2.5)
-    t.box("cyan2", 6, 3.5, 2.5, .5)
-    t.box("amber2", 9.5, 5.5, .5, 1.5)
-    t.plate(10.5, 5, 3, 4)
-    t.box("ink", 12, 2.5, 2, 6)
-    t.box("steel1", 12.5, 3, 1, 4)
-    t.box("red1" if phase else "red0", 10.5, 9, .5, 1)
+    t.box("amber1", 4, 7, 2, 2)
+    t.team(6, 8, 4, 3)
+    t.draw.ellipse((4, 2, 10, 8), fill=FINE["ink"])
+    t.draw.ellipse((5, 3, 9, 7), fill=FINE["steel3"])
+    t.box("white", 6, 3, 2, 1)
+    t.box("cyan0", 5, 4, 5, 2)
+    t.box("cyan2", 6, 4, 3, 1)
+    t.box("steel2", 10, 6, 2, 3)
+    t.box("ink", 11, 3, 3, 6)
+    t.box("steel1", 12, 3, 1, 5)
+    t.lamps(10, 10, 1, phase)
     if phase == 2:
-        t.shape("amber1", (11.5, 2), (13, 0), (14.5, 2), (13, 3))
-        t.box("white", 12.5, 1, 1, 1.5)
+        t.shape("amber2", (11, 2), (12, 0), (13, 2), (12, 3))
+        t.box("white", 12, 1, 1, 1)
 
 
 def bulwark(t, phase):
-    for x in (1, 11):
-        t.plate(x, 4, 4, 10)
-        t.box("night", x + .5, 4.5, 2.5, 9)
-        for y in range(5 + (phase == 1), 14, 2):
-            t.box("steel2", x + .5, y, 2.5, .5)
-    t.plate(3, 3.5, 10, 11)
-    t.hazard(4, 12, 8)
-    t.lamps(3.5, 11, 13.5, phase)
-    t.team(3.5, 6, 2, 5)
-    t.team(10.5, 6, 2, 5)
-    t.plate(5, 5, 6, 6.5)
-    t.bolts((5.5, 9.5), (9.5, 9.5))
-    t.glass(7, 8.5, 2.5, 1.5)
-    y = 2.5 if phase == 2 else 1.5
-    t.plate(6.5, y, 3, 6)
-    t.box("night", 7, y, 2, .5)
+    for x in (2, 11):
+        t.plate(x, 4, 3, 10)
+        t.box("night", x + 1, 5, 1, 8)
+        for y in range(5 + (phase == 1), 13, 2):
+            t.box("steel2", x, y, 2, 1)
+    t.plate(4, 3, 8, 11)
+    t.team(4, 6, 1, 5)
+    t.team(11, 6, 1, 5)
+    t.plate(5, 5, 6, 6)
+    t.hazard(5, 11, 6)
+    t.lamps(4, 13, 8, phase)
+    t.box("cyan1", 7, 9, 2, 1)
+    y = 2 if phase == 2 else 1
+    t.box("ink", 6, y, 4, 6)
+    t.box("steel3", 7, y, 2, 5)
+    t.box("steel1", 8, y + 1, 1, 4)
     if phase == 2:
-        t.shape("amber2", (6, 2.5), (7.5, 1), (8, 0), (10, 2.5), (8, 3.5))
-        t.box("white", 7.5, 1.5, 1, 1.5)
+        t.shape("amber2", (6, 2), (7, 0), (9, 0), (10, 2), (8, 3))
+        t.box("white", 7, 1, 2, 1)
 
 
 def petrel(t, phase):
-    t.wheels((3, 11), (4, 9, 11.5), phase)
-    t.plate(4, 2, 8, 12.5)
-    t.glass(5, 2.5, 6, 2)
-    t.team(4.5, 7, 1.5, 5.5)
-    t.team(10, 7, 1.5, 5.5)
-    t.lamps(4.5, 10, 13.5, phase)
-    t.shape("ink", (6, 11.5), (4, 6), (9.5, 3.5), (13, 9.5), (11, 12.5), (8, 13))
-    t.shape("amber0", (6.5, 11), (4.5, 6), (9.5, 4), (12.5, 9.5), (10.5, 12), (8, 12.5))
-    for index, (x, y) in enumerate(((4.5, 6.5), (7, 5.5), (9.5, 4.5))):
-        if phase == 1 and index == 2:
-            y -= .5
-        t.shape("amber2", (x, y), (x + 1, y - .5), (x + 4, y + 5), (x + 2.5, y + 6))
-        t.shape("steel3", (x, y), (x + .5, y - .5), (x + 3, y + 3), (x + 2, y + 3.5))
-        t.shape("steel1", (x, y + .5), (x + 2, y + 3.5), (x + 2.5, y + 5.5))
-        t.box("night", x + 2.5, y + 4.5, 1, 1)
-    t.bolts((4.5, 5), (10.5, 12))
+    t.wheels((3, 11), (4, 9, 11), phase)
+    t.plate(4, 2, 8, 12)
+    t.glass(4, 3, 8)
+    t.team(4, 8, 2, 4)
+    t.team(10, 8, 2, 4)
+    t.lamps(5, 12, 6, phase)
+    t.shape("ink", (3, 5), (10, 4), (14, 9), (12, 12), (7, 12), (4, 9))
+    for x, y in ((4, 6), (7, 5), (10, 4)):
+        t.box("amber2", x, y, 1, 1)
+        t.box("steel3", x, y + 1, 1, 1)
+        t.box("steel3", x + 1, y + 2, 1, 2)
+        t.box("steel2", x + 2, y + 4, 1, 1)
+        t.box("amber1", x + 2, y + 5, 2, 1)
+        t.box("steel0", x + 3, y + 6, 1, 1)
     if phase == 2:
-        t.shape("white", (4.5, 3), (6.5, 5), (6, 6.5), (5, 6))
-        t.shape("amber2", (6.5, 5.5), (8, 6), (8.5, 8.5), (7, 7.5))
+        t.shape("amber2", (4, 3), (6, 5), (7, 8), (5, 6))
+        t.box("white", 4, 3, 1, 2)
 
 
 def mender(t, phase):
-    t.wheels((4, 10), (6, 10.5), phase)
-    t.plate(4.5, 4.5, 7, 9.5)
-    t.glass(5, 5.5, 5, 2)
+    t.wheels((4, 10), (6, 10), phase)
+    t.plate(4, 4, 8, 10)
+    t.glass(4, 5, 7)
     t.team(5, 8, 2, 4)
-    t.team(9.5, 8, 1.5, 4)
-    t.lamps(5, 9.5, 12.5, phase)
-    t.hazard(6, 10, 4)
-    t.disk("steel0", 7, 8, 4.5, 4)
-    tip = (3.5, 2.5, 1, 4)[phase]
-    t.shape("ink", (8, 10), (8, 7.5), (12, tip), (14, tip), (15, tip + 2), (14.5, tip + 4), (13, tip + 4), (13, tip + 2), (10, 10))
-    t.shape("amber2", (8.5, 9), (8.5, 7.5), (12.5, tip + .5), (13.5, tip + .5),
-            (14.5, tip + 2), (14, tip + 3.5), (13.5, tip + 3.5), (13.5, tip + 2), (12.5, tip + 1.5), (10, 9))
-    t.box("steel1", 8.5, 8.5, 1.5, 1.5)
-    t.bolts((8.5, 8.5), (12.5, tip + .5))
+    t.team(10, 8, 1, 3)
+    t.hazard(7, 10, 3)
+    t.lamps(5, 12, 6, phase)
+    tip = (4, 3, 2, 4)[phase]
+    t.shape("ink", (7, 9), (8, 7), (12, tip), (13, tip), (14, tip + 1),
+            (14, tip + 4), (12, tip + 4), (12, tip + 2), (10, 10), (8, 11))
+    t.shape("amber2", (8, 9), (12, tip + 1), (13, tip + 1), (13, tip + 3),
+            (12, tip + 2), (9, 10))
+    t.box("steel2", 8, 9, 2, 1)
     if phase == 2:
-        t.box("cyan2", 13.5, tip + 4.5, 1.5, .5)
-        t.box("white", 14, tip + 4, .5, 1.5)
+        t.box("cyan2", 13, tip + 4, 1, 1)
 
 
 def hopper(t, phase):
-    for x in (1.5, 11.5):
+    for x in (2, 11):
         for y in (2, 11):
-            t.plate(x, y, 3, 3)
-            t.box("amber1", x + .5, y + 1, 2, 1)
-            t.bolts((x + .5, y + .5))
-    for x in (2.5, 11):
-        for y in (3.5, 10):
-            t.plate(x, y, 2.5, 2.5)
-    t.plate(3.5, 3.5, 9, 9)
-    t.glass(5.5, 4.5, 5, 2.5)
+            t.box("ink", x, y, 3, 3)
+            t.box("steel3", x + 1, y + 1, 2, 1)
+            t.box("amber1", x + 1, y + 2, 1, 1)
+    t.plate(3, 3, 10, 10)
+    t.glass(5, 5, 6)
     t.team(4, 7, 2, 4)
     t.team(10, 7, 2, 4)
-    t.plate(6, 7, 4, 4)
-    t.hazard(6, 10.5, 4)
-    t.lamps(4.5, 10, 11.5, phase)
-    for x in (2, 11.5):
-        t.disk("ink", x, 5.5, 2.5, 5)
-        t.disk("steel1", x + .5, 6, 1.5, 3.5)
-        t.box("amber2" if phase else "amber0", x + .5, 8 + (phase == 1), 1.5, 1)
+    t.box("steel1", 6, 7, 4, 4)
+    t.box("steel3", 7, 7, 2, 2)
+    t.hazard(6, 10, 4)
+    t.lamps(4, 11, 8, phase)
+    for x in (2, 12):
+        t.box("ink", x, 6, 2, 4)
+        t.box("steel2", x, 7, 1, 1)
+        t.box("amber2" if phase else "amber0", x, 8 + (phase == 1), 1, 1)
         if phase == 2:
-            t.shape("amber1", (x, 8), (x + 2, 8), (x + 1.5, 12.5), (x + .5, 11.5))
-            t.box("white", x + .5, 8, 1, 2)
+            t.box("amber1", x, 9, 2, 3)
+            t.box("white", x, 9, 1, 1)
 
 
 DRAW_FINE = dict(zip(UNITS, (hauler, trooper, bulwark, petrel, mender, hopper), strict=True))
+SCORCHED = {"white": "dust4", "steel3": "dust3", "steel2": "dust3", "steel1": "dust2",
+            "amber2": "rust2", "cyan2": "steel1", "red1": "red0", "team2": "team1"}
 
 
-def wreck(tile, unit):
+def wreck(tile):
     colors = {tuple(bytes.fromhex(value[1:])): name for name, value in FINE.items()}
-    for y in range(32):
-        for x in range(32):
+    for y in range(16):
+        for x in range(16):
             pixel = tile.image.getpixel((x, y))
-            if not pixel[3]:
-                continue
-            name = colors[pixel[:3]]
-            tear = 9 < y < 24 and abs(x - (15 + (y - 16) // 3)) <= 2
-            color = "rust0" if tear else {
-                "white": "dust4", "steel3": "dust3", "steel2": "dust3",
-                "steel1": "dust2", "steel0": "dust1", "cyan2": "steel1",
-                "amber2": "rust2", "red1": "red0", "team2": "team1",
-            }.get(name, "dust0")
-            tile.image.putpixel((x, y), tuple(bytes.fromhex(FINE[color][1:])) + (255,))
-    tile.shape("ink", (6, 8), (10, 6), (12, 8), (10, 10), (7, 10))
-    tile.shape("rust1", (7, 8), (10, 7), (10, 8), (9, 9))
-    tile.box("rust2", 9.5, 8, .5, .5)
-    tile.shape("rust0", (4, 13), (5.5, 12.5), (5, 14), (3.5, 14))
-    if unit == "trooper":
-        tile.box("dust4", 12.5, 10.5, 1, 1)
+            if pixel[3]:
+                seam = 4 < y < 12 and x == 7 + (y - 7) // 3
+                color = "rust0" if seam else SCORCHED.get(colors[pixel[:3]], "dust0")
+                tile.draw.point((x, y), fill=FINE[color])
+    tile.shape("ink", (6, 7), (9, 6), (10, 8), (8, 10), (6, 9))
+    tile.box("rust1", 7, 7, 2, 1)
+    tile.box("rust2", 9, 8, 1, 1)
 
 
 def fine_sheet(unit):
@@ -245,20 +209,13 @@ def fine_sheet(unit):
         tile = Tile()
         DRAW_FINE[unit](tile, phase)
         if phase == 3:
-            wreck(tile, unit)
+            wreck(tile)
         for col in range(5):
-            turned = tile.image.rotate(-45 * col, resample=Image.Resampling.NEAREST, expand=True)
-            offset = (turned.width - 32) // 2
-            left, top, right, bottom = turned.getbbox()
-            if min(left, top) < offset or max(right, bottom) > offset + 32:
-                sprite = turned.crop((left, top, right, bottom))
-                sprite.thumbnail((30, 30), Image.Resampling.NEAREST)
-                pose = Image.new("RGBA", (32, 32))
-                pose.paste(sprite, ((32 - sprite.width) // 2, (32 - sprite.height) // 2))
-            else:
-                pose = turned.crop((offset, offset, offset + 32, offset + 32))
-            sheet.paste(pose, (32 * col, 32 * phase))
+            pose = tile.image.rotate(-45 * col, resample=Image.Resampling.NEAREST)
+            doubled = pose.resize((32, 32), Image.Resampling.NEAREST)
+            sheet.paste(doubled, (32 * col, 32 * phase))
     return sheet
+
 
 # C64 north and east masters. Each letter is one multicolour dot.
 C64_MASTERS = {
@@ -402,12 +359,12 @@ kkkkkkkk
 .....k..
 ....kk..
 .kgkgyk.
-kkkkgygk
-kgYygYgk
-kgkykYgk
-kgykgggk
-kyYggggk
-kkkgggkk
+YYkkgygk
+.kYygYgk
+YYkykYgk
+.kykgggk
+YYkggggk
+.kkgggkk
 .k..k...
 ........
 ........
@@ -501,7 +458,7 @@ C64_MOVE = {
     "bulwark": (((1, 5, "g"), (6, 5, "g"), (1, 7, "k"), (6, 7, "k"), (1, 8, "g"), (6, 8, "g"), (1, 9, "k"), (6, 9, "k")),
                 ((2, 1, "k"), (3, 1, "g"), (4, 1, "k"), (5, 1, "g"), (2, 13, "k"), (3, 13, "g"), (4, 13, "k"), (5, 13, "g"))),
     "petrel": (((1, 6, "g"), (2, 7, "g"), (5, 7, "Y"), (1, 9, "g"), (6, 10, "g")),
-               ((1, 6, "g"), (3, 6, "g"), (4, 8, "g"), (1, 11, "g"), (5, 11, "k"))),
+               ((1, 5, "g"), (3, 6, "g"), (4, 8, "g"), (1, 11, "g"), (5, 11, "k"))),
     "mender": (((1, 6, "g"), (6, 6, "g"), (1, 9, "g"), (6, 9, "g"), (6, 3, "Y"), (5, 3, "Y")),
                ((1, 6, "g"), (5, 6, "g"), (2, 10, "g"), (6, 10, "g"), (6, 3, "g"))),
     "hopper": (((1, 7, "Y"), (6, 7, "Y"), (2, 7, "g"), (5, 7, "g"), (1, 11, "Y"), (6, 11, "Y")),
