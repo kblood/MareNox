@@ -1,0 +1,55 @@
+# The Mare Nox C64 story program: a scene's picture and text, built with llvm-mos and played in VICE without sound.
+# The pictures (eight, a few seconds apart) are kept as an artifact. No ROM is published or needed (the stand-in KERNAL of c64/lib).
+name: C64 story
+
+on:
+  push:
+    paths: ["c64/story/**", "c64/lib/**", "scenes/**", "tools/scene.py", "art/scenes/**", ".github/workflows/c64-story.yml"]
+  pull_request:
+    paths: ["c64/story/**", "c64/lib/**", "scenes/**", "tools/scene.py", "art/scenes/**", ".github/workflows/c64-story.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: c64-story-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MOS: https://github.com/llvm-mos/llvm-mos-sdk/releases/download/v23.4.0/llvm-mos-linux.tar.xz
+  MOS_SHA256: 0b1dbc8a2b15db88a1a400a687ea24cf1a38548c5ba9fdd61a473e4580ba00c1
+
+jobs:
+  story:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: mos
+        with: { path: /home/runner/llvm-mos, key: "mos-${{ env.MOS_SHA256 }}" }
+      - if: steps.mos.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL -o /tmp/mos.tar.xz "$MOS" && echo "$MOS_SHA256  /tmp/mos.tar.xz" | sha256sum -c
+          tar -xJf /tmp/mos.tar.xz -C ~
+      - run: sudo apt-get update -q && sudo apt-get install -yq vice xvfb
+      - run: python3 -m pip install --user pillow numpy
+      - name: Build the story program (one picture with its text)
+        env:
+          MOS_BIN: /home/runner/llvm-mos/bin
+        run: python3 c64/story/build.py intro --lang da --say 0
+      - name: Played in VICE, no sound, eight pictures
+        run: timeout 300 python3 c64/story/test.py   # vice.py starts its own 24-bit display
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: c64-story
+          path: |
+            c64/story/shots/*
+            c64/story/built/story.crt
+            c64/story/built/story.prg
+            c64/story/built/pack/frame.png
+            vice-*.log
+          if-no-files-found: ignore
