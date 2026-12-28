@@ -60,13 +60,62 @@ u8 slot_of(u8 side)
     return side == g_side[0] ? 0 : side == g_side[1] || g_third ? 1 : NOX_NONE;
 }
 
+u8 far(u8 a, u8 b) { return a > b ? (u8)(a - b) : (u8)(b - a); }
+
+u8 steps(u8 u, u8 x, u8 y)
+{
+    x = far(u_x[u], x);
+    y = far(u_y[u], y);
+    return x > y ? x : y;
+}
+
+u16 room_near(u8 kind, u8 cx, u8 cy)
+{
+    u8 r, x, y, shut = nox_u_move[kind] == NOX_MOVE_HOVER ? SHUT_AIR : SHUT_WALK;
+    u16 t;
+    for (r = 0; r < 7; r++) {
+        for (y = (u8)(cy - r); y != (u8)(cy + r + 1); y++) {
+            for (x = (u8)(cx - r); x != (u8)(cx + r + 1); x++) {
+                if (x >= NOX_W || y >= NOX_W || (x != (u8)(cx - r) && x != (u8)(cx + r) && y != (u8)(cy - r) && y != (u8)(cy + r))) {
+                    continue;
+                }
+                t = NOX_TILE(x, y);
+                if (!m_occ[t] && !(m_ground[t] & shut)) {
+                    return t;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+void unit_stand(u8 u, u8 x, u8 y)
+{
+    u8 k = u_kind[u];
+    u_x[u] = u_tx[u] = x;
+    u_y[u] = u_ty[u] = y;
+    u_mode[u] = NOX_STOP;
+    u_wake[u] = (u8)(g_now + 1 + (u & 7));
+    u_job[u] = JOB_NONE;
+    u_stuck[u] = 0;
+    u_way[u] = NOX_NONE;
+    u_dark[u] = 0;
+    u_cell[u] = NOX_CELL(x, y);
+    m_occ[NOX_TILE(x, y)] = (u8)(u + 1);
+    see_mark(NOX_USLOT(u), u_cell[u], nox_u_sight[k], y);
+    event(NOX_EV_BORN, u, x, y);
+}
+
 /* A new unit on a free tile. NOX_NONE when the side has no number left. */
 u8 unit_new(u8 kind, u8 x, u8 y)
 {
-    u8 slot = slot_of(nox_u_side[kind]), u, end;
-    if (slot == NOX_NONE) {
-        return NOX_NONE;
-    }
+    u8 slot = slot_of(nox_u_side[kind]);
+    return slot == NOX_NONE ? NOX_NONE : unit_put(slot, kind, x, y);
+}
+
+u8 unit_put(u8 slot, u8 kind, u8 x, u8 y)
+{
+    u8 u, end;
     u = slot ? NOX_UPS : 0;
     end = (u8)(u + NOX_UPS);
     while (u_kind[u] != NOX_NONE) {
@@ -76,35 +125,22 @@ u8 unit_new(u8 kind, u8 x, u8 y)
         }
     }
     u_kind[u] = kind;
-    u_x[u] = x;
-    u_y[u] = y;
     u_dir[u] = 2;
     u_hp[u] = nox_u_hp[kind];
-    u_mode[u] = NOX_STOP;
-    u_wake[u] = (u8)(g_now + 1 + (u & 7));
     u_shot[u] = g_now;
     u_tgt[u] = NOX_NONE;
     u_prey[u] = NOX_NONE;
     u_kills[u] = 0;
     u_load[u] = 0;
-    u_dark[u] = 0;
-    u_job[u] = JOB_NONE;
     u_home[u] = NOX_NONE;
-    u_stuck[u] = 0;
-    u_way[u] = NOX_NONE;
-    u_tx[u] = x;
-    u_ty[u] = y;
-    u_cell[u] = NOX_CELL(x, y);
-    m_occ[NOX_TILE(x, y)] = (u8)(u + 1);
     c_unit[kind]++;
     if (u >= g_utop[slot]) {
         g_utop[slot] = (u8)(u + 1);
     }
-    see_mark(slot, u_cell[u], nox_u_sight[kind], y);
+    unit_stand(u, x, y);
     if (kind == NOX_U_RELAY) {
         sig_disc(u_cell[u], 3, 1);
     }
-    event(NOX_EV_BORN, u, x, y);
     return u;
 }
 
@@ -112,7 +148,9 @@ u8 unit_new(u8 kind, u8 x, u8 y)
 void unit_gone(u8 u)
 {
     u8 kind = u_kind[u];
-    m_occ[NOX_TILE(u_x[u], u_y[u])] = 0;
+    if (u_mode[u] < NOX_UNDER) {
+        m_occ[NOX_TILE(u_x[u], u_y[u])] = 0;
+    }
     if (kind == NOX_U_RELAY) {
         sig_disc(u_cell[u], 3, 0xFF);
     }
@@ -297,22 +335,21 @@ nox_u8 nox_put_unit(nox_u8 kind, nox_u8 x, nox_u8 y)
 
 void nox_order(nox_u8 unit, nox_u8 order, nox_u8 x, nox_u8 y)
 {
-    if (unit >= NOX_UNITS || u_kind[unit] == NOX_NONE || x >= NOX_W || y >= NOX_W) {
+    if (unit >= NOX_UNITS || u_kind[unit] == NOX_NONE || u_mode[unit] >= NOX_UNDER || x >= NOX_W || y >= NOX_W) {
         return;
     }
     u_prey[unit] = NOX_NONE;
     u_job[unit] = JOB_NONE;
     if (order == NOX_STOP) {
         u_mode[unit] = NOX_STOP;
-        u_job[unit] = JOB_NONE;
         return;
     }
-    unit_goto(unit, order, x, y);
+    unit_send(unit, order, x, y);
 }
 
 void nox_hit(nox_u8 unit, nox_u8 target)
 {
-    if (unit < NOX_UNITS && u_kind[unit] != NOX_NONE && nox_u_damage[u_kind[unit]]) {
+    if (unit < NOX_UNITS && u_kind[unit] != NOX_NONE && u_mode[unit] < NOX_UNDER && nox_u_damage[u_kind[unit]]) {
         unit_goto(unit, NOX_ATTACK, u_x[unit], u_y[unit]);
         u_prey[unit] = target;
     }

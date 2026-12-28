@@ -24,7 +24,7 @@ static int sound(void)
     u16 t, n = 0, m = 0;
     u8 u, b, i, j;
     for (t = 0; t < NOX_TILES; t++) if (m_occ[t]) n++;
-    for (u = 0; u < NOX_UNITS; u++) if (u_kind[u] != NOX_NONE) {
+    for (u = 0; u < NOX_UNITS; u++) if (u_kind[u] != NOX_NONE && u_mode[u] < NOX_UNDER) {
         m++;
         t = NOX_TILE(u_x[u], u_y[u]);
         if (m_occ[t] != u + 1) return 0;
@@ -214,11 +214,186 @@ static void work(void)
     rule("who has no building left has lost", nox_winner() == NOX_SIDE_QUORUM);
 }
 
+/* ticks until the unit stands on the map again, at most n */
+static int away(u8 u, int n)
+{
+    int t;
+    for (t = 0; t < n && u_mode[u] >= NOX_UNDER; t++) nox_tick();
+    return t;
+}
+static int goes(u8 u, int n)
+{
+    int t;
+    for (t = 0; t < n && u_mode[u] < NOX_UNDER; t++) nox_tick();
+    return u_mode[u];
+}
+
+/* tunnels, moles, hoppers, hiding, whispers, mines, boulders, the hammer */
+static void tricks(void)
+{
+    u8 a, b, c, d, hp, one, x;
+    int t, n;
+
+    fresh(2, 0, 0);
+    a = nox_put_bld(NOX_B_SHAFT, 4, 4);
+    b = nox_put_bld(NOX_B_SHAFT, 27, 26);
+    nox_put_bld(NOX_B_CORE, 27, 4);
+    c = nox_put_unit(NOX_U_OX, 6, 6);
+    nox_order(c, NOX_MOVE, 27, 26);
+    rule("sent to a far shaft it goes under the ground", goes(c, 60) == NOX_UNDER && sound());
+    hp = u_hp[c];
+    area_hit(1, 1, 30, 2, 200);
+    t = away(c, 200);
+    printf("     %d ticks under the ground\n", t);
+    rule("and comes up beside it, quicker than on foot", steps(c, 27, 26) <= 2 && t < 100 && u_hp[c] == hp && sound());
+    nox_order(c, NOX_MOVE, 4, 4);
+    goes(c, 60);
+    bld_gone(a);
+    away(c, 200);
+    rule("a shaft that falls meanwhile: out at the next one", u_mode[c] < NOX_UNDER && steps(c, 27, 26) <= 3 && sound());
+    (void)b;
+
+    fresh(2, 1, 0);
+    nox_put_bld(NOX_B_SHAFT, 4, 4);
+    d = nox_put_bld(NOX_B_PANELS, 20, 10);
+    for (x = 1; x < 30; x++) m_ground[NOX_TILE(12, x)] = NOX_G_BOULDER | SHUT_WALK | SHUT_AIR;
+    way_changed();
+    a = nox_put_unit(NOX_U_MOLE, 8, 11);
+    b = nox_put_unit(NOX_U_OX, 8, 12);
+    c = nox_put_unit(NOX_U_THROWER, 7, 11);
+    hp = b_hp[d];
+    nox_order(b, NOX_MOVE, 19, 11);
+    nox_order(c, NOX_MOVE, 19, 11);
+    nox_order(a, NOX_MOVE, 19, 11);
+    goes(a, 20);
+    n = u_mode[a] == NOX_UNDER && u_mode[b] == NOX_UNDER && u_mode[c] == NOX_UNDER;
+    away(a, 300);
+    away(b, 40);
+    away(c, 40);
+    rule("a mole digs under a wall of boulders with two others",
+         n && u_x[a] == 19 && u_y[a] == 11 && steps(b, 19, 11) <= 3 && steps(c, 19, 11) <= 3 && sound());
+    rule("and breaks what stands beside it when it comes up", hp - b_hp[d] == MOLE_DMG);
+
+    fresh(1, 0, 0);
+    nox_put_bld(NOX_B_LANDING, 4, 4);
+    for (x = 1; x < 30; x++) m_ground[NOX_TILE(12, x)] = NOX_G_BOULDER | SHUT_WALK | SHUT_AIR;
+    way_changed();
+    a = nox_put_unit(NOX_U_HOPPER, 8, 11);
+    b = nox_put_unit(NOX_U_TROOPER, 8, 12);
+    nox_order(b, NOX_MOVE, 18, 11);
+    nox_order(a, NOX_MOVE, 18, 11);
+    rule("a hopper takes off", goes(a, 20) == NOX_FLY && sound());
+    t = away(a, 200);
+    away(b, 40);
+    rule("over the boulders with a trooper, 3 ticks a tile",
+         t <= 50 && u_x[a] == 18 && u_y[a] == 11 && steps(b, 18, 11) <= 2 && u_mode[b] < NOX_UNDER && sound());
+    nox_order(a, NOX_MOVE, 24, 11);
+    run(20);
+    rule("then it rests, and walks", u_mode[a] != NOX_FLY && u_x[a] > 18);
+
+    fresh(2, 1, 0);
+    nox_put_bld(NOX_B_SHAFT, 4, 4);
+    a = nox_put_unit(NOX_U_OX, 10, 10);
+    run(60);
+    b = nox_put_unit(NOX_U_BULWARK, 14, 10);
+    hp = u_hp[a];
+    run(40);
+    rule("who stands still is not seen four tiles away", NOX_HIDDEN(a) && u_hp[a] == hp);
+    fresh(2, 0, 0);
+    nox_put_bld(NOX_B_SHAFT, 4, 4);
+    a = nox_put_unit(NOX_U_THROWER, 10, 10);
+    run(60);
+    b = nox_put_unit(NOX_U_WATCHER, 14, 10);
+    n = 0;
+    for (t = 0; t < 12; t++) {
+        nox_tick();
+        nox_order(b, NOX_MOVE, 14, (u8)(10 + (t & 1)));
+        if (!NOX_HIDDEN(a)) n = 1;
+    }
+    rule("but a watcher finds him", n);
+    for (n = 0; n < 2; n++) {
+        fresh(2, 1, 0);
+        nox_put_bld(NOX_B_SHAFT, 4, 4);
+        a = nox_put_unit(NOX_U_OX, 10, 10);
+        if (n) run(60);
+        b = nox_put_unit(NOX_U_HAULER, 11, 10);
+        hp = u_hp[b];
+        for (t = 0; t < 40 && u_hp[b] == hp; t++) nox_tick();
+        if (n) d = hp - u_hp[b];
+        else one = hp - u_hp[b];
+    }
+    rule("the first blow out of hiding is half as much again", one && d == one + (one >> 1));
+
+    fresh(2, 1, 0);
+    nox_put_bld(NOX_B_SHAFT, 4, 4);
+    nox_put_bld(NOX_B_LANDING, 24, 24);
+    nox_put_unit(NOX_U_WHISPER, 10, 10);
+    b = nox_put_unit(NOX_U_HAULER, 12, 10);
+    run(80);
+    rule("a whole machine does not listen to a whisper", u_kind[b] == NOX_U_HAULER);
+    u_hp[b] = (nox_u_hp[NOX_U_HAULER] >> 1) - 1;
+    hp = u_hp[b];
+    run(80);
+    for (a = 0, n = 0; a < NOX_UPS; a++) if (u_kind[a] == NOX_U_HAULER && u_hp[a] == hp) n++;
+    rule("a broken one comes over with the hp it has", u_kind[b] == NOX_NONE && n == 1 && sound());
+
+    fresh(2, 1, 0);
+    nox_put_bld(NOX_B_SHAFT, 4, 4);
+    a = nox_put_unit(NOX_U_RIDER, 10, 10);
+    for (x = 0; x < 3; x++) {
+        nox_order(a, NOX_MOVE, (u8)(10 + x), 10);
+        for (t = 0; t < 60 && u_x[a] != 10 + x; t++) nox_tick();
+        run(4);
+        nox_order(a, NOX_MOVE, u_x[a], u_y[a]);
+    }
+    for (x = 0, n = 0; x < 6; x++) if (m_ground[NOX_TILE(9 + x, 10)] & NOX_MINE) n++;
+    rule("a rider lays two mines, no more", n == 2);
+    nox_order(a, NOX_MOVE, 4, 20);
+    run(150);
+    b = nox_put_unit(NOX_U_TROOPER, 11, 13);
+    nox_order(b, NOX_MOVE, 11, 10);
+    hp = u_hp[b];
+    for (t = 0, n = 0; t < 100 && !n; t++) {
+        nox_tick();
+        for (x = 0; x < g_nev; x++) if (g_ev[x][0] == NOX_EV_MINE && g_ev[x][1] == b) n = 1;
+    }
+    rule("who walks on one is hurt, and it is gone",
+         n && (u_kind[b] == NOX_NONE || hp - u_hp[b] == MINE_DMG) && !(m_ground[NOX_TILE(11, 10)] & NOX_MINE) && sound());
+
+    fresh(1, 0, 0);
+    nox_put_bld(NOX_B_LANDING, 4, 4);
+    m_ground[NOX_TILE(12, 10)] = NOX_G_BOULDER | SHUT_WALK | SHUT_AIR;
+    m_amt[NOX_TILE(12, 10)] = 0;
+    way_changed();
+    a = nox_put_unit(NOX_U_TROOPER, 10, 10);
+    nox_order(a, NOX_ATTACK, 12, 10);
+    for (t = 0, n = 0; t < 200 && (m_ground[NOX_TILE(12, 10)] & 7) == NOX_G_BOULDER; t++) {
+        nox_tick();
+        for (x = 0; x < g_nev; x++) if (g_ev[x][0] == NOX_EV_BLOW) n++;
+    }
+    rule("a trooper breaks a boulder with seven blows, sand is left",
+         n == 7 && m_ground[NOX_TILE(12, 10)] == NOX_G_SAND && m_amt[NOX_TILE(12, 10)] == 30);
+
+    fresh(2, 1, 0);
+    nox_put_bld(NOX_B_SHAFT, 10, 10);
+    a = nox_put_bld(NOX_B_HAMMER, 5, 5);
+    b = nox_put_bld(NOX_B_LANDING, 14, 10);
+    c = nox_put_bld(NOX_B_PANELS, 14, 14);
+    hp = b_hp[c];
+    rule("a hammer without its charge does nothing", !nox_fire(a, 15, 10));
+    b_chg[a] = 250;
+    rule("nor off the lines of its shafts", !nox_fire(a, 14, 15) && b_chg[a] == 250);
+    d = b_hp[b];
+    rule("on a line it hits every house of the enemy there, once",
+         nox_fire(a, 15, 10) && (b_kind[b] == NOX_NONE || d - b_hp[b] == 120) && b_hp[c] == hp && !b_chg[a] && sound());
+}
+
 int main(void)
 {
     fights();
     ways();
     work();
+    tricks();
     printf("%d wrong\n", bad);
     return bad;
 }

@@ -585,6 +585,33 @@ void nox_field(nox_u8 bld, nox_u8 x, nox_u8 y)
     }
 }
 
+/* The Deep Hammer runs under the ground: 8 tiles straight north, south, east or west from a shaft, through x, y. */
+NOX_LATE static u8 hammer(u8 slot, u8 x, u8 y)
+{
+    u8 b = slot ? NOX_BPS : 0, w, h, n, lo;
+    for (; b < g_btop[slot]; b++) {
+        if ((b_kind[b] == NOX_B_SHAFT || b_kind[b] == NOX_B_MINEHEAD) && !b_left[b]) {
+            w = nox_b_w[b_kind[b]];
+            h = nox_b_h[b_kind[b]];
+            n = slot ? 0 : NOX_BPS;
+            if ((u8)(y - b_y[b]) < h) {
+                lo = x < b_x[b] ? (b_x[b] > 8 ? (u8)(b_x[b] - 8) : 0) : (u8)(b_x[b] + w);
+                if ((u8)(x - lo) < 8) {
+                    house_hit(n, (u8)(n + NOX_BPS), lo, y, 8, 1, HAMMER_DMG);
+                    return 1;
+                }
+            } else if ((u8)(x - b_x[b]) < w) {
+                lo = y < b_y[b] ? (b_y[b] > 8 ? (u8)(b_y[b] - 8) : 0) : (u8)(b_y[b] + h);
+                if ((u8)(y - lo) < 8) {
+                    house_hit(n, (u8)(n + NOX_BPS), x, lo, 1, 8, HAMMER_DMG);
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 nox_u8 nox_fire(nox_u8 bld, nox_u8 x, nox_u8 y)
 {
     u8 k, slot;
@@ -599,7 +626,7 @@ nox_u8 nox_fire(nox_u8 bld, nox_u8 x, nox_u8 y)
         b_aim[bld] = 10;                 /* 4 seconds */
     } else if (k == NOX_B_DRIVER && b_chg[bld] >= DRIVER_CHG && pay(slot, DRIVER_SAND, 0)) {
         area_hit(x, y, 2, 2, DRIVER_DMG);
-    } else {
+    } else if (k != NOX_B_HAMMER || b_chg[bld] < HAMMER_CHG || !hammer(slot, x, y)) {
         return 0;
     }
     b_chg[bld] = 0;

@@ -59,14 +59,18 @@ static void mission(void)
 /* bytes of the mission's rules, for core/mission.c */
 void nox_far(u8 *to, u16 at, u8 n) { cart_get(to, msn_bank, msn_at + 256 + at, n); }
 
-static void cold(void)
+/* the start's code to $E000, or what it makes way for to $EC00; both are in one bank */
+static void code_in(u8 *to, u16 at)
 {
-    u8 *to = (u8 *)0xE000;
     do {
-        cart_get(to, BANK_COLD, (u16)to - 0x6000, 128);
+        cart_get(to, BANK_COLD, at, 128);
         to += 128;
+        at += 128;
     } while (to != (u8 *)0xF800);
 }
+
+#define cold() code_in((u8 *)0xE000, 0x8000)
+#define late() code_in((u8 *)0xEC00, 0x9800)
 
 COLD static void new_game(u8 me, u8 other, u8 is_demo)
 {
@@ -125,7 +129,6 @@ COLD static void new_game(u8 me, u8 other, u8 is_demo)
     tune_wait = 0;
     tune(is_demo ? TUNE_TITLE : (u8)(TUNE_SIDES + 3 * me));
     tick_at = scroll_at = frames;
-    REG(0xD011) = 0x1B;
 }
 
 void war_new(u8 me, u8 other, u8 is_demo)
@@ -134,6 +137,8 @@ void war_new(u8 me, u8 other, u8 is_demo)
     REG(0xD015) = 0;
     cold();
     new_game(me, other, is_demo);
+    late();
+    REG(0xD011) = 0x1B;
 }
 
 static void film(u8 first, u8 second, u8 side)

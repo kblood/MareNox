@@ -58,24 +58,14 @@ static u8 within(u8 x, u8 y, u8 r, u8 cx, u8 cy)
 /* On the tile or the nearest free one, in squares outwards. */
 static void put_near(u8 kind, u8 tag, u8 cx, u8 cy)
 {
-    u8 r, x, y, u;
-    for (r = 0; r < 7; r++) {
-        for (y = (u8)(cy - r); y != (u8)(cy + r + 1); y++) {
-            for (x = (u8)(cx - r); x != (u8)(cx + r + 1); x++) {
-                if (x != (u8)(cx - r) && x != (u8)(cx + r) && y != (u8)(cy - r) && y != (u8)(cy + r)) {
-                    continue;
-                }
-                u = nox_put_unit(kind, x, y);
-                if (u != NOX_NONE) {
-                    if (tag < 8) {
-                        g_tag[tag] = u;
-                    }
-                    if (m_n < 8) {
-                        m_new[m_n++] = u;
-                    }
-                    return;
-                }
-            }
+    u16 t = room_near(kind, cx, cy);
+    u8 u = t ? nox_put_unit(kind, (u8)(t & (NOX_W - 1)), (u8)(t >> NOX_WS)) : NOX_NONE;
+    if (u != NOX_NONE) {
+        if (tag < 8) {
+            g_tag[tag] = u;
+        }
+        if (m_n < 8) {
+            m_new[m_n++] = u;
         }
     }
 }

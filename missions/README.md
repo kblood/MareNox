@@ -48,6 +48,9 @@ da = "..."
     300  rich foe 200 0                  # sand and helium for foe or us
     700  march @base                     # everything of the enemy that can shoot attacks there
 
+Idle fighters help each other: when somebody is hit, all of the same side who stand within 7 tiles of the one who shot come. Small waves against
+a camp that stands together are lost; test with `--idle`. Remnant units use shafts and hide by themselves (`core/README.md`, "Rules as built").
+
 Conditions for `win` and `lose`:
 
     time 720 | helium 200 | sand 1000

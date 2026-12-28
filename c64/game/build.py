@@ -170,25 +170,28 @@ def main():
                           [HERE / f"{s}.c" for s in GAME] + [HERE / "low.s", PACK / "gen.c"] + [ROOT / "core" / f"{s}.c" for s in CORE],
                           "-Oz", "-Wl,-mllvm,-inline-threshold=0",      # 2 KB less and as fast
                           "-I", HERE, *include, "-I", PACK, "-I", ROOT / "core", "-DNOX_MISSIONS", "-DNOX_MISSION_FAR",
-                          "-DNOX_COLD=__attribute__((noinline,section(\".cold\")))", "-DNOX_COLD_DATA=__attribute__((section(\".colddata\")))",
+                          "-DNOX_COLD=__attribute__((noinline,section(\".cold\")))", "-DNOX_LATE=__attribute__((noinline,section(\".late\")))",
+                          "-DNOX_COLD_DATA=__attribute__((section(\".colddata\")))",
                           "-Wl,--no-check-sections")
         film = pool.submit(program, "film", entries, FILM / "link.ld", [FILM / "film.c", FILM / "low.s"], "-I", FILM, *include)
         (image, sym), (film_image, film_sym) = war.result(), film.result()
     run(tool("llvm-objcopy"), "-O", "binary", "-j", ".cold", OUT / "marenox.bin.elf", OUT / "cold.bin")
     cold = (OUT / "cold.bin").read_bytes()
-    assert sym["f_dir"] == 0xE000, "the ways must be the first in high: the cold code is copied over them"
+    run(tool("llvm-objcopy"), "-O", "binary", "-j", ".late", OUT / "marenox.bin.elf", OUT / "late.bin")
+    late = (OUT / "late.bin").read_bytes()
+    assert sym["f_dir"] == 0xE000 and sym["s_fog"] == 0xF800, "link.ld: the ways to $EC00, then the late code"
     b = boot(begin=sym["_start"], begin_film=film_sym["_start"], BANK_FILM=film_at)
     full = image.ljust(0xB800, b"\0")
     assert len(full) == 0xB800, f"the program has {len(image)} bytes"
     banks = [full[:0x2000] + b, full[0x2000:0x6000], full[0x6000:0xA000], full[0xA000:]]
-    banks += pics + [(PACK / "misc.bin").read_bytes(), shifts] + tunes + [film_image.ljust(BANK, b"\0")] + missions + [cold.ljust(BANK, b"\0")] + films
+    banks += pics + [(PACK / "misc.bin").read_bytes(), shifts] + tunes + [film_image.ljust(BANK, b"\0")] + missions + [(cold.ljust(0x1800, b"\0") + late).ljust(BANK, b"\0")] + films
     assert len(banks) <= 64, f"{len(banks)} banks"
     (OUT / "marenox.crt").write_bytes(crt(banks, "MARE NOX"))
     for n, i, s, top in (("game", image, sym, 0xC000), ("films", film_image, film_sym, 0x4000)):
         end = s["__heap_start"] if "__heap_start" in s else s["__bss_end"]
         assert end <= top - (0 if n == "game" else 0x100), f"{n}: memory to ${end:04x}"
         print(f"{n}: {len(i)} bytes, with its memory to ${end:04x} of ${top:04x}")
-    print(f"the start of a war: {len(cold)} of 6144 bytes")
+    print(f"the start of a war: {len(cold)} of 6144 bytes; behind the ways: {len(late)} of 3072")
     for n in notes:
         print("films:", n)
     print(f"{len(banks)} of 64 banks", flush=True)

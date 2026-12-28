@@ -415,7 +415,9 @@ Ids: all 18 units and 24 buildings of `rules/roster.toml` are named in this page
 
 ## 10. Not in the game yet
 
-The rules of this page that `core/README.md` lists as not in the core, with a proposal for each. Bytes: new state per unit or building; "reuse" means a field that the kind does not use. "Event" means a wake time, a tile step or a player's order: no loop over all units in a tick. Tick numbers are whole ticks.
+**Built since (28 December 2026):** tunnels, the mole, ambush, the whisper, mines, the hopper, the Deep Hammer and breaking boulders. How they work in the game is in `core/README.md`, "Rules as built"; where a number below differs, that page is right. Still open: boulders that block the view, the kettle's helium.
+
+The proposals as they were written, for the record. Bytes: new state per unit or building; "reuse" means a field that the kind does not use. "Event" means a wake time, a tile step or a player's order: no loop over all units in a tick. Tick numbers are whole ticks.
 
 | Rule | Who | State | Exact proposal | C64 cost |
 |---|---|---|---|---|

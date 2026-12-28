@@ -96,7 +96,7 @@ void see_tick(void)
     }
     for (u = g_now & 15; u < NOX_UNITS; u += 16) {
         k = u_kind[u];
-        if (k != NOX_NONE) {
+        if (k != NOX_NONE && u_mode[u] != NOX_UNDER) {
             see_mark(NOX_USLOT(u), u_cell[u], nox_u_sight[k], u_y[u]);
             /* old hands of the Mandate mend themselves */
             if (u_kills[u] >= 5 && u_hp[u] < nox_u_hp[k] && nox_u_side[k] == NOX_SIDE_MANDATE) {

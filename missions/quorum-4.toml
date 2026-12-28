@@ -40,37 +40,44 @@ timetable = """
 0   unit 3 stilt @army
 0   unit 2 lance @army
 0   unit 2 spark @army
+0   move @army
 0   unit 1 watcher @army
 0   unit 1 relay @army
+0   move @army
 0   say start
 150 say ridge
 150 unit 1 bulwark @road
 150 unit 2 trooper @road
-150 march @mid
+150 attack @mid
 200 say mole
 200 unit 1 rider @mast2
+200 hunt mast2
 240 say hop
 240 unit 1 hopper @hop
 240 unit 2 trooper @hop
-240 march @mid
+240 attack @mid
 320 say wait
 330 unit 2 trooper @road
+330 move @road
 400 say road
 400 march @mid
 460 say rider
 460 unit 1 rider @mast1
-600 unit 1 bulwark @road
-600 march @mid
+460 hunt mast1
+600 unit 2 bulwark @road
+600 hunt mast1
 660 say pass
 720 unit 2 trooper @road
+720 move @road
 780 say watch
-840 march @mid
+840 march @mast2
 900 say second
 900 unit 1 rider @mast1
+900 hunt mast1
 960 say watch
 1072 say third
 1200 unit 1 bulwark @road
-1200 march @mid
+1200 attack @mid
 1260 say near
 1440 say dawn
 """

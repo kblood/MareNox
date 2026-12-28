@@ -35,20 +35,34 @@ See a game: `core/built/game.exe 0 1 0 1 20000 500` (sides 0 Quorum, 1 Mandate, 
 
 | | Cycles a tick, mean | Worst |
 |---|---|---|
-| a computer game, first 2.5 minutes | 9 400 | 28 300 |
-| 80 units in a fight, 40 buildings | 50 200 | 82 300 |
-| 80 units walking | 54 300 | 91 700 |
+| a computer game, first 2.5 minutes | 18 500 | 53 300 |
+| 80 units in a fight, 40 buildings | 59 700 | 100 100 |
+| 80 units walking | 60 100 | 109 900 |
 
-A PAL C64 has 98 000 cycles in a tick (5 pictures). The rules may use 45 000 on average; a full fight is still a little over. The view must
+A PAL C64 has 98 000 cycles in a tick (5 pictures). The rules may use 45 000 on average; a full fight of 80 is over. The view must
 let a tick last over a picture when it has to: the game then slows down a little, it does not go wrong.
-Memory: about 13 KB of state (way fields 6 KB, map 3 KB, the rest units, buildings and fog). Code about 20 KB, for a cartridge bank.
+Memory: about 10 KB of state (way fields 3 KB: half a byte a tile; map 3 KB; the rest units, buildings and fog). Code about 25 KB.
+What is marked `NOX_LATE` is never called while a war is being set up: the C64 puts it where the start code was.
 
 ## Rules as built, where the plan left them open
 - Range is a circle: `dx*dx + dy*dy <= r*r + r`. Long units cannot hit nearer than 2 tiles.
 - Building on sand is forbidden. A building's queue holds one kind.
 - A veteran (3 kills) heals 1 hp every 16 ticks. A pad heals units beside it.
 - Units who were sent to the same place rest beside those who got there first.
+- When somebody is under fire, idle fighters of the same side within 7 tiles of the shooter come to help.
+- **Tunnels:** a Remnant unit sent to a shaft of its own walks to the nearest one and comes up there, when that is quicker. 4 seconds and 2
+  ticks a tile. If the shaft it goes to falls, it comes up at the next one.
+- **The mole** digs 10 ticks a tile, straight, under everything, with up to 2 riders, oxen or throwers who stand beside it and have the same
+  order. It comes up after 2 more seconds, 20 damage to all on 3 x 3 tiles.
+- **The hopper** flies when it is sent more than 3 tiles, 3 ticks a tile, with up to 2 troopers in the same way; then it rests 10 looks (faster
+  with a pad) and walks meanwhile.
+- **Hiding:** a Remnant fighter that stood still for 3 seconds is seen from 2 tiles only; its first shot does half as much again. A Quorum
+  watcher finds it within 5 tiles.
+- **The whisper** needs 6 looks at a machine below half its hp within 3 tiles; then it is ours, with its hp, and its load is paid in.
+- **Mines:** a rider sent to its own tile lays one, 2 in its life; 30 damage to who walks or drives there and is not of the Remnant.
+- **Boulders** break after 7 blows of a trooper or 1 of an ox sent there with `NOX_ATTACK`; 30 sand are left.
+- **The Deep Hammer** hits every enemy house once, 120, on 8 tiles straight from one of our shafts through the tile that was named.
 
 ## Not in the core yet
-Tunnels and the mole's digging, ambush, the Whisper's take-over, mines, the hopper's flight, the Deep Hammer's shot, boulders that break and
-block the view, the kettle's use of helium, the player's saved games.
+Boulders that block the view, the kettle's use of helium, a watcher that shows mines, saved games. The computer player does not dig, tunnel or
+fire the hammer on purpose; it lays mines.

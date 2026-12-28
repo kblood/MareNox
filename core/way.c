@@ -3,7 +3,9 @@
  * field at a time. Until then, and wherever nothing is in the way, a unit goes straight on. */
 #include "nox_int.h"
 
-static u8 f_dir[FIELDS][NOX_TILES];     /* 0 2 4 6: go there; 8: the goal; 0xFF: not reached */
+/* Half a byte a tile, the south half of the map in the high ones. 0: not reached; 1 2 3 4: go east, south, west, north; 5: the goal */
+#define HALF (NOX_TILES / 2)
+static u8 f_dir[FIELDS][HALF];
 static u8 f_tx[FIELDS], f_ty[FIELDS], f_shut[FIELDS];
 static u8 f_state[FIELDS];              /* 0 empty, 1 waiting, 2 being made, 3 ready */
 static u8 f_used[FIELDS];               /* low byte of tick / 8 of its last use */
@@ -75,24 +77,28 @@ u8 way_dir(u8 f, u16 t)
     if (f_state[f] < 2) {
         return 0xFE;
     }
-    d = f_dir[f][t];
-    if (d == 0xFF && f_state[f] != 3) {
-        return 0xFE;
+    d = f_dir[f][t & (HALF - 1)];
+    d = t & HALF ? (u8)(d >> 4) : (u8)(d & 15);
+    if (!d) {
+        return f_state[f] == 3 ? 0xFF : 0xFE;
     }
-    return d;
+    return (u8)((u8)(d - 1) << 1);
 }
 
 static void seed(u8 *dir, u16 t)
 {
-    dir[t] = 8;
+    dir[t & (HALF - 1)] |= t & HALF ? 0x50 : 5;
     q_t[q_tail++] = t;
 }
+
+/* the way back from the neighbour at D8[k], as f_dir has it */
+static const u8 BACK_LOW[7] = {3, 0, 4, 0, 1, 0, 2}, BACK_HIGH[7] = {0x30, 0, 0x40, 0, 0x10, 0, 0x20};
 
 void way_tick(void)
 {
     u8 n, k, b, w, h, shut;
     u16 t, m;
-    u8 *dir;
+    u8 *dir, *p;
 
     if (g_run == NOX_NONE) {
         for (n = 0; n < FIELDS; n++) {
@@ -107,14 +113,14 @@ void way_tick(void)
         g_wipe = 0;
     }
     dir = f_dir[g_run];
-    if (g_wipe < NOX_TILES / 256) {
-        u8 *p = dir + ((u16)g_wipe << 8);
+    if (g_wipe < HALF / 256) {
+        p = dir + ((u16)g_wipe << 8);
         n = 0;
         do {
-            p[n] = 0xFF;
+            p[n] = 0;
         } while (++n);
         g_wipe++;
-        if (g_wipe == NOX_TILES / 256) {
+        if (g_wipe == HALF / 256) {
             q_head = q_tail = 0;
             t = NOX_TILE(f_tx[g_run], f_ty[g_run]);
             b = m_occ[t];
@@ -145,8 +151,19 @@ void way_tick(void)
         t = q_t[q_head++];
         for (k = 0; k < 8; k += 2) {
             m = (u16)(t + D8[k]);
-            if (dir[m] == 0xFF && !(m_ground[m] & shut)) {
-                dir[m] = k ^ 4;
+            if (!(m_ground[m] & shut)) {
+                p = dir + (m & (HALF - 1));
+                if (m & HALF) {
+                    if (*p & 0xF0) {
+                        continue;
+                    }
+                    *p |= BACK_HIGH[k];
+                } else {
+                    if (*p & 0x0F) {
+                        continue;
+                    }
+                    *p |= BACK_LOW[k];
+                }
                 q_t[q_tail++] = m;
             }
         }

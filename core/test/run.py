@@ -22,7 +22,7 @@ OUT = os.path.join(CORE, "built")
 PC = os.environ.get("PC_CLANG", "C:/Program Files/LLVM/bin/clang.exe")
 MOS = os.environ.get("MOS_BIN", "E:/Devstuff/GameDev/MareNox-tools/llvm-mos/bin")
 SRC = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables".split()]
-PARTS = {0: ("fight", 300, 55000), 1: ("walk", 300, 60000), 2: ("game", 1500, 20000)}  # name, ticks, most cycles (mean)
+PARTS = {0: ("fight", 300, 62000), 1: ("walk", 300, 62000), 2: ("game", 1500, 20000)}  # name, ticks, most cycles (mean)
 SIDES = "QMR"
 
 

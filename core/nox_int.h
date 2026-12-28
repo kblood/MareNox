@@ -18,6 +18,10 @@ extern void nox_mark(nox_u8 part);
 #ifndef NOX_COLD
 #define NOX_COLD
 #endif
+/* what never runs at the start of a war: on the C64 it lies where the start was */
+#ifndef NOX_LATE
+#define NOX_LATE
+#endif
 
 #define SHUT_AIR 0x40
 #define SHUT_WALK 0x80
@@ -41,6 +45,9 @@ extern void nox_mark(nox_u8 part);
 #define DRIVER_DMG 90
 #define DRIVER_SAND 100
 #define HAMMER_DMG 120
+#define MOLE_DMG 20
+#define MINE_DMG 30
+#define REST 10                /* looks of 8 ticks a hopper stands before it flies again; a pad: a third */
 
 /* jobs of a collector */
 #define JOB_NONE 0
@@ -48,6 +55,9 @@ extern void nox_mark(nox_u8 part);
 #define JOB_LOAD 2
 #define JOB_HOME 3
 #define JOB_UNLOAD 4
+/* and of others */
+#define JOB_SHAFT 5            /* on its way to a shaft, or in the tunnel; u_home: where it comes up */
+#define JOB_RIDE 6             /* under: taken along by u_home */
 
 /* units: more fields */
 extern u8 u_tx[NOX_UNITS], u_ty[NOX_UNITS];  /* where the order goes */
@@ -56,7 +66,6 @@ extern u8 u_prey[NOX_UNITS];                 /* the one it was told to attack */
 extern u8 u_stuck[NOX_UNITS];
 extern u8 u_way[NOX_UNITS];                  /* its way field, NOX_NONE: straight on */
 extern u8 u_job[NOX_UNITS];
-extern u8 u_dark[NOX_UNITS];                 /* part of the load that is dark sand */
 extern u8 u_home[NOX_UNITS];
 
 extern u8 b_fx[NOX_BLDS], b_fy[NOX_BLDS];    /* where its collectors gather */
@@ -87,6 +96,11 @@ extern const u8 R2[12];                      /* r * r + r */
 /* nox.c */
 void event(u8 what, u8 a, u8 b, u8 c);
 u8 unit_new(u8 kind, u8 x, u8 y);
+u8 unit_put(u8 slot, u8 kind, u8 x, u8 y);
+void unit_stand(u8 u, u8 x, u8 y);           /* it is on the map there and rests */
+u16 room_near(u8 kind, u8 x, u8 y);          /* the nearest tile where one can stand, 0: none within 6 */
+u8 far(u8 a, u8 b);
+u8 steps(u8 u, u8 x, u8 y);                  /* tiles from a unit to there */
 void unit_gone(u8 u);
 u8 random8(void);
 
@@ -109,6 +123,10 @@ u8 way_dir(u8 f, u16 t);                     /* 0..7, 8: there, 0xFE: not known 
 /* move.c */
 void unit_step(u8 u);
 void unit_goto(u8 u, u8 mode, u8 x, u8 y);
+void unit_send(u8 u, u8 mode, u8 x, u8 y);   /* a player's order: with tunnels and mines */
+u8 unit_leaves(u8 u);                        /* 1: it went under or took off instead of a step */
+void unit_away(u8 u);                        /* the next step of one who is under or in the air */
+u8 shaft_near(u8 slot, u8 x, u8 y);
 
 /* see.c */
 void see_mark(u8 slot, u8 cell, u8 sight, u8 y);
@@ -120,6 +138,7 @@ void unit_act(u8 u);
 void turret_act(u8 b);
 void hurt(u8 target, u8 dmg, u8 by);
 void area_hit(u8 x, u8 y, u8 w, u8 h, u8 dmg);
+void house_hit(u8 j, u8 end, u8 x, u8 y, u8 w, u8 h, u8 dmg);
 
 /* work.c */
 void job_act(u8 u);

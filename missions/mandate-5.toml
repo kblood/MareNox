@@ -28,11 +28,17 @@ rrrrrr..crrrrrrr
 rrrrrr..crrrrrrr
 """
 play = ["""
-army attack @quorum
+send ortiz move 30,14
+send hopper attack @quorum
+send trooper attack @quorum
+send ortiz move 30,14
 until free 6 @quorum
-until time 344
+army attack @drop
+send ortiz move 30,14
+wait 344
 send ortiz move @exit
-""", """
+army attack @exit
+send ortiz move @exit
 wait 400
 send ortiz move @exit
 """]

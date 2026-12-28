@@ -1,8 +1,6 @@
 /* What a unit does when its time has come: shoot, walk, work or look about. Turrets, wounds, deaths. */
 #include "nox_int.h"
 
-static u8 far(u8 a, u8 b) { return a > b ? (u8)(a - b) : (u8)(b - a); }
-
 /* steps outside a stretch of w tiles that begins at a */
 static u8 off(u8 x, u8 a, u8 w)
 {
@@ -26,7 +24,7 @@ static u8 dist(u8 x, u8 y, u8 tg)
         dx = off(x, b_x[tg], nox_b_w[k]);
         dy = off(y, b_y[tg], nox_b_h[k]);
     } else {
-        if (u_kind[tg] == NOX_NONE) {
+        if (u_kind[tg] == NOX_NONE || u_mode[tg] == NOX_UNDER) {
             return 255;
         }
         dx = far(x, u_x[tg]);
@@ -45,6 +43,103 @@ static u8 seen(u8 slot, u8 tg)
         return s_fog[slot][NOX_CELL(b_x[tg], b_y[tg])] > 1;
     }
     return s_fog[slot][u_cell[tg]] > 1;
+}
+
+/* It has been seen, or it moved or shot. */
+static void found(u8 u)
+{
+    if (u_kind[u] >= NOX_U_RIDER) {
+        u_dark[u] = 0;
+    }
+}
+
+/* The next machine or man of the enemy from number j on, within r tiles. */
+NOX_LATE static u8 next_near(u8 u, u8 j, u8 r)
+{
+    u8 end = g_utop[NOX_USLOT(u) ^ 1];
+    for (; j < end; j++) {
+        if (u_kind[j] != NOX_NONE && u_mode[j] != NOX_UNDER && steps(j, u_x[u], u_y[u]) <= r) {
+            return j;
+        }
+    }
+    return NOX_NONE;
+}
+
+/* A watcher finds who hides. */
+NOX_LATE static void watch(u8 u)
+{
+    u8 j = NOX_USLOT(u) ? 0 : NOX_UPS;
+    while ((j = next_near(u, j, 5)) != NOX_NONE) {
+        found(j++);
+    }
+}
+
+/* The whisper talks to a machine that is more than half broken: after 40 ticks beside it, it is ours. */
+NOX_LATE static void whisper(u8 u)
+{
+    u8 j = NOX_USLOT(u) ? 0 : NOX_UPS, n, k, x, y, hp;
+    while ((j = next_near(u, j, 3)) != NOX_NONE) {
+        k = u_kind[j];
+        hp = u_hp[j];
+        if (k != NOX_U_TROOPER && u_mode[j] != NOX_FLY && hp < (nox_u_hp[k] >> 1)) {
+            break;
+        }
+        j++;
+    }
+    if (j != u_tgt[u]) {
+        u_tgt[u] = j;
+        u_stuck[u] = 0;
+    }
+    if (j == NOX_NONE) {
+        return;
+    }
+    found(u);
+    event(NOX_EV_SHOT, u, j, 0);
+    if (++u_stuck[u] == 6) {
+        n = NOX_USLOT(u);
+        g_sand[n] += u_load[j];
+        x = u_x[j];
+        y = u_y[j];
+        unit_gone(j);
+        n = unit_put(n, k, x, y);
+        if (n != NOX_NONE) {
+            u_hp[n] = hp;
+        }
+        u_tgt[u] = NOX_NONE;
+    }
+}
+
+/* A trooper or an ox beside the boulder it was sent to: one blow. The seventh of a trooper breaks it, the first of an ox. */
+NOX_LATE static u8 blow(u8 u)
+{
+    u8 x = u_tx[u], y = u_ty[u];
+    u16 t = NOX_TILE(x, y);
+    if (GROUND(t) != NOX_G_BOULDER || steps(u, x, y) > 1 || (u8)(x - 1) >= NOX_W - 2 || (u8)(y - 1) >= NOX_W - 2) {
+        return 0;
+    }
+    u_wake[u] = (u8)(g_now + 6);
+    event(NOX_EV_BLOW, u, x, y);
+    m_ground[t] = (u8)(m_ground[t] + 8);
+    if (u_kind[u] == NOX_U_OX || (m_ground[t] & 0x38) == 0x38) {
+        m_ground[t] = NOX_G_SAND;
+        m_amt[t] = 30;
+        way_changed();
+        event(NOX_EV_GROUND, 0, x, y);
+    }
+    return 1;
+}
+
+/* It drove on a mine. */
+static void on_mine(u8 u)
+{
+    u8 x = u_x[u], y = u_y[u], k = u_kind[u];
+    u16 t = NOX_TILE(x, y);
+    if ((m_ground[t] & NOX_MINE) && nox_u_move[k] != NOX_MOVE_HOVER && nox_u_side[k] != NOX_SIDE_REMNANT) {
+        m_ground[t] ^= NOX_MINE;
+        event(NOX_EV_MINE, u, x, y);
+        event(NOX_EV_GROUND, 0, x, y);
+        hurt(u, MINE_DMG, NOX_NONE);
+    }
 }
 
 /* The nearest enemy within r2 (a square), not nearer than least. Units before buildings. */
@@ -67,12 +162,14 @@ static u8 look(u8 slot, u8 x, u8 y, u8 r, u8 r2, u8 least)
             continue;
         }
         d = (u8)(SQ[d] + SQ[dx]);
-        if (d < r2 && d >= least && u_kind[j] != NOX_NONE && fog[u_cell[j]] > 1) {
+        if (d < r2 && d >= least && u_kind[j] != NOX_NONE && fog[u_cell[j]] > 1 && u_mode[j] != NOX_UNDER &&
+            (d <= 6 || !NOX_HIDDEN(j))) {
             r2 = d;
             best = j;
         }
     }
     if (best != NOX_NONE) {
+        found(best);
         return best;
     }
     j = slot ? 0 : NOX_BPS;
@@ -149,6 +246,11 @@ static void unit_shoot(u8 u, u8 tg)
         if (u_kills[u] >= 2) {
             dmg = plus(dmg, (u8)(((u16)dmg * 19) >> 7));
         }
+    } else if (k >= NOX_U_RIDER) {
+        if (NOX_HIDDEN(u)) {
+            dmg = plus(dmg, (u8)(dmg >> 1));    /* out of hiding */
+        }
+        u_dark[u] = 0;
     }
     u_shot[u] = (u8)(g_now + wait);
     event(NOX_EV_SHOT, u, tg, 0);
@@ -195,6 +297,10 @@ void unit_act(u8 u)
 {
     u8 k = u_kind[u], tg, r, w, least, d;
 
+    if (u_mode[u] >= NOX_UNDER) {
+        unit_away(u);
+        return;
+    }
     if (nox_u_damage[k]) {
         r = nox_u_range[k];
         least = nox_u_role[k] == NOX_ROLE_LONG ? 4 : 0;
@@ -248,12 +354,17 @@ void unit_act(u8 u)
         mend(u);
         u_wake[u] = (u8)(g_now + 10);
         return;
+    } else if (k == NOX_U_WATCHER) {
+        watch(u);
     }
     if (u_job[u] == JOB_HOME && u_home[u] != NOX_NONE && b_kind[u_home[u]] != NOX_NONE && beside(u, u_home[u])) {
         u_mode[u] = NOX_STOP;
     }
     if (u_mode[u] != NOX_STOP) {
-        unit_step(u);
+        if (!(u_mode[u] == NOX_ATTACK && (k == NOX_U_TROOPER || k == NOX_U_OX) && blow(u)) && !unit_leaves(u)) {
+            unit_step(u);
+            on_mine(u);
+        }
         return;
     }
     if (nox_u_role[k] == NOX_ROLE_COLLECTOR) {
@@ -263,8 +374,20 @@ void unit_act(u8 u)
     if (k == NOX_U_TROOPER && u_load[u]) {
         crew_home(u);
     }
-    /* somebody near is under fire: go and help */
     d = NOX_USLOT(u);
+    if (k >= NOX_U_RIDER) {
+        if (u_dark[u] < 4) {
+            u_dark[u]++;
+        }
+        if (k == NOX_U_WHISPER) {
+            whisper(u);
+        } else if (k == NOX_U_RIDER && g_ai[d] && !random8()) {
+            unit_send(u, NOX_MOVE, u_x[u], u_y[u]);      /* the computer mines the ground its riders stand on */
+        }
+    } else if (k == NOX_U_HOPPER && u_dark[u]) {
+        u_dark[u] = c_bld[NOX_B_PAD] && u_dark[u] > 3 ? (u8)(u_dark[u] - 3) : (u8)(u_dark[u] - 1);
+    }
+    /* somebody near is under fire: go and help */
     if (g_help[d] && nox_u_damage[k] && far(u_x[u], g_hx[d]) <= HELP_NEAR && far(u_y[u], g_hy[d]) <= HELP_NEAR) {
         unit_goto(u, NOX_ATTACK, g_hx[d], g_hy[d]);
         return;
@@ -301,11 +424,13 @@ void turret_act(u8 b)
 static void unit_dies(u8 u)
 {
     u8 k = u_kind[u], x = u_x[u], y = u_y[u], c;
+    u16 t;
     event(NOX_EV_DIE, k, x, y);
     unit_gone(u);
     if (nox_u_side[k] == NOX_SIDE_MANDATE && k != NOX_U_TROOPER) {
         /* the crew gets out, with half the price in its pockets */
-        c = unit_new(NOX_U_TROOPER, x, y);
+        t = room_near(NOX_U_TROOPER, x, y);
+        c = t ? unit_new(NOX_U_TROOPER, (u8)(t & (NOX_W - 1)), (u8)(t >> NOX_WS)) : NOX_NONE;
         if (c != NOX_NONE) {
             u_hp[c] = 15;
             u_load[c] = (u8)(nox_u_sand[k] >> 1);
@@ -336,6 +461,7 @@ void hurt(u8 target, u8 dmg, u8 by)
     } else {
         if (u_hp[target] > dmg) {
             u_hp[target] = (u8)(u_hp[target] - dmg);
+            found(target);
             /* hit from out of its reach: it goes for the one who did it */
             if (by < NOX_BLD && u_mode[target] == NOX_STOP && u_tgt[target] == NOX_NONE &&
                 nox_u_damage[u_kind[target]]) {
@@ -350,20 +476,27 @@ void hurt(u8 target, u8 dmg, u8 by)
     }
 }
 
-/* The big weapons: everything in a rectangle, whoever it belongs to. */
-void area_hit(u8 x, u8 y, u8 w, u8 h, u8 dmg)
+/* All buildings in a rectangle, from number j to end. */
+NOX_LATE void house_hit(u8 j, u8 end, u8 x, u8 y, u8 w, u8 h, u8 dmg)
 {
-    u8 j, k;
-    for (j = 0; j < NOX_UNITS; j++) {
-        if (u_kind[j] != NOX_NONE && !off(u_x[j], x, w) && !off(u_y[j], y, h)) {
-            hurt(j, dmg, NOX_NONE);
-        }
-    }
-    for (j = 0; j < NOX_BLDS; j++) {
+    u8 k;
+    for (; j < end; j++) {
         k = b_kind[j];
         if (k != NOX_NONE && b_x[j] < x + w && b_x[j] + nox_b_w[k] > x && b_y[j] < y + h &&
             b_y[j] + nox_b_h[k] > y) {
             hurt((u8)(j | NOX_BLD), dmg, NOX_NONE);
         }
     }
+}
+
+/* The big weapons: everything in a rectangle, whoever it belongs to. */
+NOX_LATE void area_hit(u8 x, u8 y, u8 w, u8 h, u8 dmg)
+{
+    u8 j;
+    for (j = 0; j < NOX_UNITS; j++) {
+        if (u_kind[j] != NOX_NONE && u_mode[j] != NOX_UNDER && !off(u_x[j], x, w) && !off(u_y[j], y, h)) {
+            hurt(j, dmg, NOX_NONE);
+        }
+    }
+    house_hit(0, NOX_BLDS, x, y, w, h, dmg);
 }

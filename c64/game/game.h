@@ -16,6 +16,8 @@ typedef int i16;
 /* What runs only at the start of a war lies in the cartridge and is copied to $E000, where the rules' ways lie afterwards:
  * they are empty then. Call it through war_new (main.c), after cold(). */
 #define COLD __attribute__((noinline, section(".cold")))
+/* What never runs at the start of a war: it lies behind the ways and is copied there when the start is done. */
+#define LATE __attribute__((noinline, section(".late")))
 
 #define ME 0                              /* the player's slot; the computer has the other */
 

@@ -43,14 +43,22 @@
 #define NOX_MOVE 1                        /* go there; shoot in passing */
 #define NOX_ATTACK 2                      /* go there; stand and shoot at what you meet */
 
+/* modes only the core gives */
+#define NOX_UNDER 3                       /* not on the map: in a tunnel, under the ground, in a hopper. Not drawn, not hit, takes no order */
+#define NOX_FLY 4                         /* a hopper in the air: drawn, hit, over everything, takes no order. It stands on no tile (m_occ) */
+
 /* ---- events: what the view draws or plays; three bytes each ---- */
 #define NOX_EV_STEP 1                     /* a: unit, it left the tile b steps back (its dir) */
 #define NOX_EV_SHOT 2                     /* a: who (unit or building code), b: target code */
 #define NOX_EV_DIE 3                      /* a: kind, b: x, c: y */
 #define NOX_EV_BLD 4                      /* a: building placed, done or gone, b: x, c: y */
-#define NOX_EV_BORN 5                     /* a: unit */
-#define NOX_EV_GROUND 6                   /* b: x, c: y: the sand is gone */
+#define NOX_EV_BORN 5                     /* a: unit, new or up again: b: x, c: y */
+#define NOX_EV_GROUND 6                   /* b: x, c: y: another ground there now, or a mine laid or gone */
 #define NOX_EV_BIG 7                      /* a: kind of big weapon, b: x, c: y */
+                                          /* 8: NOX_EV_SAY, mission.h */
+#define NOX_EV_DOWN 9                     /* a: unit, b: x, c: y: it went under there, or took off */
+#define NOX_EV_BLOW 10                    /* a: unit, b: x, c: y: a blow on the boulder there */
+#define NOX_EV_MINE 11                    /* a: unit, b: x, c: y: it drove on a mine */
 
 /* ---- life ---- */
 /* map: NOX_W/2 rows of NOX_W/2 letters, no line ends; a letter is 2 x 2 tiles. front: rows of the map
@@ -68,6 +76,10 @@ nox_u8 nox_put_bld(nox_u8 kind, nox_u8 x, nox_u8 y);
 /* ---- what a player does ---- */
 void nox_order(nox_u8 unit, nox_u8 order, nox_u8 x, nox_u8 y);
 void nox_hit(nox_u8 unit, nox_u8 target);                          /* attack this one, wherever it goes */
+/* Orders with more in them. Remnant units sent to a shaft of their own go in at the nearest one and come up there, when that is
+ * quicker. A mole digs straight there under everything; a hopper sent more than 3 tiles flies when it is rested; both take
+ * along up to 2 who stand beside them with the same order (a mole riders, oxen, throwers, a hopper troopers). A rider sent to
+ * the tile it stands on lays a mine, 2 in its life. Troopers and oxen sent with NOX_ATTACK to a boulder break it. */
 nox_u8 nox_can_build(nox_u8 kind, nox_u8 x, nox_u8 y);             /* ground, reach and what it needs; not the price */
 nox_u8 nox_build(nox_u8 kind, nox_u8 x, nox_u8 y);                 /* the building's number or NOX_NONE */
 nox_u8 nox_make(nox_u8 bld, nox_u8 kind);                          /* 1 when queued and paid */
@@ -86,6 +98,7 @@ extern nox_u8 u_tgt[NOX_UNITS];           /* what it shoots at */
 extern nox_u8 u_kills[NOX_UNITS];
 extern nox_u8 u_load[NOX_UNITS];
 extern nox_u8 u_cell[NOX_UNITS];          /* its cell of fog */
+extern nox_u8 u_dark[NOX_UNITS];          /* a collector: dark sand in its load; a Remnant fighter: looks it stood still; a hopper: rest */
 
 extern nox_u8 b_kind[NOX_BLDS];
 extern nox_u8 b_x[NOX_BLDS], b_y[NOX_BLDS];
@@ -96,7 +109,7 @@ extern nox_u8 b_qk[NOX_BLDS];             /* the kind being made (a queue holds 
 extern nox_u8 b_ql[NOX_BLDS];             /* time left on it, 4 ticks each */
 extern nox_u8 b_chg[NOX_BLDS];            /* big weapons: 8 ticks each */
 
-extern nox_u8 m_ground[NOX_TILES];        /* NOX_G_* in bits 0..2; bits 6, 7: closed to flyers, walkers */
+extern nox_u8 m_ground[NOX_TILES];        /* NOX_G_* in bits 0..2; bit 3: a mine (on a boulder bits 3..5: blows it had); bits 6, 7: closed to flyers, walkers */
 extern nox_u8 m_occ[NOX_TILES];           /* 0, unit + 1, or NOX_BLD | building */
 extern nox_u8 m_amt[NOX_TILES];           /* sand left */
 
@@ -115,6 +128,9 @@ extern nox_u8 g_ev[NOX_EVENTS][4];        /* what, a, b, c */
 #define NOX_TILE(x, y) ((nox_u16)(((nox_u16)(y) << NOX_WS) | (x)))
 #define NOX_CELL(x, y) ((nox_u8)((((y) >> NOX_FS) << 4) | ((x) >> NOX_FS)))
 #define NOX_DARK(y) ((nox_u8)(g_front + (y) - NOX_W) < NOX_SUN_ROWS)
+/* a Remnant unit that has stood still for 3 seconds: the enemy does not see it (a view does not draw an enemy's) */
+#define NOX_HIDDEN(u) (u_kind[u] >= NOX_U_RIDER && u_kind[u] <= NOX_U_WHISPER && u_dark[u] >= 4)
+#define NOX_MINE 8
 #define NOX_USLOT(u) ((u) >= NOX_UPS)
 #define NOX_BSLOT(b) ((b) >= NOX_BPS)
 
