@@ -1,7 +1,7 @@
 # The Mare Nox web game: builds the rules core as WebAssembly and the page as one file, runs the node tests against
 # a PC build of core/test/game.c, opens the bundle from file:// without sound, takes the pictures and plays a battle
-# with the mouse (web/shots.mjs). The pictures and the bundle are kept as an artifact and pushed to the branch
-# web-shots (force push of that branch only). No browser is started on the owner's PC.
+# with the mouse (web/shots.mjs), then the campaign and the orders with the mouse (web/play.mjs).
+# The pictures and the bundle are kept as an artifact and pushed to the branch web-shots (force push of that branch only). No browser is started on the owner's PC.
 name: Web
 
 on:
@@ -29,7 +29,7 @@ concurrency:
 jobs:
   web:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -89,6 +89,10 @@ jobs:
 
       - name: Pictures and a battle with the mouse
         run: node web/shots.mjs web/built/mare-nox.html test-results/shots
+
+      - name: The campaign and the orders, played with the mouse (play.mjs)
+        if: always()
+        run: node web/play.mjs web/built/mare-nox.html test-results/shots
 
       - name: Keep the pictures and the bundle as an artifact
         if: always()
