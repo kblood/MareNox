@@ -38,6 +38,7 @@ typedef struct {
 static u8 back[SCR_W * SCR_H];            /* the picture behind the menus */
 static int won[3][6];                     /* the campaign: missions won, by side and number - 1 */
 static int intro_seen, volume = 5;
+static int war_level = 1;                  /* the free war's computer: 0 easy, 1 normal, 2 hard */
 static int advice_opt = 1, free_done;     /* the advice line of a first free war (on by default); a free war has been played to its end */
 static int menu_dir;                      /* left or right pressed on the row that was picked: -1, 1 */
 static int m_py = 12, m_top = G_TOP, m_row = G_ROW, m_logo;   /* the menu's box, its first row, the row height; the title has the logo */
@@ -345,7 +346,11 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed)
         nox_put_bld(MAIN[side], 3, 3);
         nox_put_bld(MAIN[foe], 26, 27);
         nox_computer(1);
-        if (watch) nox_computer(0);
+        nox_level(1, (nox_u8)war_level);
+        if (watch) {
+            nox_computer(0);
+            nox_level(0, (nox_u8)war_level);
+        }
     }
     me = 0;
     view_start();
@@ -410,20 +415,21 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed)
     return res;
 }
 
-/* The war's own sides: the free war's setup (sides, map, start), and watch. */
+/* The war's own sides: the free war's setup (sides, map, computer level, start), and watch. */
 static void free_game(int watch)
 {
     int a = 0, b = 1, map = 0, r, at = 0;
     for (;;) {
-        char t0[48], t1[48], t2[48];
-        const char *rows[5];
-        u8 ok[5] = {1, 1, 1, 1, 1};
+        char t0[48], t1[48], t2[48], t3[48];
+        const char *rows[6];
+        u8 ok[6] = {1, 1, 1, 1, 1, 1};
         sprintf(t0, word(watch ? W_M_FIRST : W_M_YOU), sname(a));
         sprintf(t1, word(watch ? W_M_SECOND : W_M_ENEMY), sname(b));
         sprintf(t2, word(W_M_MAP), word(W_MAP_0 + map));
-        rows[0] = t0, rows[1] = t1, rows[2] = t2, rows[3] = word(W_M_START), rows[4] = word(W_M_BACK);
-        r = menu(word(watch ? W_M_WATCH : W_M_FREE), rows, 0, ok, 5, at, 230);
-        if (in.quit || r < 0 || r == 4) return;
+        sprintf(t3, word(W_M_LEVEL), word(W_LVL_0 + war_level));
+        rows[0] = t0, rows[1] = t1, rows[2] = t2, rows[3] = t3, rows[4] = word(W_M_START), rows[5] = word(W_M_BACK);
+        r = menu(word(watch ? W_M_WATCH : W_M_FREE), rows, 0, ok, 6, at, 230);
+        if (in.quit || r < 0 || r == 5) return;
         at = r;
         if (r == 0) {
             a = (a + 1) % 3;
@@ -433,6 +439,8 @@ static void free_game(int watch)
             if (b == a) b = (b + 1) % 3;
         } else if (r == 2) {
             map = (map + 1) % 8;
+        } else if (r == 3) {
+            war_level = (war_level + 1) % 3;
         } else {
             r = war(-1, a, b, watch, map, (u16)(plat_ms() & 0xFFFF));
             if (r == WAR_QUIT || in.quit) return;

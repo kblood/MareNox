@@ -1,7 +1,7 @@
 wait 5
-click 100 68
+click 100 120
 wait 3
-click 160 100
+click 160 118
 wait 3
 click 300 164
 click 104 112

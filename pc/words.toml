@@ -317,3 +317,15 @@ da = "Ordrer og taster|Klik på en enhed for at vælge den, træk en boks for fl
 [how_4]
 en = "The three sides|The Quorum: many, and near each other. Its signal slows an enemy army: break its masts. Swarm: units beside each other hit harder.|The Mandate: few, and worth keeping. Veterans grow strong after kills; haulers are dear. A crew gets out of a lost vehicle.|The Remnant: from below. Shafts and tunnels take units from one shaft to another; a unit that stands still for three seconds is hard to see."
 da = "De tre sider|Quorum: mange, og tæt sammen. Dets signal bremser fjendens hær: bryd dens master. Sværm: enheder ved siden af hinanden slår hårdere.|Mandatet: få, og værd at beholde. Veteraner bliver stærke efter drab; læsserne er dyre. En besætning kommer ud af et tabt køretøj.|De efterladte: nedefra. Skakter og tunneller fører enheder fra skakt til skakt; en enhed, der står stille i tre sekunder, er svær at se."
+[m_level]
+en = "Computer: %s"
+da = "Computer: %s"
+[lvl_0]
+en = "easy"
+da = "let"
+[lvl_1]
+en = "normal"
+da = "normal"
+[lvl_2]
+en = "hard"
+da = "svær"
