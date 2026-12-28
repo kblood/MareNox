@@ -1,0 +1,74 @@
+# The game
+
+Look from above, 16 x 16 dot tiles, one base each, sand, helium and power. Inspired by the first base-building strategy games; no name, number, picture or
+map comes from one. All numbers of units and buildings stand in `rules/roster.toml`; this page says what they mean. Where this page and the
+roster disagree, the roster is right.
+
+## Time and space
+- The rules count in **ticks**, 10 a second. Whole numbers only (8 and 16 bits), so that a C64 and a PC reach the same state.
+- A map is 64 x 64 tiles (big machines also 128 x 128). A unit stands on one tile; no two ground units share one. A unit moves from tile to tile
+  and is drawn between them.
+- Limits on a C64 game: 40 units and 24 buildings a side, 2 sides. Big machines: 120 units, 60 buildings, up to 4 sides, on maps of their own.
+
+## Ground
+| Ground | Meaning |
+|---|---|
+| dust | open, can be built on |
+| sand | can be gathered: each tile holds 60 loads of 1; empty it becomes dust |
+| dark sand | rich: each load of sand also gives 1 helium for every 4 sand |
+| rock | hard ground: bases are built here, wheels go 20 % faster |
+| boulder | blocks the way and the sight; 80 hp; broken it leaves 30 sand and a way through |
+| crater rim | blocks wheels and legs, not hover or hoppers; tunnels go under it |
+| ice | on some maps only: a mission goal, never needed for building |
+
+## Sand, helium, power
+- **Sand** pays for buildings and simple units. **Helium** (helium-3, which sits in the dark sand) pays for what thinks: advanced units, the big
+  weapon. **Power** is made and used from second to second; with less than is needed, production and turrets go at half pace.
+- Each side gathers in its own way:
+  - **Quorum**: a hive keeps up to four motes. They fly, carry 8, and cannot be ordered one by one: you give the hive a field. Outside the signal they stop.
+  - **Mandate**: haulers carry 48, are slow and strong, and drive to a refinery. Each is a loss that hurts.
+  - **Remnant**: a borer drives to a field and digs in. From then on sand comes home under the ground, 1 every 8 ticks, whatever stands between.
+    Reaches the tiles within 2. When these are empty it has to come up (6 s) and move.
+
+## The shadow
+A band of night, 40 % of the map high, moves over the map from south to north, one tile every 8 seconds, and comes in again below. It is one or two horizontal
+lines on the screen, so even a C64 can draw it by changing colours at a line. In the shadow:
+- solar power gives nothing (the Remnant's kettle burns helium and does not care);
+- everybody sees 1 tile less, Mandate units 2 less;
+- Quorum units shoot 25 % faster: cold is what they like.
+So everybody has hours of strength, sees them coming and plans for them.
+
+## Fighting
+- Damage = the unit's damage x the table `[versus]` of the roster (role against role), then the bonuses, at least 1.
+- **Fast beats long, long beats heavy, heavy beats fast.** Support does not fight much. This holds for all sides and is the first thing a player learns.
+- Low gravity: long units outrange what they can see. They need somebody else's eyes, and cannot hit what is nearer than 2 tiles.
+- Moving wheels and legs raise **dust**: groups of six or more moving units are seen on the small map even in the fog.
+- No air: no wings. What flies is a hopper on rockets, which must land after 12 seconds and is a ground unit until it has fuel again (8 s).
+
+### Quorum: many and near each other
+- *Signal*: a core reaches 10 tiles, a mast 8, a relay 6. Outside it Quorum units move and shoot at two thirds of the pace, and motes stop.
+- *Swarm*: +10 % damage for each other fighting Quorum unit within 2 tiles, at most +30 %.
+- Weak spot: the masts. Whoever breaks the signal breaks the army.
+### Mandate: few, and worth keeping
+- *Veterans*: after 2 kills +15 % damage, after 5 also slow healing.
+- *Crew*: when a vehicle is destroyed its crew gets out as one trooper with a third of the health. Brought to a base or bay it gives back half of the vehicle's sand.
+- Weak spot: every loss is dear, haulers most of all.
+### Remnant: from below
+- *Tunnels*: a unit that enters a shaft can come out of any other shaft 4 seconds later. A mole makes an opening anywhere, for itself and two others, that
+  closes behind them.
+- *Ambush*: a unit that has stood still for 3 seconds is hard to see (from 2 tiles only) and its first shot does +50 %.
+- *Whispers* take over a machine that has less than half its health, from 3 tiles, in 4 seconds. Not troopers.
+- Weak spot: in the open and on the move they are the weakest of all.
+
+## The big weapon
+One each, dear, seen by the enemy when it is ready. It wounds a base; it does not end the game.
+- **Burning glass** (Quorum): sunlight on 3 x 3 tiles for 4 seconds. Glass and target must both lie in the sun.
+- **Mass driver** (Mandate): throws rock across the whole map; every throw costs 100 sand that is not built with.
+- **Thumper** (Remnant): a quake along a line of 8 tiles from any shaft; hurts buildings, not units that hover.
+
+## How a mission ends
+Destroy all buildings; or hold a place for a time; or get somebody or something out; or last until the shadow has passed a number of times. Every mission says so in one sentence.
+
+## Controls
+Joystick or mouse: point, fire selects, fire on ground or enemy orders. Hold fire and drag: a group. Keys 1-3 call groups. Nothing in the game needs a
+second mouse button.

@@ -1,0 +1,663 @@
+# Every number of the game. Ticks: 10 a second. Tiles: 16 x 16 dots. All values fit in 8 bits, prices in 16.
+# pace: ticks for one tile. reload: ticks between shots. seconds: to build. pack: how many come for one price.
+# A change here needs a line in docs/BALANCE.md that says why.
+version = 1
+
+[start]
+sand = 400
+helium = 0
+
+[sun]
+band = 40        # percent of the map's height that lies in the shadow
+tile_ticks = 80  # ticks in which it moves one tile north
+
+[versus]         # percent of damage: attacker's role -> role of what is hit
+#            fast heavy long support collector building
+fast      = [100,  60, 160, 120, 130,  50]
+heavy     = [150, 100,  80, 100, 100, 100]
+long      = [ 60, 160, 100, 100, 100, 150]
+support   = [100, 100, 100, 100, 100,  40]
+building  = [100, 100, 100, 100, 100, 100]
+
+[sides.quorum]
+en = "The Quorum"
+da = "Kvorum"
+[sides.mandate]
+en = "The Mandate"
+da = "Mandatet"
+[sides.remnant]
+en = "The Remnant"
+da = "De Efterladte"
+
+# ---- units: Quorum
+[units.mote]
+side = "quorum"
+en = "Mote"
+da = "Støvfnug"
+role = "collector"
+moves = "hover"
+sand = 40
+helium = 0
+seconds = 6
+pack = 1
+hp = 20
+sight = 3
+range = 0
+damage = 0
+reload = 0
+pace = 4
+carries = 8
+made_at = "hive"
+[units.spark]
+side = "quorum"
+en = "Spark"
+da = "Gnist"
+role = "fast"
+moves = "hover"
+sand = 60
+helium = 0
+seconds = 8
+pack = 2
+hp = 32
+sight = 5
+range = 2
+damage = 5
+reload = 8
+pace = 4
+made_at = "foundry"
+[units.stilt]
+side = "quorum"
+en = "Stilt"
+da = "Stylte"
+role = "heavy"
+moves = "legs"
+sand = 100
+helium = 0
+seconds = 14
+pack = 1
+hp = 110
+sight = 5
+range = 3
+damage = 14
+reload = 14
+pace = 9
+made_at = "foundry"
+[units.lance]
+side = "quorum"
+en = "Lance"
+da = "Lanse"
+role = "long"
+moves = "legs"
+sand = 110
+helium = 20
+seconds = 18
+pack = 1
+hp = 55
+sight = 4
+range = 7
+damage = 20
+reload = 30
+pace = 11
+made_at = "foundry"
+needs = "lattice"
+[units.watcher]
+side = "quorum"
+en = "Watcher"
+da = "Øje"
+role = "support"
+moves = "hover"
+sand = 40
+helium = 0
+seconds = 8
+pack = 1
+hp = 24
+sight = 9
+range = 0
+damage = 0
+reload = 0
+pace = 4
+made_at = "hive"
+special = "sees units that hide, within 5 tiles"
+[units.relay]
+side = "quorum"
+en = "Relay"
+da = "Relæ"
+role = "support"
+moves = "legs"
+sand = 80
+helium = 15
+seconds = 14
+pack = 1
+hp = 80
+sight = 5
+range = 0
+damage = 0
+reload = 0
+pace = 8
+made_at = "foundry"
+needs = "lattice"
+special = "carries the signal, 6 tiles"
+
+# ---- units: Mandate
+[units.hauler]
+side = "mandate"
+en = "Hauler"
+da = "Høster"
+role = "collector"
+moves = "wheels"
+sand = 150
+helium = 0
+seconds = 18
+pack = 1
+hp = 160
+sight = 4
+range = 0
+damage = 0
+reload = 0
+pace = 9
+carries = 48
+made_at = "bay"
+[units.trooper]
+side = "mandate"
+en = "Trooper"
+da = "Astronaut"
+role = "fast"
+moves = "legs"
+sand = 40
+helium = 0
+seconds = 7
+pack = 1
+hp = 45
+sight = 5
+range = 3
+damage = 6
+reload = 9
+pace = 6
+made_at = "barracks"
+special = "breaks boulders at double pace"
+[units.bulwark]
+side = "mandate"
+en = "Bulwark"
+da = "Bolværk"
+role = "heavy"
+moves = "wheels"
+sand = 160
+helium = 0
+seconds = 20
+pack = 1
+hp = 200
+sight = 5
+range = 4
+damage = 22
+reload = 16
+pace = 9
+made_at = "bay"
+[units.petrel]
+side = "mandate"
+en = "Petrel"
+da = "Stormsvale"
+role = "long"
+moves = "wheels"
+sand = 140
+helium = 25
+seconds = 22
+pack = 1
+hp = 70
+sight = 4
+range = 8
+damage = 28
+reload = 36
+pace = 10
+made_at = "bay"
+needs = "pad"
+[units.mender]
+side = "mandate"
+en = "Mender"
+da = "Lapper"
+role = "support"
+moves = "wheels"
+sand = 90
+helium = 0
+seconds = 14
+pack = 1
+hp = 80
+sight = 4
+range = 1
+damage = 0
+reload = 10
+pace = 7
+made_at = "bay"
+special = "gives 4 health to a neighbour every 10 ticks"
+[units.hopper]
+side = "mandate"
+en = "Hopper"
+da = "Hopper"
+role = "fast"
+moves = "hop"
+sand = 130
+helium = 30
+seconds = 22
+pack = 1
+hp = 90
+sight = 6
+range = 3
+damage = 14
+reload = 12
+pace = 3
+made_at = "bay"
+needs = "pad"
+special = "carries 2 troopers; 12 s in flight, then 8 s on the ground"
+
+# ---- units: Remnant
+[units.borer]
+side = "remnant"
+en = "Borer"
+da = "Bor"
+role = "collector"
+moves = "wheels"
+sand = 110
+helium = 0
+seconds = 14
+pack = 1
+hp = 100
+sight = 3
+range = 0
+damage = 0
+reload = 0
+pace = 12
+carries = 0
+made_at = "minehead"
+special = "dug in: 1 sand every 8 ticks from the tiles within 2"
+[units.rider]
+side = "remnant"
+en = "Rider"
+da = "Rytter"
+role = "fast"
+moves = "wheels"
+sand = 50
+helium = 0
+seconds = 7
+pack = 1
+hp = 48
+sight = 6
+range = 2
+damage = 8
+reload = 9
+pace = 4
+made_at = "burrow"
+special = "leaves up to 2 mines: 30 damage each"
+[units.ox]
+side = "remnant"
+en = "Ox"
+da = "Okse"
+role = "heavy"
+moves = "legs"
+sand = 120
+helium = 0
+seconds = 16
+pack = 1
+hp = 170
+sight = 4
+range = 1
+damage = 26
+reload = 14
+pace = 10
+made_at = "yard"
+special = "breaks boulders in one blow"
+[units.thrower]
+side = "remnant"
+en = "Thrower"
+da = "Kaster"
+role = "long"
+moves = "wheels"
+sand = 110
+helium = 10
+seconds = 18
+pack = 1
+hp = 60
+sight = 4
+range = 7
+damage = 24
+reload = 34
+pace = 10
+made_at = "yard"
+needs = "den"
+[units.mole]
+side = "remnant"
+en = "Mole"
+da = "Muldvarp"
+role = "support"
+moves = "dig"
+sand = 120
+helium = 20
+seconds = 20
+pack = 1
+hp = 120
+sight = 2
+range = 0
+damage = 0
+reload = 0
+pace = 10
+made_at = "den"
+special = "goes under everything and brings 2 others along; coming up it does 20 damage to neighbours"
+[units.whisper]
+side = "remnant"
+en = "Whisper"
+da = "Hvisker"
+role = "support"
+moves = "legs"
+sand = 80
+helium = 30
+seconds = 20
+pack = 1
+hp = 40
+sight = 5
+range = 3
+damage = 0
+reload = 40
+pace = 7
+made_at = "den"
+special = "takes over a machine below half health in 4 s"
+
+# ---- buildings. size: tiles wide and high. power: made (+) or used (-).
+[buildings.core]
+side = "quorum"
+en = "Core"
+da = "Kernen"
+size = [3, 2]
+sand = 500
+helium = 0
+seconds = 60
+hp = 250
+power = 20
+sight = 6
+special = "signal 10 tiles; keeps 400 sand"
+[buildings.mast]
+side = "quorum"
+en = "Mast"
+da = "Mast"
+size = [1, 1]
+sand = 50
+helium = 0
+seconds = 8
+hp = 60
+power = -2
+sight = 5
+special = "signal 8 tiles; building is allowed within the signal"
+[buildings.petals]
+side = "quorum"
+en = "Petals"
+da = "Solblade"
+size = [2, 2]
+sand = 80
+helium = 0
+seconds = 12
+hp = 70
+power = 24
+solar = true
+sight = 2
+[buildings.hive]
+side = "quorum"
+en = "Hive"
+da = "Bistade"
+size = [2, 2]
+sand = 160
+helium = 0
+seconds = 18
+hp = 120
+power = -8
+sight = 4
+special = "comes with 2 motes, keeps 4"
+[buildings.foundry]
+side = "quorum"
+en = "Foundry"
+da = "Støberi"
+size = [3, 2]
+sand = 200
+helium = 0
+seconds = 24
+hp = 180
+power = -10
+sight = 4
+needs = "hive"
+[buildings.lattice]
+side = "quorum"
+en = "Lattice"
+da = "Gitter"
+size = [2, 2]
+sand = 180
+helium = 20
+seconds = 26
+hp = 120
+power = -14
+sight = 4
+needs = "foundry"
+[buildings.thorn]
+side = "quorum"
+en = "Thorn"
+da = "Torn"
+size = [1, 1]
+sand = 80
+helium = 0
+seconds = 12
+hp = 110
+power = -4
+sight = 5
+range = 5
+damage = 12
+reload = 10
+needs = "foundry"
+[buildings.glass]
+side = "quorum"
+en = "Burning Glass"
+da = "Brændglas"
+size = [2, 2]
+sand = 500
+helium = 120
+seconds = 60
+hp = 160
+power = -30
+sight = 3
+needs = "lattice"
+special = "every 180 s: 160 damage over 4 s on 3 x 3 tiles, sun to sun"
+
+[buildings.landing]
+side = "mandate"
+en = "Landing"
+da = "Landingen"
+size = [3, 2]
+sand = 500
+helium = 0
+seconds = 60
+hp = 250
+power = 20
+sight = 6
+special = "building is allowed within 6 tiles of any own building; keeps 400 sand"
+[buildings.panels]
+side = "mandate"
+en = "Panels"
+da = "Solpaneler"
+size = [2, 2]
+sand = 80
+helium = 0
+seconds = 12
+hp = 80
+power = 24
+solar = true
+sight = 2
+[buildings.refinery]
+side = "mandate"
+en = "Refinery"
+da = "Raffinaderi"
+size = [3, 2]
+sand = 250
+helium = 0
+seconds = 26
+hp = 200
+power = -10
+sight = 4
+special = "comes with 1 hauler; unloads 8 a second"
+[buildings.barracks]
+side = "mandate"
+en = "Barracks"
+da = "Kaserne"
+size = [2, 2]
+sand = 100
+helium = 0
+seconds = 14
+hp = 140
+power = -4
+sight = 4
+[buildings.bay]
+side = "mandate"
+en = "Vehicle Bay"
+da = "Værksted"
+size = [3, 2]
+sand = 220
+helium = 0
+seconds = 26
+hp = 200
+power = -10
+sight = 4
+needs = "refinery"
+[buildings.pad]
+side = "mandate"
+en = "Service Pad"
+da = "Servicedæk"
+size = [2, 2]
+sand = 160
+helium = 20
+seconds = 20
+hp = 130
+power = -8
+sight = 4
+needs = "bay"
+special = "heals a unit on it 5 a second for 1 sand per 5; hoppers refuel in 3 s"
+[buildings.gatekeeper]
+side = "mandate"
+en = "Gatekeeper"
+da = "Portvagt"
+size = [1, 1]
+sand = 100
+helium = 0
+seconds = 14
+hp = 150
+power = -4
+sight = 6
+range = 5
+damage = 16
+reload = 14
+needs = "barracks"
+[buildings.driver]
+side = "mandate"
+en = "Mass Driver"
+da = "Stenkaster"
+size = [2, 2]
+sand = 500
+helium = 120
+seconds = 60
+hp = 180
+power = -30
+sight = 3
+needs = "pad"
+special = "every 60 s for 100 sand: 90 damage on 2 x 2 tiles, anywhere"
+
+[buildings.minehead]
+side = "remnant"
+en = "Minehead"
+da = "Minen"
+size = [3, 2]
+sand = 500
+helium = 0
+seconds = 60
+hp = 250
+power = 20
+sight = 5
+special = "is a shaft; keeps 400 sand"
+[buildings.shaft]
+side = "remnant"
+en = "Shaft"
+da = "Skakt"
+size = [1, 1]
+sand = 70
+helium = 0
+seconds = 10
+hp = 80
+power = 0
+sight = 3
+special = "building is allowed within 5 tiles; joined with all other shafts"
+[buildings.kettle]
+side = "remnant"
+en = "Kettle"
+da = "Kedel"
+size = [2, 2]
+sand = 100
+helium = 0
+seconds = 14
+hp = 100
+power = 18
+sight = 2
+special = "works in the dark"
+[buildings.burrow]
+side = "remnant"
+en = "Burrow"
+da = "Hule"
+size = [2, 2]
+sand = 100
+helium = 0
+seconds = 14
+hp = 130
+power = -4
+sight = 4
+[buildings.yard]
+side = "remnant"
+en = "Scrapyard"
+da = "Skrotplads"
+size = [3, 2]
+sand = 200
+helium = 0
+seconds = 24
+hp = 190
+power = -8
+sight = 4
+needs = "burrow"
+[buildings.den]
+side = "remnant"
+en = "Den"
+da = "Smughul"
+size = [2, 2]
+sand = 160
+helium = 20
+seconds = 22
+hp = 110
+power = -10
+sight = 4
+needs = "yard"
+[buildings.nailer]
+side = "remnant"
+en = "Nailer"
+da = "Sømmer"
+size = [1, 1]
+sand = 70
+helium = 0
+seconds = 10
+hp = 100
+power = -2
+sight = 5
+range = 4
+damage = 9
+reload = 6
+needs = "burrow"
+[buildings.thumper]
+side = "remnant"
+en = "Thumper"
+da = "Dunder"
+size = [2, 2]
+sand = 480
+helium = 120
+seconds = 60
+hp = 170
+power = -20
+sight = 3
+needs = "den"
+special = "every 120 s: 120 damage to buildings on a line of 8 tiles from any shaft"

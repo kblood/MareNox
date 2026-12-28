@@ -1,0 +1,31 @@
+# The plan
+
+1. **Papers and tools** (now): story, missions, units, balance, music, scenes, pictures, and the first program on a C64.
+2. **The trial**: one map, Quorum against Mandate, a hive, a hauler, three buildings a side, one battle, on the C64. If it plays well there, it plays everywhere.
+3. The Remnant with its tunnels; all buildings; a computer player; six missions.
+4. The same core on Windows, Linux and the web (Bevy or bevy-retro's window), on the Amiga (rust-amiga) and DOS (rust-dos).
+5. The rest of the campaigns.
+
+**One core.** The rules are C89 in `core/`, whole numbers only, no library, no memory asked for: llvm-mos builds it for the C64, clang for DOS, the web and the PC, GCC for the
+Amiga. After every tick a checksum of the state is the same everywhere. `games/pyramid` of bevy-retro already works this way.
+
+## Who owns what
+Everybody writes only in their own folders. Shared papers (`docs/GAME.md`, `STORY.md`, `ART.md`, `MUSIC.md`, `SCENES.md`, `C64.md`, `rules/roster.toml`) are changed by the
+coordinator alone; a wish for a change goes into the lane's report.
+
+| Lane | Owns |
+|---|---|
+| world | docs/WORLD.md |
+| missions | docs/missions/ |
+| units | docs/UNITS.md |
+| balance | balance/fight.py, docs/BALANCE-FIGHTS.md |
+| economy | balance/economy.py, docs/BALANCE-ECONOMY.md |
+| scenes | scenes/ |
+| scene player | tools/scene.py |
+| music tool | tools/music.py, c64/music/ |
+| composers | music/<their tunes>.mus |
+| core | core/ |
+| C64 view | c64/view/ |
+| pictures | art/<side or subject>/ |
+
+Commits: only your own files (`git add <paths>`, never `git add -A`), `git pull --rebase` and push at once, no force. Never kill processes you did not start. No sound is played.
