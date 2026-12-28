@@ -31,6 +31,7 @@ import scene as S  # noqa: E402  (tools/scene.py)
 
 FRAMES_AT, START_AT, SHOWN_AT = 0x0334, 0x0336, 0x0338   # the program's state (c64/story/main.c)
 VIC_CTRL1 = 0xD011
+VIC_REGS = (("D011", 0xD011), ("D016", 0xD016), ("D018", 0xD018), ("DD00", 0xDD00), ("D020", 0xD020), ("D021", 0xD021))
 FIRST_AT = 2.0          # seconds after VICE starts: the boot, the first picture
 EVERY = 0.4             # seconds between the samples
 SAMPLES = 24
@@ -55,15 +56,18 @@ def compare(expected, got):
     Also the first differing dots (x, y, expected colour, shown colour), for the report."""
     idx = S.palette_index(expected).astype(np.int64)
     flat = got.reshape(-1, 3)
-    mapping, bad = {}, 0
+    mapping = {}
     for e in np.unique(idx):
-        seen = flat[idx.ravel() == e]
-        values, counts = np.unique(seen, axis=0, return_counts=True)
+        values, counts = np.unique(flat[idx.ravel() == e], axis=0, return_counts=True)
         mapping[int(e)] = tuple(int(x) for x in values[np.argmax(counts)])
-        bad += int(len(seen) - counts.max())
     one_to_one = len(set(mapping.values())) == len(mapping)
+    lut = np.zeros((16, 3), dtype=np.int64)
+    for e, rgb in mapping.items():
+        lut[e] = rgb
+    wrong = np.any(got.astype(np.int64) != lut[idx], axis=2)
+    bad = int(wrong.sum())
     first = []
-    for y, x in zip(*np.nonzero(np.any(got != np.array([mapping.get(int(v), (-1, -1, -1)) for v in idx.ravel()]).reshape(got.shape), axis=2))):
+    for y, x in zip(*np.nonzero(wrong)):
         if len(first) >= 4:
             break
         first.append((int(x), int(y), int(idx[y, x]), tuple(int(c) for c in got[y, x])))
@@ -104,12 +108,21 @@ def main() -> int:
                 start = word(v, START_AT)
                 shown = bytes(v.peek(SHOWN_AT, 1))[0]
                 ctrl = bytes(v.peek(VIC_CTRL1, 1))[0]
+                vic = {name: bytes(v.peek(at, 1))[0] for name, at in VIC_REGS}
+                bitmap = bytes(v.ram(0x2000, 8000))
+                schedule_ram = bytes(v.ram(0x0340, 16)).hex(" ")
                 w, rows, colours = v.picture()
                 v.go()
-                if shown == 0xFF:
-                    diag.append(f"sample {k}: the scene has not started (frame {frames})")
+                if shown == 0xFF or (frames - start) & 0xFFFF >= 0x8000:
+                    diag.append(f"sample {k}: the scene has not started (frame {frames}, start {start})")
                     continue
                 at = (frames - start) & 0xFFFF
+                regs = " ".join(f"{n} {x:02x}" for n, x in vic.items())
+                diag.append(f"  regs {regs}; schedule ram {schedule_ram}")
+                if shown < len(layout["schedule"]):
+                    pic_bank = bytes((HERE / "built" / "pack" / f"bank-{layout['banks'][layout['schedule'][shown][1]]}.bin").read_bytes())
+                    diff = sum(1 for a, b in zip(bitmap, pic_bank[:8000]) if a != b)
+                    diag.append(f"  bitmap at $2000 differs from its bank in {diff} of 8000 bytes")
                 label = f"{k:02d}-{at:04d}"
                 (out / f"{label}.png").write_bytes(vice.png(w, rows, colours))
                 if not ctrl & 0x10:
