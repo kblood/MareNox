@@ -25,7 +25,7 @@
 #define TELL_SPEED 68
 #define TELL_POLLS 80              /* the mouse polls of input.c (in_poll), and those that found the left button down */
 #define TELL_DOWN 81
-#define TELL_GAP 82                /* the longest time between two mouse polls, in 16 E-clock counts (input.c) */
+#define TELL_GAP 82                /* the longest time between two mouse polls since the pointer last moved, in 16 E-clock counts (input.c) */
 
 enum {
     ST_LOADING = 1, ST_TITLE, ST_SIDES, ST_MISSIONS, ST_STORY, ST_GOAL, ST_WAR,

@@ -91,6 +91,8 @@ void in_poll(void)
             if (gap > told[TELL_GAP])
                 told[TELL_GAP] = (nox_u16)(gap > 0xFFFF ? 0xFFFF : gap);
         }
+        if (dx || dy)
+            told[TELL_GAP] = 0;      /* the longest gap since the pointer last moved: the stretch before a click */
         last_poll = t;
         polled = 1;
     }
