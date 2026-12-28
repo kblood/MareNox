@@ -10,6 +10,7 @@
 #include "floppy.h"
 #include "floppy_hw.h"
 #include "loader.h"
+#include "../bench/tell.h"
 
 #define D_READY 0          /* 1 when the drive was ready */
 #define D_SEEK 1           /* 1 when the head found its track */
@@ -57,6 +58,9 @@ static unsigned long head_cyl = 0xFFFFUL;
 /* The raw track is words: the DMA needs an even address, and a byte array has none. */
 static unsigned short raw_words[NOX_RAW_BYTES / 2];
 static unsigned char *raw = (unsigned char *)raw_words;
+
+/* The reader's time (see floppy_hw.h): the E-clock counts, all reads added up. */
+unsigned long nox_time[NOX_T_COUNT];
 
 /* What the last read did, for the tests: the stage of each part (see the D_ names) and the raw words after the first sync. */
 unsigned short nox_diag[NOX_DIAG];
@@ -233,9 +237,11 @@ int nox_floppy_track(unsigned long track, unsigned char *out)
     unsigned long cyl = track / 2;
     unsigned char got[NOX_SECTORS];
     int try, s, good = 0;
+    unsigned long t0, start = tell_clock();
 
     for (s = 0; s < NOX_SECTORS; s++)
         got[s] = 0;
+    nox_time[NOX_T_READS]++;
 
     CIAB_DDRB = 0xFF;
     motor(1);
@@ -244,11 +250,16 @@ int nox_floppy_track(unsigned long track, unsigned char *out)
     if (!nox_diag[D_READY]) {
         motor(0);
         nox_diag[D_PRA] = CIAA_PRA;
+        nox_time[NOX_T_READER] += tell_clock() - start;
         return -1;
     }
+    t0 = tell_clock();
     delay_ms(300);                                            /* the motor is at speed */
+    nox_time[NOX_T_SPIN] += tell_clock() - t0;
     for (try = 0; try < TRIES && good != NOX_SECTORS; try++) {
+        t0 = tell_clock();
         nox_diag[D_SEEK] = (unsigned short)(seek(cyl) == 0);
+        nox_time[NOX_T_SEEK] += tell_clock() - t0;
         if (!nox_diag[D_SEEK])
             break;
         /* the head: 0 is the lower one, which is DSKSIDE = 1 */
@@ -258,14 +269,20 @@ int nox_floppy_track(unsigned long track, unsigned char *out)
             port(prb | PRB_SIDE);
         delay_ms(2);
         nox_diag[D_TRIES]++;
+        nox_time[NOX_T_TRIES]++;
+        t0 = tell_clock();
         nox_diag[D_DSKBLK] = (unsigned short)(dma_read() == 0);
+        nox_time[NOX_T_DMA] += tell_clock() - t0;
         look_at_syncs();
         if (nox_diag[D_DSKBLK]) {
+            t0 = tell_clock();
             good = nox_floppy_decode(raw, track, out, got);
+            nox_time[NOX_T_DECODE] += tell_clock() - t0;
             nox_diag[D_GOOD] = (unsigned short)good;
         }
     }
     nox_diag[D_PRA] = CIAA_PRA;
     motor(0);
+    nox_time[NOX_T_READER] += tell_clock() - start;
     return good == NOX_SECTORS ? 0 : -1;
 }

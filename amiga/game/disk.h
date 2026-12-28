@@ -18,6 +18,12 @@ int dk_size(const char *name, unsigned long *size);
 /* Loads a file into dest, which has room bytes. Returns the loader's code (0 is NOX_LOAD_OK); the size is set when it is 0. */
 int dk_load(const char *name, void *dest, unsigned long room, unsigned long *size);
 
+/* Tells a time mark (centiseconds since tell_start) in told word word (tell.h). */
+void dk_mark(int word);
+
+/* Tells the reader's parts and the unpacker's time (tell.h, words 110 to 117). */
+void dk_tell(void);
+
 /* Loads a whole file into memory from the data area: its data, and its size. 0 when it cannot be loaded. */
 const nox_u8 *dk_file(const char *name, unsigned long *size);
 
