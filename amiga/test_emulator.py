@@ -66,9 +66,13 @@ def panel_orders():
     pictures = {70: "power", 71: "producer", 72: "units", 73: "orders"}
     seen = set()
     # The hand counts each click that lands on the map window (told word 44, TELL_CHOICE): a map click that the hand never
-    # saw is a failure at once, and a picture after each click keeps the panel's state (its message line, the chosen cell).
-    # The map window is 0..239 by 16..239 dots (panel.h).
+    # saw is a failure at once. A Build cell that the replay chooses must leave its building placed (told word 74, TELL_PLACING:
+    # the kind plus one); the map click that places it must pass the rules (word 75, TELL_PLACE_OK: 1) and leave nothing
+    # placed (74 back at 0). A picture after each click keeps the panel's state. The map window is 0..239 by 16..239 dots.
+    # The Build cells of the panel (panel.c, 2 columns): the Panels (NOX_B_PANELS 9) and the Barracks (NOX_B_BARRACKS 11).
+    place_cells = {(301, 156): 9, (301, 189): 11}
     choices = 0
+    placing = None
     n = 0
     for line in Path("amiga/test-panel/built/replay.txt").read_text().splitlines():
         if not line.startswith("replay "):
@@ -78,9 +82,16 @@ def panel_orders():
             x, y = map(int, args)
             text += click_at(pos, x, y, action)
             n += 1
-            if action == "left" and x < 240 and 16 <= y < 240:
+            window = x < 240 and 16 <= y < 240
+            if action == "left" and window:
                 choices += 1
                 text += f"told 44 {choices} 600\n"
+            if action == "left" and not window and (x, y) in place_cells:
+                placing = place_cells[(x, y)]
+                text += f"told 74 {placing + 1} 600\n"
+            elif action == "left" and window and placing is not None:
+                text += "word 75 1\ntold 74 0 600\n"
+                placing = None
             text += f"picture click-{n:02d}-{action} 1\n"
         elif action == "double":
             x, y = map(int, args)

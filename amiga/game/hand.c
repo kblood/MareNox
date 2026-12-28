@@ -120,6 +120,7 @@ static void click(int x, int y)
 {
     int buttons = PNL_LEFT, dx = x - last_x, dy = y - last_y;
     unsigned long now = scr_frames();
+    int placing = pnl_placing(), cx, cy;
     if (dx < 0) dx = -dx;
     if (dy < 0) dy = -dy;
     if (now - last_click <= DBL_FRAMES && dx <= DRAG && dy <= DRAG)
@@ -129,7 +130,14 @@ static void click(int x, int y)
     last_y = y;
     if (on_window(x, y))
         told[TELL_CHOICE] = told[TELL_CHOICE] + 1;
+    /* what the rules say of a square before the click, then the placing after it (the test reads both) */
+    told[TELL_PLACE_OK] = 0;
+    if (placing >= 0 && on_window(x, y)) {
+        pnl_cam(&cx, &cy);
+        told[TELL_PLACE_OK] = pnl_place_ok(cx + (x - PNL_WIN_X) / PNL_TILE, cy + (y - PNL_WIN_Y) / PNL_TILE) ? 1 : 2;
+    }
     pnl_do(x, y, buttons);
+    told[TELL_PLACING] = (nox_u16)(pnl_placing() + 1);
     picture_changed();
 }
 

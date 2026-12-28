@@ -11,6 +11,9 @@
 /* The checksums take told words 13 to 42 (one a 100 ticks, up to 3000 ticks); the hand's counts come after them. */
 #define TELL_ORDERS 43              /* told word: the orders the hand gave (hand.c) */
 #define TELL_CHOICE 44              /* told word: the clicks that chose a unit (hand.c) */
+#define TELL_PLACING 74             /* told word: the kind being placed plus one after a click, 0 when none (hand.c) */
+#define TELL_PLACE_OK 75            /* told word: for a click on the map while a building is placed: 1 the square passes the
+                                       rules, 2 it does not, 0 no building was being placed (hand.c) */
 
 void war_look_at_ours(void);
 extern int cam_x, cam_y;             /* the panel and map window's corner in tiles */
