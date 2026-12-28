@@ -73,5 +73,7 @@ lost. `?test=1&a=0&b=1&map=0&seed=1&ticks=600&lang=da` starts muted, plays that 
 `node web/test.mjs`: whole games have the PC's checksums. `.github/workflows/web.yml`: builds, runs the tests, opens the bundle in a browser without a window, takes pictures and clicks through a
 battle; fails on any error in the console. Then `web/play.mjs` (the campaign and orders with the mouse), `web/ends.mjs` (a won and a lost
 mission with their end boxes, the sixth mission's scenes, the hidden ending in Danish, Save, a reload, Continue, a saved file loaded again)
+`web/breaks.mjs` (two tabs keep both progress marks; a storage that refuses every write says so at Save and the war goes on;
+a cut save is refused in words at Continue),
 and `web/music.mjs` (the recorded tunes over http: the title in the menu, calm and battle in a battle, the loop jump, mute, and the page from file://).
 Browsers are never started on the owner's PC.

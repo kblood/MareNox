@@ -12,6 +12,7 @@ node --test web/test/*.test.mjs  # the modules, in node (no browser); campaign.t
 node web/test.mjs                # the web core gives the same games as the PC build (needs core/built/game)
 ```
 
+The saves and the progress when they break (two tabs, a full storage, a cut save) are checked by `node web/breaks.mjs`.
 The browser check is `node web/shots.mjs web/built/mare-nox.html test-results/shots` (Playwright 1.52.0, Chromium). It takes the
 campaign's pictures too (the menu, a side's missions, the briefing, the first three missions at the start and after 60 s, a won
 and a lost end). It runs
