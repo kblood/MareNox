@@ -13,7 +13,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - Shots to kill: `ceil(hp / eff)`. Seconds to kill: `shots x reload / 10`.
 - A boulder takes damage as role `building` (prop. Q13). Flat damage from specials (mine, glass, driver, hammer) is not multiplied by `versus` (prop. Q14, Q15).
 
-**Duel figures in this page.** The "beats" and "beaten by" lines are 1 against 1, computed from the roster and `[versus]` with no range, no bonuses, no shadow. `you N shots S s; it M shots T s` = your shots and seconds to kill it, and its shots and seconds to kill you. "no return" = it cannot hit back. The side that kills first wins the duel. Range decides in real play: a long unit that cannot see its target does not shoot.
+**Duel figures in this page.** The "beats" and "beaten by" lines are 1 against 1, computed from the roster and `[versus]` with no range, no bonuses, no shadow. `you N shots S s; it M shots T s` = your shots and seconds to kill it, and its shots and seconds to kill you. "no return" = it cannot hit back. The side that kills first wins the duel. Range decides in real play: a long unit that cannot see its target does not shoot. The duel lines and the same-price lines are written by `tools/duels.py`.
 
 **Vision.** A side sees the union of what its units and buildings see (prop. Q3). A long unit fires only at a target its side sees, and within its own range.
 
@@ -25,7 +25,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - Swarm: +10 % of `eff` for each other fighting Quorum unit within 2 tiles, at most +30 %.
 - Veterans (Mandate): after 2 kills +15 %; after 5 kills the unit also heals 1 hp every 20 ticks (prop. Q20).
 - Ambush (Remnant): a unit that has not moved for 30 ticks is seen only from 2 tiles, and its first shot does +50 %. A stopped unit moves again at once when ordered.
-- Crew (Mandate): when a vehicle (hauler, bulwark, petrel, mender, hopper) dies, a trooper with a third of its hp (45 gives 15) comes out at its tile. Brought to a landing or bay it gives back half the vehicle's sand (hauler 75, bulwark 80, petrel 70, mender 45, hopper 65).
+- Crew (Mandate): when a vehicle (hauler, bulwark, petrel, mender, hopper) dies, a trooper with a third of its hp (45 gives 15) comes out at its tile. Brought to a landing or bay it gives back half the vehicle's sand (hauler 75, bulwark 85, petrel 70, mender 45, hopper 65).
 
 **Power.** A side's power is the sum of its buildings' `power`. When use is more than production, its unit production and its turrets, Burning Glass, Mass Driver and Deep Hammer charge at half pace (ticks x 2). Construction and healing are not changed (prop. Q5). Solar gives power only on tiles outside the band (prop. Q6).
 
@@ -45,7 +45,7 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Special:** carries 6. Hive keeps 4 motes. The player gives the hive a field (a tile); motes cannot be ordered one by one.
 - **Odd cases:** field empty: motes go idle at the hive. Signal lost: stop where they are and keep the load; go on when signal is back. Hive destroyed: motes keep the load and go to the nearest own hive or core in signal; with none, they stop (prop. Q19).
 - **Beats:** none (no weapon).
-- **Beaten by:** Rider 2 shots 1.8 s; Ox 1 shot 1.4 s; Bulwark 1 shot 1.6 s; Hopper 2 shots 2.4 s; Trooper 3 shots 2.7 s; Petrel 1 shot 3.6 s; Thrower 1 shot 3.4 s. All "no return".
+- **Beaten by:** Trooper 3 shots 3.6 s (no return); Bulwark 1 shot 1.6 s (no return); Petrel 1 shot 3.6 s (no return); Hopper 2 shots 2.4 s (no return); Rider 2 shots 1.8 s (no return); Ox 1 shot 1.3 s (no return); Thrower 1 shot 3.0 s (no return).
 - **Computer player:** keeps 4 motes at all times; gives the hive the nearest field with the most dark sand; takes a new field when one is empty.
 
 ### Spark (fast, hover, 50 sand for pack 2, 8 s, hp 36, sight 5, range 2, damage 5, reload 8, pace 4, made at foundry)
@@ -54,8 +54,10 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Pictures:** move a: four rotor arms at 45 degrees, light low; move b: arms level, light high; shoot: two short cyan bolts from the front light.
 - **States:** idle; going (4 ticks a tile); shooting (8 ticks a shot, target at 2 tiles or less); wreck.
 - **Special:** swarm bonus (see 1).
-- **Beats:** Hauler 27 shots 21.6 s (no return); Mender 14 shots 11.2 s; Borer 17 shots 13.6 s; Mole 20 shots 16.0 s; Whisper 7 shots 5.6 s; Thrower (you 8 shots 6.4 s; it 3 shots 10.2 s); Petrel (even, 7.2 s each).
-- **Beaten by:** Bulwark (it 1 shot 1.6 s; you 67 shots 53.6 s); Ox (it 1 shot 1.4 s; you 57 shots 45.6 s); Rider (it 4 shots 3.6 s; you 10 shots 8.0 s); Hopper (it 3 shots 3.6 s; you 18 shots 14.4 s); Trooper (it 6 shots 5.4 s; you 9 shots 7.2 s).
+- **Beats:** Hauler 27 shots 21.6 s (no return); Petrel (you 9 shots 7.2 s; it 3 shots 10.8 s); Mender 14 shots 11.2 s (no return); Borer 17 shots 13.6 s (no return); Thrower (you 9 shots 7.2 s; it 3 shots 9.0 s); Mole 20 shots 16.0 s (no return); Whisper 7 shots 5.6 s (no return).
+- **Beaten by:** Bulwark (you 67 shots 53.6 s; it 2 shots 3.2 s); Hopper (you 18 shots 14.4 s; it 3 shots 3.6 s); Rider (you 11 shots 8.8 s; it 5 shots 4.5 s); Ox (you 57 shots 45.6 s; it 1 shot 1.3 s).
+- **Even:** Trooper (7.2 s each).
+- **Same price, whole armies:** against The Mandate's army -22 % of its worth left (range -59..18); against The Remnant's army -33 % of its worth left (range -67..-8). Minus: the other army wins. From balance/arena.py, equal worth.
 - **Computer player:** swarms in groups of 4 or more at the nearest Mandate hopper or hauler; pulls back out of a heavy unit's range.
 
 ### Stilt (heavy, legs, 90 sand, 14 s, hp 100, sight 5, range 3, damage 17, reload 14, pace 9, made at foundry)
@@ -63,8 +65,9 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Fight:** heavy; beats fast units; the heavy units of the other two sides beat it.
 - **Pictures:** move a: left legs forward; move b: right legs forward; shoot: legs planted, a short beam from the top.
 - **States:** idle; going (9 ticks a tile); shooting (14 ticks a shot); wreck.
-- **Beats:** Hauler 12 shots 16.8 s (no return); Mender 6 shots 8.4 s; Borer 8 shots 11.2 s; Mole 9 shots 12.6 s; Whisper 3 shots 4.2 s; Trooper (you 3 shots 4.2 s; it 37 shots 33.3 s); Rider (you 3 shots 4.2 s; it 28 shots 25.2 s); Petrel (you 7 shots 9.8 s; it 3 shots 10.8 s); Thrower (you 6 shots 8.4 s; it 3 shots 10.2 s).
-- **Beaten by:** Bulwark (it 5 shots 8.0 s; you 15 shots 21.0 s); Ox (it 5 shots 7.0 s; you 13 shots 18.2 s).
+- **Beats:** Hauler 10 shots 14.0 s (no return); Trooper (you 2 shots 2.8 s; it 34 shots 40.8 s); Mender 5 shots 7.0 s (no return); Hopper (you 4 shots 5.6 s; it 13 shots 15.6 s); Borer 6 shots 8.4 s (no return); Rider (you 2 shots 2.8 s; it 25 shots 22.5 s); Mole 8 shots 11.2 s (no return); Whisper 3 shots 4.2 s (no return).
+- **Beaten by:** Bulwark (you 19 shots 26.6 s; it 8 shots 12.8 s); Petrel (you 12 shots 16.8 s; it 3 shots 10.8 s); Ox (you 16 shots 22.4 s; it 6 shots 7.8 s); Thrower (you 12 shots 16.8 s; it 3 shots 9.0 s).
+- **Same price, whole armies:** against The Mandate's army 44 % of its worth left (range 15..66); against The Remnant's army 65 % of its worth left (range 57..74). Minus: the other army wins. From balance/arena.py, equal worth.
 - **Computer player:** the front of every attack; holds at 3 tiles from a long unit's target and moves in on fast units.
 
 ### Lance (long, legs, 100 sand + 20 helium, 18 s, hp 56, sight 5, range 7, damage 21, reload 28, pace 11, made at foundry, needs lattice)
@@ -72,8 +75,9 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Fight:** outranges everything it can see itself (range 7, sight 4). Needs a watcher, relay or other unit to see the target.
 - **Pictures:** move a: legs forward; move b: legs back, barrel level; shoot: barrel raised, flash at the tip.
 - **States:** idle; going (11 ticks a tile); shooting (30 ticks a shot); wreck.
-- **Beats:** Hauler 8 shots 24.0 s (no return); Mender 4 shots 12.0 s; Borer 5 shots 15.0 s; Mole 6 shots 18.0 s; Whisper 2 shots 6.0 s; Thrower (you 3 shots 9.0 s; it 3 shots 10.2 s).
-- **Beaten by:** Hopper (it 3 shots 3.6 s; you 8 shots 24.0 s); Ox (it 3 shots 4.2 s; you 6 shots 18.0 s); Rider (it 5 shots 4.5 s; you 4 shots 12.0 s); Trooper (it 7 shots 6.3 s; you 4 shots 12.0 s); Petrel (it 2 shots 7.2 s; you 4 shots 12.0 s); Bulwark (it 4 shots 6.4 s; you 7 shots 21.0 s).
+- **Beats:** Hauler 8 shots 22.4 s (no return); Mender 4 shots 11.2 s (no return); Borer 5 shots 14.0 s (no return); Mole 6 shots 16.8 s (no return); Whisper 2 shots 5.6 s (no return).
+- **Beaten by:** Trooper (you 4 shots 11.2 s; it 7 shots 8.4 s); Bulwark (you 6 shots 16.8 s; it 7 shots 11.2 s); Petrel (you 4 shots 11.2 s; it 2 shots 7.2 s); Hopper (you 8 shots 22.4 s; it 3 shots 3.6 s); Rider (you 5 shots 14.0 s; it 5 shots 4.5 s); Ox (you 5 shots 14.0 s; it 6 shots 7.8 s); Thrower (you 4 shots 11.2 s; it 3 shots 9.0 s).
+- **Same price, whole armies:** against The Mandate's army -70 % of its worth left (range -80..-61); against The Remnant's army -76 % of its worth left (range -79..-72). Minus: the other army wins. From balance/arena.py, equal worth.
 - **Computer player:** stays behind a stilt and a watcher; fires only at targets the watcher sees; never walks into a fast unit's reach.
 
 ### Watcher (support, hover, 40 sand, 8 s, hp 24, sight 9, made at hive)
@@ -82,8 +86,8 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Pictures:** move a: eye lid open; move b: lid half open; work: eye open with light rays.
 - **States:** idle; going (4 ticks a tile); watching (always on, no ticks).
 - **Special:** sees units that hide (ambushing units, moles below ground, mines) within 5 tiles.
-- **Beats:** none.
-- **Beaten by:** Ox 1 shot 1.4 s; Hopper 2 shots 2.4 s; Rider 3 shots 2.7 s; Trooper 4 shots 3.6 s; Petrel 1 shot 3.6 s; Thrower 1 shot 3.4 s; Bulwark 2 shots 3.2 s. All "no return".
+- **Beats:** none (no weapon).
+- **Beaten by:** Trooper 4 shots 4.8 s (no return); Bulwark 2 shots 3.2 s (no return); Petrel 1 shot 3.6 s (no return); Hopper 2 shots 2.4 s (no return); Rider 3 shots 2.7 s (no return); Ox 1 shot 1.3 s (no return); Thrower 1 shot 3.0 s (no return).
 - **Computer player:** sends one with each long group and one toward any sand field with enemy motion.
 
 ### Relay (support, legs, 80 sand + 15 helium, 14 s, hp 80, sight 5, pace 8, made at foundry, needs lattice)
@@ -92,8 +96,8 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Pictures:** move a: legs forward; move b: legs back; work: a light on top flashes at 2 ticks on, 8 ticks off.
 - **States:** idle; going (8 ticks a tile); carrying (no ticks; signal 6 tiles from its tile).
 - **Special:** carries the signal, 6 tiles.
-- **Beats:** none.
-- **Beaten by:** Ox 4 shots 5.6 s; Hopper 5 shots 6.0 s; Bulwark 4 shots 6.4 s; Rider 9 shots 8.1 s; Trooper 12 shots 10.8 s; Petrel 3 shots 10.8 s; Thrower 4 shots 13.6 s. All "no return".
+- **Beats:** none (no weapon).
+- **Beaten by:** Trooper 12 shots 14.4 s (no return); Bulwark 4 shots 6.4 s (no return); Petrel 3 shots 10.8 s (no return); Hopper 5 shots 6.0 s (no return); Rider 9 shots 8.1 s (no return); Ox 4 shots 5.2 s (no return); Thrower 4 shots 12.0 s (no return).
 - **Computer player:** places one relay at the edge of the army's signal to take a long group forward; leaves it behind when the group moves away.
 
 ## 3. Mandate units
@@ -102,11 +106,11 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **World:** a slow truck that carries dark sand to the refinery. Each one is a loss that hurts.
 - **Fight:** no weapon. The Mandate's most wanted target.
 - **Pictures:** move a: wheels turned forward; move b: wheels turned back, dust low; work: the bed tilts and sand runs out.
-- **States:** idle at refinery; going (9 ticks a tile); loading (1 tick a sand, 48 ticks for a full load); going home (9 ticks a tile); unloading at refinery (4 sand per 5 ticks, 60 ticks for 48); wreck (leaves a crew, see Crew in 1 and Q11).
+- **States:** idle at refinery; going (9 ticks a tile); loading (1 tick a sand, 56 ticks for a full load); going home (9 ticks a tile); unloading at refinery (4 sand per 5 ticks, 70 ticks for 56); wreck (leaves a crew, see Crew in 1 and Q11).
 - **Special:** carries 56; on dark sand a load gives 14 helium.
 - **Odd cases:** refinery destroyed: haulers go to the nearest own refinery; with none, they stop with their load. Load is lost if the hauler dies (prop. Q11).
-- **Beats:** none.
-- **Beaten by:** Spark 27 shots 21.6 s; Thrower 7 shots 23.8 s; Lance 8 shots 24.0 s; Stilt 12 shots 16.8 s; Rider 16 shots 14.4 s; Ox 7 shots 9.8 s. All "no return".
+- **Beats:** none (no weapon).
+- **Beaten by:** Spark 27 shots 21.6 s (no return); Stilt 10 shots 14.0 s (no return); Lance 8 shots 22.4 s (no return); Rider 16 shots 14.4 s (no return); Ox 7 shots 9.1 s (no return); Thrower 7 shots 21.0 s (no return).
 - **Computer player:** runs 2 haulers per field, one field at a time; keeps them close to the refinery when a Quorum group is seen within 8 tiles.
 
 ### Trooper (fast, legs, 50 sand, 7 s, pack 1, hp 45, sight 5, range 3, damage 6, reload 12, pace 6, made at barracks)
@@ -114,9 +118,11 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Fight:** fast; cheap; the first to die in the open.
 - **Pictures:** move a: left leg forward, rifle low; move b: right leg forward; shoot: rifle raised, flash at the muzzle.
 - **States:** idle; going (6 ticks a tile); shooting (9 ticks a shot); breaking a boulder (see Special); boarding a hopper; wreck (none: a trooper dies).
-- **Special:** breaks boulders at double pace: each blow does 12 to a boulder (80 hp: 7 blows, 63 ticks) (prop. Q12). Can be a hopper's passenger (2 max). Whisper cannot take a trooper.
-- **Beats:** Mote 3 shots 2.7 s (no return); Watcher 4 shots 3.6 s; Relay 12 shots 10.8 s; Borer 15 shots 13.5 s; Mole 18 shots 16.2 s; Whisper 6 shots 5.4 s; Spark (you 6 shots 5.4 s; it 9 shots 7.2 s); Lance (you 7 shots 6.3 s; it 4 shots 12.0 s); Thrower (you 7 shots 6.3 s; it 4 shots 13.6 s).
-- **Beaten by:** Stilt (it 3 shots 4.2 s; you 37 shots 33.3 s); Rider (it 6 shots 5.4 s; you 8 shots 7.2 s); Ox (it 2 shots 2.8 s; you 57 shots 51.3 s).
+- **Special:** breaks boulders at double pace: each blow does 12 to a boulder, one blow every 6 ticks (80 hp: 7 blows, 42 ticks) (prop. Q12). Can be a hopper's passenger (2 max). Whisper cannot take a trooper.
+- **Beats:** Mote 3 shots 3.6 s (no return); Lance (you 7 shots 8.4 s; it 4 shots 11.2 s); Watcher 4 shots 4.8 s (no return); Relay 12 shots 14.4 s (no return); Borer 15 shots 18.0 s (no return); Mole 18 shots 21.6 s (no return); Whisper 6 shots 7.2 s (no return).
+- **Beaten by:** Stilt (you 34 shots 40.8 s; it 2 shots 2.8 s); Rider (you 9 shots 10.8 s; it 6 shots 5.4 s); Ox (you 57 shots 68.4 s; it 2 shots 2.6 s); Thrower (you 8 shots 9.6 s; it 3 shots 9.0 s).
+- **Even:** Spark (7.2 s each).
+- **Same price, whole armies:** against The Quorum's army -32 % of its worth left (range -46..-4); against The Remnant's army 5 % of its worth left (range -1..17). Minus: the other army wins. From balance/arena.py, equal worth.
 - **Computer player:** clears boulders on the way to a field with the first two troopers; keeps the rest near a Vehicle Bay or Pad.
 
 ### Bulwark (heavy, wheels, 170 sand, 20 s, pack 1, hp 200, sight 5, range 4, damage 20, reload 16, pace 9, made at bay)
@@ -124,8 +130,9 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Fight:** heavy; beats fast units; beaten only by Remnant Ox.
 - **Pictures:** move a: wheels turned forward; move b: wheels turned, suspension low; shoot: turret turned, barrel flash.
 - **States:** idle; going (9 ticks a tile); shooting (16 ticks a shot); wreck (leaves a crew: a trooper with 15 hp; see 1 and Q11).
-- **Beats:** Mote 1 shot 1.6 s; Spark (you 1 shot 1.6 s; it 67 shots 53.6 s); Stilt (you 5 shots 8.0 s; it 15 shots 21.0 s); Lance (you 4 shots 6.4 s; it 7 shots 21.0 s); Rider (you 2 shots 3.2 s; it 50 shots 45.0 s); Thrower (you 4 shots 6.4 s; it 6 shots 20.4 s); Watcher 2 shots 3.2 s; Relay 4 shots 6.4 s; Borer 5 shots 8.0 s; Mole 6 shots 9.6 s; Whisper 2 shots 3.2 s.
-- **Beaten by:** Ox (it 8 shots 11.2 s; you 8 shots 12.8 s).
+- **Beats:** Mote 1 shot 1.6 s (no return); Spark (you 2 shots 3.2 s; it 67 shots 53.6 s); Stilt (you 8 shots 12.8 s; it 19 shots 26.6 s); Lance (you 7 shots 11.2 s; it 6 shots 16.8 s); Watcher 2 shots 3.2 s (no return); Relay 4 shots 6.4 s (no return); Borer 5 shots 8.0 s (no return); Rider (you 2 shots 3.2 s; it 50 shots 45.0 s); Thrower (you 9 shots 14.4 s; it 5 shots 15.0 s); Mole 6 shots 9.6 s (no return); Whisper 2 shots 3.2 s (no return).
+- **Beaten by:** Ox (you 13 shots 20.8 s; it 12 shots 15.6 s).
+- **Same price, whole armies:** against The Quorum's army 74 % of its worth left (range 63..86); against The Remnant's army 78 % of its worth left (range 75..82). Minus: the other army wins. From balance/arena.py, equal worth.
 - **Computer player:** the anchor of a Mandate attack; stands between the haulers and the Quorum's fast units.
 
 ### Petrel (long, wheels, 140 sand + 25 helium, 22 s, pack 1, hp 70, sight 5, range 8, damage 28, reload 36, pace 10, made at bay, needs pad)
@@ -133,8 +140,9 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Fight:** outranges; blind without a spotter (sight 4, range 8).
 - **Pictures:** move a: wheels forward; move b: wheels back, tube lowered; shoot: tube raised, long flash.
 - **States:** idle; going (10 ticks a tile); shooting (36 ticks a shot); wreck (crew as in 1).
-- **Beats:** Mote 1 shot 3.6 s; Spark (even, 7.2 s each); Lance (you 2 shots 7.2 s; it 4 shots 12.0 s); Watcher 1 shot 3.6 s; Relay 3 shots 10.8 s; Borer 4 shots 14.4 s; Mole 5 shots 18.0 s; Whisper 2 shots 7.2 s.
-- **Beaten by:** Rider (it 6 shots 5.4 s; you 3 shots 10.8 s); Ox (it 4 shots 5.6 s; you 4 shots 14.4 s); Stilt (it 7 shots 9.8 s; you 3 shots 10.8 s); Thrower (it 3 shots 10.2 s; you 3 shots 10.8 s).
+- **Beats:** Mote 1 shot 3.6 s (no return); Stilt (you 3 shots 10.8 s; it 12 shots 16.8 s); Lance (you 2 shots 7.2 s; it 4 shots 11.2 s); Watcher 1 shot 3.6 s (no return); Relay 3 shots 10.8 s (no return); Borer 4 shots 14.4 s (no return); Mole 5 shots 18.0 s (no return); Whisper 2 shots 7.2 s (no return).
+- **Beaten by:** Spark (you 3 shots 10.8 s; it 9 shots 7.2 s); Rider (you 4 shots 14.4 s; it 6 shots 5.4 s); Ox (you 4 shots 14.4 s; it 7 shots 9.1 s); Thrower (you 3 shots 10.8 s; it 3 shots 9.0 s).
+- **Same price, whole armies:** against The Quorum's army -80 % of its worth left (range -84..-77); against The Remnant's army -80 % of its worth left (range -80..-80). Minus: the other army wins. From balance/arena.py, equal worth.
 - **Computer player:** keeps 2 petrels behind a bulwark, at 8 tiles from the nearest Quorum unit it can see.
 
 ### Mender (support, wheels, 90 sand, 14 s, pack 1, hp 80, sight 4, range 1, reload 10, pace 7, made at bay)
@@ -143,8 +151,8 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Pictures:** move a: wheels forward; move b: wheels back; work: arm reaching forward, lamp on.
 - **States:** idle; going (7 ticks a tile); mending (every 10 ticks, one neighbour); wreck (crew as in 1).
 - **Special:** gives 4 hp every 10 ticks to a neighbour within 1 tile: the own unit with the lowest hp that is hurt, never above its maximum (prop. Q21). Not buildings.
-- **Beats:** none.
-- **Beaten by:** Ox 4 shots 5.6 s; Stilt 6 shots 8.4 s; Rider 9 shots 8.1 s; Spark 14 shots 11.2 s; Lance 4 shots 12.0 s; Thrower 4 shots 13.6 s. All "no return".
+- **Beats:** none (no weapon).
+- **Beaten by:** Spark 14 shots 11.2 s (no return); Stilt 5 shots 7.0 s (no return); Lance 4 shots 11.2 s (no return); Rider 9 shots 8.1 s (no return); Ox 4 shots 5.2 s (no return); Thrower 4 shots 12.0 s (no return).
 - **Computer player:** stays one tile behind the bulwarks; moves to the most hurt neighbour as the first thing in a fight.
 
 ### Hopper (fast, hop, 130 sand + 30 helium, 22 s, pack 1, hp 90, sight 6, range 3, damage 14, reload 12, pace 3, made at bay, needs pad)
@@ -152,10 +160,11 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Fight:** fast; short reach; flies over boulders and crater rims; 12 s of flight, then it is a ground unit.
 - **Pictures:** move a (in flight): legs folded, two flames; move b (landed or landing): legs down, flames off; shoot: a shell fired down, puff under.
 - **States:** landed (ground unit, fires); taking off (10 ticks); flying (3 ticks a tile, up to 120 ticks); landing (10 ticks); fuelling at a pad (30 ticks); ground wait without a pad (80 ticks, the 8 s of the roster) (prop. Q8).
-- **Special:** carries 2 troopers: troopers within 1 tile walk in when it is landed (prop. Q9), come out at the place it lands. Flight is over boulders and rims. In flight it is not hit by Deep Hammers.
+- **Special:** carries 2 troopers: troopers within 1 tile walk in when it is landed (prop. Q9), come out at the place it lands. Flight is over boulders and rims.
 - **Odd cases:** out of fuel over a boulder: it lands on the nearest tile that is free, in 10 ticks, with no damage (prop. Q10). Killed with troopers aboard: they come out at its tile with their own hp.
-- **Beats:** Mote 2 shots 2.4 s (no return); Watcher 2 shots 2.4 s; Relay 5 shots 6.0 s; Borer 6 shots 7.2 s; Mole 8 shots 9.6 s; Whisper 3 shots 3.6 s; Spark (you 3 shots 3.6 s; it 18 shots 14.4 s); Lance (you 3 shots 3.6 s; it 8 shots 24.0 s); Rider (you 4 shots 4.8 s; it 12 shots 10.8 s); Thrower (you 3 shots 3.6 s; it 7 shots 23.8 s).
-- **Beaten by:** Stilt (it 5 shots 7.0 s; you 14 shots 16.8 s); Ox (it 3 shots 4.2 s; you 22 shots 26.4 s).
+- **Beats:** Mote 2 shots 2.4 s (no return); Spark (you 3 shots 3.6 s; it 18 shots 14.4 s); Lance (you 3 shots 3.6 s; it 8 shots 22.4 s); Watcher 2 shots 2.4 s (no return); Relay 5 shots 6.0 s (no return); Borer 6 shots 7.2 s (no return); Rider (you 4 shots 4.8 s; it 12 shots 10.8 s); Thrower (you 4 shots 4.8 s; it 6 shots 18.0 s); Mole 8 shots 9.6 s (no return); Whisper 3 shots 3.6 s (no return).
+- **Beaten by:** Stilt (you 13 shots 15.6 s; it 4 shots 5.6 s); Ox (you 22 shots 26.4 s; it 3 shots 3.9 s).
+- **Same price, whole armies:** against The Quorum's army -61 % of its worth left (range -72..-54); against The Remnant's army -56 % of its worth left (range -66..-47). Minus: the other army wins. From balance/arena.py, equal worth.
 - **Computer player:** flies a pair from the pad onto a Quorum long group; never lands over a boulder with less than 40 ticks of flight left.
 
 ## 4. Remnant units
@@ -167,8 +176,8 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **States:** idle at the minehead; going (12 ticks a tile); digging in (60 ticks, before it is dug in); dug in (1 sand every 8 ticks); coming up (60 ticks, when its field is empty); going to the next field (12 ticks a tile); wreck.
 - **Special:** dug in: 1 sand every 8 ticks from the nearest tile within 2 that still holds sand (ties: the upper row first). It does not need a line to the minehead: sand goes home through the ground, whatever stands between (prop. Q16 for when no shaft stands). Field: 25 tiles x 60 sand = 1 500 sand at most.
 - **Odd cases:** field empty: it comes up (60 ticks) and drives to the nearest sand field. Killed while dug in: the tiles stay; nothing else happens.
-- **Beats:** none.
-- **Beaten by:** Trooper 15 shots 13.5 s; Hopper 6 shots 7.2 s; Bulwark 5 shots 8.0 s; Lance 5 shots 15.0 s; Stilt 8 shots 11.2 s; Spark 17 shots 13.6 s; Petrel 4 shots 14.4 s. All "no return".
+- **Beats:** none (no weapon).
+- **Beaten by:** Spark 17 shots 13.6 s (no return); Stilt 6 shots 8.4 s (no return); Lance 5 shots 14.0 s (no return); Trooper 15 shots 18.0 s (no return); Bulwark 5 shots 8.0 s (no return); Petrel 4 shots 14.4 s (no return); Hopper 6 shots 7.2 s (no return).
 - **Computer player:** puts one borer on each dark field first, then on plain sand; keeps 2 borers near the minehead when a Mandate hopper or hauler is seen.
 
 ### Rider (fast, wheels, 50 sand, 7 s, pack 1, hp 53, sight 6, range 2, damage 8, reload 9, pace 4, made at burrow)
@@ -177,8 +186,9 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Pictures:** move a: wheels forward; move b: wheels back, dust low; shoot: short flash at the muzzle; laying a mine: arm down to the sand.
 - **States:** idle; going (4 ticks a tile); shooting (9 ticks a shot, range 2); laying a mine (10 ticks); wreck.
 - **Special:** carries up to 2 mines. It lays one on the tile it stands on when ordered (10 ticks). A mine does 30 flat to the first non-hovering unit that steps on it, then is gone (prop. Q14). A watcher within 5 tiles shows a mine.
-- **Beats:** Mote 2 shots 1.8 s (no return); Watcher 3 shots 2.7 s; Relay 9 shots 8.1 s; Hauler 16 shots 14.4 s; Mender 9 shots 8.1 s; Spark (you 4 shots 3.6 s; it 10 shots 8.0 s); Lance (you 5 shots 4.5 s; it 4 shots 12.0 s); Trooper (you 6 shots 5.4 s; it 8 shots 7.2 s); Petrel (you 6 shots 5.4 s; it 3 shots 10.8 s).
-- **Beaten by:** Stilt (it 3 shots 4.2 s; you 28 shots 25.2 s); Bulwark (it 2 shots 3.2 s; you 50 shots 45.0 s); Hopper (it 4 shots 4.8 s; you 12 shots 10.8 s).
+- **Beats:** Mote 2 shots 1.8 s (no return); Spark (you 5 shots 4.5 s; it 11 shots 8.8 s); Lance (you 5 shots 4.5 s; it 5 shots 14.0 s); Watcher 3 shots 2.7 s (no return); Relay 9 shots 8.1 s (no return); Hauler 16 shots 14.4 s (no return); Trooper (you 6 shots 5.4 s; it 9 shots 10.8 s); Petrel (you 6 shots 5.4 s; it 4 shots 14.4 s); Mender 9 shots 8.1 s (no return).
+- **Beaten by:** Stilt (you 25 shots 22.5 s; it 2 shots 2.8 s); Bulwark (you 50 shots 45.0 s; it 2 shots 3.2 s); Hopper (you 12 shots 10.8 s; it 4 shots 4.8 s).
+- **Same price, whole armies:** against The Quorum's army -21 % of its worth left (range -47..33); against The Mandate's army 11 % of its worth left (range -6..31). Minus: the other army wins. From balance/arena.py, equal worth.
 - **Computer player:** lays its 2 mines on the road a Mandate hauler takes; runs in with the group when a Mandate heavy has stopped.
 
 ### Ox (heavy, legs, 120 sand, 16 s, pack 1, hp 170, sight 4, range 1, damage 26, reload 13, pace 10, made at yard)
@@ -187,8 +197,9 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Pictures:** move a: legs forward; move b: legs back, body low; shoot: arm down, dust puff at the blow.
 - **States:** idle; going (10 ticks a tile); shooting (14 ticks a blow); breaking a boulder (one blow, 14 ticks); wreck.
 - **Special:** breaks a boulder in one blow: a blow on a boulder breaks it at once, whatever its hp (prop. Q12). Leaves 30 sand at the boulder's tile for the Remnant (prop. Q12).
-- **Beats:** Mote 1 shot 1.4 s (no return); Watcher 1 shot 1.4 s; Relay 4 shots 5.6 s; Hauler 7 shots 9.8 s; Mender 4 shots 5.6 s; Spark (you 1 shot 1.4 s; it 57 shots 45.6 s); Stilt (you 5 shots 7.0 s; it 13 shots 18.2 s); Lance (you 3 shots 4.2 s; it 6 shots 18.0 s); Trooper (you 2 shots 2.8 s; it 57 shots 51.3 s); Bulwark (you 8 shots 11.2 s; it 8 shots 12.8 s); Petrel (you 4 shots 5.6 s; it 4 shots 14.4 s); Hopper (you 3 shots 4.2 s; it 22 shots 26.4 s).
-- **Beaten by:** none in a duel: no unit in the roster kills an ox before the ox kills it.
+- **Beats:** Mote 1 shot 1.3 s (no return); Spark (you 1 shot 1.3 s; it 57 shots 45.6 s); Stilt (you 6 shots 7.8 s; it 16 shots 22.4 s); Lance (you 6 shots 7.8 s; it 5 shots 14.0 s); Watcher 1 shot 1.3 s (no return); Relay 4 shots 5.2 s (no return); Hauler 7 shots 9.1 s (no return); Trooper (you 2 shots 2.6 s; it 57 shots 68.4 s); Bulwark (you 12 shots 15.6 s; it 13 shots 20.8 s); Petrel (you 7 shots 9.1 s; it 4 shots 14.4 s); Mender 4 shots 5.2 s (no return); Hopper (you 3 shots 3.9 s; it 22 shots 26.4 s).
+- **Beaten by:** none.
+- **Same price, whole armies:** against The Quorum's army 61 % of its worth left (range 46..75); against The Mandate's army 29 % of its worth left (range 29..30). Minus: the other army wins. From balance/arena.py, equal worth.
 - **Computer player:** the first unit into any Mandate line; it breaks the boulders on the way to the field.
 
 ### Thrower (long, wheels, 120 sand + 10 helium, 18 s, pack 1, hp 70, sight 5, range 7, damage 25, reload 30, pace 10, made at yard, needs den)
@@ -196,8 +207,9 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Fight:** outranges what it can see (range 7, sight 4); needs a spotter.
 - **Pictures:** move a: wheels forward; move b: wheels back, arm low; shoot: arm up, a rock in arc (2 frames).
 - **States:** idle; going (10 ticks a tile); shooting (34 ticks a shot); wreck.
-- **Beats:** Mote 1 shot 3.4 s; Watcher 1 shot 3.4 s; Relay 4 shots 13.6 s; Hauler 7 shots 23.8 s; Mender 4 shots 13.6 s; Petrel (you 3 shots 10.2 s; it 3 shots 10.8 s).
-- **Beaten by:** Spark (it 8 shots 6.4 s; you 3 shots 10.2 s); Stilt (it 6 shots 8.4 s; you 3 shots 10.2 s); Lance (it 3 shots 9.0 s; you 3 shots 10.2 s); Trooper (it 7 shots 6.3 s; you 4 shots 13.6 s); Bulwark (it 4 shots 6.4 s; you 6 shots 20.4 s); Hopper (it 3 shots 3.6 s; you 7 shots 23.8 s).
+- **Beats:** Mote 1 shot 3.0 s (no return); Stilt (you 3 shots 9.0 s; it 12 shots 16.8 s); Lance (you 3 shots 9.0 s; it 4 shots 11.2 s); Watcher 1 shot 3.0 s (no return); Relay 4 shots 12.0 s (no return); Hauler 7 shots 21.0 s (no return); Trooper (you 3 shots 9.0 s; it 8 shots 9.6 s); Petrel (you 3 shots 9.0 s; it 3 shots 10.8 s); Mender 4 shots 12.0 s (no return).
+- **Beaten by:** Spark (you 3 shots 9.0 s; it 9 shots 7.2 s); Bulwark (you 5 shots 15.0 s; it 9 shots 14.4 s); Hopper (you 6 shots 18.0 s; it 4 shots 4.8 s).
+- **Same price, whole armies:** against The Quorum's army -71 % of its worth left (range -77..-66); against The Mandate's army -33 % of its worth left (range -44..-22). Minus: the other army wins. From balance/arena.py, equal worth.
 - **Computer player:** keeps 2 throwers behind an ox, and throws at the nearest Quorum unit its side sees.
 
 ### Mole (support, dig, 120 sand + 20 helium, 20 s, pack 1, hp 120, sight 2, pace 10, made at den, needs den)
@@ -207,8 +219,8 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **States:** idle above; digging (10 ticks a tile, underground, cannot be fired on); coming up (20 ticks, ring of damage); idle again; wreck.
 - **Special:** goes under everything. Takes up to 2 Remnant ground units within 1 tile along when it digs (prop. Q17). Coming up does 20 to units within 1 tile and 20 to buildings whose tile touches it (role `building`, prop. Q13). The hole closes behind them.
 - **Odd cases:** a building stands over the place it comes up: that building takes the 20; the mole comes up on the nearest free tile. The 2 passengers come up with it. Killed underground: the passengers come up at its tile, with their own hp.
-- **Beats:** none.
-- **Beaten by:** Hopper 8 shots 9.6 s; Bulwark 6 shots 9.6 s; Stilt 9 shots 12.6 s; Petrel 5 shots 18.0 s; Lance 6 shots 18.0 s; Spark 20 shots 16.0 s; Trooper 18 shots 16.2 s. All "no return"; but a watcher within 5 tiles shows it underground.
+- **Beats:** none (no weapon).
+- **Beaten by:** Spark 20 shots 16.0 s (no return); Stilt 8 shots 11.2 s (no return); Lance 6 shots 16.8 s (no return); Trooper 18 shots 21.6 s (no return); Bulwark 6 shots 9.6 s (no return); Petrel 5 shots 18.0 s (no return); Hopper 8 shots 9.6 s (no return).
 - **Computer player:** digs under a Quorum mast or hive, brings 2 units along, and comes up beside a Quorum group that is busy with an ox.
 
 ### Whisper (support, legs, 80 sand + 30 helium, 20 s, pack 1, hp 40, sight 5, range 3, reload 40, pace 7, made at den, needs den)
@@ -218,8 +230,8 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **States:** idle; going (7 ticks a tile); taking over (40 ticks, stays still); turned (done; no ticks); wreck.
 - **Special:** takes over a machine (not a trooper, not a building) that is below half hp, within 3 tiles, in 40 ticks of standing still (prop. Q18). The taken unit keeps its hp and its load, and wears the Remnant's stripe. A loaded hauler pays its load into the Remnant bank at once (prop. Q22).
 - **Odd cases:** target goes above half hp, or the whisper moves, before 40 ticks: the take-over starts again. Whisper dies: nothing. Target dies: nothing.
-- **Beats:** none.
-- **Beaten by:** Bulwark 2 shots 3.2 s; Hopper 3 shots 3.6 s; Stilt 3 shots 4.2 s; Trooper 6 shots 5.4 s; Spark 7 shots 5.6 s; Lance 2 shots 6.0 s; Petrel 2 shots 7.2 s. All "no return".
+- **Beats:** none (no weapon).
+- **Beaten by:** Spark 7 shots 5.6 s (no return); Stilt 3 shots 4.2 s (no return); Lance 2 shots 5.6 s (no return); Trooper 6 shots 7.2 s (no return); Bulwark 2 shots 3.2 s (no return); Petrel 2 shots 7.2 s (no return); Hopper 3 shots 3.6 s (no return).
 - **Computer player:** moves in behind a damaged stilt or lance; takes a hauler when one is loaded and hurt.
 
 ## 5. Buildings
@@ -272,32 +284,32 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 
 ## 6. The three sides
 
-**Assumptions** for the minute-by-minute lines (estimates, not roster numbers; `balance/economy.py` has the real ones): a mote on a field 4 tiles from its hive brings 8 sand every 40 ticks, 120 a minute; a hauler on a field 4 tiles from the refinery brings 48 every 180 ticks, 160 a minute; a dug-in borer brings 1 every 8 ticks, 75 a minute. Start: 400 sand, 0 helium, the main building standing. Bank values are rounded to 10.
+**Assumptions** for the minute-by-minute lines (estimates, not roster numbers; `balance/economy.py` has the real ones): a mote on a field 4 tiles from its hive brings 6 sand every 46 ticks (going 4 x 5, back 4 x 5, load 6 x 1; unloading left out, as before), about 80 a minute; a hauler on a field 4 tiles from the refinery brings 56 every 198 ticks (going and back 72, load 56, unload 70), about 170 a minute; a dug-in borer brings 1 every 8 ticks, 75 a minute. Start: 400 sand, 0 helium, the main building standing. Bank values are rounded to 10.
 
 ### 6.1 Quorum
 - **Minute by minute**
   - 0:00 hive, 160 (bank 240); build 18 s.
   - 0:18 hive done: 2 motes come free; 2 more ordered, 80 (bank 160); out at 0:24 and 0:30.
-  - 0:30 4 motes: about 480 a minute; bank about 220.
+  - 0:30 4 motes: about 310 a minute; bank about 220.
   - 1:00 petals, 80, and foundry, 200 (bank about 180). Petals give +24 by day from 1:12.
-  - 1:24 foundry done: 2 sparks, 60 (pack of 2, 8 s); a stilt, 100, when the bank allows.
-  - 2:00 motes on dark sand bring helium (1 per 4 sand: about 120 a minute from 4 motes). Lattice, 180 + 20 He. Power: use 32 (hive 8, foundry 10, lattice 14) against 44 by day and 20 in the band: a second petals outside the band is needed.
+  - 1:24 foundry done: 2 sparks, 50 (pack of 2, 8 s); a stilt, 90, when the bank allows.
+  - 2:00 motes on dark sand bring helium (1 per 4 sand: about 80 a minute from 4 motes). Lattice, 180 + 20 He. Power: use 32 (hive 8, foundry 10, lattice 14) against 44 by day and 20 in the band: a second petals outside the band is needed.
   - 3:00 relays for the front; glass when 120 He are in the bank. Income from 2:00 on is more than the early spend: spend, do not save.
 - **Beginner:** keeps the 4 motes; puts the field on dark sand; builds the foundry at 1:00; sends the first sparks alone into the Mandate line.
 - **Good player:** keeps the signal over the army (core, then mast and relay); fights inside the swarm (3 or more fighters within 2 tiles); makes lances only with a watcher in the group; burns the enemy's buildings with the glass when they stand in the sun.
 - **Against Mandate:**
   - Haulers first: 3 sparks kill a hauler in about 7 s (27 shots each, reload 8).
   - A mast between the core and the front keeps lances at full pace; outside signal they are at two thirds.
-  - Lances stay away from bulwarks: a bulwark kills a lance in 6.4 s, and the lance needs 21 s back.
+  - Lances stay away from bulwarks: a bulwark kills a lance in 11.2 s, and the lance needs 16.8 s back.
 - **Against Remnant:**
   - Watchers with every group: moles, mines and ambushers are hidden without them; whispers take stilts and lances below half hp.
-  - Oxen beat stilts (ox kills a stilt in 7.0 s; the stilt needs 18.2 s): keep stilts between the oxen and the lances; a lance kills an ox in 18 s from 7 tiles.
+  - Oxen beat stilts (ox kills a stilt in 7.8 s; the stilt needs 22.4 s): keep stilts between the oxen and the lances; a lance kills an ox in 16.8 s from 7 tiles.
   - Take the den and yard early: mole, whisper, thrower and ox are made there. The hammer is the Remnant's only weapon against buildings from afar (120 on a line of 8).
 
 ### 6.2 Mandate
 - **Minute by minute**
-  - 0:00 refinery, 250 (bank 150); build 26 s; 1 hauler comes free at 0:26.
-  - 0:26 hauler gathers: about 160 a minute.
+  - 0:00 refinery, 200 (bank 200); build 26 s; 1 hauler comes free at 0:26.
+  - 0:26 hauler gathers: about 170 a minute.
   - 1:00 bank about 240: panels, 80 (done 1:12, +24 by day).
   - 2:00 bank about 320: vehicle bay, 220 (done 2:26; power 44 by day against 20 used).
   - 2:26 bank about 170: second hauler, 150, from the bay.
@@ -305,18 +317,18 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Beginner:** refinery, then panels before anything else that uses power; keeps the first hauler away from the fights; loses it anyway to a fast unit.
 - **Good player:** keeps haulers behind bulwarks; uses petrels from 8 tiles with a trooper as the spotter; moves the army out of the band before a fight (the Quorum shoots 25 % faster there, the Mandate sees 2 tiles less); saves 100 sand for the driver at the right time.
 - **Against Quorum:**
-  - Petrels from 8 tiles: a petrel kills a spark in 7.2 s (even) and beats a lance (7.2 s to the lance's 12.0 s).
-  - Bulwarks in front: a bulwark kills a spark in 1.6 s and a stilt in 8.0 s.
+  - Petrels from 8 tiles: a petrel kills a spark in 7.2 s (even) and beats a lance (7.2 s to the lance's 11.2 s).
+  - Bulwarks in front: a bulwark kills a spark in 1.6 s and a stilt in 12.8 s.
   - Hoppers into the back, 2 troopers each: kill motes and watchers in 2.4 s, lances in 3.6 s.
 - **Against Remnant:**
   - Haulers away from riders' mines (a rider kills a hauler in 14.4 s) and from whispers (a loaded hauler taken below half hp pays its load to the Remnant).
-  - Oxen beat bulwarks (ox kills one in 11.2 s; the bulwark needs 12.8 s), petrels and hoppers in a duel. Use range: an ox at pace 10 needs 8 s for 8 tiles, and a petrel fires 2 or 3 shots in that time.
+  - Oxen beat bulwarks (ox kills one in 15.6 s; the bulwark needs 20.8 s), petrels and hoppers in a duel. Use range: an ox at pace 10 needs 8 s for 8 tiles, and a petrel fires 2 or 3 shots in that time.
   - The mass driver (90 a minute on 2 x 2 tiles) against the den and the minehead.
 
 ### 6.3 Remnant
 - **Minute by minute**
-  - 0:00 borer, 110 (bank 290); out at 0:14; dug in at about 0:20.
-  - 0:14 second borer, 110 (bank 180); out at 0:28; dug in at about 0:34.
+  - 0:00 borer, 90 (bank 310); out at 0:14; dug in at about 0:20.
+  - 0:14 second borer, 90 (bank 220); out at 0:28; dug in at about 0:34.
   - 1:00 bank about 260: burrow, 100 (done 1:14; power 20 - 4).
   - 2:00 bank about 310: yard, 200 (done 2:24; power 20 - 4 - 8 = 8 left).
   - 2:30 helium: 2 borers on dark sand bring about 37 a minute. Kettle, 100 (+18; burns helium).
@@ -325,11 +337,11 @@ Lane: units. Numbers come from `rules/roster.toml` (the roster is right where th
 - **Good player:** digs in where the field is big and dark; lays mines on the road a hauler takes; keeps the fight under ground with shafts (units come out at another shaft, 2 s plus 2 ticks a tile later); takes a loaded hauler with a whisper.
 - **Against Quorum:**
   - Shafts before the fight: the army leaves at one shaft and comes out at another.
-  - Riders with mines on the lances' path (a mine does 30 to a stilt); riders kill a lance in 4.5 s (the lance needs 12.0 s).
+  - Riders with mines on the lances' path (a mine does 30 to a stilt); riders kill a lance in 4.5 s (the lance needs 14.0 s).
   - Ambush: stand still for 30 ticks; seen only from 2 tiles, first shot +50 %; in the shadow the Quorum sees 1 tile less.
 - **Against Mandate:**
   - Borers stay in the ground; haulers come to the field; riders wait on the road.
-  - Oxen against bulwarks and against hoppers; throwers from 7 tiles kill a petrel in 10.2 s (the petrel needs 10.8 s).
+  - Oxen against bulwarks and against hoppers; throwers from 7 tiles kill a petrel in 9.0 s (the petrel needs 10.8 s).
   - Deep Hammer against the refinery and the bay: 120 on a line of 8 tiles from a shaft.
 
 ## 7. Tech trees
@@ -394,9 +406,36 @@ den ---- mole, whisper (made here); hammer (building)
 - **Q23 Damaged picture.** Picture 7 below half hp (proposal). No other effect.
 - **Q24 Quorum and Mandate placement.** Quorum: inside own signal (see Q7). Mandate: 6 tiles from own building as in the roster.
 - **Q25 Versus table.** No `collector` attacker row (collectors do not fight; fine) and the `support` attacker's 40 against buildings is never used (no support unit deals damage). Proposal: keep both; no change.
-- **Q26 Economy.** With 4 motes the Quorum income (480 a minute) is about 3 times what a Mandate or Remnant opening gets early. Proposal: economy lane to check `balance/economy.py` before the trial.
+- **Q26 Economy.** With 4 motes the Quorum income (about 310 a minute) is about 3 times what a Mandate or Remnant opening gets early. Proposal: economy lane to check `balance/economy.py` before the trial.
 - **Q27 Borer targets.** Can a dug-in borer be shot? Proposal: yes, always; it is a unit on its tile like any other.
 
 ## 9. Checks
 
-Ids: all 18 units and 24 buildings of `rules/roster.toml` are named in this page (checked by a script). Numbers in the duel lines were computed from the roster and `[versus]`; the script is not kept.
+Ids: all 18 units and 24 buildings of `rules/roster.toml` are named in this page (checked by a script). The duel lines and the same-price lines are written by `python tools/duels.py` from the roster and `[versus]`.
+
+## 10. Not in the game yet
+
+The rules of this page that `core/README.md` lists as not in the core, with a proposal for each. Bytes: new state per unit or building; "reuse" means a field that the kind does not use. "Event" means a wake time, a tile step or a player's order: no loop over all units in a tick. Tick numbers are whole ticks.
+
+| Rule | Who | State | Exact proposal | C64 cost |
+|---|---|---|---|---|
+| Tunnels between shafts | shafts (minehead too); Remnant units | reuse: u_job = IN_TUNNEL, u_home = exit shaft, u_wake = arrival | Walk to a tile beside a shaft. Climb in 20 ticks. Underground 2 ticks a tile (tile distance, Q1). Climb out 20 ticks, on the nearest free tile beside the exit shaft (rings 1 to 3). Trip = 20 + 2 x distance. If a shaft falls, units inside come up at the nearest other shaft, else at the lost tile (Q16). | event: one wake per trip; a unit loop only when a shaft falls |
+| Mole digging | mole, 2 passengers | mole: u_job = DIG, u_tx/u_ty = tile; passengers: u_home, u_shot; new mode UNDER (not targetable) | Dig 10 ticks a tile. Takes up to 2 Remnant ground units within 1 tile that are idle or going, nearest first (Q17); not whispers, not moles. Coming up: 20 ticks, then 20 flat to units within 1 tile and to buildings whose tile touches it (Q13). Units come up with it on the nearest free tile (rings 1 to 3). | event: one wake per tile; 9 tile reads and 8 building reads at coming up |
+| Ambush | Remnant ground units | 1 byte u_stop (tick it stopped; 80 bytes for 80 units); bit 0x80 of u_job = first shot due | Hidden while g_now - u_stop >= 30 (still for 30 ticks): seen only from 2 tiles; a Quorum watcher within 5 tiles shows it. First shot: eff x 3 / 2, rounded down. A move clears the stop and the hiding. | checked only when a target is searched (3 a tick) |
+| Whisper take-over | whisper; machines (not troopers, not buildings) | u_tgt, u_wake; per unit a side byte u_side (80 bytes), because a unit's side is its number range and a 3-side game needs the change | Target: hp x 2 < max, within 3 tiles. Whisper stands still 40 ticks (u_wake). At the end, if the target is still below half, still within 3, and the whisper did not move: side becomes Remnant, hp and load stay. A loaded hauler pays its load into the Remnant bank at once (Q22). Otherwise the 40 ticks start again. | event: one wake per take-over |
+| Mines | rider (2 mines); tiles | reuse: u_job = mines left (2); tile: bit 0x08 of m_ground (bits 3 to 5 are unused) | Lay on the own tile in 10 ticks, not on a building. A non-hovering unit that steps on a tile with 0x08 takes 30 flat (no versus, Q14); bit cleared. A Quorum watcher within 5 tiles shows the mine; checked when a watcher enters a new cell. | one bit test per unit step |
+| Hopper flight | hopper, 2 troopers | u_shot = take-off tick (no shot in flight), u_wake = next step, u_tx/u_ty = landing tile, u_job = passengers (0 to 2); carried troopers off the map | Take off 10 ticks. Flight 3 ticks a tile over boulders and rims (only the map edge stops it). Fuel ends when (u8)(g_now - u_shot) >= 120: land in 10 ticks on the nearest free tile, no damage (Q10). Landed with troopers within 1 tile: they walk in (Q9). At a pad: refuel 30 ticks. No pad: 80 ticks ground wait (Q8). Deep Hammers do not touch it (they hit buildings only). | event: one wake per tile |
+| Deep Hammer line | hammer; own shafts | reuse: b_chg (charge, 150 = 120 s), b_ax/b_ay (target, exist) | The target tile must lie on a line of 8 tiles that starts beside an own shaft and runs N, E, S or W (nearest shaft first). No line: the order is refused, the charge is kept. Hit: 120 flat to each enemy building with a tile on the line, once each (Q15); charge 0. | event: only on the player's order; 24 shafts x 8 tile reads |
+| Boulders break and block view | boulder tiles; trooper; ox; sight | hp in m_amt[t], 80 at start (m_amt is 0 on boulders today; every read of m_amt in work.c must test the ground first) | Trooper: 12 a blow, one blow every 6 ticks (double pace of reload 12): 7 blows, 42 ticks. Ox: one blow of 26 breaks it at once (Q12). Broken: ground SAND with m_amt = 30 (GAME says 30 sand left on the ground; Q12 says 30 to the bank; coordinator to choose), SHUT bits cleared. View: a boulder hides the tiles behind it on the same row and column (diagonals not cut); when a unit marks new cells, up to 2 x sight extra reads. | event: a blow is a unit wake; at most 2 x sight reads per new cell |
+| Kettle helium | kettle | reuse: b_chg counts actions 0 to 4 (a building acts every 4 ticks, so 5 = 20 ticks); bit 0x80 = fuelled; helium in g_he4 (exists, x4) | Every 5th action: burn 1 helium (g_he4 -= 4) if the side has 4 quarter-units; set or clear 0x80. Power 18 only while fuelled; a change sets g_power = 1. No helium: 0 power (Q6). | event: one step per 20 ticks per kettle |
+
+## 11. Core and page differ
+
+Rules the core has but with other numbers or rounding than this page (page is the spec; the fix is small):
+- Shadow reload: core `wait - wait>>2` rounds up; the page says rounded down. Fix: `(wait * 3) >> 2`, at least 1 (fight.c, unit_shoot).
+- Signal reload and pace: core `x + x>>1` rounds down; the page says rounded up. Fix: `(x * 3 + 1) >> 1` (fight.c; move.c).
+- Veteran heal: core heals 1 hp every 16 ticks (see.c, loop `g_now & 15`); the page says every 20 ticks after 5 kills. Fix: a loop over every 20th unit using g_tick % 20.
+- Pad: core gives 4 hp for 1 sand (work.c heal_beside); the page says 1 sand per 5 hp. Proposal: keep the core and change the page to 1 sand per 4 hp.
+- Remnant placement: core uses 6 tiles from any own building (work.c, NEAR_BASE); the page says 5 tiles from any shaft. Fix: check shafts with 5 for the Remnant.
+- Bonuses: core swarm 13/128 (10.2 %) and veteran 19/128 (14.8 %); the page says 10 % and 15 %. Fix: eff x 110 / 100 and eff x 115 / 100, rounded down.
+- Crew, glass, driver, mender, pad heal rhythm, borer dig-in: as the page.
