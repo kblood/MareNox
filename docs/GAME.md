@@ -37,7 +37,7 @@ A band of night, 40 % of the map high, moves over the map from south to north, o
 lines on the screen, so even a C64 can draw it by changing colours at a line. In the shadow:
 - solar power gives nothing (the Remnant's kettle burns helium and does not care);
 - everybody sees 1 tile less, Mandate units 2 less;
-- Quorum units shoot 25 % faster: cold is what they like.
+- Quorum units reload in three quarters of the time (a third more shots): cold is what they like.
 So everybody has hours of strength, sees them coming and plans for them.
 
 ## Fighting
