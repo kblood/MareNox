@@ -201,10 +201,11 @@ def quorum_game(s):
     return s
 
 
-def mission(side, k, lang=1):
+def mission(side, k, ending="survive"):
     """a campaign mission from the title: the side's row, the mission's row (the missions before it are won in the save file, so
-    it is reached), the briefing left with Esc, then 2 minutes of the war with a picture every 30 s"""
-    s = Script(f"mission-{'quorum mandate remnant'.split()[side]}-{k + 1}")
+    it is reached), the briefing left with Esc, then the war with a picture every 30 s. The ending: survive (2 minutes, quit),
+    give (the war menu's give up at 2 minutes), time (the clock runs out at 725 s: the mission is lost by the clock)."""
+    s = Script(f"mission-{'quorum mandate remnant'.split()[side]}-{k + 1}" + ("" if ending == "survive" else f"-{ending}"))
     s.wait(5)
     s.click(100, 109)                            # title: campaign (row 0)
     s.wait(3)
@@ -216,9 +217,18 @@ def mission(side, k, lang=1):
     s.wait(3)
     s.war_begins()
     s.shot("start")
+    if ending == "time":
+        s.at(725)
+        s.shot("time-out")
+        s.key("ENTER")                           # the end screen closes
+        s.wait(3)
+        s.quit()
+        return s
     for sec in (30, 60, 90, 120):
         s.at(sec)
         s.shot("war")
+    if ending == "give":
+        give_up(s, "mission-give", 2)            # the mission's war menu: go on, the task, give up
     s.quit()
     return s
 
@@ -229,24 +239,54 @@ def save_for(side, k, lang=1):
     return f"lang {lang}\nvol 0\nintro 1\n{won}"
 
 
+def generated():
+    """the scripts that are written and run: the core ones (pc/test/NAME.txt), the free wars, then the missions and their endings"""
+    core = [
+        quorum_game(free_war("free-quorum", 0)),
+        menus_both_languages(),
+        menu_pages(),
+        keys_test(),
+        howto_pages(),
+        remnant_war(),
+        free_lost(0, 1), free_lost(1, 0), free_lost(2, 0),
+        free_army(0, 1, 0),
+    ]
+    missions = []
+    for side in range(3):
+        for k in range(6):
+            missions.append(mission(side, k))
+            if k < 2:
+                missions.append(mission(side, k, "give"))
+    missions.append(mission(0, 0, "time"))
+    return core, missions
+
+
+def write_all():
+    """writes every generated script: pc/test/NAME.txt for the core ones, OUT_DIR for the missions (old copies are removed)"""
+    core, missions = generated()
+    for s in core:
+        (HERE / f"{s.name}.txt").write_text(s.text(), encoding="ascii", newline="\n")
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    for s in missions:
+        (OUT_DIR / f"{s.name}.txt").write_text(s.text(), encoding="ascii", newline="\n")
+    return core, missions
+
+
 def run_all(head):
-    """every script of pc/test/*.txt and every campaign mission, each with its own data folder and a fresh save file"""
+    """every script of pc/test/*.txt and every mission ending, each with its own data folder and a fresh save file"""
     import shutil
     import subprocess
     import os
     data = ROOT / "pc" / "built" / "MARENOX.DAT"
+    core, missions = write_all()
     jobs = []
     for txt in sorted(HERE.glob("*.txt")):
         jobs.append((txt, txt.stem, ""))
-    for side in range(3):
-        for k in range(6):
-            s = mission(side, k)
-            if not MISSIONS_MADE(side, k):
-                continue
-            path = OUT_DIR / f"{s.name}.txt"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(s.text(), encoding="ascii", newline="\n")
-            jobs.append((path, s.name, save_for(side, k)))
+    for s in missions:
+        side_k = s.name.split("-")
+        side = "quorum mandate remnant".split().index(side_k[1])
+        k = int(side_k[2]) - 1
+        jobs.append((OUT_DIR / f"{s.name}.txt", s.name, save_for(side, k)))
     bad = 0
     for script, name, save in jobs:
         d = ROOT / "test-results" / "pc" / "data" / name
@@ -267,7 +307,6 @@ def run_all(head):
 
 ROOT = HERE.parent.parent
 OUT_DIR = ROOT / "test-results" / "pc" / "scripts"
-MISSIONS_MADE = lambda side, k: True
 
 
 def menus_both_languages():
@@ -330,8 +369,8 @@ def keys_test():
     s.lines.append("free CTRL")
     s.key("ESC")                                 # lets go
     s.wait(3)
-    s.click(104, 156)                            # a watcher, twice: all watchers on the screen are chosen
-    s.click(104, 156)
+    s.click(104, 143)                            # a watcher, twice: all watchers on the screen are chosen
+    s.click(104, 143)
     s.wait(3)
     s.shot("double-click")
     s.key("ESC")
@@ -433,9 +472,125 @@ def remnant_war():
     return s
 
 
+def free_setup(name, you, enemy, level=None):
+    """the title's free war, set up by clicks: rows 0 and 1 step through the sides (the two must differ), row 3 steps the
+    computer level (normal, hard, let), Start is row 4. Sides: 0 Quorum, 1 Mandate, 2 Remnant. Levels: 0 let, 1 normal, 2 hard."""
+    s = Script(name)
+    s.wait(5)
+    s.click(100, 120)                            # title: free war (row 1)
+    s.wait(3)
+    a, b = 0, 1
+    while a != you:
+        s.click(160, 54)                         # setup row 0 (you)
+        a = (a + 1) % 3
+        if a == b:
+            b = (b + 1) % 3
+        s.wait(3)
+    while b != enemy:
+        s.click(160, 70)                         # setup row 1 (against)
+        b = (b + 1) % 3
+        if b == a:
+            b = (b + 1) % 3
+        s.wait(3)
+    if level is not None:
+        lv = 1                                   # the setup starts at normal
+        while lv != level:
+            s.click(160, 102)                    # setup row 3: the computer level
+            lv = (lv + 1) % 3
+            s.wait(3)
+    s.click(160, 118)                            # Start
+    s.wait(3)
+    s.war_begins()
+    return s
+
+
+def give_up(s, tag, rows_before_give):
+    """Esc with nothing chosen opens the war menu (go on, [the task,] give up); DOWN the given number of times, Enter gives up:
+    the war is lost, the end screen shows, Enter closes it"""
+    s.key("ESC")
+    s.wait(3)
+    s.shot(f"{tag}-warmenu")
+    for _ in range(rows_before_give):
+        s.key("DOWN")
+        s.wait(2)
+    s.key("ENTER")
+    s.wait(5)
+    s.shot(f"{tag}-end")
+    s.key("ENTER")
+    s.wait(3)
+
+
+def free_lost(you, enemy, level=None):
+    """a free war lost by giving up after two minutes (the war menu's give up is its second row)"""
+    s = free_setup(f"free-lost-{'quorum mandate remnant'.split()[you]}", you, enemy, level)
+    s.at(60)
+    s.shot("one-minute")
+    s.at(120)
+    s.shot("two-minutes")
+    give_up(s, "free-lost", 1)
+    s.quit()
+    return s
+
+
+def free_army(you, enemy, level):
+    """a free war the army loses: the build of quorum_game (Quorum only), then the army (chosen by a box at home) is sent to the
+    enemy's core again and again, a minute apart. The win is not reached: at 6 minutes the army leaves home and the core falls
+    at about 8 minutes (the picture 'end' shows Nederlag). The script keeps going to 40 minutes for the record."""
+    s = free_setup(f"free-army-{'quorum mandate remnant'.split()[you]}", you, enemy, level)
+    quorum_game(s)                               # the build (its own picture at 6 minutes and the attack order)
+    for sec in range(370, 40 * 60, 60):
+        s.at(sec)
+        s.drag(0, 24, 240, 190)                  # box: every unit of ours on the screen at home
+        s.wait(3)
+        s.key("a")
+        s.minimap(26, 27)                        # the Mandate's base: the view goes there
+        s.map_click(27, 28)                      # its core: the army attacks
+        s.wait(3)
+        s.shot("army")
+        s.minimap(13, 6)                         # home again for the next box
+        s.wait(3)
+    s.shot("end")
+    s.quit()
+    return s
+
+
+def menu_pages():
+    """the title's rows in Danish and English: the free war setup (Danish), Watch two computers, the sound row (one step),
+    the advice row (off, then on again)"""
+    s = Script("menu")
+    s.wait(5)
+    s.click(100, 131)                            # title: Se to computere (row 2)
+    s.wait(3)
+    s.shot("watch-da")
+    s.key("ESC")
+    s.wait(3)
+    s.click(100, 164)                            # title: Lyd (row 5): one step down
+    s.wait(3)
+    s.shot("sound-da")
+    s.click(100, 175)                            # title: Råd (row 6): off
+    s.wait(3)
+    s.shot("advice-off-da")
+    s.click(100, 175)                            # on again
+    s.wait(3)
+    s.click(100, 109)                            # campaign (row 0)
+    s.wait(3)
+    s.shot("campaign-da")
+    s.key("ESC")
+    s.wait(3)
+    s.click(100, 120)                            # free war (row 1)
+    s.wait(3)
+    s.shot("free-setup-da")
+    s.key("ESC")
+    s.wait(3)
+    s.quit()
+    return s
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["run"]:
         exe = ROOT / "pc" / "built" / ("head.exe" if os.name == "nt" else "head")
         sys.exit(1 if run_all(str(exe)) else 0)
-    for make in (lambda: quorum_game(free_war("free-quorum", 0)), menus_both_languages, keys_test, howto_pages, remnant_war):
-        print(make().save())
+    core, missions = write_all()
+    for s in core:
+        print(HERE / f"{s.name}.txt")
+    print(f"{len(missions)} mission scripts in {OUT_DIR}")

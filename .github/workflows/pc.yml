@@ -76,8 +76,11 @@ jobs:
           cat > test-results/pc/window.txt <<'SCRIPT'
           # played by the window program: the same script runs on Windows
           wait 5
-          move 100 60
-          click 100 60
+          move 100 109
+          click 100 109
+          wait 3
+          shot test-results/pc/window-campaign.png
+          key ESC
           wait 3
           key a
           key SPACE

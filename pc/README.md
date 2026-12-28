@@ -39,8 +39,8 @@ Save data goes to `MARENOX.SAV` in the folder of the program. The headless progr
 `pc/test/*.txt` are scripts for the headless program: `wait N` (pictures of 20 ms), `move X Y`, `click X Y`, `rclick`, `down`/`up`, `key NAME`, `hold NAME`, `free NAME`, `shot FILE.png`, `sound FILE.wav N` and `quit`. Coordinates are in the 320x200 picture.
 
 - `python pc/build.py head` builds the headless program.
-- `python pc/test/play.py` writes the generated scripts (`free-quorum.txt`, `menu-languages.txt`, `keys.txt`).
-- `python pc/test/play.py run` runs every script in `pc/test/` and the 18 campaign missions. Pictures go to `test-results/pc/`. Each run uses its own save folder under `test-results/pc/data/`, so a clean run does not need a fresh `MARENOX.SAV`. The last line says how many scripts ran to the end.
+- `python pc/test/play.py` writes the generated scripts in `pc/test/` (the menus, the keys, the how-to pages, the free wars). CI checks that they are committed and up to date.
+- `python pc/test/play.py run` writes and then runs every script: those in `pc/test/` and the campaign missions (each side's six, the first two also given up, mission 1 run out of its clock) in `test-results/pc/scripts/`. Pictures go to `test-results/pc/`, named by the game time. Each run uses its own save folder under `test-results/pc/data/`, so a clean run does not need a fresh `MARENOX.SAV`. The last line says how many scripts ran to the end; a script line longer than 399 bytes (a picture name that would be cut) or a script that says it cannot read a line fails the run.
 - `pc/test/NAME.c` files are unit checks built with `python pc/build.py test NAME`.
 
 The headless program makes no sound at all (its sound call does nothing). The window tests in CI run on the dummy audio driver, so nothing is played on the CI machine.
@@ -49,6 +49,7 @@ CI (`.github/workflows/pc.yml`) builds both programs, runs all the scripts on Li
 
 ## Not there yet
 
-- The free war has been played to the end of the build phase only: the Quorum reaches five buildings (hive, petals, mast, foundry, core), but the computer Mandate attacks at about 2:30 to 3:00 and destroys the Quorum base before ten fighters are built. Scripts for the Mandate and the Remnant in a free war, and the 6 minute watch game, are not written.
+- No free war or campaign mission is won by a script. The free war against the computer is lost by giving up (the war menu) or by the core falling (`free-army-quorum`: the Quorum's army is lost at about 8 minutes). Mission 1 of the Quorum needs 200 helium in the bank by the 12-minute clock; no script builds that yet.
 - The head program has no middle mouse button and no wheel, so zoom and middle-button drag can only be tested by hand.
-- The Open Watcom build of `game.c` for DOS is wired into `dos.yml`; it has not been run on a green CI yet.
+- The Open Watcom build of `game.c` for DOS is wired into `dos.yml`; it is run there, not on a 486.
+- The PC font's lowercase `æ` is drawn like an `e` at 5 by 7 dots, so "Ødelæg" reads "Ødeleg" in the boxes. The shared glyph table is in `tools/scene.py`; a new design needs a look at the pictures.

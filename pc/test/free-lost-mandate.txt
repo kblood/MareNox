@@ -1,0 +1,24 @@
+wait 5
+click 100 120
+wait 3
+click 160 54
+wait 3
+click 160 70
+wait 3
+click 160 118
+wait 3
+wait 3000
+shot test-results/pc/free-lost-mandate-01m00s-one-minute.png
+wait 3000
+shot test-results/pc/free-lost-mandate-02m00s-two-minutes.png
+key ESC
+wait 3
+shot test-results/pc/free-lost-mandate-02m00s-free-lost-warmenu.png
+key DOWN
+wait 2
+key ENTER
+wait 5
+shot test-results/pc/free-lost-mandate-02m00s-free-lost-end.png
+key ENTER
+wait 3
+quit

@@ -29,8 +29,8 @@ wait 3
 free CTRL
 key ESC
 wait 3
-click 104 156
-click 104 156
+click 104 143
+click 104 143
 wait 3
 shot test-results/pc/keys-00m36s-double-click.png
 key ESC

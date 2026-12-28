@@ -1,0 +1,630 @@
+wait 5
+click 100 120
+wait 3
+click 160 102
+wait 3
+click 160 102
+wait 3
+click 160 118
+wait 3
+click 300 164
+click 104 112
+wait 900
+click 104 112
+wait 3
+click 260 128
+wait 60
+click 260 128
+wait 60
+click 260 128
+wait 60
+click 260 128
+wait 60
+click 88 176
+key ESC
+click 260 164
+click 152 112
+wait 600
+shot test-results/pc/free-army-quorum-00m35s-hive-motes.png
+wait 1216
+shot test-results/pc/free-army-quorum-01m00s-economy.png
+click 300 128
+click 136 144
+wait 1992
+move 300 150
+key DOWN
+wait 2
+click 260 164
+click 200 112
+wait 988
+shot test-results/pc/free-army-quorum-02m00s-foundry-site.png
+wait 1500
+click 216 112
+wait 3
+move 300 150
+key UP
+wait 2
+click 260 128
+wait 60
+click 260 128
+wait 3
+key ESC
+key ENTER
+wait 1416
+shot test-results/pc/free-army-quorum-03m00s-army.png
+wait 1500
+shot test-results/pc/free-army-quorum-03m30s-army.png
+wait 1500
+shot test-results/pc/free-army-quorum-04m00s-army.png
+wait 1500
+shot test-results/pc/free-army-quorum-04m30s-army.png
+wait 1500
+shot test-results/pc/free-army-quorum-05m00s-army.png
+click 216 112
+wait 3
+click 260 128
+wait 60
+key ESC
+key ENTER
+wait 1427
+shot test-results/pc/free-army-quorum-05m30s-ten.png
+move 144 88
+down
+wait 2
+move 290 196
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+wait 1475
+shot test-results/pc/free-army-quorum-06m00s-attack.png
+wait 500
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-06m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-07m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-08m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-09m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-10m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-11m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-12m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-13m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-14m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-15m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-16m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-17m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-18m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-19m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-20m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-21m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-22m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-23m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-24m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-25m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-26m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-27m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-28m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-29m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-30m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-31m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-32m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-33m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-34m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-35m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-36m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-37m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-38m10s-army.png
+click 274 22
+wait 3
+wait 2968
+move 0 24
+down
+wait 2
+move 240 190
+wait 2
+up
+wait 2
+wait 3
+key a
+click 300 64
+click 168 144
+wait 3
+shot test-results/pc/free-army-quorum-39m10s-army.png
+click 274 22
+wait 3
+shot test-results/pc/free-army-quorum-39m10s-end.png
+quit

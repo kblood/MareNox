@@ -123,7 +123,7 @@ void plat_frame(void)
 {
     static i16 s[RATE / 50];
     static int let_key;
-    char line[200], w[4][64];
+    char line[400], w[4][256];
     int i, n;
     ms += 20;
     snd_mix(s, RATE / 50);
@@ -141,7 +141,8 @@ void plat_frame(void)
         return;
     }
     while (fgets(line, sizeof line, script)) {
-        n = sscanf(line, "%63s %63s %63s %63s", w[0], w[1], w[2], w[3]);
+        if (!strchr(line, '\n') && !feof(script)) { printf("the script says: a line is longer than 399 bytes: %.40s\n", line); exit(1); }
+        n = sscanf(line, "%255s %255s %255s %255s", w[0], w[1], w[2], w[3]);
         if (n < 1 || w[0][0] == '#') continue;
         if (!strcmp(w[0], "wait") && n > 1) { pause_ = atoi(w[1]) - 1; return; }
         if (!strcmp(w[0], "move") && n > 2) { in.x = atoi(w[1]), in.y = atoi(w[2]); return; }

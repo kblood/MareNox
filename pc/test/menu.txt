@@ -1,15 +1,25 @@
 wait 5
-shot test-results/pc/menu-title.png
-click 100 52
+click 100 131
 wait 3
-shot test-results/pc/menu-campaign.png
+shot test-results/pc/menu-00m00s-watch-da.png
 key ESC
 wait 3
+click 100 164
+wait 3
+shot test-results/pc/menu-00m00s-sound-da.png
+click 100 175
+wait 3
+shot test-results/pc/menu-00m00s-advice-off-da.png
+click 100 175
+wait 3
+click 100 109
+wait 3
+shot test-results/pc/menu-00m00s-campaign-da.png
 key ESC
 wait 3
-click 100 68
+click 100 120
 wait 3
-shot test-results/pc/menu-free.png
+shot test-results/pc/menu-00m01s-free-setup-da.png
 key ESC
 wait 3
 quit
