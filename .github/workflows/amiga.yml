@@ -137,6 +137,7 @@ jobs:
           exit $failed
 
       - name: The loader's tests on the PC (the track decoder, the unpacker, the loader; with sanitizers)
+        if: always()
         run: |
           cd amiga/disk/test
           python3 make_floppy_test.py
