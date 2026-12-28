@@ -1,0 +1,661 @@
+// The panel and the hand: mouse, touch and keys go to a stand-in document; the orders are checked on a stand-in core,
+// then the same on the real core (web/core.js with web/built/core.wasm). Run: node --test web/test/ui.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { loadCore, ORDER, NONE, BLD, EV, GROUND } from '../core.js';
+import { ROSTER } from '../built/data.js';
+import { createUI } from '../ui.js';
+import { TEXT } from '../texts.js';
+import { UI_CSS } from '../ui-css.js';
+
+const src = fs.readFileSync(new URL('../ui.js', import.meta.url), 'utf8');
+const cssText = fs.readFileSync(new URL('../ui.css', import.meta.url), 'utf8');
+const palette = JSON.parse(fs.readFileSync(new URL('../../art/palette.json', import.meta.url), 'utf8'));
+const BK = (id) => ROSTER.buildings.findIndex((e) => e.id === id);
+const UK = (id) => ROSTER.units.findIndex((e) => e.id === id);
+const GREEN = '#5cc45a', RED = '#d8372f';
+
+// ---- stand-in document: elements, classes, listeners, a recording 2D context ----
+function makeCtx() {
+  const ctx = { log: [], fillStyle: '', strokeStyle: '', lineWidth: 1, globalAlpha: 1 };
+  for (const m of ['clearRect', 'fillRect', 'strokeRect']) {
+    ctx[m] = (...a) => ctx.log.push([m, ctx.fillStyle, ctx.strokeStyle, ...a]);
+  }
+  return ctx;
+}
+class El {
+  constructor(tag, doc) {
+    this.tagName = tag;
+    this.ownerDocument = doc;
+    this.children = [];
+    this.parentNode = null;
+    this.listeners = [];
+    this.style = {};
+    this.classes = new Set();
+    this._text = '';
+    this.id = '';
+    this.width = 0;
+    this.height = 0;
+    this.clientWidth = 0;
+    this.clientHeight = 0;
+    this.offsetLeft = 0;
+    this.offsetTop = 0;
+    this.rect = { left: 0, top: 0 };
+  }
+  get className() { return [...this.classes].join(' '); }
+  set className(s) { this.classes = new Set(String(s).split(/\s+/).filter(Boolean)); }
+  get classList() {
+    const self = this;
+    return {
+      add: (...c) => c.forEach((x) => self.classes.add(x)),
+      contains: (c) => self.classes.has(c),
+      toggle: (c, force) => {
+        const on = force === undefined ? !self.classes.has(c) : !!force;
+        if (on) self.classes.add(c); else self.classes.delete(c);
+        return on;
+      },
+    };
+  }
+  get textContent() { return this.children.length ? this.children.map((c) => c.textContent).join('') : this._text; }
+  set textContent(s) {
+    for (const c of this.children) c.parentNode = null;
+    this.children = [];
+    this._text = String(s);
+  }
+  appendChild(c) { c.parentNode = this; this.children.push(c); return c; }
+  removeChild(c) { this.children = this.children.filter((x) => x !== c); c.parentNode = null; return c; }
+  addEventListener(type, fn) { this.listeners.push([type, fn]); }
+  removeEventListener(type, fn) { this.listeners = this.listeners.filter(([t, f]) => !(t === type && f === fn)); }
+  dispatch(type, ev = {}) {
+    for (const [t, f] of [...this.listeners]) if (t === type) f({ preventDefault() {}, ...ev });
+  }
+  getBoundingClientRect() { return { left: this.rect.left, top: this.rect.top, width: this.clientWidth, height: this.clientHeight }; }
+  getContext() { if (!this._ctx) this._ctx = makeCtx(); return this._ctx; }
+  toDataURL() { return 'data:image/png;base64,AAAA'; }
+}
+function makeDoc() {
+  const doc = { createElement: (tag) => new El(tag, doc) };
+  doc.head = new El('head', doc);
+  doc.getElementById = (id) => find(doc.head, (e) => e.id === id) || null;
+  return doc;
+}
+function find(node, pred) {
+  for (const c of node.children) {
+    if (pred(c)) return c;
+    const f = find(c, pred);
+    if (f) return f;
+  }
+  return null;
+}
+function findAll(node, pred, out = []) {
+  for (const c of node.children) {
+    if (pred(c)) out.push(c);
+    findAll(c, pred, out);
+  }
+  return out;
+}
+const byClass = (node, cls) => find(node, (e) => e.classes.has(cls));
+const itemsWith = (host, label) => findAll(host, (e) => e.classes.has('mn-item') && e.textContent.startsWith(label));
+
+// ---- stand-in view: the same camera and tile size as the page's plan (32 dots a tile at zoom 1) ----
+function makeView() {
+  return {
+    camera: { x: 0, y: 0, zoom: 1 },
+    minimapCalls: 0,
+    toTile(px, py) {
+      const s = 32 * this.camera.zoom;
+      return { x: this.camera.x + px / s, y: this.camera.y + py / s };
+    },
+    minimap() { this.minimapCalls++; },
+  };
+}
+
+// ---- stand-in core: the state the panel reads, and every order as a record ----
+function fakeCore() {
+  const W = 32, UPS = 40, BPS = 24, NO = 255;
+  const c = {
+    W, UPS, BPS, roster: ROSTER, GLASS_CHG: 225, DRIVER_CHG: 75,
+    calls: [], t: 0, evs: [], fogFn: null,
+    u_kind: new Uint8Array(2 * UPS).fill(NO), u_x: new Uint8Array(2 * UPS), u_y: new Uint8Array(2 * UPS),
+    u_hp: new Uint8Array(2 * UPS), u_kills: new Uint8Array(2 * UPS),
+    b_kind: new Uint8Array(2 * BPS).fill(NO), b_x: new Uint8Array(2 * BPS), b_y: new Uint8Array(2 * BPS),
+    b_left: new Uint8Array(2 * BPS), b_qn: new Uint8Array(2 * BPS), b_qk: new Uint8Array(2 * BPS),
+    b_ql: new Uint8Array(2 * BPS), b_chg: new Uint8Array(2 * BPS), b_fx: new Uint8Array(2 * BPS).fill(NO),
+    b_fy: new Uint8Array(2 * BPS).fill(NO),
+    m_ground: new Uint8Array(W * W), m_occ: new Uint8Array(W * W), s_sig: new Uint8Array(256).fill(1),
+    g_sand: new Uint16Array([400, 400]), g_he4: new Uint16Array(2), g_made: new Uint8Array([30, 30]),
+    g_used: new Uint8Array([10, 10]), g_side: Uint8Array.from([0, 1]), g_nb: new Uint8Array(2),
+  };
+  c.fog = (slot, x, y) => (c.fogFn ? c.fogFn(slot, x, y) : 2);
+  c.cell = (x, y) => ((y >> 1) << 4) | (x >> 1);
+  c.ticks = () => c.t;
+  c.events = () => c.evs.splice(0);
+  c.canBuild = (k, x, y) => { c.calls.push(['canBuild', k, x, y]); return x >= 4 && x <= 20 && y >= 4 && y <= 20; };
+  c.build = (k, x, y) => { c.calls.push(['build', k, x, y]); return 7; };
+  c.make = (b, k) => { c.calls.push(['make', b, k]); return true; };
+  c.order = (u, m, x, y) => { c.calls.push(['order', u, m, x, y]); };
+  c.hit = (u, t) => { c.calls.push(['hit', u, t]); };
+  c.field = (b, x, y) => { c.calls.push(['field', b, x, y]); };
+  c.fire = (b, x, y) => { c.calls.push(['fire', b, x, y]); return true; };
+  c.putUnit = (slot, kind, x, y) => {
+    const u = slot * 40 + [...c.u_kind.slice(slot * 40, slot * 40 + 40)].indexOf(NO);
+    c.u_kind[u] = kind; c.u_x[u] = x; c.u_y[u] = y; c.u_hp[u] = ROSTER.units[kind].hp;
+    return u;
+  };
+  c.putBld = (slot, kind, x, y) => {
+    const b = slot * 24 + [...c.b_kind.slice(slot * 24, slot * 24 + 24)].indexOf(NO);
+    c.b_kind[b] = kind; c.b_x[b] = x; c.b_y[b] = y; c.b_left[b] = 0; c.b_fx[b] = NO;
+    c.g_nb[slot]++;
+    return b;
+  };
+  return c;
+}
+
+// the panel and the hand, with a clock the test sets
+function setup(core, opts = {}) {
+  const doc = makeDoc();
+  const root = new El('div', doc);
+  const canvas = new El('canvas', doc);
+  canvas.clientWidth = 640;
+  canvas.clientHeight = 480;
+  canvas.width = 640;
+  canvas.height = 480;
+  canvas.rect = { left: 100, top: 50 };
+  root.appendChild(canvas);
+  const win = new El('window', doc);
+  const view = makeView();
+  let now = 1000;
+  const paused = [];
+  const picture = opts.picture || (() => null);
+  const ui = createUI({
+    root, canvas, core, view, doc, win, picture, lang: opts.lang || 'en', me: opts.me || 0,
+    now: () => now, onPause: (p) => paused.push(p), sound: opts.sound || null,
+  });
+  ui.frame();   // the panel is filled by the first picture
+  return {
+    doc, root, canvas, win, view, ui, paused,
+    panel: byClass(root, 'mn-panel'), overlay: byClass(root, 'mn-overlay'), mini: byClass(root, 'mn-mini'),
+    setNow: (t) => { now = t; },
+  };
+}
+// canvas point of the middle of a tile
+const at = (x, y) => [x * 32 + 16, y * 32 + 16];
+const ev = (px, py, extra = {}) => ({ clientX: 100 + px, clientY: 50 + py, ...extra });
+// a click on a tile, then one picture, as the page does
+function press(env, x, y, button = 0, extra = {}) {
+  const [px, py] = at(x, y);
+  env.canvas.dispatch('mousedown', ev(px, py, { button, ...extra }));
+  env.canvas.dispatch('mouseup', ev(px, py, { button, ...extra }));
+  env.ui.frame();
+}
+const msgTexts = (env) => findAll(env.panel, (e) => e.classes.has('mn-msg')).map((e) => e.textContent);
+const hintText = (env) => byClass(env.panel, 'mn-hint').textContent;
+
+// ---- words, colours, the style ----
+test('every word the panel uses is in texts.js, in English and Danish', () => {
+  const keys = new Set([...src.matchAll(/\b(?:t|rs)\(\s*'([^']+)'/g)].map((m) => m[1]));
+  assert.ok(keys.size > 30, 'found the keys in ui.js');
+  for (const k of keys) {
+    assert.ok(TEXT[k], 'missing key ' + k);
+    assert.ok(TEXT[k].en && TEXT[k].da, 'missing language in ' + k);
+  }
+  const same = ['ui.sand', 'ui.helium', 'ui.pause', 'ui.s'];
+  for (const [k, v] of Object.entries(TEXT)) {
+    if (!same.includes(k)) assert.notEqual(v.da, v.en, 'not translated: ' + k);
+    assert.doesNotMatch(v.da, /ae|oe|aa/i, 'Danish must use æ ø å: ' + k + ' ' + v.da);
+  }
+});
+
+test('ui-css.js is the same text as ui.css, and the colours are in art/palette.json', () => {
+  assert.equal(UI_CSS, cssText);
+  const cols = new Set(Object.values(palette.colours));
+  for (const text of [src, cssText]) {
+    for (const m of text.matchAll(/#[0-9a-fA-F]{6}\b/g)) assert.ok(cols.has(m[0].toLowerCase()), 'colour not in palette: ' + m[0]);
+  }
+});
+
+test('one look per side, and the style goes in once', () => {
+  const core = fakeCore();
+  const a = setup(core);
+  assert.ok(a.panel.classes.has('mn-quorum'));
+  const style = a.doc.getElementById('mn-ui-style');
+  assert.ok(style, 'style in the head');
+  assert.equal(style.textContent, UI_CSS);
+  setup(core, { me: 1 });
+  assert.equal(findAll(a.doc.head, (e) => e.id === 'mn-ui-style').length, 1);
+});
+
+// ---- the hand, on the stand-in core ----
+test('a click chooses a unit and a click on the ground orders it', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const u = core.putUnit(0, UK('spark'), 10, 10);
+  press(env, 10, 10);
+  assert.deepEqual([...env.ui.selected], [u]);
+  press(env, 14, 10);
+  assert.deepEqual(core.calls.filter((c) => c[0] === 'order').pop(), ['order', u, ORDER.MOVE, 14, 10]);
+});
+
+test('attack-move: the attack button, or A held', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const u = core.putUnit(0, UK('spark'), 10, 10);
+  press(env, 10, 10);
+  byClass(env.panel, 'mn-attack').dispatch('click');
+  assert.equal(env.ui.attackOn, true);
+  press(env, 14, 11);
+  assert.deepEqual(core.calls.at(-1), ['order', u, ORDER.ATTACK, 14, 11]);
+  byClass(env.panel, 'mn-attack').dispatch('click');
+  env.win.dispatch('keydown', { key: 'a' });
+  press(env, 15, 11);
+  assert.equal(core.calls.at(-1)[2], ORDER.ATTACK);
+  env.win.dispatch('keyup', { key: 'a' });
+  press(env, 16, 11);
+  assert.equal(core.calls.at(-1)[2], ORDER.MOVE);
+  env.win.dispatch('keydown', { key: 'Escape' });
+  assert.equal(env.ui.selected.size, 0);
+});
+
+test('a click on an enemy orders a hit; on an enemy building the building code', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const u = core.putUnit(0, UK('spark'), 10, 10);
+  const e = core.putUnit(1, UK('trooper'), 12, 10);
+  const eb = core.putBld(1, BK('landing'), 20, 20);
+  press(env, 10, 10);
+  press(env, 12, 10);
+  assert.deepEqual(core.calls.at(-1), ['hit', u, e]);
+  press(env, 21, 21);
+  assert.deepEqual(core.calls.at(-1), ['hit', u, eb | BLD]);
+});
+
+test('a box drag selects our units inside it; an empty box lets go', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const a = core.putUnit(0, UK('spark'), 5, 5), b = core.putUnit(0, UK('stilt'), 6, 6);
+  core.putUnit(0, UK('spark'), 25, 25);
+  env.canvas.dispatch('mousedown', ev(4 * 32 + 2, 4 * 32 + 2, { button: 0 }));
+  env.canvas.dispatch('mousemove', ev(8 * 32, 8 * 32, { button: 0 }));
+  assert.ok(env.ui.box, 'box while dragging');
+  env.canvas.dispatch('mouseup', ev(8 * 32, 8 * 32, { button: 0 }));
+  assert.deepEqual([...env.ui.selected].sort(), [a, b]);
+  assert.equal(env.ui.box, null);
+  press(env, 28, 2);
+  env.canvas.dispatch('mousedown', ev(28 * 32 + 2, 2 * 32 + 2, { button: 0 }));
+  env.canvas.dispatch('mousemove', ev(29 * 32, 3 * 32, { button: 0 }));
+  env.canvas.dispatch('mouseup', ev(29 * 32, 3 * 32, { button: 0 }));
+  assert.equal(env.ui.selected.size, 0);
+});
+
+test('right button orders the chosen units; alone it lets go of a building', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const u = core.putUnit(0, UK('spark'), 10, 10);
+  press(env, 10, 10);
+  press(env, 15, 15, 2);
+  assert.deepEqual(core.calls.at(-1), ['order', u, ORDER.MOVE, 15, 15]);
+  env.ui.selected = new Set();
+  core.putBld(0, BK('hive'), 4, 4);
+  press(env, 4, 4);
+  assert.equal(env.ui.building, 0);
+  press(env, 20, 20, 2);
+  assert.equal(env.ui.building, null);
+});
+
+test('groups: Ctrl+digit makes, the digit calls, a second press centres', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const a = core.putUnit(0, UK('spark'), 20, 20), b = core.putUnit(0, UK('stilt'), 21, 20);
+  env.ui.selected = new Set([a, b]);
+  env.win.dispatch('keydown', { key: '1', ctrlKey: true });
+  assert.deepEqual([...env.ui.groups[1]].sort(), [a, b].sort());
+  env.win.dispatch('keydown', { key: 'Escape' });
+  env.view.camera.x = 0;
+  env.win.dispatch('keydown', { key: '1' });
+  assert.deepEqual([...env.ui.selected].sort(), [a, b]);
+  env.win.dispatch('keydown', { key: '1' });
+  assert.ok(Math.abs(env.view.camera.x - 10.5) < 1e-9, 'centred on the group: ' + env.view.camera.x);
+});
+
+test('a double click chooses every unit of that kind on the screen', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const a = core.putUnit(0, UK('spark'), 5, 5), b = core.putUnit(0, UK('spark'), 6, 6);
+  const c3 = core.putUnit(0, UK('spark'), 7, 7), st = core.putUnit(0, UK('stilt'), 8, 8);
+  env.setNow(1000);
+  press(env, 5, 5);
+  env.setNow(1100);
+  press(env, 5, 5);
+  assert.deepEqual([...env.ui.selected].sort(), [a, b, c3].sort());
+  assert.ok(!env.ui.selected.has(st));
+});
+
+test('wheel zooms in steps of one and stops at 3', () => {
+  const env = setup(fakeCore());
+  env.canvas.dispatch('wheel', { deltaY: -1 });
+  assert.equal(env.view.camera.zoom, 2);
+  env.canvas.dispatch('wheel', { deltaY: -1 });
+  env.canvas.dispatch('wheel', { deltaY: -1 });
+  assert.equal(env.view.camera.zoom, 3);
+});
+
+test('two fingers scroll and zoom', () => {
+  const env = setup(fakeCore());
+  const two = (d) => [{ clientX: 300, clientY: 200 }, { clientX: 300 + d, clientY: 200 }];
+  env.canvas.dispatch('touchstart', { touches: two(100) });
+  env.canvas.dispatch('touchmove', { touches: two(220) });
+  assert.equal(env.view.camera.zoom, 2);
+  env.canvas.dispatch('touchend', { touches: [], changedTouches: [] });
+});
+
+test('one finger: a tap chooses, a drag is a box', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const u = core.putUnit(0, UK('spark'), 10, 10);
+  const [px, py] = at(10, 10);
+  env.canvas.dispatch('touchstart', { touches: [{ clientX: 100 + px, clientY: 50 + py }] });
+  env.canvas.dispatch('touchend', { touches: [], changedTouches: [{ clientX: 100 + px, clientY: 50 + py }] });
+  assert.deepEqual([...env.ui.selected], [u]);
+});
+
+// ---- placing, reasons, the build list ----
+test('placing: green and red squares come from canBuild; a click on green builds', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const hive = itemsWith(env.panel, 'Hive')[0];
+  assert.ok(hive, 'Hive is in the list');
+  hive.dispatch('click');
+  assert.equal(env.ui.placing, BK('hive'));
+  env.overlay.getContext().log.length = 0;
+  env.ui.frame();
+  const fills = env.overlay.getContext().log.filter((r) => r[0] === 'fillRect');
+  const greens = fills.filter((r) => r[1] === GREEN).length, reds = fills.filter((r) => r[1] === RED).length;
+  // visible tiles x 1..20, y 1..15; canBuild is true for 4..20 x 4..15 in the fake
+  assert.equal(greens, 17 * 12);
+  assert.equal(reds, 20 * 15 - 17 * 12);
+  press(env, 10, 10);
+  assert.deepEqual(core.calls.filter((c) => c[0] === 'build').pop(), ['build', BK('hive'), 10, 10]);
+  assert.equal(env.ui.placing, null);
+  hive.dispatch('click');
+  press(env, 2, 2);
+  assert.equal(env.ui.placing, BK('hive'));
+  // the fake says no here, and the reasons find nothing wrong with the ground: the core's answer is "cannot"
+  assert.ok(msgTexts(env).includes('cannot be built here'), msgTexts(env).join('|'));
+  env.canvas.dispatch('mousemove', ev(2 * 32 + 16, 2 * 32 + 16));
+  env.ui.frame();
+  assert.equal(hintText(env), 'cannot be built here');
+  env.canvas.dispatch('mousemove', ev(10 * 32 + 16, 10 * 32 + 16));
+  env.ui.frame();
+  assert.equal(hintText(env), 'Click a green square to build');
+});
+
+test('a greyed item says why in words; a click says it again', () => {
+  const core = fakeCore();
+  core.g_sand[0] = 10;
+  const env = setup(core);
+  const hive = itemsWith(env.panel, 'Hive')[0];
+  assert.ok(hive.classes.has('mn-off'));
+  assert.match(hive.textContent, /too little sand/);
+  hive.dispatch('click');
+  env.ui.frame();
+  assert.equal(env.ui.placing, null);
+  assert.ok(msgTexts(env).some((m) => m.includes('too little sand')), msgTexts(env).join('|'));
+  core.g_sand[0] = 400;
+  env.ui.frame();
+  const foundry = itemsWith(env.panel, 'Foundry')[0];
+  assert.match(foundry.textContent, /needs Hive/);
+});
+
+test('Danish: the same reasons, with æ ø å', () => {
+  const core = fakeCore();
+  const env = setup(core, { lang: 'da' });
+  env.ui.frame();
+  const foundry = itemsWith(env.panel, 'Støberi')[0];
+  assert.ok(foundry, 'Støberi is in the Danish list');
+  assert.match(foundry.textContent, /kræver Bistade/);
+  env.ui.setLang('da');
+  core.g_sand[0] = 5;
+  env.ui.frame();
+  assert.match(itemsWith(env.panel, 'Bistade')[0].textContent, /for lidt sand/);
+});
+
+test('the build list is only our side, and pictures are cut from the sheet with CSS', () => {
+  const core = fakeCore();
+  const pic = new El('canvas', makeDoc());
+  const env = setup(core, { picture: (id) => (id === 'hive' ? pic : null) });
+  const items = findAll(env.panel, (e) => e.classes.has('mn-item'));
+  assert.equal(items.length, ROSTER.buildings.filter((b) => b.side === 'quorum').length);
+  const hive = itemsWith(env.panel, 'Hive')[0];
+  const p = byClass(hive, 'mn-pic');
+  assert.match(p.style.backgroundImage, /^url\("data:image/);
+  assert.equal(p.style.backgroundPosition, '-256px 0px');
+});
+
+test('a chosen hive makes motes, a click on the ground sets its field, a full queue says so', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const b = core.putBld(0, BK('hive'), 4, 4);
+  press(env, 4, 4);
+  assert.equal(env.ui.building, b);
+  const mote = itemsWith(env.panel, 'Mote')[0];
+  assert.ok(mote, 'motes are made at the hive');
+  assert.equal(itemsWith(env.panel, 'Spark').length, 0);
+  mote.dispatch('click');
+  assert.deepEqual(core.calls.filter((c) => c[0] === 'make').pop(), ['make', b, UK('mote')]);
+  press(env, 9, 9);
+  assert.deepEqual(core.calls.filter((c) => c[0] === 'field').pop(), ['field', b, 9, 9]);
+  assert.ok(msgTexts(env).includes('Field set'));
+  core.b_qn[b] = 3;
+  env.ui.frame();
+  const full = itemsWith(env.panel, 'Mote')[0];
+  assert.match(full.textContent, /queue full/);
+});
+
+test('P pauses: the flag, the callback, the hint and the button', () => {
+  const env = setup(fakeCore());
+  env.win.dispatch('keydown', { key: 'p' });
+  assert.equal(env.ui.paused, true);
+  assert.deepEqual(env.paused, [true]);
+  env.ui.frame();
+  assert.equal(hintText(env), 'Paused');
+  assert.equal(byClass(env.panel, 'mn-pause').textContent, 'Resume');
+});
+
+test('a shot at our unit sets the alarm, a message; Space goes to it', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const u = core.putUnit(0, UK('spark'), 20, 20);
+  core.putUnit(1, UK('trooper'), 25, 20);
+  core.evs.push({ what: EV.SHOT, a: 40, b: u, c: 0 });
+  env.ui.tick();
+  assert.deepEqual(env.ui.alarm, { x: 20, y: 20 });
+  env.ui.frame();
+  assert.ok(msgTexts(env).includes('Under attack'));
+  env.view.camera.x = 0;
+  env.win.dispatch('keydown', { key: ' ' });
+  assert.ok(Math.abs(env.view.camera.x - 10.5) < 1e-9);
+});
+
+test('arrows and WASD scroll by time, the mouse at the edge too; A scrolls only with nothing chosen', () => {
+  const env = setup(fakeCore());
+  // nine tiles a second, but one picture moves at most a quarter second: 2.25 tiles
+  env.setNow(1000);
+  env.win.dispatch('keydown', { key: 'ArrowRight' });
+  env.setNow(2000);
+  env.ui.frame();
+  assert.ok(Math.abs(env.view.camera.x - 2.25) < 1e-9, 'a quarter second: ' + env.view.camera.x);
+  env.win.dispatch('keyup', { key: 'ArrowRight' });
+  env.win.dispatch('keydown', { key: 'S' });
+  env.setNow(2100);
+  env.ui.frame();
+  assert.ok(Math.abs(env.view.camera.y - 0.9) < 1e-9, 'a tenth of a second: ' + env.view.camera.y);
+  env.win.dispatch('keyup', { key: 'S' });
+  env.view.camera.x = 5;
+  env.canvas.dispatch('mousemove', ev(2, 240));
+  env.setNow(4000);
+  env.ui.frame();
+  assert.ok(Math.abs(env.view.camera.x - 2.75) < 1e-9, 'the edge scrolls left: ' + env.view.camera.x);
+});
+
+test('the big weapon: aim when it is charged, the next click on the ground fires', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const g = core.putBld(0, BK('glass'), 10, 10);
+  press(env, 10, 10);
+  assert.equal(env.ui.building, g);
+  const big = itemsWith(env.panel, 'Big weapon')[0];
+  big.dispatch('click');
+  env.ui.frame();
+  assert.match(msgTexts(env).at(-1) || '', /still charging/);
+  assert.equal(env.ui.aim, null);
+  core.b_chg[g] = core.GLASS_CHG;
+  env.ui.frame();
+  itemsWith(env.panel, 'Big weapon')[0].dispatch('click');
+  assert.equal(env.ui.aim, g);
+  press(env, 20, 20);
+  assert.deepEqual(core.calls.at(-1), ['fire', g, 20, 20]);
+  assert.equal(env.ui.aim, null);
+});
+
+test('the first click unlocks the sound, once', () => {
+  let unlocks = 0;
+  const env = setup(fakeCore(), { sound: { unlock() { unlocks++; } } });
+  press(env, 3, 3);
+  press(env, 4, 4);
+  assert.equal(unlocks, 1);
+});
+
+test('the minimap centres the view on a click', () => {
+  const env = setup(fakeCore());
+  env.mini.dispatch('mousedown', { clientX: 80, clientY: 40 });
+  assert.ok(Math.abs(env.view.camera.x - 6.5) < 1e-9, 'x ' + env.view.camera.x);
+});
+
+test('dead units leave the choice; destroy takes the listeners away', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const u = core.putUnit(0, UK('spark'), 10, 10);
+  press(env, 10, 10);
+  core.u_kind[u] = NONE;
+  env.ui.tick();
+  assert.equal(env.ui.selected.size, 0);
+  env.ui.destroy();
+  const v = core.putUnit(0, UK('spark'), 12, 12);
+  press(env, 12, 12);
+  assert.equal(env.ui.selected.has(v), false);
+});
+
+test('the placing squares, the minimap and the frame run for a few hundred ticks', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  core.putUnit(0, UK('spark'), 10, 10);
+  for (let i = 0; i < 300; i++) {
+    core.t = i;
+    if (i % 7 === 0) press(env, (i * 3) % 30 + 1, (i * 5) % 30 + 1);
+    env.ui.tick();
+    env.ui.frame();
+  }
+  assert.ok(env.view.minimapCalls >= 300);
+});
+
+// ---- the real core ----
+function openTile(c, x0, y0) {
+  for (let y = y0; y < 30; y++) for (let x = x0; x < 30; x++) {
+    const t = y * c.W + x;
+    if (!c.m_occ[t] && c.m_ground[t] === GROUND.DUST) return [x, y];
+  }
+  return null;
+}
+
+test('real core: the squares are canBuild, and a click builds and pays', async () => {
+  const c = await loadCore();
+  c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  const env = setup(c);
+  itemsWith(env.panel, 'Hive')[0].dispatch('click');
+  env.overlay.getContext().log.length = 0;
+  env.ui.frame();
+  const fills = env.overlay.getContext().log.filter((r) => r[0] === 'fillRect');
+  let want = 0, have = 0;
+  for (let y = 1; y <= 15; y++) for (let x = 1; x <= 20; x++) {
+    if (c.canBuild(BK('hive'), x, y)) want++;
+  }
+  for (const f of fills) if (f[1] === GREEN) have++;
+  assert.equal(have, want, 'green squares are exactly the core canBuild tiles');
+  assert.ok(want > 0 && want < 300, 'some squares are green, some are not: ' + want);
+  let spot = null;
+  for (let y = 1; y <= 15 && !spot; y++) for (let x = 1; x <= 20 && !spot; x++) if (c.canBuild(BK('hive'), x, y)) spot = [x, y];
+  const before = c.g_sand[0];
+  press(env, spot[0], spot[1]);
+  assert.equal(c.g_sand[0], before - 160, 'the hive is paid for');
+  let found = false;
+  for (let b = 0; b < c.BPS; b++) if (c.b_x[b] === spot[0] && c.b_y[b] === spot[1] && c.b_kind[b] === BK('hive')) found = true;
+  assert.ok(found, 'a hive stands where the click was');
+});
+
+test('real core: a click orders a unit, the attack button makes it an attack-move', async () => {
+  const c = await loadCore();
+  c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  const env = setup(c);
+  const [x, y] = openTile(c, 8, 8);
+  const u = c.putUnit(UK('spark'), x, y);
+  assert.notEqual(u, NONE);
+  press(env, x, y);
+  assert.ok(env.ui.selected.has(u));
+  press(env, x + 2, y);
+  assert.equal(c.u_mode[u], ORDER.MOVE);
+  byClass(env.panel, 'mn-attack').dispatch('click');
+  press(env, x + 3, y);
+  assert.equal(c.u_mode[u], ORDER.ATTACK);
+});
+
+test('real core: a click on a visible enemy sets its target', async () => {
+  const c = await loadCore();
+  c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  const env = setup(c);
+  const [x, y] = openTile(c, 8, 8);
+  const u = c.putUnit(UK('spark'), x, y);
+  const e = c.putUnit(UK('trooper'), x + 2, y);
+  c.tick();
+  env.ui.tick();
+  press(env, x, y);
+  press(env, x + 2, y);
+  assert.equal(c.u_tgt[u], e, 'target is the enemy');
+});
+
+test('real core: a hive makes a mote for its pack and takes a field', async () => {
+  const c = await loadCore();
+  c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  const env = setup(c);
+  const [x, y] = openTile(c, 6, 6);
+  const b = c.putBuilding(BK('hive'), x, y);
+  assert.notEqual(b, NONE);
+  press(env, x, y);
+  assert.equal(env.ui.building, b);
+  const before = c.g_sand[0];
+  itemsWith(env.panel, 'Mote')[0].dispatch('click');
+  assert.equal(c.b_qn[b], 1);
+  assert.equal(c.g_sand[0], before - 40);
+  press(env, x + 4, y + 1);
+  assert.equal(c.b_fx[b], x + 4);
+  assert.equal(c.b_fy[b], y + 1);
+});
+
+test('real core: a few hundred ticks with frames and clicks, no error', async () => {
+  const c = await loadCore();
+  c.trial({ a: 0, b: 1, map: 0, seed: 2 });
+  const env = setup(c);
+  const [x, y] = openTile(c, 8, 8);
+  c.putUnit(UK('spark'), x, y);
+  let seed = 7;
+  const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+  for (let i = 0; i < 300; i++) {
+    if (i % 5 === 0) press(env, rnd(30), rnd(30), rnd(3) === 2 ? 2 : 0);
+    if (i % 11 === 0) env.win.dispatch('keydown', { key: String(1 + rnd(9)) });
+    if (i % 13 === 0) env.canvas.dispatch('wheel', { deltaY: rnd(2) ? 1 : -1 });
+    c.tick();
+    env.ui.tick();
+    env.ui.frame();
+  }
+  assert.ok(c.ticks() >= 300);
+});
