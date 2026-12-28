@@ -58,6 +58,9 @@ jobs:
       - name: Core and data for the web (build.py)
         run: python web/build.py
 
+      - name: Scenes for the web (scenes-build.py, from scenes/ and art/scenes)
+        run: python web/scenes-build.py
+
       - name: PC build of the core's game (the checksums of the web are compared with it)
         run: |
           mkdir -p core/built
