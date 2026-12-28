@@ -13,6 +13,9 @@ MEMORY {
     high (rw) : ORIGIN = 0xE000, LENGTH = 0x1FF0
     cold (rwx) : ORIGIN = 0xE000, LENGTH = 0x1800  /* the start of a war (game.h, COLD), in the place of the ways, f_dir */
     late (rwx) : ORIGIN = 0xEC00, LENGTH = 0x0C00  /* behind the ways: what never runs at the start (LATE), copied there after it */
+    musicx (rw) : ORIGIN = 0x04C0, LENGTH = 0x0040  /* $0400-$04BF is the player's (music.ld: 178 bytes, build.py checks): 64 more */
+    lowx (rw) : ORIGIN = 0x0500, LENGTH = 0x0100    /* $0500-$05FF: the player keeps none of it; view.c's table of letters in use */
+    threex (rw) : ORIGIN = 0x03E4, LENGTH = 0x001C  /* after .three (v_foot, v_mid), before the player: say_text's 24 letters */
     fields (r) : ORIGIN = 0x10000, LENGTH = 0x0200  /* host extraction only, outside TRIM(ram) */
 }
 REGION_ALIAS("c_readonly", ram)
@@ -30,6 +33,9 @@ SECTIONS {
     .two (NOLOAD) : { *(.bss.v_rec .bss.v_base .bss.v_fire) } > two        /* the start clears these two */
     .three (NOLOAD) : { *(.bss.v_foot .bss.v_mid) } > three
     .low (NOLOAD) : { *(.low) *(.bss.g_ev .bss.v_on .bss.v_x .bss.v_y .bss.b_hp) } > low
+    .musicx (NOLOAD) : { *(.bss.panel_start.buf) } > musicx    /* the start's buffer: cleared by nobody, filled before it is read */
+    .lowx (NOLOAD) : { *(.bss.used) } > lowx                  /* view.c clears it before it is read */
+    .threex (NOLOAD) : { *(.bss.say_text.w .bss.dot_on .bss.dot_x .bss.dot_y .bss.line_price) } > threex  /* filled before each use; dot_* and line_price are set before they are read */
     .lowcode : { *(.lowcode) } > ram
     INCLUDE c.ld
     .savefields : { __savefields_start = .; KEEP(*(.savefields.*)) } > fields

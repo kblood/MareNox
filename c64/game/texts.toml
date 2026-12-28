@@ -86,9 +86,39 @@ da = "Kræver"
 [lay_mine]
 en = "Lay mine"
 da = "Læg mine"
-[attack]
-en = "Our base is attacked!"
-da = "Basen bliver angrebet!"
+[attack_n]
+en = "Attack from north"
+da = "Angreb fra nord"
+[attack_ne]
+en = "Attack from north-east"
+da = "Angreb fra nordøst"
+[attack_e]
+en = "Attack from east"
+da = "Angreb fra øst"
+[attack_se]
+en = "Attack from south-east"
+da = "Angreb fra sydøst"
+[attack_s]
+en = "Attack from south"
+da = "Angreb fra syd"
+[attack_sw]
+en = "Attack from south-west"
+da = "Angreb fra sydvest"
+[attack_w]
+en = "Attack from west"
+da = "Angreb fra vest"
+[attack_nw]
+en = "Attack from north-west"
+da = "Angreb fra nordvest"
+[night]
+en = "Nox: the night comes"
+da = "Nox: natten kommer"
+[night_power]
+en = "No power at night"
+da = "Ingen strøm om natten"
+[build_next]
+en = "Build: press the hive"
+da = "Byg: tryk på bistaden"
 [again]
 en = "Press fire"
 da = "Tryk på knappen"

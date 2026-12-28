@@ -63,6 +63,10 @@ def music():
     run(tool("ld.lld"), "-e", "0", "-T", HERE / "music.ld", OUT / "music.o", "-o", OUT / "music.bin")
     elf = OUT / "music.bin.elf"
     sym = symbols(elf if elf.exists() else OUT / "music.bin")
+    vars_at = re.search(r"\.vars\s+\S+\s+([0-9a-f]+)\s+[0-9a-f]+\s+([0-9a-f]+)", subprocess.run(
+        [tool("llvm-readelf"), "-SW", str(elf)], check=True, capture_output=True, text=True).stdout)
+    if vars_at and int(vars_at.group(1), 16) + int(vars_at.group(2), 16) > 0x4C0:
+        raise SystemExit("the player's variables reach past $04BF: musicx and lowx (link.ld) lie there")
     player = (OUT / "music.bin").read_bytes()
     if len(player) > BANK // 2:
         raise SystemExit(f"the player (music.s) has {len(player)} bytes; its bank takes {BANK // 2}")

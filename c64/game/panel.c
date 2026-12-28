@@ -13,6 +13,7 @@ u8 lang = 1;
 u8 item_text[ITEMS], item_col[ITEMS];
 u8 line_text, line_col, line_two, line_two_col;
 u16 line_n1, line_n2;
+u8 line_price, dot_on, dot_x, dot_y;
 
 static u8 was_text[ITEMS], was_col[ITEMS];
 static u8 was_line, was_line_col, was_two, was_two_col, side_col;
@@ -131,8 +132,11 @@ void panel_mini(void)
         for (k = 0; k < 4; k++) {
             v <<= 2;
             c = all_seen ? 2 : fog[x >> 1];
+            o = occ[x];
+            if (!c && o && (o & NOX_BLD) && NOX_BSLOT(o & 0x7F) == ME) {
+                c = 1;                     /* our own buildings show from the start, before the fog is seen */
+            }
             if (c) {
-                o = occ[x];
                 if (!o) {
                     v |= 1;
                 } else if (o & NOX_BLD) {
@@ -146,6 +150,9 @@ void panel_mini(void)
             x++;
         }
         out[i] = v;
+    }
+    if (dot_on && y == dot_y && (frames & 8)) {       /* the attack's place: colour 3, blinking */
+        out[dot_x >> 2] = (u8)(out[dot_x >> 2] | (3 << ((3 - (dot_x & 3)) * 2)));
     }
     {
         u8 *to = PANEL_LETTERS + FIRST_MINI * 8 + ((u16)(y >> 3) << 6) + (y & 7);
@@ -265,7 +272,13 @@ void panel_words(void)
             say_number(1, 25, 4, 1, line_n1);
         }
         if (line_n2 != NO_NUMBER) {
-            say_number(1, 30, 4, 3, line_n2);
+            say_number(1, 32, 3, 3, line_n2 > 999 ? 999 : line_n2);
+        }
+        if (line_price && line_n1 != NO_NUMBER && line_n2 != NO_NUMBER) {   /* the signs: S for sand, H for helium (code = char - 32) */
+            rows[1][23] = 'S' - 32;
+            COL_OF(rows[1])[23] = 1;
+            rows[1][30] = 'H' - 32;
+            COL_OF(rows[1])[30] = 3;
         }
     }
 }

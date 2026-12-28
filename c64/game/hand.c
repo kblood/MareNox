@@ -42,7 +42,39 @@ static u8 last_unit, last_time;           /* for the second press */
 static u8 dragging, over;
 static u8 quiet;                          /* ticks until the next cry of alarm */
 extern u8 g_alarm[2];                     /* core/nox_int.h: a building was hit */
+extern u8 g_alx[2], g_aly[2];             /* core/nox_int.h: by whom (the unit's place) */
+static u8 night_named, night_said, pow_was, hive_here;   /* the night's name once a war; its word of power each night; a hive of ours */
 static u8 chosen_kinds(void);
+
+static u8 own_kind(u8 kind)   /* a building of ours of this kind, standing or not */
+{
+    u8 b;
+    for (b = 0; b < NOX_BLDS; b++) {
+        if (b_kind[b] == kind && NOX_BSLOT(b) == ME) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The words of an attack: from which side of our core the attacker stands (the first building is ours: the core). */
+static u8 attack_text(void)
+{
+    static const u8 SIDE[9] = {T_ATTACK_NW, T_ATTACK_NE, T_ATTACK_N, T_ATTACK_SW, T_ATTACK_SE, T_ATTACK_S,
+                               T_ATTACK_W, T_ATTACK_E, T_ATTACK_N};
+    u8 ns = 2, ew = 2;                    /* 0 north or west, 1 south or east, 2 level with the core */
+    if (g_aly[ME] + 3 < b_y[0]) {
+        ns = 0;
+    } else if (g_aly[ME] > b_y[0] + 3) {
+        ns = 1;
+    }
+    if (g_alx[ME] + 3 < b_x[0]) {
+        ew = 0;
+    } else if (g_alx[ME] > b_x[0] + 3) {
+        ew = 1;
+    }
+    return SIDE[ns * 3 + ew];
+}
 
 static void message(u8 text, u8 col, u8 sound)
 {
@@ -580,14 +612,43 @@ void hand_tick(void)
     }
     if (quiet) {
         quiet--;
+        if (!quiet) {
+            dot_on = 0;
+        }
     } else if (g_alarm[ME] && !demo) {
-        message(T_ATTACK, RED, SFX_NO);
+        message(attack_text(), RED, SFX_NO);
         quiet = 150;
+        dot_on = 1;
+        dot_x = g_alx[ME];
+        dot_y = g_aly[ME];
     }
     if (!demo) {
         g_alarm[ME] = 0;
     }
+    if (!demo && (count & 15) == 0) {          /* once in 16 ticks: the building loops are long */
+        {
+            u8 dark = 0, b;
+            hive_here = own_kind(NOX_B_HIVE);
+            for (b = 0; b < NOX_BLDS; b++) {      /* the night over one of our houses */
+                if (b_kind[b] != NOX_NONE && NOX_BSLOT(b) == ME && NOX_DARK(b_y[b])) {
+                    dark = 1;
+                }
+            }
+            if (dark && !night_named) {
+                night_named = 1;
+                message(T_NIGHT, WHITE, 0);
+            }
+            if (!dark) {
+                night_said = 0;
+            } else if (pow_was > g_made[ME] && !night_said) {
+                night_said = 1;
+                message(T_NIGHT_POWER, WHITE, 0);
+            }
+            pow_was = g_made[ME];
+        }
+    }
     line_two = NO_TEXT;
+    line_price = 0;
     line_n1 = line_n2 = NO_NUMBER;
     line_col = YELLOW;
     if (nox_winner() != NOX_NONE && !demo) {
@@ -618,6 +679,7 @@ void hand_tick(void)
     } else if (over != NOX_NONE && (item_do[over] == DO_BUILD || item_do[over] == DO_MAKE)) {
         k = item_arg[over];
         line_text = item_text[over];
+        line_price = 1;
         line_n1 = item_do[over] == DO_BUILD ? nox_b_sand[k] : nox_u_sand[k];
         line_n2 = item_do[over] == DO_BUILD ? nox_b_helium[k] : nox_u_helium[k];
     } else if (n) {
@@ -631,7 +693,7 @@ void hand_tick(void)
         line_n1 = b_hp[bld_now];
         line_n2 = b_qn[bld_now];
     } else {
-        line_text = T_BUILD;
+        line_text = hive_here ? T_BUILD_NEXT : T_BUILD;
     }
     if (hand_y < 160) {
         u8 tx = (u8)(vx + (hand_x >> 2)) >> 1, ty = (u8)(vy + (hand_y >> 3)) >> 1;
@@ -656,6 +718,8 @@ COLD void hand_start(void)
     n_sel = 0;
     bld_now = placing = aiming = last_unit = NOX_NONE;
     msg_time = quiet = radio_time = 0;
+    night_named = night_said = pow_was = hive_here = 0;
+    dot_on = 0;
     dragging = 0;
     hand_ev = 0;
     corner(0);
