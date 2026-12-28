@@ -152,8 +152,11 @@ def play(g):
     g.press(6 * 8 + 4, 3 * 16 + 8)
     time.sleep(6)
     g.shot("4-building")
-    g.joy(RIGHT | DOWN, 6)
-    g.joy(0, 0.5)
+    for _ in range(2):                                           # a push that does not move the window (VICE in real time): once more
+        g.joy(RIGHT | DOWN, 6)
+        g.joy(0, 0.5)
+        if g.at("vx") > 5 and g.at("vy") > 5:
+            break
     check(g.at("vx") > 5 and g.at("vy") > 5, f"the window scrolls, to {g.at('vx')},{g.at('vy')}")
     g.shot("5-scrolled")
     does = [g.at(g.sym["item_do"] + i) for i in range(9)]
