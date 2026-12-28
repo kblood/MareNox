@@ -331,11 +331,16 @@ static void tick(void)
     if (ticks % CHECK_EVERY == 0)
         told[TELL_FIRST + ticks / CHECK_EVERY - 1] = nox_checksum();
     next_tick = frames + TICK_FRAMES;
-    if (ticks == WAR_TICKS) {
-        told[TELL_COUNT] = WAR_TICKS / CHECK_EVERY;
-        tell_done();
-        war_done = 1;
-    }
+}
+
+/* The end: the time is final, and the processor holds at once, so the test reads the registers in the hold. D0 is the time of
+   the rules, D1 the orders the hand gave, D2 the clicks that chose (the test prints them in the registers). Before, the hold
+   came after a whole picture's redraw, and the test read the registers in the redraw: a time of 0 in D0 (run 52262601505). */
+static void war_hold(void)
+{
+    __asm__ __volatile__("moveq #0,%%d1\n\tmove.w %0,%%d1\n\tmoveq #0,%%d2\n\tmove.w %1,%%d2"
+                         : : "g"(told[TELL_ORDERS]), "g"(told[TELL_CHOICE]) : "d1", "d2");
+    tell_hold();
 }
 
 int main(void)
@@ -360,10 +365,14 @@ int main(void)
         hand_frame();
         if (ticks < WAR_TICKS && frames >= next_tick)
             tick();
-        redraw();
+        redraw();                    /* the last tick is drawn too, before the end */
         paint_night();
+        if (ticks == WAR_TICKS)
+            war_done = 1;
     }
+    told[TELL_COUNT] = WAR_TICKS / CHECK_EVERY;
+    tell_done();                     /* sets told word 8: the test then reads the registers in war_hold */
     for (;;)
-        tell_hold();                 /* D0 = the time of the rules, as the bench holds it */
+        war_hold();
     return 0;
 }
