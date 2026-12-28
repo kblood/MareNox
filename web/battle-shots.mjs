@@ -15,8 +15,9 @@ const PLAN = [
 const DESK = { width: 1280, height: 720 };
 const PICTURE_EVERY = 300;     // ticks: 30 s of game time
 const FIGHTERS = 10;
-const FIGHT_BY = 3000;         // ticks (5 min): the fighters are made by then, or the attack goes on with what there is
-const BATTLE_TICKS = 6000;     // ticks (10 min): the battle is stopped there
+const FIGHT_BY = 4500;         // ticks (7.5 min): the fighters are made by then, or the attack goes on with what there is
+const COLLECT_FOR = 1200;      // ticks (2 min) to get the collectors; a side that cannot get them goes on without
+const BATTLE_TICKS = 7200;     // ticks (12 min): the battle is stopped there
 
 // Page-side probes: each is a plain function of one argument (or none), sent to the page as its source text.
 const probes = {
@@ -187,7 +188,9 @@ async function playSide({ openPage, shot, check, step, a, log }) {
     const collectIds = plan.collect.map((n) => n.toLowerCase());
     const ownIds = [plan.main.toLowerCase(), ...collectIds, ...plan.build.map((n) => n.toLowerCase()), plan.fight.toLowerCase()];
     let collected = 0;
-    for (let round = 0; round < 60 && collected < 2 && !st.over; round++) {
+    const collectBy = (await T(() => nox.core.ticks())) + COLLECT_FOR;
+    for (;;) {
+      if (collected >= 2 || st.over || (await T(() => nox.core.ticks())) >= collectBy) break;
       let did = false;
       for (const id of ownIds) {
         if (!(await chooseKind(id))) continue;
@@ -269,7 +272,7 @@ async function playSide({ openPage, shot, check, step, a, log }) {
     }
 
     // ---- the rest of the battle, a picture every 30 s, until the end or 10 minutes ----
-    await run(null, null, BATTLE_TICKS);
+    await run(null, null, Math.max(0, BATTLE_TICKS - (await T(() => nox.core.ticks()))));
     if (st.over || (await T(probes.over))) {
       await picture('end');
       step('the battle ends (a side has won)');
