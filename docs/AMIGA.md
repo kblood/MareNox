@@ -24,7 +24,7 @@ free ROM, fetched on GitHub Actions only.
   the A1200's program, then the files. Each program is linked at its base (`amiga/boot/program.ld`, `PROGBASE` replaced by
   `make.py`): code and read-only data, then initialised data, the bss, and a 16 KB stack. `make.py` writes the disk offset, the
   file length and the memory size of each program into the table, and the checksum.
-- The test disks are `bench-<part>.adf`, `view.adf` and the game's `mare-nox-amiga.adf` (the war): one file each, both machines.
+- The test disks are `bench-<part>.adf`, `view.adf`, `war-check.adf` (the war) and `campaign-test.adf`; the game is `mare-nox-amiga.adf`.
 - Chip memory is not used by the bench at all (no DMA, no screen). The bench's numbers sit in the program's own data as the
   **told words**: eight marks, then `done`, the timer total, the tick count, the number count and the numbers.
 
@@ -158,6 +158,38 @@ is read in the hold now (see the war below).
 - **Redraw only what changed**: the picture scans its tiles only after a tick, a click, a move of the window or a turn of the unit
   step (fog, ground, buildings, units and selection are the only things a key holds). A picture with none of them costs a few
   dozen instructions.
+
+## The game (step 3): title, campaign, free war (`amiga/game/`, lane amiga-campaign)
+- Three disks from `make.py game`: `war-check.adf` (the war test of the section above, `-DWAR_TEST`), `campaign-test.adf`
+  (`-DCAMP_TEST`: the key Help wins a war, for the test) and `mare-nox-amiga.adf` (the game). All carry the same files.
+- **The files** (`disk/campaign_files.py`, `disk/assets.py`): `words` (the menus' words, English and Danish, in the order of
+  `pc/words.toml`; `words_ids.h` gives `AW_*` ids), `mission-00` .. `mission-17` (the rules, the map, the words and the goal of
+  each mission, as `core/missions.py` has them), `logo` and `logo-palette`, and the story (`scenes`, `pic-NN`, `palette`, `font`).
+- **The data area** (`game/disk.c`): the files are loaded into slow memory at `$C00000` on the A500 (256 KB room) and into the
+  chip memory at `$160000` on the A1200. The campaign's files are read once and kept.
+- **The screen** (`game/screen.c`): one 320 x 256 screen, five planes; the picture (160 x 152, doubled) at the top, the text
+  below. **Input** (`game/input.c`): the mouse, the buttons and the keys, read once a picture; the hand takes the pointer from it.
+- **The flow** (`game/main.c`, `game/campaign.c`): the title (picture, logo, Campaign / Free war / How to play / Language), the
+  sides, six missions each (won ones marked, the next one open after a win), each mission: its story, the goal page, the war
+  (`core/mission.c`), the win or the defeat, the win's story; the last one of a side plays its end. Free war: the sides, the
+  map, the computer's level, Start. Esc leaves a war (nothing counted).
+- **Progress** is kept while the machine is on. It is not written to a disk yet.
+- **The story** (`game/scene.c`): pictures, words, waits, the choices and the music call; the parts, faces and effects are not drawn.
+- **Sound**: `game/sfx.c` has the three calls (tune, effect, frame) and no sound yet; the tunes are named at their places
+  (`title`, `briefing`, `calm`, `battle`, `victory`, `defeat`).
+- **Loading** shows stripes: a white screen with one more stripe for each file that came; a red one is a missing file, and a
+  stripe that stops is the place. The A500 takes about 100 s to load everything (68000, unpacking): the stripes come at 60 s and
+  90 s in CI (run 52293489526, A500 with one megabyte).
+- **Memory** (`make.py`, printed by `game`): the campaign's program is 258 368 bytes in memory (image, bss, an 8 KB stack), linked at
+  `$40000`; the A500's chip memory above `$40000` is 262 144 bytes, so there are 3 776 bytes to spare. The build refuses a program
+  that does not fit. Sound's chip data (about 11.5 KB) does not fit there, so it has to go to slow memory.
+- **What 512 KB of chip alone lacks**: the data area. Without slow memory at `$C00000` there is nowhere for the words, the
+  missions, the story and the pictures (about 150 KB), so the campaign cannot run; the war can (`war-check.adf` loads nothing).
+  The default A500 in CI has no slow memory at `$C00000` either: the words (packed, read back by the unpacker) do not load there.
+  CI runs the campaign on the one-megabyte setting (512 KB chip, 512 KB slow) and on the A1200.
+- **CI** (`.github/workflows/amiga.yml`): the campaign test (`campaign.orders`, `make.py check campaign`): the title, the sides,
+  Mandate's mission 1 (story, goal, war), Help wins, the win's story and the next mission's, Esc back to the missions and the
+  title. The pictures are in the artifact (`test-results/amiga/campaign-*`).
 
 ## The picture (step 2): `amiga/view/`
 - **Pictures** (`convert.py`, PC side): every 2 x 2 block of a fine tile has one colour, so the top left dot is the block's colour and
