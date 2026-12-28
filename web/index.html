@@ -66,8 +66,9 @@
     .game-bar .mn-btn { padding: 0 4px; font-size: 13px; min-width: 44px; min-height: 44px; white-space: nowrap; }
     .game-bar .mn-btn.game-speed { min-width: 44px; }                           /* x1 x2 x4: 44 px wide as well */
     .game-clock { padding: 0 4px; font-size: 13px; min-height: 44px; box-sizing: border-box; display: flex; align-items: center; white-space: nowrap; }
-    .mn-root .cmp-goal { left: 8px; top: 56px; max-width: calc(100% - 16px); font-size: 13px; }   /* under the bar, 6 + 44 + 6 */
-    .mn-root .cmp-task { left: 8px; top: 96px; max-width: calc(100% - 16px); font-size: 13px; }
+    .game-bar .game-clock { position: absolute; right: 0; top: 50px; }   /* not in the row: the map's top right, under the bar (6 + 44) */
+    .mn-root .cmp-goal { left: 8px; top: 56px; max-width: calc(100% - 92px); font-size: 13px; }   /* under the bar, 6 + 44 + 6 */
+    .mn-root .cmp-task { left: 8px; top: 108px; max-width: calc(100% - 16px); font-size: 13px; }
     .mn-root .cmp-strip { width: calc(100% - 16px); max-width: 360px; font-size: 14px; }
     .end { width: calc(100% - 24px); max-width: 400px; min-width: 0; padding: 14px 16px; top: 60px; transform: translateX(-50%); max-height: calc(55vh - 66px); overflow-y: auto; }   /* the map's part of the screen, under the bar: not over the panel */
     .end-title { font-size: 22px; }

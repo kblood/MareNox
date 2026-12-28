@@ -49,7 +49,15 @@
 @media (max-width: 720px) {
   .mn-root { flex-direction: column; }
   .mn-panel { flex: 0 0 auto; width: 100%; max-height: calc(45vh - 56px); font-size: 13px; border-left: 0; border-top: 3px solid #1f93a8; }   /* the top bar (6 + 44) and this panel: under 45 % of the height */
-  .mn-mini { width: 120px; height: 120px; }
+  /* the panel under the map, 324 px at 844 high: the small map and the words side by side, so the list shows its first rows */
+  .mn-panel { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-content: start; gap: 6px; }
+  .mn-mini { width: 120px; height: 120px; grid-row: 1 / span 3; grid-column: 1; align-self: start; }
+  .mn-stock, .mn-hint, .mn-what { grid-column: 2; }
+  .mn-sel, .mn-cmd, .mn-build, .mn-msgs, .mn-tools { grid-column: 1 / -1; }
+  .mn-sel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; align-items: center; }
+  .mn-sel > .mn-pic { grid-row: 1 / span 2; grid-column: 1; }
+  .mn-sel > .mn-title, .mn-sel > .mn-line { grid-column: 2; }
+  .mn-sel > .mn-bar { grid-column: 1 / -1; }
   .mn-hint { min-height: 1.3em; }                  /* no empty line kept for a hint on a phone */
   .mn-what { min-height: 0; }
   .mn-btn { min-height: 44px; }                    /* a phone's buttons are at least 44 px high */

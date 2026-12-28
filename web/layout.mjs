@@ -76,7 +76,7 @@ function probe({ kind, vw, vh }) {
   if (kind === 'war' || kind === 'end') {
     const bar = app.querySelector('.game-bar');
     if (bar) {
-      const kids = [...bar.children].filter(shown);
+      const kids = [...bar.children].filter((k) => shown(k) && !k.classList.contains('game-clock'));   // the clock on a phone sits under the bar
       // one row: every part of the bar reaches the same line (the lowest top is above the highest bottom)
       const rs = kids.map(rect);
       const lowTop = Math.max(...rs.map((r) => r.top)), highBottom = Math.min(...rs.map((r) => r.bottom));
