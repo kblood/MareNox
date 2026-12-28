@@ -22,6 +22,7 @@
 
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
 #define DMACONR 0x002
+#define VPOSR 0x004
 #define VHPOSR 0x006
 #define COP1LCH 0x080
 #define COP1LCL 0x082
@@ -312,11 +313,18 @@ static void build_copper(void)
     copper[217] = 0xFFFE;
 }
 
+/* The line of the beam: 9 bits, bit 8 in VPOSR bit 0 (VHPOSR gives the other 8). Line 1 and line 257 both have 1 in the
+   8 bits of VHPOSR, so the loop used to run twice a picture; one picture is one pass now. */
+static nox_u16 vpos(void)
+{
+    return (nox_u16)(((REG(VPOSR) & 1) << 8) | ((REG(VHPOSR) >> 8) & 0xFF));
+}
+
 static void wait_frame(void)
 {
-    while (((REG(VHPOSR) >> 8) & 0xFF) != 1)
+    while (vpos() != 1)
         ;
-    while (((REG(VHPOSR) >> 8) & 0xFF) == 1)
+    while (vpos() == 1)
         ;
 }
 
