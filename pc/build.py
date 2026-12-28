@@ -3,12 +3,25 @@
   python pc/build.py head            pc/built/head(.exe): the whole game without a window; plays a script (pc/head.c)
   python pc/build.py test NAME       pc/built/test-NAME(.exe): pc/test/NAME.c with base.c, head.c, the core and the files its first line names:
                                      /* with: view.c quiet */     quiet: pc/test/quiet.c, a sound that makes none
+  python pc/build.py sdl             pc/built/marenox(.exe): the program with a window (pc/sdl.c, SDL2), for this machine.
+                                     Linux: SDL2 from pkg-config (libsdl2-dev), the program looks for libSDL2 beside itself first.
+                                     Windows: clang with the SDL2 VC package; with gcc, the mingw package.
+  python pc/build.py win64           pc/built/win64/marenox.exe: the same program for Windows, cross-built with mingw-w64
+                                     (x86_64-w64-mingw32-gcc, or CC_WIN64), no console window, with the icon.
+Game parts: pc/game.c and the others when they exist (view, hand, snd, story), else pc/test/ground.c as the program
+(and pc/test/quiet.c for the sound when snd.c is not there yet).
+SDL2 2.32.10: the official development package, downloaded into SDL2_DIR (or the cache: MARENOX_CACHE, else
+%LOCALAPPDATA%/marenox-build, else ~/.cache/marenox-build; never inside the repository), checked by sha256 before it is used.
 CC names the compiler (default: clang, then gcc). MARENOX.DAT is made by pc/pack.py."""
+import hashlib
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
+import urllib.request
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -18,6 +31,13 @@ OUT = HERE / "built"
 CORE = [ROOT / "core" / f"{n}.c" for n in ("nox", "see", "way", "move", "fight", "work", "ai", "tables", "mission")]
 GAME = [HERE / f"{n}.c" for n in ("base", "view", "hand", "snd", "story", "game")]
 FLAGS = ["-std=c89", "-O2", "-Wall", "-Wextra", "-pedantic", "-Werror", "-DNOX_MISSIONS"]
+SDL_VERSION = "2.32.10"
+SDL_URL = f"https://github.com/libsdl-org/SDL/releases/download/release-{SDL_VERSION}/"
+SDL_PACKS = {                             # the official packages of SDL2 (libsdl.org, GitHub releases), pinned by sha256
+    "VC": (f"SDL2-devel-{SDL_VERSION}-VC.zip", "af347939395a58b365846aaea27391e69f9ec9d4dd650d6ac40802159b418a6e"),
+    "mingw": (f"SDL2-devel-{SDL_VERSION}-mingw.tar.gz", "83a5d74012311edc3c0d40ea6faecbe57ad692aa033fa5dc273cc937e3938ff2"),
+}
+ICON_SRC = ROOT / "art" / "quorum" / "fine" / "units" / "lance.png"     # its first 32 x 32 picture: the N unit, move a
 
 
 def compiler():
@@ -27,8 +47,18 @@ def compiler():
     sys.exit("no C compiler: set CC")
 
 
-def build(name, sources, flags=()):
-    cc, obj = compiler(), OUT / "obj" / name
+def tool(names, *fallbacks):
+    """the first of these tools that exists, or None"""
+    for c in list(names) + list(fallbacks):
+        found = shutil.which(c) or (c if Path(c).is_file() else None)
+        if found:
+            return found
+    return None
+
+
+def build(name, sources, flags=(), links=(), exe=None, cc=None):
+    cc = cc or compiler()
+    obj = OUT / "obj" / name
     obj.mkdir(parents=True, exist_ok=True)
 
     def one(src):
@@ -41,12 +71,166 @@ def build(name, sources, flags=()):
         done = list(pool.map(one, sources))
     if any(code for _, code, _ in done):
         sys.exit("".join(text for _, _, text in done))
-    exe = OUT / (name + (".exe" if os.name == "nt" else ""))
-    r = subprocess.run([cc, *(o for o, _, _ in done), "-o", str(exe)], capture_output=True, text=True)
+    exe = exe or OUT / (name + (".exe" if os.name == "nt" else ""))
+    exe.parent.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run([cc, *(o for o, _, _ in done), *links, "-o", str(exe)], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stdout + r.stderr)
     print(exe.relative_to(ROOT).as_posix())
     return exe
+
+
+# ---- SDL2 ----
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def cache_folder():
+    if os.environ.get("MARENOX_CACHE"):
+        return Path(os.environ["MARENOX_CACHE"])
+    if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+        return Path(os.environ["LOCALAPPDATA"]) / "marenox-build"
+    return Path.home() / ".cache" / "marenox-build"
+
+
+def sdl_files(kind):
+    """The unpacked package ("VC" or "mingw") in SDL2_DIR or the cache: downloaded and checked when it is not there yet."""
+    name, want = SDL_PACKS[kind]
+    base = Path(os.environ["SDL2_DIR"]) if os.environ.get("SDL2_DIR") else cache_folder()
+    base = base.resolve()
+    if base == ROOT or ROOT in base.parents:
+        sys.exit("SDL2_DIR must lie outside the repository")
+    base.mkdir(parents=True, exist_ok=True)
+    dest = base / f"SDL2-{kind}"
+    if dest.exists():
+        return dest
+    archive = base / name
+    if not (archive.exists() and sha256(archive) == want):
+        print(f"downloading {SDL_URL}{name}")
+        part = base / (name + ".part")
+        with urllib.request.urlopen(SDL_URL + name, timeout=300) as r, open(part, "wb") as f:
+            shutil.copyfileobj(r, f)
+        if sha256(part) != want:
+            part.unlink()
+            sys.exit(f"{name}: the checksum differs from the pinned one in pc/build.py")
+        part.replace(archive)
+    tmp = base / f"SDL2-{kind}.tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir()
+    if name.endswith(".zip"):
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(tmp)
+    else:
+        with tarfile.open(archive) as t:
+            t.extractall(tmp, filter="data")
+    (top,) = list(tmp.iterdir())          # the archive's one folder: SDL2-2.32.10
+    top.rename(dest)
+    shutil.rmtree(tmp)
+    return dest
+
+
+def sdl_native_linux():
+    pk = shutil.which("pkg-config")
+    if not pk:
+        sys.exit("pkg-config not found: install libsdl2-dev")
+    got = subprocess.run([pk, "--cflags", "--libs", "sdl2"], capture_output=True, text=True)
+    if got.returncode:
+        sys.exit("SDL2 not found: install libsdl2-dev")
+    cflags = [w for w in got.stdout.split() if w.startswith("-I") or w.startswith("-D")]
+    libs = [w for w in got.stdout.split() if not (w.startswith("-I") or w.startswith("-D"))]
+    return cflags, libs + ["-Wl,-rpath,$ORIGIN"], None
+
+
+def sdl_package(kind, root_rel, lib_rel, dll_rel):
+    """flags to compile with, the import library to link, and the DLL that goes beside the program"""
+    root = sdl_files(kind) / root_rel
+    inc = root / "include"
+    if (inc / "SDL2" / "SDL.h").exists():
+        inc = inc / "SDL2"
+    return ["-isystem", str(inc)], [str(root / lib_rel)], root / dll_rel
+
+
+def icons(folder):
+    """marenox.png (256 x 256) and marenox.ico in folder: ICON_SRC's first picture, each dot made 8 times as large, never smoothed"""
+    from PIL import Image
+    folder.mkdir(parents=True, exist_ok=True)
+    im = Image.open(ICON_SRC).convert("RGBA").crop((0, 0, 32, 32)).resize((256, 256), Image.NEAREST)
+    im.save(folder / "marenox.png")
+    im.save(folder / "marenox.ico", sizes=[(256, 256), (32, 32), (16, 16)])
+    return folder / "marenox.png"
+
+
+def icon_object(cc, folder):
+    """the exe's icon as an object to link: windres (mingw) or llvm-rc (clang); None when there is no tool"""
+    icons(folder)
+    (folder / "marenox.rc").write_text('1 ICON "marenox.ico"\n', encoding="ascii")
+    p = Path(cc)
+    windres = tool([str(p.with_name(p.name.replace("gcc", "windres")))] if "gcc" in p.name else [], "windres")
+    if windres:
+        out = folder / "marenox-icon.o"
+        r = subprocess.run([windres, "-O", "coff", "marenox.rc", "-o", str(out)], cwd=folder, capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(r.stdout + r.stderr)
+        return out
+    rc = tool(["llvm-rc"], "C:/Program Files/LLVM/bin/llvm-rc.exe")
+    if rc:
+        out = folder / "marenox-icon.res"
+        r = subprocess.run([rc, "/FO", str(out), "marenox.rc"], cwd=folder, capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(r.stdout + r.stderr)
+        return out
+    print("no resource compiler (windres, llvm-rc): the exe gets no icon")
+    return None
+
+
+def sdl_program(target):
+    icon = None
+    if target == "win64":
+        cc = os.environ.get("CC_WIN64") or "x86_64-w64-mingw32-gcc"
+        if not shutil.which(cc):
+            sys.exit(f"no {cc}: install mingw-w64 (gcc-mingw-w64-x86-64) or set CC_WIN64")
+        cflags, links, dll = sdl_package("mingw", "x86_64-w64-mingw32", "lib/libSDL2.dll.a", "bin/SDL2.dll")
+        links = links + ["-mwindows", "-static-libgcc"]
+        folder, name = OUT / "win64", "win64"
+        exe = folder / "marenox.exe"
+        icon = icon_object(cc, folder)
+    elif os.name == "nt":
+        cc = compiler()
+        if "gcc" in Path(cc).name:
+            cflags, links, dll = sdl_package("mingw", "x86_64-w64-mingw32", "lib/libSDL2.dll.a", "bin/SDL2.dll")
+        else:
+            cflags, links, dll = sdl_package("VC", ".", "lib/x64/SDL2.lib", "lib/x64/SDL2.dll")
+            cflags = cflags + ["-Dinline=__inline"]    # clang's intrin.h, which SDL's headers include, says inline; C89 has __inline there
+        folder, name = OUT, "sdl"
+        exe = OUT / "marenox.exe"
+        icon = icon_object(cc, folder)
+    else:
+        cc = compiler()
+        cflags, links, dll = sdl_native_linux()
+        folder, name = OUT, "sdl"
+        exe = OUT / "marenox"
+    folder.mkdir(parents=True, exist_ok=True)
+    if dll:
+        shutil.copy2(dll, folder / "SDL2.dll")
+    sources = CORE + [HERE / "base.c", HERE / "sdl.c"] + game_sources()
+    return build(name, sources, flags=cflags, links=links + ([icon] if icon else []), exe=exe, cc=cc)
+
+
+def game_sources():
+    """the game's parts that exist; the ground test stands in as the program until pc/game.c does"""
+    if (HERE / "game.c").exists():
+        parts = [HERE / f"{n}.c" for n in ("view", "hand", "snd", "story", "game") if (HERE / f"{n}.c").exists()]
+    else:
+        parts = [HERE / "test" / "ground.c"]
+        if (HERE / "snd.c").exists():
+            parts.append(HERE / "snd.c")
+    if not (HERE / "snd.c").exists():
+        parts.append(HERE / "test" / "quiet.c")
+    return parts
 
 
 def main(argv):
@@ -58,6 +242,8 @@ def main(argv):
         m = re.match(r"/\* with: (.*?) \*/", src.read_text(encoding="utf-8"))
         more = [HERE / "test" / "quiet.c" if w == "quiet" else HERE / w for w in (m.group(1).split() if m else [])]
         build("test-" + argv[1], CORE + [HERE / "base.c", HERE / "head.c", src] + more)
+    elif argv in (["sdl"], ["win64"]):
+        sdl_program(argv[0])
     else:
         sys.exit(__doc__)
 
