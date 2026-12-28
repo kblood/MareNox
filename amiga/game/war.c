@@ -288,7 +288,7 @@ static void redraw(void)
     need_draw = 0;
     drawn_step = step;
     find_place_state();
-    for (ty = 0; ty < WIN_H; ty++)
+    for (ty = 0; ty < WIN_H; ty++) {
         for (tx = 0; tx < WIN_W; tx++) {
             unsigned long k = want(tx, ty);
             if (k != shown[ty * WIN_W + tx]) {
@@ -296,6 +296,8 @@ static void redraw(void)
                 shown[ty * WIN_W + tx] = k;
             }
         }
+        in_poll();
+    }
 }
 
 static void forget_all(void)
@@ -424,6 +426,7 @@ static void panel_begin(void)
     for (p = 0; p < PLANES; p++)
         cv.bits[p] = scr_bits[p];
     cv.writes = 0;
+    cv.poll = in_poll;
     mm_reset();
     for (i = 0; i < PLANES; i++) {
         int line;

@@ -146,18 +146,18 @@ static void right_click(int x, int y)
 }
 
 /* The left button went up: a click, or a box when it was dragged from the map. */
-static void left_up(void)
+static void left_up(int x, int y)
 {
-    int dx = mx - press_x, dy = my - press_y;
+    int dx = x - press_x, dy = y - press_y;
     if (dx < 0) dx = -dx;
     if (dy < 0) dy = -dy;
     if (dx > DRAG || dy > DRAG) {
         if (on_window(press_x, press_y))
-            pnl_box(press_x, press_y, mx, my, 0);
+            pnl_box(press_x, press_y, x, y, 0);
         picture_changed();
         return;
     }
-    click(mx, my);
+    click(x, y);
 }
 
 /* A key of the Amiga: the panel's code, or 0 when it is not the panel's (then the caller has it). */
@@ -230,24 +230,24 @@ static void edge_scroll(void)
 
 void hand_frame(void)
 {
-    int cx, cy;
+    int cx, cy, x, y;
     mx = in_x();
     my = in_y();
     told[TELL_MOUSE_X] = (nox_u16)mx;
     told[TELL_MOUSE_Y] = (nox_u16)my;
     place_pointer();
     pnl_point(mx, my);
-    if (in_left_press()) {
+    if (in_edge(IN_LEFT_DOWN, &x, &y)) {
         press_on = 1;
-        press_x = mx;
-        press_y = my;
+        press_x = x;
+        press_y = y;
     }
-    if (in_left_release() && press_on) {
+    if (in_edge(IN_LEFT_UP, &x, &y) && press_on) {
         press_on = 0;
-        left_up();
+        left_up(x, y);
     }
-    if (in_right_press())
-        right_click(mx, my);
+    if (in_edge(IN_RIGHT_DOWN, &x, &y))
+        right_click(x, y);
     keys();
     edge_scroll();
     pnl_cam(&cx, &cy);

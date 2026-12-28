@@ -1133,7 +1133,7 @@ static void draw_top(pnl_canvas *cv)
     if (secs >= 0) {
         int mins = secs / 60, k = 0, tn;
         nox_u8 t[12];
-        g = st.word(AW_TIME_LEFT, lang, &w);
+        g = st.word(AW_TIME, lang, &w);
         x = g ? pnl_text(cv, 176, y, g, w, PC_WHITE) : 176;
         tn = num_glyphs(t, mins);
         t[tn++] = 26;                               /* ':' */
@@ -1368,6 +1368,7 @@ static void draw_cells(pnl_canvas *cv)
         }
         if (!fresh(sig, &sig_cell[i])) continue;
         draw_cell(cv, i, idx);
+        if (cv->poll) cv->poll();
     }
 }
 
@@ -1387,8 +1388,11 @@ void pnl_draw(pnl_canvas *cv)
         }
     }
     draw_top(cv);
+    if (cv->poll) cv->poll();
     draw_msgs(cv);
+    if (cv->poll) cv->poll();
     draw_chosen(cv);
+    if (cv->poll) cv->poll();
     draw_tabs(cv);
     draw_cells(cv);
 }

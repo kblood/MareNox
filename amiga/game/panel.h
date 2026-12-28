@@ -66,6 +66,7 @@ typedef struct pnl_canvas {
     nox_u16 *bits[PNL_PLANES];
     int row;                          /* words in a line */
     unsigned long writes;
+    void (*poll)(void);                /* optional input sample between draw regions */
 } pnl_canvas;
 
 /* Drawing: x, y are screen dots. A fill of a colour (bit p of colour is plane p); a glyph of the font (8 rows, bit 7 the left

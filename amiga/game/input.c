@@ -19,7 +19,11 @@
 
 static int mx, my;
 static nox_u8 prev_jx, prev_jy;
-static int left, right, left_hit, left_up, right_hit;
+static int left, right;
+struct edge {
+    int x, y, ready;
+};
+static struct edge pending[IN_EDGES], current[IN_EDGES];
 static int keys[KEYS], keys_n;
 
 /* The handshake holds the serial line low for a while. The loop's counter is volatile: GCC at -Os deletes a plain empty loop,
@@ -55,11 +59,18 @@ void in_start(void)
     prev_jy = (nox_u8)(joy >> 8);
     mx = SCREEN_W / 2;
     my = SCREEN_H / 2;
-    left = right = left_hit = left_up = right_hit = 0;
-    keys_n = 0;
+    left = right = 0;
+    in_flush();
 }
 
-void in_frame(void)
+static void record_edge(int edge)
+{
+    pending[edge].x = mx;
+    pending[edge].y = my;
+    pending[edge].ready = 1;
+}
+
+void in_poll(void)
 {
     nox_u16 joy = REG(JOY0DAT);
     nox_u8 jx = (nox_u8)(joy & 0xFF), jy = (nox_u8)(joy >> 8);
@@ -84,9 +95,10 @@ void in_frame(void)
     if (my > SCREEN_H - 1)
         my = SCREEN_H - 1;
 
-    left_hit = now_left && !left;
-    left_up = !now_left && left;
-    right_hit = now_right && !right;
+    if (now_left != left)
+        record_edge(now_left ? IN_LEFT_DOWN : IN_LEFT_UP);
+    if (now_right && !right)
+        record_edge(IN_RIGHT_DOWN);
     left = now_left;
     right = now_right;
 
@@ -95,6 +107,18 @@ void in_frame(void)
         nox_u8 byte = CIAA_SDR;
         handshake();
         key_event(byte);
+    }
+}
+
+void in_frame(void)
+{
+    int i;
+    in_poll();
+    for (i = 0; i < IN_EDGES; i++) {
+        current[i].x = pending[i].x;
+        current[i].y = pending[i].y;
+        current[i].ready = pending[i].ready;
+        pending[i].ready = 0;
     }
 }
 
@@ -115,17 +139,26 @@ int in_left(void)
 
 int in_left_press(void)
 {
-    return left_hit;
+    return current[IN_LEFT_DOWN].ready;
 }
 
 int in_left_release(void)
 {
-    return left_up;
+    return current[IN_LEFT_UP].ready;
 }
 
 int in_right_press(void)
 {
-    return right_hit;
+    return current[IN_RIGHT_DOWN].ready;
+}
+
+int in_edge(int edge, int *x, int *y)
+{
+    if (!current[edge].ready)
+        return 0;
+    *x = current[edge].x;
+    *y = current[edge].y;
+    return 1;
 }
 
 int in_key(void)
@@ -142,5 +175,8 @@ int in_key(void)
 
 void in_flush(void)
 {
+    int i;
+    for (i = 0; i < IN_EDGES; i++)
+        current[i].ready = pending[i].ready = 0;
     keys_n = 0;
 }

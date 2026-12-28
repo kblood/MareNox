@@ -20,8 +20,11 @@
 /* The pointer and the buttons start in the middle of the screen. */
 void in_start(void);
 
-/* Reads the mouse, the left and right buttons and the keyboard, once a picture. */
+/* Sample during a long draw, then publish the accumulated edges at the next frame. */
+void in_poll(void);
 void in_frame(void);
+enum { IN_LEFT_DOWN, IN_LEFT_UP, IN_RIGHT_DOWN, IN_EDGES };
+int in_edge(int edge, int *x, int *y);
 
 /* The pointer, in dots of the screen (0 .. 319, 0 .. 255). */
 int in_x(void);
@@ -36,7 +39,7 @@ int in_right_press(void);
 /* The next key that was pressed (its Amiga code), or -1 when none is waiting. A key taken here is gone. */
 int in_key(void);
 
-/* Forgets the keys that were pressed and not yet taken (a new screen starts with none). */
+/* Discard pending keys and button edges on a screen change. */
 void in_flush(void);
 
 #endif

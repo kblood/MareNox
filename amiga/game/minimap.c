@@ -135,5 +135,6 @@ void mm_frame(pnl_canvas *cv, int slot, int rows, int cam_x, int cam_y)
             pnl_fill(cv, PNL_X + run, PNL_Y + y, x - run, 1, c);
         }
         copy_bytes(shadow[y], row, MM_DOTS);
+        if (cv->poll) cv->poll();
     }
 }
