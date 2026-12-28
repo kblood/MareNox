@@ -46,17 +46,6 @@ extern u8 g_alx[2], g_aly[2];             /* core/nox_int.h: by whom (the unit's
 static u8 night_named, night_said, pow_was, hive_here;   /* the night's name once a war; its word of power each night; a hive of ours */
 static u8 chosen_kinds(void);
 
-static u8 own_kind(u8 kind)   /* a building of ours of this kind, standing or not */
-{
-    u8 b;
-    for (b = 0; b < NOX_BLDS; b++) {
-        if (b_kind[b] == kind && NOX_BSLOT(b) == ME) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
 /* The words of an attack: from which side of our core the attacker stands (the first building is ours: the core). */
 static u8 attack_text(void)
 {
@@ -628,10 +617,15 @@ void hand_tick(void)
     if (!demo && (count & 15) == 0) {          /* once in 16 ticks: the building loops are long */
         {
             u8 dark = 0, b;
-            hive_here = own_kind(NOX_B_HIVE);
-            for (b = 0; b < NOX_BLDS; b++) {      /* the night over one of our houses */
-                if (b_kind[b] != NOX_NONE && NOX_BSLOT(b) == ME && NOX_DARK(b_y[b])) {
-                    dark = 1;
+            hive_here = 0;
+            for (b = 0; b < NOX_BLDS; b++) {      /* our hive; the night over one of our houses */
+                if (b_kind[b] != NOX_NONE && NOX_BSLOT(b) == ME) {
+                    if (b_kind[b] == NOX_B_HIVE) {
+                        hive_here = 1;
+                    }
+                    if (NOX_DARK(b_y[b])) {
+                        dark = 1;
+                    }
                 }
             }
             if (dark && !night_named) {
