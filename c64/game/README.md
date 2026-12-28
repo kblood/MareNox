@@ -24,7 +24,9 @@ the radio: a press on them leads to the menu. A mission with a time limit shows 
 White in the menu: it can be had; red: too little sand or helium; purple: another building must stand first. A unit the hive does not
 make yet says "Still building" (the hive stands unfinished). When a war ends, the panel says who won and why, and the menu goes.
 
-The Deep Hammer says why it refuses an aim: "Still charging" (its charge is not full); "Not in a shaft's line" (then it stays aimed). A hopper in the air is drawn one letter higher.
+The Deep Hammer says why it refuses an aim: "Still charging" (its charge is not full); "Not in a shaft's line" (then it stays aimed). A hopper in the air is drawn one letter higher. The line over the menu gives news in turn, each kind for 2.5 s at least: an attack (within 3 tiles of the core: "Base under attack!",
+elsewhere "Attack from ..."), a building lost, the night's power, then the hints. The panel's power reads used **of** made ("Strøm 8 af 20"),
+red when more is used than made.
 
 ## Saving a war
 

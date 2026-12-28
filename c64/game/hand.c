@@ -38,19 +38,22 @@ static u8 free_war;                       /* what a press on a side starts: 0 th
 static u8 placing, aiming;                /* the kind to place; the big weapon to aim; NOX_NONE */
 static u8 stale;                          /* 1: the menu must be made again */
 static u8 msg, msg_time, msg_col;
+/* the news the line shows in turn, each kind for 2.5 s at least: an attack, then a loss, then the night's power, then the hints */
+enum { NEWS_ATTACK, NEWS_LOSS, NEWS_POWER, NEWS_HINT, NEWS_N };
+static u8 news[NEWS_N];                   /* the words waiting, NO_TEXT: none */
 static u8 last_unit, last_time;           /* for the second press */
 static u8 dragging, over;
 static u8 quiet;                          /* ticks until the next cry of alarm */
 extern u8 g_alarm[2];                     /* core/nox_int.h: a building was hit */
 extern u8 g_alx[2], g_aly[2];             /* core/nox_int.h: by whom (the unit's place) */
-static u8 night_named, night_said, pow_was, hive_here;   /* the night's name once a war; its word of power each night; a hive of ours */
+static u8 night_named, night_said, pow_was, hive_here, ours_was;   /* the night's name once a war; its word of power each night; a hive of ours */
 static u8 chosen_kinds(void);
 
 /* The words of an attack: from which side of our core the attacker stands (the first building is ours: the core). */
 static u8 attack_text(void)
 {
-    static const u8 SIDE[9] = {T_ATTACK_NW, T_ATTACK_NE, T_ATTACK_N, T_ATTACK_SW, T_ATTACK_SE, T_ATTACK_S,
-                               T_ATTACK_W, T_ATTACK_E, T_ATTACK_N};
+    static const u8 SIDE[8] = {T_ATTACK_NW, T_ATTACK_NE, T_ATTACK_N, T_ATTACK_SW, T_ATTACK_SE, T_ATTACK_S,
+                               T_ATTACK_W, T_ATTACK_E};
     u8 ns = 2, ew = 2;                    /* 0 north or west, 1 south or east, 2 level with the core */
     if (g_aly[ME] + 3 < b_y[0]) {
         ns = 0;
@@ -61,6 +64,9 @@ static u8 attack_text(void)
         ew = 0;
     } else if (g_alx[ME] > b_x[0] + 3) {
         ew = 1;
+    }
+    if (ns == 2 && ew == 2) {             /* within 3 tiles of the core */
+        return T_ATTACK_BASE;
     }
     return SIDE[ns * 3 + ew];
 }
@@ -601,7 +607,7 @@ void hand_tick(void)
     }
     if (g_alarm[ME] && !demo) {            /* the words once; the dot and the quiet time follow the newest attack */
         if (!quiet) {
-            message(attack_text(), RED, SFX_NO);
+            news[NEWS_ATTACK] = attack_text();
         }
         quiet = 150;
         dot_on = 1;
@@ -618,10 +624,11 @@ void hand_tick(void)
     }
     if (!demo && (count & 15) == 0) {          /* once in 16 ticks: the building loops are long */
         {
-            u8 dark = 0, b;
+            u8 dark = 0, b, ours = 0;
             hive_here = 0;
-            for (b = 0; b < NOX_BLDS; b++) {      /* our hive; the night over one of our houses */
+            for (b = 0; b < NOX_BLDS; b++) {      /* our hive; the night over one of our houses; how many stand */
                 if (b_kind[b] != NOX_NONE && NOX_BSLOT(b) == ME) {
+                    ours++;
                     if (b_kind[b] == NOX_B_HIVE) {
                         hive_here = 1;
                     }
@@ -630,17 +637,30 @@ void hand_tick(void)
                     }
                 }
             }
+            if (ours < ours_was) {                /* one of ours fell (a new one in the same time may hide it) */
+                news[NEWS_LOSS] = T_LOST;
+            }
+            ours_was = ours;
             if (dark && !night_named) {
                 night_named = 1;
-                message(T_NIGHT, WHITE, 0);
+                news[NEWS_HINT] = T_NIGHT;
             }
             if (!dark) {
                 night_said = 0;
             } else if (pow_was > g_made[ME] && !night_said) {
                 night_said = 1;
-                message(T_NIGHT_POWER, WHITE, 0);
+                news[NEWS_POWER] = T_NIGHT_POWER;
             }
             pow_was = g_made[ME];
+        }
+    }
+    if (!msg_time && !demo) {             /* the news takes the line in turn: red for the first two kinds */
+        for (k = 0; k < NEWS_N; k++) {
+            if (news[k] != NO_TEXT) {
+                message(news[k], k < NEWS_LOSS + 1 ? RED : WHITE, k == NEWS_ATTACK ? SFX_NO : 0);
+                news[k] = NO_TEXT;
+                break;
+            }
         }
     }
     line_two = NO_TEXT;
@@ -714,7 +734,10 @@ COLD void hand_start(void)
     n_sel = 0;
     bld_now = placing = aiming = last_unit = NOX_NONE;
     msg_time = quiet = radio_time = 0;
-    night_named = night_said = pow_was = hive_here = 0;
+    for (u = 0; u < NEWS_N; u++) {
+        news[u] = NO_TEXT;
+    }
+    night_named = night_said = pow_was = hive_here = ours_was = 0;
     dot_on = 0;
     dragging = 0;
     hand_ev = 0;

@@ -90,9 +90,9 @@ void panel_fresh(void)
     was_line = was_two = NO_TEXT - 1;
     was_n1 = was_n2 = was_sand = was_he = 0xFFFE;
     was_made = was_used = 0xFF;
-    say_text(0, 9, 4, 7, T_SAND);
-    say_text(0, 19, 3, 7, T_HELIUM);
-    say_text(0, 27, 5, 7, T_POWER);
+    say_text(0, 8, 4, 7, T_SAND);
+    say_text(0, 18, 3, 7, T_HELIUM);
+    say_text(0, 26, 5, 7, T_POWER);
 }
 
 COLD void panel_start(void)
@@ -212,20 +212,19 @@ void panel_words(void)
     u8 i, r, c;
     if (g_sand[ME] != was_sand) {
         was_sand = g_sand[ME];
-        say_number(0, 14, 4, 1, was_sand);
+        say_number(0, 13, 4, 1, was_sand);
     }
     if (g_he4[ME] != was_he) {
         was_he = g_he4[ME];
-        say_number(0, 23, 3, 1, was_he >> 2);
+        say_number(0, 22, 3, 1, was_he >> 2);
     }
     if (g_made[ME] != was_made || g_used[ME] != was_used) {
         was_made = g_made[ME];
         was_used = g_used[ME];
-        c = was_made < was_used ? 2 : 1;
-        say_number(0, 33, 3, c, was_used);
-        rows[0][36] = 15;                  /* a stroke */
-        COL_OF(rows[0])[36] = 1;
-        say_number(0, 37, 3, c, was_made);
+        c = was_made < was_used ? 2 : 1;   /* red: more is used than made */
+        say_number(0, 32, 2, c, was_used > 99 ? 99 : was_used);     /* "8 of 20": used of made */
+        say_text(0, 35, 2, c, T_OF);
+        say_number(0, 38, 2, c, was_made > 99 ? 99 : was_made);
     }
     if (radio_time) {
         return;                            /* the mission's words lie over the rest */

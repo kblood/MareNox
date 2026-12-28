@@ -8,6 +8,9 @@ da = "He3"
 [power]
 en = "Power"
 da = "Strøm"
+[of]
+en = "of"
+da = "af"
 [choose]
 en = "MARE NOX  Choose a side"
 da = "MARE NOX  Vælg en side"
@@ -110,6 +113,12 @@ da = "Angreb fra vest"
 [attack_nw]
 en = "Attack from north-west"
 da = "Angreb fra nordvest"
+[attack_base]
+en = "Base under attack!"
+da = "Basen angribes!"
+[lost]
+en = "We lost a building"
+da = "Vi mistede en bygning"
 [night]
 en = "Nox: the night comes"
 da = "Nox: natten kommer"

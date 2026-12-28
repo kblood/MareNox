@@ -1,6 +1,7 @@
 """Plays the cartridge on the small C64 of c64/test/m64.py, by joystick only: python c64/game/test.py [part ...]
 Without names all parts, up to six at a time. Pictures go to built/shots."""
 import ctypes
+import re
 import subprocess
 import sys
 import time
@@ -612,6 +613,28 @@ def part_attack():
     check(p.at("dot_on") == 1, "the dot is still there 11 s after the newest attack")
     p.m.frames(250)                       # 16 s after it
     check(p.at("dot_on") == 0, "the dot is gone 15 s after the newest attack")
+
+
+def text_id(name):
+    """The number of a word in the panel's enum (built/pack/gen.h): T_NAME."""
+    body = re.search(r"enum \{([^}]*N_TEXTS)\s*\}", (OUT / "pack" / "gen.h").read_text(encoding="utf-8")).group(1)
+    return [w.strip() for w in body.split(",")].index(f"T_{name}")
+
+
+def part_news():
+    """The line's news in turn: an attack inside the base says so, and the night's power waits for it (2.5 s at least)."""
+    p = start(0)
+    cx, cy = p.at("b_x", 0), p.at("b_y", 0)
+    p.ram[p.sym["g_alx"]], p.ram[p.sym["g_aly"]], p.ram[p.sym["g_alarm"]] = cx + 1, cy - 2, 1
+    p.m.frames(10)
+    check("Basen angribes!" in p.text(1), f"an attack within 3 tiles of the core: {p.text(1)!r}")
+    p.m.frames(20)
+    p.ram[p.sym["news"] + 2] = text_id("NIGHT_POWER")          # the night's power line comes while the attack is said
+    p.m.frames(60)                        # 1.8 s after the attack: it is still said for 2.5 s
+    check("Basen angribes!" in p.text(1), f"the attack is still said while the power line waits: {p.text(1)!r}")
+    p.m.frames(160)
+    check("Ingen strøm" in p.text(1), f"the power line comes after the attack: {p.text(1)!r}")
+    check("af" in p.text(0, 26, 14), f"the power's figures read used of made: {p.text(0, 26, 14)!r}")
 
 
 def main():
