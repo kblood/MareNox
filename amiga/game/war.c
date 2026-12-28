@@ -290,8 +290,8 @@ static void scroll_plane_x(int dx)
             REG(BLTCON1) = 0x0002;                       /* DESC */
             REG(BLTAMOD) = (nox_u16)(-mod);
             REG(BLTDMOD) = (nox_u16)(-mod);
-            set_pointer(BLTAPTH, cell(p, WIN_W - 2, WIN_H - 1));
-            set_pointer(BLTDPTH, cell(p, WIN_W - 1, WIN_H - 1));
+            set_pointer(BLTAPTH, cell(p, WIN_W - 2, WIN_H - 1) + (TILE - 1) * ROW_WORDS);   /* the last word of the rect */
+            set_pointer(BLTDPTH, cell(p, WIN_W - 1, WIN_H - 1) + (TILE - 1) * ROW_WORDS);
         }
         REG(BLTAFWM) = 0xFFFF;
         REG(BLTALWM) = 0xFFFF;
@@ -318,8 +318,8 @@ static void scroll_plane_y(int dy)
             REG(BLTCON1) = 0x0002;                       /* DESC */
             REG(BLTAMOD) = (nox_u16)(-mod);
             REG(BLTDMOD) = (nox_u16)(-mod);
-            set_pointer(BLTAPTH, cell(p, 0, WIN_H - 2));
-            set_pointer(BLTDPTH, cell(p, 0, WIN_H - 1));
+            set_pointer(BLTAPTH, cell(p, 0, WIN_H - 2) + (TILE - 1) * ROW_WORDS);       /* the last line of the rect */
+            set_pointer(BLTDPTH, cell(p, 0, WIN_H - 1) + (TILE - 1) * ROW_WORDS);
         }
         REG(BLTSIZE) = (nox_u16)((lines << 6) | words);
     }
