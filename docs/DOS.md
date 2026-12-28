@@ -21,7 +21,6 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
   and the same bench built for the host (`host0..2`) by clang or gcc with `-std=c89 -pedantic -Werror`.
 - `python dos/run.py bench`: each DOS program in DOSBox-X 2024.03 (Ubuntu `dosbox-x`, under `xvfb-run`), no sound (`nosound`), `cputype=486`, `cycles=fixed 3000`.
   Its text goes to a file (DOS redirection). Every line but the last must equal the host's line. The last line is the time.
-- CI: `.github/workflows/dos.yml`, Ubuntu 24.04, on push when `dos/`, `core/` or the workflow change.
 
 ## Memory
 - The core is static: about 13 KB of state (see `core/README.md`), code and data in the EXE. The DOS/32A start-up takes what DPMI gives.
@@ -82,8 +81,10 @@ Not tried on a MiSTer yet: this is the plan. The image is not in the repository.
   figure. A figure over 40 ms a picture with the bench (which has no units) fails 25 pictures a second; under 28.6 passes 35.
 
 ## Watcom refusals (kept here for the part owners)
-- None yet: the code is written for Watcom (`__interrupt`, `_chain_intr`, `_dos_getvect`/`_dos_setvect`, `int386` with `union REGS` `.x`, `_disable`/`_enable`,
-  `inp`/`outp`), but CI has not built it yet. Entries are added from the CI log, with the line.
+- Two found and fixed on the first CI run (run 52220605456): `union REGS` is `DWORDREGS` in 32-bit mode (`r.x.eax`, not `r.x.ax`), and the game build
+  needs `-i=pc` because `pc/test/*.c` say `#include "pc.h"` (clang finds it with `-I pc`). Both are in `dos/dos.c` and `dos/build.py` now.
+- Since then Watcom (`-w3`) prints no warning for `dos/dos.c`, `pc/base.c`, `pc/test/ground.c`, `pc/test/quiet.c` or the core (run 52220852833).
+  The file `pc/test/quiet.c` (coordinator's) has no `#include` trouble now.
 
 ## Not measured, not done
 - The dirty-rows copy: not built; the whole copy is what runs. A measurement would be a 486 run (ao486), not DOSBox-X.

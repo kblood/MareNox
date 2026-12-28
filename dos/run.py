@@ -204,7 +204,7 @@ def game_main():
         print("bench (DOSBox-X, fixed cycles, not a 486 time): " + (lines[-1] if lines else "no line: %r" % text[-5:]))
         ok_all = ok_all and bool(lines)
         for t in text:
-            if t.startswith("sound"):
+            if t.startswith("sound") or t.startswith("marenox"):
                 print("   " + t)
     return 0 if ok_all else 1
 
