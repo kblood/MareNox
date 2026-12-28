@@ -52,10 +52,11 @@ def dump(v, to: Path, prg: Path) -> None:
         except Exception as e:  # the monitor answers with a fault for some of them
             lines.append(f"{name} fault {e}")
     prg_bytes = prg.read_bytes()[2:] if prg.exists() else b""
-    for name, at, n in (("RAM0801", 0x0801, 16), ("RAM2800", 0x2800, 16), ("RAM5000", 0x5000, 16), ("SCREEN", 0xC400, 16)):
+    for name, at, n in (("STAGE $0340", 0x0340, 1), ("CPU $01", 0x0001, 1), ("HW stack $0110", 0x0110, 16),
+                        ("RAM0801", 0x0801, 16), ("RAM2800", 0x2800, 16), ("RAM5000", 0x5000, 16), ("SCREEN", 0xC400, 16)):
         try:
             got = v.ram(at, n)
-            want = prg_bytes[at - 0x0801:at - 0x0801 + n]
+            want = prg_bytes[at - 0x0801:at - 0x0801 + n] if at >= 0x0801 else b""
             lines.append(f"{name} {got.hex()} {'same as prg' if got == want else 'DIFFERS from prg ' + want.hex()}")
         except Exception as e:
             lines.append(f"{name} fault {e}")

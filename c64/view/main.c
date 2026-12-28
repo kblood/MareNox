@@ -153,25 +153,36 @@ static void wait_frame(void) {
     frame_flag = 0;
 }
 
+/* Diagnostic: the stage that main has reached, at $0340 (the cassette buffer, unused here). */
+#define STAGE(n) (*(volatile u8 *)0x0340 = (u8)(n))
+
 int main(void) {
     u16 frame = 0;
     u8 joy, moved = 0;
+    STAGE(1);
     REG(0x01) = 0x35;                        /* RAM under the KERNAL, I/O at $D000 */
     REG(0xDC02) = 0;                         /* joystick port 2 reads */
     vx = 40;
     vy = 40;
     cx = 19;
     cy = 9;
+    STAGE(2);
     world_init();
+    STAGE(3);
     video_init();
+    STAGE(4);
     panel_init();
+    STAGE(5);
     draw_init();
+    STAGE(6);
     draw_units(1);
     sprite_init();
     shadow_events(0, &fresh);
     nxt = fresh;
     cur = nxt;
+    STAGE(7);
     irq_init();
+    STAGE(8);
 
     for (;;) {
         wait_frame();
