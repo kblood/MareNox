@@ -261,6 +261,7 @@ def generated():
     missions.append(mission(0, 0, "time"))
     for side in range(3):                        # the first mission of each side in English (the save file's language 0)
         missions.append(mission(side, 0, "survive", lang=0))
+    missions.extend(win_scripts())               # the plans that win (their own save files)
     return core, missions
 
 
@@ -276,22 +277,29 @@ def write_all():
 
 
 def run_all(head):
-    """every script of pc/test/*.txt and every mission ending, each with its own data folder and a fresh save file"""
+    """every script of pc/test/*.txt and every mission ending, each with its own data folder and a fresh save file; the scripts run
+    side by side (four at a time). Returns the number that did not run to the end."""
     import shutil
     import subprocess
     import os
+    from concurrent.futures import ThreadPoolExecutor
     data = ROOT / "pc" / "built" / "MARENOX.DAT"
     core, missions = write_all()
     jobs = []
     for txt in sorted(HERE.glob("*.txt")):
         jobs.append((txt, txt.stem, ""))
     for s in missions:
-        side_k = s.name.split("-")
-        side = "quorum mandate remnant".split().index(side_k[1])
-        k = int(side_k[2]) - 1
-        jobs.append((OUT_DIR / f"{s.name}.txt", s.name, save_for(side, k, 0 if s.name.endswith("-en") else 1)))
-    bad = 0
-    for script, name, save in jobs:
+        if isinstance(s, PlanScript):
+            save = s.save
+        else:
+            side_k = s.name.split("-")
+            side = "quorum mandate remnant".split().index(side_k[1])
+            k = int(side_k[2]) - 1
+            save = save_for(side, k, 0 if s.name.endswith("-en") else 1)
+        jobs.append((OUT_DIR / f"{s.name}.txt", s.name, save))
+
+    def one(job):
+        script, name, save = job
         d = ROOT / "test-results" / "pc" / "data" / name
         d.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(data, d / "MARENOX.DAT")
@@ -301,9 +309,14 @@ def run_all(head):
             (d / "MARENOX.SAV").write_text(save, encoding="ascii")
         env = dict(os.environ, NOX_DATA=str(d))
         r = subprocess.run([head, str(script)], env=env, cwd=str(ROOT), capture_output=True, text=True, timeout=120)
-        ok = r.returncode == 0 and "the script says" not in r.stdout
+        return r.returncode == 0 and "the script says" not in r.stdout, name, r.stdout.strip()[:200]
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(one, jobs))
+    bad = 0
+    for ok, name, out in results:
         bad += 0 if ok else 1
-        print(("ok  " if ok else "FAIL"), name, r.stdout.strip()[:200])
+        print(("ok  " if ok else "FAIL"), name, out)
     print(f"{len(jobs) - bad} of {len(jobs)} scripts ran to the end")
     return bad
 
@@ -592,6 +605,320 @@ def menu_pages():
     s.wait(3)
     s.quit()
     return s
+
+
+# ---- the plans of Missions/*.toml: the play lists, followed by the headless program ----
+# Each list of a mission's "play" becomes script lines: a click on the panel's cell (the list as pc/hand.c shows it), a click on
+# the ground (tile X Y), a click on a unit by its name (unit TAG), a click on a building (own KIND); the conditions of "until" are the
+# head's (pc/head.c, holds). Orders that a mouse cannot give at once are the core's: army (every fighter), group (every unit of a
+# kind) and hunt army. The lists run side by side in time: each step goes to the script at its time (wait N is absolute, as in
+# core/missions.py), a list's steps keep their order.
+import re
+import tomllib
+
+MISSIONS = ROOT / "Missions"
+SIDE_NAMES = ["quorum", "mandate", "remnant"]
+INF = float("inf")
+
+
+def core_table(name):
+    """a table of core/tables.c, by its name, as a list of numbers"""
+    text = (ROOT / "core" / "tables.c").read_text(encoding="utf-8")
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"//[^\n]*", "", text)
+    m = re.search(r"const \w+(?: char)? " + name + r"\[[^\]]*\] = \{(.*?)\};", text, re.S)
+    return [int(v) for v in re.findall(r"-?\d+", m.group(1))]
+
+
+def core_kinds():
+    """the kinds of core/tables.h: units and houses by name (lower case), as numbers"""
+    text = (ROOT / "core" / "tables.h").read_text(encoding="utf-8")
+    d = {n: int(v) for n, v in re.findall(r"#define NOX_([UB]_\w+) (\d+)", text)}
+    return ({n[2:].lower(): v for n, v in d.items() if n.startswith("U_")},
+            {n[2:].lower(): v for n, v in d.items() if n.startswith("B_")})
+
+
+UNITS, HOUSES = core_kinds()
+U_SIDE, B_SIDE = core_table("nox_u_side"), core_table("nox_b_side")
+MADE_AT, U_SAND, U_HELIUM = core_table("nox_u_made_at"), core_table("nox_u_sand"), core_table("nox_u_helium")
+DAMAGE = core_table("nox_u_damage")
+MODE_WORDS = ("move", "attack")
+
+
+class Plan:
+    """one mission: its names (the tags, in the order of its timetable), places, what may be built and made"""
+
+    def __init__(self, name):
+        self.name = name
+        self.m = tomllib.loads((MISSIONS / f"{name}.toml").read_text(encoding="utf-8"))
+        self.side = SIDE_NAMES.index(name.split("-")[0])
+        self.tags = [w[-1] for w in (ln.split("#")[0].split() for ln in self.m["timetable"].strip().split("\n")) if "as" in w]
+        self.places = self.m.get("places", {})
+        self.may_build = [HOUSES[w] for w in self.m.get("buildings", [])]
+        self.may_make = [UNITS[w] for w in self.m.get("units", [])]
+
+    def spot(self, w):
+        if w.startswith("@"):
+            return tuple(self.places[w[1:]])
+        x, y = (int(v) for v in w.split(","))
+        return x, y
+
+    def tag(self, w):
+        return self.tags.index(w)
+
+    def mask(self, names):
+        return sum(1 << self.tag(n) for n in names)
+
+    def panel_build(self):
+        """the cells of the panel when nothing is chosen: the kinds of our side that may be built, in the order of the core"""
+        return [k for k in range(24) if B_SIDE[k] == self.side and k in self.may_build]
+
+    def panel_make(self, bk):
+        """the cells of the panel when a building of kind bk is chosen"""
+        return [u for u in range(18) if MADE_AT[u] == bk and u in self.may_make]
+
+    def until(self, words):
+        if words[0] == "over":
+            return "over"
+        if words[0] in ("time", "helium", "sand"):
+            return f"{words[0]} {int(words[1])}"
+        if words[0] == "houses":
+            return f"houses {int(words[1])} {HOUSES[words[2]]}"
+        if words[0] == "units":
+            return f"units {int(words[1])} {UNITS[words[2]]}"
+        if words[0] == "gone":
+            return f"gone {int(words[1])} {self.mask(words[2:])}"
+        raise SystemExit(f"{self.name}: no until {' '.join(words)}")
+
+    def compile(self, text):
+        """the ops of one play list: (time, kind, args); time: the clock as the list has it when the op comes"""
+        ops, clock = [], 0
+        for raw in text.strip().split("\n"):
+            w = raw.split("#")[0].split()
+            if not w:
+                continue
+            if w[0] == "wait":
+                clock = int(w[1])
+                ops.append((clock, "time", clock))
+            elif w[0] == "until":
+                cond = self.until(w[1:])
+                if cond == "over":
+                    clock = INF
+                ops.append((clock, "until", cond))
+            elif w[0] == "build":
+                ops.append((clock, "build", (HOUSES[w[1]], self.spot(w[2]))))
+            elif w[0] == "field":
+                ops.append((clock, "field", self.spot(w[1])))
+            elif w[0] == "make":
+                ops.append((clock, "make", (int(w[1]), UNITS[w[2]])))
+            elif w[0] == "army":
+                ops.append((clock, "army", (w[1], self.spot(w[2]))))
+            elif w[0] == "send":
+                ops.append((clock, "send", (w[1], w[2], self.spot(w[3]))))
+            elif w[0] == "hunt" and w[1] == "army":
+                ops.append((clock, "hunt", self.tag(w[2])))
+            elif w[0] == "fire":
+                ops.append((clock, "fire", (HOUSES[w[1]], self.spot(w[2]))))
+            else:
+                raise SystemExit(f"{self.name}: a play line the plan player does not know: {w[0]}")
+        return ops
+
+
+class Emitter:
+    """writes the script lines of the merged ops, and keeps what the view shows: the choice and the panel's top row"""
+
+    def __init__(self, name, out_prefix):
+        self.name = name
+        self.out = out_prefix
+        self.lines = []
+        self.sel = None                       # None, ("bld", kind) or ("units",)
+        self.list_top = 0
+
+    def raw(self, text):
+        self.lines.append(text)
+
+    def deselect(self):
+        if self.sel is not None:
+            self.raw("key ESC")
+            self.raw("wait 2")
+            self.sel = None
+
+    def cell(self, index, n):
+        row, col = index // 2, index % 2
+        top_max = max(0, (n + 1) // 2 - 2)
+        if self.list_top > top_max:
+            self.list_top = top_max
+        if row - self.list_top >= 2 or row < self.list_top:
+            self.raw("move 300 150")
+            while row - self.list_top >= 2:
+                self.raw("key DOWN")
+                self.list_top += 1
+                self.raw("wait 2")
+            while row < self.list_top:
+                self.raw("key UP")
+                self.list_top -= 1
+                self.raw("wait 2")
+        self.raw(f"click {260 + 40 * col} {128 + 36 * (row - self.list_top)}")
+        self.raw("wait 2")
+
+    def own(self, kind, optional=False):
+        if self.sel != ("bld", kind):
+            self.deselect()
+            self.raw(f"own{'?' if optional else ''} {kind}")
+            self.raw("wait 3")
+            self.sel = ("bld", kind)
+
+    def tile(self, x, y, right=False):
+        self.raw(f"{'rtile' if right else 'tile'} {x} {y}")
+        self.raw("wait 2")
+
+    def shot(self, tag):
+        self.raw(f"shot {self.out}/{self.name}-{tag}.png")
+
+    def emit(self, op, plan):
+        kind, args = op[1], op[2]
+        if kind == "time":
+            self.raw(f"until time {args}")
+        elif kind == "until":
+            self.raw(f"until {args}")
+        elif kind == "build":
+            k, (x, y) = args
+            self.deselect()
+            cells = plan.panel_build()
+            self.cell(cells.index(k), len(cells))
+            self.tile(x, y)
+            self.sel = None
+        elif kind == "field":
+            host = HOUSES["hive"] if HOUSES["hive"] in plan.may_build else HOUSES["refinery"]
+            self.own(host, optional=True)        # the plan's field: the hives and refineries we still have (none is no error)
+            self.tile(*args)
+        elif kind == "make":
+            n, u = args
+            bk = MADE_AT[u]
+            self.own(bk)
+            cells = plan.panel_make(bk)
+            for _ in range(n):
+                if U_SAND[u]:
+                    self.raw(f"until sand {U_SAND[u]}")
+                self.raw(f"until queue {bk} 2")
+                self.cell(cells.index(u), len(cells))
+        elif kind == "army":
+            mode, (x, y) = args
+            self.raw(f"army {mode} {x} {y}")
+        elif kind == "send":
+            who, mode, (x, y) = args
+            if who in UNITS:
+                self.raw(f"group {UNITS[who]} {mode} {x} {y}")
+            else:
+                self.deselect()
+                self.raw(f"unit {plan.tag(who)}")
+                self.raw("wait 2")
+                if mode == "attack":
+                    self.raw("hold a")
+                self.tile(x, y, right=True)
+                if mode == "attack":
+                    self.raw("free a")
+                self.sel = ("units",)
+        elif kind == "hunt":
+            self.raw(f"hunt army {args}")
+        elif kind == "fire":
+            k, (x, y) = args
+            self.own(k)
+            self.cell(0, 1)
+            self.tile(x, y)
+            self.sel = None
+        else:
+            raise SystemExit(f"op {kind}")
+
+
+def merged_ops(plan, shots=()):
+    """the ops of all lists of the plan's mission, and the shots (time, tag), in the order the game runs them side by side: by time,
+    then by list; a shot comes after the lists' steps of its second"""
+    keyed = []
+    for li, text in enumerate(plan.m.get("play", [])):
+        for seq, op in enumerate(plan.compile(text)):
+            keyed.append((op[0], li, seq, op))
+    for seq, (t, tag) in enumerate(shots):
+        keyed.append((t, 99, seq, (t, "shot", tag)))
+    keyed.sort(key=lambda k: (k[0], k[1], k[2]))
+    return [k[3] for k in keyed]
+
+
+def plan_script(name, mission_name, setup, tail, shots=(), ops=True):
+    """the lines of a script that follows the plan of Missions/<mission_name>.toml: setup (the title's keys, the war begins), the ops
+    in time order, the shots, then tail(emitter) (the lines after the war's end). ops=False: the plan's orders are left out"""
+    plan = Plan(mission_name)
+    em = Emitter(name, OUT.as_posix())
+    em.lines.extend(setup)
+    for op in (merged_ops(plan, shots) if ops else [(t, "shot", tag) for t, tag in shots]):
+        if op[1] == "shot":
+            em.raw(f"until time {op[0]}")
+            em.shot(f"{op[0] // 60:02d}m{op[0] % 60:02d}s-{op[2]}")
+        else:
+            em.emit(op, plan)
+    em.lines.extend(tail(em))
+    return em.lines
+
+
+class PlanScript:
+    """a generated script: its name, its lines and the save file it starts from (text, or None for a fresh start)"""
+
+    def __init__(self, name, lines, save=None):
+        self.name = name
+        self.lines = lines
+        self.save = save
+
+    def text(self):
+        return "\n".join(self.lines) + "\n"
+
+
+def won_save(won, lang=1):
+    """a save file: the intro seen, the language, and the missions won as (side, number - 1) pairs"""
+    return f"lang {lang}\nvol 0\nintro 1\n" + "".join(f"won {s} {k}\n" for s, k in won)
+
+
+def campaign_setup(side, k):
+    """from the title to the war of a campaign mission (the briefing left with Esc)"""
+    return ["wait 5", "click 100 109", "wait 3", f"click 160 {54 + 16 * side}", "wait 3", f"click 160 {54 + 16 * k}", "wait 3",
+            "key ESC", "wait 3"]
+
+
+def victory_tail(stories):
+    """after the war's end: the words of the win (or the loss) are read, the box with the stats is shown, Enter goes on; then one
+    Enter for each of the stories that follow (the win's scene, the ending), the pictures of each"""
+    def tail(em):
+        t = ["until won", "wait 150", "move 300 190", f"shot {em.out}/{em.name}-won-words.png", "key ENTER", "wait 150",
+             f"shot {em.out}/{em.name}-box.png", "key ENTER"]
+        for i in range(stories):
+            t += ["wait 100", f"shot {em.out}/{em.name}-story{i}.png", "key ENTER"]
+        return t + ["wait 20", "quit"]
+    return tail
+
+
+def lost_tail(em):
+    """a war the army loses: the words of the loss, the box (Nederlag), then the defeat's scene"""
+    return ["until over", "wait 150", "move 300 190", f"shot {em.out}/{em.name}-lost-words.png", "key ENTER", "wait 150",
+            f"shot {em.out}/{em.name}-box.png", "key ENTER", "wait 100", f"shot {em.out}/{em.name}-defeat.png", "key ENTER",
+            "wait 20", "quit"]
+
+
+def win_scripts():
+    """the plan scripts that win: the first missions of the three sides, a later one of two sides, the sixth mission of the
+    Mandate (its end scenes), the hidden ending (all the sixths won), and a mission lost with its words"""
+    out = []
+    plans = [("mission-quorum-1-win", "quorum-1", 0, 0, [], 3), ("mission-mandate-1-win", "mandate-1", 1, 0, [], 3),
+             ("mission-remnant-1-win", "remnant-1", 2, 0, [], 3),
+             ("mission-quorum-3-win", "quorum-3", 0, 2, [(0, 0), (0, 1)], 3),
+             ("mission-remnant-3-win", "remnant-3", 2, 2, [(2, 0), (2, 1)], 3),
+             ("mission-mandate-6-win", "mandate-6", 1, 5, [(1, j) for j in range(5)], 4),
+             ("mission-mandate-6-hidden", "mandate-6", 1, 5,
+              [(s, j) for s in range(3) for j in range(6) if not (s == 1 and j == 5)], 6)]
+    for name, mname, side, k, won, stories in plans:
+        lines = plan_script(name, mname, campaign_setup(side, k), victory_tail(stories), shots=((60, "army"), (300, "later")))
+        out.append(PlanScript(name, lines, won_save(won)))
+    lines = plan_script("mission-quorum-1-lost", "quorum-1", campaign_setup(0, 0), lost_tail, shots=((60, "army"),), ops=False)
+    out.append(PlanScript("mission-quorum-1-lost", lines, won_save([])))
+    return out
 
 
 if __name__ == "__main__":
