@@ -175,6 +175,7 @@ static void left_up(void)
                 sel[u] = 1;
     }
     told[TELL_CHOICE] = told[TELL_CHOICE] + 1;
+    picture_changed();           /* the chosen units show on the picture */
 }
 
 /* The right button went down: the chosen units go there, or fire at what is there. */

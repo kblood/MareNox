@@ -252,7 +252,8 @@ def reference_war():
 
 def war_orders(values):
     lines = ["# the war: %d ticks, the computer on both sides, the checksums every 100 ticks are the PC's (game/ref.c)" % WAR_TICKS,
-             "told 0 %d %d" % (MARK0, WAIT_PICTURES), "run 100", "picture start 12",
+             "# 'first' is the picture of tick 1 and 'end' that of the last tick: their times give the ticks a second",
+             "told 0 %d %d" % (MARK0, WAIT_PICTURES), "told 11 1 %d" % WAIT_PICTURES, "picture first 1", "run 100", "picture start 12",
              "run 1000", "picture middle 12", "run 1000", "picture later 12",
              "told 8 1 %d" % WAIT_PICTURES, "picture end 12",
              "word 11 %d" % WAR_TICKS, "word 12 %d" % len(values)]
@@ -335,8 +336,15 @@ def check_game(text):
     if not m:
         sys.exit("no time in the test's output:\n" + text)
     spent = int(m.group(1), 16)
-    print("war: %d ticks, all checksums equal the PC's; a tick took %d E-clock units, %.0f us on a 68000 at 7.09 MHz"
-          % (WAR_TICKS, spent // WAR_TICKS, spent / WAR_TICKS / E_CLOCK * 1e6))
+    first = re.search(r"([\d.]+) s: first,", text)
+    end = re.search(r"([\d.]+) s: end,", text)
+    if not first or not end:
+        sys.exit("no pictures of the first and the last tick in the test's output:\n" + text)
+    seconds = float(end.group(1)) - float(first.group(1))
+    print("war: %d ticks, all checksums equal the PC's; a tick took %d E-clock units, %.0f us on a 68000 at 7.09 MHz; "
+          "%d ticks took %.1f s of Amiga time, %.2f ticks a second (10 is the goal)"
+          % (WAR_TICKS, spent // WAR_TICKS, spent / WAR_TICKS / E_CLOCK * 1e6, WAR_TICKS - 1, seconds,
+             (WAR_TICKS - 1) / seconds))
 
 
 def check_input(text):

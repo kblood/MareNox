@@ -216,10 +216,25 @@ static void draw(int tx, int ty, unsigned long k)
     }
 }
 
+/* Something a tile's key depends on has changed since the last scan: a tick (fog, ground, buildings, units), a click (the
+   chosen units), the window moved, or the unit step turned. Nothing else changes a key, so the scan is skipped otherwise. */
+static int need_draw;
+static unsigned long drawn_step;
+
+void picture_changed(void)
+{
+    need_draw = 1;
+}
+
 static void redraw(void)
 {
     int tx, ty;
+    unsigned long step = (frames / UNIT_STEP) & 1;
 
+    if (!need_draw && step == drawn_step)
+        return;
+    need_draw = 0;
+    drawn_step = step;
     for (ty = 0; ty < WIN_H; ty++)
         for (tx = 0; tx < WIN_W; tx++) {
             unsigned long k = want(tx, ty);
@@ -247,6 +262,7 @@ void cam_move(int dx, int dy)
         cam_y = NOX_W - WIN_H;
     for (i = 0; i < WIN_W * WIN_H; i++)
         shown[i] = SHOWN_NONE;
+    need_draw = 1;
 }
 
 /* The night: the rows the core has given to the night (NOX_DARK), as a band of the copper's colours. */
@@ -331,6 +347,7 @@ static void tick(void)
     if (ticks % CHECK_EVERY == 0)
         told[TELL_FIRST + ticks / CHECK_EVERY - 1] = nox_checksum();
     next_tick = frames + TICK_FRAMES;
+    need_draw = 1;
 }
 
 /* The end: the time is final, and the processor holds at once, so the test reads the registers in the hold. D0 is the time of
@@ -354,6 +371,7 @@ int main(void)
             shown[i] = SHOWN_NONE;
     }
     hand_start();
+    need_draw = 1;
     REG(DMACON) = SCREEN_DMA;
     frames = 0;
     next_tick = 0;
