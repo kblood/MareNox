@@ -258,14 +258,14 @@ da = "Klipper"
 en = "Poor ground"
 da = "Fattig jord"
 [hint_shaft]
-en = "Click: the Remnant units go down this shaft"
-da = "Klik: de efterladte går ned i denne skakt"
+en = "Click: Remnant units go down this shaft"
+da = "Klik: de efterladte går ned i skakten"
 [hint_boulder]
 en = "Click: break this boulder"
 da = "Klik: bryd klippen"
 [hint_mine]
-en = "M or the button: a rider lays a mine under itself"
-da = "M eller knappen: rytteren lægger en mine under sig"
+en = "M or the button: a rider lays a mine"
+da = "M eller knap: rytteren lægger en mine"
 [to_shaft]
 en = "Going down the shaft"
 da = "Går ned i skakten"
@@ -277,10 +277,10 @@ en = "A mine is here already"
 da = "Der ligger allerede en mine her"
 [mine_none]
 en = "No mines left: a rider lays 2 in all"
-da = "Ingen miner tilbage: en rytter lægger 2 i alt"
+da = "Ingen miner: en rytter lægger 2 i alt"
 [r_no_line]
-en = "No shaft of ours in line with that place"
-da = "Ingen af vores skakter står i linje med stedet"
+en = "No shaft of ours in line with it"
+da = "Ingen skakt af vores i linje med stedet"
 [adv_collect]
 en = "Tip: collectors to the sand first."
 da = "Tip: samlerne til sanden først."

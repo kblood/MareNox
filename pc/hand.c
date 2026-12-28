@@ -851,6 +851,13 @@ static void panel_lines(int y, const char *s, u8 colour)
 }
 
 /* ---- the chosen thing: picture, name, health, what it makes ---- */
+/* the x of a name in the panel: 244, or further left when the name would run past the screen's right edge (Burning Glass in English) */
+static int name_x(const char *s)
+{
+    int w = txt_w(s);
+    return 244 + w > SCR_W - 1 ? SCR_W - 1 - w : 244;
+}
+
 static void bar(int x, int y, int w, int h, int n, int of, u8 colour)
 {
     int f = of > 0 ? n * w / of : 0;
@@ -897,7 +904,7 @@ static void chosen_block(void)
     } else if (sel_bld >= 0 && own_b(sel_bld)) {
         b = sel_bld;
         k = b_kind[b];
-        txt(244, 77, NAME_BLD(k), COL(P_WHITE));
+        txt(name_x(NAME_BLD(k)), 77, NAME_BLD(k), COL(P_WHITE));
         view_icon(1, k, 244, 86, 24, 24, 0);
         label(270, 86, W_HP, COL(P_WHITE), b_hp[b], COL(P_WHITE));
         bar(270, 95, 46, 3, b_hp[b], nox_b_hp[k], COL(P_GREEN1));
@@ -914,7 +921,9 @@ static void chosen_block(void)
         }
     } else if (hover_item >= 0 && hover_item < n_items) {
         const Item *it = &items[hover_item];          /* the name of what the pointer is on, in the panel's head; why it cannot be done under it */
-        txt(244, 77, it->act == ACT_MAKE ? NAME_UNIT(it->kind) : NAME_BLD(it->kind), it->reason != RS_NONE ? COL(P_RED1) : COL(P_WHITE));
+        const char *name;
+        name = it->act == ACT_MAKE ? NAME_UNIT(it->kind) : NAME_BLD(it->kind);
+        txt(name_x(name), 77, name, it->reason != RS_NONE ? COL(P_RED1) : COL(P_WHITE));
         if (it->reason != RS_NONE) {
             panel_lines(86, reason_text(it->reason, it->arg), COL(P_WHITE));
         } else {

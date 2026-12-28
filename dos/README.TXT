@@ -26,7 +26,8 @@ Start
   Start line for a MiSTer ao486 (see docs/DOS.md): cd to the folder with the files, then run
       MARENOX
 
-The save game is MARENOX.SAV, written beside the program.
+Saved games are NOX1.SAV, NOX2.SAV, NOX3.SAV and NOXAUTO.SAV; progress and settings are in MARENOX.SAV.
+All of them are written beside the program.
 
 Keys (as in the Windows and Linux program; not yet tried on a real 486 keyboard)
   arrows or W A S D   scroll the map
