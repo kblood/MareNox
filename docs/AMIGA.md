@@ -29,21 +29,18 @@ program switches off interrupts and DMA (`INTENA`, `DMACON` = `$7FFF`), so that 
 Timer A wraps every 92 ms, so timer B counts its wraps (CRB input = timer A underflows) and a tick is timed as 32 bits; a tick
 longer than 92 ms was miscounted before.
 
-The first run (CI 52218094259) failed with `told 8 1 3000: waited too long` after 60.02 s of Amiga time (3000 pictures): the
-test counts pictures, not ticks, and the bench had not finished in that time. The orders now wait 60 000 pictures (20 minutes of
-Amiga time; the test takes about 4 minutes on the PC's clock at the emulator's speed of 5.6 times real time) and first wait for
-the told table (`told 0 19069`, the mark) so that a bench which never starts shows as that wait, not as a slow one.
-
-`python amiga/make.py bench` builds three disks, `bench-fight`, `bench-walk` (300 ticks) and `bench-game` (1500 ticks), and their
-orders. The orders are made from the PC's own output for the same bench: `word` orders for every number, `told` until done, then
-`picture time 99`, which prints the registers (the time is in D0; it asks for more colours than the screen has, so the order only prints).
-
-CI (`amiga.yml`) builds vAmiga 6691bdd8 and `look` from rust-amiga `bare/test` at a pinned commit, runs each disk on an
-A500 and an A1200 with AROS (no window, no sound), and `make.py check` fails unless every `word` order matches and the time is printed.
+Findings from CI (all on the A500, the fight bench):
+- Run 52218094259: `told 8 1 3000` waited 60 s of Amiga time (the test counts pictures, 50 a second). Not the cause: the bench had not
+  been seen to finish in that time.
+- Run 52219864450, with the wait at 60 000 pictures: still no end after 1208 s of Amiga time (125 s on the PC's clock).
+- Run 52222932126, a probe (`probe-fight.orders`: the processor's place in pictures and a watch of 500 pictures): the processor
+  was in `tell_hold`, the loop after `bench_main` returns, so the bench had finished. The test read the marks at 0x2eea, a copy the
+  system's disk buffers kept of the disk's bytes; the real table (`told`) is at 0x45904. The marks are now written at run time by
+  `tell_start` (commit e133dbe), so no copy on the disk matches. Not yet run in CI.
+The orders wait for the table (`told 0 19069`) before they start, and then up to 60 000 pictures for the end.
 
 ### Measured
-Not yet measured on the Amiga. On this PC: the three disks build; the boot block checksum sums to all ones; `_start` is at 0x40000;
-the program is 22 to 23 KB on the disk and 52 KB in memory with its stack. The emulator run is in CI (see the workflow's log).
+Not yet with the fix. Before it: the bench ran to its end on the A500 (probe) and the test could not see it.
 
 ## The picture (step 2): `amiga/view/`
 - **Pictures** (`convert.py`, PC side): every 2 x 2 block of a fine tile has one colour, so the top left dot is the block's colour and
