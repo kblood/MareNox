@@ -3,6 +3,13 @@
 #include "floppy.h"
 #include "unpack.h"
 
+/* The unpacker of the stream: the 68000 one on the Amiga (unpack.s), the C one elsewhere. Both give the same bytes. */
+#ifdef NOX_UNPACK_ASM
+#define unpack_stream nox_unpack_src_asm
+#else
+#define unpack_stream nox_unpack_src
+#endif
+
 #define DIR_OFFSET 1024UL
 #define DIR_SIZE 4096UL
 #define ENTRY_SIZE 32UL
@@ -21,29 +28,36 @@ void nox_load_use(nox_track_reader r)
     dir_ok = 0;
 }
 
-/* The byte at a place on the disk, through the cached track. Returns -1 when the track cannot be read. */
-static int disk_byte(unsigned long at)
+/* A track's data (the cached one, read now if it is not), or 0 when it cannot be read. */
+static const unsigned char *disk_track(unsigned long track)
 {
-    unsigned long track = at / NOX_TRACK_BYTES;
     if (track != cached_track) {
         cached_track = 0xFFFFFFFFUL;
         if (!reader || reader(track, track_data) != 0)
-            return -1;
+            return 0;
         cached_track = track;
     }
-    return track_data[at % NOX_TRACK_BYTES];
+    return track_data;
 }
 
-/* Copies n bytes from a place on the disk. Returns 0, or -1 when a track cannot be read. */
+/* Copies n bytes from a place on the disk, a piece of a track at a time. Returns 0, or -1 when a track cannot be read. */
 static int disk_copy(unsigned long at, unsigned char *dst, unsigned long n)
 {
-    unsigned long i;
-    int b;
-    for (i = 0; i < n; i++) {
-        b = disk_byte(at + i);
-        if (b < 0)
+    const unsigned char *t;
+    unsigned long in_track, k, i;
+    while (n > 0) {
+        t = disk_track(at / NOX_TRACK_BYTES);
+        if (!t)
             return -1;
-        dst[i] = (unsigned char)b;
+        in_track = at % NOX_TRACK_BYTES;
+        k = NOX_TRACK_BYTES - in_track;
+        if (k > n)
+            k = n;
+        for (i = 0; i < k; i++)
+            dst[i] = t[in_track + i];
+        dst += k;
+        at += k;
+        n -= k;
     }
     return 0;
 }
@@ -110,25 +124,38 @@ static unsigned long field(unsigned long at, unsigned long k)
     return ((unsigned long)f[0] << 24) | ((unsigned long)f[1] << 16) | ((unsigned long)f[2] << 8) | f[3];
 }
 
-/* The unpacker's reader: the packed bytes from a place on the disk, one at a time. */
+/* The unpacker's source: the packed bytes of a file on the disk, handed over a piece at a time. src comes first, so
+   refill_packed gets the whole source back. failed says a track could not be read (or the file ran out). */
 struct packed_source {
+    struct nox_src src;
     unsigned long at;
     unsigned long end;
     int failed;
 };
 
-static int next_packed(void *from)
+/* The next bytes of the packed file: the rest of its track, or less when the file ends first (the track is read once). */
+static int refill_packed(struct nox_src *s)
 {
-    struct packed_source *s = (struct packed_source *)from;
-    int b;
-    if (s->at >= s->end) {
-        s->failed = 1;
+    struct packed_source *ps = (struct packed_source *)s;
+    const unsigned char *t;
+    unsigned long in_track, n;
+    if (ps->at >= ps->end) {
+        ps->failed = 1;
         return -1;
     }
-    b = disk_byte(s->at++);
-    if (b < 0)
-        s->failed = 1;
-    return b;
+    t = disk_track(ps->at / NOX_TRACK_BYTES);
+    if (!t) {
+        ps->failed = 1;
+        return -1;
+    }
+    in_track = ps->at % NOX_TRACK_BYTES;
+    n = NOX_TRACK_BYTES - in_track;
+    if (n > ps->end - ps->at)
+        n = ps->end - ps->at;
+    s->p = t + in_track;
+    s->left = n;
+    ps->at += n;
+    return 0;
 }
 
 int nox_file_size(const char *name, unsigned long *size)
@@ -163,14 +190,37 @@ int nox_file_load(const char *name, void *dest, unsigned long room, unsigned lon
         if (disk_copy(offset, out, unpacked) != 0)
             return NOX_LOAD_NO_DISK;
     } else if (method == 1) {
+        src.src.p = 0;
+        src.src.left = 0;
+        src.src.refill = refill_packed;
         src.at = offset;
         src.end = offset + packed;
         src.failed = 0;
-        if (nox_unpack(next_packed, &src, out, unpacked) != 0)
+        if (unpack_stream(&src.src, out, unpacked) != 0)
             return src.failed ? NOX_LOAD_NO_DISK : NOX_LOAD_BAD_PACKED;
     } else {
         return NOX_LOAD_BAD_PACKED;
     }
     *size = unpacked;
+    return NOX_LOAD_OK;
+}
+
+int nox_file_raw(const char *name, void *dest, unsigned long room, unsigned long *packed, unsigned long *unpacked,
+                 unsigned long *method)
+{
+    unsigned long at, offset;
+    int r;
+
+    r = find(name, &at);
+    if (r != NOX_LOAD_OK)
+        return r;
+    offset = field(at, 0);
+    *packed = field(at, 1);
+    *unpacked = field(at, 2);
+    *method = field(at, 3);
+    if (*packed > room)
+        return NOX_LOAD_NO_ROOM;
+    if (disk_copy(offset, (unsigned char *)dest, *packed) != 0)
+        return NOX_LOAD_NO_DISK;
     return NOX_LOAD_OK;
 }

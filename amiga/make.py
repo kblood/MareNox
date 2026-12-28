@@ -188,7 +188,7 @@ def compile_sources(work, sources, defines):
     flags = [*M68K, "-I", HERE / "bench" / "inc", "-I", HERE / "view", "-I", OUT]
     objects = []
     for src in sources:
-        obj = work / (src.stem + ".o")
+        obj = work / (src.stem + ("_s" if src.suffix == ".s" else "") + ".o")     # unpack.c and unpack.s: two objects
         if src.suffix == ".s":
             run(gcc, "-m68000", "-c", src, "-o", obj)
         else:
@@ -388,7 +388,7 @@ def game_sources(campaign):
     common = [HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", game / "screen.c",
               game / "input.c", game / "war.c", game / "hand.c", game / "setup.c", game / "panel.c", game / "minimap.c",
               OUT / "warart.c"]
-    loader = [HERE / "disk" / name for name in ("loader.c", "floppy.c", "floppy_hw.c", "unpack.c")]
+    loader = [HERE / "disk" / name for name in ("loader.c", "floppy.c", "floppy_hw.c", "unpack.c", "unpack.s")]
     loader += [game / "disk.c", game / "text.c"]
     if not campaign:
         return stub + common + loader + [game / "war_check.c", CORE / "mission.c"] + core_sources()
@@ -920,8 +920,47 @@ def check_view(text):
 
 def loader_sources():
     return ([HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", HERE / "disk" / "loadtest.c",
-             HERE / "disk" / "loader.c", HERE / "disk" / "floppy.c", HERE / "disk" / "floppy_hw.c", HERE / "disk" / "unpack.c"]
-            + core_sources())
+             HERE / "disk" / "loader.c", HERE / "disk" / "floppy.c", HERE / "disk" / "floppy_hw.c", HERE / "disk" / "unpack.c",
+             HERE / "disk" / "unpack.s"] + core_sources())
+
+
+def unpack_sources():
+    return ([HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", HERE / "disk" / "unpacktest.c",
+             HERE / "disk" / "loader.c", HERE / "disk" / "floppy.c", HERE / "disk" / "floppy_hw.c", HERE / "disk" / "unpack.c",
+             HERE / "disk" / "unpack.s"] + core_sources())
+
+
+def unpack():
+    """unpacktest.adf: every packed file of the game's disk, unpacked by the 68000 unpacker, by the C one and by the reference
+    (unpacktest.c). The names of the files are in unpack_names.h, made here from the same pieces as the game's disk."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    run(sys.executable, HERE / "view" / "convert.py", "--panel", OUT)
+    panel = [(name, (OUT / (name + ".bin")).read_bytes()) for name in ("panel-quorum", "panel-mandate", "panel-remnant")]
+    pieces = assets.files() + campaign_files.files() + panel
+    packed = [layout.pack_file(name, data) for name, data in pieces]
+    names = ", ".join('"%s"' % name for name, *_ in packed)
+    (OUT / "unpack_names.h").write_text("static const char *const NAMES[] = { %s };\n#define NAME_COUNT %d\n"
+                                        % (names, len(packed)))
+    adf, file_size, memory = make_adf("unpacktest", unpack_sources(), [], packed)
+    (OUT / "unpacktest.orders").write_text("told 0 %d %d\ntold 8 1 %d\npicture end 99\n" % (MARK0, WAIT_PICTURES, WAIT_PICTURES))
+    print("unpack: %s, the program %d bytes on the disk, %d files packed (%d of them unpacked)"
+          % (adf.name, file_size, len(packed), sum(1 for p in packed if p[3] == layout.PACKED)))
+
+
+def check_unpack(text):
+    """Every packed file: the same bytes from the 68000 unpacker, the C ones and the reference, and from the loader; every
+    broken stream refused and no write past the target. Prints the times."""
+    if "fault:" in text or "of the Amiga in" not in text or re.search(r"`[^`]*`: waited too long", text):
+        sys.exit("the unpacker test failed:\n" + text)
+    told = {int(n): int(h, 16) for n, h in re.findall(r"^T (\d+) ([0-9a-f]{4})$", text, re.M)}
+    files, differ, failed, asm_ms, ref_ms, chunk_ms, kb, broken = (told.get(n, -1) for n in range(120, 128))
+    if files <= 0 or differ or failed or broken:
+        sys.exit("the unpackers differ, or a stream was not refused: %d files, %d differ, %d failed, %d broken\n%s"
+                 % (files, differ, failed, broken, text))
+    print("unpack: %d packed files give the same bytes from the 68000 unpacker, the C unpacker, the reference and the "
+          "loader; all broken streams refused" % files)
+    print("unpack: %d KB unpacked in %d ms by the 68000 unpacker, %d ms by the C reference, %d ms by the C chunk unpacker"
+          % (kb, asm_ms, ref_ms, chunk_ms))
 
 
 def loader():
@@ -977,6 +1016,10 @@ def main(argv):
         return game()
     if argv[1:2] == ["loader"]:
         return loader()
+    if argv[1:2] == ["unpack"]:
+        return unpack()
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "unpack":
+        return check_unpack(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["sound"]:
         return sound()
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] in ("title", "title-goal"):
