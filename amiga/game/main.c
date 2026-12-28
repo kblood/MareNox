@@ -328,7 +328,8 @@ static void free_menu(void)
 
 #define HOW_PAGES 7                           /* the pages of How to play (words AW_HOW_1 .. AW_HOW_7, as on the PC) */
 
-static void how_to(void)
+/* the pages of How to play: the help page clears the whole screen, so the title's picture is painted again after it */
+static void how_pages(void)
 {
     int page = 0, n, kn, r;
     const nox_u8 *s, *keys;
@@ -348,6 +349,12 @@ static void how_to(void)
             page++;
         }
     }
+}
+
+static void how_to(void)
+{
+    how_pages();
+    full_paint = 1;
 }
 
 static void title_menu(void)
