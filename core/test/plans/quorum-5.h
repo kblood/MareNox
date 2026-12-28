@@ -5,13 +5,22 @@
  * (goal_order). */
 static int plan_quorum_5(void)
 {
+    static int watch_made = -1000;          /* the tick the last watcher was made: the raids kill it, so a new one comes */
+    static int watch_moved = -1000;         /* the tick the watcher was last sent to its post */
     int wa = first_of(NOX_U_WATCHER), fr, g = NOX_NONE, b;
-    if (plan_stage == 0) {
-        plan_stage = 1;
-        if (wa != NOX_NONE) {
-            nox_order((nox_u8)wa, NOX_MOVE, 12, 22);
+    if (wa == NOX_NONE && (int)nox_ticks() - watch_made >= 150) {
+        watch_made = (int)nox_ticks();
+        if (do_make(NOX_U_WATCHER)) {
             return 1;
         }
+    }
+    if (plan_stage == 0) {
+        plan_stage = 1;
+    }
+    if (wa != NOX_NONE && dist(u_x[wa], u_y[wa], 12, 22) > 2 && (int)nox_ticks() - watch_moved >= 100) {
+        watch_moved = (int)nox_ticks();
+        nox_order((nox_u8)wa, NOX_MOVE, 12, 22);
+        return 1;
     }
     fr = named_unit();
     for (b = 0; b < NOX_BPS; b++) {
@@ -24,6 +33,9 @@ static int plan_quorum_5(void)
         if (nox_fire((nox_u8)g, u_x[fr], u_y[fr])) {
             return 1;
         }
+    }
+    if (g != NOX_NONE && enemy_near(6, b_x[g], b_y[g]) && gather(b_x[g], b_y[g])) {
+        return 1;                        /* the raid at the glass: the idle fighters go and hold it */
     }
     return 0;
 }

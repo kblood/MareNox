@@ -828,3 +828,37 @@ remnant-4 ordinary 94 % (50-85), remnant-5 ordinary 100 % (50-85), remnant-6 ord
 wins half or more): quorum-1 2.2 or more, quorum-2 2.2 or more, quorum-3 1.4, quorum-4 1.4, quorum-5 2.2 or more, quorum-6 1.25, mandate-1
 2.2 or more, mandate-2 1.6, mandate-3 2.2 or more, mandate-4 1.4, mandate-5 1.15, mandate-6 1.15, remnant-1 2.2 or more, remnant-2 1.6,
 remnant-3 1.15, remnant-4 1.6, remnant-5 1.25, remnant-6 1.4.
+
+## Missions, lane missions (2026-12-28): quorum-5, raids on the glass
+
+The Quorum's invoice (Q5) had a margin of 2.2 or more: nothing attacked the glass before the freight landed, so the ordinary person
+won at every F. Its band is 1.15 to 1.5.
+
+### Changed (`missions/quorum-5.toml`, `docs/missions/quorum.md`, `core/test/plans/quorum-5.h`)
+- Two raids on the glass from `west`: three troopers at 170 s, then four troopers, two bulwarks and a petrel at 290 s, each with
+  `attack @glass`. Words: the 180 s line now says three troopers come from the west; a new line at 270 s warns of the second raid (en
+  and da, 36 signs a line). The start, the shadow, the landing and the escort words are as they were.
+- The play can hold the glass: a foundry at 13,1 (a Quorum house stands only on dust that the core's signal reaches; sand and dark sand take none), a second petals
+  at 4,1 (the glass stops charging while the slot lacks power, which the foundry alone caused), then six sparks and four stilts, and
+  the army at `guard` (14, 10) again at 250 s.
+- The person (`plan_quorum_5`): makes a new watcher when the raids kill it, sends it back to its post at (12, 22) whenever it is away
+  (the person pulls a hurt watcher home, and then it could not see the freight), and sends the idle fighters to the glass when an
+  enemy is within 6 tiles of it.
+
+### Margin, ordinary person, normal computer (`core/test/person.py --margin --only quorum-5`)
+| seeds | F 1 | F 1.15 | F 1.25 | F 1.4 | F 1.6 | F 1.8 | F 2.2 | margin |
+|---|---|---|---|---|---|---|---|---|
+| 65-96 (32 games each) | 30 | 29 | 27 | 27 | 6 | 6 | 6 | 1.4 (band 1.15-1.5: met) |
+
+Before this change: 2.2 or more. Other numbers: `--missions --seeds 16 --first 65`: ordinary 15 of 16 (94 %, target 50-85: out, too easy at
+F 1), good 14 of 16 (88 %, at least 75: met), beginner 6 of 16 (38 %, not judged). Play script: won 4 of 5 seeds (seed 3 lost at 472 s,
+the freight reached the south edge).
+
+### Checks (quorum-5)
+- `python core/missions.py test quorum-5`: ok, played won 424 s, won 424 s, lost 472 s, won 424 s, won 424 s; idle lost 472 s, lost 472 s.
+- `python core/missions.py test` (all 18): all ok.
+- `python core/test/rush.py quorum-5`: ok, no win before 240 s (first win 386 s).
+- `python core/test/run.py`: all ok (rules 46 hold on PC and 6502; missions 18, checksums same, words ok; attack orders 12261 of 12261 hit).
+- `python pc/test/play.py run` (headless, all 103 scripts): 103 of 103 ran to the end; `mission-quorum-5-win` ends in the victory box at 7:05.
+- `python c64/game/build.py`: links. The free bytes for the program are 52, the same as before this change (the origin main is 52).
+  `python c64/game/test.py rules mission`: all well.

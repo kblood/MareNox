@@ -169,17 +169,20 @@ static const char *const msn_words_quorum_4[] = {
 /* the goal of quorum-4: English, Danish */
 static const char *const msn_goal_quorum_4[] = {
     "Both masts stand until the clock is at 0", "Begge master står, til uret er nul", 0};
-static const nox_u8 msn_rules_quorum_5[224] = {
+static const nox_u8 msn_rules_quorum_5[302] = {
     0, 1, 0, 10, 40, 0, 0, 0, 90, 1, 126, 0, 0, 63, 0, 0, 24, 31, 44, 0, 0, 0, 0, 0,
     4, 16, 1, 0, 0, 0, 0, 1, 208, 2, 0, 0, 0, 5, 16, 1, 14, 30, 0, 0, 0, 2, 0, 0,
     10, 2, 0, 2, 3, 1, 18, 4, 0, 2, 7, 2, 16, 8, 0, 2, 2, 3, 12, 4, 0, 1, 0, 255,
     18, 4, 0, 1, 0, 255, 18, 4, 0, 1, 0, 255, 18, 4, 0, 1, 0, 255, 18, 4, 0, 1, 2, 255,
     18, 4, 0, 1, 2, 255, 18, 4, 0, 1, 1, 255, 18, 4, 0, 1, 1, 255, 18, 4, 0, 4, 1, 0,
     18, 4, 0, 1, 4, 255, 18, 4, 0, 1, 3, 255, 18, 4, 0, 6, 3, 0, 0, 0, 112, 6, 5, 0,
-    0, 0, 68, 6, 4, 0, 0, 0, 28, 6, 6, 0, 0, 0, 171, 4, 1, 0, 18, 4, 1, 1, 6, 4,
-    12, 26, 0, 6, 7, 0, 0, 0, 0, 1, 8, 255, 1, 18, 0, 1, 8, 255, 1, 18, 0, 1, 9, 255,
-    1, 18, 0, 6, 8, 0, 0, 0, 84, 6, 10, 0, 0, 0, 6, 4, 1, 0, 14, 30, 0, 6, 9, 0,
-    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 58, 4, 1, 0, 18, 4, 0, 1, 7, 255, 1, 18, 0, 1, 7, 255, 1, 18, 0, 1, 7, 255,
+    1, 18, 0, 4, 2, 0, 16, 8, 10, 6, 4, 0, 0, 0, 28, 6, 7, 0, 0, 0, 62, 6, 6, 0,
+    0, 0, 20, 1, 7, 255, 1, 18, 0, 1, 7, 255, 1, 18, 0, 1, 7, 255, 1, 18, 0, 1, 7, 255,
+    1, 18, 0, 1, 8, 255, 1, 18, 0, 1, 8, 255, 1, 18, 0, 1, 9, 255, 1, 18, 0, 4, 2, 0,
+    16, 8, 90, 1, 6, 4, 12, 26, 0, 6, 8, 0, 0, 0, 0, 1, 8, 255, 1, 18, 0, 1, 8, 255,
+    1, 18, 0, 1, 9, 255, 1, 18, 0, 6, 9, 0, 0, 0, 84, 6, 11, 0, 0, 0, 6, 4, 1, 0,
+    14, 30, 0, 6, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_quorum_5[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46,
@@ -200,8 +203,9 @@ static const char *const msn_words_quorum_5[] = {
     "Lagune is burnt. The ledger is lost.|We count one freight less.", "Lagune er br\303\246ndt. Hovedbogen tabt.|Vi t\303\246ller en fragt mindre.",
     "Lagune is gone with the ledger.|We will be billed for it, again.", "Lagune er v\303\246k med hovedbogen.|Vi bliver faktureret for det igen.",
     "Keep the glass in the sun.|It charges in three minutes.|Watch the west: the escort comes.", "Hold glasset i solen.|Det lader op p\303\245 tre minutter.|Hold \303\270je mod vest: eskorten kommer.",
-    "The glass is charged.|It fires 160 on 3 by 3, in sun.|Lagune lands on the edge soon.", "Glasset er ladet op.|Det skyder 160 p\303\245 3 x 3, i solen.|Lagune lander ved kanten snart.",
+    "The glass is charged.|It fires 160 on 3 by 3, in sun.|Three troopers come from the west.", "Glasset er ladet op.|Det skyder 160 p\303\245 3 x 3, i solen.|Tre astronauter kommer fra vest.",
     "The shadow covers the glass now.|The glass cannot fire into shadow.|It will be back in the sun soon.", "Skyggen d\303\246kker glasset nu.|Glasset skyder ikke ind i skyggen.|Det kommer snart tilbage i solen.",
+    "A second raid comes at the glass.|Four troopers, two bulwarks.|A petrel flies behind them.", "En ny styrke g\303\245r mod glasset.|Fire astronauter, to bolv\303\246rker.|En stormsvale flyver bagved.",
     "The glass is in the sun again.|It can fire now, at what is in sun.", "Glasset er i solen igen.|Det kan skyde nu, p\303\245 alt i solen.",
     "Lagune is down on the sand edge.|It loads for 90 s, then goes south.|The ledger box is in it.", "Lagune er landet ved kanten.|Den laster i 90 sekunder, s\303\245 sydp\303\245.|Hovedbogen er i kassen.",
     "Two bulwarks and a petrel come in.|From the west, with the freight.|The glass does not wait for them.", "Eskorten kommer fra vest nu.|De k\303\270rer med fragten sydp\303\245.|Glasset venter ikke p\303\245 dem.",

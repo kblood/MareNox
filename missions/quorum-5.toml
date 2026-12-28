@@ -27,6 +27,14 @@ map = """
 """
 play = ["""
 army attack @guard
+build petals 4,1
+until houses 2 petals
+build foundry 13,1
+until houses 1 foundry
+make 6 spark
+make 4 stilt
+wait 250
+army attack @guard
 """, """
 wait 420
 fire glass @landing
@@ -44,9 +52,16 @@ timetable = """
 0   unit 1 lance @hive
 0   say start
 112 say shadow
+170 move @hive
+170 unit 3 trooper @west
+170 attack @glass
 180 say charged
 208 say sun
-379 move @hive
+270 say raid
+290 unit 4 trooper @west
+290 unit 2 bulwark @west
+290 unit 1 petrel @west
+290 attack @glass
 380 unit 1 hauler @landing as freight
 380 say landed
 380 unit 2 bulwark @west
@@ -64,7 +79,7 @@ petal = [12, 4]
 landing = [12, 26]
 south = [14, 30]
 west = [1, 18]
-guard = [10, 18]
+guard = [14, 10]
 [goal]
 en = "Burn Lagune before the clock is at 0"
 da = "Brænd Lagune, før uret er nul"
@@ -81,11 +96,15 @@ da = "Lagune er væk med hovedbogen.|Vi bliver faktureret for det igen."
 en = "Keep the glass in the sun.|It charges in three minutes.|Watch the west: the escort comes."
 da = "Hold glasset i solen.|Det lader op på tre minutter.|Hold øje mod vest: eskorten kommer."
 [say.charged]
-en = "The glass is charged.|It fires 160 on 3 by 3, in sun.|Lagune lands on the edge soon."
-da = "Glasset er ladet op.|Det skyder 160 på 3 x 3, i solen.|Lagune lander ved kanten snart."
+en = "The glass is charged.|It fires 160 on 3 by 3, in sun.|Three troopers come from the west."
+da = "Glasset er ladet op.|Det skyder 160 på 3 x 3, i solen.|Tre astronauter kommer fra vest."
 [say.shadow]
 en = "The shadow covers the glass now.|The glass cannot fire into shadow.|It will be back in the sun soon."
 da = "Skyggen dækker glasset nu.|Glasset skyder ikke ind i skyggen.|Det kommer snart tilbage i solen."
+[say.raid]
+en = "A second raid comes at the glass.|Four troopers, two bulwarks.|A petrel flies behind them."
+da = "En ny styrke går mod glasset.|Fire astronauter, to bolværker.|En stormsvale flyver bagved."
+
 [say.sun]
 en = "The glass is in the sun again.|It can fire now, at what is in sun."
 da = "Glasset er i solen igen.|Det kan skyde nu, på alt i solen."

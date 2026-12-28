@@ -480,9 +480,16 @@ timetable = """
 0   unit 1 lance @hive
 0   say start
 112 say shadow
+170 move @hive
+170 unit 3 trooper @west
+170 attack @glass
 180 say charged
 208 say sun
-379 move @hive
+270 say raid
+290 unit 4 trooper @west
+290 unit 2 bulwark @west
+290 unit 1 petrel @west
+290 attack @glass
 380 unit 1 hauler @landing as freight
 380 say landed
 380 unit 2 bulwark @west
@@ -500,20 +507,22 @@ petal = [12, 4]
 landing = [12, 26]
 south = [14, 30]
 west = [1, 18]
-guard = [10, 18]
+guard = [14, 10]
 ```
 
 - Clock: 720 s on the screen. The lose at 720 s is `time 720`.
 - Start: `core` x1, `hive` x1, `glass` x1 and `petals` x1 at their places; `mote` x4, `stilt` x2, `spark` x2, `watcher` x1 and `lance` x1 at `hive`. 400 sand, 0 helium.
 - Allowed units: `mote`, `spark`, `stilt`, `watcher`, `relay`, `lance`.
 - Allowed buildings: `hive`, `petals`, `foundry`, `thorn`, `mast`, `lattice`.
-- Places: `core` (10, 2), `hive` (18, 4), `glass` (16, 8), `petal` (12, 4), `landing` (12, 26), `south` (14, 30), `west` (1, 18), `guard` (10, 18).
+- Places: `core` (10, 2), `hive` (18, 4), `glass` (16, 8), `petal` (12, 4), `landing` (12, 26), `south` (14, 30), `west` (1, 18), `guard` (14, 10).
 - Win: `gone 1 freight`: the freight Lagune is destroyed.
 - Lose: `time 720`, or `at 1 freight @south`: the freight is within 2 tiles of the south edge.
 
 What happens (the timetable above):
 - 0 s: the glass stands, not yet charged. It is charged at 180 s, three minutes, as the briefing says. The say at 0 s says three minutes to charge, as the rule does. Once charged it fires 160 on 3 x 3 tiles, in the sun.
 - 112 s: the words say the shadow covers the glass. 208 s: the glass is in the sun again.
+- 170 s: three troopers come from `west` and attack the glass. The glass is not yet charged; the fighters must hold it.
+- 290 s: a second raid from `west` at the glass: four troopers, two bulwarks and a petrel. A glass that is lost cannot burn the freight.
 - 380 s: a Mandate freight, Lagune, lands at `landing` and loads.
 - 380 s: two bulwarks and a petrel come in at `west`.
 - 464 s: the words say the shadow is on the glass again.
@@ -527,8 +536,9 @@ What happens (the timetable above):
 - Briefing 3 (scenes/quorum-5.scene). EN: "Escort comes from the west soon.|Two bulwarks, a petrel. Do not wait.|The sun does not wait either." DA: "Eskorten kommer fra vest snart.|To bolværker og en stormsvale.|Vent ikke. Solen venter heller ikke."
 - At 0 s, say `start`. EN: "Keep the glass in the sun.|It charges in three minutes.|Watch the west: the escort comes." DA: "Hold glasset i solen.|Det lader op på tre minutter.|Hold øje mod vest: eskorten kommer."
 - At 112 s, say `shadow`. EN: "The shadow covers the glass now.|The glass cannot fire into shadow.|It will be back in the sun soon." DA: "Skyggen dækker glasset nu.|Glasset skyder ikke ind i skyggen.|Det kommer snart tilbage i solen."
-- At 180 s, say `charged`. EN: "The glass is charged.|It fires 160 on 3 by 3, in sun.|Lagune lands on the edge soon." DA: "Glasset er ladet op.|Det skyder 160 på 3 x 3, i solen.|Lagune lander ved kanten snart."
+- At 170 s, the first raid comes (see above). At 180 s, say `charged`. EN: "The glass is charged.|It fires 160 on 3 by 3, in sun.|Three troopers come from the west." DA: "Glasset er ladet op.|Det skyder 160 på 3 x 3, i solen.|Tre astronauter kommer fra vest."
 - At 208 s, say `sun`. EN: "The glass is in the sun again.|It can fire now, at what is in sun." DA: "Glasset er i solen igen.|Det kan skyde nu, på alt i solen."
+- At 270 s, say `raid`. EN: "A second raid comes at the glass.|Four troopers, two bulwarks.|A petrel flies behind them." DA: "En ny styrke går mod glasset.|Fire astronauter, to bolværker.|En stormsvale flyver bagved."
 - At 380 s, say `landed`. EN: "Lagune is down on the sand edge.|It loads for 90 s, then goes south.|The ledger box is in it." DA: "Lagune er landet ved kanten.|Den laster i 90 sekunder, så sydpå.|Hovedbogen er i kassen."
 - At 380 s, say `escort`. EN: "Two bulwarks and a petrel come in.|From the west, with the freight.|The glass does not wait for them." DA: "Eskorten kommer fra vest nu.|De kører med fragten sydpå.|Glasset venter ikke på dem."
 - At 464 s, say `south`. EN: "The shadow is on the glass again.|The glass cannot fire into shadow.|The freight must burn before." DA: "Skyggen er på glasset igen.|Glasset skyder ikke ind i skyggen.|Fragten må brændes før."
