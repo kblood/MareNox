@@ -50,6 +50,11 @@ class Script:
         s = self.game_time()
         self.lines.append(f"shot {OUT.as_posix()}/{self.name}-{s // 60:02d}m{s % 60:02d}s-{tag}.png")
 
+    def shot_menu(self, tag):
+        """a picture of a title, side or setup page: the pointer is parked at (30, 190), off the boxes and the words"""
+        self.move(30, 190)
+        self.shot(tag)
+
     def quit(self):
         self.lines.append("quit")
 
@@ -468,23 +473,23 @@ def menus_both_languages():
     """the title, the campaign list and the free setup in Danish, then switched to English: the war menu in English too"""
     s = Script("menu-languages")
     s.wait(5)
-    s.shot("title-da")
+    s.shot_menu("title-da")
     s.click(100, 158)                            # title: Sprog (row 4) switches to English
     s.wait(3)
-    s.shot("title-en")
+    s.shot_menu("title-en")
     s.click(100, 113)                            # campaign
     s.wait(3)
-    s.shot("sides-en")
+    s.shot_menu("sides-en")
     s.click(160, 54)                             # Quorum
     s.wait(3)
-    s.shot("missions-en")
+    s.shot_menu("missions-en")
     s.key("ESC")
     s.wait(2)
     s.key("ESC")
     s.wait(2)
     s.click(100, 122)                            # free war (row 1)
     s.wait(3)
-    s.shot("setup-en")
+    s.shot_menu("setup-en")
     s.click(160, 118)                            # Start (row 4; row 3 is the computer level)
     s.wait(3)
     s.war_begins()
@@ -575,27 +580,27 @@ def howto_pages():
     s.wait(5)
     s.click(100, 149)                            # title: How to play (row 3)
     s.wait(3)
-    s.shot("howto-da-1")
+    s.shot_menu("howto-da-1")
     for i in range(2, 8):
         s.key("RIGHT")
         s.wait(3)
-        s.shot(f"howto-da-{i}")
+        s.shot_menu(f"howto-da-{i}")
     s.key("ENTER")                               # the last page: closes
     s.wait(3)
     s.click(100, 158)                            # title: Sprog (row 4) to English
     s.wait(3)
     s.click(100, 149)                            # How to play, in English
     s.wait(3)
-    s.shot("howto-en-1")
+    s.shot_menu("howto-en-1")
     for i in range(2, 8):
         s.key("RIGHT")
         s.wait(3)
-        s.shot(f"howto-en-{i}")
+        s.shot_menu(f"howto-en-{i}")
     s.key("ESC")                                 # back to the title
     s.wait(3)
     s.click(100, 176)                            # Advice (row 6): off
     s.wait(3)
-    s.shot("title-advice-off")
+    s.shot_menu("title-advice-off")
     s.quit()
     return s
 
@@ -642,7 +647,7 @@ def remnant_war():
     s.wait(3)
     s.click(160, 102)                            # setup row 3: computer level, normal to hard
     s.wait(2)
-    s.shot("setup-remnant")
+    s.shot_menu("setup-remnant")
     s.click(160, 118)                            # Start (row 4; row 3 is the computer level)
     s.wait(3)
     s.war_begins()
@@ -752,25 +757,25 @@ def menu_pages():
     s.wait(5)
     s.click(100, 131)                            # title: Se to computere (row 2)
     s.wait(3)
-    s.shot("watch-da")
+    s.shot_menu("watch-da")
     s.key("ESC")
     s.wait(3)
     s.click(100, 167)                            # title: Lyd (row 5): one step down
     s.wait(3)
-    s.shot("sound-da")
+    s.shot_menu("sound-da")
     s.click(100, 176)                            # title: Råd (row 6): off
     s.wait(3)
-    s.shot("advice-off-da")
+    s.shot_menu("advice-off-da")
     s.click(100, 176)                            # on again
     s.wait(3)
     s.click(100, 113)                            # campaign (row 0)
     s.wait(3)
-    s.shot("campaign-da")
+    s.shot_menu("campaign-da")
     s.key("ESC")
     s.wait(3)
     s.click(100, 122)                            # free war (row 1)
     s.wait(3)
-    s.shot("free-setup-da")
+    s.shot_menu("free-setup-da")
     s.key("ESC")
     s.wait(3)
     s.quit()

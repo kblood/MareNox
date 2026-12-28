@@ -7,6 +7,7 @@ click 160 54
 wait 3
 click 160 102
 wait 2
+move 30 190
 shot test-results/pc/remnant-war-00m00s-setup-remnant.png
 click 160 118
 wait 3
