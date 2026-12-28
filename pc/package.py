@@ -35,16 +35,41 @@ Icon=marenox
 Terminal=false
 Categories=Game;StrategyGame;
 """
-README = """MARE NOX
-A war for the Moon: three sides, one map, one shadow that moves.
+README = """MARE NOX - krig om Månen / a war for the Moon
+Dansk
+1. Start marenox.exe (Windows) eller ./marenox (Linux) fra denne mappe.
+2. Kampagne: vælg en side og en mission. Den næste åbnes, når den før er vundet.
+3. Fri krig: vælg din side, fjenden, et af otte kort og computerens niveau.
+4. Venstre museknap vælger enheder og bygninger (træk en boks for flere). Klik på jorden flytter, klik på fjenden angriber.
+5. Højre museknap sender de valgte enheder hen og fravælger.
+6. Byg fra panelet til højre: vælg bygningen, og klik så på jorden hvor den skal stå.
+7. Piltaster eller WASD flytter kortet. Minikortet øverst til højre springer til et sted.
+8. P pauser, + og - skifter fart, 1-9 vælger grupper (Ctrl+tal gemmer en gruppe).
+9. Esc åbner krigsmenuen: fortsæt, gem, hent eller giv op. Er noget valgt, slipper Esc det først.
+10. Gemmer (NOX1.SAV, NOX2.SAV, NOX3.SAV, NOXAUTO.SAV) ligger i indstillingsmappen: Windows %APPDATA%\\MareNox\\MareNox\\, Linux ~/.local/share/MareNox/MareNox/.
+11. Spillet gemmer selv hvert 2. minut i en krig og når vinduet lukkes. En ødelagt gemmefil afvises med en besked.
+12. Musikken er lavet med OpenAIs lydværktøj ud fra vores egne beskrivelser. Licenser ligger i licences/.
 
+English
+1. Start marenox.exe (Windows) or ./marenox (Linux) from this folder.
+2. Campaign: choose a side, then its missions in order. The next one opens when the one before is won.
+3. Free war: choose your side, the enemy, one of eight maps and the computer's level.
+4. Left mouse button selects units and buildings (drag a box for several). A click on the ground moves, on an enemy attacks.
+5. Right mouse button sends the chosen units to the place clicked, and lets go of a choice.
+6. Build from the panel on the right: pick the building, then click the ground where it goes.
+7. Arrow keys or WASD scroll the map. The minimap in the top right jumps the view.
+8. P pauses, + and - change the speed, 1-9 pick control groups (Ctrl+number sets one).
+9. Esc opens the war menu: go on, save, load or give up. If something is chosen, Esc lets go of that first.
+10. Saved games (NOX1.SAV, NOX2.SAV, NOX3.SAV, NOXAUTO.SAV) lie in the settings folder: Windows %APPDATA%\\MareNox\\MareNox\\, Linux ~/.local/share/MareNox/MareNox/.
+11. The game saves itself every 2 minutes in a war and when the window closes. A damaged save is refused with a message.
+12. The music is made with OpenAI's sound tool from our own descriptions. Licences are in licences/.
+
+--------------------------------------------------------------------------------
 Keep MARENOX.DAT and the music folder beside the program: MARENOX.DAT holds the pictures, the letters and the notes of
 the tunes; music/full holds the recorded tunes (MP3). Without music/full the game plays the notes.
-Windows: run marenox.exe.
-Linux: run ./marenox from this folder. The SDL2 library is in this folder when the package had it;
+Windows: run marenox.exe. Linux: run ./marenox from this folder. The SDL2 library is in this folder when the package had it;
 otherwise install SDL2 on the system.
 Full screen: F11 or Alt+Enter. Quit: close the window. --mute: no sound.
-
 Licences are in licences/: Mare Nox is MIT or Apache-2.0, as you like; SDL2 is under the zlib licence; dr_mp3 (the MP3
 decoder) is public domain or MIT-0.
 """
@@ -77,7 +102,7 @@ def windows():
             z.write(src, "mare-nox/" + name)
         for src, name in tunes():
             z.write(src, "mare-nox/" + name)
-        z.writestr("mare-nox/README.txt", README)
+        z.writestr("mare-nox/README.txt", README.encode("utf-8"))
         for src, name in licence_files():
             z.write(src, "mare-nox/licences/" + name)
     print(path.relative_to(ROOT).as_posix(), f"{path.stat().st_size / 1048576:.2f} MB")
@@ -119,7 +144,7 @@ def linux():
             print("libSDL2-2.0.so.0 not found on this system: the package needs SDL2 installed")
         add(t, "marenox.desktop", DESKTOP.encode("ascii"))
         add(t, "marenox.png", icon.read_bytes())
-        add(t, "README.txt", README.encode("ascii"))
+        add(t, "README.txt", README.encode("utf-8"))
         for src, name in licence_files():
             add(t, "licences/" + name, src.read_bytes())
     print(path.relative_to(ROOT).as_posix(), f"{path.stat().st_size / 1048576:.2f} MB")

@@ -240,9 +240,131 @@ def save_for(side, k, lang=1):
     return f"lang {lang}\nvol 0\nintro 1\n{won}"
 
 
+def free_start(s):
+    """the title's free war with the setup as it stands (Quorum against Mandate) and the war begun"""
+    s.wait(5)
+    s.click(100, 120)                            # title: free war (row 2)
+    s.wait(3)
+    s.click(160, 118)                            # setup: Start
+    s.wait(3)
+    s.move(300, 190)                             # the pointer off the lists, so the keys pick the row
+    s.war_begins()
+
+
+def saves_pages(name, lang):
+    """the saves in Danish (lang 1) or English (lang 0), with pictures: the war menu, the place lists for Save and for Load in a war
+    (the places with side, war, game time and date), the two-minute save (NOXAUTO), a war given up, the title with Continue and Load,
+    Load on the title, and Load in a war that is going on. Each picture is looked at at 3x."""
+    s = Script(name)
+    free_start(s)
+    s.wait(100)
+    s.key("ESC")                                 # the war menu: go on, task (none in a free war), save, load, give up
+    s.wait(3)
+    s.shot("war-menu")
+    s.key("DOWN")
+    s.key("ENTER")                               # Save: the places
+    s.wait(3)
+    s.shot("save-places-empty")
+    s.key("ENTER")                               # into place 1
+    s.wait(4)
+    s.shot("saved-place-1")
+    s.key("ESC")
+    s.wait(3)
+    s.key("DOWN")
+    s.key("ENTER")                               # Save again: place 1 holds a war now
+    s.wait(3)
+    s.shot("save-places-one")
+    s.key("DOWN")
+    s.key("ENTER")                               # into place 2
+    s.wait(4)
+    s.shot("saved-place-2")
+    s.key("ESC")
+    s.wait(3)
+    s.key("DOWN")
+    s.key("DOWN")
+    s.key("ENTER")                               # Load in this war: the places
+    s.wait(3)
+    s.shot("load-places-in-war")
+    s.key("ESC")                                 # back to the war, nothing loaded
+    s.wait(3)
+    s.at(125)                                    # the two-minute save has been written by now (120 s of pictures)
+    s.key("ESC")
+    s.wait(3)
+    s.key("DOWN")
+    s.key("DOWN")
+    s.key("ENTER")
+    s.wait(3)
+    s.shot("load-places-auto")
+    s.key("ESC")
+    s.wait(3)
+    s.key("ESC")                                 # the war menu again
+    s.wait(3)
+    s.key("DOWN")
+    s.key("DOWN")
+    s.key("DOWN")
+    s.key("ENTER")                               # give up: the defeat box (Tid, Lavet, Tabt, Fortsæt)
+    s.wait(10)
+    s.key("ESC")                                 # the box closes: the free war's setup
+    s.wait(5)
+    s.key("ESC")                                 # the setup closes: the title
+    s.wait(5)
+    s.shot("title-with-continue")
+    s.click(100, 140)                            # title: Load (row 4)
+    s.wait(3)
+    s.shot("title-load-places")
+    s.key("DOWN")
+    s.key("ENTER")                               # place 2, on the title
+    s.wait(5)
+    s.shot("loaded-from-title")
+    s.key("ESC")                                 # the war menu in the loaded war
+    s.wait(3)
+    s.shot("loaded-war-menu")
+    s.key("ESC")
+    s.wait(3)
+    s.quit()
+    return s
+
+
+CORE_SAVE = {"saves-da": "lang 1\nvol 0\nintro 1\n", "saves-en": "lang 0\nvol 0\nintro 1\n",
+             "saves-damaged-da": "lang 1\nvol 0\nintro 1\n"}
+# files a script's data folder gets before it runs: a damaged save for the damaged-file picture
+CORE_FILES = {"saves-damaged-da": {"NOX1.SAV": b"MNSV\x01\x00" + bytes(range(64)) + b"not a save"}}
+
+
+def damaged_pages():
+    """a damaged NOX1.SAV in a war: the Save list says the place is broken, and Load picks it and says why it is not loaded
+    (Danish). Continue and Load stay dim on the title with no whole save."""
+    s = Script("saves-damaged-da")
+    free_start(s)
+    s.wait(20)
+    s.key("ESC")
+    s.wait(3)
+    s.key("DOWN")
+    s.key("ENTER")                               # Save: place 1 is broken
+    s.wait(3)
+    s.shot("damaged-places-save")
+    s.key("ESC")
+    s.wait(3)
+    s.key("ESC")
+    s.wait(3)
+    s.key("DOWN")
+    s.key("DOWN")
+    s.key("ENTER")                               # Load: place 1 is picked
+    s.wait(3)
+    s.shot("damaged-places-load")
+    s.key("ENTER")
+    s.wait(4)
+    s.shot("damaged-sentence")
+    s.key("ENTER")
+    s.wait(3)
+    s.quit()
+    return s
+
+
 def generated():
     """the scripts that are written and run: the core ones (pc/test/NAME.txt), the free wars, then the missions and their endings"""
     core = [
+        saves_pages("saves-da", 1), saves_pages("saves-en", 0), damaged_pages(),
         quorum_game(free_war("free-quorum", 0)),
         menus_both_languages(),
         menu_pages(),
@@ -287,7 +409,7 @@ def run_all(head):
     core, missions = write_all()
     jobs = []
     for txt in sorted(HERE.glob("*.txt")):
-        jobs.append((txt, txt.stem, ""))
+        jobs.append((txt, txt.stem, CORE_SAVE.get(txt.stem, "")))
     for s in missions:
         if isinstance(s, PlanScript):
             save = s.save
@@ -307,6 +429,8 @@ def run_all(head):
             (d / "MARENOX.SAV").unlink()
         if save:
             (d / "MARENOX.SAV").write_text(save, encoding="ascii")
+        for fname, blob in CORE_FILES.get(name, {}).items():
+            (d / fname).write_bytes(blob)
         env = dict(os.environ, NOX_DATA=str(d))
         r = subprocess.run([head, str(script)], env=env, cwd=str(ROOT), capture_output=True, text=True, timeout=120)
         return r.returncode == 0 and "the script says" not in r.stdout, name, r.stdout.strip()[:200]

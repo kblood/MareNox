@@ -324,9 +324,9 @@ static int place_menu(const char *head, int loading)
         }
         code = save_info(p, &si);
         if (code) {
-            sprintf(text[p], "%s  %s", label, word(code == SAVE_BAD ? W_SAVE_BROKEN : W_SAVE_EMPTY));
+            sprintf(text[p], "%-4s  %s", label, word(code == SAVE_BAD ? W_SAVE_BROKEN : W_SAVE_EMPTY));
             tails[p] = "";
-            ok[p] = (u8)(loading ? 0 : 1);
+            ok[p] = (u8)(loading && code == SAVE_NONE ? 0 : 1);   /* a damaged place can be picked: load_place then says why it is not loaded */
         } else {
             char what[32];
             time_t t = (time_t)si.when;
@@ -334,7 +334,7 @@ static int place_menu(const char *head, int loading)
             char date[16];
             if (si.kind) sprintf(what, word(W_SAVE_MISSION), si.idx + 1);
             else sprintf(what, "%s", word(W_SAVE_FREE));
-            sprintf(text[p], "%s  %s %s", label, sname(si.side), what);
+            sprintf(text[p], "%-4s  %s %s", label, sname(si.side), what);   /* the label is four wide: the names line up */
             if (tm && strftime(date, sizeof date, "%d.%m.%y", tm)) sprintf(tail[p], "%u:%02u  %s", (unsigned)(si.ticks / 600), (unsigned)(si.ticks / 10 % 60), date);
             else sprintf(tail[p], "%u:%02u", (unsigned)(si.ticks / 600), (unsigned)(si.ticks / 10 % 60));
             tails[p] = tail[p];
@@ -850,6 +850,7 @@ int main(int argc, char **argv)
         plat_end();
         return 1;
     }
+    save_recover();
     base_palette();
     plat_palette(MENU_RGB, MN_BACK, 8);
     load_game();

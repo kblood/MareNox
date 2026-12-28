@@ -129,6 +129,7 @@ const char *plat_file(const char *name)
 }
 
 const char *plat_save_file(const char *name) { return plat_file(name); }   /* the test's own folder, as the data */
+int plat_rename_over(const char *from, const char *to) { return rename(from, to); }
 
 static void press(int k) { in.held[k & 127] = 1; if (in.n_hit < 16) in.hit[in.n_hit++] = (u8)k; }
 

@@ -1,0 +1,28 @@
+wait 5
+click 100 120
+wait 3
+click 160 118
+wait 3
+move 300 190
+wait 20
+key ESC
+wait 3
+key DOWN
+key ENTER
+wait 3
+shot test-results/pc/saves-damaged-da-00m00s-damaged-places-save.png
+key ESC
+wait 3
+key ESC
+wait 3
+key DOWN
+key DOWN
+key ENTER
+wait 3
+shot test-results/pc/saves-damaged-da-00m00s-damaged-places-load.png
+key ENTER
+wait 4
+shot test-results/pc/saves-damaged-da-00m00s-damaged-sentence.png
+key ENTER
+wait 3
+quit

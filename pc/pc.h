@@ -45,6 +45,7 @@ u32 plat_ms(void);                        /* a clock; in head.c it goes 20 ms a 
 void plat_sound(int on);                  /* 0: the sound's interrupt or thread stands still (while snd.c changes its state) */
 const char *plat_file(const char *name);  /* where a file of the game lies */
 const char *plat_save_file(const char *name);   /* where a file of the user lies: saves, settings (sdl.c: the preferences folder) */
+int plat_rename_over(const char *from, const char *to);   /* 0 when from is now to, the old to replaced; sdl.c: MoveFileExW on Windows */
 
 /* ---- base.c: the data file, letters, simple drawing ---- */
 int pak_start(void);                      /* reads MARENOX.DAT; 0 when all is well */
@@ -52,7 +53,7 @@ void pak_end(void);                       /* gives it back: the last thing the p
 const u8 *pak(const char *name, u32 *size);                /* 0 when it is not there; size may be 0 */
 void box(int x, int y, int w, int h, u8 colour);           /* all of these clip at the edges of the screen */
 void frame(int x, int y, int w, int h, u8 colour);
-int txt(int x, int y, const char *utf8, u8 colour);        /* 6 dots a letter, 8 high; returns the x after it */
+int txt(int x, int y, const char *utf8, u8 colour);        /* the letters' own advance (6 dots, the ae 8: base.c), 8 high; returns the x after it */
 int txt_w(const char *utf8);
 int num(int x, int y, long n, u8 colour);
 void base_palette(void);                  /* sets colours 0..239 as below */
@@ -152,6 +153,7 @@ typedef struct {
 int save_info(int place, SaveInfo *in);   /* 0 when the place holds a whole save (in is filled in) */
 int save_write(int place, SaveInfo *in, const u8 *row);   /* the war as it stands; row: the mission's row, or 0 in a free war */
 int save_load(int place, const SaveInfo *in, const u8 *row);   /* the war of a save that save_info checked; 0 when all is well */
+void save_recover(void);                  /* at the start: a whole NOXn.NEW with no NOXn.SAV is taken as the save */
 void save_clear(int place);               /* the place is empty */
 
 /* ---- game.c: main, menus, the war's clock, campaign ---- */

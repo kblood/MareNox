@@ -21,7 +21,7 @@
 #define HAND_MSG_LEN 48
 #define HAND_SAY_TICKS 120          /* 12 s */
 #define HAND_SAY_MAX 400
-#define HAND_SAY_COLS 36            /* letters in a row of the words */
+#define HAND_SAY_PX 222             /* the width of a row of the words, in dots: the box is MAP_WW - 4 less a frame of 14 */
 #define HAND_SAY_LINES 12
 #define HAND_LIST_Y 116             /* the list: two columns, rows of 36 dots, two rows shown */
 #define HAND_CELL0 241              /* x of the first column; the second starts HAND_COLW dots on */
@@ -736,38 +736,42 @@ void hand_say_set(const char *utf8)
     hand_say(utf8);
 }
 
-/* the words in rows of HAND_SAY_COLS letters: '|' ends a row, a word never breaks; at most HAND_SAY_LINES */
+/* 1 when the row (ll bytes) and the word w (wl bytes), with a space between, fit in HAND_SAY_PX dots as txt_w measures them */
+static int row_fits(const char *row, int ll, const char *w, int wl)
+{
+    char t[96];
+    if (ll + 1 + wl >= (int)sizeof t) return 0;
+    memcpy(t, row, (size_t)ll);
+    t[ll] = ' ';
+    memcpy(t + ll + 1, w, (size_t)wl);
+    t[ll + 1 + wl] = 0;
+    return txt_w(t) <= HAND_SAY_PX;
+}
+
+/* the words in rows of at most HAND_SAY_PX dots: '|' ends a row, a word never breaks; at most HAND_SAY_LINES */
 static int say_wrap(char out[HAND_SAY_LINES][96])
 {
     const char *s = say_text;
     char word_buf[80];
-    int n = 0, ll = 0, lc = 0, wl, wc;
+    int n = 0, ll = 0, wl;
     while (*s && n < HAND_SAY_LINES) {
         wl = 0;
-        wc = 0;
-        while (*s && *s != ' ' && *s != '|' && wl < 70) {
-            word_buf[wl++] = *s;
-            if (((unsigned char)*s & 0xC0) != 0x80) wc++;
-            s++;
-        }
+        while (*s && *s != ' ' && *s != '|' && wl < 70) word_buf[wl++] = *s++;
         if (wl) {
-            if (ll && (lc + 1 + wc > HAND_SAY_COLS || ll + wl > 88)) {
+            if (ll && (!row_fits(out[n], ll, word_buf, wl) || ll + wl > 88)) {
                 out[n][ll] = 0;
                 n++;
                 ll = 0;
-                lc = 0;
                 if (n >= HAND_SAY_LINES) break;
             }
-            if (ll) { out[n][ll++] = ' '; lc++; }
+            if (ll) out[n][ll++] = ' ';
             memcpy(out[n] + ll, word_buf, (size_t)wl);
             ll += wl;
-            lc += wc;
         }
         if (*s == '|') {
             out[n][ll] = 0;
             n++;
             ll = 0;
-            lc = 0;
         }
         if (*s) s++;
     }

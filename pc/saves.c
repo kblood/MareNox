@@ -12,7 +12,8 @@
  * Nothing is read into the war before the whole file is checked (the head, the core's head and check, the length): a damaged,
  * cut or foreign file is refused and the war stays as it was. A save is written under a new name (NOXn.NEW) and then renamed
  * over the old one. The names are given by plat_save_file (sdl.c: the preferences folder; dos.c and head.c: beside the program
- * or the data). C89, no allocation. Written with core/save.c (the war's bytes). */
+ * or the data). C89, no allocation. Written with core/save.c (the war's bytes). save_recover, at the start, takes a whole NOXn.NEW
+ * whose NOXn.SAV is missing. */
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -93,16 +94,15 @@ static const char *place_path(int place)
     return plat_save_file(PLACE_FILE[place]);
 }
 
-/* 0 when the place holds a whole save and in is filled in; SAVE_NONE when there is no file; SAVE_BAD when it is refused. */
-int save_info(int place, SaveInfo *in)
+/* 0 when the file at path is a whole save and in is filled in; SAVE_NONE when there is no file; SAVE_BAD when it is refused. */
+static int check_path(const char *path, SaveInfo *in)
 {
     FILE *f;
     u8 h[PC_FIXED + SAVE_SAY + 2], cb[CORE_HEAD], piece[CORE_PIECE];
     long size, left;
     unsigned want;
     int k, ok = 1;
-    if (place < 0 || place >= SAVE_PLACES) return SAVE_NONE;
-    f = fopen(place_path(place), "rb");
+    f = fopen(path, "rb");
     if (!f) return SAVE_NONE;
     memset(in, 0, sizeof *in);
     if (fread(h, 1, PC_FIXED, f) != PC_FIXED) ok = 0;
@@ -167,6 +167,36 @@ int save_info(int place, SaveInfo *in)
     return ok ? 0 : SAVE_BAD;
 }
 
+/* 0 when the place holds a whole save and in is filled in; SAVE_NONE when there is no file; SAVE_BAD when it is refused. */
+int save_info(int place, SaveInfo *in)
+{
+    if (place < 0 || place >= SAVE_PLACES) return SAVE_NONE;
+    return check_path(place_path(place), in);
+}
+
+/* At the start: a NOXn.NEW whose NOXn.SAV is missing is a save that was written whole and not renamed yet (the game stopped
+ * in between). It is checked, and when it is whole it is taken as the place's save. A NEW that is not whole is left alone. */
+void save_recover(void)
+{
+    char nw[520], sav[520];
+    SaveInfo si;
+    FILE *f;
+    int p;
+    for (p = 0; p < SAVE_PLACES; p++) {
+        strcpy(nw, plat_save_file(PLACE_NEW[p]));
+        strcpy(sav, place_path(p));
+        f = fopen(sav, "rb");
+        if (f) {
+            fclose(f);
+            continue;
+        }
+        f = fopen(nw, "rb");
+        if (!f) continue;
+        fclose(f);
+        if (check_path(nw, &si) == 0) plat_rename_over(nw, sav);
+    }
+}
+
 /* The core's bytes of a whole save (save_info checked it): the war is replaced by it. 0 when all is well. The row of a mission
  * is the table row of in->idx (missions.h), or 0 in a free war. */
 int save_load(int place, const SaveInfo *in, const u8 *row)
@@ -194,15 +224,15 @@ int save_write(int place, SaveInfo *in, const u8 *row)
 {
     FILE *f;
     u8 hb[PC_FIXED + SAVE_SAY + 2];
-    const char *tmp, *fin;
+    char tmp[520], fin[520];
     int hl;
     nox_u16 n;
     if (place < 0 || place >= SAVE_PLACES) return SAVE_FAIL;
     in->when = (u32)time(0);
     in->ticks = nox_ticks();
     hl = head_bytes(in, hb);
-    tmp = plat_save_file(PLACE_NEW[place]);
-    fin = place_path(place);
+    strcpy(tmp, plat_save_file(PLACE_NEW[place]));     /* plat_save_file gives back one buffer: copy each name before the next call */
+    strcpy(fin, place_path(place));
     if (in->kind) nox_save_mission((nox_u8)in->idx, row);
     f = fopen(tmp, "wb");
     if (!f) return SAVE_FAIL;
@@ -219,12 +249,9 @@ int save_write(int place, SaveInfo *in, const u8 *row)
         remove(tmp);
         return SAVE_FAIL;
     }
-    if (rename(tmp, fin) != 0) {                /* some systems do not rename over a file: take the old one away first */
-        remove(fin);
-        if (rename(tmp, fin) != 0) {
-            remove(tmp);
-            return SAVE_FAIL;
-        }
+    if (plat_rename_over(tmp, fin) != 0) {      /* the old save stays when this fails (Windows: MoveFileExW replaces it in one step) */
+        remove(tmp);
+        return SAVE_FAIL;
     }
     return 0;
 }

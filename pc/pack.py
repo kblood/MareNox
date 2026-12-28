@@ -17,10 +17,13 @@ SEEN = 0.5                                # how much is left of a colour where n
 
 # the PC's capital A-ring: the shared font's one is a plain A with a one-dot ring (Aben slette read as Aben). Only this program's font.
 RING_A = ("..##....", ".#..#...", "..##....", ".#..#...", ".####...", ".#..#...", ".#..#...", "........")
-# the PC's small ae: the shared one reads as an e (a stroke missing). Rows 2 to 6 of the 5 x 7 cell, one more in the bottom row. Only this program's font.
-# Looked at at 6x beside fortsætte, kæmper, lægge, træk (test-results/ae): the a's stem on the right keeps it from reading as an e.
-# The PC font draws 6 dots a letter (base.c), so a 7-dot glyph does not fit there; this stays 5 wide.
-AE_LOWER = (".####", "#.#..", "#####", "#...#", ".####")
+# the PC's small ae: the shared one reads as an e (a stroke missing). Rows 2 to 6 of the 8 x 8 cell, 7 dots wide (columns 1 to 7),
+# and its own advance of 8 dots (ADVANCE below); the other letters draw 6 dots a letter. Only this program's font.
+# Rows as given: the two dots left of the shared middle column are the a, the rest is the e.
+AE_LOWER = (".##.##.", "...#..#", ".######", "#..#...", ".##.###")
+# the advance of each letter in dots, in GLYPH_ORDER; the others are 6 (base.c's txt, txt_w)
+ADVANCE = {"æ": 8}
+DEFAULT_ADVANCE = 6
 
 
 def base():
@@ -45,7 +48,8 @@ def base():
         pal[129 + 4 * side:133 + 4 * side] = map(rgb, four)
     left = min(x for g in FONT.values() for x in range(8) if g[:, x].any())
     font = b"".join(bytes(sum(0x80 >> x - left for x in range(left, 8) if FONT[c][y, x]) for y in range(8)) for c in GLYPH_ORDER)
-    return {"palette": b"".join(map(bytes, pal)), "font": font}
+    adv = bytes(ADVANCE.get(c, DEFAULT_ADVANCE) for c in GLYPH_ORDER)
+    return {"palette": b"".join(map(bytes, pal)), "font": font, "fontadv": adv}
 
 
 def main():

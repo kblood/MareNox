@@ -83,16 +83,27 @@ static int letter(const char **s)
     return c < 32 || c > 126 ? '?' - 32 : c - 32;
 }
 
+/* a letter's advance in dots: its own from "fontadv" in the data file (one byte a letter), 6 when there is none */
+static int advance(const u8 *adv, u32 n, int id)
+{
+    return adv && (u32)id < n && adv[id] ? adv[id] : 6;
+}
+
 int txt(int x, int y, const char *s, u8 colour)
 {
-    const u8 *font = pak("font", 0), *g;
-    int i, j;
+    const u8 *font = pak("font", 0), *adv;
+    const u8 *g;
+    u32 an = 0;
+    int i, j, id, w;
     if (!font) return x;
-    for (; *s; x += 6) {
-        g = font + 8 * letter(&s);
+    adv = pak("fontadv", &an);
+    for (; *s; x += w) {
+        id = letter(&s);
+        w = advance(adv, an, id);
+        g = font + 8 * id;
         for (j = 0; j < 8; j++) {
             if (y + j < 0 || y + j >= SCR_H || !g[j]) continue;
-            for (i = 0; i < 6; i++) if (g[j] & (0x80 >> i) && x + i >= 0 && x + i < SCR_W) scr[(y + j) * SCR_W + x + i] = colour;
+            for (i = 0; i < w && i < 8; i++) if (g[j] & (0x80 >> i) && x + i >= 0 && x + i < SCR_W) scr[(y + j) * SCR_W + x + i] = colour;
         }
     }
     return x;
@@ -100,8 +111,11 @@ int txt(int x, int y, const char *s, u8 colour)
 
 int txt_w(const char *s)
 {
+    const u8 *adv;
+    u32 an = 0;
     int n = 0;
-    while (*s) letter(&s), n += 6;
+    adv = pak("fontadv", &an);
+    while (*s) n += advance(adv, an, letter(&s));
     return n;
 }
 
