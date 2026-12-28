@@ -715,10 +715,12 @@ static int wrap_show(int x, int y, int maxw, const char *s, u8 col)
     return y;
 }
 
-/* How to play: four pages. Each page's words: the title, then paragraphs, '|' between them. Left and right turn the pages. */
+#define HOW_PAGES 7                         /* the pages of How to play (words.toml how_1 .. how_7) */
+
+/* How to play: seven pages. Each page's words: the title, then paragraphs, '|' between them. Left and right turn the pages. */
 static void how_to(void)
 {
-    static const int PAGE[4] = {W_HOW_1, W_HOW_2, W_HOW_3, W_HOW_4};
+    static const int PAGE[HOW_PAGES] = {W_HOW_1, W_HOW_2, W_HOW_3, W_HOW_4, W_HOW_5, W_HOW_6, W_HOW_7};
     static char para[1024];
     int page = 0, k, y, i, j;
     const char *src, *q;
@@ -742,7 +744,7 @@ static void how_to(void)
         }
         q = word(W_HOW_KEYS);
         txt(10 + (300 - txt_w(q)) / 2, 176, q, MN_DIM);
-        for (j = 0; j < 4; j++) box(150 - 12 + 8 * j, 190, 5, 3, j == page ? MN_WHITE : MN_LINE);
+        for (j = 0; j < HOW_PAGES; j++) box(150 - 4 * HOW_PAGES + 4 + 8 * j, 190, 5, 3, j == page ? MN_WHITE : MN_LINE);
         cursor();
         plat_frame();
         if (in.quit) return;
@@ -751,7 +753,7 @@ static void how_to(void)
             if (page > 0) page--;
         }
         if (take(K_RIGHT) || take(K_ENTER) || take(K_SPACE) || in.left_hit) {
-            if (page == 3) return;
+            if (page == HOW_PAGES - 1) return;
             page++;
         }
     }

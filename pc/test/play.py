@@ -4,8 +4,9 @@
 The clock: a picture is 20 ms, a game tick 100 ms at speed 1, so 50 pictures are one game second from the start of the war.
 A click takes 4 pictures (move, press, release, pause), a key 1, a move 1. The pictures are named by the game time:
 test-results/pc/<name>-<m>m<ss>s.png. Layout facts used here are read from pc/hand.c, pc/view.c and pc/game.c:
-  the title menu rows at y 104 + 11 i, a click at y 109 + 11 i (campaign row 0, free war row 1 at y 120, how to play row 3 at
-  y 142, language row 4 at y 153, advice row 6 at y 175); the menus below it at y 54 + 16 i (the free war's Start is row 4, y 118);
+  the title menu rows at y 100 + 9 i (pc/game.c title: m_top 100, m_row 9), a click at y 104 + 9 i (campaign row 1 at y 113, free
+  war row 2 at y 122, watch row 3 at y 131, load row 4 at y 140, how to play row 5 at y 149, language row 6 at y 158, sound row 7
+  at y 167, advice row 8 at y 176); the menus below it at y 54 + 16 i (the free war's Start is row 4, y 118);
   the panel: list cells 38 x 34 from x 241 (second column 281), y 116 (+36 a row), two rows shown; a picture's price below it;
   the map: tile (x, y) is 16 dots at (16x - cam_x, 8 + 16y - cam_y); cam is 0,0 while the core is in the corner;
   the small map: tile (x, y) at (248 + 2x, 10 + 2y); a click there centres the camera on that tile (view_look)."""
@@ -136,7 +137,7 @@ def free_war(name, side_row):
     """the title menu's free war: its setup row 0 (you) is Quorum, row 1 Mandate (the enemy); Start is row 3"""
     s = Script(name)
     s.wait(5)
-    s.click(100, 120)                            # title: free war (row 1)
+    s.click(100, 122)                            # title: free war (row 1)
     s.wait(3)
     s.click(160, 118)                            # setup: Start (Quorum against Mandate, the first map)
     s.wait(3)
@@ -208,7 +209,7 @@ def mission(side, k, ending="survive", lang=1):
     s = Script(f"mission-{'quorum mandate remnant'.split()[side]}-{k + 1}" + ("" if ending == "survive" else f"-{ending}")
                + ("" if lang == 1 else "-en"))
     s.wait(5)
-    s.click(100, 109)                            # title: campaign (row 0)
+    s.click(100, 113)                            # title: campaign (row 0)
     s.wait(3)
     s.click(160, 54 + 16 * side)                 # the sides: row side
     s.wait(3)
@@ -243,7 +244,7 @@ def save_for(side, k, lang=1):
 def free_start(s):
     """the title's free war with the setup as it stands (Quorum against Mandate) and the war begun"""
     s.wait(5)
-    s.click(100, 120)                            # title: free war (row 2)
+    s.click(100, 122)                            # title: free war (row 2)
     s.wait(3)
     s.click(160, 118)                            # setup: Start
     s.wait(3)
@@ -454,10 +455,10 @@ def menus_both_languages():
     s = Script("menu-languages")
     s.wait(5)
     s.shot("title-da")
-    s.click(100, 153)                            # title: Sprog (row 4) switches to English
+    s.click(100, 158)                            # title: Sprog (row 4) switches to English
     s.wait(3)
     s.shot("title-en")
-    s.click(100, 109)                            # campaign
+    s.click(100, 113)                            # campaign
     s.wait(3)
     s.shot("sides-en")
     s.click(160, 54)                             # Quorum
@@ -467,7 +468,7 @@ def menus_both_languages():
     s.wait(2)
     s.key("ESC")
     s.wait(2)
-    s.click(100, 120)                            # free war (row 1)
+    s.click(100, 122)                            # free war (row 1)
     s.wait(3)
     s.shot("setup-en")
     s.click(160, 118)                            # Start (row 4; row 3 is the computer level)
@@ -554,31 +555,31 @@ def keys_test():
 
 
 def howto_pages():
-    """the title's How to play in Danish, then English: four pages each, Right turns a page, Enter after the last closes it;
+    """the title's How to play in Danish, then English: seven pages each, Right turns a page, Enter after the last closes it;
     the advice switch (row 6) turns off and on again"""
     s = Script("howto")
     s.wait(5)
-    s.click(100, 142)                            # title: How to play (row 3)
+    s.click(100, 149)                            # title: How to play (row 3)
     s.wait(3)
     s.shot("howto-da-1")
-    for i in range(2, 5):
+    for i in range(2, 8):
         s.key("RIGHT")
         s.wait(3)
         s.shot(f"howto-da-{i}")
     s.key("ENTER")                               # the last page: closes
     s.wait(3)
-    s.click(100, 153)                            # title: Sprog (row 4) to English
+    s.click(100, 158)                            # title: Sprog (row 4) to English
     s.wait(3)
-    s.click(100, 142)                            # How to play, in English
+    s.click(100, 149)                            # How to play, in English
     s.wait(3)
     s.shot("howto-en-1")
-    for i in range(2, 5):
+    for i in range(2, 8):
         s.key("RIGHT")
         s.wait(3)
         s.shot(f"howto-en-{i}")
     s.key("ESC")                                 # back to the title
     s.wait(3)
-    s.click(100, 175)                            # Advice (row 6): off
+    s.click(100, 176)                            # Advice (row 6): off
     s.wait(3)
     s.shot("title-advice-off")
     s.quit()
@@ -590,7 +591,7 @@ def remnant_war():
     a click on the minehead, the view at 40 s and at 2 minutes"""
     s = Script("remnant-war")
     s.wait(5)
-    s.click(100, 120)                            # title: free war (row 1)
+    s.click(100, 122)                            # title: free war (row 1)
     s.wait(3)
     s.click(160, 54)                             # setup row 0 (you): Mandate, then Remnant
     s.wait(3)
@@ -622,7 +623,7 @@ def free_setup(name, you, enemy, level=None):
     computer level (normal, hard, let), Start is row 4. Sides: 0 Quorum, 1 Mandate, 2 Remnant. Levels: 0 let, 1 normal, 2 hard."""
     s = Script(name)
     s.wait(5)
-    s.click(100, 120)                            # title: free war (row 1)
+    s.click(100, 122)                            # title: free war (row 1)
     s.wait(3)
     a, b = 0, 1
     while a != you:
@@ -709,20 +710,20 @@ def menu_pages():
     s.shot("watch-da")
     s.key("ESC")
     s.wait(3)
-    s.click(100, 164)                            # title: Lyd (row 5): one step down
+    s.click(100, 167)                            # title: Lyd (row 5): one step down
     s.wait(3)
     s.shot("sound-da")
-    s.click(100, 175)                            # title: Råd (row 6): off
+    s.click(100, 176)                            # title: Råd (row 6): off
     s.wait(3)
     s.shot("advice-off-da")
-    s.click(100, 175)                            # on again
+    s.click(100, 176)                            # on again
     s.wait(3)
-    s.click(100, 109)                            # campaign (row 0)
+    s.click(100, 113)                            # campaign (row 0)
     s.wait(3)
     s.shot("campaign-da")
     s.key("ESC")
     s.wait(3)
-    s.click(100, 120)                            # free war (row 1)
+    s.click(100, 122)                            # free war (row 1)
     s.wait(3)
     s.shot("free-setup-da")
     s.key("ESC")

@@ -18,8 +18,11 @@ def main():
     for k, w in rows:
         for t in (w["en"], w["da"]):
             assert set(t) <= known, f"{k}: a letter the font has not in {t!r}"
-    c = lambda t: '"' + "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\' else "\\" + ch if ord(ch) < 127
-                                else "".join(f"\\{b:03o}" for b in ch.encode()) for ch in t) + '"'
+    def piece(t):                                   # one C string: non-ASCII bytes as octal escapes
+        return '"' + "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\' else "\\" + ch if ord(ch) < 127
+                             else "".join(f"\\{b:03o}" for b in ch.encode()) for ch in t) + '"'
+    # C90 compilers must take 509 characters in a string: a long text is several strings in a row (48 letters each)
+    c = lambda t: " ".join(piece(t[i:i + 48]) for i in range(0, max(len(t), 1), 48))
     out = HERE / "gen"
     out.mkdir(exist_ok=True)
     head = "/* Made by pc/words.py: do not edit. */\n"
