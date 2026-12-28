@@ -40,7 +40,7 @@ Save data goes to `MARENOX.SAV` in the folder of the program. The headless progr
 
 - `python pc/build.py head` builds the headless program.
 - `python pc/test/play.py` writes the generated scripts in `pc/test/` (the menus, the keys, the how-to pages, the free wars). CI checks that they are committed and up to date.
-- `python pc/test/play.py run` writes and then runs every script: those in `pc/test/` and the campaign missions (each side's six, the first two also given up, mission 1 run out of its clock) in `test-results/pc/scripts/`. Pictures go to `test-results/pc/`, named by the game time. Each run uses its own save folder under `test-results/pc/data/`, so a clean run does not need a fresh `MARENOX.SAV`. The last line says how many scripts ran to the end; a script line longer than 399 bytes (a picture name that would be cut) or a script that says it cannot read a line fails the run.
+- `python pc/test/play.py run` writes and then runs every script: those in `pc/test/` and the campaign missions (each side's six, the first two also given up, mission 1 run out of its clock, the first mission of each side in English) in `test-results/pc/scripts/`. Pictures go to `test-results/pc/`, named by the game time. Each run uses its own save folder under `test-results/pc/data/`, so a clean run does not need a fresh `MARENOX.SAV`. The last line says how many scripts ran to the end; a script line longer than 399 bytes (a picture name that would be cut) or a script that says it cannot read a line fails the run.
 - `pc/test/NAME.c` files are unit checks built with `python pc/build.py test NAME`.
 
 The headless program makes no sound at all (its sound call does nothing). The window tests in CI run on the dummy audio driver, so nothing is played on the CI machine.

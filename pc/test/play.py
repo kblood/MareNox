@@ -201,11 +201,12 @@ def quorum_game(s):
     return s
 
 
-def mission(side, k, ending="survive"):
+def mission(side, k, ending="survive", lang=1):
     """a campaign mission from the title: the side's row, the mission's row (the missions before it are won in the save file, so
     it is reached), the briefing left with Esc, then the war with a picture every 30 s. The ending: survive (2 minutes, quit),
     give (the war menu's give up at 2 minutes), time (the clock runs out at 725 s: the mission is lost by the clock)."""
-    s = Script(f"mission-{'quorum mandate remnant'.split()[side]}-{k + 1}" + ("" if ending == "survive" else f"-{ending}"))
+    s = Script(f"mission-{'quorum mandate remnant'.split()[side]}-{k + 1}" + ("" if ending == "survive" else f"-{ending}")
+               + ("" if lang == 1 else "-en"))
     s.wait(5)
     s.click(100, 109)                            # title: campaign (row 0)
     s.wait(3)
@@ -258,6 +259,8 @@ def generated():
             if k < 2:
                 missions.append(mission(side, k, "give"))
     missions.append(mission(0, 0, "time"))
+    for side in range(3):                        # the first mission of each side in English (the save file's language 0)
+        missions.append(mission(side, 0, "survive", lang=0))
     return core, missions
 
 
@@ -286,7 +289,7 @@ def run_all(head):
         side_k = s.name.split("-")
         side = "quorum mandate remnant".split().index(side_k[1])
         k = int(side_k[2]) - 1
-        jobs.append((OUT_DIR / f"{s.name}.txt", s.name, save_for(side, k)))
+        jobs.append((OUT_DIR / f"{s.name}.txt", s.name, save_for(side, k, 0 if s.name.endswith("-en") else 1)))
     bad = 0
     for script, name, save in jobs:
         d = ROOT / "test-results" / "pc" / "data" / name
