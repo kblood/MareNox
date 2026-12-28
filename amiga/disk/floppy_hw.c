@@ -169,6 +169,55 @@ static void look_at_syncs(void)
         nox_diag[D_FIRST + 1 + k] = first + k < NOX_RAW_BYTES / 2 ? raw_words[first + k] : 0;
 }
 
+/* The first sector's parts, for the test (the registers of loadtest.c): what the sector holds at its first sync, as longs.
+   out[0] the info (decoded), 1 and 2 the header checksum (raw odd and even), 3 and 4 the data checksum (raw), 5 and 6 the data's
+   first two raw longs (odd, even), 7 and 8 the first two data longs (decoded), 9 the XOR of the 128 data longs (decoded),
+   10 the data checksum (decoded), 11 the header checksum (decoded), 12 the label's XOR (decoded), 13 the first sync's word
+   index, 14 the sync pairs found. */
+#define NOX_LOOK 15
+static unsigned long get_long(const unsigned char *q)
+{
+    return ((unsigned long)q[0] << 24) | ((unsigned long)q[1] << 16) | ((unsigned long)q[2] << 8) | q[3];
+}
+
+static unsigned long dec(const unsigned char *odd, const unsigned char *even)
+{
+    return ((get_long(odd) & 0x55555555UL) << 1) | (get_long(even) & 0x55555555UL);
+}
+
+void nox_floppy_look(unsigned long *out)
+{
+    unsigned long first = nox_diag[D_FIRST], i, sum = 0, label = 0, value;
+    const unsigned char *p = raw + 2 * first + 4;
+    int k;
+
+    for (k = 0; k < NOX_LOOK; k++)
+        out[k] = 0;
+    if (first + 300 >= NOX_RAW_BYTES / 2)
+        return;
+    out[0] = dec(p, p + 4);
+    out[1] = get_long(p + 40);
+    out[2] = get_long(p + 44);
+    out[3] = get_long(p + 48);
+    out[4] = get_long(p + 52);
+    out[5] = get_long(p + 56);
+    out[6] = get_long(p + 568);
+    out[7] = dec(p + 56, p + 568);
+    out[8] = dec(p + 60, p + 572);
+    for (i = 0; i < 128; i++) {
+        value = dec(p + 56 + 4 * i, p + 568 + 4 * i);
+        sum ^= value;
+    }
+    out[9] = sum;
+    out[10] = dec(p + 48, p + 52);
+    out[11] = dec(p + 40, p + 44);
+    for (k = 0; k < 4; k++)
+        label ^= dec(p + 8 + 4 * k, p + 24 + 4 * k);
+    out[12] = label;
+    out[13] = first;
+    out[14] = nox_diag[D_SYNCS];
+}
+
 static void motor(int on)
 {
     if (on)

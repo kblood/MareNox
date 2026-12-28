@@ -4,6 +4,11 @@
 
 #define NOX_DIAG 24
 
+#define NOX_LOOK 15
+
+/* The first sector's parts as longs (floppy_hw.c: out[0] .. out[14]). */
+void nox_floppy_look(unsigned long *out);
+
 /* What the last read did (floppy_hw.c: D_READY .. D_PRA), for the tests. */
 extern unsigned short nox_diag[NOX_DIAG];
 

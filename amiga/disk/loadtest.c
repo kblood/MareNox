@@ -38,9 +38,8 @@ int main(void)
     for (k = 0; k < NOX_DIAG; k++)                             /* the reader's stages, told from word 30 */
         told[30 + k] = nox_diag[k];
     told[TELL_DONE] = 1;
-    /* the first fifteen stages in D0 to D7 and A0 to A6 (A7 is the stack): the order "picture" prints the registers */
-    for (k = 0; k < 15; k++)
-        regs[k] = nox_diag[k];
+    /* the first sector's parts (floppy_hw.c, nox_floppy_look) in D0 to D7 and A0 to A6: the order "picture" prints the registers */
+    nox_floppy_look(regs);
     {
         register unsigned long *p __asm__("a0") = regs;
         __asm__ volatile("movem.l (%0),%%d0-%%d7/%%a0-%%a6" : : "a"(p) : "memory",
