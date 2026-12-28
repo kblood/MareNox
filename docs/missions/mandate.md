@@ -14,8 +14,8 @@ Maps: 16 x 16 letters; each letter is 2 x 2 tiles, so a map is 32 x 32 tiles. No
 | `s` | sand |
 | `d` | dark sand (1 helium for every 4 sand) |
 | `r` | rock |
-| `b` | boulder: stops all units |
-| `c` | crater rim: stops wheels and legs; the hopper's flight is later |
+| `b` | boulder: stops all units until a trooper breaks it (7 blows) |
+| `c` | crater rim: stops wheels and legs; a hopper flies over it |
 | `i` | ice (not used in these six) |
 
 A building does not stand on sand. A Mandate building stands within 6 tiles of an own building (3 letters).
@@ -790,7 +790,7 @@ Say lines:
 
 ## Later
 
-Not in the core yet, so no mission above uses them and the page names them only as later: the mines, the hopper's flight over the rim, boulders that break and let the view through, the Whisper's take-over, tunnels and the mole's digging, ambush, the kettle's use of helium, saved games.
+Not in the core yet (`core/README.md`), so no mission above uses them: boulders that block the view, the kettle's use of helium, a watcher that shows mines, saved games. The mines, tunnels, the mole, the Whisper, the hopper's flight, breaking boulders and the Deep Hammer are in the core now; no timetable of the six uses them.
 
 Found texts: one per mission, when a player looks around. They are not in the files or the scenes yet, and the game shows none of them. WORLD 6b should take them, or they go.
 
