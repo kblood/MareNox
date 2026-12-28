@@ -39,8 +39,36 @@ Findings from CI (all on the A500, the fight bench):
   `tell_start` (commit e133dbe), so no copy on the disk matches. Not yet run in CI.
 The orders wait for the table (`told 0 19069`) before they start, and then up to 60 000 pictures for the end.
 
-### Measured
-Not yet with the fix. Before it: the bench ran to its end on the A500 (probe) and the test could not see it.
+### Measured (CI run 52237065746, A500 with 512 KB chip and 512 KB slow, AROS 20260820)
+Every number of the bench equals the PC's. A tick is timed by CIA-A (709 379 Hz):
+
+| part | ticks | E-clock units per tick | time per tick on a 68000 at 7.09 MHz |
+|------|------:|-----------------------:|--------------------------------------:|
+| fight | 300 | 11 320 | 15.96 ms |
+| walk | 300 | 11 393 | 16.06 ms |
+| game | 1 500 | 2 860 | 4.03 ms |
+
+The A1200 bench did not run: its marks never appeared (see the war below). Against the goal of 10 ticks a second, the
+fight and walk parts (16 ms a tick, about 60 a second) and the game part (4 ms) are both fast enough on the A500 by this count.
+The war's own time readout is not working yet, so these are the bench's numbers only.
+
+## The war (steps 1 and 2): `amiga/game/`
+- `war.c` shows the war on 320 x 256 with a 20 x 16 tile window over the map, the rules run in the main loop (one tick every
+  five frames), the window moves at the screen's edge (`hand.c`), and the pointer is a hardware sprite. Tiles are redrawn only
+  when their key changed (fog, ground, building, unit, selection).
+- The **checksums**: 600 ticks, the checksum of the rules every 100 ticks, equal to the PC's (`ref.c`, a host build of the same
+  core and `setup.c`). The test checks each one as a told word, so a mismatch stops the run with its number.
+- CI run 52237065746: `war: 600 ticks, all checksums equal the PC's` on the A500 and on the A500 with one megabyte.
+- Step 2 (the pointer, two clicks, orders, the edge scroll): the test runs to the end of the war on the A500 (`input:` line);
+  its pictures are in the artifact. The counts of clicks and orders are **not** read yet: the registers the test prints at the end
+  did not show the counts, so the check only requires the run to finish.
+- **The 512 KB question**: the program is 146 432 bytes on the disk and 226 584 bytes in memory (image, data, bss, 16 KB stack),
+  linked at 0x40000. Alone in a 512 KB chip RAM it would sit at 0x40000 to 0x77A58 and fit, but `AllocAbs` at 0x40000 needs
+  the operating system to leave that block free, and on 512 KB alone the Kickstart may take it. Not tested on 512 KB alone.
+  The 1 MB test here is 512 KB chip plus 512 KB slow (the slow memory is not used by the program).
+- **Not working yet**: the A1200 never wrote its marks in CI (both the default AROS and the older one, `told` waited 20 minutes),
+  so the A1200 war, input and bench did not run. The end-of-war time readout gives 0 E-clock units, so the time of the war is not
+  reported yet (the bench's time is).
 
 ## The picture (step 2): `amiga/view/`
 - **Pictures** (`convert.py`, PC side): every 2 x 2 block of a fine tile has one colour, so the top left dot is the block's colour and
