@@ -26,6 +26,8 @@ coordinator alone; a wish for a change goes into the lane's report.
 | composers | music/<their tunes>.mus |
 | core | core/ |
 | C64 view | c64/view/ |
-| pictures | art/<side or subject>/ |
+| pictures | art/<side>/, art/ground/, art/effects/, art/scenes/ as the coordinator says |
 
-Commits: only your own files (`git add <paths>`, never `git add -A`), `git pull --rebase` and push at once, no force. Never kill processes you did not start. No sound is played.
+All lanes work in the same checkout, `C:/Devstuff/GameDev/MareNox`, branch `main`. Commit only your own files, named one by one or as your folder:
+`git add <paths> && git commit -m "..." -- <paths> && git push`. Never `git add -A`, never pull, rebase, stash, reset, checkout or force here: others are writing beside you. If git says
+that `index.lock` exists, wait 5 seconds and try again; never delete it. Never kill processes you did not start. No sound is played.
