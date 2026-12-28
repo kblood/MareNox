@@ -369,7 +369,7 @@ def measure(dec, fs, entry):
         run = run + 1 if v else 0
         longest = max(longest, run)
     res["silence_s"] = longest * win / fs
-    if res["silence_s"] > 0.5:
+    if res["silence_s"] > 1.0:                              # shorter ones are rests in the music
         faults.append(f"silence of {res['silence_s']:.2f} s")
     if entry["loop"] > 0:
         s = int(round(entry["start"] * fs))

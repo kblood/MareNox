@@ -19,7 +19,7 @@ quorum-calm = { wav = "test-results/music/quorum/quorum-calm-game.wav", mode = "
 remnant-battle = { wav = "test-results/music/remnant/remnant-battle-loop.wav", mode = "loop", turn = 0.0, start = 1.0, length = 53.76, xfade_ms = 30 }
 remnant-calm = { wav = "test-results/music/remnant/remnant-calm-loop.wav", mode = "loop", turn = 0.0, start = 1.0, length = 60.48, xfade_ms = 30 }
 title = { wav = "test-results/music/common/title-full.wav", mode = "loop", turn = 90.0, start = 91.0, length = 60.00, xfade_ms = 30 }
-defeat = { wav = "test-results/music/common/defeat-full.wav", mode = "once", start = 0.0, length = 7.6, fade = 0.4 }
+defeat = { wav = "test-results/music/common/defeat-full.wav", mode = "once", start = 0.0, length = 8.4, fade = 0.4 }
 mandate-victory = { wav = "test-results/music/mandate/mandate-victory-full.wav", mode = "once", start = 0.0, length = 15.4, fade = 0.4 }
 quorum-victory = { wav = "test-results/music/quorum/quorum-victory-game.wav", mode = "once", start = 0.0, length = 15.36, fade = 0.4 }
 remnant-victory = { wav = "test-results/music/remnant/remnant-victory-full.wav", mode = "once", start = 0.0, length = 14.0, fade = 0.4 }
