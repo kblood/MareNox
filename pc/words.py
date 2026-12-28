@@ -21,6 +21,7 @@ def main():
         for t in (w["en"], w["da"]):
             assert set(t) <= known, f"{k}: a letter the font has not in {t!r}"
             assert len(t) <= 40 or not k.startswith("WHAT_"), f"{k}: more than 40 letters in {t!r}"
+            assert len(t) <= 38 or k not in ("HINT_SAND", "HINT_NIGHT"), f"{k}: more than 38 letters in {t!r} (a message is 240 dots wide)"
     def piece(t):                                   # one C string: non-ASCII bytes as octal escapes
         return '"' + "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\' else "\\" + ch if ord(ch) < 127
                              else "".join(f"\\{b:03o}" for b in ch.encode()) for ch in t) + '"'
