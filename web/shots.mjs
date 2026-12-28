@@ -29,7 +29,7 @@ const browser = await chromium.launch({
   args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-sandbox', '--disable-gpu-sandbox'],
 });
 
-async function openPage(viewport, query, mobile = false, init = null) {
+async function openPage(viewport, query, mobile = false, init = null, live = false) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
   if (init) await context.addInitScript(init);          // e.g. the campaign's progress, before the page's first script
   const page = await context.newPage();
@@ -37,7 +37,9 @@ async function openPage(viewport, query, mobile = false, init = null) {
   page.on('pageerror', (e) => errors.push(`page error (${query}): ${e.message}`));
   page.on('requestfailed', (r) => errors.push(`request failed (${query}): ${r.url()}`));
   await page.goto(pathToFileURL(bundle).href + '?' + query, { waitUntil: 'load' });
-  await page.waitForFunction(() => document.title === 'ready', undefined, { timeout: 120000 });
+  // a picture (ticks) says 'ready' when it is drawn; a live war (no ticks) is ready when its battle exists
+  if (live) await page.waitForFunction(() => !!(window.nox && window.nox.battle), undefined, { timeout: 120000 });
+  else await page.waitForFunction(() => document.title === 'ready', undefined, { timeout: 120000 });
   return { context, page };
 }
 
@@ -517,7 +519,7 @@ async function tipPictures() {
   // English on the desktop: the war stands still while How to play is open, the advice switch is kept
   try {
     // a mission without ticks: the war runs in real time (a trial with ticks stands still, a picture only)
-    const { context, page } = await openPage(DESK, 'test=1&lang=en&mission=quorum-1&seed=1', false, PROGRESS_INTRO_SEEN);
+    const { context, page } = await openPage(DESK, 'test=1&lang=en&mission=quorum-1&seed=1', false, PROGRESS_INTRO_SEEN, true);
     await page.getByRole('button', { name: 'How to play', exact: true }).click();
     await page.waitForFunction(() => !!document.querySelector('.howto-over'), undefined, { timeout: 10000 });
     const before = await page.evaluate(() => window.nox.core.ticks());
