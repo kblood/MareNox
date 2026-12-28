@@ -92,6 +92,25 @@ jobs:
           wait 5
           move 300 105
           shot test-results/pc/window.png
+          # the keys above leave the title in a state that two Esc presses clear (without them the free war does not start)
+          key ESC
+          wait 3
+          key ESC
+          wait 3
+          # a free war from the title, then the window is closed in it: Leave the war? comes up (the exit picture is the box);
+          # UP, UP picks Save and leave
+          click 100 122
+          wait 3
+          click 160 118
+          wait 3
+          move 300 190
+          wait 200
+          expect war
+          close
+          wait 5
+          key UP
+          key UP
+          key ENTER
           quit
           SCRIPT
           xvfb-run -a env SDL_AUDIODRIVER=dummy ./pc/built/marenox --script test-results/pc/window.txt --shot test-results/pc/exit.png

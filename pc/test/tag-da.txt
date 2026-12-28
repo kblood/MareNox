@@ -1,0 +1,52 @@
+wait 5
+click 100 109
+wait 3
+click 160 88
+wait 3
+click 160 86
+wait 3
+key ESC
+wait 3
+? until time 12
+? click 300 174
+? wait 2
+? tile 8 28
+? wait 2
+? until time 27
+? own 11
+? wait 3
+? until sand 50
+? until queue 11 2
+? click 260 132
+? wait 2
+? until sand 50
+? until queue 11 2
+? click 260 132
+? wait 2
+? until sand 50
+? until queue 11 2
+? click 260 132
+? wait 2
+? until sand 50
+? until queue 11 2
+? click 260 132
+? wait 2
+? until time 38
+? until houses 1 12
+? until time 60
+? key ESC
+? wait 2
+? own 12
+? wait 3
+click 300 132
+wait 3
+click 300 132
+wait 3
+move 300 150
+wait 3
+move 300 132
+wait 3
+shot test-results/pc/tag-da-bulwark-tag.png
+move 300 190
+wait 2
+quit

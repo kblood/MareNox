@@ -249,7 +249,7 @@ def mission(side, k, ending="survive", lang=1):
         s.at(sec)
         s.shot("war")
     if ending == "give":
-        give_up(s, "mission-give", 4)            # the mission's war menu: go on, the task, save, load, give up
+        give_up(s, "mission-give", 5)            # the mission's war menu: go on, the task, save, load, leave the war, give up
     s.quit()
     return s
 
@@ -278,7 +278,7 @@ def saves_pages(name, lang):
     s = Script(name)
     free_start(s)
     s.wait(100)
-    s.key("ESC")                                 # the war menu: go on, task (none in a free war), save, load, give up
+    s.key("ESC")                                 # the war menu: go on, task (none in a free war), save, load, leave the war, give up
     s.wait(3)
     s.shot("war-menu")
     s.key("DOWN")
@@ -322,7 +322,8 @@ def saves_pages(name, lang):
     s.key("DOWN")
     s.key("DOWN")
     s.key("DOWN")
-    s.key("ENTER")                               # give up: the free war's box (Tid, Bygget, Mistet, Fortsæt)
+    s.key("DOWN")
+    s.key("ENTER")                               # give up (Save, Load, Leave the war, then Give up): the free war's box (Tid, Bygget, Mistet, Fortsæt)
     s.wait(10)
     s.key("ESC")                                 # the box closes: the free war's setup
     s.wait(5)
@@ -371,7 +372,118 @@ def clock_pages(lang):
     return s
 
 
+def tag_pages(lang):
+    """the name and the reason of a bulwark in the panel when the sand is short (Mandate-3, the vehicle bay built, the sand
+    spent on two bulwarks): the two-line tag at the panel's edge, the reason in red. The plan's own lines run up to the bay's
+    selection; the picture comes after the two clicks on the bulwark cell (cell 1 of the bay's list)."""
+    s = Script("tag-da" if lang == 1 else "tag-en")
+    lines = plan_script("tag", "mandate-3", campaign_setup(1, 2), lambda em: [])
+    cut = lines.index("? own 12") + 2            # the bay is selected (own 12, wait 3)
+    s.lines = lines[:cut]
+    s.lines += ["click 300 132", "wait 3", "click 300 132", "wait 3",  # two bulwarks queued: 340 sand of 352 spent
+                "move 300 150", "wait 3", "move 300 132", "wait 3",   # the pointer off the cell, then on it again
+                f"shot {OUT.as_posix()}/{s.name}-bulwark-tag.png", "move 300 190", "wait 2", "quit"]
+    return s
+
+
+def places_pages(lang):
+    """the frames of the mission's places: Quorum-3's goal (the exit, in our colour, blinking) seen from the small map, and
+    Quorum-5's lose place (the south edge, in red) seen from the small map. A frame blinks 0.8 s on, 0.8 s off, so three
+    pictures are taken a little apart and one of them shows it on."""
+    out = []
+    for name, k, tile in (("goal-quorum-3", 2, (27, 22)), ("lose-quorum-5", 4, (14, 30))):
+        s = Script(f"{name}-da" if lang == 1 else f"{name}-en")
+        s.lines = campaign_setup(0, k)
+        s.lines += ["wait 20", f"click {248 + 2 * tile[0]} {10 + 2 * tile[1]}", "wait 3", "move 300 105", "wait 3"]
+        for i in range(3):
+            s.lines += ["wait 37", f"shot {OUT.as_posix()}/{s.name}-{i}.png"]
+        s.lines.append("quit")
+        out.append(s)
+    return out
+
+
+def leave_pages(lang):
+    """Leave the war (a free war, Quorum against Mandate): Esc opens the war menu and Esc again goes on, so two Escapes do not end
+    the war; the menu's Leave the war asks (the box); Esc in the box goes on; Save and leave goes to the title, and Continue
+    (the title's first row) brings the war back; Leave ends it without a save. expect war | title fails the script when the
+    war is not as said (pc/head.c)."""
+    s = Script("leave-da" if lang == 1 else "leave-en")
+    free_start(s)
+    s.wait(200)
+    s.key("ESC")                                 # the war menu opens
+    s.wait(3)
+    s.shot("war-menu")
+    s.key("ESC")                                 # Esc again: the menu closes and the war goes on
+    s.wait(3)
+    s.lines.append("expect war")
+    s.shot("two-escapes")
+    s.key("ESC")                                 # the menu again: Save, Load, Leave the war (the third row), Give up
+    s.wait(3)
+    s.key("DOWN")
+    s.key("DOWN")
+    s.key("DOWN")
+    s.key("ENTER")                               # Leave the war: the box asks
+    s.wait(3)
+    s.shot("leave-box")
+    s.key("ESC")                                 # Esc in the box: go on
+    s.wait(3)
+    s.lines.append("expect war")
+    s.key("ESC")
+    s.wait(3)
+    s.key("DOWN")
+    s.key("DOWN")
+    s.key("DOWN")
+    s.key("ENTER")
+    s.wait(3)
+    s.key("UP")
+    s.key("UP")                                  # Save and leave (the box's first row)
+    s.key("ENTER")
+    s.wait(10)
+    s.lines.append("expect title")
+    s.shot("after-save-and-leave")
+    s.click(100, 104)                            # title: Continue (row 0, y 100 to 108), the newest saved game
+    s.wait(5)
+    s.lines.append("expect war")
+    s.shot("continued")
+    s.key("ESC")
+    s.wait(3)
+    s.key("DOWN")
+    s.key("DOWN")
+    s.key("DOWN")
+    s.key("ENTER")
+    s.wait(3)
+    s.key("UP")                                  # Leave: the war ends without a save
+    s.key("ENTER")
+    s.wait(10)
+    s.lines.append("expect title")
+    s.shot("left-without-save")
+    s.quit()
+    return s
+
+
+def close_pages(lang):
+    """the window's close in a war: the question comes up (the close command is the window's X), the picture of it, then Save and
+    leave (UP twice, Enter): the program ends with the war saved (the script's exit is 0)"""
+    s = Script("close-da" if lang == 1 else "close-en")
+    free_start(s)
+    s.wait(200)
+    s.lines.append("close")
+    s.wait(5)
+    s.shot("close-box")
+    s.key("UP")
+    s.key("UP")
+    s.key("ENTER")
+    s.wait(5)
+    s.quit()
+    return s
+
+
 CORE_SAVE = {"clock-da": save_for(0, 2, 1), "clock-en": save_for(0, 2, 0),
+             "close-da": "lang 1\nvol 0\nintro 1\n", "close-en": "lang 0\nvol 0\nintro 1\n",
+             "leave-da": "lang 1\nvol 0\nintro 1\n", "leave-en": "lang 0\nvol 0\nintro 1\n",
+             "tag-da": save_for(1, 2, 1), "tag-en": save_for(1, 2, 0),
+             "goal-quorum-3-da": save_for(0, 2, 1), "goal-quorum-3-en": save_for(0, 2, 0),
+             "lose-quorum-5-da": save_for(0, 4, 1), "lose-quorum-5-en": save_for(0, 4, 0),
              "saves-da": "lang 1\nvol 0\nintro 1\n", "saves-en": "lang 0\nvol 0\nintro 1\n",
              "saves-damaged-da": "lang 1\nvol 0\nintro 1\n"}
 # files a script's data folder gets before it runs: a damaged save for the damaged-file picture
@@ -419,6 +531,9 @@ def generated():
         howto_pages(),
         remnant_war(),
         clock_pages(1), clock_pages(0),
+        tag_pages(1), tag_pages(0),
+        leave_pages(1), leave_pages(0), close_pages(1), close_pages(0),
+        *places_pages(1), *places_pages(0),
         signs_war(1), signs_war(0),
         free_lost(0, 1), free_lost(1, 0), free_lost(2, 0),
         free_army(0, 1, 0),
@@ -731,7 +846,7 @@ def free_setup(name, you, enemy, level=None):
 
 
 def give_up(s, tag, rows_before_give):
-    """Esc with nothing chosen opens the war menu (go on, [the task,] save, load, give up); DOWN the given number of times, Enter gives up:
+    """Esc with nothing chosen opens the war menu (go on, [the task,] save, load, leave the war, give up); DOWN the given number of times, Enter gives up:
     the war is lost, the end screen shows, Enter closes it"""
     s.key("ESC")
     s.wait(3)
@@ -749,13 +864,13 @@ def give_up(s, tag, rows_before_give):
 
 
 def free_lost(you, enemy, level=None):
-    """a free war lost by giving up after two minutes (the war menu's give up is its fourth row: go on, save, load, give up)"""
+    """a free war lost by giving up after two minutes (the war menu's give up is its fifth row: go on, save, load, leave the war, give up)"""
     s = free_setup(f"free-lost-{'quorum mandate remnant'.split()[you]}", you, enemy, level)
     s.at(60)
     s.shot("one-minute")
     s.at(120)
     s.shot("two-minutes")
-    give_up(s, "free-lost", 3)
+    give_up(s, "free-lost", 4)
     s.quit()
     return s
 

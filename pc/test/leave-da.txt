@@ -1,0 +1,55 @@
+wait 5
+click 100 122
+wait 3
+click 160 118
+wait 3
+move 300 190
+wait 200
+key ESC
+wait 3
+shot test-results/pc/leave-da-00m04s-war-menu.png
+key ESC
+wait 3
+expect war
+shot test-results/pc/leave-da-00m04s-two-escapes.png
+key ESC
+wait 3
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+wait 3
+shot test-results/pc/leave-da-00m04s-leave-box.png
+key ESC
+wait 3
+expect war
+key ESC
+wait 3
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+wait 3
+key UP
+key UP
+key ENTER
+wait 10
+expect title
+shot test-results/pc/leave-da-00m04s-after-save-and-leave.png
+click 100 104
+wait 5
+expect war
+shot test-results/pc/leave-da-00m05s-continued.png
+key ESC
+wait 3
+key DOWN
+key DOWN
+key DOWN
+key ENTER
+wait 3
+key UP
+key ENTER
+wait 10
+expect title
+shot test-results/pc/leave-da-00m05s-left-without-save.png
+quit

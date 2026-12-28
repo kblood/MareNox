@@ -24,6 +24,7 @@ typedef struct {
     u8 held[128];                         /* by K_* or a capital letter or a digit: held now */
     u8 hit[16], n_hit;                    /* keys pressed since the last plat_frame, in order */
     u8 quit;                              /* the window was closed: every loop ends at once */
+    u8 closed;                            /* the close was asked (the window's X, or the script's close): a war asks first, Leave the war? */
 } Input;
 extern Input in;
 #define K_ESC 27
@@ -165,5 +166,6 @@ void save_clear(int place);               /* the place is empty */
 
 /* ---- game.c: main, menus, the war's clock, campaign ---- */
 void game_run(void);
+int game_in_war(void);                /* 1 while a war is played (a script checks it with expect war) */
 
 #endif

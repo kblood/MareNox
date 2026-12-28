@@ -424,17 +424,18 @@ static int place_menu(const char *head, int loading)
     return r;
 }
 
-/* the menu of the war (Esc): 0 go on, 1 the task, 2 give up, 3 save, 4 load (a watch has neither) */
+/* the menu of the war (Esc): 0 go on, 1 the task, 2 give up, 3 save, 4 load, 5 leave the war (a watch has neither save, load nor leave) */
 static int war_menu(int idx, int watch)
 {
-    const char *rows[5];
-    u8 ok[5];
-    int n = 0, task = -1, save = -1, load = -1, give, r, i;
+    const char *rows[6];
+    u8 ok[6];
+    int n = 0, task = -1, save = -1, load = -1, leave = -1, give, r, i;
     rows[n++] = word(W_M_GO_ON);
     if (idx >= 0) { task = n; rows[n++] = word(W_M_TASK); }
     if (!watch) {
         save = n; rows[n++] = word(W_M_SAVE);
         load = n; rows[n++] = word(W_M_LOAD);
+        leave = n; rows[n++] = word(W_M_LEAVE);
     }
     give = n;
     rows[n++] = word(W_M_GIVE_UP);
@@ -444,7 +445,45 @@ static int war_menu(int idx, int watch)
     if (task >= 0 && r == task) return 1;
     if (save >= 0 && r == save) return 3;
     if (load >= 0 && r == load) return 4;
+    if (leave >= 0 && r == leave) return 5;
     return 0;
+}
+
+/* The question before a war is left (the window's close, or the war menu's Leave the war): 0 save and leave, 1 leave without
+ * saving, 2 go on. Esc is Go on; the highlighted row is Go on at first, so a single Enter does not leave. The backdrop is in back.
+ * The box does not look at in.quit: when the window is closed, the picture of the box is the one --shot takes at exit. */
+#define LB_W 136
+#define LB_ROWS 3
+static int leave_box(void)
+{
+    const char *rows[LB_ROWS];
+    const char *head = word(W_LEAVE_HEAD);
+    int px = (SCR_W - LB_W) / 2, py = 62, ph = 24 + 16 * LB_ROWS, hi = 2, i, k, r;
+    rows[0] = word(W_LEAVE_SAVE), rows[1] = word(W_LEAVE_LEAVE), rows[2] = word(W_M_GO_ON);
+    for (;;) {
+        memcpy(scr, back, sizeof back);
+        box(px, py, LB_W, ph, MN_BACK);
+        frame(px, py, LB_W, ph, MN_LINE);
+        txt(px + (LB_W - txt_w(head)) / 2, py + 6, head, MN_TITLE);
+        for (i = 0; i < LB_ROWS; i++) {
+            int y = py + 20 + 16 * i, on = i == hi;
+            if (on) box(px + 6, y, LB_W - 12, 14, MN_HI);
+            txt(px + 12, y + 3, rows[i], on ? MN_WHITE : MN_TEXT);
+        }
+        cursor();
+        plat_frame();
+        for (k = 0; k < in.n_hit; k++) {
+            int key = in.hit[k];
+            if (key == K_UP && hi > 0) hi--;
+            else if (key == K_DOWN && hi < LB_ROWS - 1) hi++;
+            else if (key == K_ENTER || key == K_SPACE) return hi;
+            else if (key == K_ESC) return 2;
+        }
+        if (in.left_hit && in.x >= px && in.x < px + LB_W && in.y >= py + 20 && in.y < py + 20 + 16 * LB_ROWS) {
+            r = (in.y - (py + 20)) / 16;
+            return r;
+        }
+    }
 }
 
 /* what the core's events of the last tick mean for the player: words, sounds, the tune, our counts */
@@ -601,19 +640,24 @@ static int end_screen(Fight *f, int res, int watch, int idx, int give)
         sprintf(t_next, word(W_M_NEXT_MISSION), idx % 6 + 2);
         rows[n] = t_next, ok[n++] = 2;
     }
-    if (out) {
+    if (res != WAR_WON && !watch) {                  /* a lost free war gives its reason too (the words of a mission have none) */
         m = lost_reasons(f->side, idx, give, t_why, why);   /* the one reason that happened */
         for (k = 0; k < m; k++) rows[n] = why[k], ok[n++] = 2;
+    }
+    if (out) {
         if (goal_progress(idx, t_goal)) rows[n] = t_goal, ok[n++] = 2;
         rows[n] = word(W_M_RETRY), ok[n++] = 1;
         rows[n] = word(W_M_TO_MISSIONS), ok[n++] = 1;
     } else {
         rows[n] = word(W_M_GO_ON), ok[n++] = 1;
     }
-    r = menu(head, rows, 0, ok, n, 0, out ? 240 : 170);     /* a lost mission's lines of words are up to 36 signs: 216 dots */
+    r = menu(head, rows, 0, ok, n, 0, out ? 240 : 160);     /* a lost mission's lines of words are up to 36 signs: 216 dots; a free war's box stays off the panel (x 240) */
     if (!out) return res;
     return r == n - 2 ? WAR_AGAIN : WAR_LOST;     /* Esc and To missions: back to the list */
 }
+
+static int in_war;                  /* 1 while war() plays: game_in_war, for the scripts' expect */
+int game_in_war(void) { return in_war; }
 
 /* One war: a mission (idx >= 0), a free war (sides, map, seed), or the war of a save (place >= 0; the other numbers are not used).
  * Returns WAR_WON, WAR_LOST, WAR_QUIT, or WAR_NONE when the save was refused. */
@@ -652,10 +696,31 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
     tune_now(side_tune(side, "calm"));
     last = plat_ms();
     next_auto = last + G_AUTO_MS;
+    in_war = 1;
     for (;;) {
         plat_frame();
         if (in.quit) {
+            if (!ended && !watch && in.closed) {               /* the window's close: a question first */
+                view_draw(0);
+                hand_draw_clean();
+                memcpy(back, scr, sizeof back);
+                k = leave_box();
+                if (k == 2) {
+                    in.quit = 0, in.closed = 0;
+                    last = plat_ms();
+                    next_auto = last + G_AUTO_MS;
+                    acc = 0;
+                    continue;
+                }
+                in.closed = 0;                                 /* the program ends: the box's picture is the exit picture */
+                if (k == 0) save_war(&f, SAVE_AUTO);
+                else save_clear(SAVE_AUTO);
+                plat_frame();
+                in_war = 0;
+                return WAR_QUIT;
+            }
             if (!ended && !watch) save_war(&f, SAVE_AUTO);     /* closed in a war: the war is kept */
+            in_war = 0;
             return WAR_QUIT;
         }
         if (!ended && has(K_ESC) && !hand_chosen() && take(K_ESC)) {   /* Esc with something chosen: hand lets go of it */
@@ -663,6 +728,15 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
             hand_draw_clean();
             memcpy(back, scr, sizeof back);   /* the backdrop of the war menu and of the save and load places */
             k = war_menu(idx, watch);
+            if (k == 5) {                                      /* Leave the war: a question, then back to the title */
+                int j = leave_box();
+                if (j != 2) {
+                    if (j == 0) save_war(&f, SAVE_AUTO);
+                    else save_clear(SAVE_AUTO);
+                    in_war = 0;
+                    return WAR_QUIT;
+                }
+            }
             if (k == 1) hand_say(say_of(idx, 0));
             if (k == 2) give = 1;
             if (k == 3) {
@@ -725,6 +799,7 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
         view_draw(alpha);
         hand_draw();
     }
+    in_war = 0;
     if (!watch) save_clear(SAVE_AUTO);                       /* the war is over: nothing is left to go on from */
     if (idx >= 0 && res == WAR_WON) {
         won[idx / 6][idx % 6] = 1;

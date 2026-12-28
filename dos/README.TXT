@@ -35,7 +35,8 @@ Keys (as in the Windows and Linux program; not yet tried on a real 486 keyboard)
   + and -       speed of the war
   1 to 9        set a control group (Ctrl + number), recall it (number)
   a             attack: what is ordered next is an attack
-  ESC           leave a choice first; with nothing chosen, the war menu (go on, give up)
+  ESC           leave a choice first; with nothing chosen, the war menu (go on, leave the war, give up);
+                in the leave box (Save and leave, Leave, Go on) Esc is Go on
   ENTER, arrows in menus, choose and move in a menu
 
 Mouse

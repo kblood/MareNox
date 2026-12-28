@@ -1,0 +1,21 @@
+wait 5
+click 100 109
+wait 3
+click 160 54
+wait 3
+click 160 86
+wait 3
+key ESC
+wait 3
+wait 20
+click 302 54
+wait 3
+move 300 105
+wait 3
+wait 37
+shot test-results/pc/goal-quorum-3-da-0.png
+wait 37
+shot test-results/pc/goal-quorum-3-da-1.png
+wait 37
+shot test-results/pc/goal-quorum-3-da-2.png
+quit

@@ -369,8 +369,8 @@ static void pump(void)
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
         switch (e.type) {
-        case SDL_QUIT: in.quit = 1; break;
-        case SDL_WINDOWEVENT: if (e.window.event == SDL_WINDOWEVENT_CLOSE) in.quit = 1; break;
+        case SDL_QUIT: in.quit = in.closed = 1; break;
+        case SDL_WINDOWEVENT: if (e.window.event == SDL_WINDOWEVENT_CLOSE) in.quit = in.closed = 1; break;
         default:
             if (scripted) break;
             if (e.type == SDL_MOUSEMOTION) pointer(e.motion.x, e.motion.y);
@@ -433,6 +433,11 @@ static void script_step(void)
             wav_n = 0, wav_head(0), wav_left = atoi(w[2]);
             continue;
         }
+        if (!strcmp(w[0], "close")) { in.quit = in.closed = 1; continue; }     /* the window's close: a war asks first */
+        if (!strcmp(w[0], "expect") && n > 1) {                            /* expect war | title: the script fails when it is not so */
+            if ((!strcmp(w[1], "war")) != (game_in_war() != 0)) { printf("the script says: %s", line); exit(1); }
+            continue;
+        }
         if (!strcmp(w[0], "quit")) break;
         printf("the script says: %s", line);
         exit(1);
@@ -459,6 +464,6 @@ void plat_frame(void)
     in.left_hit = in.right_hit = in.left_up = in.n_hit = 0, in.wheel = 0;
     if (let_key) in.held[let_key] = 0, let_key = 0;
     pump();                               /* a script's run takes only the close of the window from here */
-    if (scripted && !in.quit) script_step();
-    if (in.quit && shot_name && !shot_done) png(shot_name), shot_done = 1;
+    if (scripted && (!in.quit || in.closed)) script_step();
+    if (in.quit && !in.closed && shot_name && !shot_done) png(shot_name), shot_done = 1;
 }

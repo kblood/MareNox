@@ -585,3 +585,15 @@ da = "Tårn: række 4, hurtige skud."
 [what_hammer]
 en = "Every 2 minutes: hits a line of 8."
 da = "Hvert 2. minut: rammer en linje på 8."
+[m_leave]
+en = "Leave the war"
+da = "Forlad krigen"
+[leave_head]
+en = "Leave the war?"
+da = "Forlad krigen?"
+[leave_save]
+en = "Save and leave"
+da = "Gem og forlad"
+[leave_leave]
+en = "Leave"
+da = "Forlad"

@@ -1,0 +1,15 @@
+wait 5
+click 100 122
+wait 3
+click 160 118
+wait 3
+move 300 190
+wait 200
+close
+wait 5
+shot test-results/pc/close-en-00m04s-close-box.png
+key UP
+key UP
+key ENTER
+wait 5
+quit

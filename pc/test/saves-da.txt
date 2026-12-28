@@ -49,6 +49,7 @@ wait 3
 key DOWN
 key DOWN
 key DOWN
+key DOWN
 key ENTER
 wait 10
 key ESC

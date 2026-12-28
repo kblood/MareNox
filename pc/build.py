@@ -282,6 +282,8 @@ def main(argv):
         more = [HERE / "test" / "quiet.c" if w == "quiet" else HERE / w for w in (m.group(1).split() if m else [])]
         has_hand = HERE / "hand.c" in more or "../hand.c" in src.read_text(encoding="utf-8")   # head.c asks the hand: a stub when there is none
         stub = [] if has_hand else [HERE / "test" / "stub-hand.c"]
+        if not (HERE / "game.c" in more or "../game.c" in src.read_text(encoding="utf-8")):   # head.c and sdl.c ask the game: a stub
+            stub.append(HERE / "test" / "stub-game.c")
         build("test-" + argv[1], CORE + [HERE / "base.c", HERE / "head.c", src] + more + stub)
     elif argv in (["sdl"], ["win64"]):
         sdl_program(argv[0])

@@ -5,7 +5,7 @@
 # the fifth (118), Back the sixth (134).
 #  P1  the title menu
 #  P2  a free war, Quorum against the Mandate, on the first map, 4 seconds after Start
-#  P3  the war menu given up: the defeat summary (Go on is its fourth row)
+#  P3  the war menu given up: the defeat summary with its reason (Give up is the menu's fifth row, Go on the box's last)
 #  P4  campaign: the sides (the Quorum is the first row), after Go on, Back and the title
 #  P5  campaign, the Quorum, mission 1 (quorum-1): its briefing, 5 seconds after Esc
 wait 5
@@ -18,10 +18,10 @@ wait 60
 shot P2.PNG
 key ESC
 wait 3
-click 160 100
+click 160 116
 wait 3
 shot P3.PNG
-click 160 100
+click 160 116
 wait 3
 click 160 134
 wait 3

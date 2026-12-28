@@ -18,6 +18,8 @@ key DOWN
 wait 2
 key DOWN
 wait 2
+key DOWN
+wait 2
 key ENTER
 wait 160
 shot test-results/pc/free-lost-quorum-02m03s-free-lost-end.png

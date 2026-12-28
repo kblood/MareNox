@@ -1035,6 +1035,7 @@ static void item_tag(void)
         w1 = txt_w(t) + 4, w2 = txt_w(r) + 4;
         w = w1 > w2 ? w1 : w2;
         x = PANEL_X + 2;
+        if (x + w + 2 > SCR_W) x = SCR_W - w - 2;     /* the longest reason ends at the screen's edge, not past it */
         y = in.y + 10;
         if (y + 19 > SCR_H) y = SCR_H - 19;
         box(x - 1, y - 1, w + 2, 20, COL(P_BLACK));
@@ -1050,6 +1051,7 @@ static void item_tag(void)
     if (x < 0) x = 0;
     y = in.y - 10;
     if (y < 0) y = in.y + 8;
+    if (y + 10 > HAND_BAND_Y && x < MAP_WW) y = HAND_BAND_Y - 11;   /* over the map, the tag stays above the hint line */
     box(x - 1, y - 1, w + 2, 10, COL(P_BLACK));
     txt(x + 1, y, t, it->reason != RS_NONE ? COL(P_RED1) : COL(P_WHITE));
 }

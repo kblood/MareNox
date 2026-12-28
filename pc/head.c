@@ -384,6 +384,11 @@ void plat_frame(void)
         if (!strcmp(w[0], "free") && n > 1) { in.held[key_of(w[1]) & 127] = 0; return; }
         if (!strcmp(w[0], "shot") && n > 1) { shot(w[1]); continue; }
         if (!strcmp(w[0], "sound") && n > 2) { if (!(wav = fopen(w[1], "wb"))) exit(1); wav_n = 0, wav_head(0), wav_left = atoi(w[2]); continue; }
+        if (!strcmp(w[0], "close")) { in.quit = in.closed = 1; continue; }     /* the window's close: a war asks first */
+        if (!strcmp(w[0], "expect") && n > 1) {                            /* expect war | title: the script fails when it is not so */
+            if ((!strcmp(w[1], "war")) != (game_in_war() != 0)) { printf("the script says: %s", line); exit(1); }
+            continue;
+        }
         if (!strcmp(w[0], "quit")) break;
         printf("the script says: %s", line);
         exit(1);
