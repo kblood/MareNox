@@ -9,7 +9,7 @@ MEMORY {
     two (rw) : ORIGIN = 0x0200, LENGTH = 0x0114   /* between the stack and the ways of the interrupt */
     three (rw) : ORIGIN = 0x0344, LENGTH = 0x00BC
     low (rw) : ORIGIN = 0x0600, LENGTH = 0x0200   /* $0400-$05FF: the music */
-    ram (rw) : ORIGIN = 0x0800, LENGTH = 0xB800
+    ram (rw) : ORIGIN = 0x0800, LENGTH = 0xBB40   /* to $C33F: the C stack has $C340-$C3FF (build.py STACK_BYTES) */
     high (rw) : ORIGIN = 0xE000, LENGTH = 0x1FF0
     cold (rwx) : ORIGIN = 0xE000, LENGTH = 0x1800  /* the start of a war (game.h, COLD), in the place of the ways, f_dir */
     late (rwx) : ORIGIN = 0xEC00, LENGTH = 0x0C00  /* behind the ways: what never runs at the start (LATE), copied there after it */
