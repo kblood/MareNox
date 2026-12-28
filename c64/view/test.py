@@ -80,10 +80,13 @@ def shot(v, to: Path, name: str) -> bytes:
 
 def wait_stage(v, want: int, limit: float) -> float:
     """Waits until main() has written its stage (at $0340, see main.c) to `want`, or the limit in seconds has passed."""
-    start = time.time()
+    start, last = time.time(), -10.0
     while time.time() - start < limit:
         if v.ram(0x0340, 1)[0] >= want:
             break
+        if time.time() - start - last >= 10:            # a line every 10 s: where the CPU is, and whether the raster moves
+            last = time.time() - start
+            print(f"  {last:5.1f} s: stage {v.ram(0x0340, 1)[0]}, PC/A/X/Y/SP {v.registers()}, raster {v.peek(0xD012, 1).hex()}", flush=True)
         time.sleep(1)
     return time.time() - start
 
