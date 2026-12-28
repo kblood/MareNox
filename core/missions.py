@@ -23,6 +23,7 @@ DEFS = {n: int(v) for n, v in re.findall(r"#define NOX_([UB]_\w+) (\d+)", (CORE 
 UNITS = {n[2:].lower(): v for n, v in DEFS.items() if n.startswith("U_")}
 HOUSES = {n[2:].lower(): v for n, v in DEFS.items() if n.startswith("B_")}
 MODES = {"move": 1, "attack": 2}
+FORCE = None                              # --force F (person.py): the fighters of the enemy's unit lines times F, see read_table
 LETTERS = ".sdrbci"
 NAMES = [f"{s}-{i}" for s in SIDES for i in range(1, 7)]
 sys.stdout.reconfigure(encoding="utf-8")
@@ -113,9 +114,37 @@ class Mission:
                 return SIDES[TAB[f"nox_{s}_side"][of[w]]]
         raise Bad(f"no kind {w}")
 
+    def forced_counts(self):
+        """--force F: the fighters of each enemy unit line times F, rounded, 1 to 8 a line. An order takes at most 8 units, so a
+        group of lines (up to an order) that would be bigger gives back one unit at a time from its largest enemy line, never below 1.
+        The houses and our units stay. Returns {line index: count} for the enemy fighter lines; trimmed lines are named."""
+        out, group = {}, []
+        for i, text in enumerate(self.m["timetable"].strip().split("\n")):
+            w = text.split("#")[0].split()
+            if len(w) < 3:
+                continue
+            if w[1] == "unit":
+                n, k = int(w[2]), self.kind(w[3], UNITS)
+                if TAB["nox_u_side"][k] != self.me and TAB["nox_u_damage"][k]:
+                    group.append([i, min(8, max(1, int(n * FORCE + 0.5))), True, n])
+                else:
+                    group.append([i, n, False, n])
+            elif w[1] in ("attack", "move", "hunt"):
+                while sum(g[1] for g in group) > 8:
+                    cands = [g for g in group if g[2] and g[1] > 1]
+                    need(cands, f"an order of {sum(g[1] for g in group)} units with its lines at 1: the order takes 8")
+                    g = max(cands, key=lambda g: g[1])
+                    g[1] -= 1
+                    print(f"  {self.name}: line {g[0] + 1} trimmed to {g[1]} (an order takes 8 units)")
+                out.update({g[0]: g[1] for g in group})
+                group = []
+        out.update({g[0]: g[1] for g in group})
+        return out
+
     def read_table(self):
         lines, last, foe_houses, fresh = [], 0, 0, 0
-        for text in self.m["timetable"].strip().split("\n"):
+        self.forced = self.forced_counts() if FORCE is not None else {}
+        for line, text in enumerate(self.m["timetable"].strip().split("\n")):
             w = text.split("#")[0].split()
             if not w:
                 continue
@@ -137,6 +166,7 @@ class Mission:
                     n, k = int(w[2]), self.kind(w[3], UNITS)
                     s = TAB["nox_u_side"][k]
                     need(s in (self.me, self.foe) or self.m.get("third"), f"{w[3]}: third = true is missing")
+                    n = self.forced.get(line, n)
                     for i in range(n):
                         rows.append((OPS["MO_UNIT"], k, self.tag(name, True) if name and not i else 255, *self.spot(w[4])))
                     fresh += n
@@ -473,6 +503,11 @@ def test(name, verbose, idle):
 
 
 def main(args):
+    global FORCE
+    if "--force" in args:
+        i = args.index("--force")
+        FORCE = float(args[i + 1])
+        args = args[:i] + args[i + 2:]
     have = [n for n in NAMES if (SRC / f"{n}.toml").exists()]
     if args[:1] == ["test"]:
         opts = [a for a in args[1:] if a.startswith("-")]
@@ -493,7 +528,7 @@ def main(args):
             print(f"FAIL {n}: {e}")
             return True
     (CORE / "missions.h").write_text(header(ms), encoding="utf-8", newline="\n")
-    print(f"core/missions.h: {len(ms)} missions, {sum(len(m.bytes) for m in ms)} bytes of rules")
+    print(f"core/missions.h: {len(ms)} missions, {sum(len(m.bytes) for m in ms)} bytes of rules" + ("" if FORCE is None else f", enemy fighters times {FORCE}"))
     return False
 
 

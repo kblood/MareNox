@@ -527,3 +527,59 @@ Mission scripts played in the PC head (seeds: one each): mandate-1 won at about 
 1. mandate-5 needs a design: the escort must meet the threats before the exit, and a person must have a chance.
 2. mandate-2 and mandate-4 are too easy for the ordinary person; the M3 median target needs more than a guard.
 3. The PC win scripts for mandate-2 and mandate-4 (timing), and `until free` / `stand` in `pc/test/play.py`.
+
+## Round 9 (2026-12-28, lane people): the plans per mission, and the margin
+
+The made-up person's plans are one file a mission now: `core/test/plans/<side>-<nr>.h`, eighteen files, included by
+`core/test/person.c` and called by `run_plan()`. Quorum 3 and 5 keep their plans (moved, not changed: the mission games give the same
+results, checked against the old `person.c` on seeds 1 to 3). The other sixteen files are empty plans (they return 0), so the goal and
+the fog play them. Lanes can now change one mission's plan without touching the others.
+
+### The margin: how many times the enemy's fighters a mission takes
+
+`core/test/person.py --margin` plays the ordinary person (normal computer) in each of the 18 missions, 16 seeds (1 to 16), at each of
+`F` = 0.8, 1.0, 1.15, 1.25, 1.4, 1.6, 1.8, 2.0, 2.2. `F` multiplies the fighters of every enemy unit line of the timetable (the lines
+whose kind fights; collectors and houses stay); each line is rounded and kept between 1 and 8. An order takes 8 units at most, so a
+group that would be bigger gives units back from its largest enemy line (`core/missions.py --force F` prints each one). The margin is
+the greatest F at which the ordinary person wins 8 or more of the 16 games. `person.py --missions --force F --only NAME` plays one
+mission at one F. The whole table takes about 20 seconds on the PC.
+
+The column "F 1" is the table as it is today (the ordinary person's wins against the missions as they are). It agrees with the table of
+the missions above (Round 8, lane check-missions-mandate): quorum-2 14 of 16 (88 %), mandate-3 12 (75 %), mandate-4 15 (94 %), mandate-6
+11 (69 %), remnant-2 15, remnant-4 11, remnant-5 13.
+
+Wins out of 16 games each, ordinary person, normal computer, seeds 1 to 16:
+
+| mission | F 0.8 | F 1 | F 1.15 | F 1.25 | F 1.4 | F 1.6 | F 1.8 | F 2 | F 2.2 | margin |
+|---|---|---|---|---|---|---|---|---|---|---|
+| quorum-1 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
+| quorum-2 | 15 | 14 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
+| quorum-3 | 16 | 16 | 16 | 16 | 16 | 0 | 0 | 0 | 0 | 1.4 |
+| quorum-4 | 16 | 16 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 1.15 |
+| quorum-5 | 14 | 14 | 14 | 15 | 15 | 15 | 15 | 15 | 15 | 2.2 or more |
+| quorum-6 | 16 | 16 | 16 | 16 | 16 | 16 | 5 | 3 | 3 | 1.6 |
+| mandate-1 | 16 | 16 | 16 | 15 | 15 | 15 | 15 | 15 | 15 | 2.2 or more |
+| mandate-2 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 16 | 2.2 or more |
+| mandate-3 | 16 | 12 | 12 | 8 | 8 | 5 | 6 | 6 | 6 | 1.4 |
+| mandate-4 | 15 | 15 | 15 | 13 | 13 | 8 | 0 | 0 | 0 | 1.6 |
+| mandate-5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | below 0.8 |
+| mandate-6 | 11 | 11 | 11 | 3 | 3 | 3 | 2 | 2 | 2 | 1.15 |
+| remnant-1 | 16 | 16 | 16 | 16 | 16 | 6 | 9 | 8 | 8 | 2.2 or more |
+| remnant-2 | 16 | 15 | 15 | 15 | 15 | 0 | 0 | 0 | 0 | 1.4 |
+| remnant-3 | 16 | 16 | 16 | 16 | 16 | 16 | 0 | 13 | 0 | 2 |
+| remnant-4 | 7 | 11 | 10 | 3 | 3 | 1 | 0 | 0 | 0 | 1.15 |
+| remnant-5 | 16 | 13 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| remnant-6 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | below 0.8 |
+
+Notes on the table:
+- The wins do not always fall as F rises: remnant-3 wins 16 at F 1.6, 0 at 1.8, 13 at 2.0 and 0 at 2.2. Its margin is the greatest
+  F with half or more, here 2.0. One F is not a fair judgement of this mission; the numbers around it are.
+- Missions whose margin is "below 0.8" (mandate-5, remnant-6) lose to the ordinary person even with fewer enemy fighters. Mandate-5 is
+  the known case in Round 8 (Ortiz dies at the first contact); remnant-6 does not clear the north ring place (Round 8).
+- Trimming: remnant-4 gives up units from F 1.15 on; mandate-4 from 1.8; mandate-3 from 2.0. Above those numbers the mission does not
+  get the fighters F asks for, so a margin there is the orders' limit, not the enemy's strength.
+- Missions with a margin of 2.2 or more (quorum-1, quorum-2, quorum-5, mandate-1, mandate-2, remnant-1) are not limited by the enemy's
+  fighters at these numbers: the ordinary person wins them with the enemy at 2.2 times its fighters.
+
+Not changed in this round: the made-up person's numbers, the computer's levels, the missions' timetables and the goals of the plain
+wars. Those are part 2 of the lane's task, landed after this part.

@@ -1028,9 +1028,10 @@ static void field(void)
 #endif
 
 #ifdef NOX_MISSIONS
-/* ---- The plans of quorum's missions (missions/quorum-N.toml). Each is what a sensible person does from the words and from
- * the map and the fog: no timetable is read, and no tile is known that the map does not show. A plan gives one order at a time
- * and returns 1; 0 leaves the rest to the generic goal above. Only the Quorum's missions have a plan. */
+/* ---- The plans of the missions (plans/<side>-<nr>.h, one file each; the includes are above run_plan). Each is what a sensible
+ * person does from the words and from the map and the fog: no timetable is read, and no tile is known that the map does not show.
+ * A plan gives one order at a time and returns 1; 0 leaves the rest to the generic goal above. Quorum 3 and 5 have plans; the
+ * other files are empty (they return 0). */
 static int plan_nr = -1;                    /* the mission being played (mission_main); -1 none */
 static int plan_stage;                      /* where the plan stands */
 
@@ -1058,94 +1059,70 @@ static int named_unit(void)
     return NOX_NONE;
 }
 
-/* the escort (Q3): the stilt goes round to the exit first and attacks there; the sparks wait in the gap until it is near, then they
- * come too; the watcher waits behind the exit until no enemy stands within 4 tiles of it. From then on each escort stands on its own
- * tile beside the exit and is put back there when it drifts (a hold must not break: 200 s); the other fighters attack the exit. */
-static int plan_q3(void)
-{
-    int ex = gl_at_x, ey = gl_at_y, st = first_of(NOX_U_STILT), wa = first_of(NOX_U_WATCHER), u, sp = 0, tx, ty;
-    if (plan_stage == 0) {
-        plan_stage = 1;
-        if (st != NOX_NONE) {
-            nox_order((nox_u8)st, NOX_ATTACK, (nox_u8)ex, (nox_u8)ey);
-            return 1;
-        }
-    }
-    if (plan_stage == 1) {
-        if (st == NOX_NONE || dist(u_x[st], u_y[st], ex, ey) <= 8) {
-            for (u = 0; u < NOX_UPS; u++) {
-                if (u_kind[u] == NOX_U_SPARK && u_mode[u] == NOX_STOP && dist(u_x[u], u_y[u], ex, ey) > 2) {
-                    nox_order((nox_u8)u, NOX_ATTACK, (nox_u8)ex, (nox_u8)ey);
-                    return 1;
-                }
-            }
-            plan_stage = 2;
-        } else {
-            for (u = 0; u < NOX_UPS; u++) {
-                if (u_kind[u] == NOX_U_SPARK && u_mode[u] == NOX_STOP && dist(u_x[u], u_y[u], 17, 9) > 1) {
-                    nox_order((nox_u8)u, NOX_MOVE, 17, 9);
-                    return 1;
-                }
-            }
-        }
-    }
-    if (plan_stage == 2) {
-        if (wa == NOX_NONE || !enemy_near(4, ex, ey)) {
-            plan_stage = 3;
-        }
-    }
-    if (plan_stage == 3) {
-        for (u = 0; u < NOX_UPS; u++) {
-            tx = ty = -1;
-            if (u == wa) {
-                tx = ex + 2, ty = ey;
-            } else if (u == st) {
-                tx = ex - 1, ty = ey;
-            } else if (u_kind[u] == NOX_U_SPARK && sp < 2) {
-                tx = ex, ty = ey + (sp == 0 ? -1 : 1);
-                sp++;
-            }
-            if (tx >= 0 && u_kind[u] != NOX_NONE && u_tgt[u] == NOX_NONE && dist(u_x[u], u_y[u], tx, ty) > 1) {
-                nox_order((nox_u8)u, NOX_MOVE, (nox_u8)tx, (nox_u8)ty);
-                return 1;
-            }
-        }
-        for (u = 0; u < NOX_UPS; u++) {
-            if (fighter(u) && u != st && u_kind[u] != NOX_U_SPARK && dist(u_x[u], u_y[u], ex, ey) > 2 && u_tgt[u] == NOX_NONE) {
-                nox_order((nox_u8)u, NOX_ATTACK, (nox_u8)ex, (nox_u8)ey);
-                return 1;
-            }
-        }
-    }
-    return plan_stage == 3;  /* the hold: the escort stays on its tiles and the generic orders stay out */
-}
+/* One file a mission (plans/<side>-<nr>.h, nr 1..6 as in missions/): the plan of a mission, or none. A plan gives one order at a time */
+/* and returns 1; 0 leaves the rest to the generic goal. Each file is an ordinary C function, the helpers above are its own. */
+#include "plans/quorum-1.h"
+#include "plans/quorum-2.h"
+#include "plans/quorum-3.h"
+#include "plans/quorum-4.h"
+#include "plans/quorum-5.h"
+#include "plans/quorum-6.h"
+#include "plans/mandate-1.h"
+#include "plans/mandate-2.h"
+#include "plans/mandate-3.h"
+#include "plans/mandate-4.h"
+#include "plans/mandate-5.h"
+#include "plans/mandate-6.h"
+#include "plans/remnant-1.h"
+#include "plans/remnant-2.h"
+#include "plans/remnant-3.h"
+#include "plans/remnant-4.h"
+#include "plans/remnant-5.h"
+#include "plans/remnant-6.h"
 
-/* the invoice (Q5): the watcher goes to the landing edge and keeps the freight in sight; the glass fires at the freight when it is
- * charged and both the glass and the freight stand in the sun (a glass cannot fire into shadow). The fighters hit what the fog shows
- * (goal_order). */
-static int plan_q5(void)
+/* The plan of mission nr (0..17, the order of the names above): 1 when it gave an order. */
+static int run_plan(int nr)
 {
-    int wa = first_of(NOX_U_WATCHER), fr, g = NOX_NONE, b;
-    if (plan_stage == 0) {
-        plan_stage = 1;
-        if (wa != NOX_NONE) {
-            nox_order((nox_u8)wa, NOX_MOVE, 12, 22);
-            return 1;
-        }
+    switch (nr) {
+    case 0:
+        return plan_quorum_1();
+    case 1:
+        return plan_quorum_2();
+    case 2:
+        return plan_quorum_3();
+    case 3:
+        return plan_quorum_4();
+    case 4:
+        return plan_quorum_5();
+    case 5:
+        return plan_quorum_6();
+    case 6:
+        return plan_mandate_1();
+    case 7:
+        return plan_mandate_2();
+    case 8:
+        return plan_mandate_3();
+    case 9:
+        return plan_mandate_4();
+    case 10:
+        return plan_mandate_5();
+    case 11:
+        return plan_mandate_6();
+    case 12:
+        return plan_remnant_1();
+    case 13:
+        return plan_remnant_2();
+    case 14:
+        return plan_remnant_3();
+    case 15:
+        return plan_remnant_4();
+    case 16:
+        return plan_remnant_5();
+    case 17:
+        return plan_remnant_6();
+    default:
+        return 0;
     }
-    fr = named_unit();
-    for (b = 0; b < NOX_BPS; b++) {
-        if (b_kind[b] == NOX_B_GLASS && !b_left[b]) {
-            g = b;
-            break;
-        }
-    }
-    if (fr != NOX_NONE && g != NOX_NONE && seen(u_x[fr], u_y[fr]) && b_chg[g] >= GLASS_READY && !NOX_DARK(u_y[fr]) && !NOX_DARK(b_y[g])) {
-        if (nox_fire((nox_u8)g, u_x[fr], u_y[fr])) {
-            return 1;
-        }
-    }
-    return 0;
 }
 #endif
 
@@ -1157,11 +1134,8 @@ static void act(void)
     look();
     thr = scan(comp, &tx, &ty);
 #ifdef NOX_MISSIONS
-    /* the quorum plans come first: the generic orders below would pull the escort off its place */
-    if (in_mission && plan_nr == 2 && plan_q3()) {
-        return;
-    }
-    if (in_mission && plan_nr == 4 && plan_q5()) {
+    /* the plan of the mission comes first: the generic orders below would pull the escort off its place */
+    if (in_mission && run_plan(plan_nr)) {
         return;
     }
 #endif

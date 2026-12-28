@@ -13,6 +13,13 @@ Missions: python core/test/person.py --missions [--seeds N] [--first N] plays th
 (default 16; --first gives the first seed, default 1). It knows the goal line of each mission, what the fog shows, and the tiles of the
 goal's places (the win lines carry them; the game does not draw them, see docs/BALANCE.md, Round 6). It prints the table (wins, median
 minutes, why lost) and checks the goals of MTARGET. The build is person.c with -DNOX_MISSIONS and mission.c; the skirmish build has neither.
+Margin: python core/test/person.py --margin [--only NAME] [--seeds N] [--first N]: the ordinary person plays each mission (normal
+computer) at every number of --force in FORCES, and the table shows its wins out of N (default 16) at each, with the greatest
+number at which it wins half or more ("margin": how many times the enemy's fighters the mission can take before the ordinary person
+loses its half). --force F alone (with --missions or --only) plays the missions with the enemy's fighters times F: each line of
+the timetable's enemy fighters, rounded, 1 to 8; an order takes 8 units at most, so a bigger group gives back units from its
+largest enemy line (missions.py prints it). The houses and our units stay. The header core/missions.h is made again for the run
+and made from missions/ again after it.
 Tools: clang for PC, from PC_CLANG in the environment (default C:/Program Files/LLVM/bin/clang.exe).
 """
 import itertools
@@ -125,17 +132,31 @@ for _n in SIX:
     MTARGET[(_n, 2)] = (65, 100)
 
 
-def build_missions():
-    """The mission build: the same core with the mission rules (-DNOX_MISSIONS, mission.c) and missions.h made from missions/."""
-    exe = os.path.join(OUT, "mperson.exe")
+FORCES = [0.8, 1.0, 1.15, 1.25, 1.4, 1.6, 1.8, 2.0, 2.2]
+
+
+def build_missions(force=None):
+    """The mission build: the same core with the mission rules (-DNOX_MISSIONS, mission.c) and missions.h made from missions/.
+    force: the enemy's fighters times it (missions.py --force); the header is made again by restore_missions()."""
+    exe = os.path.join(OUT, "mperson.exe" if force is None else "mperson-f%g.exe" % force)
     os.makedirs(OUT, exist_ok=True)
-    subprocess.run([sys.executable, os.path.join(CORE, "missions.py")], capture_output=True, text=True, timeout=300, check=True)
+    cmd = [sys.executable, os.path.join(CORE, "missions.py")] + ([] if force is None else ["--force", repr(force)])
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    if r.returncode:
+        raise SystemExit("missions.py failed:\n" + r.stdout + r.stderr)
+    if force is not None and r.stdout.strip():
+        print(r.stdout.strip().splitlines()[-1])
     cmd = [PC, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-O2", "-DNOX_TUNE", "-DNOX_MISSIONS", "-D_CRT_SECURE_NO_WARNINGS",
            os.path.join(HERE, "person.c"), *SRC, os.path.join(CORE, "mission.c"), "-o", exe]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
     if r.returncode:
         raise SystemExit("PC build of the missions person failed:\n" + r.stdout + r.stderr)
     return exe
+
+
+def restore_missions():
+    """core/missions.h as missions/ says it, without --force."""
+    subprocess.run([sys.executable, os.path.join(CORE, "missions.py")], capture_output=True, text=True, timeout=300, check=True)
 
 
 def play_mission(exe, job):
@@ -173,22 +194,73 @@ def missions_report(games, seeds):
     return ok, "\n".join(lines)
 
 
-def missions_main(seeds, first=1):
-    exe = build_missions()
-    jobs = [(k, nr, s) for nr in range(18) for k in range(3) for s in range(first, first + seeds)]
-    with ThreadPoolExecutor(8) as pool:
-        games = list(pool.map(lambda j: play_mission(exe, j), jobs))
+def only_nrs(only):
+    if not only:
+        return list(range(18))
+    if only not in MISSION_NAMES:
+        raise SystemExit("no mission %s: %s" % (only, ", ".join(MISSION_NAMES)))
+    return [MISSION_NAMES.index(only)]
+
+
+def missions_main(seeds, first=1, force=None, only=None):
+    nrs = only_nrs(only)
+    try:
+        exe = build_missions(force)
+        jobs = [(k, nr, s) for nr in nrs for k in range(3) for s in range(first, first + seeds)]
+        with ThreadPoolExecutor(8) as pool:
+            games = list(pool.map(lambda j: play_mission(exe, j), jobs))
+    finally:
+        if force is not None:
+            restore_missions()
     ok, text = missions_report(games, seeds)
     print(text)
     print("missions: " + ("all in their goals" if ok else "some out of their goals"))
     return 0
 
 
+def margin_main(seeds=16, first=1, only=None):
+    """The ordinary person's wins in each mission at each FORCES number; the margin is the greatest number at which it wins half."""
+    nrs = only_nrs(only)
+    wins = {nr: {} for nr in nrs}
+    try:
+        for f in FORCES:
+            exe = build_missions(f)
+            jobs = [(1, nr, s) for nr in nrs for s in range(first, first + seeds)]
+            with ThreadPoolExecutor(8) as pool:
+                games = list(pool.map(lambda j: play_mission(exe, j), jobs))
+            for nr in nrs:
+                wins[nr][f] = sum(x["result"] == "win" for x in games if x["nr"] == nr)
+    finally:
+        restore_missions()
+    lines = ["| mission | " + " | ".join("F %g" % f for f in FORCES) + " | margin |",
+             "|---|" + "---|" * (len(FORCES) + 1)]
+    for nr in nrs:
+        half = [f for f in FORCES if 2 * wins[nr][f] >= seeds]
+        if not half:
+            margin = "below %g" % FORCES[0]
+        elif half[-1] == FORCES[-1]:
+            margin = "%g or more" % FORCES[-1]
+        else:
+            margin = "%g" % half[-1]
+        cells = " | ".join("%d" % wins[nr][f] for f in FORCES)
+        lines.append("| %s | %s | %s |" % (MISSION_NAMES[nr], cells, margin))
+    lines.append("")
+    lines.append("wins out of %d games each (ordinary person, normal computer, seeds %d to %d); margin: the greatest F with half or more"
+                 % (seeds, first, first + seeds - 1))
+    print("\n".join(lines))
+    return 0
+
+
 def main():
+    def arg(name, default):
+        return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+    if "--margin" in sys.argv:
+        return margin_main(int(arg("--seeds", 16)), int(arg("--first", 1)), arg("--only", None))
     if "--missions" in sys.argv:
-        seeds = int(sys.argv[sys.argv.index("--seeds") + 1]) if "--seeds" in sys.argv else 16
-        first = int(sys.argv[sys.argv.index("--first") + 1]) if "--first" in sys.argv else 1
-        return missions_main(seeds, first)
+        seeds = int(arg("--seeds", 16))
+        first = int(arg("--first", 1))
+        force = float(arg("--force", 0)) or None
+        return missions_main(seeds, first, force, arg("--only", None))
     seeds = int(sys.argv[sys.argv.index("--seeds") + 1]) if "--seeds" in sys.argv else 2
     first = int(sys.argv[sys.argv.index("--first") + 1]) if "--first" in sys.argv else 1
     tune = sys.argv[sys.argv.index("--tune") + 1] if "--tune" in sys.argv else ""
