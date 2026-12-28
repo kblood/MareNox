@@ -60,6 +60,7 @@ jobs:
 
       - name: PC build of the core's game (the checksums of the web are compared with it)
         run: |
+          mkdir -p core/built
           clang -std=c89 -Wall -Wextra -pedantic -Werror -O2 core/test/game.c \
             core/nox.c core/see.c core/way.c core/move.c core/fight.c core/work.c core/ai.c core/tables.c \
             -o core/built/game
@@ -109,7 +110,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/web/built/mare-nox.html" . 2>/dev/null || true
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -qm "web pictures from run $GITHUB_RUN_ID"
+            commit -q --allow-empty -m "web pictures from run $GITHUB_RUN_ID"
           AUTH=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" \
             push --force "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/web-shots
