@@ -11,6 +11,7 @@ SECTIONS
     *(.text .text.*)
     *(.rodata .rodata.*)
   }
+  .chip.sound : { *(.chip.sound) }
   .data : { *(.data .data.*) }
   . = ALIGN(4);
   __bss_start = .;

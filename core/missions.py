@@ -42,13 +42,15 @@ class Mission:
         self.name = name
         self.m = m = tomllib.loads((SRC / f"{name}.toml").read_text(encoding="utf-8"))
         known = {"foe", "third", "night", "sand", "helium", "foe_sand", "foe_helium", "clock", "computer", "buildings", "units", "win", "hold", "lose", "map",
-                 "places", "task", "won", "lost", "say", "timetable", "play"}
+                 "places", "task", "won", "lost", "goal", "say", "timetable", "play"}
         need(not set(m) - known, f"unknown: {', '.join(set(m) - known)}")
         self.me, self.foe = SIDES.index(name.split("-")[0]), SIDES.index(m["foe"])
         need(self.me != self.foe, "we are the enemy")
         self.tags = []
         self.seen = set()
         self.words = [(k, self.text(k, m[k])) for k in ("task", "won", "lost")] + [(k, self.text(k, v)) for k, v in m.get("say", {}).items()]
+        need("goal" in m, "a goal line: [goal] with en and da")
+        self.goal = self.goal_text(m["goal"])
         self.map = self.read_map()
         self.table, foe_houses = self.read_table()
         self.bytes = self.pack(foe_houses)
@@ -60,6 +62,15 @@ class Mission:
             odd = {c for c in t[lang] if not (32 <= ord(c) < 127 or c in "æøåÆØÅ")}
             need(not odd, f"{key}.{lang}: the game has no letter {' '.join(map(ascii, odd))}")
             need(len(textwrap.wrap(t[lang].replace("|", " "), 31)) <= 4, f"{key}.{lang}: more than 4 rows of 31 signs on the C64's panel")
+        return t["en"], t["da"]
+
+    def goal_text(self, t):
+        """the goal line over the map: one line of at most 40 signs, in the font"""
+        for lang in ("en", "da"):
+            x = t[lang]
+            need(len(x) <= 40 and "|" not in x, f"goal.{lang}: one line of at most 40 signs: {len(x)}")
+            odd = {c for c in x if not (32 <= ord(c) < 127 or c in "æøåÆØÅ")}
+            need(not odd, f"goal.{lang}: the game has no letter {' '.join(map(ascii, odd))}")
         return t["en"], t["da"]
 
     def read_map(self):
@@ -237,7 +248,13 @@ def header(ms):
         out += ["    " + ", ".join('"' + "".join(c if 32 <= ord(c) < 127 and c not in '"\\?' else "".join(f"\\{b:03o}" for b in c.encode()) for c in t) + '"' for t in w) + ","
                 for _, w in m.words]
         out.append("    0};")
+        out.append(f"/* the goal of {m.name}: English, Danish */")
+        out.append(f"static const char *const msn_goal_{n}[] = {{")
+        out.append("    " + ", ".join('"' + x + '"' for x in m.goal) + ", 0};")
     have = {m.name: m.name.replace("-", "_") for m in ms}
+    out.append("/* by side * 6 + number: the goal line (English, Danish), 0 when not made yet */")
+    out.append("static const char *const *const nox_msn_goal[18] = {"
+               + ", ".join(f"msn_goal_{have[n]}" if n in have else "0" for n in NAMES) + "};")
     for what, typ in (("rules", "nox_u8"), ("map", "nox_u8"), ("words", "char *const")):
         out.append(f"/* by side * 6 + number; 0: not made yet */\nstatic const {typ} *const nox_msn_{what}[18] = {{"
                    + ", ".join(f"msn_{what}_{have[n]}" if n in have else "0" for n in NAMES) + "};")

@@ -105,6 +105,9 @@ mast5 = [18, 8]
 lattice = [20, 8]
 hive = [8, 12]
 foundry = [12, 4]
+[goal]
+en = "Goal: hold the landing to 8:16"
+da = "Mål: hold landingen til 8:16"
 [task]
 en = "Hold the landing and the ridge road.|Survive the shadow till night ends.|The driver hits once a minute."
 da = "Hold landingen og vejen.|Overlev skyggen til natten er slut.|Stenkasteren rammer hvert minut."

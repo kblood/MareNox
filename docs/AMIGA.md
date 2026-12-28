@@ -125,7 +125,7 @@ Every number equals the PC's. Per tick, from the same CIA timer:
 
 The A500 figures above are the same in run 52260028949 as in run 52237065746 (the A500 is 2.3 times slower per tick on the fight
 and walk parts). Against the goal of 10 ticks a second, the fight and walk parts are fast enough on both machines by this count. The war's own time readout
-is not working yet (see the war below), so these are the bench's numbers only.
+is read in the hold now (see the war below).
 
 ## The war (steps 1 and 2): `amiga/game/`
 - `war.c` shows the war on 320 x 256 with a 20 x 16 tile window over the map, the rules run in the main loop (one tick every
@@ -134,18 +134,30 @@ is not working yet (see the war below), so these are the bench's numbers only.
 - The **checksums**: 600 ticks, the checksum of the rules every 100 ticks, equal to the PC's (`ref.c`, a host build of the same
   core and `setup.c`). The test checks each one as a told word, so a mismatch stops the run with its number.
 - CI run 52237065746: `war: 600 ticks, all checksums equal the PC's` on the A500 and on the A500 with one megabyte.
-- Step 2 (the pointer, two clicks, orders, the edge scroll): the test runs to the end of the war on the A500 (`input:` line);
-  its pictures are in the artifact. The counts of clicks and orders are **not** read yet: the registers the test prints at the end
-  did not show the counts, so the check only requires the run to finish.
+- Step 2 (the pointer, clicks, orders, the edge scroll): `war-input.orders` waits for tick 183, when the computer's first unit
+  of slot 0 stands on tile (7, 7) (the PC's run; the rules are the same on both), clicks it, orders it to tile (12, 9), clicks the
+  ground, and scrolls at the edge. The counts are told words (19 the orders, 20 the clicks that chose) and are printed in D1 and
+  D2 at the end. CI run 52268649156: `orders 1, clicks that chose 2` on the A500 and the A1200.
 - **The 512 KB question**: the program is 146 432 bytes on the disk and 226 584 bytes in memory (image, data, bss, 16 KB stack),
   linked at 0x40000. Alone in a 512 KB chip RAM it would sit at 0x40000 to 0x77A58 and fit, but `AllocAbs` at 0x40000 needs
   the operating system to leave that block free, and on 512 KB alone the Kickstart may take it. Not tested on 512 KB alone.
   The 1 MB test here is 512 KB chip plus 512 KB slow (the slow memory is not used by the program).
 - **A1200** (run 52260028949): the war runs on the AGA with the A1200 disk at 0x100000 and its 600 checksums equal the PC's; the
   pointer and orders run to the end too (`input:` line, both machines).
-- **Not working yet**: the end-of-war time readout gives 0 E-clock units on both machines (`war: ... a tick took 0 E-clock units`),
-  so the time of the war is not reported (the bench's time is). The readout is the registers at the `time` picture, and D0 there
-  is not the time; not understood yet.
+- **The time readout** (fixed): it gave 0 because the test read the registers while the processor was still in the last redraw
+  of the loop, not in the hold (the PC of `main`). Now the last tick is drawn, then the time is final and the processor holds at
+  once. D0 is the time of the rules, D1 the orders, D2 the clicks that chose. A500: a tick takes 2414 E-clock units (3.40 ms) over
+  the war's 600 ticks; A1200: 868 (1.23 ms) (run 52268649156).
+- **The frame sync** (fixed): the frame waited for line 1 on `VHPOSR` alone, which has only the low 8 bits of the line, so it also
+  matched line 257 and ran twice a picture. The line is 9 bits now (`VPOSR` bit 0 gives bit 8). The `view` has the same loop
+  (`amiga/view/view.c`, `wait_frame`): not changed here.
+- **Ticks a second** (the goal is 10): run 52268649156, the first and last tick's pictures: A500 **7.56** (79.2 s for 599 ticks),
+  A1200 **9.82** (61.0 s). The A500 does not hold 10 yet. A/B on the same code with the redraw scan every picture (run 52270308422):
+  7.54 on the A500, so the scan was not the cost; the redraws of the tick and of the unit step every 8 pictures are. The war in the
+  test has about 4 units a side; the 40-unit war is **not measured** yet.
+- **Redraw only what changed**: the picture scans its tiles only after a tick, a click, a move of the window or a turn of the unit
+  step (fog, ground, buildings, units and selection are the only things a key holds). A picture with none of them costs a few
+  dozen instructions.
 
 ## The picture (step 2): `amiga/view/`
 - **Pictures** (`convert.py`, PC side): every 2 x 2 block of a fine tile has one colour, so the top left dot is the block's colour and

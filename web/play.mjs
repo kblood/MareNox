@@ -238,7 +238,7 @@ if (endBox) {
   ok('the end says: ' + title);
   await shot('06-quorum-end');
   if (/Victory|Sejr/i.test(title)) {
-    await page.locator('.end-go button').filter({ hasText: /^(Missions|Missioner)$/ }).first().click();
+    await page.locator('.end-go button').filter({ hasText: /^(To missions|Til opgaver)$/ }).first().click();
     await page.waitForTimeout(500);
     await shot('07-quorum-list-after-win');
     const rows = await page.locator('.cmp-row').allInnerTexts();
@@ -248,7 +248,7 @@ if (endBox) {
     if (!second) ok('mission 2 is open: ' + rows[1].replace(/\s+/g, ' ')); else miss('mission 2 is still locked');
   } else {
     miss('quorum-1 was lost (the clock or the helium)');
-    await page.locator('.end-go button').filter({ hasText: /^(Missions|Missioner)$/ }).first().click();
+    await page.locator('.end-go button').filter({ hasText: /^(To missions|Til opgaver)$/ }).first().click();
     await throughStory(20000);
   }
 }

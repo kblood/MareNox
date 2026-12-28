@@ -69,6 +69,9 @@ coreB = [18, 24]
 hive = [22, 24]
 foundry = [14, 28]
 motes = [8, 10]
+[goal]
+en = "Goal: the enemy's buildings, by 12:00"
+da = "Mål: fjendens bygninger væk før 12:00"
 [task]
 en = "Build the refinery by the dark sand.|Haulers bring helium home.|Destroy Core B and what it builds."
 da = "Byg raffinaderi ved mørkt sand.|Høstere henter helium hjem.|Ødelæg Kerne B og det, den bygger."
@@ -86,7 +89,7 @@ en = "The west field is theirs now.|Clear it, or send the haulers far.|Choose qu
 da = "Det vestlige felt er deres nu.|Ryd det, eller send høstere langt.|Vælg hurtigt."
 [say.counts]
 en = "The core is lit.|Keep our haulers alive."
-da = "Dets kerne lyser.|Hold vore høstere i live."
+da = "Kernen lyser.|Hold vores høstere i live."
 [say.stilt]
 en = "A stilt by the foundry door. Heavy.|Keep the troopers out of its reach.|It walks slowly."
 da = "En stylte ved støberiets dør. Tung.|Hold astronauterne væk fra den.|Den går langsomt."

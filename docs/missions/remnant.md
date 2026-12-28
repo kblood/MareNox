@@ -118,7 +118,7 @@ behind = [9, 9]
   - da: "Skyggen er gået over havet.|Minen står."
   - en: "The shade has crossed the sea.|The minehead stands."
 - Text when lost
-  - da: "Minen er faldet.|Åbningerne er åbne for dem."
+  - da: "Minen er faldet.|Åbningerne står åbne for dem."
   - en: "The minehead has fallen.|The gaps are open to them."
 - What the places are: `base` is the minehead; `burrowat` the burrow; `sand` where the borers are sent; `ridge` where the riders wait and attack from; `south` the south edge, where the Mandate troopers come up; `behind` the landing behind the rim, for the hopper.
 - Enemy (Mandate): the timetable above gives the times. Troopers, bulwarks and a petrel come from `south` and march to `base`. At 300 s a hopper and two troopers are set down at `behind`. The timetable sets the hopper down; its flight is not played.

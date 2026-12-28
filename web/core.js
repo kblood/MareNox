@@ -91,6 +91,14 @@ export async function loadCore() {
   c.missions = 18;                                              // by side * 6 + number - 1
   c.missionMade = (n) => !!e.web_msn_made(n);
   c.mission = (n, seed) => e.web_mission(n, seed) === 0;        // starts it; false when it does not start
+  c.goal = (n, da) => {                                         // the goal line of mission n, English or Danish
+    const p = e.web_goal(n, da ? 1 : 0);
+    if (!p) return '';
+    const mem = new Uint8Array(e.memory.buffer);
+    let q = p;
+    while (mem[q]) q++;
+    return new TextDecoder().decode(mem.subarray(p, q));
+  };
   c.words = (n, k) => {                                         // word k of mission n: k 0 task, 1 won, 2 lost, then the timetable
     const p = e.web_word(n, k);
     if (!p) return null;

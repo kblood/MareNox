@@ -1,9 +1,9 @@
 wait 5
 shot test-results/pc/menu-languages-00m00s-title-da.png
-click 100 153
+click 100 158
 wait 3
 shot test-results/pc/menu-languages-00m00s-title-en.png
-click 100 109
+click 100 113
 wait 3
 shot test-results/pc/menu-languages-00m00s-sides-en.png
 click 160 54
@@ -13,7 +13,7 @@ key ESC
 wait 2
 key ESC
 wait 2
-click 100 120
+click 100 122
 wait 3
 shot test-results/pc/menu-languages-00m00s-setup-en.png
 click 160 118

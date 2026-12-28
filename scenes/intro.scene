@@ -1,4 +1,4 @@
-# intro: the story before the first mission. 80 to 95 s. Music title.
+# intro: the story before the first mission. 82 s in Danish, 81 s in English (python scenes/check.py). Music title.
 # Beats (second, picture, what moves, what is heard). One text at a time; no part repeats a thing the picture shows.
 #   0   title: black plain, three far lights. Dust crosses the bottom, stars drift. Hum, then silence.
 #   13  earthgrid: glitch, scan into it. The stars keep drifting. Hum only.
@@ -20,6 +20,9 @@ wait 6.0
 say da "Mare Nox. Et hav uden vand.|Intet kort har det længere."
 say en "Mare Nox. A sea without water.|No map has it any more."
 wait 4.0
+say da "Enter: næste. Esc: spring alt over."
+say en "Enter: next. Esc: skip all."
+wait 3.0
 effect glitch 0.4
 picture earthgrid scan
 say da "2061. Jorden har løbet tør|for plads til at tænke."

@@ -143,6 +143,68 @@ Checks after the fix: `python core/test/run.py` exit 0 (rules 46 hold on the PC 
 missions 18; levels and saves ok); `python core/missions.py test` 18 ok; `c64/game/build.py` game 37692 bytes, title tune 1768 bytes free,
 47 of 64 banks. Re-run the table with `python core/test/person.py --seeds 8`.
 
+## Round 5 (2026-12-28): the levels get strength, the made-up people get fair
+
+**The made-up person** (`core/test/person.c`) no longer knows where the enemy's main building stood. A scout (the cheapest fast unit) searches the corners and edge middles it has not seen, nearest first, and the person keeps every enemy building it has seen. The army goes to the nearest remembered building, else to where the last attackers were seen, else waits at home for the scout. A beginner builds another house when nothing on its panel can be made, instead of sitting on sand. The good person keeps a second gathering house and saves sand for it. A retreat goes to a point beside the main building, not onto it. An army that has waited 1200 ticks sends the group it has (four or more). The person found the enemy's buildings in 88 to 90 % of the games, at a median minute of 2.1.
+
+**Fog fix (found in the check of this round).** The person read the sand of every tile for its hive and refinery spots, also ground the fog had never shown. The screen draws never-seen ground black, so the person now reads sand only where the fog has shown it (`sand_at` in `person.c`). The effect is small (ordinary against normal 45 to 42 on seeds 9 to 16, ordinary against easy 87 to 86 on seeds 1 to 8). The table below is after the fix.
+
+**The computer levels** (`core/ai.c`, `core/work.c`) change two numbers. The sand a load brings home is paid in eighths: easy 3 (a little over a third of normal), normal 8 (as before), hard 14 (about 1.75 times normal). Hard has more income than normal on purpose: the level is meant to press the ordinary person. Easy's waves stop growing at 7 fighters, where normal's stop at 15. Easy still looks an eighth as often, and hard starts its waves at 3, as before. Normal is unchanged: 216 normal-level games (all pairs of sides, eight maps, seeds 1 to 3) give the same checksums as Round 4. The level code costs 102 bytes of the 150 allowed on the C64 (game 37794 bytes; Round 4 was 37692; 800 bytes free of 902). The saved-game format did not change.
+
+**What each level does, in plain words**
+
+- Easy: looks at the map one time in eight. Its sand is worth a little more than a third of what it brings home, so it builds slowly. Its waves stop growing at seven fighters; normal's stop at fifteen.
+- Normal: as in Round 4. Nothing changed.
+- Hard: its sand is worth almost twice normal's, so it builds faster. It starts its waves at three fighters, and its big weapon hits the first building on its list. Good people win least against it.
+
+**Before and after.** Before is Round 4 (the code as it was, measured in the Round 4 check and again on seeds 9 to 16). After is this round. Wins in percent of games, all three kinds, all six pairs of sides, eight maps.
+
+Seeds 1-8 and 9-16 were used for the tuning; seeds 17-24 and 25-32 are holdouts, run once with the final numbers.
+
+| made-up person against | Round 4, seeds 1-8 | Round 5, seeds 1-8 | Round 4, seeds 9-16 | Round 5, seeds 9-16 | Round 5, seeds 17-24 (holdout) | Round 5, seeds 25-32 (holdout) | goal | result |
+|---|---|---|---|---|---|---|---|---|
+| beginner vs easy | 59 | 66 | 53 | 61 | 64 | 67 | 60-85 | met on all four |
+| beginner vs normal | 28 | 17 | 27 | 19 | 20 | 15 | none | |
+| beginner vs hard | 22 | 3 | 16 | 2 | 1 | 1 | none | |
+| ordinary vs easy | 76 | 86 | 75 | 83 | 81 | 83 | over 90 | missed on all four |
+| ordinary vs normal | 42 | 45 | 46 | 42 | 40 | 38 | 45-65 | met on seeds 1-8 only; missed on the other three sets |
+| ordinary vs hard | 37 | 14 | 29 | 11 | 10 | 15 | 10-30 | met on all four (10 on seeds 17-24 is the bottom) |
+| good vs easy | 82 | 86 | 86 | 85 | 83 | 83 | none | |
+| good vs normal | 43 | 44 | 49 | 48 | 45 | 41 | none | |
+| good vs hard | 34 | 13 | 35 | 14 | 13 | 12 | 40-70 | missed on all four |
+
+Games without a winner after 33 minutes: 136 of 3456 in Round 4; in Round 5 41 (seeds 1-8), 62 (9-16), 59 (17-24) and 54 (25-32), about 1.5 to 2 %. On seeds 1-8, 35 of the 41 have the Quorum as the person's side and 21 are on the crater and rims maps. In one trace (beginner, Quorum against Mandate, crater, seed 1) both sides starve: the beginner keeps two collectors and holds under 50 sand for 20 000 ticks. Median war length against normal over all kinds: 7.7 (seeds 1-8), 7.5 (9-16), 7.8 (17-24) and 7.6 (25-32). The ordinary person's median war against normal fell from 9.1 (Round 4, seeds 9-16) to 7.3; this round did not isolate the cause.
+
+**Sides, for a person, on easy.** The pairs under 30 % in every seed set: beginner Quorum against Remnant (5 to 11 %) and beginner Mandate against Remnant (12 to 25 %). The Remnant computer beats both people almost always. No ordinary or good pair is under 30 % on easy. A Remnant person beats easy almost always (98 to 100 %). In computer games the Remnant side is also strongest: normal against easy on seeds 17-24, the normal computer wins 254 of 768 games with the Remnant, 218 with the Quorum and 178 with the Mandate.
+
+**Computer sight.** The computer (`core/ai.c`) is not fogged. Its army goes to any building of the enemy from the enemy's whole list (`army`), its big weapon fires at any enemy building, and it puts its turret houses next to the enemy's main building. This was so before Round 5 and is not changed here: changing it would change normal's games. The made-up person is the only fair player in these checks. A fair computer is an owner decision.
+
+**Missed goals, honestly.**
+
+- Ordinary against normal is 45 on seeds 1-8, which was tuned, and 38 to 42 on the three other sets, which were not. The goal of 45 to 65 is missed on three of the four sets. Not moved here: the levels were tuned on seeds 1-16, so the holdouts are the honest number.
+- Ordinary against easy stays at 81 to 86, under the 90 floor. Easy's look rate is the only knob that moves it, and the look rate that is fast enough also breaks beginner against easy (Round 4). Easy's income and wave cap make little difference to it.
+- Good against hard is 12 to 14, under the 40 floor. Hard's income moves ordinary against hard and good against hard together. On seeds 9 to 16, hard at Round 4 income (8) gives ordinary against hard 31 and good against hard 34; hard at 14 gives 11 and 15. No income meets both bands. Good's own strength is a person change, not a level change, and that is not done here.
+- The war length goal (8 to 25 minutes on normal) is missed: the median is 7.5 to 7.8 on all four sets. The person's fairness made normal wars a little shorter. Normal cannot change, so this is reported, not moved.
+- Beginner against easy is met on all four sets, but two sides are under 30 % (see "Sides" above). Not moved here.
+
+**Computer levels on the holdouts.** Computer against computer, seeds 17-24 (768 games a pair of levels): hard beats normal 681 times (88.7 %, goal 60 or more) and normal beats easy 650 (84.6 %, goal 75 or more). Both goals are met on the holdout.
+
+**How it was tuned.** About a dozen level and person settings were run on seeds 1 to 8, and the final numbers on seeds 9 to 16. That is fewer than the 20 to 40 settings asked for: most of the time went into eight-seed runs, which the decisions rest on, not two-seed runs. Seeds 9 to 16 were looked at for easy 4 and easy 3 before 3 was chosen, so they are a check, not a clean holdout for the easy number. Seeds 17 to 32 were run once, with the final numbers, and were not used to choose anything.
+
+**Five tips for a new player**, from what the losing made-up people did wrong:
+
+1. Scout before you commit. The person that sat at home with no scout did not know where the enemy was. Send one fast unit to the corners and edges first, nearest first, and keep what you have seen.
+2. Do not sit on sand. When nothing on your panel can be made, build another house. The beginner that waited let its sand lie idle.
+3. Grow the collectors with the mine. The ordinary person kept three collectors and ran short as its houses went on making units.
+4. Keep the hive, or save sand for a second one. The good person lost its gathering hive, could not pay for another, and did not recover.
+5. Do not wait for a full group. An army that waits for ten fighters while sand sits idle loses. After about 1200 ticks, send the four or more it has.
+
+**Checks.** `python core/test/run.py`: exit 0. Rules 46 hold on the PC and on the 6502; fight, walk and game checksums the same; missions 18, checksums the same; computer games 144 with 4 without a winner; hard beats normal in 85 of 100 (at least 60), normal beats easy in 84 of 100 (at least 75); saved games ok, 10 402 bytes on the PC and 9 170 on the 6502. `python core/missions.py test`: 18 ok, exit 0. `python web/build.py` and `python web/scenes-build.py`, then `node --test` on `web/test/*.test.mjs` with `PC_CLANG` set: 126 tests, 126 pass. `python c64/game/test.py`: all well; the normal rich war never under 8.5 ticks a second of 10. `python c64/film/test.py`: all well, 29 films. The stored checksums did not change: the normal games are identical to Round 4, and easy and hard games change as they must.
+
+**The audit of this round (a second reader, same day).** The save test (`core/test/save.c`) played normal computers only; its wars now take easy, normal and hard in turn, so the saves of each level are tried mid-war. A save written by the build before this round loads in this build and continues with the same checksums (normal wars). 144 normal games of `game.c` give the same checksums as before this round. The sand counter is 16 bits: the highest sand a computer held in the 18 hard games tried was 1918, far from 65 535; the longest of these games ended within about 6 000 ticks, so a much longer war is not measured. The C64 game is 37 794 bytes with 800 free; the C64 test and the film test are all well on the simulator. The made-up person's fog fix is described above; its numbers were re-run on all four seed sets.
+
+**Not checked.** `c64/game/vice_test.py` (the VICE emulator) was not run, since no emulator runs on this PC. No browser test was run. The person sweeps were not run on the other two machines.
+
 ## Open
 1. The hopper (130 sand, 30 helium) loses to everything but long units; its flight is in the core now, but these fights were run without it, so it is not judged.
 2. Mandate against Remnant swings with the seeds at the normal level (33 to 67 in one set of 96 games, 25 to 23 in another), Quorum against Mandate 26 to 74 at the hard one.

@@ -64,6 +64,9 @@ landing = [12, 26]
 south = [14, 30]
 west = [1, 18]
 guard = [10, 18]
+[goal]
+en = "Goal: burn the freight, by 12:00"
+da = "Mål: brænd fragten, før 12:00"
 [task]
 en = "Burn the freight Lagune in the sun.|Stop it before the south edge."
 da = "Brænd fragten Lagune i solen.|Stop den før sydkanten."

@@ -110,6 +110,9 @@ lat = [18, 27]
 burrowat = [4, 2]
 mh = [10, 7]
 yardat = [22, 2]
+[goal]
+en = "Goal: two field shafts stand to 24:00"
+da = "Mål: to skakter står til 24:00"
 [task]
 en = "Keep at least two field shafts|standing until 03:00."
 da = "Hold mindst to skakter under feltet|til kl. 03:00."

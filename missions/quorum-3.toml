@@ -62,6 +62,9 @@ guard = [24, 22]
 sh3 = [20, 4]
 sh4 = [20, 24]
 exit = [27, 22]
+[goal]
+en = "Goal: Eye and 2 out east, by 10:00"
+da = "Mål: Øje og to ud mod øst, før 10:00"
 [task]
 en = "Get Øje and two more out, east.|Hold the exit 2 and a half minutes.|Øje must live. You have 10 minutes."
 da = "Før Øje og to andre ud mod øst.|Hold udgangen i 2 1/2 minut.|Øje må ikke dø. Du har 10 minutter."

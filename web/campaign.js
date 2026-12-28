@@ -221,7 +221,8 @@ export const CAMPAIGN_CSS = `
 .menu-logo{display:block;width:512px;max-width:100%;height:auto;margin:0 auto 12px;image-rendering:pixelated;image-rendering:crisp-edges}
 .game-save-note{font-size:12px;opacity:.8;margin-left:8px}
 .cmp-strip p{margin:2px 0}
-.cmp-task{position:absolute;left:10px;top:46px;max-width:min(88%,460px);background:rgba(11,15,20,.9);color:#d8e6f0;
+.cmp-goal{position:absolute;left:10px;top:44px;max-width:min(88%,460px);color:#ffe9b8;font:13px/1.3 sans-serif;text-shadow:0 0 3px #000;pointer-events:none}
+.cmp-task{position:absolute;left:10px;top:66px;max-width:min(88%,460px);background:rgba(11,15,20,.9);color:#d8e6f0;
   border-left:4px solid #5cc45a;padding:8px 12px;font:14px/1.35 sans-serif;z-index:6}
 .cmp-task p{margin:2px 0}
 .cmp-task.off{display:none}

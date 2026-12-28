@@ -46,6 +46,7 @@ static u8 fback_chip;                   /* the chip and sector of the last erase
 API u32 prog_ops, erase_ops;
 static u32 cut_prog, cut_erase;        /* 0: none; else the power is cut with the n-th op counted from the arming */
 static int cut_now;
+static int nowrite;                     /* 1: the chips ignore writes (a cartridge that cannot write) */
 
 enum { FC = 1, FZ = 2, FI = 4, FD = 8, FB = 16, FU = 32, FV = 64, FN = 128 };
 
@@ -88,7 +89,7 @@ static void sector_erase(int c, u32 chip_i)
 static void chip_write(int c, u32 i, u8 v)
 {
     u32 k = i & 0x7FF;
-    if (cycles < fbusy[c]) return;
+    if (nowrite || cycles < fbusy[c]) return;
     if (v == 0xF0 && fst[c] != 3) {
         fst[c] = 0;
         fauto[c] = 0;
@@ -499,6 +500,7 @@ API void m64_reset(const u8 *cart)
     prog_ops = erase_ops = 0;
     cut_prog = cut_erase = 0;
     cut_now = 0;
+    nowrite = 0;
     line = dot = stall = 0;
     joystick = 0;
     S = 0xFF;
@@ -568,6 +570,17 @@ API u8 m64_read(u16 a)
 API void m64_wait(u32 n)
 {
     cycles += n;
+}
+
+/* For the flash tests: an interrupt of the NMI kind now (the vector is read as the CPU reads it: from the cartridge in Ultimax) */
+API void m64_nmi(void)
+{
+    vector(0xFFFA, 0);
+}
+
+API void m64_nowrite(int on)
+{
+    nowrite = on;
 }
 
 API void m64_cut(int kind, u32 n)

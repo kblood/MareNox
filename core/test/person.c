@@ -1,14 +1,15 @@
 /* A made-up person plays slot 0 of the rules core, the computer plays slot 1 at a level. The person uses the core's orders only
  * (nox_build, nox_make, nox_order); it reads its own things, its sand, helium and power, and of the enemy only what the fog shows:
- * a thing of the enemy counts as seen when its cell is fresh in the fog. It sees the sand on the map. It gives one order at a time:
+ * a thing of the enemy counts as seen when its cell is fresh in the fog. It sees the sand of ground the fog has shown. It gives one order at a time:
  * one every 6 s (beginner), 2.5 s (ordinary) or 1 s (good). Nothing of the computer's counts or start is read.
  *
  *   person KIND LEVEL MAP SIDE_P SIDE_C SEED LIMIT
  *   KIND 0 beginner, 1 ordinary, 2 good. LEVEL 0 easy, 1 normal, 2 hard (the computer). MAP 0..7 as in game.c. Sides 0 Quorum,
  *   1 Mandate, 2 Remnant. SEED 1: the person's main building top left, 2: bottom right. LIMIT: ticks.
- * Prints: kind level map side_p side_c seed win|lose|none ticks checksum. */
+ * Prints: kind level map side_p side_c seed win|lose|none ticks checksum found: the tick it first saw an enemy building, -1 none. */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "../nox.h"
 #include "../maps/maps.h"
 
@@ -17,10 +18,38 @@
 #define GOOD 2
 #define NB 8                                /* the most buildings in a panel, with the end mark */
 #define END NOX_NONE
+#define EXTRA_SAND 400                      /* sand a beginner sits on before it builds another house */
+#ifndef GOOD_COUNTER
+#define GOOD_COUNTER 1
+#endif
+#ifndef THR_GOOD
+#define THR_GOOD -1                         /* the fighters a good sends at a threat: -1 any, NOX_STOP idle ones */
+#endif
+#ifndef STALE
+#define STALE 1200                          /* ticks without a group going out, then a group of 4 goes */
+#endif
+#ifndef EARLY
+#define EARLY 4                             /* fighters a good or ordinary has before the houses are finished */
+#endif
+#ifndef EXTRA_HOME_SAND
+#define EXTRA_HOME_SAND 300
+#endif
+#ifndef COLL_ORD
+#define COLL_ORD 3                          /* collectors the ordinary keeps */
+#endif
+#ifndef COLL_GOOD
+#define COLL_GOOD 4                         /* collectors the good keeps for each house that gathers */
+#endif
 #define NEAR_HOME 8                         /* tiles: an enemy this near the main building is a threat */
 
-static const int PERIOD[3] = {60, 25, 10};  /* ticks between two orders: 6 s, 2.5 s, 1 s */
-static const int GROUP[3] = {6, 10, 10};    /* fighters that go out together */
+#ifndef PERIOD_GOOD
+#define PERIOD_GOOD 10
+#endif
+static const int PERIOD[3] = {60, 25, PERIOD_GOOD};  /* ticks between two orders: 6 s, 2.5 s, 1 s */
+#ifndef GROUP_GOOD
+#define GROUP_GOOD 10
+#endif
+static const int GROUP[3] = {6, 10, GROUP_GOOD};    /* fighters that go out together */
 
 /* The panel of each side, top down: the buildings a person can put up. */
 static const nox_u8 PANEL_B[3][NB] = {
@@ -40,9 +69,18 @@ static const nox_u8 ARMY[3] = {NOX_B_FOUNDRY, NOX_B_BARRACKS, NOX_B_BURROW};   /
 static const nox_u8 MAIN[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
 static const nox_u8 *const MAPS[8] = {map_open, map_crater, map_strait, map_islands, map_rims, map_plain, map_boulders, map_poor};
 
-static int kind_, side_, hx, hy, aim, launched, scouted, farx, fary;
+static int kind_, side_, hx, hy, aim, launched, sc, sci, sct, la, lax, lay;   /* sc: the scout, sci: its target, sct: when ordered */
+static int found = -1;                                      /* the tick of the last group that went out */
+static int last_go;                                      /* the tick it first saw an enemy building, -1: none yet */
 static unsigned long rs;
 static nox_u8 eb_k[NOX_BPS], eb_x[NOX_BPS], eb_y[NOX_BPS];   /* the enemy's buildings it has seen: kind, or NOX_NONE */
+static nox_u8 known[256];                                   /* cells of fog it has ever seen */
+/* where the scout looks: the corners and the middles of the edges, then the inside of the map, in tiles */
+#define FAR (NOX_W - 4)
+#define MID (NOX_W / 2)
+#define NSCOUT 17
+static const nox_u8 SCOUT_X[NSCOUT] = {3, MID, FAR, FAR, FAR, MID, 3, 3, 8, 16, 24, 8, 16, 24, 8, 16, 24};
+static const nox_u8 SCOUT_Y[NSCOUT] = {3, 3, 3, MID, FAR, FAR, FAR, MID, 8, 8, 8, 16, 16, 16, 24, 24, 24};
 
 static int rnd(int n)
 {
@@ -61,9 +99,10 @@ static int seen(int x, int y)
     return s_fog[0][NOX_CELL(x, y)] >= 2;
 }
 
+/* The sand of a tile the fog has ever shown (seen once or now, as the screen shows the ground); unseen ground is black. */
 static int sand_at(int x, int y)
 {
-    if (x < 0 || y < 0 || x >= NOX_W || y >= NOX_W) {
+    if (x < 0 || y < 0 || x >= NOX_W || y >= NOX_W || !s_fog[0][NOX_CELL(x, y)]) {
         return 0;
     }
     return m_amt[NOX_TILE(x, y)] > 0;
@@ -210,13 +249,22 @@ static int put(int kind)
     return best >= 0 && nox_build((nox_u8)kind, (nox_u8)bx, (nox_u8)by) != NOX_NONE;
 }
 
-/* What the fog shows of the enemy's buildings: seen now, they are remembered; a remembered place seen empty is forgotten. */
+/* What the fog shows of the enemy's buildings: seen now, they are remembered; a remembered place seen empty is forgotten.
+ * Every cell of fog it has ever seen is noted, for the scout. */
 static void look(void)
 {
-    int i, b;
+    int i, b, c;
+    for (c = 0; c < 256; c++) {
+        if (s_fog[0][c]) {
+            known[c] = 1;
+        }
+    }
     for (i = 0; i < NOX_BPS; i++) {
         b = NOX_BPS + i;
         if (b_kind[b] != NOX_NONE && seen(b_x[b], b_y[b])) {
+            if (found < 0) {
+                found = (int)nox_ticks();
+            }
             eb_k[i] = b_kind[b];
             eb_x[i] = b_x[b];
             eb_y[i] = b_y[b];
@@ -242,6 +290,9 @@ static int scan(int comp[3], int *tx, int *ty)
             *tx = u_x[u];
             *ty = u_y[u];
             found = 1;
+            la = 1;                      /* where the last attackers were seen */
+            lax = u_x[u];
+            lay = u_y[u];
         }
     }
     return found;
@@ -319,38 +370,39 @@ static int nearest(int *ox, int *oy)
     return best;
 }
 
-/* The group goes out when it has need idle fighters: to the nearest enemy building known, else to the far side of the map. */
+/* The group goes out when it has need idle fighters: to the nearest enemy building known, else to where the last attackers were
+ * seen. With neither it waits at home for the scout. */
 static int launch(int need)
 {
-    int x = farx, y = fary, i, alive;
+    int x = 0, y = 0, i, alive;
     if (count_mode(NOX_STOP) < need) {
         return 0;
     }
-    alive = count_mode(NOX_ATTACK);
     i = nearest(&x, &y);
     if (i < 0) {
-        x = farx;
-        y = fary;
+        if (!la) {
+            return 0;
+        }
+        x = lax;
+        y = lay;
     }
+    alive = count_mode(NOX_ATTACK);
     aim = i;
     launched = alive + send_group(NOX_STOP, NOX_ATTACK, x, y);
+    last_go = (int)nox_ticks();
     return 1;
 }
 
-/* The group that stands at a building that is gone goes on to the next one known. */
+/* A group that goes to a building which is gone, or to where the attackers were, goes on to the first building known. */
 static int retarget(void)
 {
-    int i, x = farx, y = fary;
+    int i, x = 0, y = 0;
     if (!count_mode(NOX_ATTACK) || (aim >= 0 && eb_k[aim] != NOX_NONE)) {
         return 0;
     }
     i = nearest(&x, &y);
     if (i < 0) {
-        if (aim < 0) {
-            return 0;
-        }
-        x = farx;
-        y = fary;
+        return 0;
     }
     aim = i;
     return send_group(NOX_ATTACK, NOX_ATTACK, x, y) > 0;
@@ -366,22 +418,74 @@ static int retreat(void)
     }
     if (2 * g < launched) {
         launched = 0;
-        return send_group(NOX_ATTACK, NOX_MOVE, hx, hy) > 0;
+        /* a tile beside the main building: the building's own tile is no place to stand */
+        return send_group(NOX_ATTACK, NOX_MOVE, hx < NOX_W / 2 ? hx + 3 : hx - 3, hy < NOX_W / 2 ? hy + 3 : hy - 3) > 0;
     }
     return 0;
 }
 
-/* The first fast fighter to stand idle goes to the far side of the map to look. */
+/* The scout is the first fast fighter that stands idle. It goes to the corner or edge middle nearest to it that it has not seen,
+ * and goes on from there, until every one is seen. A target is seen when the scout is within 2 tiles of it, or when the scout
+ * stands short of it, or 40 s after the order (a place it cannot reach). Nothing of the enemy's start is used. */
 static int scout(void)
 {
-    int u;
-    if (scouted) {
+    int u, i, best, bd, d;
+    if (sc < 0 || u_kind[sc] == NOX_NONE || nox_u_role[u_kind[sc]] != NOX_ROLE_FAST) {
+        sc = -1;
+        sci = -1;
+        for (u = 0; u < NOX_UPS && sc < 0; u++) {
+            if (u_kind[u] != NOX_NONE && nox_u_role[u_kind[u]] == NOX_ROLE_FAST && u_mode[u] == NOX_STOP) {
+                sc = u;
+            }
+        }
+        if (sc < 0) {
+            return 0;
+        }
+    }
+    if (sci >= 0) {
+        if (dist(u_x[sc], u_y[sc], SCOUT_X[sci], SCOUT_Y[sci]) <= 2 || u_mode[sc] == NOX_STOP || (int)nox_ticks() - sct > 400) {
+            known[NOX_CELL(SCOUT_X[sci], SCOUT_Y[sci])] = 1;
+            sci = -1;
+        }
+    }
+    if (sci >= 0) {
+        return 0;                        /* still on its way to the target */
+    }
+    best = -1;
+    bd = 999;
+    for (i = 0; i < NSCOUT; i++) {
+        if (known[NOX_CELL(SCOUT_X[i], SCOUT_Y[i])]) {
+            continue;
+        }
+        d = dist(u_x[sc], u_y[sc], SCOUT_X[i], SCOUT_Y[i]);
+        if (d < bd) {
+            bd = d;
+            best = i;
+        }
+    }
+    if (best < 0) {
         return 0;
     }
-    for (u = 0; u < NOX_UPS; u++) {
-        if (u_kind[u] != NOX_NONE && nox_u_role[u_kind[u]] == NOX_ROLE_FAST && u_mode[u] == NOX_STOP) {
-            scouted = 1;
-            nox_order((nox_u8)u, NOX_MOVE, (nox_u8)farx, (nox_u8)fary);
+    nox_order((nox_u8)sc, NOX_MOVE, SCOUT_X[best], SCOUT_Y[best]);
+    sci = best;
+    sct = (int)nox_ticks();
+    return 1;
+}
+
+/* A beginner with nothing on the panel to make, and a heap of sand, builds another house of the first kind it can pay for: up to
+ * three of a kind. Less sand than that is kept for the house it still needs. */
+static int extra(void)
+{
+    int i, k;
+    if (g_sand[0] < EXTRA_SAND) {
+        return 0;
+    }
+    for (i = 0; i < NB; i++) {
+        k = PANEL_B[side_][i];
+        if (k == END) {
+            break;
+        }
+        if (k != NOX_B_PAD && placed(k) < 3 && needs_ok(nox_b_needs[k]) && afford(nox_b_sand[k], nox_b_helium[k]) && put(k)) {
             return 1;
         }
     }
@@ -413,7 +517,7 @@ static int power(void)
 static int coll(void)
 {
     /* the good keeps four collectors for each house that gathers, the ordinary three, the beginner what comes with the house */
-    int want = kind_ == GOOD ? 4 * have(HOME[side_]) : kind_ == ORD ? 3 : 2;
+    int want = kind_ == GOOD ? COLL_GOOD * have(HOME[side_]) : kind_ == ORD ? COLL_ORD : 2;
     if (coll_count() >= want) {
         return 0;
     }
@@ -431,6 +535,11 @@ static int build(void)
         k = HOME[side_];
         if (!placed(k)) {
             return afford(nox_b_sand[k], nox_b_helium[k]) && put(k);
+        }
+        if (kind_ == GOOD && placed(HOME[side_]) < 2 && coll_count() >= 4 && g_sand[0] >= EXTRA_HOME_SAND &&
+            afford(nox_b_sand[HOME[side_]], nox_b_helium[HOME[side_]])) {
+            /* a second house that gathers, once the first has its collectors and the sand is there */
+            return put(HOME[side_]);
         }
         k = ARMY[side_];
         if (!placed(k) && (nox_b_needs[k] == NOX_NONE || placed(nox_b_needs[k]))) {
@@ -480,7 +589,7 @@ static int units(const int comp[3])
                 }
             }
         }
-        if (kind_ == GOOD && (comp[0] || comp[1] || comp[2])) {
+        if (GOOD_COUNTER && kind_ == GOOD && (comp[0] || comp[1] || comp[2])) {
             best = 0;
             for (r = 1; r < 3; r++) {
                 if (comp[r] > comp[best]) {
@@ -524,26 +633,31 @@ static void act(void)
     look();
     thr = scan(comp, &tx, &ty);
     if (kind_ != BEG) {
-        if (thr && send_group(kind_ == GOOD ? -1 : NOX_STOP, NOX_ATTACK, tx, ty) > 0) {
+        if (thr && send_group(kind_ == GOOD ? THR_GOOD : NOX_STOP, NOX_ATTACK, tx, ty) > 0) {
             return;
         }
         if (retreat()) {
-            return;
-        }
-        if (kind_ == GOOD && scout()) {
             return;
         }
         if (power()) {
             return;
         }
     }
+    if (scout()) {
+        return;
+    }
     if (retarget()) {
+        return;
+    }
+    if (kind_ != BEG && !placed(HOME[side_])) {
+        /* the house that gathers is gone: the sand is kept for it, nothing else is paid until it stands */
+        build();
         return;
     }
     if (coll()) {
         return;
     }
-    if (kind_ != BEG && count_mode(NOX_STOP) + count_mode(NOX_ATTACK) < 4 && role_count(0) + role_count(1) + role_count(2) < 4) {
+    if (kind_ != BEG && count_mode(NOX_STOP) + count_mode(NOX_ATTACK) < 4 && role_count(0) + role_count(1) + role_count(2) < EARLY) {
         if (units(comp)) {               /* a few fighters before the houses: the base is not left empty */
             return;
         }
@@ -551,11 +665,40 @@ static void act(void)
     if (build()) {
         return;
     }
-    if (launch(kind_ == GOOD && comp[0] + comp[1] + comp[2] <= 2 ? 8 : GROUP[kind_])) {
+    /* a group that has waited for 2 minutes goes out with 4: the sand may never make the full one */
+    if (launch((int)nox_ticks() - last_go > STALE ? 4 : kind_ == GOOD && comp[0] + comp[1] + comp[2] <= 2 ? 8 : GROUP[kind_])) {
         return;
     }
-    units(comp);
+    if (!units(comp) && kind_ == BEG) {
+        extra();
+    }
 }
+
+#ifdef NOX_TUNE
+/* MN_TUNE, for sweeps: "inc=4,8,14" sets the sand income of the levels (ai.c), easy, normal, hard, in eighths */
+static void tune(void)
+{
+    static const char *const NAME = "inc=";
+    const char *env = getenv("MN_TUNE"), *p;
+    char *e;
+    int l;
+    if (!env) {
+        return;
+    }
+    p = strstr(env, NAME);
+    if (!p) {
+        return;
+    }
+    p += strlen(NAME);
+    for (l = 0; l < 3; l++) {
+        nox_tune((nox_u8)l, (nox_u16)strtol(p, &e, 10));
+        p = e;
+        if (*p == ',') {
+            p++;
+        }
+    }
+}
+#endif
 
 int main(int argc, char **argv)
 {
@@ -573,6 +716,9 @@ int main(int argc, char **argv)
     seed = atoi(argv[6]);
     limit = atoi(argv[7]);
     verb = argc > 8 ? atoi(argv[8]) : 0;
+#ifdef NOX_TUNE
+    tune();
+#endif
     nox_start(MAPS[map & 7], (nox_u8)sp, (nox_u8)sc, (nox_u8)(seed * 7 % NOX_SUN_LOOP), (nox_u16)(seed * 7919 + 1));
     if (seed == 1) {
         nox_put_bld(MAIN[sp], 3, 3);
@@ -587,14 +733,19 @@ int main(int argc, char **argv)
     side_ = sp;
     hx = b_x[0];
     hy = b_y[0];
-    farx = hx < NOX_W / 2 ? NOX_W - 4 : 3;
-    fary = hy < NOX_W / 2 ? NOX_W - 4 : 3;
     rs = (unsigned long)seed * 2654435761UL + (unsigned long)kind;
     aim = -1;
     launched = 0;
-    scouted = 0;
+    found = -1;
+    last_go = 0;
+    sc = -1;
+    sci = -1;
+    la = 0;
     for (i = 0; i < NOX_BPS; i++) {
         eb_k[i] = NOX_NONE;
+    }
+    for (i = 0; i < 256; i++) {
+        known[i] = 0;
     }
     for (t = 0; t < limit && nox_winner() == NOX_NONE; t++) {
         if (nox_ticks() % PERIOD[kind] == 0) {
@@ -624,7 +775,7 @@ int main(int argc, char **argv)
         }
     }
     w = nox_winner();
-    printf("%d %d %d %d %d %d %s %u %04x\n", kind, level, map, sp, sc, seed,
-           w == NOX_NONE ? "none" : w == sp ? "win" : "lose", (unsigned)nox_ticks(), (unsigned)nox_checksum());
+    printf("%d %d %d %d %d %d %s %u %04x %d\n", kind, level, map, sp, sc, seed,
+           w == NOX_NONE ? "none" : w == sp ? "win" : "lose", (unsigned)nox_ticks(), (unsigned)nox_checksum(), found);
     return 0;
 }

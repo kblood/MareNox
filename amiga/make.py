@@ -6,6 +6,7 @@
   python amiga/make.py game             amiga/built/mare-nox-amiga.adf (the disk, both machines) and war.orders (the war of
                                         600 ticks, the PC's checksums)
   python amiga/make.py loader           amiga/built/loadtest.adf and loadtest.orders (the loader's test, four files)
+  python amiga/make.py sound            amiga/built/sound.adf (both machines; PAL sound timing)
   python amiga/make.py check loader <output of the test>
   python amiga/make.py check game <output of the test>
   python amiga/make.py check input <output of the test with war-input.orders>
@@ -23,6 +24,7 @@ Tools, not shipped: AMIGA_GCC names the folder with m68k-amiga-elf-gcc, -nm and 
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -275,7 +277,8 @@ def reference_war():
 
 def war_orders(values):
     lines = ["# the war: %d ticks, the computer on both sides, the checksums every 100 ticks are the PC's (game/ref.c)" % WAR_TICKS,
-             "told 0 %d %d" % (MARK0, WAIT_PICTURES), "run 100", "picture start 12",
+             "# 'first' is the picture of tick 1 and 'end' that of the last tick: their times give the ticks a second",
+             "told 0 %d %d" % (MARK0, WAIT_PICTURES), "told 11 1 %d" % WAIT_PICTURES, "picture first 1", "run 100", "picture start 12",
              "run 1000", "picture middle 12", "run 1000", "picture later 12",
              "told 8 1 %d" % WAIT_PICTURES, "picture end 12",
              "word 11 %d" % WAR_TICKS, "word 12 %d" % len(values)]
@@ -284,13 +287,27 @@ def war_orders(values):
     return "\n".join(lines) + "\n"
 
 
+INPUT_TICK = 183                   # the computer's first unit of slot 0 stands at tile (7, 7) from tick 183 to 188 (the PC's run)
+INPUT_UNIT = (7, 7)                # tile of that unit; the pointer starts at (160, 128), the centre of a tile is 8 dots in
+
+
 def war_input_orders():
     """The pointer, the clicks and the orders (step 2): the war changes with the orders, so there is no checksum here. The
-    test counts the clicks and the orders the hand gave (registers D1 and D2 at the end) and looks at the pictures."""
-    return ("# the pointer, clicks and orders: the pointer moves, a click, an order, the window at the edge; the war's end holds\n"
-            "told 0 %d %d\nrun 100\npicture pointer 12\nmove 120 40\nrun 10\npicture pointed 12\nleft\nrun 50\n"
-            "move 0 80\nrun 10\nright\nrun 50\npicture ordered 12\nmove 200 0\nrun 300\npicture scrolled 12\n"
-            "left\nrun 20\ntold 8 1 %d\npicture end 12\npicture time 99\n" % (MARK0, WAIT_PICTURES, WAIT_PICTURES))
+    rules are the PC's, so the unit is where the PC's run has it at tick INPUT_TICK: the test waits for that tick (told word 11),
+    clicks the unit, orders it to a tile of ground, clicks the ground, and lets the window scroll at the edge. The hand's counts
+    are checked as told words (19: orders, 20: clicks that chose) and printed in the registers (D1, D2) at the end."""
+    ux, uy = INPUT_UNIT
+    # the pointer goes from (160, 128) to the unit's centre (ux * 16 + 8, uy * 16 + 8), then to the ground at (12, 9)
+    to_unit = (ux * 16 + 8 - 160, uy * 16 + 8 - 128)
+    to_ground = (12 * 16 + 8 - (ux * 16 + 8), 9 * 16 + 8 - (uy * 16 + 8))
+    return ("# the pointer, clicks and orders: the unit at tick %d, one click chooses it, a right click orders it, a click on ground\n"
+            "# chooses nothing, the window scrolls at the edge; the war's end holds with the counts in D1 and D2\n"
+            "told 0 %d %d\ntold 11 %d %d\npicture pointer 12\nmove %d %d\nrun 2\npicture pointed 12\nleft\nrun 10\n"
+            "move %d %d\nrun 5\nright\nrun 10\npicture ordered 12\nleft\nrun 10\nword 19 1\nword 20 2\n"
+            "move 200 0\nrun 300\npicture scrolled 4\n"      # the window is over unseen fog at the edge: few colours (6 and 7 in CI)
+            "told 8 1 %d\npicture end 4\npicture time 99\n"
+            % (INPUT_TICK, MARK0, WAIT_PICTURES, INPUT_TICK, WAIT_PICTURES, to_unit[0], to_unit[1], to_ground[0], to_ground[1],
+               WAIT_PICTURES))
 
 
 def size_table(packed, programs):
@@ -319,6 +336,36 @@ def game():
           % (adf.name, file_size, memory, len(values)))
 
 
+def allocated_elf_bytes(path):
+    """Sum the allocated sections of a big-endian ELF32 object, including BSS."""
+    data = path.read_bytes()
+    if data[:6] != b"\x7fELF\x01\x02":
+        sys.exit(f"expected big-endian ELF32: {path}")
+    start, = struct.unpack_from(">I", data, 32)  # e_shoff
+    stride, count = struct.unpack_from(">HH", data, 46)  # e_shentsize, e_shnum
+    total = 0
+    for at in range(start, start + stride * count, stride):
+        flags, _, _, size = struct.unpack_from(">4I", data, at + 8)
+        if flags & 2:  # SHF_ALLOC
+            total += size
+    return total
+
+
+def sound():
+    source = HERE / "sound"
+    generated = OUT / "sound-bank"
+    run(sys.executable, source / "convert.py", generated)
+    adf, file_size, memory = make_adf("sound", [HERE / "boot" / "start.s", source / "music.c",
+                                                generated / "sound_data.c", source / "test" / "disk.c"],
+                                      ["-I", str(source), "-I", str(generated)])
+    objects = OUT / "obj" / "sound-a500"
+    resident = sum(allocated_elf_bytes(objects / name) for name in ("music.o", "sound_data.o"))
+    if not 0 < resident <= 60000 - 256:
+        sys.exit("sound bank exceeds 60,000 bytes including the 256-byte stack allowance")
+    (OUT / "sound.orders").write_text(f"told 0 {MARK0} 3000\ntold 8 1 40000\nsound 12\n")
+    print(f"{adf.name}: {file_size} disk bytes, {memory} boot bytes, {resident} resident sound bytes")
+
+
 def check_game(text):
     """The war ran its 600 ticks, every order to a told word was met, no picture was too poor, and the time of the rules."""
     if "fault:" in text or "of the Amiga in" not in text:
@@ -329,16 +376,33 @@ def check_game(text):
     if not m:
         sys.exit("no time in the test's output:\n" + text)
     spent = int(m.group(1), 16)
-    print("war: %d ticks, all checksums equal the PC's; a tick took %d E-clock units, %.0f us on a 68000 at 7.09 MHz"
-          % (WAR_TICKS, spent // WAR_TICKS, spent / WAR_TICKS / E_CLOCK * 1e6))
+    first = re.search(r"([\d.]+) s: first,", text)
+    end = re.search(r"([\d.]+) s: end,", text)
+    if not first or not end:
+        sys.exit("no pictures of the first and the last tick in the test's output:\n" + text)
+    seconds = float(end.group(1)) - float(first.group(1))
+    print("war: %d ticks, all checksums equal the PC's; a tick took %d E-clock units, %.0f us on a 68000 at 7.09 MHz; "
+          "%d ticks took %.1f s of Amiga time, %.2f ticks a second (10 is the goal)"
+          % (WAR_TICKS, spent // WAR_TICKS, spent / WAR_TICKS / E_CLOCK * 1e6, WAR_TICKS - 1, seconds,
+             (WAR_TICKS - 1) / seconds))
 
 
 def check_input(text):
-    """The pointer, the clicks and the orders ran to the end of the war: no fault, the told word of the end came, and the
-    pictures had colours. The counts of clicks and orders are not read yet: the registers at the end do not show them."""
-    if "fault:" in text or "of the Amiga in" not in text or "waited too long" in text or "too few, at least 12 " in text:
+    """The pointer, the clicks and the orders ran to the end of the war: no fault, the told word of the end came, the pictures
+    had colours, and the hand's counts are the ones the script makes: one unit ordered by one right click, two clicks that chose
+    (D1 and D2 at the end; the words 19 and 20 are checked by the orders themselves)."""
+    short = [int(n) for n in re.findall(r"too few, at least (\d+) were asked for", text)]
+    if "fault:" in text or "of the Amiga in" not in text or "waited too long" in text or any(n != 99 for n in short):
         sys.exit("the test failed:\n" + text)
-    print("input: the pointer, clicks and orders ran to the end of the war (the pictures are in the artifact)")
+    m = re.search(r"too few, at least 99 were asked for; D0 to D7, A0 to A7: ([0-9a-f]+) ([0-9a-f]+) ([0-9a-f]+)", text)
+    if not m:
+        sys.exit("no counts in the test's output:\n" + text)
+    spent, orders, clicks = (int(x, 16) for x in m.groups())
+    if (orders, clicks) != (1, 2):
+        sys.exit("the hand counted %d orders and %d clicks that chose, not 1 and 2:\n%s" % (orders, clicks, text))
+    print("input: the pointer, clicks and orders ran to the end of the war; orders %d, clicks that chose %d; "
+          "a tick took %d E-clock units, %.0f us on a 68000 at 7.09 MHz (the pictures are in the artifact)"
+          % (orders, clicks, spent // WAR_TICKS, spent / WAR_TICKS / E_CLOCK * 1e6))
 
 
 def check_view(text):
@@ -398,6 +462,8 @@ def main(argv):
         return game()
     if argv[1:2] == ["loader"]:
         return loader()
+    if argv[1:2] == ["sound"]:
+        return sound()
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "loader":
         return check_loader(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "game":

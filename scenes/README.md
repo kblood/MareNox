@@ -6,7 +6,7 @@ Text files that tell the story: one `.scene` file a scene. Format and commands: 
 ## The scenes
 | Scene | When | Length | Picture ends |
 |---|---|---|---|
-| `intro` | first start, before mission 1 | 80 to 95 s (check 80 s, frames 93.5 s) | title, earthgrid, hall, moonrise, lastship, mine, marenox, landing, core |
+| `intro` | first start, before mission 1 | 82 s in Danish, 81 s in English (check.py) | title, earthgrid, hall, moonrise, lastship, mine, marenox, landing, core |
 | `win-quorum`, `win-mandate`, `win-remnant` | a won mission of that side | 10 s each | masts, landing, mine |
 | `defeat` | a lost mission | 8 s | defeat |
 | `end-quorum` | the Quorum's last mission (the vote) | 45 s, two branches | end-quorum |

@@ -16,6 +16,9 @@ extern nox_u8 sel[NOX_UPS];          /* 1: one of ours is chosen (the picture ma
 /* Moves the window by whole tiles, kept on the map. Every tile of the picture is drawn again then. */
 void cam_move(int dx, int dy);
 
+/* Something the picture shows has changed (a click chose units): the next picture scans its tiles. */
+void picture_changed(void);
+
 /* The hand: pointer and mouse, the choice of units, the orders. Once at the start, then once a picture. */
 void hand_start(void);
 void hand_frame(void);

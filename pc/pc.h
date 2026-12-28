@@ -113,6 +113,7 @@ int hand_saying(void);                   /* a story box is up: the end of a war 
 void hand_frame(void);                    /* once a picture, after plat_frame: input, scrolling */
 void hand_tick(void);                     /* once after every nox_tick: messages, alarms, the dead leave the choice */
 void hand_draw(void);                     /* strip, panel, messages, pointer; after view_draw */
+void hand_goal(const char *utf8);          /* the goal of the mission, on the top line of the map; 0 for none (a free war) */
 void hand_draw_clean(void);               /* the same without the words, messages, hints and pointer: the backdrop of a menu */
 void hand_say(const char *utf8);          /* words of a mission: up to 4 rows, "|" ends a row; over the map until pressed or 12 s */
 void hand_message(const char *utf8);      /* a short line */

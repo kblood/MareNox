@@ -60,6 +60,12 @@ const char *web_word(nox_u8 n, nox_u16 k)
     }
     return 0;
 }
+/* the goal line of mission n: lang 0 English, 1 Danish; 0 when there is none */
+const char *web_goal(nox_u8 n, nox_u8 lang)
+{
+    if (n >= WEB_MISSIONS || !nox_msn_goal[n]) return 0;
+    return nox_msn_goal[n][lang ? 1 : 0];
+}
 /* a Remnant fighter the enemy does not see (NOX_HIDDEN in core/nox.h) */
 nox_u8 web_hidden(nox_u8 u) { return NOX_HIDDEN(u) ? 1 : 0; }
 

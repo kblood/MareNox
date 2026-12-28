@@ -22,6 +22,7 @@
 
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
 #define DMACONR 0x002
+#define VPOSR 0x004
 #define VHPOSR 0x006
 #define COP1LCH 0x080
 #define COP1LCL 0x082
@@ -216,10 +217,25 @@ static void draw(int tx, int ty, unsigned long k)
     }
 }
 
+/* Something a tile's key depends on has changed since the last scan: a tick (fog, ground, buildings, units), a click (the
+   chosen units), the window moved, or the unit step turned. Nothing else changes a key, so the scan is skipped otherwise. */
+static int need_draw;
+static unsigned long drawn_step;
+
+void picture_changed(void)
+{
+    need_draw = 1;
+}
+
 static void redraw(void)
 {
     int tx, ty;
+    unsigned long step = (frames / UNIT_STEP) & 1;
 
+    if (!need_draw && step == drawn_step)
+        return;
+    need_draw = 0;
+    drawn_step = step;
     for (ty = 0; ty < WIN_H; ty++)
         for (tx = 0; tx < WIN_W; tx++) {
             unsigned long k = want(tx, ty);
@@ -247,6 +263,7 @@ void cam_move(int dx, int dy)
         cam_y = NOX_W - WIN_H;
     for (i = 0; i < WIN_W * WIN_H; i++)
         shown[i] = SHOWN_NONE;
+    need_draw = 1;
 }
 
 /* The night: the rows the core has given to the night (NOX_DARK), as a band of the copper's colours. */
@@ -296,11 +313,18 @@ static void build_copper(void)
     copper[217] = 0xFFFE;
 }
 
+/* The line of the beam: 9 bits, bit 8 in VPOSR bit 0 (VHPOSR gives the other 8). Line 1 and line 257 both have 1 in the
+   8 bits of VHPOSR, so the loop used to run twice a picture; one picture is one pass now. */
+static nox_u16 vpos(void)
+{
+    return (nox_u16)(((REG(VPOSR) & 1) << 8) | ((REG(VHPOSR) >> 8) & 0xFF));
+}
+
 static void wait_frame(void)
 {
-    while (((REG(VHPOSR) >> 8) & 0xFF) != 1)
+    while (vpos() != 1)
         ;
-    while (((REG(VHPOSR) >> 8) & 0xFF) == 1)
+    while (vpos() == 1)
         ;
 }
 
@@ -331,11 +355,17 @@ static void tick(void)
     if (ticks % CHECK_EVERY == 0)
         told[TELL_FIRST + ticks / CHECK_EVERY - 1] = nox_checksum();
     next_tick = frames + TICK_FRAMES;
-    if (ticks == WAR_TICKS) {
-        told[TELL_COUNT] = WAR_TICKS / CHECK_EVERY;
-        tell_done();
-        war_done = 1;
-    }
+    need_draw = 1;
+}
+
+/* The end: the time is final, and the processor holds at once, so the test reads the registers in the hold. D0 is the time of
+   the rules, D1 the orders the hand gave, D2 the clicks that chose (the test prints them in the registers). Before, the hold
+   came after a whole picture's redraw, and the test read the registers in the redraw: a time of 0 in D0 (run 52262601505). */
+static void war_hold(void)
+{
+    __asm__ __volatile__("moveq #0,%%d1\n\tmove.w %0,%%d1\n\tmoveq #0,%%d2\n\tmove.w %1,%%d2"
+                         : : "g"(told[TELL_ORDERS]), "g"(told[TELL_CHOICE]) : "d1", "d2");
+    tell_hold();
 }
 
 int main(void)
@@ -349,6 +379,7 @@ int main(void)
             shown[i] = SHOWN_NONE;
     }
     hand_start();
+    need_draw = 1;
     REG(DMACON) = SCREEN_DMA;
     frames = 0;
     next_tick = 0;
@@ -360,10 +391,14 @@ int main(void)
         hand_frame();
         if (ticks < WAR_TICKS && frames >= next_tick)
             tick();
-        redraw();
+        redraw();                    /* the last tick is drawn too, before the end */
         paint_night();
+        if (ticks == WAR_TICKS)
+            war_done = 1;
     }
+    told[TELL_COUNT] = WAR_TICKS / CHECK_EVERY;
+    tell_done();                     /* sets told word 8: the test then reads the registers in war_hold */
     for (;;)
-        tell_hold();                 /* D0 = the time of the rules, as the bench holds it */
+        war_hold();
     return 0;
 }

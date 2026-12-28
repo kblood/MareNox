@@ -398,10 +398,10 @@ void job_act(u8 u)
         return;
     }
     if (u_load[u] && beside(u, home)) {
-        /* the hauler gives 8 sand a second, the mote all it has */
+        /* the hauler gives 8 sand a second, the mote all it has; a computer's level pays it in eighths (ai.c) */
         n = u_load[u] > 8 ? 8 : u_load[u];
         u_load[u] = (u8)(u_load[u] - n);
-        g_sand[slot] += n;
+        g_sand[slot] += ai_pay(slot, n);
         if (n > u_dark[u]) {
             n = u_dark[u];
         }

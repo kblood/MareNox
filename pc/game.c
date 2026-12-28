@@ -29,7 +29,7 @@
 #define G_TOP 46
 #define G_AUTO_MS 120000                  /* the war saves by itself this often (2 minutes), and when it is closed */
 
-enum { WAR_NONE, WAR_WON, WAR_LOST, WAR_QUIT };    /* WAR_NONE: a save could not be loaded, so no war was played */
+enum { WAR_NONE, WAR_WON, WAR_LOST, WAR_QUIT, WAR_AGAIN };    /* WAR_NONE: a save could not be loaded, so no war was played; WAR_AGAIN: Try again */
 
 typedef struct {
     int idx;                              /* mission number in the tables, -1 for a free war */
@@ -304,6 +304,7 @@ static void war_begin(const Fight *f, int watch)
     view_start();
     hand_start();
     hand_advice(f->idx < 0 && !watch && !free_done && advice_opt);
+    hand_goal(f->idx >= 0 && nox_msn_goal[f->idx] ? nox_msn_goal[f->idx][lang] : 0);
 }
 
 /* the places in a list: a row per place with its side, mission or free war, game time and date. Loading lists the auto place too.
@@ -430,25 +431,38 @@ static void after_tick(Fight *f)
     }
 }
 
-/* The end: the stats of the war on a screen, Go on to leave. */
-static void end_screen(Fight *f, int res, int watch)
+/* The end: the stats of the war on a screen. A lost mission gives the reason and Try again or To missions (WAR_AGAIN, or
+ * WAR_LOST); the other wars end with Go on. Returns res when the war goes on to the next thing. */
+static int end_screen(Fight *f, int res, int watch, int idx)
 {
-    static char t_time[40], t_made[40], t_lost[40];
-    const char *rows[4], *head;
-    u8 ok[4] = {2, 2, 2, 1};
+    static char t_time[40], t_made[40], t_lost[40], t_next[40];
+    const char *rows[6], *head;
+    u8 ok[6];
     u32 secs = nox_ticks() / 10;
-    int n = 0;
+    int n = 0, r, out = res != WAR_WON && !watch && idx >= 0;
     if (res == WAR_WON) tune_now(side_tune(f->side, "victory"));
     else tune_now("defeat");
     head = watch ? word(W_M_OVER) : res == WAR_WON ? word(W_M_VICTORY) : word(W_M_DEFEAT);
     sprintf(t_time, word(W_M_TIME), (int)(secs / 60), (int)(secs % 60));
     sprintf(t_made, word(W_M_MADE), f->made);
     sprintf(t_lost, word(W_M_LOST), f->lost);
-    rows[n++] = t_time;
-    rows[n++] = t_made;
-    rows[n++] = t_lost;
-    rows[n++] = word(W_M_GO_ON);
-    menu(head, rows, 0, ok, n, 3, 170);   /* 75 to 245 dots: the small map starts at 248 */
+    rows[n] = t_time, ok[n++] = 2;
+    rows[n] = t_made, ok[n++] = 2;
+    rows[n] = t_lost, ok[n++] = 2;
+    if (res == WAR_WON && idx >= 0 && idx % 6 < 5 && mission_made(idx + 1)) {    /* the next one of this side, before the cards */
+        sprintf(t_next, word(W_M_NEXT_MISSION), idx % 6 + 2);
+        rows[n] = t_next, ok[n++] = 2;
+    }
+    if (out) {
+        rows[n] = word(g_limit && secs >= g_limit ? W_M_WHY_TIME : W_M_WHY_CORE), ok[n++] = 2;
+        rows[n] = word(W_M_RETRY), ok[n++] = 1;
+        rows[n] = word(W_M_TO_MISSIONS), ok[n++] = 1;
+    } else {
+        rows[n] = word(W_M_GO_ON), ok[n++] = 1;
+    }
+    r = menu(head, rows, 0, ok, n, 0, 170);
+    if (!out) return res;
+    return r == n - 2 ? WAR_AGAIN : WAR_LOST;     /* Esc and To missions: back to the list */
 }
 
 /* One war: a mission (idx >= 0), a free war (sides, map, seed), or the war of a save (place >= 0; the other numbers are not used).
@@ -574,7 +588,7 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
         free_done = 1;
         save_game();
     }
-    end_screen(&f, res, watch);
+    res = end_screen(&f, res, watch, idx);
     if (in.quit) return WAR_QUIT;
     return res;
 }
@@ -629,7 +643,8 @@ static void play_from(int side, int k)
         sprintf(scene, "%s-%d", SIDE_KEY[side], k + 1);
         story(scene);
         if (in.quit) return;
-        r = war(side * 6 + k, side, 0, 0, 0, (u16)(plat_ms() & 0xFFFF), -1);
+        do r = war(side * 6 + k, side, 0, 0, 0, (u16)(plat_ms() & 0xFFFF), -1);
+        while (r == WAR_AGAIN && !in.quit);
         if (r == WAR_QUIT || in.quit) return;
         if (r != WAR_WON) {
             story("defeat");
@@ -715,10 +730,12 @@ static int wrap_show(int x, int y, int maxw, const char *s, u8 col)
     return y;
 }
 
-/* How to play: four pages. Each page's words: the title, then paragraphs, '|' between them. Left and right turn the pages. */
+#define HOW_PAGES 7                         /* the pages of How to play (words.toml how_1 .. how_7) */
+
+/* How to play: seven pages. Each page's words: the title, then paragraphs, '|' between them. Left and right turn the pages. */
 static void how_to(void)
 {
-    static const int PAGE[4] = {W_HOW_1, W_HOW_2, W_HOW_3, W_HOW_4};
+    static const int PAGE[HOW_PAGES] = {W_HOW_1, W_HOW_2, W_HOW_3, W_HOW_4, W_HOW_5, W_HOW_6, W_HOW_7};
     static char para[1024];
     int page = 0, k, y, i, j;
     const char *src, *q;
@@ -742,7 +759,7 @@ static void how_to(void)
         }
         q = word(W_HOW_KEYS);
         txt(10 + (300 - txt_w(q)) / 2, 176, q, MN_DIM);
-        for (j = 0; j < 4; j++) box(150 - 12 + 8 * j, 190, 5, 3, j == page ? MN_WHITE : MN_LINE);
+        for (j = 0; j < HOW_PAGES; j++) box(150 - 4 * HOW_PAGES + 4 + 8 * j, 190, 5, 3, j == page ? MN_WHITE : MN_LINE);
         cursor();
         plat_frame();
         if (in.quit) return;
@@ -751,7 +768,7 @@ static void how_to(void)
             if (page > 0) page--;
         }
         if (take(K_RIGHT) || take(K_ENTER) || take(K_SPACE) || in.left_hit) {
-            if (page == 3) return;
+            if (page == HOW_PAGES - 1) return;
             page++;
         }
     }

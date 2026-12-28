@@ -74,6 +74,9 @@ mast = [16, 2]
 foundry = [18, 6]
 north = [12, 4]
 ne = [22, 4]
+[goal]
+en = "Goal: hold the base to 11:04"
+da = "Mål: hold basen til 11:04"
 [task]
 en = "Keep the refinery and landing up.|Hold until the count is out.|The Quorum comes from the north."
 da = "Hold raffinaderi og landing oppe.|Hold ud, til tællingen er ude.|Kvorum kommer fra nord."

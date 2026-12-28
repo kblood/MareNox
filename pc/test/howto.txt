@@ -1,5 +1,5 @@
 wait 5
-click 100 142
+click 100 149
 wait 3
 shot test-results/pc/howto-00m00s-howto-da-1.png
 key RIGHT
@@ -11,25 +11,43 @@ shot test-results/pc/howto-00m00s-howto-da-3.png
 key RIGHT
 wait 3
 shot test-results/pc/howto-00m00s-howto-da-4.png
-key ENTER
-wait 3
-click 100 153
-wait 3
-click 100 142
-wait 3
-shot test-results/pc/howto-00m00s-howto-en-1.png
 key RIGHT
 wait 3
-shot test-results/pc/howto-00m00s-howto-en-2.png
+shot test-results/pc/howto-00m00s-howto-da-5.png
+key RIGHT
+wait 3
+shot test-results/pc/howto-00m00s-howto-da-6.png
+key RIGHT
+wait 3
+shot test-results/pc/howto-00m00s-howto-da-7.png
+key ENTER
+wait 3
+click 100 158
+wait 3
+click 100 149
+wait 3
+shot test-results/pc/howto-00m01s-howto-en-1.png
+key RIGHT
+wait 3
+shot test-results/pc/howto-00m01s-howto-en-2.png
 key RIGHT
 wait 3
 shot test-results/pc/howto-00m01s-howto-en-3.png
 key RIGHT
 wait 3
 shot test-results/pc/howto-00m01s-howto-en-4.png
+key RIGHT
+wait 3
+shot test-results/pc/howto-00m01s-howto-en-5.png
+key RIGHT
+wait 3
+shot test-results/pc/howto-00m01s-howto-en-6.png
+key RIGHT
+wait 3
+shot test-results/pc/howto-00m01s-howto-en-7.png
 key ESC
 wait 3
-click 100 175
+click 100 176
 wait 3
 shot test-results/pc/howto-00m01s-title-advice-off.png
 quit

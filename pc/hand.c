@@ -246,6 +246,41 @@ static void msg_add(const char *s)
 
 static void msg_plain(int w) { msg_add(word(w)); }
 
+/* the side a shot comes from, seen from the target: 0 north, then clockwise (1 north-east .. 7 north-west), as the W_DIR_ words */
+static int from_side(int dx, int dy)
+{
+    int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+    int v = dy < 0 ? -1 : dy > 0 ? 1 : 0, h = dx < 0 ? -1 : dx > 0 ? 1 : 0;
+    if (2 * ax < ay) h = 0;                    /* nearly straight north or south */
+    if (2 * ay < ax) v = 0;                    /* nearly straight east or west */
+    if (v < 0 && h == 0) return 0;
+    if (v < 0 && h > 0) return 1;
+    if (h > 0) return v == 0 ? 2 : 3;
+    if (v > 0 && h == 0) return 4;
+    if (v > 0) return h < 0 ? 5 : 4;
+    if (v < 0) return 7;                       /* north-west: h is below 0 here */
+    return h < 0 ? 6 : 0;                      /* west; the same tile counts as north */
+}
+
+/* the line for a shot on one of ours: where it comes from when the shooter is still there, else "Under attack" */
+static void shot_line(int a, int tx, int ty)
+{
+    char buf[80];
+    int sx, sy, k;
+    if (a & NOX_BLD) {
+        k = a & 0x7F;
+        if (k >= NOX_NBLDS || b_kind[k] == NOX_NONE) { msg_plain(W_ATTACK); return; }
+        sx = b_x[k], sy = b_y[k];
+    } else if (a < NOX_UNITS && u_kind[a] != NOX_NONE) {
+        sx = u_x[a], sy = u_y[a];
+    } else {
+        msg_plain(W_ATTACK);
+        return;
+    }
+    sprintf(buf, word(W_ATTACK_FROM), word(W_DIR_N + from_side(sx - tx, sy - ty)));
+    msg_add(buf);
+}
+
 static void msg_name(int w, const char *name)
 {
     char buf[96];
@@ -1129,10 +1164,20 @@ static void overlay(void)
     }
 }
 
-/* ---- messages over the top of the map, and the words of a mission ---- */
+/* ---- the goal line on the top of the map, messages over the map, and the words of a mission ---- */
+static const char *goal_text;            /* the goal of the mission in our language; 0 in a free war */
+void hand_goal(const char *utf8) { goal_text = utf8; }
+
+static void goal_line(void)
+{
+    if (!goal_text) return;
+    box(0, MAP_Y, MAP_WW, 9, 0);
+    txt(2, MAP_Y + 1, goal_text, COL(P_WHITE));
+}
+
 static void messages(void)
 {
-    int i, y = MAP_Y + 2, w;
+    int i, y = MAP_Y + 2 + (goal_text ? 9 : 0), w;
     for (i = 0; i < msg_n; i++) {
         if ((nox_u16)(nox_ticks() - msg_t[i]) >= HAND_MSG_TICKS) continue;
         w = txt_w(msg_text[i]);
@@ -1433,7 +1478,7 @@ void hand_tick(void)
                 effect(SFX_ALARM, view_near(tx, ty));
                 if ((nox_u16)(now - attack_t) >= HAND_ALARM_GAP) {
                     attack_t = now;
-                    msg_plain(W_ATTACK);
+                    shot_line(a, tx, ty);
                 }
             }
         } else if (g_ev[i][0] == NOX_EV_BIG) {
@@ -1460,6 +1505,7 @@ static void draw_base(void)
     chosen_block();
     list_draw();
     overlay();
+    goal_line();
 }
 
 void hand_draw(void)

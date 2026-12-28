@@ -55,9 +55,12 @@ timetable = """
 [places]
 core = [4, 26]
 road = [24, 29]
+[goal]
+en = "Goal: 200 helium in the bank, by 12:00"
+da = "Mål: 200 helium i banken før 12:00"
 [task]
-en = "Raise a hive on dust, by the field.|Bank 200 helium in 12 minutes."
-da = "Rejs en bistade på støv ved marken.|Få 200 helium i banken på 12 min."
+en = "Raise a hive on dust, by the field.|The motes are your workers.|Bank 200 helium in 12 minutes."
+da = "Rejs en bistade på støv ved marken.|Støvfnugene er dine arbejdere.|Få 200 helium i banken på 12 min."
 [won]
 en = "Two hundred helium in the bank.|We count it."
 da = "200 helium i banken.|Vi tæller det."
@@ -72,7 +75,7 @@ en = "Beyond the signal, motes are slow.|Three motes: each carries 6 sand.|Each 
 da = "Uden for signal er fnug langsomme.|Tre fnug: hvert bærer 6 sand.|Pr. 4 sand er der 1 helium."
 [say.field]
 en = "Field: 12 x 8 tiles of dark sand.|Keep the motes on it.|Helium is what we bank."
-da = "Marken: 12 x 8 felter mørk sand.|Hold fnuggene på den.|Helium er det, vi banker."
+da = "Marken: 12 x 8 felter mørk sand.|Hold fnuggene på den.|Helium er det, banken tæller."
 [say.north]
 en = "The south rows are dust now.|The hauler still stands on the edge.|Count the north half, and fast."
 da = "De sydlige rækker er støv nu.|Høsteren står stadig ved kanten.|Tæl den nordlige halvdel, hurtigt."
@@ -84,4 +87,4 @@ en = "The south rows are dust now.|The hauler has taken them.|Work the north hal
 da = "De sydligste rækker er støv nu.|Høsteren har taget dem.|Arbejd på den nordlige halvdel."
 [say.shadow]
 en = "The shadow is on the field's south.|Petals give nothing in it.|Motes see one tile less."
-da = "Skyggen er nu på markens syd.|Solblade giver intet der.|Fnuggene ser et felt mindre."
+da = "Skyggen er nu over markens syd.|Solblade giver intet der.|Fnuggene ser et felt mindre."

@@ -84,6 +84,14 @@ class M64:
         """Time goes on without the CPU: for the chips' busy times."""
         self.lib.m64_wait(cycles)
 
+    def nmi(self):
+        """A non-maskable interrupt now, as the RESTORE key makes it."""
+        self.lib.m64_nmi()
+
+    def no_write(self, on):
+        """The chips ignore writes, as a cartridge that cannot write does."""
+        self.lib.m64_nowrite(1 if on else 0)
+
     def cut(self, kind, n):
         """A power cut with the n-th op from now on: kind 0 a byte programmed, kind 1 a sector erased. `run` then returns 3."""
         self.lib.m64_cut(kind, n)
