@@ -1145,12 +1145,12 @@ static void draw_top(pnl_canvas *cv)
     }
     if (speed == 0 || paused_speed) {
         g = st.word(AW_PAUSED, lang, &w);
-        if (g) pnl_text(cv, 264, y, g, w, PC_RED1);
+        if (g) pnl_text(cv, PNL_SCR_W - PN_GLYPH_W * w, y, g, w, PC_RED1);
     } else {
         const nox_u8 *sp = st.word(AW_SPEED, lang, &w);
         if (sp) {
             n = fmt(buf, 40, sp, w, speed, 0, 0);
-            pnl_text(cv, 264, y, buf, n, PC_WHITE);
+            pnl_text(cv, PNL_SCR_W - PN_GLYPH_W * n, y, buf, n, PC_WHITE);
         }
     }
 }

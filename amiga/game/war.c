@@ -84,7 +84,7 @@ static unsigned long shown[WIN_W * WIN_H];        /* the key of each tile as it 
 int cam_x, cam_y;                 /* war.h: the panel's window (pnl_cam) */
 static int war_lang;
 static int panel_on;
-static int panel_x, panel_y;
+static int panel_x, panel_y, mini_rows_left;
 static int place_state;           /* 0 no placing on the window, 1 the place is allowed, 2 it is not (the pointer's tile) */
 static int ptile_x = -1, ptile_y = -1;   /* the tile under the pointer (hand.c), -1 when it is not on the window */
 static pnl_canvas cv;
@@ -428,6 +428,7 @@ static void panel_begin(void)
     cv.writes = 0;
     cv.poll = in_poll;
     mm_reset();
+    mini_rows_left = MM_DOTS;
     for (i = 0; i < PLANES; i++) {
         int line;
         for (line = 0; line < 16; line++) {
@@ -529,7 +530,11 @@ void war_frame(void)
             panel_y = y;
         }
         if (dirty)
+            mini_rows_left = MM_DOTS;
+        if (dirty || (!spd && mini_rows_left > 0)) {
             mm_frame(&cv, 0, MM_ROWS, cam_x, cam_y);
+            mini_rows_left -= MM_ROWS;
+        }
     }
     paint_night();
 }
