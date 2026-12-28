@@ -64,6 +64,12 @@ jobs:
       - name: Run the disks in vAmiga, A500 and A1200 (no sound, no window)
         run: |
           mkdir -p test-results/amiga
+          # A probe first: where the processor is, and a watch of the places it runs in (for a bench that does not end). Never fails.
+          python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms a500 \
+            amiga/built/bench-fight.adf amiga/built/probe-fight.orders test-results/amiga/probe-fight-a500 \
+            > test-results/amiga/probe-fight-a500.txt 2>&1 || true
+          cp amiga/built/bench-fight.elf test-results/amiga/
+          ~/tools/gcc-src/extension/bin/linux/opt/bin/m68k-amiga-elf-nm -n amiga/built/bench-fight.elf > test-results/amiga/bench-fight.map || true
           for part in fight walk game; do for machine in a500 aga; do
             python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms $machine \
               amiga/built/bench-$part.adf amiga/built/bench-$part.orders test-results/amiga/$part-$machine \

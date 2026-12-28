@@ -111,6 +111,14 @@ def orders_for(part, ticks, values):
     return "\n".join(lines) + "\n"
 
 
+def probe_orders(part):
+    """A probe for a bench that does not end: where the processor is, in pictures and in a watch (the counts of the places
+    it ran at, written to probe.txt in the output folder). The place of the told words is its first line."""
+    return ("# a probe of the bench (%s): the processor's place at 3 times, then a watch of 500 pictures (10 s)\n"
+            "told 0 %d %d\npicture p0 1\nrun 250\npicture p1 1\nrun 250\npicture p2 1\n"
+            "watch probe.txt\nrun 500\nwatch\npicture p3 1\n" % (part, MARK0, WAIT_PICTURES))
+
+
 def build_program(name, sources, defines):
     """Compiles and links one program for the 68000 at PROGBASE. Returns its image, the file size on the disk
     (a multiple of 512) and the memory it takes (image, bss and stack)."""
@@ -176,6 +184,7 @@ def bench():
                                           ["-DPART=%d" % number, "-DTICKS=%d" % ticks])
         values = numbers(reference(part, ticks, number))
         (OUT / ("bench-%s.orders" % part)).write_text(orders_for(part, ticks, values))
+        (OUT / ("probe-%s.orders" % part)).write_text(probe_orders(part))
         print("%s: %s, program %d bytes on the disk, %d bytes of memory, %d numbers for the test"
               % (part, adf.name, file_size, memory, len(values)))
 
