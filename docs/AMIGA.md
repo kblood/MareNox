@@ -80,6 +80,11 @@ be off first (the programs do `INTENA` and `DMACON` = `$7FFF`, as tell.c does).
 - **Amiga** (`make.py loader`, `amiga/disk/loadtest.c`, the workflow step "Run the loader in vAmiga"): `loadtest.adf` holds four
   files (`disk/testfiles.py`); the program loads each and tells its status, size and sum (high and low word) as told words 13 to
   28; `make.py check loader` compares them with the PC's, on the A500 and the A1200.
+- **Result** (CI run 52276264091, commit 809f935): the loader passes on the A500 and on the A1200 (AGA): the four files load with the
+  PC's sizes and sums, and the PC's tests pass (`floppy: all 160 tracks decode, equal to the ADF`, `loader: all checks pass (7 reads)`,
+  `unpack: OK, 30000 bytes`). Two faults were found on the way: the checksums are the XOR of the coded longs, not of the decoded values
+  (`mfm.py` and `floppy.c` now agree with the drive's rule); and one read of a track misses the sector cut at the edge of its buffer,
+  so the tries keep their good sectors together (`got` in `nox_floppy_decode`).
 - What the emulator does not show: the drive's real timing (the delays are generous busy loops), a disk with bad sectors, and a
   second drive. Not tested: DF1.
 
