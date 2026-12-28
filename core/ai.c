@@ -1,6 +1,7 @@
 /* The computer player: one look at one side every 8 ticks. It builds from a list, keeps its houses
  * making units, answers an alarm and sends waves. It pays as a player pays. Its level sets a few
- * numbers (below); normal is the game as it was. */
+ * numbers (below); normal is the game as it was. It does not look through the fog: army() and
+ * big_weapon() take the enemy's buildings from the list, at any level (docs/BALANCE.md, Round 5). */
 #include "nox_int.h"
 
 #define END NOX_NONE

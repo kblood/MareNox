@@ -1,6 +1,6 @@
 /* A made-up person plays slot 0 of the rules core, the computer plays slot 1 at a level. The person uses the core's orders only
  * (nox_build, nox_make, nox_order); it reads its own things, its sand, helium and power, and of the enemy only what the fog shows:
- * a thing of the enemy counts as seen when its cell is fresh in the fog. It sees the sand on the map. It gives one order at a time:
+ * a thing of the enemy counts as seen when its cell is fresh in the fog. It sees the sand of ground the fog has shown. It gives one order at a time:
  * one every 6 s (beginner), 2.5 s (ordinary) or 1 s (good). Nothing of the computer's counts or start is read.
  *
  *   person KIND LEVEL MAP SIDE_P SIDE_C SEED LIMIT
@@ -99,9 +99,10 @@ static int seen(int x, int y)
     return s_fog[0][NOX_CELL(x, y)] >= 2;
 }
 
+/* The sand of a tile the fog has ever shown (seen once or now, as the screen shows the ground); unseen ground is black. */
 static int sand_at(int x, int y)
 {
-    if (x < 0 || y < 0 || x >= NOX_W || y >= NOX_W) {
+    if (x < 0 || y < 0 || x >= NOX_W || y >= NOX_W || !s_fog[0][NOX_CELL(x, y)]) {
         return 0;
     }
     return m_amt[NOX_TILE(x, y)] > 0;

@@ -99,6 +99,9 @@ static void war(nox_u8 a, nox_u8 b, nox_u8 map, nox_u16 seed)
     nox_put_bld(MAIN[b], 26, 27);
     nox_computer(0);
     nox_computer(1);
+    /* the levels change with the seed (easy, normal, hard in turn), so the saves of an easy and a hard war are tried too */
+    nox_level(0, (nox_u8)(seed % 3));
+    nox_level(1, (nox_u8)((seed / 3) % 3));
 }
 
 static void play(nox_u16 n, nox_u16 *sums)
