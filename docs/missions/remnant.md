@@ -20,7 +20,7 @@ The rules are in `missions/remnant-1.toml` to `missions/remnant-6.toml` (format:
 | R3 | Sidste Plads / The last pad | getting somebody out, no base | a mole on the pad with the pad free for 60 s, not before 300 s | 1200 s, D3 18:00 | the Mandate's guard, the Quorum watcher, two waves |
 | R4 | Mastefeltet / The masts field | hold | time 1440 with two field shafts standing | 1440 s, D5 22:40 | the Quorum's masts and their army |
 | R5 | Fakturaen / The invoice | getting something out | the ledger is within 2 tiles of shaft 1 | 1200 s, D7 14:00 | nothing new in the file; the crate is not in the core, and the file does not use the Hammer |
-| R6 | Ringen / The ring | hold | time 896 with the three ring places free | 904 s, D9 16:00 | the ring places |
+| R6 | Ringen / The ring | hold | the three ring places free for 60 s, from time 600 | 1200 s, D9 16:00 | the ring places; the ship comes over them |
 
 R4 counts shafts at the end of its clock; R6 counts free places within 2 tiles of three places, and wins before its clock ends. The two hold missions are not won in the same way.
 
@@ -633,12 +633,12 @@ north = [12, 10]
 
 ```toml
 foe = "mandate"
-clock = 904
+clock = 1200
 buildings = ["minehead", "shaft", "burrow", "yard", "kettle", "den", "nailer"]
 units = ["borer", "rider", "ox", "thrower", "mole", "whisper"]
-win = ["time 896", "free 2 @p1", "free 2 @p2", "free 2 @p3"]
-hold = 0                     # the file gives none: 0
-lose = ["time 904", "gone 1 minehead"]
+win = ["time 600", "free 2 @p1", "free 2 @p2", "free 2 @p3"]
+hold = 60
+lose = ["time 1200", "gone 1 minehead"]
 map = """
 ................
 ................
@@ -673,18 +673,39 @@ timetable = """
 0    unit 1 whisper @p4
 0    move @p4
 60   say ship
-200  unit 4 trooper @p5
-200  attack @p5
+60   unit 2 trooper @p5
+60   attack @p2
+200  unit 3 trooper @p5
+200  attack @p1
 200  say hop
-300  unit 2 bulwark @p6
-300  move @p5
+300  unit 2 bulwark @p5
+300  attack @p4
+400  unit 2 petrel @p5
+400  attack @p4
+400  say petrel
+430  say warn
 450  stone 90 @p2
 450  say stone
-500  unit 4 trooper @p1
-500  attack @p1
-650  unit 1 petrel @p5
-650  attack @p2
-650  say petrel
+500  unit 3 trooper @p5
+500  attack @p4
+540  say soon
+600  unit 2 bulwark @p1
+600  unit 3 trooper @p1
+600  attack @p1
+600  say over
+700  unit 5 trooper @p2
+700  attack @p2
+800  unit 2 bulwark @p3
+800  unit 3 trooper @p3
+800  attack @p3
+900  unit 2 bulwark @p1
+900  unit 3 trooper @p1
+900  attack @p1
+1000 unit 5 trooper @p2
+1000 attack @p2
+1100 unit 2 bulwark @p3
+1100 unit 3 trooper @p3
+1100 attack @p3
 """
 [places]
 p1 = [12, 7]
@@ -697,20 +718,20 @@ rimgap = [16, 22]
 burrowat = [22, 18]
 yardat = [18, 18]
 sandat = [8, 18]
-mid = [16, 10]
+mid = [17, 12]
 ```
 
-- Clock: 904 s. The win is looked at first, at 896 s: that is the 8 s step just before the 900 s of the story (904 is just after it, and loses). The names are read; the ship comes and leaves empty. Night 0. Third side: `third = true`.
+- Clock: 1200 s. The ship is over the ring at 600 s, and the win is a hold: the three places must be free for 60 s from then (75 looks). The names are read; the ship comes and leaves empty. Night 0. Third side: `third = true`.
 - Start: `borer` x2, `rider` x2, `ox` x2, `thrower` x1, `mole` x1, `whisper` x1, `minehead` x1, `burrow` x1, `yard` x1, 400 sand. No shaft stands at the start.
 - Allowed units: `borer`, `rider`, `ox`, `thrower`, `mole`, `whisper`.
 - Allowed buildings: `minehead`, `shaft`, `burrow`, `yard`, `kettle`, `den`, `nailer`.
-- Places: `p1` (12, 7), `p2` (16, 9), `p3` (20, 7), `p4` (14, 18), `p5` (22, 26), `p6` (4, 27), `rimgap` (16, 22), `burrowat` (22, 18), `yardat` (18, 18), `sandat` (8, 18), `mid` (16, 10)
-- Win: `time 896`, `free 2 @p1`, `free 2 @p2`, `free 2 @p3`: at 896 s no Mandate unit is within 2 tiles of any of the three ring places.
-- Lose: `time 904`, `gone 1 minehead`: the clock ends first, or the minehead falls.
+- Places: `p1` (12, 7), `p2` (16, 9), `p3` (20, 7), `p4` (14, 18), `p5` (22, 26), `p6` (4, 27), `rimgap` (16, 22), `burrowat` (22, 18), `yardat` (18, 18), `sandat` (8, 18), `mid` (17, 12)
+- Win: `time 600`, `free 2 @p1`, `free 2 @p2`, `free 2 @p3`, hold 60 s: from 600 s, for 60 s, no Mandate unit is within 2 tiles of any of the three ring places. The scripted play wins at about 680 s.
+- Lose: `time 1200`, `gone 1 minehead`: the clock ends first, or the minehead falls.
 - Day and hour: D9 16:00, the Last Pad.
 - Task
-  - da: "Hold de tre pladser på ringen fri|for Mandatet i femten minutter,|mens navnene læses."
-  - en: "Keep the three ring places clear|of Mandate units for 15 minutes,|while the names are read."
+  - da: "Byg en hær først.|Når skibet er over ringen, hold|dets tre pladser fri i et minut."
+  - en: "Build an army first.|When the ship is over the ring, keep|its three places clear for a minute."
 - Briefing (Old Bo)
   - screen 1, da: "Skibet kommer, og det går tomt.|Navnene læses, et efter et.|Denne her står på ringen igen."
   - screen 1, en: "The ship comes and leaves empty.|The names are read, one by one.|This one stands on the ring again."
@@ -726,18 +747,24 @@ mid = [16, 10]
 - Text when lost
   - da: "Mandatet står på ringen.|Navnene bliver ikke læst."
   - en: "The Mandate stands on the ring.|The names are not read."
-- What the places are: `p1`, `p2` and `p3` are the three ring places, inside the rock ring; the stone lands on `p2` at 450 s. `p4` is the minehead site, south of the ring, where our army starts. `p5` is the Mandate's landing, south of the rim. `p6` is the Landing Ridge, where the Mandate starts. `mid` is the middle of the ring; `rimgap` the gap in the rim; `burrowat`, `yardat` and `sandat` the burrow, the yard and the borers' sand.
+- What the places are: `p1`, `p2` and `p3` are the three ring places, inside the rock ring; the stone lands on `p2` at 450 s. `p4` is the minehead site, south of the ring, where our army starts. `p5` is the Mandate's landing, south of the rim. `p6` is the Landing Ridge, where the Mandate starts. `mid` is the middle of the ring, where the army waits between attacks, off the stone's tiles on `p2`; `rimgap` the gap in the rim; `burrowat`, `yardat` and `sandat` the burrow, the yard and the borers' sand.
 - Start, Mandate, at 0 s: `trooper` 4 at `p6`, attacking.
-- Enemy (Mandate): the timetable above gives the times. Troopers are set down at `p5` at 200 s and at `p1` at 500 s. Two bulwarks are set down at `p6` at 300 s and move to `p5`. A petrel stands at `p5` at 650 s and shoots at `p2`. The timetable sets the hoppers down; their flight is not played.
+- Enemy (Mandate): the timetable above gives the times. Troopers are set down at `p5`: 2 at 60 s, 3 at 200 s, 3 at 500 s, and they attack `p2`, `p1` and `p4`. Two bulwarks are set down at `p5` at 300 s and attack `p4`. Two petrels stand at `p5` at 400 s and shoot at `p4`. From 600 s, one group every 100 s goes to `p1`, `p2`, `p3`, `p1`, `p2`, `p3` in turn: 600 s, 2 bulwarks and 3 troopers; 700 s, 5 troopers; 800 s, 2 bulwarks and 3 troopers; 900 s, 2 bulwarks and 3 troopers; 1000 s, 5 troopers; 1100 s, 2 bulwarks and 3 troopers. The timetable sets the hoppers down; their flight is not played.
 - Events (the words said, from the timetable)
   - 60 s, da: "Skibet er på radaren.|Det er tomt, og det kommer."
   - 60 s, en: "The ship is on the radar.|It is empty, and it is coming."
   - 200 s, da: "Mandatets astronauter kommer op.|Vi har tre pladser. Hold dem."
   - 200 s, en: "Mandate troopers come up here.|We have three places. Hold them."
+  - 400 s, da: "To stormsvaler står på syd-siden.|De skyder fra otte felter."
+  - 400 s, en: "Two petrels stand on the south side.|They shoot from eight tiles."
+  - 430 s, da: "Om 20 sekunder rammer en sten|plads 2. Flyt dine fra den."
+  - 430 s, en: "A stone hits place 2 in 20 seconds.|Move your units off place 2."
   - 450 s, da: "En sten fra Mandatet rammer plads 2.|Vi holder de to andre pladser."
   - 450 s, en: "A Mandate stone hits place 2.|We hold the other two places."
-  - 650 s, da: "En stormsvale står på syd-siden.|Den skyder fra otte felter."
-  - 650 s, en: "A petrel stands on the south side.|It shoots from eight tiles."
+  - 540 s, da: "Skibet er over ringen om et minut.|Stil hæren ved pladserne."
+  - 540 s, en: "The ship will be over the ring|in one minute. Get the army ready."
+  - 600 s, da: "Skibet er over ringen.|Hold alle tre pladser fri.|I et minut."
+  - 600 s, en: "The ship is over the ring.|Keep all three places clear.|For a minute."
 - Surprise (450 s): the stone hits `p2` with 90 damage, scripted. The Mass Driver is in the core (Mandate, M4); this stone is scripted.
 - Found at the ring (Corvane)
   - da: `Ringafgift: faktureret pr. navn, | til De Efterladte.`

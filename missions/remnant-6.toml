@@ -1,15 +1,15 @@
-# The ring: the three ring places stay free of Mandate units until the names are read. docs/missions/remnant.md, R6
-# Simpler here than in the story: no shafts open to the ring, the Mass Driver's shot is a scripted stone, and the troopers are set down without hoppers.
-# The clock is 904 s: 896 s is the nearest step of 8 s to the 900 s of the story. Time 904 loses, so the win is looked at first at 896.
+# The ring: the three ring places must be free of Mandate units for a minute, from ten minutes on. docs/missions/remnant.md, R6
+# The ship comes over the ring at 600 s and the names are read; the clock runs out at 1200 s. The hold is 60 s (75 looks).
 foe = "mandate"
 third = true
 night = 0
 sand = 400
-clock = 904
+clock = 1200
 buildings = ["minehead", "shaft", "burrow", "yard", "kettle", "den", "nailer"]
 units = ["borer", "rider", "ox", "thrower", "mole", "whisper"]
-win = ["time 896", "free 2 @p1", "free 2 @p2", "free 2 @p3"]
-lose = ["time 904", "gone 1 minehead"]
+win = ["time 600", "free 2 @p1", "free 2 @p2", "free 2 @p3"]
+hold = 60
+lose = ["time 1200", "gone 1 minehead"]
 map = """
 ................
 ................
@@ -37,20 +37,18 @@ again
 """, """
 wait 30
 army move @mid
-wait 210
-army attack @mid
-wait 320
-army attack @mid
-wait 510
+wait 600
 army attack @p1
-wait 560
-army attack @mid
-wait 660
-army attack @p5
 wait 720
-army attack @mid
-wait 800
 army attack @p2
+wait 820
+army attack @p3
+wait 920
+army attack @p1
+wait 1020
+army attack @p2
+wait 1120
+army attack @p3
 """]
 timetable = """
 0    house minehead @p4 as minehead
@@ -68,18 +66,39 @@ timetable = """
 0    unit 1 whisper @p4
 0    move @p4
 60   say ship
-200  unit 4 trooper @p5
-200  attack @p5
+60   unit 2 trooper @p5
+60   attack @p2
+200  unit 3 trooper @p5
+200  attack @p1
 200  say hop
-300  unit 2 bulwark @p6
-300  move @p5
+300  unit 2 bulwark @p5
+300  attack @p4
+400  unit 2 petrel @p5
+400  attack @p4
+400  say petrel
+430  say warn
 450  stone 90 @p2
 450  say stone
-500  unit 4 trooper @p1
-500  attack @p1
-650  unit 1 petrel @p5
-650  attack @p2
-650  say petrel
+500  unit 3 trooper @p5
+500  attack @p4
+540  say soon
+600  unit 2 bulwark @p1
+600  unit 3 trooper @p1
+600  attack @p1
+600  say over
+700  unit 5 trooper @p2
+700  attack @p2
+800  unit 2 bulwark @p3
+800  unit 3 trooper @p3
+800  attack @p3
+900  unit 2 bulwark @p1
+900  unit 3 trooper @p1
+900  attack @p1
+1000 unit 5 trooper @p2
+1000 attack @p2
+1100 unit 2 bulwark @p3
+1100 unit 3 trooper @p3
+1100 attack @p3
 """
 [places]
 p1 = [12, 7]
@@ -92,28 +111,48 @@ rimgap = [16, 22]
 burrowat = [22, 18]
 yardat = [18, 18]
 sandat = [8, 18]
-mid = [16, 10]
+mid = [17, 12]
+
 [goal]
-en = "Goal: three ring places clear, 14:56"
-da = "Mål: tre pladser på ringen fri, 14:56"
+en = "Goal: ring clear, before clock is at 0"
+da = "Mål: ringen fri, før uret er nul"
+
 [task]
-en = "Keep the three ring places clear|of Mandate units for 15 minutes,|while the names are read."
-da = "Hold de tre pladser på ringen fri|for Mandatet i femten minutter,|mens navnene læses."
+en = "Build an army first.|When the ship is over the ring, keep|its three places clear for a minute."
+da = "Byg en hær først.|Når skibet er over ringen, hold|dets tre pladser fri i et minut."
+
 [won]
 en = "The three places are ours.|The names are read."
 da = "De tre pladser er vores.|Navnene er læst op."
+
 [lost]
 en = "The Mandate stands on the ring.|The names are not read."
 da = "Mandatet står på ringen.|Navnene bliver ikke læst."
+
 [say.ship]
 en = "The ship is on the radar.|It is empty, and it is coming."
 da = "Skibet er på radaren.|Det er tomt, og det kommer."
+
 [say.hop]
 en = "Mandate troopers come up here.|We have three places. Hold them."
 da = "Mandatets astronauter kommer op.|Vi har tre pladser. Hold dem."
+
+[say.warn]
+en = "A stone hits place 2 in 20 seconds.|Move your units off place 2."
+da = "Om 20 sekunder rammer en sten|plads 2. Flyt dine fra den."
+
 [say.stone]
 en = "A Mandate stone hits place 2.|We hold the other two places."
 da = "En sten fra Mandatet rammer plads 2.|Vi holder de to andre pladser."
+
+[say.soon]
+en = "The ship will be over the ring|in one minute. Get the army ready."
+da = "Skibet er over ringen om et minut.|Stil hæren ved pladserne."
+
+[say.over]
+en = "The ship is over the ring.|Keep all three places clear.|For a minute."
+da = "Skibet er over ringen.|Hold alle tre pladser fri.|I et minut."
+
 [say.petrel]
-en = "A petrel stands on the south side.|It shoots from eight tiles."
-da = "En stormsvale står på syd-siden.|Den skyder fra otte felter."
+en = "Two petrels stand on the south side.|They shoot from eight tiles."
+da = "To stormsvaler står på syd-siden.|De skyder fra otte felter."

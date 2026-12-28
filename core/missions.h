@@ -742,20 +742,31 @@ static const char *const msn_words_remnant_5[] = {
 /* the goal of remnant-5: English, Danish */
 static const char *const msn_goal_remnant_5[] = {
     "Goal: ledger down a shaft, by 20:00", "Mål: hovedbogen ned i skakt, før 20:00", 0};
-static const nox_u8 msn_rules_remnant_6[308] = {
-    2, 1, 2, 0, 40, 0, 0, 0, 113, 1, 0, 0, 127, 0, 240, 3, 24, 49, 62, 0, 0, 0, 0, 0,
-    1, 128, 3, 0, 0, 0, 8, 1, 2, 12, 7, 0, 8, 1, 2, 16, 9, 0, 8, 1, 2, 20, 7, 0,
-    0, 1, 136, 3, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 16, 0, 14, 18, 0, 2, 19, 1,
+static const nox_u8 msn_rules_remnant_6[554] = {
+    2, 1, 2, 0, 40, 0, 0, 0, 150, 75, 0, 0, 127, 0, 240, 3, 24, 49, 62, 0, 0, 0, 0, 0,
+    1, 88, 2, 0, 0, 0, 8, 1, 2, 12, 7, 0, 8, 1, 2, 16, 9, 0, 8, 1, 2, 20, 7, 0,
+    0, 1, 176, 4, 0, 0, 0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 16, 0, 14, 18, 0, 2, 19, 1,
     22, 18, 0, 2, 20, 255, 18, 18, 0, 1, 7, 255, 4, 27, 0, 1, 7, 255, 4, 27, 0, 1, 7, 255,
     4, 27, 0, 1, 7, 255, 4, 27, 0, 4, 2, 0, 4, 27, 0, 1, 13, 255, 14, 18, 0, 1, 13, 255,
     14, 18, 0, 4, 1, 0, 14, 18, 0, 1, 14, 255, 14, 18, 0, 1, 14, 255, 14, 18, 0, 4, 1, 0,
     14, 18, 0, 1, 12, 255, 8, 18, 0, 1, 12, 255, 8, 18, 0, 1, 15, 255, 14, 18, 0, 1, 16, 255,
-    14, 18, 0, 1, 17, 255, 14, 18, 0, 4, 1, 0, 14, 18, 60, 6, 3, 0, 0, 0, 140, 1, 7, 255,
-    22, 26, 0, 1, 7, 255, 22, 26, 0, 1, 7, 255, 22, 26, 0, 1, 7, 255, 22, 26, 0, 4, 2, 0,
-    22, 26, 0, 6, 4, 0, 0, 0, 100, 1, 8, 255, 4, 27, 0, 1, 8, 255, 4, 27, 0, 4, 1, 0,
-    22, 26, 150, 8, 90, 0, 16, 9, 0, 6, 5, 0, 0, 0, 50, 1, 7, 255, 12, 7, 0, 1, 7, 255,
-    12, 7, 0, 1, 7, 255, 12, 7, 0, 1, 7, 255, 12, 7, 0, 4, 2, 0, 12, 7, 150, 1, 9, 255,
-    22, 26, 0, 4, 2, 0, 16, 9, 0, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    14, 18, 0, 1, 17, 255, 14, 18, 0, 4, 1, 0, 14, 18, 60, 6, 3, 0, 0, 0, 0, 1, 7, 255,
+    22, 26, 0, 1, 7, 255, 22, 26, 0, 4, 2, 0, 16, 9, 140, 1, 7, 255, 22, 26, 0, 1, 7, 255,
+    22, 26, 0, 1, 7, 255, 22, 26, 0, 4, 2, 0, 12, 7, 0, 6, 4, 0, 0, 0, 100, 1, 8, 255,
+    22, 26, 0, 1, 8, 255, 22, 26, 0, 4, 2, 0, 14, 18, 100, 1, 9, 255, 22, 26, 0, 1, 9, 255,
+    22, 26, 0, 4, 2, 0, 14, 18, 0, 6, 9, 0, 0, 0, 30, 6, 5, 0, 0, 0, 20, 8, 90, 0,
+    16, 9, 0, 6, 6, 0, 0, 0, 50, 1, 7, 255, 22, 26, 0, 1, 7, 255, 22, 26, 0, 1, 7, 255,
+    22, 26, 0, 4, 2, 0, 14, 18, 40, 6, 7, 0, 0, 0, 60, 1, 8, 255, 12, 7, 0, 1, 8, 255,
+    12, 7, 0, 1, 7, 255, 12, 7, 0, 1, 7, 255, 12, 7, 0, 1, 7, 255, 12, 7, 0, 4, 2, 0,
+    12, 7, 0, 6, 8, 0, 0, 0, 100, 1, 7, 255, 16, 9, 0, 1, 7, 255, 16, 9, 0, 1, 7, 255,
+    16, 9, 0, 1, 7, 255, 16, 9, 0, 1, 7, 255, 16, 9, 0, 4, 2, 0, 16, 9, 100, 1, 8, 255,
+    20, 7, 0, 1, 8, 255, 20, 7, 0, 1, 7, 255, 20, 7, 0, 1, 7, 255, 20, 7, 0, 1, 7, 255,
+    20, 7, 0, 4, 2, 0, 20, 7, 100, 1, 8, 255, 12, 7, 0, 1, 8, 255, 12, 7, 0, 1, 7, 255,
+    12, 7, 0, 1, 7, 255, 12, 7, 0, 1, 7, 255, 12, 7, 0, 4, 2, 0, 12, 7, 100, 1, 7, 255,
+    16, 9, 0, 1, 7, 255, 16, 9, 0, 1, 7, 255, 16, 9, 0, 1, 7, 255, 16, 9, 0, 1, 7, 255,
+    16, 9, 0, 4, 2, 0, 16, 9, 100, 1, 8, 255, 20, 7, 0, 1, 8, 255, 20, 7, 0, 1, 7, 255,
+    20, 7, 0, 1, 7, 255, 20, 7, 0, 1, 7, 255, 20, 7, 0, 4, 2, 0, 20, 7, 0, 0, 0, 0,
+    0, 0,
 };
 static const nox_u8 msn_map_remnant_6[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46,
@@ -772,17 +783,20 @@ static const nox_u8 msn_map_remnant_6[256] = {
 };
 /* words of remnant-6: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_6[] = {
-    "Keep the three ring places clear|of Mandate units for 15 minutes,|while the names are read.", "Hold de tre pladser p\303\245 ringen fri|for Mandatet i femten minutter,|mens navnene l\303\246ses.",
+    "Build an army first.|When the ship is over the ring, keep|its three places clear for a minute.", "Byg en h\303\246r f\303\270rst.|N\303\245r skibet er over ringen, hold|dets tre pladser fri i et minut.",
     "The three places are ours.|The names are read.", "De tre pladser er vores.|Navnene er l\303\246st op.",
     "The Mandate stands on the ring.|The names are not read.", "Mandatet st\303\245r p\303\245 ringen.|Navnene bliver ikke l\303\246st.",
     "The ship is on the radar.|It is empty, and it is coming.", "Skibet er p\303\245 radaren.|Det er tomt, og det kommer.",
     "Mandate troopers come up here.|We have three places. Hold them.", "Mandatets astronauter kommer op.|Vi har tre pladser. Hold dem.",
+    "A stone hits place 2 in 20 seconds.|Move your units off place 2.", "Om 20 sekunder rammer en sten|plads 2. Flyt dine fra den.",
     "A Mandate stone hits place 2.|We hold the other two places.", "En sten fra Mandatet rammer plads 2.|Vi holder de to andre pladser.",
-    "A petrel stands on the south side.|It shoots from eight tiles.", "En stormsvale st\303\245r p\303\245 syd-siden.|Den skyder fra otte felter.",
+    "The ship will be over the ring|in one minute. Get the army ready.", "Skibet er over ringen om et minut.|Stil h\303\246ren ved pladserne.",
+    "The ship is over the ring.|Keep all three places clear.|For a minute.", "Skibet er over ringen.|Hold alle tre pladser fri.|I et minut.",
+    "Two petrels stand on the south side.|They shoot from eight tiles.", "To stormsvaler st\303\245r p\303\245 syd-siden.|De skyder fra otte felter.",
     0};
 /* the goal of remnant-6: English, Danish */
 static const char *const msn_goal_remnant_6[] = {
-    "Goal: three ring places clear, 14:56", "Mål: tre pladser på ringen fri, 14:56", 0};
+    "Goal: ring clear, before clock is at 0", "Mål: ringen fri, før uret er nul", 0};
 /* by side * 6 + number: the goal line (English, Danish), 0 when not made yet */
 static const char *const *const nox_msn_goal[18] = {msn_goal_quorum_1, msn_goal_quorum_2, msn_goal_quorum_3, msn_goal_quorum_4, msn_goal_quorum_5, msn_goal_quorum_6, msn_goal_mandate_1, msn_goal_mandate_2, msn_goal_mandate_3, msn_goal_mandate_4, msn_goal_mandate_5, msn_goal_mandate_6, msn_goal_remnant_1, msn_goal_remnant_2, msn_goal_remnant_3, msn_goal_remnant_4, msn_goal_remnant_5, msn_goal_remnant_6};
 /* by side * 6 + number; 0: not made yet */
