@@ -17,6 +17,8 @@ export const AUTO_MS = 120000;        // a save by itself every two minutes, and
 
 const HEAD = 9;
 const MAGIC = [77, 78, 79, 88];        // M N O X
+const SIDES = 3;                       // the Quorum, the Mandate, the Remnant (web/campaign.js)
+const MISSIONS = 6;                    // per side
 
 // The core's check over the first n bytes: ck1 starts at 1 and adds every byte, ck2 adds ck1 after every byte.
 export function warCheck(bytes, n = bytes.length) {
@@ -60,6 +62,11 @@ export function encodeRecord(fields, war) {
   return JSON.stringify(rec);
 }
 
+// a mission's side and number as the page can name them (the war's check does not cover them)
+export function missionOk(m) {
+  return !!m && Number.isInteger(m.side) && Number.isInteger(m.k) && m.side >= 0 && m.side < SIDES && m.k >= 0 && m.k < MISSIONS;
+}
+
 // the record of a text: {rec, war} when it is a whole save, else {error}. Nothing is changed in the war here.
 export function decodeRecord(text, sizes) {
   let rec;
@@ -79,7 +86,7 @@ export function decodeRecord(text, sizes) {
   const bad = checkWar(war, sizes);
   if (bad) return { error: bad };
   if (!(rec.kind === 'free' || rec.kind === 'mission')) return { error: 'damaged' };
-  if (rec.kind === 'mission' && !(rec.mission && rec.mission.side >= 0 && rec.mission.k >= 0)) return { error: 'damaged' };
+  if (rec.kind === 'mission' && !missionOk(rec.mission)) return { error: 'damaged' };
   if (!(Date.parse(rec.when) > 0)) return { error: 'damaged' };
   delete rec.war;
   return { rec, war };
@@ -112,8 +119,9 @@ export function newestSaves(storage, keys = [KEY_MANUAL, KEY_AUTO]) {
   for (const key of keys) {
     const text = getSave(storage, key);
     if (!text) continue;
-    let when = 0;
-    try { when = Date.parse(JSON.parse(text).when) || 0; } catch (e) { when = 0; }
+    let when = 0, rec = null;
+    try { rec = JSON.parse(text); when = Date.parse(rec.when) || 0; } catch (e) { rec = null; }
+    if (!rec || typeof rec !== 'object') continue;      // not a record: nothing to show or to continue
     out.push({ key, text, when });
   }
   return out.sort((a, b) => b.when - a.when);

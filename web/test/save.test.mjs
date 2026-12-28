@@ -147,3 +147,27 @@ test('the levels: easy, normal and hard play different games; each level gives i
   assert.equal(c.load(war, null), 0);
   assert.deepEqual(run(c, GO_ON), first, 'the hard level is in the file');
 });
+
+test('a mission record with a side or number outside the campaign is refused; storage text that is no record is not listed', async () => {
+  const c = await loadCore();
+  trialWar(c);
+  run(c, 20);
+  const war = c.save(null);
+  const fields = {
+    when: Date.UTC(2026, 11, 28, 12, 0, 0), kind: 'mission', mission: { side: 0, k: 0 }, trial: null,
+    lang: 'en', level: 0, speed: 1, made: 0, taskLeft: 0, battleUntil: -1, words: { items: [], shown: null, left: 0 },
+  };
+  const good = encodeRecord(fields, war);
+  assert.equal(decodeRecord(good, sizesOf(c)).error, undefined);
+  for (const m of [{ side: 3, k: 0 }, { side: 0, k: 6 }, { side: -1, k: 0 }, { side: 0.5, k: 0 }, { side: 0, k: 99999 }, null]) {
+    const bad = JSON.parse(good);
+    bad.mission = m;
+    assert.equal(decodeRecord(JSON.stringify(bad), sizesOf(c)).error, 'damaged', JSON.stringify(m));
+  }
+  const st = memoryStorage();
+  putSave(st, KEY_MANUAL, 'null');
+  putSave(st, KEY_AUTO, '5');
+  assert.deepEqual(newestSaves(st), [], 'a text that is no object is not a save');
+  putSave(st, KEY_AUTO, good);
+  assert.equal(newestSaves(st).length, 1);
+});

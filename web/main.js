@@ -19,7 +19,7 @@ import { TEXT } from './texts.js';
 import { getScene, timelineOf, renderFrame, toRGB, W as SCENE_W, H as SCENE_H } from './scenes.js';
 import { TUNES } from './built/tunes.js';
 import { UI_CSS } from './ui-css.js';
-import { encodeRecord, decodeRecord, putSave, getSave, newestSaves, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, AUTO_MS } from './save.js';
+import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, AUTO_MS } from './save.js';
 import LOGO from '../art/logo/fine/logo.png';
 
 const MAPS = 8;                  // core.trial(): 0 open, 1 crater, 2 strait, 3 islands, 4 rims, 5 plain, 6 boulders, 7 poor
@@ -71,9 +71,11 @@ function saveLabel(text) {
   } catch (e) {
     return '';
   }
+  if (!r || typeof r !== 'object') return '';
   const side = core.roster.sides[r.side] ? sideName(r.side) : '';
-  const what = r.kind === 'mission' && r.mission
-    ? t('save.mission', { n: r.mission.k + 1, name: lang === 'da' ? NAMES[r.mission.side][r.mission.k].da : NAMES[r.mission.side][r.mission.k].en })
+  const name = r.kind === 'mission' && missionOk(r.mission) ? NAMES[r.mission.side][r.mission.k] : null;
+  const what = name
+    ? t('save.mission', { n: r.mission.k + 1, name: lang === 'da' ? name.da : name.en })
     : t('save.free');
   const map = r.kind === 'free' && r.map !== undefined ? t('map.' + r.map) : '';
   const when = new Date(r.when);
