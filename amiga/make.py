@@ -293,13 +293,16 @@ def reference_war(ticks=WAR_TICKS, many=False):
     return values
 
 
-def war_orders(values, ticks=WAR_TICKS, walk=False):
+def war_orders(values, ticks=WAR_TICKS, walk=False, camera=False):
     """The war's orders. walk: the pointer goes round the window all the time while the war runs (no clicks: the rules are
     the same), so the war runs with the pointer and the window's scrolls on the screen."""
     lines = ["# the war: %d ticks, the computer on both sides, the checksums every 100 ticks are the PC's (game/ref.c)" % ticks,
              "# 'first' is the picture of tick 1 and 'end' that of the last tick: their times give the ticks a second",
-             "told 0 %d %d" % (MARK0, WAIT_PICTURES), "told 11 1 %d" % WAIT_PICTURES, "picture first 1", "run 100", "picture start 12",
-             "run 1000", "picture middle 12", "run 1000", "picture later 12"]
+             "told 0 %d %d" % (MARK0, WAIT_PICTURES), "told 11 1 %d" % WAIT_PICTURES, "picture first 1", "run 100"]
+    if camera:
+        # the window goes to the middle of the map, where the armies meet (the pointer at the right and the bottom edges)
+        lines += ["move 200 0", "run 40", "move 0 200", "run 40"]
+    lines += ["picture start 12", "run 1000", "picture middle 12", "run 1000", "picture later 12"]
     if walk:
         # a square round the window, 16 dots a step, 20 pictures a step: 1200 steps, more than the 3000 ticks need
         for _ in range(300):
@@ -385,7 +388,7 @@ def game():
     print("long war: %s, %d checksums for the test" % (adf.name, len(long_values)))
     many_values = reference_war(WAR_TICKS, many=True)
     adf_many, many_size, many_memory = make_adf("war-many", game_sources(False), ["-DWAR_TEST", "-DWAR_MANY"], packed)
-    (OUT / "war-many.orders").write_text(war_orders(many_values))
+    (OUT / "war-many.orders").write_text(war_orders(many_values, camera=True))
     print("war of many units: %s, the A500's program %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (adf_many.name, many_size, many_memory, len(many_values)))
     (OUT / "war-input.orders").write_text(war_input_orders())
