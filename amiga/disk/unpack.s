@@ -76,7 +76,9 @@ out:    movem.l (%sp)+,%d2-%d5/%a2-%a4
 | struct nox_src: p at 0, left at 4, refill at 8.
 getb:   tst.l   4(%a2)
         bne     fetch
-        move.l  8(%a2),%a1              | refill(s): a C function, so it keeps d2 to d5 and a2 to a4
+        tst.l   8(%a2)                  | no refill set: as the C one, the stream is short (never a jump to 0)
+        beq     nomore
+        move.l  8(%a2),%a1              | refill(s): a C function, so it keeps d2 to d5 and a2 to a4 (movea: no flags)
         move.l  %a2,-(%sp)
         jsr     (%a1)
         addq.l  #4,%sp

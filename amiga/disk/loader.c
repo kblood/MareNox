@@ -125,7 +125,8 @@ static unsigned long field(unsigned long at, unsigned long k)
 }
 
 /* The unpacker's source: the packed bytes of a file on the disk, handed over a piece at a time. src comes first, so
-   refill_packed gets the whole source back. failed says a track could not be read (or the file ran out). */
+   refill_packed gets the whole source back. failed says a track could not be read (a disk fault: NO_DISK). A stream that
+   asks for more bytes than its file holds is a damaged file (BAD_PACKED), so it does not set failed. */
 struct packed_source {
     struct nox_src src;
     unsigned long at;
@@ -139,10 +140,8 @@ static int refill_packed(struct nox_src *s)
     struct packed_source *ps = (struct packed_source *)s;
     const unsigned char *t;
     unsigned long in_track, n;
-    if (ps->at >= ps->end) {
-        ps->failed = 1;
-        return -1;
-    }
+    if (ps->at >= ps->end)
+        return -1;                       /* the stream wants more than the file holds: BAD_PACKED, not a disk fault */
     t = disk_track(ps->at / NOX_TRACK_BYTES);
     if (!t) {
         ps->failed = 1;

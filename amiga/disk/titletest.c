@@ -32,8 +32,8 @@ int main(void)
     int status;
 
     tell_start();
-    nox_load_use(nox_floppy_track);
     for (p = 0; p < PASSES; p++) {
+        nox_load_use(nox_floppy_track);          /* each pass starts cold (no track kept from the last), as at power on */
         nox_motor_each_read = (p == 0);
         for (k = 0; k < NOX_T_COUNT; k++)
             before[k] = nox_time[k];

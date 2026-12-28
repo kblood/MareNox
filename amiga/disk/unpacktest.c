@@ -1,19 +1,24 @@
-/* The unpacker's test on the Amiga (make.py unpack, unpacktest.adf). Every packed file of the disk is read as it is on the disk
-   (nox_file_raw) and unpacked three ways: by the 68000 unpacker (unpack.s) from memory, by the C one (nox_unpack_src) from
-   chunks, and by the C reference (nox_unpack, a getter). The three must give the same bytes. Then the loader's own read
-   (nox_file_load: the 68000 unpacker on the Amiga, through the track reader) must give the same bytes too. Broken streams
-   (broken below) must be refused by all three, and the bytes from size on must stay as they were (no write past the target).
+/* The unpacker's test on the Amiga (make.py unpack, unpacktest.adf). Every file of the disk is read as it is on the disk
+   (nox_file_raw). A packed file is unpacked three ways: by the 68000 unpacker (unpack.s) from memory, by the C one
+   (nox_unpack_src) from chunks, and by the C reference (nox_unpack, a getter). The three must give the same bytes, and the
+   loader's own read (nox_file_load: the 68000 unpacker on the Amiga, through the track reader) too. A stored file is copied
+   by the loader; the copy must be the file as it is on the disk. Broken streams (broken below) must be refused by all three,
+   and the bytes from size on must stay as they were (no write past the target). Then the random streams of unpack_cases.h
+   (the same checks, each with its expected result from the reference in Python).
 
    The results are in the registers (D0 to D7, A0 to A6; the order "picture end 99" prints them, as loadtest.c's do):
      0 the packed files tested, 1 the files that differ, 2 the files that failed to read or unpack,
      3 the 68000 unpacker's time, 4 the C reference's, 5 the C chunk unpacker's (milliseconds, all the files together),
-     6 the unpacked bytes (KB), 7 the broken streams that were not refused or that wrote past the target.
+     6 the unpacked bytes (KB), 7 the broken streams that were not refused or that wrote past the target,
+     8 the stored files tested, 9 the random streams that differ from their expected result (or from the reference's bytes,
+     or wrote past their size), 10 the random streams tested.
    Then word 8 is 1 and the program stops. */
 #include "../bench/tell.h"
 #include "floppy_hw.h"
 #include "loader.h"
 #include "unpack.h"
 #include "unpack_names.h"
+#include "unpack_cases.h"
 
 #define PACKED_MAX 24000UL
 #define UNPACKED_MAX 37000UL
@@ -110,10 +115,58 @@ static unsigned long check_broken(unsigned long k)
     return fails;
 }
 
+/* The random streams (unpack_cases.h): the 68000 unpacker, the C chunk one and the C reference must each give the expected
+   result; a 0 result must give the reference's bytes; no byte from size on may be written. Returns the number that failed. */
+static unsigned long random_cases(void)
+{
+    unsigned long k, i, size, bad = 0;
+    struct nox_src src;
+    struct mem_get g;
+    int r1, r2, r3, want;
+    for (k = 0; k < CASE_COUNT; k++) {
+        size = CASES[k].size;
+        want = CASES[k].rc;
+        if (size > UNPACKED_MAX) {
+            bad++;
+            continue;
+        }
+        for (i = 0; i < size + GUARD; i++) {
+            out_asm[i] = 0xA5;
+            out_c[i] = 0xA5;
+            out_ref[i] = 0xA5;
+        }
+        src.p = CASE_BYTES + CASES[k].at;
+        src.left = CASES[k].n;
+        src.refill = no_more;
+        r1 = nox_unpack_src_asm(&src, out_asm, size);
+        src.p = CASE_BYTES + CASES[k].at;
+        src.left = CASES[k].n;
+        r2 = nox_unpack_src(&src, out_c, size);
+        g.p = CASE_BYTES + CASES[k].at;
+        g.n = CASES[k].n;
+        g.at = 0;
+        r3 = nox_unpack(mem_get_byte, &g, out_ref, size);
+        if (r1 != want || r2 != want || r3 != want) {
+            bad++;
+            continue;
+        }
+        if (want == 0 && (same(out_asm, out_ref, size) != 0 || same(out_c, out_ref, size) != 0)) {
+            bad++;
+            continue;
+        }
+        for (i = size; i < size + GUARD; i++)
+            if (out_asm[i] != 0xA5 || out_c[i] != 0xA5 || out_ref[i] != 0xA5) {
+                bad++;
+                break;
+            }
+    }
+    return bad;
+}
+
 int main(void)
 {
     unsigned long k, u, method, size, asm_clk = 0, c_clk = 0, ref_clk = 0, total = 0;
-    unsigned long files = 0, differ = 0, failed = 0, broken_fails = 0, t0;
+    unsigned long files = 0, differ = 0, failed = 0, broken_fails = 0, stored = 0, t0;
     unsigned long packed_n, unpacked_n;
     struct nox_src src;
     struct mem_get g;
@@ -126,8 +179,18 @@ int main(void)
             failed++;
             continue;
         }
-        if (method != 1)
-            continue;                              /* a stored file is not unpacked */
+        if (method != 1) {
+            /* a stored file: the loader copies it, and the copy must be the file as it is on the disk */
+            if (packed_n != unpacked_n || unpacked_n > UNPACKED_MAX) {
+                failed++;
+                continue;
+            }
+            stored++;
+            if (nox_file_load(NAMES[k], out_c, UNPACKED_MAX, &size) != NOX_LOAD_OK || size != unpacked_n
+                || same(out_c, packed, unpacked_n) != 0)
+                differ++;
+            continue;
+        }
         u = unpacked_n;
         if (u > UNPACKED_MAX) {
             failed++;
@@ -178,6 +241,9 @@ int main(void)
     regs[5] = c_clk / MS;
     regs[6] = total / 1024;
     regs[7] = broken_fails;
+    regs[8] = stored;
+    regs[9] = random_cases();
+    regs[10] = CASE_COUNT;
     told[TELL_DONE] = 1;
     {
         register unsigned long *p __asm__("a0") = regs;
