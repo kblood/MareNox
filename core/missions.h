@@ -30,7 +30,7 @@ static const char *const msn_words_quorum_1[] = {
     "Raise a hive on dust, by the field.|The motes are your workers.|Bank 200 helium in 12 minutes.", "Rejs en bistade p\303\245 st\303\270v ved marken.|St\303\270vfnugene er dine arbejdere.|F\303\245 200 helium i banken p\303\245 12 min.",
     "Two hundred helium in the bank.|We count it.", "200 helium i banken.|Vi t\303\246ller det.",
     "The count is short.|We count again.", "T\303\246llingen er for lav.|Vi t\303\246ller igen.",
-    "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive keeps four motes.", "Bistaden inden for kernens signal.|Marken uden for, p\303\245 m\303\270rk sand.|Bistaden holder fire fnug.",
+    "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive makes three motes.", "Bistaden inden for kernens signal.|Marken uden for, p\303\245 m\303\270rk sand.|Bistaden laver tre fnug.",
     "Beyond the signal, motes are slow.|Three motes: each carries 6 sand.|Each 4 sand is 1 helium.", "Uden for signal er fnug langsomme.|Tre fnug: hvert b\303\246rer 6 sand.|Pr. 4 sand er der 1 helium.",
     "Field: 12 x 8 tiles of dark sand.|Keep the motes on it.|Helium is what we bank.", "Marken: 12 x 8 felter m\303\270rk sand.|Hold fnuggene p\303\245 den.|Helium er det, banken t\303\246ller.",
     "The south rows are dust now.|The hauler still stands on the edge.|Count the north half, and fast.", "De sydlige r\303\246kker er st\303\270v nu.|H\303\270steren st\303\245r stadig ved kanten.|T\303\246l den nordlige halvdel, hurtigt.",
@@ -243,7 +243,7 @@ static const nox_u8 msn_map_quorum_6[256] = {
 };
 /* words of quorum-6: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_quorum_6[] = {
-    "Hold Core A and its signal.|Until the count closes at 16:00.", "Hold Kerne A og signalet.|Til t\303\246llingen lukkes kl. 16:00.",
+    "Hold Core A and its signal.|Until the count closes at 20:00.", "Hold Kerne A og signalet.|Til t\303\246llingen lukkes kl. 20:00.",
     "Core A stands at the close.", "Kerne A st\303\245r, da t\303\246llingen lukkes.",
     "Core A is down.|The count closes without us.|Tally has no more to say.", "Kerne A er nede.|T\303\246llingen lukkes uden os.|Opt\303\246lleren har intet mere at sige.",
     "We count 450 for, 450 against.|Core A holds the signal. Keep it.|The army stands in the middle.", "Vi t\303\246ller 450 for, 450 imod.|Kerne A holder signalet. Hold det.|H\303\246ren st\303\245r midt p\303\245 marken.",
@@ -481,7 +481,7 @@ static const nox_u8 msn_map_mandate_6[256] = {
 };
 /* words of mandate-6: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_mandate_6[] = {
-    "Stand twelve seconds on the switch.|Core A's gallery holds it.|The vote closes in 15 minutes.", "St\303\245 tolv sekunder p\303\245 afbryderen.|Kerne A's galleri har den.|Afstemningen lukkes om 15 minutter.",
+    "Stand twelve seconds on the switch.|Not before 280 seconds.|The vote closes in 15 minutes.", "St\303\245 tolv sekunder p\303\245 afbryderen.|Ikke f\303\270r 280 sekunder.|Afstemningen lukkes om 15 minutter.",
     "Nine hundred votes. Say it again.|The count stops.", "Ni hundrede stemmer. Sig det igen.|T\303\246llingen stopper.",
     "Troops gone, or the vote fell.|The count stands.", "Troppen er v\303\246k, eller stemmen faldt.|T\303\246llingen st\303\245r.",
     "Tally: 450 for, 450 against.", "Tally: 450 for, 450 imod.",
@@ -614,7 +614,7 @@ static const char *const msn_words_remnant_3[] = {
     0};
 /* the goal of remnant-3: English, Danish */
 static const char *const msn_goal_remnant_3[] = {
-    "Goal: Signe to the Last Pad, by 20:00", "Mål: Signe til Sidste Plads, før 20:00", 0};
+    "Goal: Signe on the pad 60 s, by 20:00", "Mål: Signe på pladsen 60 s, før 20:00", 0};
 static const nox_u8 msn_rules_remnant_4[356] = {
     2, 0, 2, 0, 80, 0, 0, 0, 180, 1, 0, 0, 31, 0, 112, 0, 24, 31, 38, 0, 5, 0, 0, 0,
     1, 160, 5, 0, 0, 0, 0, 4, 14, 2, 0, 0, 0, 0, 0, 2, 16, 0, 10, 7, 0, 2, 19, 255,
@@ -647,8 +647,8 @@ static const nox_u8 msn_map_remnant_4[256] = {
 };
 /* words of remnant-4: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_4[] = {
-    "Keep at least two field shafts|standing until 03:00.", "Hold mindst to skakter under feltet|til kl. 03:00.",
-    "03:00. Two shafts stand.|The names go on.", "Kl. 03:00. To skakter st\303\245r.|Navnene forts\303\246tter.",
+    "Keep at least two field shafts|standing until dawn, 24 minutes.", "Hold mindst to skakter under feltet|til daggry, om 24 minutter.",
+    "Dawn. Two shafts stand.|The names go on.", "Daggry. To skakter st\303\245r.|Navnene forts\303\246tter.",
     "Fewer than two shafts stand.|The names are not counted.", "F\303\246rre end to skakter st\303\245r.|Navnene bliver ikke talt.",
     "The masts are the Quorum's army.|Break the signal, and they crawl.", "Masterne er Kvorums eneste h\303\246r.|Bryd signalet, s\303\245 kravler de.",
     "The rim gap by the field is open.", "\303\205bningen ved marken er \303\245ben.",
@@ -657,7 +657,7 @@ static const char *const msn_words_remnant_4[] = {
     "A Mandate stone is coming.|Mast 3 falls for it.", "En sten fra Mandatet kommer.|Mast 3 falder for den.",
     "Spark and lance come through.|Hold the shafts.", "Gnist og lanse kommer igennem.|Hold skakterne.",
     "Two more stilts come north.|The shafts must hold.", "To stylter til kommer nordp\303\245.|Skakterne skal holde.",
-    "03:00 is near. The night is going.|Count the shafts.", "Kl. 03:00 n\303\246rmer sig. Natten g\303\245r.|T\303\246l skakterne.",
+    "Dawn is near. The night is going.|Count the shafts.", "Daggry n\303\246rmer sig. Natten g\303\245r.|T\303\246l skakterne.",
     0};
 /* the goal of remnant-4: English, Danish */
 static const char *const msn_goal_remnant_4[] = {
@@ -688,7 +688,7 @@ static const nox_u8 msn_map_remnant_5[256] = {
 };
 /* words of remnant-5: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_5[] = {
-    "Get the ledger into a shaft|before the Lagune leaves at 18:00.", "F\303\245 hovedbogen ned i en skakt|f\303\270r Lagunen g\303\245r kl. 18.",
+    "Get the ledger into a shaft|before the Lagune leaves at 20:00.", "F\303\245 hovedbogen ned i en skakt|f\303\270r Lagunen g\303\245r kl. 20.",
     "The ledger is in the shaft.|The Lagune goes without it.", "Hovedbogen er i skakten.|Lagunen g\303\245r uden den.",
     "The ledger is lost.|It stays with Corvane.", "Hovedbogen er tabt.|Den bliver hos Corvane.",
     "Ortiz: As per our agreement,|the sea is billed.", "Ortiz: I henhold til aftalen|faktureres havet.",

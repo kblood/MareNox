@@ -5,8 +5,8 @@ music briefing
 picture brief-quorum fade
 face tally left
 part votelamp 40 120 to 270 120 in 14.0
-say da "Vi tæller 450 for, 450 imod.|Tællingen lukkes kl. 16:00.|Du er stemmen, der endnu mangler."
-say en "We count 450 for, 450 against.|The count closes at 16:00.|You are the vote not yet counted."
+say da "Vi tæller 450 for, 450 imod.|Tællingen lukkes kl. 20:00.|Du er stemmen, der endnu mangler."
+say en "We count 450 for, 450 against.|The count closes at 20:00.|You are the vote not yet counted."
 wait 4.8
 say da "Mandatet kommer op ad ryggen.|De Efterladte kommer op fra randen.|Begge vil standse tællingen."
 say en "The Mandate comes up the ridge.|The Remnant come up from the rim.|Both want the count to stop."

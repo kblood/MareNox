@@ -114,11 +114,11 @@ yardat = [22, 2]
 en = "Goal: two field shafts stand to 24:00"
 da = "Mål: to skakter står til 24:00"
 [task]
-en = "Keep at least two field shafts|standing until 03:00."
-da = "Hold mindst to skakter under feltet|til kl. 03:00."
+en = "Keep at least two field shafts|standing until dawn, 24 minutes."
+da = "Hold mindst to skakter under feltet|til daggry, om 24 minutter."
 [won]
-en = "03:00. Two shafts stand.|The names go on."
-da = "Kl. 03:00. To skakter står.|Navnene fortsætter."
+en = "Dawn. Two shafts stand.|The names go on."
+da = "Daggry. To skakter står.|Navnene fortsætter."
 [lost]
 en = "Fewer than two shafts stand.|The names are not counted."
 da = "Færre end to skakter står.|Navnene bliver ikke talt."
@@ -144,5 +144,5 @@ da = "Gnist og lanse kommer igennem.|Hold skakterne."
 en = "Two more stilts come north.|The shafts must hold."
 da = "To stylter til kommer nordpå.|Skakterne skal holde."
 [say.dawn]
-en = "03:00 is near. The night is going.|Count the shafts."
-da = "Kl. 03:00 nærmer sig. Natten går.|Tæl skakterne."
+en = "Dawn is near. The night is going.|Count the shafts."
+da = "Daggry nærmer sig. Natten går.|Tæl skakterne."

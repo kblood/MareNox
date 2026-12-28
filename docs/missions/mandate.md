@@ -748,8 +748,8 @@ northW = [2, 2]
 
 Task:
 
-- Task en: "Stand twelve seconds on the switch.|Core A's gallery holds it.|The vote closes in 15 minutes."
-- Task da: "Stå tolv sekunder på afbryderen.|Kerne A's galleri har den.|Afstemningen lukkes om 15 minutter."
+- Task en: "Stand twelve seconds on the switch.|Not before 280 seconds.|The vote closes in 15 minutes."
+- Task da: "Stå tolv sekunder på afbryderen.|Ikke før 280 sekunder.|Afstemningen lukkes om 15 minutter."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-6.scene`):
 

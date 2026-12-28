@@ -62,8 +62,8 @@ road = [20, 20]
 en = "Goal: ledger down a shaft, by 20:00"
 da = "Mål: hovedbogen ned i skakt, før 20:00"
 [task]
-en = "Get the ledger into a shaft|before the Lagune leaves at 18:00."
-da = "Få hovedbogen ned i en skakt|før Lagunen går kl. 18."
+en = "Get the ledger into a shaft|before the Lagune leaves at 20:00."
+da = "Få hovedbogen ned i en skakt|før Lagunen går kl. 20."
 [won]
 en = "The ledger is in the shaft.|The Lagune goes without it."
 da = "Hovedbogen er i skakten.|Lagunen går uden den."

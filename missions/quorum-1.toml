@@ -68,8 +68,8 @@ da = "200 helium i banken.|Vi tæller det."
 en = "The count is short.|We count again."
 da = "Tællingen er for lav.|Vi tæller igen."
 [say.start]
-en = "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive keeps four motes."
-da = "Bistaden inden for kernens signal.|Marken uden for, på mørk sand.|Bistaden holder fire fnug."
+en = "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive makes three motes."
+da = "Bistaden inden for kernens signal.|Marken uden for, på mørk sand.|Bistaden laver tre fnug."
 [say.signal]
 en = "Beyond the signal, motes are slow.|Three motes: each carries 6 sand.|Each 4 sand is 1 helium."
 da = "Uden for signal er fnug langsomme.|Tre fnug: hvert bærer 6 sand.|Pr. 4 sand er der 1 helium."

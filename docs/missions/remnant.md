@@ -461,8 +461,8 @@ yardat = [22, 2]
 - Lose: `gone 2 sh4 sh5 sh6`: two of the three field shafts are destroyed.
 - Day and hour: D5 22:40 to D6 03:00, the Masts Field on the north side. Night 0. The enemy is the Quorum; the Mandate stone is the third side (`third = true`). One mission second is 10.83 sea seconds.
 - Task
-  - da: "Hold mindst to skakter under feltet|til kl. 03:00."
-  - en: "Keep at least two field shafts|standing until 03:00."
+  - da: "Hold mindst to skakter under feltet|til daggry, om 24 minutter."
+  - en: "Keep at least two field shafts|standing until dawn, 24 minutes."
 - Briefing (Old Bo)
   - screen 1, da: "Denne her tæller navnene.|I natten ser alle et felt mindre."
   - screen 1, en: "This one counts the names.|At night everybody sees|one tile less."
@@ -473,8 +473,8 @@ yardat = [22, 2]
   - screen 4, da: "Skakterne står i en række.|Hold mindst to af dem.|Det er nok."
   - screen 4, en: "The shafts stand in a row.|Keep at least two of them.|That is enough."
 - Text when won
-  - da: "Kl. 03:00. To skakter står.|Navnene fortsætter."
-  - en: "03:00. Two shafts stand.|The names go on."
+  - da: "Daggry. To skakter står.|Navnene fortsætter."
+  - en: "Dawn. Two shafts stand.|The names go on."
 - Text when lost
   - da: "Færre end to skakter står.|Navnene bliver ikke talt."
   - en: "Fewer than two shafts stand.|The names are not counted."
@@ -496,8 +496,8 @@ yardat = [22, 2]
   - 800 s, en: "Spark and lance come through.|Hold the shafts."
   - 1000 s, da: "To stylter til kommer nordpå.|Skakterne skal holde."
   - 1000 s, en: "Two more stilts come north.|The shafts must hold."
-  - 1400 s, da: "Kl. 03:00 nærmer sig. Natten går.|Tæl skakterne."
-  - 1400 s, en: "03:00 is near. The night is going.|Count the shafts."
+  - 1400 s, da: "Daggry nærmer sig. Natten går.|Tæl skakterne."
+  - 1400 s, en: "Dawn is near. The night is going.|Count the shafts."
 - Surprise (554 s): the stone falls on the mast at `p3`, and the Quorum's second wave comes at 800 s.
 - Shade: `night` is 0 in the file. The scene says that at night everybody sees one tile less.
 - Found on the mast (Corvane)
@@ -570,8 +570,8 @@ road = [20, 20]
 - Lose: `gone 1 ledger`, `time 1200`: the ledger is lost, or the clock ends first.
 - Day and hour: D7 14:00, Dark Sand edge, the Corvane ramp. Night 0. Third side: `third = true`.
 - Task
-  - da: "Få hovedbogen ned i en skakt|før Lagunen går kl. 18."
-  - en: "Get the ledger into a shaft|before the Lagune leaves at 18:00."
+  - da: "Få hovedbogen ned i en skakt|før Lagunen går kl. 20."
+  - en: "Get the ledger into a shaft|before the Lagune leaves at 20:00."
 - Briefing (Signe Marr)
   - screen 1, da: "Hovedbogen står på rampen.|Corvane skriver os ned også.|Vi tager den."
   - screen 1, en: "The ledger sits on the ramp.|Corvane writes us down too.|We take it."

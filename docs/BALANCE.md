@@ -346,6 +346,74 @@ the C64 films (`c64/film/test.py`); the old-save check across builds.
 | remnant-6 | ordinary | 0 | 16 | 0 OUT (want 35-70) | 15.1 | 0, 16, 0, 0 |
 | remnant-6 | good | 0 | 16 | 0 OUT (want 65-100) | 15.1 | 0, 16, 0, 0 |
 
+## Round 7 (2026-12-28, lane check-sides): an independent check
+
+A second lane checked the sides work (Round 6 and the made-up people for all 18 missions). Nothing here is a new owner decision; the open questions are listed at the end.
+
+### Cheats
+- Computer (`core/ai.c`): `army()`, `big_weapon()` and `aim_place()` read the enemy's whole building list, not only what the fog shows. This is at all three levels, normal included. The header comment said the opposite; it is fixed to say so. No behaviour change. Normal's games depend on it, so it stays until the owner decides.
+- Made-up person (`core/test/person.c`): enemy buildings and units are seen only through the fog. In mission mode it also knows the exact tiles of the places named in the win lines, which the game does not draw. Not changed here. This makes the mission numbers a little kinder than a human player would get.
+- The header of `core/test/person.py` said the person knows only its goal line and the fog; that is fixed. It now says what the person knows.
+
+### Normal wars are unchanged
+- Seeds 41-48, 6 pairs x 8 maps = 384 games, `game.c` at c4fd56e against HEAD: the output is identical (`cmp` gave IDENTICAL_384).
+
+### Old saves
+- `save.c` written by the base build and read by HEAD, and the other way round, for a free war (-1) and missions 17 and 0: "SAME L 0" in both directions.
+
+### Made-up people, seeds 41-48 (3456 games) and seeds 1-8
+| kind | level | seeds 41-48 | seeds 1-8 |
+|---|---|---|---|
+| beginner | easy | 89 ok | 81 ok |
+| beginner | normal | 17 | 18 |
+| beginner | hard | 5 | 5 |
+| ordinary | easy | 98 ok | 98 ok |
+| ordinary | normal | 42 OUT (want 45-65) | 45 ok |
+| ordinary | hard | 22 ok | 21 ok |
+| good | easy | 98 | 100 |
+| good | normal | 51 OUT (want 65-100) | 47 OUT (want 65-100) |
+| good | hard | 26 OUT (want 40-70) | 24 OUT (want 40-70) |
+
+Seeds 1-8 match the Round 6 numbers. Seeds 41-48 show that the normal and hard targets for the good and ordinary person are not met on fresh seeds.
+
+### Made-up people on the missions, seeds 17-32 (864 games)
+Out of their goals (games won out of 16):
+- quorum-2 ordinary 16 (want 70-95); quorum-4 ordinary 16 (want 50-85); quorum-6 ordinary 16 (want 35-70)
+- quorum-3 ordinary 0 (want 70-95; lost to the clock); beginner and good 0 too (the person dies, and runs out of time)
+- quorum-5 beginner and ordinary 0 (the freight leaves south; lost to "other")
+- mandate-2 ordinary 16 (want 70-95); mandate-4 ordinary 16 (want 50-85)
+- mandate-5 ordinary and good 0 (Ortiz dies)
+- remnant-2 ordinary 16 (want 70-95); remnant-3 ordinary 16 (want 70-95)
+- remnant-5 ordinary 16 (want 50-85); the ledger walks two tiles to the shaft and the person wins at tick 93 in the trace
+- remnant-6 ordinary 2 of 16 (want 35-70) and good 2 of 16 (want 65-100)
+- remnant-4 beginner 0 of 16 (lost to the core); no target given for beginner
+
+Inside their goals: quorum-1 all; quorum-6 good; mandate-1 beginner; mandate-3 ordinary 81; mandate-6 ordinary 62 and good all; remnant-1 all; remnant-4 ordinary 69.
+
+### Words against the rules (all 18 missions, English and Danish)
+The English and Danish numbers agree in every mission. These words did not match the rules and are fixed:
+- quorum-1: "keeps four motes" at the start; the timetable gives none, so the start line now says three motes, which the play text makes.
+- quorum-6: the count closes at 20:00 (win time 1200 s); the words said 16:00, which is the start hour. Also `scenes/quorum-6.scene`.
+- remnant-5: the Lagune leaves at 20:00 (lose time 1200 s); the words said 18:00.
+- remnant-4: the words said 03:00; the clock is 24 minutes (1440 s), so the text now says "dawn, 24 minutes". The owner may want to pick a clock hour for this mission.
+- mandate-6: the win needs 280 s; the words did not say so and now do.
+- remnant-3: the win needs the signet held 60 s; the words did not say so and now do.
+- The docs in `docs/missions/` follow the same words.
+
+Checked and right: quorum-1 dark sand 12 x 8 tiles (24 dark letters) and one helium per four sand; motes carry 6; quorum-3 watcher sees 9 tiles; quorum-5 glass 3 minutes, 160 damage on 3 x 3; quorum-5 freight loads 90 s (380 to 470); mandate-4 driver once a minute; remnant-1 and remnant-6 petrel 8 tiles; mandate-3 and mandate-5 riders 2 tiles; mandate-6 stone 160 on the bay (200 hp).
+Not checked in detail: quorum-2 "borer takes it from 2 tiles off" and "come out in fours"; remnant-6 "for 15 minutes" (the rule is 896 s, about that).
+
+### Cycle budget and C64
+- Fight and walk cycles per tick (run.py): fight mean 61022 (limit 62000), walk mean 61436 (limit 62000). The limits date from 587afc8. `core/README.md` gives a 45 000 average target, which is stricter than the limit. This gap was there before Round 6.
+- C64 game: 38946 bytes, memory to $c262 of $c340, 206 bytes free for the program. The Round 7 edits add 0 bytes to the game.
+
+### Open
+1. The computer's fog cheat (above) at all levels. Normal's games depend on it; the owner decides.
+2. The made-up person reads the exact win-line tiles. Either the view should draw them or the person should lose that knowledge.
+3. The remnant-4 clock hour (24 minutes now; the sea time in WORLD.md is 03:00) and the remnant-5 and remnant-6 story hours.
+4. Made-up people miss their targets on fresh seeds for normal and hard levels (table above), and several missions in the list above.
+5. The fight and walk cycle limits are 62000; the README target is 45 000.
+
 ## Open
 1. The hopper (130 sand, 30 helium) loses to everything but long units; its flight is in the core now, but these fights were run without it, so it is not judged.
 2. Mandate against Remnant swings with the seeds at the normal level (33 to 67 in one set of 96 games, 25 to 23 in another), Quorum against Mandate 26 to 74 at the hard one.

@@ -9,9 +9,10 @@ Prints the table of wins and lengths, and the checks of docs/BALANCE.md ("Made-u
   beginner wins 60-90 % against easy, every pair of sides at least 40 %; ordinary over 90 % against easy, every pair at least 70 %;
   ordinary 45-65 % against normal, 10-30 % against hard, no pair under 3 %; good 65 % or more against normal, 40-70 % against hard;
   every pair of sides within 15 points of the mean of its row (the spread check of round 4, reported as it was).
-Missions: python core/test/person.py --missions [--seeds N] plays the 18 missions with the three kinds, N seeds each (default 16),
-knowing only the goal line of each mission and what the fog shows. It prints the table (wins, median minutes, why lost) and checks
-the goals of MTARGET. The build is person.c with -DNOX_MISSIONS and mission.c; the skirmish build has neither.
+Missions: python core/test/person.py --missions [--seeds N] [--first N] plays the 18 missions with the three kinds, N seeds each
+(default 16; --first gives the first seed, default 1). It knows the goal line of each mission, what the fog shows, and the tiles of the
+goal's places (the win lines carry them; the game does not draw them, see docs/BALANCE.md, Round 6). It prints the table (wins, median
+minutes, why lost) and checks the goals of MTARGET. The build is person.c with -DNOX_MISSIONS and mission.c; the skirmish build has neither.
 Tools: clang for PC, from PC_CLANG in the environment (default C:/Program Files/LLVM/bin/clang.exe).
 """
 import itertools
@@ -106,7 +107,7 @@ def report(games, seeds):
     return ok, "\n".join(lines)
 
 
-# ---- the missions: a made-up person plays each of the 18 missions, knowing only its goal line and what the fog shows
+# ---- the missions: a made-up person plays each of the 18 missions, knowing its goal line, the tiles of its places and what the fog shows
 MISSION_NAMES = ["quorum-%d" % i for i in range(1, 7)] + ["mandate-%d" % i for i in range(1, 7)] + ["remnant-%d" % i for i in range(1, 7)]
 FIRST = (0, 6, 12)          # mission 1 of each side: the beginner wins 85 % or more
 TWO_THREE = (1, 2, 7, 8, 13, 14)   # 2 and 3: the ordinary 70-95 %
@@ -172,9 +173,9 @@ def missions_report(games, seeds):
     return ok, "\n".join(lines)
 
 
-def missions_main(seeds):
+def missions_main(seeds, first=1):
     exe = build_missions()
-    jobs = [(k, nr, s) for nr in range(18) for k in range(3) for s in range(1, seeds + 1)]
+    jobs = [(k, nr, s) for nr in range(18) for k in range(3) for s in range(first, first + seeds)]
     with ThreadPoolExecutor(8) as pool:
         games = list(pool.map(lambda j: play_mission(exe, j), jobs))
     ok, text = missions_report(games, seeds)
@@ -185,7 +186,9 @@ def missions_main(seeds):
 
 def main():
     if "--missions" in sys.argv:
-        return missions_main(int(sys.argv[sys.argv.index("--seeds") + 1]) if "--seeds" in sys.argv else 16)
+        seeds = int(sys.argv[sys.argv.index("--seeds") + 1]) if "--seeds" in sys.argv else 16
+        first = int(sys.argv[sys.argv.index("--first") + 1]) if "--first" in sys.argv else 1
+        return missions_main(seeds, first)
     seeds = int(sys.argv[sys.argv.index("--seeds") + 1]) if "--seeds" in sys.argv else 2
     first = int(sys.argv[sys.argv.index("--first") + 1]) if "--first" in sys.argv else 1
     tune = sys.argv[sys.argv.index("--tune") + 1] if "--tune" in sys.argv else ""

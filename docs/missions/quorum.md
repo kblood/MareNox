@@ -100,7 +100,7 @@ What happens (the timetable above):
 - Briefing 2 (scenes/quorum-1.scene). EN: "Dark sand: 1 helium per 4 sand.|Helium thinks. Sand only pays.|The hive keeps the motes at work." DA: "Mørkt sand: 1 helium pr. 4 sand.|Helium tænker. Sand betaler kun.|Bistaden holder fnuggene i gang."
 - Briefing 3 (scenes/quorum-1.scene). EN: "Put the hive on dust by the field.|The motes work the field.|A mote outside signal moves slowly." DA: "Sæt bistaden på støv ved marken.|Fnuggene arbejder på marken.|Et fnug uden signal går langsomt."
 - Briefing 4 (scenes/quorum-1.scene). EN: "A Mandate ship counts us from orbit.|A hauler comes up the south edge.|Let it. We have the field first." DA: "Mandatskibet tæller os oppefra.|En høster kommer op ad sydkanten.|Lad den. Vi har marken først."
-- At 40 s, say `start`. EN: "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive keeps four motes." DA: "Bistaden inden for kernens signal.|Marken uden for, på mørk sand.|Bistaden holder fire fnug."
+- At 40 s, say `start`. EN: "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive makes three motes." DA: "Bistaden inden for kernens signal.|Marken uden for, på mørk sand.|Bistaden laver tre fnug."
 - At 100 s, say `signal`. EN: "Beyond the signal, motes are slow.|Three motes: each carries 6 sand.|Each 4 sand is 1 helium." DA: "Uden for signal er fnug langsomme.|Tre fnug: hvert bærer 6 sand.|Pr. 4 sand er der 1 helium."
 - At 180 s, say `field`. EN: "Field: 12 x 8 tiles of dark sand.|Keep the motes on it.|Helium is what we bank." DA: "Marken: 12 x 8 felter mørk sand.|Hold fnuggene på den.|Helium er det, banken tæller."
 - At 240 s, say `hauler`. EN: "A Mandate hauler comes up south.|It takes sand at the field's edge.|Nothing here can stop it yet." DA: "En høster fra Mandatet kommer op.|Den tager sand ved marken.|Intet her kan stoppe den endnu."
@@ -637,8 +637,8 @@ What happens (the timetable above):
 
 ### Words
 
-- Task. EN: "Hold Core A and its signal.|Until the count closes at 16:00." DA: "Hold Kerne A og signalet.|Til tællingen lukkes kl. 16:00."
-- Briefing 1 (scenes/quorum-6.scene). EN: "We count 450 for, 450 against.|The count closes at 16:00.|You are the vote not yet counted." DA: "Vi tæller 450 for, 450 imod.|Tællingen lukkes kl. 16:00.|Du er stemmen, der endnu mangler."
+- Task. EN: "Hold Core A and its signal.|Until the count closes at 20:00." DA: "Hold Kerne A og signalet.|Til tællingen lukkes kl. 20:00."
+- Briefing 1 (scenes/quorum-6.scene). EN: "We count 450 for, 450 against.|The count closes at 20:00.|You are the vote not yet counted." DA: "Vi tæller 450 for, 450 imod.|Tællingen lukkes kl. 20:00.|Du er stemmen, der endnu mangler."
 - Briefing 2 (scenes/quorum-6.scene). EN: "The Mandate comes up the ridge.|The Remnant come up from the rim.|Both want the count to stop." DA: "Mandatet kommer op ad ryggen.|De Efterladte kommer op fra randen.|Begge vil standse tællingen."
 - Briefing 3 (scenes/quorum-6.scene). EN: "Masts 5 and 6 stand in the south.|Their signal is ours to keep.|Motes stay near the core." DA: "Master 5 og 6 står i syd.|Deres signal er vores at holde.|Fnuggene holder sig ved kernen."
 - At 0 s, say `start`. EN: "We count 450 for, 450 against.|Core A holds the signal. Keep it.|The army stands in the middle." DA: "Vi tæller 450 for, 450 imod.|Kerne A holder signalet. Hold det.|Hæren står midt på marken."
