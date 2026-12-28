@@ -1,0 +1,17 @@
+# Balance proposal from balance/fight.py (fight simulator).
+# Not applied to rules/roster.toml. Run: python balance/fight.py --proposal balance/proposal-fights.toml
+# Format: one [[change]] per number. field "A>B" with id "versus" for versus cells.
+
+[[change]]
+id = "stilt"
+field = "hp"
+from = 110
+to = 88
+why = "Heavy quorum unit won 84.8 percent solo and led the marginal value list (+27.5). Cut hp so it trades better with long units."
+
+[[change]]
+id = "bulwark"
+field = "hp"
+from = 200
+to = 170
+why = "Bulwark won 96.4 percent solo, the top single unit. Lowered hp so the mandate heavy does not beat every unit (the 240 trial made it 100 percent solo)."
