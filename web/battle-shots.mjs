@@ -29,6 +29,13 @@ const probes = {
     return false;
   },
   placedCount: ({ n }) => nox.core.g_nb[0] > n,
+  // a click on the first enabled row of a panel that has this name (the row's own click handler runs)
+  clickItem: ({ panel, name }) => {
+    for (const e of document.querySelectorAll(panel + ' .mn-item:not(.mn-off)')) {
+      if ([...e.querySelectorAll('.mn-name')].some((n) => n.textContent === name)) { e.click(); return true; }
+    }
+    return false;
+  },
   ownUnits: ({ skip }) => {
     const c = nox.core;
     let fighters = 0, all = 0;
@@ -136,8 +143,6 @@ async function playSide({ openPage, shot, check, step, a, log }) {
     }
   }
   const esc = () => page.keyboard.press('Escape');
-  const itemOf = (panel, name) => page.locator(panel + ' .mn-item:not(.mn-off)')
-    .filter({ has: page.locator('.mn-name', { hasText: new RegExp('^' + name + '$') }) }).first();
 
   // the camera and the mouse on one of our buildings: true when it is chosen
   async function chooseKind(id) {
@@ -164,8 +169,8 @@ async function playSide({ openPage, shot, check, step, a, log }) {
     const buildOne = async (name) => {
       const id = name.toLowerCase();
       if (!(await run(probes.itemOffered, { panel: '.mn-build', name }, 900))) { soft(false, name + ' offered in the build list'); return false; }
-      await itemOf('.mn-build', name).click();
-      if (!(await T(() => nox.ui.placing !== null))) { await itemOf('.mn-build', name).click(); }
+      await T(probes.clickItem, { panel: '.mn-build', name });
+      if (!(await T(() => nox.ui.placing !== null))) { await T(probes.clickItem, { panel: '.mn-build', name }); }
       const spot = await T(probes.spot);
       if (!spot) { soft(false, 'room for ' + name); await esc(); return false; }
       const before = await T(() => nox.core.g_nb[0]);
@@ -197,7 +202,7 @@ async function playSide({ openPage, shot, check, step, a, log }) {
         const names = plan.collect;
         const offered = await T(probes.orderOffered, { names });
         if (offered) {
-          await page.locator('.mn-cmd .mn-item:not(.mn-off)').filter({ has: page.locator('.mn-name', { hasText: new RegExp('^' + offered + '$') }) }).first().click();
+          await T(probes.clickItem, { panel: '.mn-cmd', name: offered });
           collected++; did = true; log.made++;
           break;
         }
@@ -232,7 +237,7 @@ async function playSide({ openPage, shot, check, step, a, log }) {
         const fight = names.filter((n) => !plan.collect.includes(n));
         const got = fight.length ? await T(probes.orderOffered, { names: fight }) : null;
         if (got) {
-          await page.locator('.mn-cmd .mn-item:not(.mn-off)').filter({ has: page.locator('.mn-name', { hasText: new RegExp('^' + got + '$') }) }).first().click();
+          await T(probes.clickItem, { panel: '.mn-cmd', name: got });
           queued = true;
           log.made++;
         }
@@ -257,7 +262,7 @@ async function playSide({ openPage, shot, check, step, a, log }) {
         const chosen = await T(() => nox.ui.selected.size);
         soft(chosen > 0, 'a box chooses ' + chosen + ' units');
         if (chosen > 0) {
-          await page.locator('.mn-attack').click();
+          await T(() => document.querySelector('.mn-attack').click());
           const enemy = await T(probes.enemyAt);
           if (enemy) {
             await T(({ x, y }) => nox.centre(x, y), enemy);
@@ -279,7 +284,7 @@ async function playSide({ openPage, shot, check, step, a, log }) {
     }
     step(`side ${a} done at tick ${await T(() => nox.core.ticks())}`);
   } catch (e) {
-    step('FAILED battle side ' + a + ': ' + String(e && e.message ? e.message : e).split('\n')[0]);
+    step('FAILED battle side ' + a + ': ' + String(e && e.message ? e.message : e).split('\n').slice(0, 6).join(' | '));
     throw e;
   } finally {
     await context.close();
