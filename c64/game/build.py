@@ -168,6 +168,7 @@ def main():
     with ThreadPoolExecutor(2) as pool:
         war = pool.submit(program, "marenox", {**entries, "BANK_SHIFT": misc + 1}, HERE / "link.ld",
                           [HERE / f"{s}.c" for s in GAME] + [HERE / "low.s", PACK / "gen.c"] + [ROOT / "core" / f"{s}.c" for s in CORE],
+                          "-Oz", "-Wl,-mllvm,-inline-threshold=0",      # 2 KB less and as fast
                           "-I", HERE, *include, "-I", PACK, "-I", ROOT / "core", "-DNOX_MISSIONS", "-DNOX_MISSION_FAR",
                           "-DNOX_COLD=__attribute__((noinline,section(\".cold\")))", "-DNOX_COLD_DATA=__attribute__((section(\".colddata\")))",
                           "-Wl,--no-check-sections")

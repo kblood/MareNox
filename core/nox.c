@@ -21,7 +21,7 @@ u8 c_unit[NOX_NUNITS], c_bld[NOX_NBLDS];
 u16 g_sand[2], g_he4[2], g_tick, g_rng;
 u8 g_made[2], g_used[2], g_side[2], g_front, g_nev, g_ev[NOX_EVENTS][4];
 u8 g_nb[2], g_now, g_seeks, g_busy, g_power, g_lack[2], g_ai[2], g_utop[2], g_btop[2];
-u8 g_alarm[2], g_alx[2], g_aly[2];
+u8 g_alarm[2], g_alx[2], g_aly[2], g_help[2], g_hx[2], g_hy[2];
 static u8 g_sun;
 u8 g_won, g_live, g_third;
 
@@ -180,7 +180,7 @@ NOX_COLD nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u
     for (x = 0; x < 2; x++) {
         g_sand[x] = NOX_START_SAND;
         g_he4[x] = NOX_START_HELIUM * 4;
-        g_made[x] = g_used[x] = g_nb[x] = g_lack[x] = g_ai[x] = g_alarm[x] = g_alx[x] = g_aly[x] = 0;
+        g_made[x] = g_used[x] = g_nb[x] = g_lack[x] = g_ai[x] = g_alarm[x] = g_alx[x] = g_aly[x] = g_help[x] = 0;
         g_utop[x] = x ? NOX_UPS : 0;
         g_btop[x] = x ? NOX_BPS : 0;
     }
@@ -232,6 +232,12 @@ void nox_tick(void)
     g_tick++;
     g_now = (u8)g_tick;
     g_nev = 0;
+    if (g_help[0]) {
+        g_help[0]--;
+    }
+    if (g_help[1]) {
+        g_help[1]--;
+    }
     if (++g_sun == NOX_SUN_TILE_TICKS) {
         g_sun = 0;
         if (++g_front == NOX_SUN_LOOP) {

@@ -28,9 +28,13 @@ map = """
 ................
 """
 play = ["""
-send s1 attack @guard
-send s2 attack @guard
-wait 60
+send stilt move 18,22
+wait 25
+send s1 move 18,21
+send s2 move 18,23
+wait 40
+army attack @guard
+wait 75
 send eye move 28,22
 send s1 move 26,21
 send s2 move 26,23

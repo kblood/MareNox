@@ -263,6 +263,12 @@ void unit_act(u8 u)
     if (k == NOX_U_TROOPER && u_load[u]) {
         crew_home(u);
     }
+    /* somebody near is under fire: go and help */
+    d = NOX_USLOT(u);
+    if (g_help[d] && nox_u_damage[k] && far(u_x[u], g_hx[d]) <= HELP_NEAR && far(u_y[u], g_hy[d]) <= HELP_NEAR) {
+        unit_goto(u, NOX_ATTACK, g_hx[d], g_hy[d]);
+        return;
+    }
     u_wake[u] = (u8)(g_now + IDLE);
 }
 
@@ -310,10 +316,13 @@ static void unit_dies(u8 u)
 /* by: the unit or building code that did it, NOX_NONE for the sky. */
 void hurt(u8 target, u8 dmg, u8 by)
 {
-    u8 b, slot;
+    u8 b = target & 0x7F, slot = target & NOX_BLD ? NOX_BSLOT(b) : NOX_USLOT(b);
+    if (by < NOX_BLD) {
+        g_help[slot] = HELP_TICKS;
+        g_hx[slot] = u_x[by];
+        g_hy[slot] = u_y[by];
+    }
     if (target & NOX_BLD) {
-        b = target & 0x7F;
-        slot = NOX_BSLOT(b);
         if (by < NOX_BLD) {
             g_alarm[slot] = 1;
             g_alx[slot] = u_x[by];

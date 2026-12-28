@@ -29,6 +29,8 @@ extern void nox_mark(nox_u8 part);
 #define NODES 20               /* tiles of a way field worked out in a quiet tick, one less for each act */
 #define FIELDS 6               /* way fields kept */
 #define IDLE 8                 /* ticks between two looks of a unit that stands */
+#define HELP_NEAR 7            /* tiles: so near idle fighters come to help */
+#define HELP_TICKS 12          /* so long a call for help is heard: every idle one looks once in 8 */
 #define FOG_FRESH 3            /* a seen cell stays seen 16 to 32 ticks */
 #define HIVE_MOTES 4
 #define NEAR_BASE 6            /* Mandate and Remnant build within so many tiles of their own */
@@ -73,6 +75,7 @@ extern u8 g_lack[2];
 extern u8 g_ai[2];
 extern u8 g_utop[2], g_btop[2];              /* one past the last used number */
 extern u8 g_alarm[2], g_alx[2], g_aly[2];    /* a building of the side was hit, and by whom */
+extern u8 g_help[2], g_hx[2], g_hy[2];       /* ticks left of a call for help, and where the one who shoots is */
 extern u16 g_rng;
 extern u8 g_third;                           /* the enemy's slot takes things of the third side too */
 extern u8 g_won, g_live;
