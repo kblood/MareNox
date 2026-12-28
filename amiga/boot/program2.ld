@@ -17,13 +17,14 @@ SECTIONS
   ASSERT(SIZEOF(.chip.text) <= 2048, "memory message must fit in four sectors")
   .chip.rodata : {
     *(.rodata.bld_planes) *(.rodata.unit_planes) *(.rodata.bld_masks) *(.rodata.unit_masks)
-    *(.rodata.ground_planes) *(.rodata.ground_dim)
+    *(.rodata.ground_planes) *(.rodata.ground_dim) *(.rodata.ground_mask)
+    *(.rodata.zero16) *(.rodata.sel_mask) *(.rodata.sel_zero) *(.rodata.frame_mask)
   } > chip
   __chip_image_end = .;
   .chip.bss (NOLOAD) : {
     . = ALIGN(4);
     __chip_bss_start = .;
-    *(.bss.scr_bits) *(.bss.copper) *(.bss.pointer_data) *(.bss.raw_words) *(.chip.bss)
+    *(.bss.scr_bits) *(.bss.copper) *(.bss.pointer_data) *(.bss.raw_words) *(.bss.frame_dots) *(.chip.bss)
     . = ALIGN(4);
     __chip_bss_end = .;
   } > chip

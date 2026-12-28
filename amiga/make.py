@@ -66,7 +66,8 @@ DATA_ROOM = 0x40000
 # the symbols the custom chips or the disk's DMA read: they go to the chip part (make.py checks the link map; boot/program2.ld
 # places them by name, the sources are compiled with -fdata-sections)
 CHIP_SYMS = ["scr_bits", "copper", "pointer_data", "raw_words", "bld_planes", "unit_planes", "bld_masks", "unit_masks",
-             "ground_planes", "ground_dim"]
+             "ground_planes", "ground_dim", "ground_mask", "zero16", "sel_mask", "sel_zero", "frame_mask",
+             "frame_dots"]
 LAST_PARTS = {}                                   # the parts of the last game programs, for the memory report
 
 
