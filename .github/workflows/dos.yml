@@ -1,0 +1,57 @@
+# The Mare Nox rules core on DOS: built with Open Watcom v2 (32-bit, DOS/32A extender), run in DOSBox-X
+# without a window or sound, and compared with the same bench built for this host. The picture of the
+# screen is taken from video memory by the program itself (step 2, when dos/view exists).
+name: DOS
+
+on:
+  push:
+    paths: ["dos/**", "core/**", ".github/workflows/dos.yml"]
+  pull_request:
+    paths: ["dos/**", "core/**", ".github/workflows/dos.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Open Watcom v2 snapshot, Current-build release. Pinned by checksum: when the release moves, the check fails
+  # and this line is bumped on purpose (see docs/DOS.md).
+  OW: https://github.com/open-watcom/open-watcom-v2/releases/download/Current-build/ow-snapshot.tar.xz
+  OW_SHA256: 30d72e7ce7012c47e13d45a0b03776ecc49ca2d7ca7a30bc990331d902947a7d
+
+jobs:
+  bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Fetch Open Watcom (only the Linux tools, the DOS headers and libraries)
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/ow.tar.xz" "$OW"
+          echo "$OW_SHA256  $RUNNER_TEMP/ow.tar.xz" | sha256sum -c
+          mkdir -p "$HOME/ow"
+          tar -xJf "$RUNNER_TEMP/ow.tar.xz" -C "$HOME/ow" ./binl64 ./binw ./h ./lib386 ./license.txt
+          chmod +x "$HOME"/ow/binl64/* "$HOME"/ow/binw/dos32a.exe
+          rm -f "$RUNNER_TEMP/ow.tar.xz"
+      - run: sudo apt-get update -q && sudo apt-get install -yq dosbox-x xvfb
+      - name: Build the bench for DOS and for this host
+        env:
+          WATCOM_ROOT: /home/runner/ow
+          CC: gcc
+        run: python3 dos/build.py bench
+      - name: Run the bench in DOSBox-X and compare with the host
+        run: timeout 900 python3 dos/run.py bench
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dos-bench
+          path: |
+            dos/built/*.exe
+            dos/built/b*.txt
+            dos/built/host*.txt
+          if-no-files-found: ignore
