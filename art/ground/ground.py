@@ -33,10 +33,51 @@ def doubled(image):
     return image.resize((image.width * 2, image.height * 2), Image.Resampling.NEAREST)
 
 
+def fine_sand(kind, index):
+    """Keep the bed connected at full loads and expose dust as it thins."""
+    tile = canvas((16, 16), FINE["dust1"])
+    draw = ImageDraw.Draw(tile)
+    dark = kind == "dark"
+    thin = index >= 4
+    phase = index % 4
+    bed = FINE["dust0" if dark else "dust2"]
+    crest = FINE["helium0" if dark else "dust3"]
+    if thin:
+        draw.polygon([(1, 5), (4, 3 + phase), (8, 3), (14, 5), (15, 8),
+                      (12, 10), (9, 10 + phase), (4, 11), (2, 9)], fill=bed)
+        draw.line([(1, 13), (4, 12), (6, 12)], fill=bed)
+        draw.line([(11, 2), (13, 2), (14, 3)], fill=bed)
+    else:
+        draw.rectangle((0, 0, 15, 15), fill=bed)
+        # Small breaks roughen the field's outline without lifting its bed.
+        draw.line([(0, 1 + phase * 3), (1, 2 + phase * 3)], fill=FINE["dust1"])
+        draw.line([(14, 5 - phase), (15, 4 - phase)], fill=FINE["dust1"])
+        draw.point((3 + phase * 2, 15), fill=FINE["dust1"])
+        draw.point((11 - phase * 2, 0), fill=FINE["dust1"])
+    lengths = (3 + phase, 10 + phase % 2, 4 + phase)
+    for band, y in enumerate((3, 7, 11)):
+        if thin and band != 1:
+            continue
+        start = (0, 2 + phase, 15 - lengths[band])[band]
+        end = start + lengths[band]
+        draw.line([(start, y + 1), (start + 2, y + 1), (end - 2, y), (end, y)],
+                  fill=crest)
+        if not dark and not thin:
+            draw.line([(start + 2, y + 2), (end - 2, y + 1)], fill=FINE["dust1"])
+    if dark:
+        draw.point((5 + phase, 8), fill=FINE["helium1"])
+        if not thin:
+            draw.point((12 - phase, 4 + phase), fill=FINE["helium1"])
+            draw.line([(2, 13), (4, 12), (6, 12)], fill=crest)
+    return tile
+
+
 def fine_plain(kind, index):
+    if kind in ("sand", "dark"):
+        return fine_sand(kind, index)
     rng = Random(index + sum(map(ord, kind)) * 29)
     base = FINE["dust1"]
-    tile = canvas((16, 16), base if kind in ("dust", "sand", "dark", "ice") else None)
+    tile = canvas((16, 16), base if kind in ("dust", "ice") else None)
     draw = ImageDraw.Draw(tile)
 
     def shape(points, colour):
@@ -76,18 +117,6 @@ def fine_plain(kind, index):
             draw.line((x - 1, y, x + 1, y - 2), fill=FINE["steel1"])
             draw.point((x + 1, y - 2), FINE["steel2"])
 
-    if kind in ("sand", "dark"):
-        # Low, broken streaks with open dust between them.
-        for _ in range(8 if index < 4 else 4):
-            x, y = rng.randrange(2, 12), rng.randrange(2, 14)
-            length = rng.randrange(2, 5)
-            tone = "dust2" if kind == "sand" else "dust0"
-            draw.line((x, y, x + length - 1, y - 1), fill=FINE[tone])
-            if kind == "dark":
-                draw.point((x + 1, y), FINE["helium0"])
-        if kind == "dark" and index in (0, 2, 5):
-            draw.point((rng.randrange(4, 12), rng.randrange(4, 12)), FINE["helium1"])
-
     for _ in range(3 if kind == "dust" else 2):
         x, y = rng.randrange(1, 15), rng.randrange(1, 14)
         draw.point((x, y), FINE["dust2"])
@@ -104,7 +133,7 @@ def profile(kind, mask, x, y):
     """Signed distance to the joint. The straight ends match opposite edges."""
     x -= 7.5
     y -= 7.5
-    radius = {"rock": 6.5, "rim": 3.2, "wall": 2.7}[kind]
+    radius = {"rock": 7.5, "rim": 3.2, "wall": 2.7}[kind]
     if kind == "wall":
         center = max(abs(x), abs(y)) - radius - 0.4
     else:
@@ -124,17 +153,12 @@ def fine_joint(kind, mask):
             if distance > 1:
                 continue
             slope = profile(kind, mask, x - 1, y - 1) - profile(kind, mask, x + 1, y + 1)
-            grain = (x * 13 + y * 7 + x * y * 3) % 17
             if distance > 0:
                 tone = "black" if kind != "rock" and slope < -0.5 else "dust1"
                 if kind == "wall" and tone == "dust1":
                     continue
             elif kind == "rock":
                 tone = "dust2"
-                if distance > -1 and slope < -0.7:
-                    tone = "dust1"
-                elif grain == 0 and 1 < x < 14 and 1 < y < 14:
-                    tone = "dust1"
             elif kind == "rim":
                 tone = "dust0" if slope < -0.5 else "dust2"
                 if slope > 0.5 and -2.5 < distance < -0.5:
@@ -152,13 +176,16 @@ def fine_joint(kind, mask):
 # Each entry is one letter. Dots take the raster background; v uses colour RAM.
 GRAINS = (
     ".... .... .... .... .... .... .... ....",
-    ".... .... .... .g.. ..k. .... .... ....",
-    ".... .... .k.. .gk. ..k. .... .... ....",
-    ".... .... .... ..g. .... .k.. .... ....",
+    ".... .... .... .gg. gg.. .... .... ....",
+    ".... .... .g.. g... .... .gg. .... ....",
+    ".... .... .... ...g .gg. .... .... ....",
     ".... .... .... .k.. ..v. .... .... ....",
     ".... .... .k.. ..k. .v.. .... .... ....",
     ".... .... .... .v.. .k.. .... .... ....",
     ".... .... .v.. .gv. ..k. .... .... ....",
+    ".... .... .... ..g. .... .... .... ....",
+    ".... .... .... .g.. ..g. .... .... ....",
+    ".... .... .... .g.. ..k. .... .... ....",
 )
 
 # Top-left quadrants, with vertical and horizontal exits toggled in that order.
@@ -222,8 +249,6 @@ def c64_joint(kind, mask):
                         elif kind == "rock":
                             if lit and not (vertical and horizontal):
                                 tone = "grey"
-                            elif x == (1 if i != j else 2) and y == (3 if i else 5):
-                                tone = "black"
                             else:
                                 continue
                         elif lit:
@@ -264,12 +289,12 @@ C64_BOULDERS = (
 )
 
 GRAIN_TILES = {
-    "dust": [(0, 1, 0, 0), (0, 0, 2, 0), (0, 0, 0, 3), (2, 0, 0, 0)],
+    "dust": [(0, 0, 0, 0), (0, 0, 8, 0), (0, 0, 0, 9), (8, 0, 0, 8)],
     "sand": [(1, 3, 1, 3), (3, 1, 2, 1), (1, 2, 3, 1), (3, 1, 1, 2),
              (0, 1, 0, 3), (1, 0, 3, 0), (0, 2, 1, 0), (3, 0, 0, 1)],
     "dark": [(4, 5, 6, 1), (6, 4, 5, 6), (5, 6, 4, 5), (4, 1, 5, 4),
              (0, 4, 6, 0), (5, 0, 0, 4), (0, 6, 4, 0), (6, 0, 0, 5)],
-    "ice": [(0, 7, 7, 0), (7, 0, 1, 7), (0, 7, 1, 7), (7, 1, 7, 0)],
+    "ice": [(0, 7, 7, 0), (7, 0, 10, 7), (0, 7, 10, 7), (7, 10, 7, 0)],
 }
 
 
@@ -325,10 +350,10 @@ SURFACES = {".": "dust", "s": "sand", "h": "sand", "d": "dark", "R": "rock",
             "b": "boulder", "O": "rim", "i": "ice", "W": "wall"}
 
 
-def map_preview(tiles, c64):
+def map_preview(tiles, c64, night_colours):
     size = (8, 16) if c64 else (32, 32)
     w, h = size
-    result = canvas((20 * w, 10 * h), "#777777" if c64 else FINE["dust1"])
+    result = canvas((20 * w, 10 * h), "#7b7b7b" if c64 else FINE["dust1"])
     rng = Random(324)
     for y, row in enumerate(MAP):
         assert len(row) == 20
@@ -347,22 +372,19 @@ def map_preview(tiles, c64):
             if (x, y) in ((16, 3), (14, 8)):
                 result.alpha_composite(tiles["scorch"][index % 4], (x * w, y * h))
     shadow_start = result.height * 2 // 3
-    if c64:
-        remap = {(119, 119, 119, 255): (35, 36, 73, 255),
-                 (178, 178, 178, 255): (119, 119, 119, 255)}
-        for y in range(shadow_start, result.height):
-            for x in range(result.width):
-                pixel = result.getpixel((x, y))
-                result.putpixel((x, y), remap.get(pixel, pixel))
-    else:
-        result.alpha_composite(canvas((result.width, result.height - shadow_start),
-                                      (9, 15, 44, 130)), (0, shadow_start))
+    remap = {tuple(bytes.fromhex(day[1:])) + (255,): tuple(bytes.fromhex(night[1:])) + (255,)
+             for day, night in night_colours.items()}
+    for y in range(shadow_start, result.height):
+        for x in range(result.width):
+            pixel = result.getpixel((x, y))
+            result.putpixel((x, y), remap.get(pixel, pixel))
     return result.resize((result.width * (6 if c64 else 3), result.height * 3),
                          Image.Resampling.NEAREST)
 
 
 def main():
     maps = []
+    night = runpy.run_path(ART.parent / "tools" / "board.py")["NIGHT_COLOURS"]
     for mode in ("fine", "c64"):
         c64 = mode == "c64"
         folder = ART / "ground" / mode
@@ -376,7 +398,8 @@ def main():
             sheet(tiles[kind], layout).save(folder / f"{kind}.png")
         if c64:
             letters(tiles)
-        maps.append(map_preview(tiles, c64))
+        night_colours = {"#7b7b7b": "#2c2b6b", "#b2b2b2": "#7b7b7b"} if c64 else night
+        maps.append(map_preview(tiles, c64, night_colours))
     look = canvas((max(im.width for im in maps), sum(im.height for im in maps) + 12), "#13141c")
     look.paste(maps[0], (0, 0))
     look.paste(maps[1], (0, maps[0].height + 12))
