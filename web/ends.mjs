@@ -85,7 +85,7 @@ if (/Victory|Sejr/i.test(wonTitle)) ok('mission 1 won, the end says: ' + wonTitl
 await shot('won-quorum-1');
 const wonWords = await page.locator('.cmp-end-words').innerText().catch(() => '');
 if (wonWords.trim()) ok('the win has its words: ' + wonWords.replace(/\s+/g, ' ').slice(0, 100)); else miss('no words in the win end box');
-await goBtn(/^Missions$/).click();
+await goBtn(/^To missions$|^Til opgaver$/).click();
 await page.waitForTimeout(500);
 if (await inMenuList()) ok('after a win the list of missions shows'); else miss('no list after the win');
 
@@ -103,7 +103,7 @@ await page.waitForFunction(() => !!document.querySelector('.game-speed') && !doc
 await page.evaluate(() => nox.advance(600)); // a minute of game time: the end box has numbers
 await page.evaluate(() => nox.end(false));
 await endTitle();
-await goBtn(/^Missions$/).click();
+await goBtn(/^To missions$|^Til opgaver$/).click();
 await throughStory(60000, 'defeat', inMenuList);          // a lost mission plays the defeat scene, then the list
 await page.waitForTimeout(300);
 
