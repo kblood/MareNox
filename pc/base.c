@@ -135,3 +135,9 @@ void base_palette(void)
 #include "gen/words.c"
 
 const char *word(int w) { return w >= 0 && w < W_COUNT ? WORDS[w][lang ? 1 : 0] : "?"; }
+
+const char *cell_name(int bld, int k)
+{
+    const char *full = bld ? NAME_BLD(k) : NAME_UNIT(k);
+    return txt_w(full) <= CELL_NAME_DOTS ? full : bld ? SHORT_BLD(k) : SHORT_UNIT(k);
+}

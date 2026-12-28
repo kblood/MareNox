@@ -597,3 +597,131 @@ da = "Gem og forlad"
 [leave_leave]
 en = "Leave"
 da = "Forlad"
+
+# Short names for a war panel cell that is too narrow for the full name (CELL_NAME_DOTS dots, see pc/base.c cell_name).
+[short_mote]
+en = "Mote"
+da = "Støv."
+[short_spark]
+en = "Spark"
+da = "Gnist"
+[short_stilt]
+en = "Stilt"
+da = "Stylte"
+[short_lance]
+en = "Lance"
+da = "Lanse"
+[short_watcher]
+en = "Watch."
+da = "Øje"
+[short_relay]
+en = "Relay"
+da = "Relæ"
+[short_hauler]
+en = "Hauler"
+da = "Høster"
+[short_trooper]
+en = "Troop."
+da = "Astro."
+[short_bulwark]
+en = "Bulw."
+da = "Bolv."
+[short_petrel]
+en = "Petrel"
+da = "Storm."
+[short_mender]
+en = "Mender"
+da = "Lapper"
+[short_hopper]
+en = "Hopper"
+da = "Hopper"
+[short_borer]
+en = "Borer"
+da = "Bor"
+[short_rider]
+en = "Rider"
+da = "Rytter"
+[short_ox]
+en = "Ox"
+da = "Okse"
+[short_thrower]
+en = "Throw."
+da = "Kaster"
+[short_mole]
+en = "Mole"
+da = "Muld."
+[short_whisper]
+en = "Whisp."
+da = "Hvisk."
+[short_core]
+en = "Core"
+da = "Kernen"
+[short_mast]
+en = "Mast"
+da = "Mast"
+[short_petals]
+en = "Petals"
+da = "Solbl."
+[short_hive]
+en = "Hive"
+da = "Bist."
+[short_foundry]
+en = "Forge."
+da = "Støb."
+[short_lattice]
+en = "Latt."
+da = "Gitter"
+[short_thorn]
+en = "Thorn"
+da = "Torn"
+[short_glass]
+en = "Glass"
+da = "Glas"
+[short_landing]
+en = "Land."
+da = "Landi."
+[short_panels]
+en = "Panels"
+da = "Panel."
+[short_refinery]
+en = "Refin."
+da = "Raff."
+[short_barracks]
+en = "Barr."
+da = "Kaser."
+[short_bay]
+en = "Bay"
+da = "Værk."
+[short_pad]
+en = "Pad"
+da = "Dæk"
+[short_gatekeeper]
+en = "Gate."
+da = "Portv."
+[short_driver]
+en = "Driv."
+da = "Stenk."
+[short_minehead]
+en = "Mine."
+da = "Minen"
+[short_shaft]
+en = "Shaft"
+da = "Skakt"
+[short_kettle]
+en = "Kettle"
+da = "Kedel"
+[short_burrow]
+en = "Burrow"
+da = "Hule"
+[short_yard]
+en = "Scrap."
+da = "Skrot."
+[short_den]
+en = "Den"
+da = "Smugh."
+[short_nailer]
+en = "Nailer"
+da = "Sømmer"
+[short_hammer]
+en = "Hamm."
+da = "Dybh."

@@ -16,7 +16,9 @@ def main():
     rows += [(f"BLD{i}", b) for i, b in enumerate(roster["buildings"].values())]
     rows += [(f"WHAT_U{i}", words[f"what_{k}"]) for i, k in enumerate(roster["units"])]    # what each one is for, 40 letters
     rows += [(f"WHAT_B{i}", words[f"what_{k}"]) for i, k in enumerate(roster["buildings"])]
-    rows += [(k.upper(), w) for k, w in words.items() if not k.startswith("what_")]
+    rows += [(f"SHORT_U{i}", words[f"short_{k}"]) for i, k in enumerate(roster["units"])]    # the name in a war panel cell when the full one does not fit
+    rows += [(f"SHORT_B{i}", words[f"short_{k}"]) for i, k in enumerate(roster["buildings"])]
+    rows += [(k.upper(), w) for k, w in words.items() if not k.startswith(("what_", "short_"))]
     for k, w in rows:
         for t in (w["en"], w["da"]):
             assert set(t) <= known, f"{k}: a letter the font has not in {t!r}"

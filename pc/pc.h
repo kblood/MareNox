@@ -78,6 +78,10 @@ extern u8 lang;                           /* 0 English, 1 Danish */
 const char *word(int w);                  /* W_* in the language */
 #define NAME_UNIT(k) word(W_UNIT0 + (k))
 #define NAME_BLD(k) word(W_BLD0 + (k))
+#define SHORT_UNIT(k) word(W_SHORT_U0 + (k))     /* the short names of pc/words.toml (short_KIND), for a cell too narrow for the full one */
+#define SHORT_BLD(k) word(W_SHORT_B0 + (k))
+#define CELL_NAME_DOTS 36                       /* the name in a war panel cell: at most this many dots wide */
+const char *cell_name(int bld, int k);          /* the name a cell shows: the full name when it fits, else the short one */
 
 /* ---- where things stand on the screen ---- */
 #define MAP_X 0

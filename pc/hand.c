@@ -26,7 +26,7 @@
 #define HAND_LIST_Y 116             /* the list: two columns, rows of 42 dots, two rows shown (the last row ends on the last line) */
 #define HAND_CELL0 241              /* x of the first column; the second starts HAND_COLW dots on */
 #define HAND_COLW 40
-#define HAND_CELL 38                /* a cell is this wide: the name (when it fits, 36 dots), the picture 24 high, then the price */
+#define HAND_CELL 38                /* a cell is this wide: the name (at most CELL_NAME_DOTS dots, a short one when the full is wider), the picture 24 high, then the price */
 #define HAND_ROW 42                 /* a row: the name 7 high, 1 gap, the picture at 8..31, the price at 33..40 */
 #define HAND_NAME_Y 0
 #define HAND_ICON_Y 8
@@ -1002,9 +1002,8 @@ static void list_draw(void)
         if (idx == hover_item) frame(x - 1, y - 1, HAND_CELL + 2, HAND_ROW - 1, COL(P_WHITE));
         if (it->act == ACT_PLACE && it->kind == placing) frame(x - 1, y - 1, HAND_CELL + 2, HAND_ROW - 1, COL(P_GREEN1));
         view_icon(isb, it->kind, x + 7, y + HAND_ICON_Y, 24, 24, it->reason != RS_NONE);
-        name = item_name(it);
-        if (it->act != ACT_AIM && txt_w(name) <= HAND_CELL - 2)          /* a name that fits is in its cell; the rest is in item_tag */
-            txt(x + (HAND_CELL - txt_w(name)) / 2 - 1, y + HAND_NAME_Y, name, COL(P_WHITE));
+        name = cell_name(isb, it->kind);                 /* every cell has a name: the full one, or the short one when it is too wide */
+        txt(x + (HAND_CELL - txt_w(name)) / 2 - 1, y + HAND_NAME_Y, name, COL(P_WHITE));
         if (it->act == ACT_AIM) continue;
         sand = it->act == ACT_MAKE ? nox_u_sand[it->kind] : nox_b_sand[it->kind];
         he = it->act == ACT_MAKE ? nox_u_helium[it->kind] : nox_b_helium[it->kind];
