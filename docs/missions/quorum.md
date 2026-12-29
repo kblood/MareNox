@@ -167,6 +167,10 @@ timetable = """
 600 say wave
 780 unit 4 trooper @wave
 780 march @hive
+840 unit 3 trooper @wave
+840 march @hive
+900 unit 2 trooper @wave
+900 march @hive
 """
 [places]
 core = [24, 4]
@@ -193,11 +197,12 @@ What happens (the timetable above):
 - 300 s: a Remnant borer is put at `field`. The words say it takes sand from the tiles within 2, and that nothing is seen.
 - 420 s: a Mandate barracks stands at `barracks`.
 - 600 s and 780 s: four troopers come out at `wave`, 2 tiles south of the barracks, and march for the hive. They do not appear on the barracks tile.
+- 840 s and 900 s: three more troopers, then two, come out at `wave` and march for the hive. The fight goes on after the barracks falls.
 - The shadow: `night` 0 at the start. The file has no other shadow line.
 
 ### Words
 
-- Task. EN: "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold core until the clock is at 0." DA: "Byg et støberi på støv ved bistaden.|Ødelæg alle Mandatets bygninger.|Hold kernen til uret er nul."
+- Task. EN: "Build a foundry on dust by the hive.|Destroy every Mandate building.|Keep them down until the clock is 0." DA: "Byg et støberi på støv ved bistaden.|Ødelæg alle Mandatets bygninger.|Hold dem nede til uret er nul."
 - Briefing 1 (scenes/quorum-2.scene). EN: "The Mandate is down on the rock.|They want the dark sand's helium.|We count them, then we stop them." DA: "Mandatet er landet på klippen.|De vil have helium fra mørkt sand.|Vi tæller dem, så stopper vi dem."
 - Briefing 2 (scenes/quorum-2.scene). EN: "Sparks swarm. Keep three together.|Fast beats long, long beats heavy,|heavy beats fast. Learn that first." DA: "Gnister i flok. Hold tre sammen.|Hurtig slår lang, lang slår tung,|tung slår hurtig. Lær det først."
 - Briefing 3 (scenes/quorum-2.scene). EN: "Stilts in front, sparks beside.|Put the foundry on dust by the hive.|Thorns guard what you have." DA: "Stylter forrest, gnister ved siden.|Sæt støberiet på støv ved bistaden.|Torne vogter det, du har."

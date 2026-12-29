@@ -61,6 +61,10 @@ timetable = """
 600 say wave
 780 unit 4 trooper @wave
 780 march @hive
+840 unit 3 trooper @wave
+840 march @hive
+900 unit 2 trooper @wave
+900 march @hive
 """
 [places]
 core = [24, 4]
@@ -74,8 +78,8 @@ wave = [2, 17]
 en = "No Mandate base until the clock is at 0"
 da = "Intet Mandat, til uret er nul"
 [task]
-en = "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold core until the clock is at 0."
-da = "Byg et støberi på støv ved bistaden.|Ødelæg alle Mandatets bygninger.|Hold kernen til uret er nul."
+en = "Build a foundry on dust by the hive.|Destroy every Mandate building.|Keep them down until the clock is 0."
+da = "Byg et støberi på støv ved bistaden.|Ødelæg alle Mandatets bygninger.|Hold dem nede til uret er nul."
 [won]
 en = "Their three buildings are gone.|We count zero Mandate buildings."
 da = "Deres tre bygninger er væk.|Vi tæller nul Mandat-bygninger."
