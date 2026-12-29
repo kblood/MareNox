@@ -217,9 +217,11 @@ orders as the profile disks without reading the timer around each part of the re
 - **The story** (`game/scene.c`): pictures, words, waits, the choices and the music call; the parts, faces and effects are not drawn.
 - **Sound**: `game/sfx.c` has the three calls (tune, effect, frame); the tunes are named at their places
   (`title`, `briefing`, `calm`, `battle`, `victory`, `defeat`).
-- **The start** (run 52415219414, from power on): the program is read, unpacked and running at 22.6 s on the A500 with 1 MB and
-  12.9 s on the A1200; the title stands at 27.9 s and 17.2 s (47.7 s and 26.7 s before the disk reader waited by the beam and
-  a track was whole after one read). About 11 s of it is the emulator's AROS ROM. `TITLE_LIMIT` in `make.py` fails a slower start.
+- **The start** (runs 52415219414 and 52415886736, from power on): the title stands at 27.9 s and 34.3 s on the A500 with 1 MB,
+  and at 17.2 s on the A1200 (47.7 s and 26.7 s before the disk reader waited by the beam and a track was whole after one read).
+  The program is read, unpacked and running at 22.6 s and 29.0 s (A500), 12.9 s (A1200). The two builds differ by some 500 bytes:
+  the reads by the ROM (AROS in the emulator) take a different time on the A500 by where the parts lie on the disk.
+  `TITLE_LIMIT` in `make.py` fails a slower start.
 - **Loading** shows stripes as the title files arrive. The first mission loads the scene table, and the scene player
   reads pictures as it needs them.
 - **CI** writes the screen state to told word 60, the language to 61 and the disk busy flag to 62. The campaign test waits
