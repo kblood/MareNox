@@ -577,6 +577,9 @@ timetable = """
 0    unit 1 trooper @north
 0    attack @north
 60   say ortiz
+180  unit 2 trooper @south
+180  attack @ramp
+180  say ramp
 300  say soon
 390  dust 8,14
 390  say gap
@@ -587,6 +590,7 @@ base = [4, 2]
 burrowat = [8, 2]
 sand = [10, 6]
 ramp = [10, 18]
+south = [10, 22]
 s1 = [8, 10]
 s2 = [24, 10]
 north = [12, 10]
@@ -596,13 +600,13 @@ north = [12, 10]
 - Start: `borer` x2, `rider` x2, `ox` x1, `minehead` x1, `burrow` x1, `shaft` x2, 400 sand.
 - Allowed units: `borer`, `rider`, `ox`.
 - Allowed buildings: `minehead`, `shaft`, `burrow`, `yard`, `kettle`, `den`.
-- Places: `base` (4, 2), `burrowat` (8, 2), `sand` (10, 6), `ramp` (10, 18), `s1` (8, 10), `s2` (24, 10), `north` (12, 10)
+- Places: `base` (4, 2), `burrowat` (8, 2), `sand` (10, 6), `ramp` (10, 18), `south` (10, 22), `s1` (8, 10), `s2` (24, 10), `north` (12, 10)
 - Win: `at 1 ledger @s1`: the ledger is within 2 tiles of shaft 1 before the clock ends.
 - Lose: `gone 1 ledger`, `time 1200`: the ledger is lost, or the clock ends first.
 - Day and hour: D7 14:00, Dark Sand edge, the Corvane ramp. Night 0. Third side: `third = true`.
 - Task
-  - da: "Ryd astronauten nord for randen.|Randåbningen åbner. Vent på den.|Så går hovedbogen ind i skakt 1."
-  - en: "Clear the trooper north of the rim.|The rim gap will open. Wait for it.|Then the ledger goes into shaft 1."
+  - da: "Vent på, at randåbningen åbner.|Så går hovedbog-oksen til skakt 1.|Ryd astronauten nord for randen."
+  - en: "Wait for the rim gap to open.|Then the ledger ox goes to shaft 1.|Clear the trooper north of the rim."
 - Briefing (Signe Marr)
   - screen 1, da: "Hovedbogen står på rampen.|Corvane skriver os ned også.|Vi tager den."
   - screen 1, en: "The ledger sits on the ramp.|Corvane writes us down too.|We take it."
@@ -620,10 +624,12 @@ north = [12, 10]
   - en: "The ledger is lost.|It stays with Corvane."
 - What the places are: `base` the minehead; `burrowat` the burrow; `sand` where the borers are sent; `ramp` the Corvane ramp, held by the Mandate's four troopers, where the ledger starts; `s1` shaft 1 north of the rim gap, the goal; `s2` shaft 2 north of the rim, east; `north` the Mandate guard north of the rim gap.
 - Start, Mandate, at 0 s: `trooper` 4 at `ramp`, attacking, and `trooper` 1 at `north`, attacking. The ledger is an ox in the file, named `ledger`.
-- Enemy (Mandate): the timetable above gives the times. The four troopers hold the ramp. The trooper at `north` stands on the far side of the rim, where the rim gap is closed until 390 s; our army has to clear it first. The army makes six riders before it attacks the north guard. The crate that a hauler carries is not in the core. The Hammer is in the core; this file does not use it.
+- Enemy (Mandate): the timetable above gives the times. The four troopers hold the ramp. At 180 s two more troopers come to `south`, open ground south of the ramp, and attack `ramp`. The trooper at `north` stands on the far side of the rim, where the rim gap is closed until 390 s; our army has to clear it first. The army makes six riders before it attacks the north guard. The crate that a hauler carries is not in the core. The Hammer is in the core; this file does not use it.
 - Events (the words said, from the timetable)
   - 60 s, da: "Ortiz: I henhold til aftalen|faktureres havet."
   - 60 s, en: "Ortiz: As per our agreement,|the sea is billed."
+  - 180 s, da: "To astronauter går til rampen.|Hold hovedbogen tilbage."
+  - 180 s, en: "Two troopers go to the ramp.|Keep the ledger back."
   - 300 s, da: "Randåbningen åbner snart.|Hold hovedbogen på rampen."
   - 300 s, en: "The rim gap will open soon.|Keep the ledger on the ramp."
   - 390 s, da: "Randåbningen er åben.|Før hovedbogen nordpå nu."
