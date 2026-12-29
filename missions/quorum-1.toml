@@ -2,11 +2,11 @@
 foe = "mandate"
 night = 0
 sand = 500
-clock = 800
+clock = 448
 buildings = ["hive", "petals"]
 units = ["mote"]
 win = ["helium 200"]
-lose = ["time 800", "gone 1 core"]
+lose = ["time 448", "gone 1 core"]
 map = """
 ................
 .rrrrrr....rrrr.
@@ -50,7 +50,7 @@ timetable = """
 300 dust 26,24
 300 say south
 360 say north
-510 say shadow
+390 say shadow
 """
 [places]
 core = [4, 26]
@@ -86,5 +86,5 @@ da = "En høster fra Mandatet kommer op.|Den tager sand ved marken.|Intet her ka
 en = "The south rows are dust now.|The hauler has taken them.|Work the north half."
 da = "De sydligste rækker er støv nu.|Høsteren har taget dem.|Arbejd på den nordlige halvdel."
 [say.shadow]
-en = "The shadow is on the field's south.|Petals give nothing in it.|Motes see one tile less."
-da = "Skyggen er nu over markens syd.|Solblade giver intet der.|Støvfnuggene ser et felt mindre."
+en = "The shadow is on the south edge now.|Petals give nothing in it.|Motes see one tile less."
+da = "Skyggen er nu ved sydkanten.|Solblade giver intet der.|Støvfnuggene ser et felt mindre."

@@ -25,17 +25,17 @@ Conventions used below:
 
 ## Q1. Kernen lander / The core lands
 
-- Day and hour: D1 05:00 (WORLD section 1). Length: 10 min (median, ordinary person).
+- Day and hour: D1 05:00 (WORLD section 1). Length: 7 min (median, ordinary person).
 - Place: Dark Sand, south edge. Kind: collect. Base: core. New: the field, the hive and the mote.
 
 ```toml
 foe = "mandate"
-clock = 800
+clock = 448
 buildings = ["hive", "petals"]
 units = ["mote"]
 win = ["helium 200"]
 hold = 0                     # the file gives none: 0
-lose = ["time 800", "gone 1 core"]
+lose = ["time 448", "gone 1 core"]
 map = """
 ................
 .rrrrrr....rrrr.
@@ -70,26 +70,26 @@ timetable = """
 300 dust 26,24
 300 say south
 360 say north
-510 say shadow
+390 say shadow
 """
 [places]
 core = [4, 26]
 road = [24, 29]
 ```
 
-- Clock: 800 s on the screen. It ends nothing; `time 800` in Lose ends the mission.
+- Clock: 448 s on the screen (the clock steps by 8). It ends nothing; `time 448` in Lose ends the mission.
 - Start: `core` x1 at its place. 500 sand, 0 helium.
 - Allowed units: `mote`.
 - Allowed buildings: `hive`, `petals`.
 - Places: `core` (4, 26), `road` (24, 29). The core lands on dust. The road is on the south edge, where the Mandate hauler comes up.
 - Win: `helium 200` in the bank.
-- Lose: `time 800`, or `gone 1 core`.
+- Lose: `time 448`, or `gone 1 core`.
 
 What happens (the timetable above):
 - 0 s: only the core stands. The Mandate counts from orbit; nothing of theirs is on the ground.
 - 240 s: a Mandate hauler comes up to the road and moves to 24, 24, at the field's edge.
 - 300 s: six 2 x 2 blocks of dark sand in the field's south row (x 16 to 27, y 24 and 25) become dust. The motes must work the north half.
-- The shadow: `night` 0 at the start. It moves one tile row north every 8 s; at 510 s the shadow is on the field's south, and petals give nothing in it.
+- The shadow: `night` 0 at the start, and the band of dark rows moves on by itself. At 390 s the shadow is on the south edge (rows 28 to 31, as the status shows), and petals give nothing in it.
 - Outside the signal a mote moves at two thirds of its pace; it does not stop. The say at 100 s (`missions/quorum-1.toml`) says so too: beyond the signal, motes are slow.
 
 ### Words
@@ -107,7 +107,7 @@ What happens (the timetable above):
 - At 240 s, say `hauler`. EN: "A Mandate hauler comes up south.|It takes sand at the field's edge.|Nothing here can stop it yet." DA: "En høster fra Mandatet kommer op.|Den tager sand ved marken.|Intet her kan stoppe den endnu."
 - At 300 s, say `south`. EN: "The south rows are dust now.|The hauler has taken them.|Work the north half." DA: "De sydligste rækker er støv nu.|Høsteren har taget dem.|Arbejd på den nordlige halvdel."
 - At 360 s, say `north`. EN: "The hauler still stands on the edge.|Count the north half, and fast." DA: "Høsteren står stadig ved kanten.|Tæl den nordlige halvdel, hurtigt."
-- At 510 s, say `shadow`. EN: "The shadow is on the field's south.|Petals give nothing in it.|Motes see one tile less." DA: "Skyggen er nu over markens syd.|Solblade giver intet der.|Støvfnuggene ser et felt mindre."
+- At 390 s, say `shadow`. EN: "The shadow is on the south edge now.|Petals give nothing in it.|Motes see one tile less." DA: "Skyggen er nu ved sydkanten.|Solblade giver intet der.|Støvfnuggene ser et felt mindre."
 - Won. EN: "Two hundred helium in the bank.|We count it." DA: "200 helium i banken.|Vi tæller det."
 - Lost. EN: "The count is short.|We count again." DA: "Tællingen er for lav.|Vi tæller igen."
 
