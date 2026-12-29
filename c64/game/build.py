@@ -7,7 +7,7 @@ Makes c64/game/built/marenox.crt, an EasyFlash cartridge, and marenox.map. The b
   0-3    the program, $0800 to $BFFF; the upper half of bank 0 is the boot code
   4-..   the pictures (pack.py), 256 records a bank
   then   one bank of words, letters, maps and sprites, one of the routines that move the map a letter ($8000) and of the
-         hand: joystick, mouse, keys, pointer ($A000)
+         hand: joystick, mouse, keys, pointer ($A000), followed by the computer player ($A500)
   then   one bank a tune: the player at $8000, the tune at $A000 (music.ld)
   then   the film player (../film), $0800 to $3FFF, and what it shows (../film/pack.py)
   bank 47 the flash driver (flashdrv.s): the save sectors 6 and 7 of both chips (banks 48 to 63) are kept free for records
@@ -37,6 +37,7 @@ STACK = 0xC400                            # the C stack grows down from here (li
 STACK_BYTES = 192                         # what it may use: 69 at most in test.py; the rest is the program's memory
 STACK_GUARD = 16
 HAND_AT = 0xA000                          # joystick, mouse and keys (hand.s): the upper half of the scrolling's bank
+AI_AT = 0xA500                            # the AI decision code, after the hand
 FLASH_DRV_BANK = 47                       # flash.h: the driver's bank, after the game's
 FLASH_DRV_SIZE = 240                      # flash.h: $0200 to $02EF
 SAVE_SECTORS = (6, 7)                     # 64 KB sectors of both chips: 8 banks each (sector s is banks 8s to 8s+7)
@@ -57,6 +58,23 @@ def run(*cmd):
 def symbols(elf):
     text = subprocess.run([tool("llvm-nm"), str(elf)], check=True, capture_output=True, text=True).stdout
     return {p[2]: int(p[0], 16) for p in (line.split() for line in text.splitlines()) if len(p) == 3}
+
+
+def ai_code(elf, sym):
+    """Check that ROM code only refers directly to addresses it can see with $01 at $36."""
+    relocs = subprocess.run([tool("llvm-readelf"), "-Wr", elf], check=True, capture_output=True, text=True).stdout
+    blocks = relocs.split("\n\n")
+    entries = next(block for block in blocks if block.startswith("Relocation section '.rela.ai' "))
+    for line in entries.splitlines()[2:]:
+        _, _, _, value, name, sign, addend = line.split()
+        at = (int(value, 16) + int(sign + addend, 16)) & 0xFFFF
+        if name != ".ai" and (0xA000 <= at < 0xC000 or at >= 0xE000):
+            raise SystemExit(f"AI ROM references hidden {name} at ${at:04x}: {line.strip()}")
+    run(tool("llvm-objcopy"), "-O", "binary", "-j", ".ai", elf, OUT / "ai.bin")
+    ai = (OUT / "ai.bin").read_bytes()
+    assert AI_AT <= sym["ai_tick_rom"] < AI_AT + len(ai), "AI entry is outside ROM"
+    print(f"AI: {len(ai)} of {0xC000 - AI_AT} ROM bytes ({0xC000 - AI_AT - len(ai)} free)")
+    return ai
 
 
 def music():
@@ -273,8 +291,8 @@ def main():
                           "-Oz", "-Wl,-mllvm,-inline-threshold=0",      # 2 KB less and as fast
                           "-I", HERE, *include, "-I", PACK, "-I", ROOT / "core", "-DNOX_MISSIONS", "-DNOX_MISSION_FAR", "-DNOX_SAVE_FIELDS",
                           "-DNOX_COLD=__attribute__((noinline,section(\".cold\")))", "-DNOX_LATE=__attribute__((noinline,section(\".late\")))",
-                          "-DNOX_COLD_DATA=__attribute__((section(\".colddata\")))",
-                          "-Wl,--no-check-sections")
+                          "-DNOX_COLD_DATA=__attribute__((section(\".colddata\")))", "-DNOX_AI_ROM",
+                          "-Wl,--no-check-sections,--emit-relocs")
         film = pool.submit(program, "film", entries, FILM / "link.ld", [FILM / "film.c", FILM / "low.s"], "-I", FILM, *include)
         (image, sym), (film_image, film_sym) = war.result(), film.result()
     run(tool("llvm-objcopy"), "-O", "binary", "-j", ".cold", "-j", ".resume", OUT / "marenox.bin.elf", OUT / "cold.bin")
@@ -283,7 +301,10 @@ def main():
     late = (OUT / "late.bin").read_bytes()
     assert sym["f_dir"] == 0xE000 and sym["s_fog"] == 0xF800, "link.ld: the ways to $EC00, then the late code"
     assert len(shifts) <= BANK // 2, f"the scrolling has {len(shifts)} bytes: $8000 to $9FFF, then the hand"
-    shifts = shifts.ljust(BANK // 2, b"\xff") + hand(sym)
+    hand_code = hand(sym)
+    assert len(hand_code) <= AI_AT - HAND_AT, "the hand overlaps AI ROM"
+    ai = ai_code(OUT / "marenox.bin.elf", sym)
+    shifts = shifts.ljust(BANK // 2, b"\xff") + hand_code.ljust(AI_AT - HAND_AT, b"\xff") + ai
     b = boot(begin=sym["_start"], begin_film=film_sym["_start"], BANK_FILM=film_at)
     full = image.ljust(0xB800, b"\0")
     assert len(full) == 0xB800, f"the program has {len(image)} bytes"

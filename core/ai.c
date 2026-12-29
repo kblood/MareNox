@@ -6,6 +6,14 @@
  * decides (docs/BALANCE.md, Round 5 and Round 7). */
 #include "nox_int.h"
 
+#ifdef NOX_AI_ROM
+#include "ai_rom.h"
+#else
+#define AI_ROM
+#define AI_PLACE static
+#define AI_CALL(name) name
+#endif
+
 #define END NOX_NONE
 static const u8 PLAN[3][19] = {
     {NOX_B_CORE, NOX_B_HIVE, NOX_B_FOUNDRY, NOX_B_PETALS, NOX_B_THORN, NOX_B_HIVE, NOX_B_PETALS, NOX_B_LATTICE, NOX_B_THORN,
@@ -109,7 +117,7 @@ void nox_tune(nox_u8 i, nox_u16 v)
 #endif
 
 /* What the plan wants next: counts what stands or is being built. */
-static u8 plan_next(u8 slot)
+AI_ROM static u8 plan_next(u8 slot)
 {
     static u8 have[NOX_NBLDS];
     const u8 *p = PLAN[g_side[slot]];
@@ -161,7 +169,7 @@ static void aim_place(u8 slot, u8 kind)
 }
 
 /* Tries a few places round that; a street of one tile stays free round every house. */
-static void try_place(u8 slot, u8 kind)
+AI_PLACE void try_place(u8 slot, u8 kind)
 {
     u8 n, m, x, y, w, h, bx, by, ok;
     u16 t;
@@ -203,7 +211,7 @@ static void try_place(u8 slot, u8 kind)
 }
 
 /* It saves for the next house while it has few houses, or more fighters than houses. */
-static void saves(u8 slot, u8 next)
+AI_ROM static void saves(u8 slot, u8 next)
 {
     u8 k, n = 0;
     for (k = 0; k < NOX_NUNITS; k++) {
@@ -215,7 +223,7 @@ static void saves(u8 slot, u8 next)
 }
 
 /* The next idle house makes something. */
-static void make_some(u8 slot)
+AI_ROM static void make_some(u8 slot)
 {
     u8 b, k = NOX_NONE, i, u;
     for (i = (u8)(g_btop[slot] - (slot ? NOX_BPS : 0)); i; i--) {
@@ -245,7 +253,7 @@ static void make_some(u8 slot)
             if (nox_u_role[u] != NOX_ROLE_COLLECTOR && g_sand[slot] < nox_u_sand[u] + a_save[slot]) {
                 continue;
             }
-            if (nox_make(b, u)) {
+            if (AI_CALL(nox_make)(b, u)) {
                 a_pick[slot] = u;
                 return;
             }
@@ -254,19 +262,19 @@ static void make_some(u8 slot)
 }
 
 /* The big weapon goes off as soon as it is ready, at any building of the enemy. */
-static void big_weapon(u8 slot, u8 x, u8 y)
+AI_ROM static void big_weapon(u8 slot, u8 x, u8 y)
 {
     u8 b = slot ? NOX_BPS : 0;
     for (; b < g_btop[slot]; b++) {
         if (b_kind[b] != NOX_NONE && b_chg[b] && !b_left[b]) {
-            nox_fire(b, x, y);
+            AI_CALL(nox_fire)(b, x, y);
         }
     }
 }
 
 /* Whether the first wave may go now: at once against a computer; against a person from FIRSTT on, or earlier for normal's
  * computer with EARLY_F fighters (all, idle or not) from EARLY_T on. */
-static u8 may_wave(u8 slot, u8 all)
+AI_ROM static u8 may_wave(u8 slot, u8 all)
 {
     if (g_ai[slot ^ 1] || g_tick >= ((nox_u16)FIRSTT[a_level[slot]] << 4)) {
         return 1;
@@ -274,7 +282,7 @@ static u8 may_wave(u8 slot, u8 all)
     return a_level[slot] == 1 && g_tick >= EARLY_T && all >= EARLY_F;
 }
 
-static void army(u8 slot)
+AI_ROM static void army(u8 slot)
 {
     u8 u = slot ? NOX_UPS : 0, end = g_utop[slot], n = 0, all = 0, x, y = 0, k, b, e, i;
     if (g_alarm[slot]) {
@@ -294,7 +302,7 @@ static void army(u8 slot)
         /* any building of the enemy, another one each time */
         b = slot ? 0 : NOX_BPS;
         e = g_btop[slot ^ 1];
-        i = a_level[slot] == 2 ? 0 : (u8)(random8() & 7);
+        i = a_level[slot] == 2 ? 0 : (u8)(AI_CALL(random8)() & 7);
         x = NOX_NONE;
         for (k = b; k < e; k++) {
             if (b_kind[k] != NOX_NONE) {
@@ -331,12 +339,12 @@ static void army(u8 slot)
     for (; u < end; u++) {
         k = u_kind[u];
         if (k != NOX_NONE && nox_u_damage[k] && u_mode[u] == NOX_STOP && u_tgt[u] == NOX_NONE) {
-            unit_goto(u, NOX_ATTACK, x, y);
+            AI_CALL(unit_goto)(u, NOX_ATTACK, x, y);
         }
     }
 }
 
-void ai_tick(u8 slot)
+AI_ROM void ai_tick(u8 slot)
 {
     u8 k, b;
     if (!a_level[slot] && ((u8)g_tick & 0xE0)) {
@@ -360,7 +368,7 @@ void ai_tick(u8 slot)
             if ((g_side[slot] != NOX_SIDE_REMNANT || c_unit[NOX_U_BORER] > g_nb[slot] || c_unit[NOX_U_BORER] > 6) &&
                 g_sand[slot] >= nox_b_sand[k] && g_he4[slot] >= (u16)(nox_b_helium[k] << 2) &&
                 g_nb[slot] < NOX_BPS) {
-                try_place(slot, k);
+                AI_CALL(try_place)(slot, k);
                 if (!a_try[slot]) {
                     return;
                 }

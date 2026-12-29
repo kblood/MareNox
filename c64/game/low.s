@@ -170,6 +170,48 @@ shift:
 	sta $01
 	rts
 
+; The AI runs in ROMH; $36 leaves $8000-$9FFF in RAM. The IRQ sees the KERNAL vector as with $37
+; and restores both the CPU port and bank_now. Calls back into the rules need the ordinary RAM map.
+.globl ai_tick
+ai_tick:
+	tax
+	lda bank_now
+	pha
+	txa                     ; only A carries an argument
+	ldx #BANK_SHIFT
+	stx bank_now
+	stx $de00
+	ldx #$36
+	stx $01
+	jsr ai_tick_rom
+	ldx #$35
+	stx $01
+	pla
+	sta bank_now
+	sta $de00
+	rts
+
+.macro ai_ram name
+	.globl ai_ram_\name
+ai_ram_\name:
+	pha
+	lda #$35
+	sta $01
+	pla
+	jsr \name
+	pha
+	lda #$36
+	sta $01
+	pla
+	rts
+.endm
+
+ai_ram nox_make
+ai_ram nox_fire
+ai_ram random8
+ai_ram unit_goto
+ai_ram try_place
+
 ; the machine starts again, with what lies at $0334 (boot.s); below $1000, for only that memory stays in sight
 leave:
 	sei
