@@ -244,9 +244,6 @@ static void save_war(int mission)
     }
 }
 
-/* The end of a war, in a box over the map: Victory or Defeat, the time used, the units made and lost; a lost war gives the
-   reason and the goal's progress. The choices: a won mission with a next one (Next, then To missions), a won one without (Go on),
-   a lost mission (Try again, To missions), a free war (Go on). Esc gives the last choice. Returns the code for the campaign. */
 /* The end box's lines: at most this many (the box_text array of war_end). A line past the last is not added. The most a box has
    is 7: the head, the draw line (a free war only, which has no mission text), time, built, lost, one or two lines of the reason,
    and the goal. */
@@ -263,6 +260,9 @@ static int end_line(struct box_text *lines, int nl, const nox_u8 *s, int n, int 
     return nl + 1;
 }
 
+/* The end of a war, in a box over the map: Victory or Defeat, the time used, the units made and lost; a lost war gives the
+   reason and the goal's progress. The choices: a won mission with a next one (Next, then To missions), a won one without (Go on),
+   a lost mission (Try again, To missions), a free war (Go on). Esc gives the last choice. Returns the code for the campaign. */
 static int war_end(int res, const nox_u8 *blob, int idx)
 {
     static nox_u8 head[24], drawn[48], t_time[40], t_made[40], t_lost[40], why[160], goal[48], t_row[3][32];
