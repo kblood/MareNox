@@ -456,6 +456,14 @@ async function tipPictures() {
           const { context, page } = await openPage(viewport, `test=1&lang=${lang}&a=0&b=1&map=0&seed=1&ticks=${ticks}`, mobile);
           const said = await msgsOf(page);
           check(said.includes(word), `${name} ${tag}: the line says "${word}" (${said})`);
+          // the line is on the screen (the panel scrolls: a line under the build list is out of sight)
+          const onScreen = await page.evaluate((w) => {
+            const m = [...document.querySelectorAll('.mn-msg')].find((e) => e.textContent === w);
+            if (!m) return false;
+            const r = m.getBoundingClientRect();
+            return r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth;
+          }, word);
+          check(onScreen, `${name} ${tag}: the line is on the screen, not below the fold`);
           await shot(page, `${name}-${tag}.png`);
           await context.close();
         }
