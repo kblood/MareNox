@@ -338,7 +338,7 @@ static void army(u8 slot)
 
 void ai_tick(u8 slot)
 {
-    u8 k, b;
+    u8 k, b, end;
     if (!a_level[slot] && ((u8)g_tick & 0xE0)) {
         return;
     }
@@ -349,10 +349,17 @@ void ai_tick(u8 slot)
     case 0:
     case 2:
         if (!a_known[slot]) {
+            /* its home is the first of its own buildings that stands (number 0 is not always placed yet) */
             b = slot ? NOX_BPS : 0;
-            a_hx[slot] = b_x[b];
-            a_hy[slot] = b_y[b];
-            a_known[slot] = 1;
+            end = (u8)(b + NOX_BPS);
+            while (b < end && b_kind[b] == NOX_NONE) {
+                b++;
+            }
+            if (b < end) {
+                a_hx[slot] = b_x[b];
+                a_hy[slot] = b_y[b];
+                a_known[slot] = 1;
+            }
         }
         k = plan_next(slot);
         if (k != END) {
