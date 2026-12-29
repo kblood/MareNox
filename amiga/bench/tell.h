@@ -30,10 +30,14 @@
 #define TELL_SOUND_EFFECT 86
 #define TELL_SOUND_DMA 87
 #define TELL_LEAVE 88               /* the leave box: 1 shown, then 2 Leave, 3 Go on, 4 Esc (the test waits for these) */
+#define TELL_SAVE_COUNT 89
+#define TELL_SAVE_RESTORED 90
+#define TELL_DISK_ERROR 91
+#define TELL_MISSION 92              /* mission index plus one */
 
 enum {
     ST_LOADING = 1, ST_TITLE, ST_SIDES, ST_MISSIONS, ST_STORY, ST_GOAL, ST_WAR,
-    ST_WON, ST_LOST, ST_FREE, ST_FREEWAR, ST_HELP, ST_NOMEM, ST_INTRO, ST_TASK, ST_END
+    ST_WON, ST_LOST, ST_FREE, ST_FREEWAR, ST_HELP, ST_NOMEM, ST_INTRO, ST_TASK, ST_END, ST_DISK_ERROR
 };
 
 extern nox_u16 told[TELL_WORDS];

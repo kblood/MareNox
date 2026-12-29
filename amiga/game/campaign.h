@@ -17,6 +17,7 @@ extern nox_u8 won[3][6];
 
 /* The mission's blob from the disk (campaign_files.py: the rules, the map, the words), or NULL when it is not made. */
 const nox_u8 *camp_mission(int idx);
+int camp_mission_available(int idx);
 
 /* A mission blob's parts: the rules, and the map (256 bytes). Returns 0 when the blob is bad. */
 int camp_parts(const nox_u8 *blob, const nox_u8 **rules, const nox_u8 **map);

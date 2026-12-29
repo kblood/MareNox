@@ -458,7 +458,8 @@ def game_sources(campaign, sound=False):
     if not campaign:
         return stub + common + loader + [game / "war_check.c", CORE / "mission.c"] + core_sources()
     return (stub + common + loader + [game / "ui.c", game / "scene.c", game / "scene_pic.c",
-                               game / "campaign.c", game / "main.c", CORE / "mission.c"] + core_sources())
+                               game / "campaign.c", game / "main.c", HERE / "disk" / "save.c",
+                               CORE / "mission.c"] + core_sources())
 
 
 NOMEM_LINES = [                    # the message on a machine with 512 KB only: (row, text); English, then Danish
@@ -807,7 +808,7 @@ def player_orders():
         return "".join("key %s\nrun 40\n" % code for _ in range(times))
     gap = "run %d\n" % PLAYER_GAP
     lines = ["# the player: boot, title, Danish, mission 1 of each side (story, briefing, war), then the free war on easy, 6 minutes",
-             "run 7000", "picture title-en 1",
+             wait_state("title", 0), "picture title-en 1",
              keys("4D", 3) + keys("44") + "run 60\npicture title-da 1",           # Language: Danish
              keys("4C", 3) + keys("44") + "run 60\npicture sides-da 1",           # Campaign: the three sides
              keys("44") + "run 60\npicture missions-quorum-da 1"]               # Quorum's six missions
@@ -818,7 +819,8 @@ def player_orders():
         lines.append(keys("44") + wait + "picture %s-story-1 1\n" % side)     # mission 1
         lines.append(leave_scene() + "run 60\n" + gap + "picture %s-task-1 1\n" % side)  # the story is left: the task page
         lines.append(keys("44") + "run 60\n" + gap + "picture %s-goal-1 1\n" % side)      # Return passes the task: the goal page
-        lines.append(keys("44") + "run 60\n" + gap + "picture %s-war-2 1\n" % side)
+        lines.append(wait_state("goal") + f"picture {side}-briefing-end 1\nkey 44\ntold 60 7 500\n"
+                     + f"picture {side}-war-ready 1\n" + gap + f"picture {side}-war-2 1\n")
         lines.append(gap + "picture %s-war-3 1\n" % side)
         lines.append(gap + "picture %s-war-4 1\n" % side)
         lines.append(keys("45") + keys("4C") + keys("44") + "run 60\npicture %s-after-esc-missions 1\n" % side)   # Esc, Up, Return: Leave
@@ -944,10 +946,12 @@ def game():
     print("war: %s, the A500's chip part %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (war_adf.name, war_size, war_memory, len(values)))
     adf, file_size, memory = make_adf("campaign-test", game_sources(True, sound=True),
-                                      ["-DCAMP_TEST", "-DNOX_MISSIONS", "-DWAR_ART_FILES", *sound_flags], packed, two=True)
+                                      ["-DCAMP_TEST", "-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DNOX_SAVE_WRITE", *sound_flags],
+                                      packed, two=True, saving=True)
     print("campaign test: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(True, sound=True),
-                                      ["-DNOX_MISSIONS", "-DWAR_ART_FILES", *sound_flags], packed, two=True)
+                                      ["-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DNOX_SAVE_WRITE", *sound_flags],
+                                      packed, two=True, saving=True)
     print("game: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     memory_report("mare-nox-amiga-a500")
     size_table(packed)
@@ -1092,6 +1096,25 @@ def check_pictures(text, pictures):
     for name in pictures:
         if not re.search(rf"[\d.]+ s: {name}, ", text):
             sys.exit("the test did not reach %s:\n%s" % (name, text))
+
+
+def check_player(text):
+    """The player script must reach each war within 500 PAL fields of leaving its briefing."""
+    title = re.search(r"([\d.]+) s: title-en,", text)
+    if not title or float(title[1]) > TITLE_GOAL:
+        sys.exit(f"the title missed the {TITLE_GOAL} s goal:\n{text}")
+    print(f"player: title ready at {title[1]} s")
+    for side in ("quorum", "mandate", "remnant"):
+        begin = re.search(rf"([\d.]+) s: {side}-briefing-end,", text)
+        ready = re.search(rf"([\d.]+) s: {side}-war-ready,", text)
+        if not begin or not ready:
+            sys.exit(f"{side} did not reach the war after the briefing:\n{text}")
+        seconds = float(ready[1]) - float(begin[1])
+        print(f"player: {side} mission ready {seconds:.2f} s after the briefing")
+        if seconds > 10:
+            sys.exit(f"{side} took over 10 s to enter the war")
+    if re.search(r"`[^`]*`: (it is|waited too long|there are no)", text) or "fault:" in text:
+        sys.exit("the player run failed:\n" + text)
 
 
 def check_view(text):
@@ -1329,6 +1352,18 @@ def main(argv):
         return
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "campaign":
         return check_campaign(Path(argv[3]).read_text(errors="replace"))
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "player":
+        return check_player(Path(argv[3]).read_text(errors="replace"))
+    save_checks = {
+        "save-first": (["saved"], "save: settings and a mission win wrote two copies"),
+        "save-restart": (["continue", "continued-war"], "save: cold boot restored Danish, sound level 6 and Quorum 2 through Continue"),
+        "save-protected": (["protected"], "save: the protected disk was refused and the player went on without saving"),
+    }
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] in save_checks:
+        pictures, message = save_checks[argv[2]]
+        check_pictures(Path(argv[3]).read_text(errors="replace"), pictures)
+        print(message)
+        return
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "warui":
         return check_warui(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 5 and argv[2] == "bench":

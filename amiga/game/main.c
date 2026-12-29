@@ -1,6 +1,5 @@
 /* The game on the Amiga (main.c): the title with the logo, the campaign (the sides, six missions each: the briefing, the war,
-   the win or the loss), the free war, how to play, and the language (English or Danish). The progress is kept while the
-   machine is on. Plain C89. */
+   the win or the loss), the free war, how to play, and the language (English or Danish). Plain C89. */
 #include "../../core/nox.h"
 #include "../bench/tell.h"
 #include "../disk/floppy_hw.h"
@@ -24,6 +23,8 @@ static const char *const VICTORY[3] = {"quorum-victory", "mandate-victory", "rem
 
 static int lang;                     /* 0 English, 1 Danish */
 static int intro_seen, scenes_ready;
+static int scene_skip, scene_restart;
+static const nox_u8 *scenes_file;
 static int free_side = 0, free_foe = 1, free_map = 0, free_level = 0;
 static nox_u16 pal[32];              /* 0..15 the story's colours, 16..20 the logo's, the rest black */
 static const nox_u8 *title_pic, *logo_pic;
@@ -45,7 +46,7 @@ static int load_all(void)
     int r;
     dk_hold(1);
     r = load_files();
-    dk_hold(0);
+    if (!r) dk_hold(0);              /* keep the motor on for the save-track read */
     return r;
 }
 
@@ -115,17 +116,97 @@ static void menu_screen(void)
     ui_clear_text();
 }
 
-/* A scene: it draws over the menus' screen, so the next menu paints it all again. */
-static void scene(const char *name, int state)
-{
-    scene_play(name, lang, state);
-    full_paint = 1;
-}
-
 static void row_word(struct ui_row *row, int id, int ok)
 {
     row->s = txt_word(id, lang, &row->n);
     row->ok = ok;
+}
+
+/* A single prompt for a disk operation. The picture above the text stays in place. */
+static int disk_problem(int status, int saving)
+{
+    struct ui_row rows[2];
+    int at = 0, n, word;
+    const nox_u8 *s;
+    scr_palette(pal, 0);
+    scr_night(0, 0);
+    ui_clear_text();
+    word = saving ? AW_DK_WRITE : AW_DK_READ;
+    s = txt_word(word, lang, &n);
+    ui_centre(157, 1, s, n);
+    if (status == SAVE_NO_DISK) word = AW_DK_NO_DISK;
+    if (status == SAVE_WRONG_DISK) word = AW_DK_WRONG_DISK;
+    if (status == SAVE_PROTECTED) word = AW_DK_PROTECTED;
+    if (status == SAVE_VERIFY) word = AW_DK_VERIFY;
+    if (status != SAVE_IO) {
+        s = txt_word(word, lang, &n);
+        ui_centre(175, 15, s, n);
+    }
+    row_word(&rows[0], AW_M_RETRY, 1);
+    row_word(&rows[1], saving ? AW_DK_SKIP_SAVE : AW_M_GO_ON, 1);
+    told[TELL_DISK_ERROR] = (nox_u16)status;
+    return ui_menu(rows, 2, &at, 196, ST_DISK_ERROR) == UI_CHOSEN && at == 0;
+}
+
+static void save_progress(void)
+{
+    SaveData progress;
+    int side, k, r;
+    for (side = 0; side < SAVE_SIDES; side++)
+        for (k = 0; k < SAVE_MISSIONS; k++)
+            progress.won[side][k] = won[side][k];
+    progress.lang = (nox_u8)lang;
+    progress.sound = (nox_u8)sfx_volume();
+    do {
+        r = dk_progress_write(&progress);
+        if (r == SAVE_OK) {
+            told[TELL_SAVE_COUNT]++;
+            return;
+        }
+    } while (disk_problem(r, 1));
+}
+
+static void restore_progress(void)
+{
+    SaveData progress;
+    int side, k, r, found;
+    do {
+        r = dk_progress_read(&progress, &found);
+        if (r == SAVE_OK) {
+            if (found) {
+                for (side = 0; side < SAVE_SIDES; side++)
+                    for (k = 0; k < SAVE_MISSIONS; k++)
+                        won[side][k] = progress.won[side][k];
+                lang = progress.lang;
+                war_set_lang(lang);
+                sfx_set_volume(progress.sound);
+                told[TELL_SAVE_RESTORED] = 1;
+            }
+            return;
+        }
+    } while (disk_problem(r, 0));
+}
+
+static int retry_scene(int status)
+{
+    if (scene_skip) return 0;
+    scene_restart = disk_problem(status, 0);
+    scene_skip = !scene_restart;
+    in_cancel();
+    return scene_restart;
+}
+
+/* Retry a failed asset before the scene can cache it as missing. Restart to repaint behind the prompt. */
+static void scene(const char *name, int state)
+{
+    scene_skip = 0;
+    do {
+        scene_restart = 0;
+        dk_retry = retry_scene;
+        scene_play(name, lang, state);
+        dk_retry = 0;
+    } while (scene_restart);
+    full_paint = 1;
 }
 
 /* The row text: a word with the number, then a space and a second word (for a mission's status). Returns the length. */
@@ -192,9 +273,15 @@ static void scene_mission(char *out, int side, int k)
 }
 
 /* The war's pictures are read while the briefing stands (ui_page), so that the war begins without the wait. */
-static void read_art(void)
+static int read_art(void)
 {
-    (void)war_art();
+    int repaint = 0;
+    do {
+        dk_clear_error();
+        if (war_art()) return repaint;
+        repaint = 1;
+    } while (disk_problem(dk_error() ? dk_error() : SAVE_IO, 0));
+    return -1;
 }
 
 /* One mission and the ones after it while they are won: the story, the briefing, the war, the win or the loss. */
@@ -202,22 +289,30 @@ static void play_from(int side, int k)
 {
     char name[24];
 
-    if (!scenes_ready) {
-        scenes_ready = scene_load(dk_file("scenes", 0)) == 0;
+    while (!scenes_ready) {
+        dk_clear_error();
+        if (!scenes_file) scenes_file = dk_file("scenes", 0);
+        scenes_ready = scene_load(scenes_file) == 0;
+        if (!scenes_ready && !disk_problem(dk_error() ? dk_error() : SAVE_IO, 0))
+            return;
     }
     for (;;) {
-        const nox_u8 *blob = camp_mission(side * 6 + k);
+        const nox_u8 *blob;
         const nox_u8 *s;
         int n, r;
 
+        told[TELL_MISSION] = (nox_u16)(side * 6 + k + 1);
+        do {
+            dk_clear_error();
+            blob = camp_mission(side * 6 + k);
+        } while (!blob && disk_problem(dk_error() ? dk_error() : SAVE_IO, 0));
+        if (!blob) return;
         if (!intro_seen) {
             intro_seen = 1;
             scene("intro", ST_INTRO);
         }
         scene_mission(name, side, k);
         scene(name, ST_STORY);
-        if (!blob)
-            return;
         sfx_tune("briefing");
         scr_palette(pal, 0);                     /* a scene left early may have faded its colours to black, or be in a shadow */
         scr_night(0, 0);
@@ -229,6 +324,8 @@ static void play_from(int side, int k)
         ui_clear_text();
         if (s && ui_page(s, n, ST_GOAL))
             return;
+        if (read_art() < 0)
+            return;
         r = camp_mission_war(blob, side * 6 + k, (nox_u16)scr_frames());
         full_paint = 1;
         menu_screen();
@@ -239,7 +336,10 @@ static void play_from(int side, int k)
             scene("defeat", ST_LOST);
             return;
         }
-        won[side][k] = 1;
+        if (!won[side][k]) {
+            won[side][k] = 1;
+            save_progress();
+        }
         sfx_tune(VICTORY[side]);
         scene_name(name, "win", SIDE_KEY[side]);
         scene(name, ST_WON);
@@ -252,7 +352,7 @@ static void play_from(int side, int k)
                 scene("end-hidden", ST_STORY);
             return;
         }
-        if (!camp_mission(side * 6 + k + 1))
+        if (!camp_mission_available(side * 6 + k + 1))
             return;
         k++;
     }
@@ -268,7 +368,7 @@ static void side_menu(int side)
         menu_screen();
         for (k = 0; k < 6; k++) {
             int reached = k == 0 || won[side][k - 1];
-            int made = camp_mission(side * 6 + k) != 0;
+            int made = camp_mission_available(side * 6 + k);
             int status = !made ? AW_M_NOTYET : won[side][k] ? AW_M_WON : reached ? AW_M_TODO : AW_M_LOCKED;
             int len = row_mission(text[k], sizeof text[k], k + 1, status);
             rows[k].s = text[k];
@@ -321,6 +421,8 @@ static void free_menu(void)
         if (r == UI_BACK)
             return;
         if (r == UI_CHOSEN && at == 4) {
+            if (read_art() < 0)
+                continue;
             camp_free_war(free_side, free_foe, free_map, free_level, (nox_u16)scr_frames());
             full_paint = 1;
             menu_screen();
@@ -368,13 +470,29 @@ static void how_to(void)
     full_paint = 1;
 }
 
+/* Continue the side with the most consecutive wins and a mission still open. */
+static int next_mission(void)
+{
+    int side, k, next = -1, best = 0;
+    for (side = 0; side < SAVE_SIDES; side++) {
+        for (k = 0; k < SAVE_MISSIONS && won[side][k]; k++)
+            ;
+        if (k > best && k < SAVE_MISSIONS && camp_mission_available(side * SAVE_MISSIONS + k)) {
+            best = k;
+            next = side * SAVE_MISSIONS + k;
+        }
+    }
+    return next;
+}
+
 static void title_menu(void)
 {
-    struct ui_row rows[5];
+    struct ui_row rows[6];
     struct txt_arg volume;
-    int at = 0, r;
+    int at = 0, r, dirty = 0;
 
     for (;;) {
+        int next = next_mission();
         menu_screen();
         sfx_tune("title");
         row_word(&rows[0], AW_M_CAMPAIGN, 1);
@@ -388,22 +506,31 @@ static void title_menu(void)
         volume.sn = 0;
         rows[4].n = txt_format(text[4], sizeof text[4], rows[4].s, rows[4].n, &volume, 1);
         rows[4].s = text[4];
+        row_word(&rows[5], AW_M_CONTINUE, next >= 0);
         told[TELL_LANG] = (nox_u16)lang;
-        r = ui_menu(rows, 5, &at, ROW_Y, ST_TITLE);
+        r = ui_menu(rows, 6, &at, ROW_Y, ST_TITLE);
         if (at == 4 && (r == UI_CHOSEN || r == UI_LEFT || r == UI_RIGHT)) {
             int change = r == UI_LEFT ? -1 : 1;
             sfx_set_volume((sfx_volume() + change + 9) % 9);
-        } else if (r == UI_CHOSEN) {
+            dirty = 1;
+        } else if (at == 3 && r == UI_CHOSEN) {
+            lang = !lang;
+            war_set_lang(lang);
+            dirty = 1;
+        } else if (r == UI_BACK || r == UI_CHOSEN) {
+            if (dirty) {
+                save_progress();
+                dirty = 0;
+            }
+            if (r == UI_BACK) continue;
             if (at == 0)
                 campaign_menu();
             else if (at == 1)
                 free_menu();
             else if (at == 2)
                 how_to();
-            else {
-                lang = !lang;
-                war_set_lang(lang);
-            }
+            else if (at == 5 && next >= 0)
+                play_from(next / SAVE_MISSIONS, next % SAVE_MISSIONS);
         }
     }
 }
@@ -430,6 +557,8 @@ int main(void)
     if (!load_all())
         for (;;)
             scr_frame();
+    restore_progress();
+    dk_hold(0);
     title_menu();
     return 0;
 }

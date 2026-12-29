@@ -216,6 +216,12 @@ int in_key(void)
     return code;
 }
 
+void in_cancel(void)
+{
+    keys[0] = KEY_ESC;
+    keys_n = 1;
+}
+
 void in_flush(void)
 {
     int i;

@@ -41,9 +41,21 @@ def glyphs(text):
     return bytes(glyph(ch) for ch in text)
 
 
+DISK_WORDS = {
+    "dk_read": {"en": "Could not read the game file.", "da": "Spilfilen kunne ikke læses."},
+    "dk_write": {"en": "Could not save your progress.", "da": "Spillet kunne ikke gemmes."},
+    "dk_no_disk": {"en": "Insert the Mare Nox disk in DF0.", "da": "Sæt Mare Nox-disken i DF0."},
+    "dk_wrong_disk": {"en": "This is the wrong disk.", "da": "Det er den forkerte disk."},
+    "dk_protected": {"en": "The disk is write-protected.", "da": "Disken er skrivebeskyttet."},
+    "dk_verify": {"en": "The disk did not read back the save.", "da": "Det gemte spil kunne ikke læses."},
+    "dk_skip_save": {"en": "Go on without saving", "da": "Fortsæt uden at gemme"},
+}
+
+
 def words_ids():
     """The keys of pc/words.toml in their order, the ids the Amiga's code uses (words_ids.h)."""
-    return list(tomllib.loads((ROOT / "pc" / "words.toml").read_text(encoding="utf-8")).items())
+    words = tomllib.loads((ROOT / "pc" / "words.toml").read_text(encoding="utf-8"))
+    return list(words.items()) + list(DISK_WORDS.items())
 
 
 def words_header():

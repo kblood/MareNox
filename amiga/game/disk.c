@@ -1,5 +1,6 @@
 /* The files of the disk for the game, and the memory they are read into (disk.h). Plain C89. */
 #include "../disk/floppy_hw.h"
+#include "../disk/floppy.h"
 #include "../disk/loader.h"
 #include "../bench/tell.h"
 #include "disk.h"
@@ -14,6 +15,18 @@
 static nox_u8 *data_next;
 static unsigned long data_left;
 static int hold;                         /* 1 while a group of loads runs (dk_hold): the motor stays on between them */
+static int file_error;
+int (*dk_retry)(int error);
+
+void dk_clear_error(void) { file_error = 0; }
+int dk_error(void) { return file_error; }
+
+static void record_error(int status)
+{
+    if (status)
+        file_error = status == NOX_LOAD_NO_DISK ? SAVE_NO_DISK :
+                     status == NOX_LOAD_BAD_DISK ? SAVE_WRONG_DISK : SAVE_IO;
+}
 
 void dk_start(void)
 {
@@ -38,11 +51,14 @@ void *dk_alloc(unsigned long n)
 int dk_size(const char *name, unsigned long *size)
 {
     int r;
-    told[TELL_BUSY] = 1;
-    r = nox_file_size(name, size);
-    told[TELL_BUSY] = 0;
-    if (!hold)
-        nox_floppy_idle();                  /* the directory was read: the motor goes off as after a load */
+    do {
+        told[TELL_BUSY] = 1;
+        r = nox_file_size(name, size);
+        record_error(r);
+        told[TELL_BUSY] = 0;
+        if (!hold || (r && dk_retry))
+            nox_floppy_idle();
+    } while (r && dk_retry && dk_retry(file_error));
     return r;
 }
 
@@ -58,11 +74,14 @@ int dk_load(const char *name, void *dest, unsigned long room, unsigned long *siz
 {
     unsigned long got = 0;
     int r;
-    told[TELL_BUSY] = 1;
-    r = nox_file_load(name, dest, room, &got);
-    told[TELL_BUSY] = 0;
-    if (!hold)
-        nox_floppy_idle();
+    do {
+        told[TELL_BUSY] = 1;
+        r = nox_file_load(name, dest, room, &got);
+        record_error(r);
+        told[TELL_BUSY] = 0;
+        if (!hold || (r && dk_retry))
+            nox_floppy_idle();
+    } while (r && dk_retry && dk_retry(file_error));
     if (size)
         *size = got;
     return r;
@@ -75,9 +94,137 @@ const nox_u8 *dk_file(const char *name, unsigned long *size)
     if (dk_size(name, &n) != NOX_LOAD_OK)
         return 0;
     mem = (nox_u8 *)dk_alloc(n ? n : 1);
-    if (!mem)
+    if (!mem) {
+        record_error(NOX_LOAD_NO_ROOM);
         return 0;
-    if (dk_load(name, mem, n, size) != NOX_LOAD_OK)
+    }
+    if (dk_load(name, mem, n, size) != NOX_LOAD_OK) {
+        data_left += (unsigned long)(data_next - mem);
+        data_next = mem;
         return 0;
+    }
     return mem;
 }
+
+#ifdef NOX_SAVE_WRITE
+static int matches(const unsigned char *a, const unsigned char *b, unsigned int n)
+{
+    while (n--)
+        if (*a++ != *b++)
+            return 0;
+    return 1;
+}
+
+static int read_progress_track(unsigned char *track, unsigned char *got)
+{
+    static const unsigned char mark[] = SAVE_MARK;
+    int r, i, any = 0;
+    r = nox_floppy_save_read(track, got);
+    if (r != SAVE_OK)
+        return r;
+    for (i = 0; i < NOX_SECTORS; i++)
+        any |= got[i];
+    if (!any)
+        return SAVE_IO;
+    if ((got[SAVE_MARK_FIRST] && matches(track + SAVE_MARK_FIRST * SAVE_SECTOR, mark, sizeof mark)) ||
+        (got[SAVE_MARK_SECOND] && matches(track + SAVE_MARK_SECOND * SAVE_SECTOR, mark, sizeof mark)))
+        return SAVE_OK;
+    return SAVE_WRONG_DISK;
+}
+
+static void clean_sector(unsigned char *to)
+{
+    int i;
+    for (i = 0; i < SAVE_SECTOR; i++)
+        to[i] = 0;
+}
+
+static void clean_invalid(unsigned char *track, const unsigned char *got)
+{
+    if (!got[SAVE_FIRST]) clean_sector(track + SAVE_FIRST * SAVE_SECTOR);
+    if (!got[SAVE_SECOND]) clean_sector(track + SAVE_SECOND * SAVE_SECTOR);
+}
+
+static void progress_done(void)
+{
+    nox_floppy_idle();
+    told[TELL_BUSY] = 0;
+}
+
+int dk_progress_read(SaveData *progress, int *found)
+{
+    unsigned char *track = nox_load_scratch();
+    unsigned char got[NOX_SECTORS];
+    unsigned long count;
+    int r, slot;
+    *found = 0;
+    told[TELL_BUSY] = 1;
+    r = read_progress_track(track, got);
+    if (r == SAVE_OK) {
+        clean_invalid(track, got);
+        *found = save_pick(track + SAVE_FIRST * SAVE_SECTOR, track + SAVE_SECOND * SAVE_SECTOR,
+                           progress, &count, &slot);
+    }
+    progress_done();
+    return r;
+}
+
+int dk_progress_write(const SaveData *progress)
+{
+    static const unsigned char mark[] = SAVE_MARK;
+    unsigned char *track = nox_load_scratch();
+    unsigned char *a = track + SAVE_FIRST * SAVE_SECTOR, *b = track + SAVE_SECOND * SAVE_SECTOR;
+    unsigned char got[NOX_SECTORS], old[SAVE_SECTOR], next[SAVE_SECTOR];
+    unsigned long count = 0;
+    SaveData previous;
+    int slot, target, i, j, r;
+
+    told[TELL_BUSY] = 1;
+    r = read_progress_track(track, got);
+    if (r != SAVE_OK) goto done;
+    clean_invalid(track, got);
+    (void)save_pick(a, b, &previous, &count, &slot);
+    target = save_target(a, b);
+    count = (count + 1) & 0xFFFFFFFFUL;
+    if (!count) count = 1;
+    save_pack(progress, count, next);
+    for (i = 0; i < SAVE_SECTOR; i++) {
+        old[i] = target ? a[i] : b[i];
+        (target ? b : a)[i] = next[i];
+    }
+    for (i = 0; i < NOX_SECTORS; i++) {
+        unsigned char *sector = track + i * SAVE_SECTOR;
+        if (i == SAVE_FIRST || i == SAVE_SECOND) continue;
+        clean_sector(sector);
+        if (i == SAVE_MARK_FIRST || i == SAVE_MARK_SECOND)
+            for (j = 0; j < (int)sizeof mark; j++) sector[j] = mark[j];
+    }
+    r = nox_floppy_save_write(track, target);
+    if (r != SAVE_OK) goto done;
+    r = read_progress_track(track, got);
+    if (r != SAVE_OK) {
+        if (r != SAVE_NO_DISK) r = SAVE_VERIFY;
+        goto done;
+    }
+    for (i = 0; i < NOX_SECTORS; i++) {
+        const unsigned char *sector = track + i * SAVE_SECTOR;
+        const unsigned char *expect = 0;
+        int n = 0;
+        if (i == SAVE_FIRST) { expect = target ? old : next; n = SAVE_SECTOR; }
+        if (i == SAVE_SECOND) { expect = target ? next : old; n = SAVE_SECTOR; }
+        if (i == SAVE_MARK_FIRST || i == SAVE_MARK_SECOND) { expect = mark; n = sizeof mark; }
+        if (!got[i] || (n && !matches(sector, expect, (unsigned int)n))) {
+            r = SAVE_VERIFY;
+            goto done;
+        }
+        for (j = n; j < SAVE_SECTOR; j++)
+            if (sector[j]) {
+                r = SAVE_VERIFY;
+                goto done;
+            }
+    }
+done:
+    progress_done();
+    return r;
+}
+#endif

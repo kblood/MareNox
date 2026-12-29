@@ -16,25 +16,36 @@
 nox_u8 won[3][6];
 
 static const nox_u8 *blobs[CAMP_MISSIONS];           /* kept once read */
-static int tried[CAMP_MISSIONS];
 static const nox_u8 MAIN[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
+
+static void mission_name(char *name, int idx)
+{
+    static const char NAME[] = "mission-00";
+    int i;
+    for (i = 0; i < 11; i++) name[i] = NAME[i];
+    name[8] = (char)('0' + idx / 10);
+    name[9] = (char)('0' + idx % 10);
+}
+
+int camp_mission_available(int idx)
+{
+    char name[12];
+    unsigned long size;
+    if (idx < 0 || idx >= CAMP_MISSIONS) return 0;
+    if (blobs[idx]) return 1;
+    mission_name(name, idx);
+    return dk_size(name, &size) == 0;
+}
 
 const nox_u8 *camp_mission(int idx)
 {
-    static const char NAME[] = "mission-00";
     char name[12];
-    unsigned long size;
-    int i;
 
     if (idx < 0 || idx >= CAMP_MISSIONS)
         return 0;
-    if (!tried[idx]) {               /* read once: a missing one is not looked for again */
-        tried[idx] = 1;
-        for (i = 0; i < 11; i++)
-            name[i] = NAME[i];
-        name[8] = (char)('0' + idx / 10);
-        name[9] = (char)('0' + idx % 10);
-        blobs[idx] = dk_file(name, &size);
+    if (!blobs[idx]) {
+        mission_name(name, idx);
+        blobs[idx] = dk_file(name, 0);
     }
     return blobs[idx];
 }
@@ -230,7 +241,7 @@ static int war_end(int res, const nox_u8 *blob, int idx)
     }
 
     if (res == CAMP_WON && idx >= 0) {
-        has_next = idx % 6 < 5 && camp_mission(idx + 1) != 0;
+        has_next = idx % 6 < 5 && camp_mission_available(idx + 1);
         if (has_next) {
             nums[0] = idx % 6 + 2;
             rows[nr].s = t_row[nr];
