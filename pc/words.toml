@@ -775,3 +775,6 @@ da = "%s: opgaver"
 [story_keys]
 en = "Enter: next. Esc: skip."
 da = "Enter: næste. Esc: spring over."
+[r_night]
+en = "No sun in the night band"
+da = "Ingen sol i natbæltet"
