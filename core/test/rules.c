@@ -461,6 +461,74 @@ static void repairs(void)
     rule("and the computer's flag", nox_checksum() != s0);
 }
 
+/* the refusals of the review: an order or a hit that is not one, or a goal on the wall, does nothing; a draw is a draw */
+static void refusals(void)
+{
+    u8 u, t, c, d;
+    u16 s0;
+
+    fresh(0, 1, 0);
+    nox_put_bld(NOX_B_CORE, 3, 3);
+    nox_put_bld(NOX_B_LANDING, 26, 27);
+    u = nox_put_unit(NOX_U_HAULER, 10, 10);
+    t = nox_put_unit(NOX_U_TROOPER, 10, 12);
+    nox_order(u, NOX_MOVE, 0, 5);
+    rule("a goal on the first column is refused", u_mode[u] == NOX_STOP && u_tx[u] == 10);
+    nox_order(u, NOX_ATTACK, 5, 31);
+    rule("on the last row too", u_mode[u] == NOX_STOP && u_tx[u] == 10);
+    nox_order(u, NOX_MOVE, 31, 31);
+    rule("and in the corner", u_mode[u] == NOX_STOP);
+    s0 = (u16)nox_checksum();
+    nox_order(u, NOX_STOP, 0, 0);
+    rule("a stop needs no goal", u_mode[u] == NOX_STOP && nox_checksum() == s0);
+    nox_order(u, NOX_MOVE, 1, 1);
+    rule("a goal just inside the wall is taken", u_mode[u] == NOX_MOVE && u_tx[u] == 1 && u_ty[u] == 1);
+    nox_field(0, 0, 5);
+    rule("a rally point on the wall is refused", b_fx[0] != 0 || b_fy[0] != 5);
+    nox_field(0, 7, 8);
+    rule("and inside it is kept", b_fx[0] == 7 && b_fy[0] == 8);
+
+    nox_order(u, 3, 12, 12);
+    rule("an order above attack does nothing (no mode the core keeps for itself)", u_mode[u] == NOX_MOVE && u_mode[u] < NOX_UNDER);
+    nox_order(u, 200, 12, 12);
+    rule("nor a code of 200", u_mode[u] == NOX_MOVE);
+
+    s0 = (u16)nox_checksum();
+    nox_hit(t, (u8)(NOX_UNITS + 5));
+    rule("a hit on a unit number that is not a unit is refused", nox_checksum() == s0 && u_prey[t] == NOX_NONE);
+    nox_hit(t, NOX_NONE);
+    rule("nor on NONE", nox_checksum() == s0);
+    nox_hit(t, (u8)(NOX_BLD | 100));
+    rule("nor on a building number that is not one", nox_checksum() == s0);
+    c = nox_put_unit(NOX_U_TROOPER, 20, 20);
+    nox_hit(t, c);
+    rule("a hit on a unit that stands is taken", u_prey[t] == c);
+    d = (u8)(NOX_BLD | 0);
+    nox_hit(t, d);
+    rule("and on a building that stands", u_prey[t] == d);
+
+    rule("a kind that does not exist cannot be built", nox_can_build(200, 15, 15) == 0 && nox_can_build(NOX_NBLDS, 15, 15) == 0);
+    nox_level(0, 9);
+    rule("a level that does not exist is refused (and nothing breaks)", sound());
+
+    /* both lose their last building in the same tick: a draw; one side only: the other wins */
+    fresh(0, 1, 0);
+    nox_put_bld(NOX_B_CORE, 3, 3);
+    nox_put_bld(NOX_B_LANDING, 26, 27);
+    run(1);
+    hurt(NOX_BLD | 0, 255, NOX_NONE);
+    hurt(NOX_BLD | NOX_BPS, 255, NOX_NONE);
+    run(1);
+    rule("both lose their last building in one tick: a draw", nox_winner() == NOX_DRAW);
+    fresh(0, 1, 0);
+    nox_put_bld(NOX_B_CORE, 3, 3);
+    nox_put_bld(NOX_B_LANDING, 26, 27);
+    run(1);
+    hurt(NOX_BLD | NOX_BPS, 255, NOX_NONE);
+    run(1);
+    rule("only the Mandate loses: the Quorum wins", nox_winner() == NOX_SIDE_QUORUM && sound());
+}
+
 int main(void)
 {
     fights();
@@ -468,6 +536,7 @@ int main(void)
     work();
     tricks();
     repairs();
+    refusals();
     printf("%d wrong\n", bad);
     return bad;
 }

@@ -18,7 +18,7 @@ every machine; `nox_checksum()` tells it. A tick is a tenth of a second. `nox.h`
 | `missions.py` -> `missions.h` | from `missions/*.toml`; it also plays them (`missions/README.md`) |
 | `tables.py` -> `tables.h`, `tables.c` | from `rules/roster.toml` |
 | `maps/*.txt`, `maps/mapgen.py` -> `maps/maps.h` | maps of 16 x 16 letters, a letter is 2 x 2 tiles |
-| `test/run.py` | the whole test, about 45 s: `rules.c` (rule by rule), `bench.c` (cycles, PC against 6502), `game.c` (computer games), `save.c` (saved games) |
+| `test/run.py` | the whole test, about 45 s: `rules.c` (rule by rule), `bench.c` (cycles, PC against 6502), `game.c` (computer games), `save.c` (saved games), `junk.py` (a million orders for things that do not exist: `junk.c`, PC, sanitizers, WebAssembly) |
 
 See a game: `core/built/game.exe 0 1 0 1 20000 500` (sides 0 Quorum, 1 Mandate, 2 Remnant; map; seed; most ticks; a line every 500).
 
@@ -80,6 +80,22 @@ rows (`nox_save_mission`); the rows are not in the file. `test/save.c` plays the
 - **The Deep Hammer** hits every enemy house once, 120, on 8 tiles straight from one of our shafts through the tile that was named.
 - **Riders** die with the mole or hopper they ride: when the carrier leaves the map, they leave with it, before its number can be given to
   another unit.
+
+## Refusals and the end of a war
+- **Orders at the door.** `nox_order` does nothing for a unit that is not there or is under or in the air, for an order above attack (the
+  codes 3 and 4 are the core's own modes), and for a goal on the wall (x or y 0 or 31): nothing can stand or drive there. A stop needs no
+  goal. `nox_field` refuses a goal on the wall too. A mission's own orders and the computer go through the same paths; the computer's goals
+  are buildings and units, which are inside. `nox_hit` does nothing for a target that is not a unit or building that stands,
+  `nox_can_build` says no for a kind that does not exist, and `nox_level` ignores a level above 2 (`test/rules.c`, `refusals`).
+- **A draw.** When both sides lose their last building in the same tick, `nox_winner()` is `NOX_DRAW` (0xFE). A mission cannot draw (its
+  end comes from its lines), and in a mission a draw counts as a loss in every view. Every view words it: "Draw" / "Nobody holds this
+  ground." on the PC and the Amiga, "Draw" on the web, "DRAW: nobody holds it." on the C64 (23 letters at most on the panel).
+- **The junk test** (`test/junk.c`, `test/junk.py`): a million calls of every entry point with numbers that do not exist, from a fixed
+  seed. A refused call must leave the checksum as it was; the sum is the same on the PC and as WebAssembly; the PC run is also clean under
+  the address and undefined-behaviour sanitizers.
+- **C64 cost.** These checks were measured with the C64 build: about 110 bytes of program code (the free bytes go from 212 to 102; the
+  build's limit is 100). Nothing was left out for the C64: its program can send every one of them, and the checks are in every build.
+  The draw's decision is a plain statement in `nox_tick`: moving it to a helper marked `NOX_LATE` overflowed the `.late` section.
 
 ## Not in the core yet
 Boulders that block the view, the kettle's use of helium, a watcher that shows mines. The computer player does not dig, tunnel or

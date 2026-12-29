@@ -26,6 +26,8 @@ extern void nox_mark(nox_u8 part);
 #define SHUT_AIR 0x40
 #define SHUT_WALK 0x80
 #define GROUND(t) (m_ground[t] & 7)
+/* a goal: inside the wall (the outermost ring of tiles is never a place to stand or drive to) */
+#define NOX_INNER(x, y) ((nox_u8)((x) - 1) < NOX_W - 2 && (nox_u8)((y) - 1) < NOX_W - 2)
 
 /* ---- numbers of the rules that are not in the roster ---- */
 #define SEEKS 3                /* target searches a side, a tick */

@@ -85,6 +85,9 @@ u8 ai_dig(u8 slot)
  * more fighters or for its fourth house. */
 NOX_COLD void nox_level(nox_u8 slot, nox_u8 level)
 {
+    if (level > 2) {
+        return;
+    }
     slot &= 1;
     a_level[slot] = level;
     a_wave[slot] = FIRSTW[level];

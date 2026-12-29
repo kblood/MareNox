@@ -460,8 +460,12 @@ void job_act(u8 u)
 /* ---- what a player does ---- */
 nox_u8 nox_can_build(nox_u8 kind, nox_u8 x, nox_u8 y)
 {
-    u8 w, h, i, j, g, b, slot = slot_of(nox_b_side[kind]), end, need;
+    u8 w, h, i, j, g, b, slot, end, need;
     u16 t;
+    if (kind >= NOX_NBLDS) {
+        return 0;
+    }
+    slot = slot_of(nox_b_side[kind]);
     if (slot == NOX_NONE) {
         return 0;
     }
@@ -605,7 +609,7 @@ static nox_u8 make_at(nox_u8 bld, nox_u8 kind)
 
 void nox_field(nox_u8 bld, nox_u8 x, nox_u8 y)
 {
-    if (bld < NOX_BLDS && x < NOX_W && y < NOX_W) {
+    if (bld < NOX_BLDS && NOX_INNER(x, y)) {
         b_fx[bld] = x;
         b_fy[bld] = y;
     }

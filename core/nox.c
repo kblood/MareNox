@@ -338,6 +338,9 @@ void nox_tick(void)
         g_live = 1;
     } else if (g_live) {
         g_won = g_nb[0] ? g_side[0] : g_side[1];
+        if (!g_nb[0] && !g_nb[1]) {
+            g_won = NOX_DRAW;
+        }
     }
 }
 
@@ -361,7 +364,11 @@ void nox_order(nox_u8 unit, nox_u8 order, nox_u8 x, nox_u8 y)
 #ifdef NOX_DUMP
     fprintf(stderr, "order tick %u unit %u order %u x %u y %u\n", (unsigned)g_tick, (unsigned)unit, (unsigned)order, (unsigned)x, (unsigned)y);
 #endif
-    if (unit >= NOX_UNITS || u_kind[unit] == NOX_NONE || u_mode[unit] >= NOX_UNDER || x >= NOX_W || y >= NOX_W) {
+    /* the goal is on the wall (nothing can stand or drive there) unless the order is a stop: refused */
+    if (unit >= NOX_UNITS || u_kind[unit] == NOX_NONE || u_mode[unit] >= NOX_UNDER || order > NOX_ATTACK) {
+        return;
+    }
+    if (order != NOX_STOP && !NOX_INNER(x, y)) {
         return;
     }
     u_prey[unit] = NOX_NONE;
@@ -378,7 +385,9 @@ void nox_hit(nox_u8 unit, nox_u8 target)
 #ifdef NOX_DUMP
     fprintf(stderr, "hit tick %u unit %u target %u\n", (unsigned)g_tick, (unsigned)unit, (unsigned)target);
 #endif
-    if (unit < NOX_UNITS && u_kind[unit] != NOX_NONE && u_mode[unit] < NOX_UNDER && nox_u_damage[u_kind[unit]]) {
+    if (unit < NOX_UNITS && u_kind[unit] != NOX_NONE && u_mode[unit] < NOX_UNDER && nox_u_damage[u_kind[unit]] &&
+        (target & NOX_BLD ? (u8)(target & 0x7F) < NOX_BLDS && b_kind[target & 0x7F] != NOX_NONE :
+                            target < NOX_UNITS && u_kind[target] != NOX_NONE)) {
         unit_goto(unit, NOX_ATTACK, u_x[unit], u_y[unit]);
         u_prey[unit] = target;
     }
