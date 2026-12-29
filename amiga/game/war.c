@@ -586,7 +586,9 @@ static void redraw(void)
             unsigned long before = PROFILE_CLOCK();
             int x = cam_x + tx;
             unsigned long k = want(t, x, y, fog_row, step);
-            nox_u16 bar = bar_of(t, x, y, fog_row[x >> NOX_FS], sel_b);
+            nox_u8 fog = fog_row[x >> NOX_FS];
+            /* most tiles have no bar: the call is skipped for the unseen and the empty ones */
+            nox_u16 bar = fog == 0 || !m_occ[t] ? 0 : bar_of(t, x, y, fog, sel_b);
             nox_u8 mark = mark_tile[t];
             PROFILE_ADD(PROFILE_SCAN, before);
             if (k != *last || bar != *last_bar || mark != *last_mark) {
