@@ -126,8 +126,8 @@ motes = [8, 10]
 
 Task:
 
-- Task en: "Build the refinery by the dark sand.|Haulers bring helium home.|Destroy Core B. Not before 3 min."
-- Task da: "Byg raffinaderi ved mørkt sand.|Høstere henter helium hjem.|Ødelæg Kerne B. Ikke før 3 min."
+- Task en: "Refinery field on the dark sand.|Helium comes home by haulers.|Destroy Core B, hive, foundry."
+- Task da: "Raffinaderiets felt: mørkt sand.|Helium kommer hjem med høstere.|Ødelæg Kerne B, bistade, støberi."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-1.scene`):
 

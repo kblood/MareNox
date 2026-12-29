@@ -293,7 +293,7 @@ static const nox_u8 msn_map_mandate_1[256] = {
 };
 /* words of mandate-1: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_mandate_1[] = {
-    "Build the refinery by the dark sand.|Haulers bring helium home.|Destroy Core B. Not before 3 min.", "Byg raffinaderi ved m\303\270rkt sand.|H\303\270stere henter helium hjem.|\303\230del\303\246g Kerne B. Ikke f\303\270r 3 min.",
+    "Refinery field on the dark sand.|Helium comes home by haulers.|Destroy Core B, hive, foundry.", "Raffinaderiets felt: m\303\270rkt sand.|Helium kommer hjem med h\303\270stere.|\303\230del\303\246g Kerne B, bistade, st\303\270beri.",
     "Core B, hive and foundry: gone.|We count it.", "Kerne B, bistade og st\303\270beri: v\303\246k.|Vi t\303\246ller det.",
     "The landing fell or time ran out.|We count again.", "Landingen faldt, eller tiden l\303\270b ud.|Vi t\303\246ller igen.",
     "Motes on the sand. They take helium.", "St\303\270vfnug tager helium p\303\245 m\303\270rkt sand.",
