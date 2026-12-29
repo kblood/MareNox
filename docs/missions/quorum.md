@@ -445,7 +445,7 @@ What happens (the timetable above):
 ## Q5. Regningen / The invoice
 
 - Day and hour: D7 14:00 (the Lagune lands; WORLD section 1). Length: 7 min (median, ordinary person).
-- Place: Dark Sand edge, with the Glass Terrace. Kind: destroy-one. Base: core, hive, glass and petals; the Burning Glass stands at 0 s and is charged after 180 s. New: the Burning Glass, the lattice and the lance.
+- Place: Dark Sand edge, with the Glass Terrace. Kind: destroy-one. Base: core, hive, glass and petals; the Burning Glass stands at 0 s, and charges only with power and sun. New: the Burning Glass, the lattice and the lance.
 
 ```toml
 foe = "mandate"
@@ -489,7 +489,6 @@ timetable = """
 170 move @hive
 170 unit 3 trooper @west
 170 attack @glass
-180 say charged
 208 say sun
 270 say raid
 290 unit 4 trooper @west
@@ -525,7 +524,7 @@ guard = [14, 10]
 - Lose: `time 720`, or `at 1 freight @south`: the freight is within 2 tiles of the south edge.
 
 What happens (the timetable above):
-- 0 s: the glass stands, not yet charged. It is charged at 180 s, three minutes, as the briefing says. The say at 0 s says three minutes to charge, as the rule does. Once charged it fires 160 on 3 x 3 tiles, in the sun.
+- 0 s: the glass stands, not yet charged. It charges only while there is power for it and the glass is in sun: it stops while power is short. No line of the timetable says when it is charged; the words at 0 s say it needs power and sun. Once charged it fires 160 on 3 x 3 tiles, in the sun.
 - 112 s: the words say the shadow covers the glass. 208 s: the glass is in the sun again.
 - 170 s: three troopers come from `west` and attack the glass. The glass is not yet charged; the fighters must hold it.
 - 290 s: a second raid from `west` at the glass: four troopers, two bulwarks and a petrel. A glass that is lost cannot burn the freight.
@@ -540,11 +539,11 @@ What happens (the timetable above):
 - Briefing 1 (scenes/quorum-5.scene). EN: "Lagune lands on our edge.|A freight, with a ledger on board.|Our Burning Glass is ready in 3 min." DA: "Fragten Lagune lander ved kanten.|Fra Corvane, med en hovedbog.|Brændglasset er klart om 3 min."
 - Briefing 2 (scenes/quorum-5.scene). EN: "Burning Glass and target in sun.|Four seconds, on a square of 3 by 3.|Shoot the freight while it loads." DA: "Brændglas og mål skal være i solen.|Fire sekunder, på 3 x 3 felter.|Skyd fragten, mens den laster."
 - Briefing 3 (scenes/quorum-5.scene). EN: "Escort comes from the west soon.|Two bulwarks, a petrel. Do not wait.|The sun does not wait either." DA: "Eskorten kommer fra vest snart.|To bolværker og en stormsvale.|Vent ikke. Solen venter heller ikke."
-- At 0 s, say `start`. EN: "Keep the Burning Glass in the sun.|It charges in three minutes.|Watch the west: the escort comes." DA: "Hold Brændglasset i solen.|Det lader op på tre minutter.|Hold øje mod vest: eskorten kommer."
+- At 0 s, say `start`. EN: "Keep the Burning Glass in the sun.|It needs power and sun to charge.|Watch the west: the escort comes." DA: "Hold Brændglasset i solen.|Det lader kun op med strøm og sol.|Hold øje mod vest: eskorten kommer."
 - At 112 s, say `shadow`. EN: "The shadow covers the Burning Glass.|It cannot fire into shadow.|It will be back in the sun soon." DA: "Skyggen dækker Brændglasset nu.|Det skyder ikke ind i skyggen.|Det kommer snart tilbage i solen."
-- At 170 s, the first raid comes (see above). At 180 s, say `charged`. EN: "The Burning Glass is charged.|It fires 160 on 3 by 3, in sun.|Three troopers come from the west." DA: "Brændglasset er ladet op.|Det skyder 160 på 3 x 3, i solen.|Tre astronauter kommer fra vest."
+- At 170 s, the first raid comes (see above). The words that said the glass was charged at 180 s are gone: no line says when it is charged.
 - At 208 s, say `sun`. EN: "The Burning Glass is in sun again.|It can fire now, at what is in sun." DA: "Brændglasset er i solen igen.|Det kan skyde nu, på alt i solen."
-- At 270 s, say `raid`. EN: "A second raid comes at it.|Four troopers, two bulwarks.|A petrel flies behind them." DA: "En ny styrke går mod den.|Fire astronauter, to bolværker.|En stormsvale flyver bagved."
+- At 270 s, say `raid`. EN: "Save the shot: it is for Lagune.|Four troopers, two bulwarks.|A petrel flies behind them." DA: "Gem skuddet: det er til Lagune.|Fire astronauter, to bolværker.|En stormsvale flyver bagved."
 - At 380 s, say `landed`. EN: "Lagune is down on the sand edge.|It loads for 90 s, then goes south.|The ledger is in it." DA: "Lagune er landet ved kanten.|Den laster i 90 sekunder, så sydpå.|Hovedbogen er i kassen."
 - At 380 s, say `escort`. EN: "Two bulwarks and a petrel come in.|From the west, with the freight.|The Burning Glass does not wait." DA: "Eskorten kommer fra vest nu.|De kører med fragten sydpå.|Brændglasset venter ikke på dem."
 - At 464 s, say `south`. EN: "The shadow is on the Burning Glass.|It cannot fire into shadow.|The freight must burn before." DA: "Skyggen er på Brændglasset igen.|Det skyder ikke ind i skyggen.|Fragten må brændes før."
