@@ -735,7 +735,9 @@ void hand_tick(void)
     line_n1 = line_n2 = NO_NUMBER;
     line_col = YELLOW;
     if (nox_winner() != NOX_NONE && !demo) {
-        line_text = nox_winner() == g_side[ME] ? (g_mission ? T_WON_TASK : T_WON_FREE) : g_mission ? T_LOST_TASK : T_LOST_FREE;
+        /* a draw (both lost their last building in one tick) is a draw in a free war; in a mission it is a loss */
+        k = nox_winner();
+        line_text = k == NOX_DRAW && !g_mission ? T_DRAW : k == g_side[ME] ? (g_mission ? T_WON_TASK : T_WON_FREE) : g_mission ? T_LOST_TASK : T_LOST_FREE;
         line_two = T_AGAIN;
         line_two_col = WHITE;
     } else if (msg_time) {

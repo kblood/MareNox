@@ -89,6 +89,9 @@ da = "NEDERLAG: alt er væk"
 [lost_task]
 en = "DEFEAT: task failed"
 da = "NEDERLAG: opgaven tabt"
+[draw]
+en = "DRAW: nobody holds it."
+da = "Ingen holder stedet."
 [needs]
 en = "Needs"
 da = "Kræver"
