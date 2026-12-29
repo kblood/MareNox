@@ -29,8 +29,9 @@ int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state);
 int ui_wait(unsigned long frames);
 
 /* The text of a page (glyphs, wrapped to 36 characters) in the text area, for How to play and the like: Next (Return,
-   Space, a click) or Back (Esc) ends it. Returns 1 for Back, 0 for Next. */
-int ui_page(const nox_u8 *s, int n, int state);
+   Space, a click) or Back (Esc) ends it. go is the line at the bottom that says so; it comes when ui_meanwhile is done.
+   Returns 1 for Back, 0 for Next. */
+int ui_page(const nox_u8 *s, int n, const nox_u8 *go, int ngo, int state);
 /* What ui_page does once when its text is on the screen (reading the war's pictures), or 0. Keys pressed meanwhile are kept. */
 /* Return 1 to repaint after a disk prompt, or -1 to leave the page. */
 extern int (*ui_meanwhile)(void);

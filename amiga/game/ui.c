@@ -17,6 +17,7 @@
 #define G_MARK 30                    /* '>' */
 #define PAGE_CHARS 36
 #define PAGE_LINE 12
+#define PAGE_KEY_Y (SCR_H - 8)        /* the line that says how to go on: under the last of the 8 lines, as in the story */
 
 void ui_frame(void)
 {
@@ -215,7 +216,7 @@ int ui_help(const nox_u8 *s, int n, int page, int pages, const nox_u8 *keys, int
 
 int (*ui_meanwhile)(void);
 
-int ui_page(const nox_u8 *s, int n, int state)
+int ui_page(const nox_u8 *s, int n, const nox_u8 *go, int ngo, int state)
 {
     int start[16], len[16], lines, i, meanwhile;
     lines = txt_wrap(s, n, PAGE_CHARS, start, len, 16);
@@ -229,6 +230,7 @@ int ui_page(const nox_u8 *s, int n, int state)
     } while (meanwhile > 0);
     if (meanwhile < 0)
         return 1;
+    ui_centre(PAGE_KEY_Y, C_NORMAL, go, ngo);      /* the disk is done: from here the page waits for the player */
     for (;;) {
         int k;
         ui_frame();

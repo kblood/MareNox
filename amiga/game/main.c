@@ -307,8 +307,8 @@ static void play_from(int side, int k)
     }
     for (;;) {
         const nox_u8 *blob;
-        const nox_u8 *s;
-        int n, r;
+        const nox_u8 *s, *go;
+        int n, ngo, r;
 
         told[TELL_MISSION] = (nox_u16)(side * 6 + k + 1);
         do {
@@ -325,13 +325,14 @@ static void play_from(int side, int k)
         sfx_tune("briefing");
         scr_palette(pal, 0);                     /* a scene left early may have faded its colours to black, or be in a shadow */
         scr_night(0, 0);
+        go = txt_word(AW_SAY_GO, lang, &ngo);    /* "Click or key to go on" */
         s = camp_text(blob, 0, lang, &n);        /* the task: word 0 */
         ui_clear_text();
-        if (s && n && ui_page(s, n, ST_TASK))
+        if (s && n && ui_page(s, n, go, ngo, ST_TASK))
             return;
         s = camp_text(blob, camp_count(blob), lang, &n);   /* the goal */
         ui_clear_text();
-        if (s && ui_page(s, n, ST_GOAL))
+        if (s && ui_page(s, n, go, ngo, ST_GOAL))
             return;
         if (read_art() < 0)
             return;

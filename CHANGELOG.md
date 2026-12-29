@@ -41,7 +41,7 @@ Each side has its own big weapon, dear and seen by the enemy when it is ready. I
   ends of the campaign. It is written in Danish and in English; the menus are too, and you can switch in the title menu.
 - **The films** on the Commodore 64 are the same story scenes, played on the cartridge.
 - **The music** on Windows, Linux and the web is a set of recorded tunes that cross-fade between the menu, the calm and
-  the battle; until those files are there, the game plays its own notes. DOS, the Commodore 64 and the Amiga play the
+  the battle; without those files the game plays its own notes. DOS, the Commodore 64 and the Amiga play the
   tunes as notes. The tunes are composed by us for these games, from our own written descriptions; the recorded files
   were made with OpenAI's sound generation. The large story pictures were made with an image generator, then cut to
   size and checked by us.
