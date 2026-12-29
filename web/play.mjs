@@ -522,17 +522,37 @@ if (await tapEl(page.locator('.mn-cancel'))) {
   if (left == null) ok('touch: Cancel lets go of the building to place'); else miss('touch: Cancel did not let go (placing ' + left + ')');
 }
 
-// the panel at the side (844 x 390): the groups row shows; a phone held up (390 x 844, 360 x 640) leaves it out
+// the groups 1 2 3 on a touch screen, lying (844 x 390) and upright (390 x 844): 40 px or more, over the map only, clear of the
+// panel, the top bar, the clock and Cancel, and not over the middle of the map; shown when a group has units
+async function groupsClear(label) {
+  const res = await page.evaluate(() => {
+    const vis = (e) => { const cs = getComputedStyle(e), r = e.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0; };
+    const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+    const btns = [...document.querySelectorAll('.mn-group')].filter(vis).map(box);
+    const keep = ['.mn-panel', '.game-bar', '.game-clock', '.mn-cancel', '.cmp-goal', '.cmp-task'].flatMap((s) => [...document.querySelectorAll(s)]).filter(vis).map(box);
+    const m = box(document.querySelector('.mn-root > canvas:not(.mn-overlay)'));
+    const mid = { l: m.l + m.w * 0.2, t: m.t + m.h * 0.2, r: m.r - m.w * 0.2, b: m.b - m.h * 0.2 };
+    const hit = (a, c) => a.l < c.r && a.r > c.l && a.t < c.b && a.b > c.t;
+    const bad = [];
+    for (const b of btns) {
+      if (b.w < 40 || b.h < 40) bad.push('under 40 px');
+      if (b.l < 0 || b.t < 0 || b.r > innerWidth || b.b > innerHeight) bad.push('off the window');
+      if (hit(b, mid)) bad.push('over the middle of the map');
+      for (const k of keep) if (hit(b, k)) bad.push('over the panel or a bar');
+    }
+    return { shown: btns.length, bad: [...new Set(bad)] };
+  });
+  if (res.shown === 3 && res.bad.length === 0) ok('touch: the groups 1 2 3 show at ' + label + ', 40 px or more, over the map only');
+  else miss('touch: groups at ' + label + ': shown ' + res.shown + ', ' + res.bad.join(', '));
+}
 await page.setViewportSize({ width: 844, height: 390 });
 await page.waitForTimeout(500);
+await groupsClear('844 x 390');
 await shot('22-touch-side-844x390');
-const g2Side = await page.locator('.mn-group').nth(1).isVisible().catch(() => false);
-if (g2Side) ok('touch: the groups row shows at 844 x 390'); else miss('touch: the groups row is not shown at 844 x 390');
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(500);
+await groupsClear('390 x 844');
 await shot('23-touch-phone-390x844');
-const g2Held = await page.locator('.mn-group').nth(1).isVisible().catch(() => false);
-if (!g2Held) ok('touch: the groups row is left out at 390 x 844'); else miss('touch: the groups row shows at 390 x 844');
 
 await page.close();
 await context.close();

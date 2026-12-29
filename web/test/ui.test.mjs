@@ -167,6 +167,9 @@ function setup(core, opts = {}) {
   canvas.width = 640;
   canvas.height = 480;
   canvas.rect = { left: 100, top: 50 };
+  root.rect = { left: 100, top: 50 };          // the war's root is the canvas's frame: the map fills it (the group buttons are placed in it)
+  root.clientWidth = 640;
+  root.clientHeight = 480;
   root.appendChild(canvas);
   const win = new El('window', doc);
   const view = makeView();
@@ -354,13 +357,17 @@ test('Stop and Clear: the row shows with units chosen; Stop sends ORDER.STOP to 
   assert.ok(byClass(env.panel, 'mn-order-attack').classes.has('on'));
 });
 
+// the three group buttons of a touch screen: they are in the war's root (over the map), not in the panel
+const groupBtn = (env, d) => findAll(env.root, (e) => e.classes.has('mn-group'))[d - 1];
+const shownBtns = (env) => findAll(env.root, (e) => e.classes.has('mn-group') && e.style.display !== 'none');
+
 test('groups on a touch screen: a tap calls the group, a hold of half a second stores the chosen units; a hold with none chosen says so', () => {
   const core = fakeCore();
   const env = setup(core);
   const a = core.putUnit(0, UK('spark'), 10, 10);
   const timers = heldTimers(env);
-  const g2 = findAll(env.panel, (e) => e.classes.has('mn-group'))[1];
-  assert.equal(g2.textContent, '2');
+  const g2 = groupBtn(env, 2);
+  assert.equal(g2.children[0].textContent, '2');
   press(env, 10, 10);
   assert.deepEqual([...env.ui.selected], [a]);
   // a hold: stored when the timer runs, and the click after it calls nothing
@@ -378,12 +385,134 @@ test('groups on a touch screen: a tap calls the group, a hold of half a second s
   assert.deepEqual([...env.ui.selected], [a]);
   // a hold with nothing chosen says so, and makes no group
   env.ui.selected = new Set();
-  const g3 = findAll(env.panel, (e) => e.classes.has('mn-group'))[2];
+  const g3 = groupBtn(env, 3);
   g3.dispatch('pointerdown');
   timers.fire();
   env.ui.frame();
   assert.equal(env.ui.groups[3], undefined);
   assert.ok(msgTexts(env).includes('Choose units first'));
+});
+
+test('touch groups: a tap chooses the group, a second tap soon after looks at it (centres); a later one only chooses', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const a = core.putUnit(0, UK('spark'), 20, 20);
+  env.ui.groups[1] = new Set([a]);
+  const g1 = groupBtn(env, 1);
+  env.view.camera.x = 0;
+  env.setNow(1000);
+  g1.dispatch('pointerdown'); g1.dispatch('pointerup'); g1.dispatch('click');
+  assert.deepEqual([...env.ui.selected], [a]);
+  assert.equal(env.view.camera.x, 0, 'the first tap does not move the view');
+  env.setNow(1200);                       // soon after: 200 ms
+  g1.dispatch('pointerdown'); g1.dispatch('pointerup'); g1.dispatch('click');
+  assert.ok(Math.abs(env.view.camera.x - (20.5 - 10)) < 1e-9, 'the second tap centres on the group: ' + env.view.camera.x);
+  env.view.camera.x = 0;
+  env.setNow(3000);                       // not soon after: 1.8 s later, the tap only chooses
+  g1.dispatch('pointerdown'); g1.dispatch('pointerup'); g1.dispatch('click');
+  assert.equal(env.view.camera.x, 0, 'a tap after a long pause does not move the view');
+  assert.deepEqual([...env.ui.selected], [a]);
+});
+
+test('touch groups: a long press with units chosen makes the group from them, with the message; the count shows the units that live', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const a = core.putUnit(0, UK('spark'), 10, 10), b = core.putUnit(0, UK('spark'), 11, 10), c = core.putUnit(0, UK('stilt'), 12, 10);
+  const timers = heldTimers(env);
+  env.ui.selected = new Set([a, b, c]);
+  env.ui.frame();
+  const g3 = groupBtn(env, 3);
+  assert.equal(g3.style.display, '', 'shown with units chosen');
+  g3.dispatch('pointerdown');
+  assert.equal(timers.count(), 1, 'the hold is timed');
+  timers.fire();
+  env.ui.frame();
+  assert.deepEqual([...env.ui.groups[3]].sort(), [a, b, c].sort());
+  assert.ok(msgTexts(env).includes('Group 3 made'), 'the message that exists already: ' + msgTexts(env).join(' | '));
+  assert.equal(g3.children[1].textContent, '3', 'three units live');
+  assert.equal(g3.classes.has('mn-gempty'), false, 'a filled group does not look empty');
+  // the dead leave the count, at the next tick (the group keeps them, the number does not)
+  core.u_kind[a] = NONE;
+  env.ui.tick();
+  env.ui.frame();
+  assert.equal(g3.children[1].textContent, '2', 'two live');
+  assert.equal(env.ui.groups[3].size, 3, 'the group still holds the dead');
+  core.u_kind[b] = NONE; core.u_kind[c] = NONE;
+  env.ui.tick();
+  env.ui.frame();
+  assert.equal(g3.children[1].textContent, '', 'no live unit: the count is empty');
+  assert.equal(g3.classes.has('mn-gempty'), true, 'an empty group looks empty');
+  assert.equal(g3.style.display, 'none', 'nothing chosen, nothing to do: hidden');
+});
+
+test('touch groups: a long press with nothing chosen says so, and makes no group; an empty group calls nothing', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const timers = heldTimers(env);
+  const g1 = groupBtn(env, 1);
+  g1.dispatch('pointerdown');
+  timers.fire();
+  env.ui.frame();
+  assert.equal(env.ui.groups[1], undefined, 'no group made');
+  assert.ok(msgTexts(env).includes('Choose units first'));
+  g1.dispatch('pointerdown'); g1.dispatch('pointerup'); g1.dispatch('click');
+  assert.equal(env.ui.selected.size, 0, 'an empty group calls nothing');
+  assert.equal(g1.classes.has('mn-gempty'), true, 'an empty group looks empty');
+  assert.equal(g1.children[1].textContent, '');
+});
+
+test('touch groups: the buttons show only with a choice or a group with units, and are placed over the map, clear of the panel, 40 px or more', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  assert.equal(shownBtns(env).length, 0, 'nothing chosen, no group: none shown');
+  const a = core.putUnit(0, UK('spark'), 10, 10);
+  env.ui.selected = new Set([a]);
+  env.ui.frame();
+  const shown = shownBtns(env);
+  assert.equal(shown.length, 3, 'three buttons with a choice');
+  // placed inside the map, not over its middle, 40 px or more, not over each other
+  const boxes = shown.map((b) => ({ l: parseFloat(b.style.left), t: parseFloat(b.style.top), w: 44, h: 44 }));
+  for (const bx of boxes) {
+    assert.ok(bx.l >= 0 && bx.t >= 0 && bx.l + bx.w <= 640 && bx.t + bx.h <= 480, 'inside the window: ' + JSON.stringify(bx));
+    const inMiddle = bx.l < 640 * 0.8 && bx.l + bx.w > 640 * 0.2 && bx.t < 480 * 0.8 && bx.t + bx.h > 480 * 0.2;
+    assert.equal(inMiddle, false, 'not over the middle of the map: ' + JSON.stringify(bx));
+  }
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+    const p = boxes[i], q = boxes[j];
+    const apart = p.l + p.w <= q.l || q.l + q.w <= p.l || p.t + p.h <= q.t || q.t + q.h <= p.t;
+    assert.ok(apart, 'the buttons do not overlap');
+  }
+  assert.ok(shown.every((b) => b.title.length > 0), 'each has the hint in its title');
+});
+
+test('touch groups: a button is not on the map: it is a child of the root, not of the canvas, so its touch is no map press', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const a = core.putUnit(0, UK('spark'), 10, 10);
+  env.ui.groups[2] = new Set([a]);
+  env.ui.frame();
+  const g2 = groupBtn(env, 2);
+  assert.equal(g2.parentNode, env.root, 'the button is in the root, beside the canvas');
+  assert.notEqual(g2.parentNode, env.canvas);
+  assert.ok(!env.canvas.listeners.some(([, f]) => f === g2), 'the canvas listens to none of its own');
+  g2.dispatch('pointerdown');
+  g2.dispatch('pointerup');
+  g2.dispatch('click');
+  assert.equal(env.ui.box, null, 'no box is drawn');
+  assert.deepEqual([...env.ui.selected], [a], 'the tap chooses the group, and nothing else is pressed');
+});
+
+test('touch groups: the war over hides them; the groups row is not in the panel any more', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const a = core.putUnit(0, UK('spark'), 10, 10);
+  env.ui.groups[1] = new Set([a]);
+  env.ui.frame();
+  assert.equal(groupBtn(env, 1).style.display, '');
+  assert.equal(findAll(env.panel, (e) => e.classes.has('mn-group')).length, 0, 'not in the panel');
+  env.ui.finish();
+  env.ui.frame();
+  assert.equal(groupBtn(env, 1).style.display, 'none', 'the war is over: hidden');
 });
 
 test('a second finger while a box is drawn removes the box', () => {
@@ -400,9 +529,11 @@ test('a second finger while a box is drawn removes the box', () => {
   assert.equal(env.ui.selected.size, 0, 'and the lift selects nothing');
 });
 
-test('the groups row is shown only on a touch screen with the panel at the side (not a phone held up, 390 x 844 or 360 x 640)', () => {
-  assert.match(cssText, /@media \(pointer: coarse\) and \(min-width: 721px\) \{\s*\.mn-groups \{ display: flex; \}/);
-  assert.match(cssText, /\.mn-groups \{ display: none; \}/);
+test('the groups 1 2 3 are shown only on a touch screen (pointer: coarse), upright and lying alike, and are 44 px', () => {
+  assert.match(cssText, /\.mn-group \{ position: absolute; z-index: 2; display: none;/);
+  assert.match(cssText, /@media \(pointer: coarse\) \{\s*\.mn-group \{ display: flex; \}/);
+  assert.match(cssText, /\.mn-group \{[^}]*width: 44px; height: 44px;/);
+  assert.doesNotMatch(cssText, /mn-groups/, 'the old groups row is gone');
 });
 
 // ---- the hand, on the stand-in core ----

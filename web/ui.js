@@ -5,6 +5,7 @@ import { TEXT } from './texts.js';
 import { TEXT_RULES } from './texts-rules.js';
 import { UI_CSS } from './ui-css.js';
 import { createTipper, tipState } from './tips.js';
+import { groupBarLayout } from './gbar.mjs';
 
 const WORDS = { ...TEXT, ...TEXT_RULES };
 const AUTO = ['mote', 'hauler'];           // driven by a hive's or a refinery's field: never ordered one by one
@@ -59,6 +60,7 @@ export function createUI(opt) {
   let lastGroup = null;         // {d, t} for "twice centres"
   let lastKeys = {};            // last rendered signatures, by part
   let touchMode = false;        // the last press was a touch: the words say tap, not click
+  let ended = false;            // the war is over (ui.finish): no group buttons
   const picCache = new Map();
   const lastMode = new Uint8Array(2 * UPS).fill(0xff);   // each unit's mode at the last tick (0xff: no unit): a comeback is not new
 
@@ -739,10 +741,16 @@ export function createUI(opt) {
   oClear.addEventListener('click', clearChoice);
   [oAttack, oStop, oClear].forEach((b) => orders.appendChild(b));
   orders.style.display = 'none';
-  // the groups 1 2 3 for a touch screen with the panel at the side (ui.css shows the row there): a tap calls the group, a hold stores the chosen units
-  const groups = el('div', 'mn-groups');
+  // the groups 1 2 3 for a touch screen (no keys there): three buttons over a corner of the map (web/gbar.mjs places them),
+  // shown with a choice or a filled group, and only on a touch screen (ui.css). A tap calls the group (a second tap soon
+  // after centres it, as the key does); a hold of half a second stores the chosen units. Each shows how many of its units live.
   const groupBtns = [1, 2, 3].map((d) => {
-    const b = el('button', 'mn-btn mn-group', String(d));
+    const b = el('button', 'mn-btn mn-group');
+    const num = el('span', 'mn-gnum', String(d));
+    const cnt = el('span', 'mn-gcount');
+    b.appendChild(num);
+    b.appendChild(cnt);
+    b.type = 'button';
     let timer = null, didHold = false;
     const stopTimer = () => { if (timer != null) (win.clearTimeout || globalThis.clearTimeout)(timer); timer = null; };
     b.addEventListener('pointerdown', () => {
@@ -758,7 +766,6 @@ export function createUI(opt) {
       recallGroup(d);
     });
     b.addEventListener('contextmenu', (e) => { if (e.preventDefault) e.preventDefault(); });
-    groups.appendChild(b);
     return b;
   });
   // the Cancel button over the lower edge of the map: while a building is placed or a big weapon is aimed
@@ -766,7 +773,7 @@ export function createUI(opt) {
   cancelBtn.style.display = 'none';
   cancelBtn.addEventListener('click', cancelPlaceAim);
   // the messages (the tips too) sit under the hint: the build list is longer than a screen and the panel scrolls
-  [mini, stock, hint, msgEl, whatEl, sel, orders, groups, cmd, bld, tools].forEach((e) => panel.appendChild(e));
+  [mini, stock, hint, msgEl, whatEl, sel, orders, cmd, bld, tools].forEach((e) => panel.appendChild(e));
   // a click on the minimap centres the view there
   mini.addEventListener('mousedown', (e) => {
     const r = mini.getBoundingClientRect();
@@ -780,6 +787,7 @@ export function createUI(opt) {
   root.appendChild(panel);
   root.appendChild(overlay);
   root.appendChild(cancelBtn);
+  groupBtns.forEach((b) => root.appendChild(b));
   if (doc.head && !(doc.getElementById && doc.getElementById('mn-ui-style'))) {
     const style = el('style');
     style.id = 'mn-ui-style';
@@ -1030,8 +1038,40 @@ export function createUI(opt) {
     }
     const aiming = ui.placing != null || ui.aim != null;
     cancelBtn.style.display = aiming ? '' : 'none';
+  }
+
+  // ---- the groups on a touch screen: shown with something to do with them, placed by web/gbar.mjs, counted alive ----
+  // how many of a group's units live: the dead stay in the set, but are not counted
+  const liveIn = (d) => (ui.groups[d] ? [...ui.groups[d]].filter(ownU).length : 0);
+  // a rectangle of the page, relative to the war's root (the buttons are placed in the root)
+  const relBox = (e, rb) => {
+    const r = e.getBoundingClientRect();
+    return { left: r.left - rb.left, top: r.top - rb.top, width: r.width, height: r.height };
+  };
+  const put = (e, k, v) => { if (e.style[k] !== v) e.style[k] = v; };
+  function refreshGroups() {
+    const counts = [1, 2, 3].map(liveIn);
+    // something to do with them: units chosen, or a group with units in it; none once the war is over
+    const show = !ended && ([...ui.selected].some(ownU) || counts.some((n) => n > 0));
+    let lay = null;
+    if (show) {
+      const rb = root.getBoundingClientRect();
+      // what must stay clear: everything in the root but the map and the buttons (the top bar, the panel, Cancel), and the clock
+      const keep = [...root.children, ...(opt.keepClear || [])].filter((e) => e !== canvas && e !== overlay && !groupBtns.includes(e));
+      lay = groupBarLayout({ width: rb.width, height: rb.height }, relBox(canvas, rb), keep.map((e) => relBox(e, rb)));
+    }
     const gh = t('ui.group_hint');
-    for (const b of groupBtns) if (b.title !== gh) b.title = gh;
+    groupBtns.forEach((b, i) => {
+      const at = lay ? lay.buttons[i] : null;
+      put(b, 'display', at ? '' : 'none');
+      if (at) { put(b, 'left', at.left + 'px'); put(b, 'top', at.top + 'px'); }
+      const n = counts[i];
+      const cnt = b.children[1];
+      const c = n ? String(n) : '';
+      if (cnt.textContent !== c) cnt.textContent = c;
+      b.classList.toggle('mn-gempty', n === 0);
+      if (b.title !== gh) b.title = gh;
+    });
   }
 
   // ---- drawing on the overlay: boxes, and green and red squares for placing ----
@@ -1123,6 +1163,7 @@ export function createUI(opt) {
     refreshStock();
     refreshHint();
     refreshPanels();
+    refreshGroups();
     if (miniCtx) view.minimap(miniCtx, 0, 0, MINI, ui);
   };
   ui.tick = () => {
@@ -1138,6 +1179,8 @@ export function createUI(opt) {
     tools.style.display = 'none';
     orders.style.display = 'none';
     cancelBtn.style.display = 'none';
+    ended = true;
+    groupBtns.forEach((b) => { b.style.display = 'none'; });
     // and no choice, placing, aim or hint of the war stays: the panel's lines would show under the end box (a field's hint did)
     ui.selected.clear();
     ui.building = null;
@@ -1161,6 +1204,7 @@ export function createUI(opt) {
     if (panel.parentNode) panel.parentNode.removeChild(panel);
     if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
     if (cancelBtn.parentNode) cancelBtn.parentNode.removeChild(cancelBtn);
+    for (const b of groupBtns) if (b.parentNode) b.parentNode.removeChild(b);
   };
   return ui;
 }
