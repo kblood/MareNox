@@ -1,0 +1,87 @@
+# A one-off measurement: what the floppy drive does from power on to the program's first told word, on two builds.
+name: amiga-start
+on:
+  push:
+    branches: [lane-amiga-start]
+    paths: [".github/workflows/amiga-start.yml"]
+permissions:
+  contents: read
+env:
+  GCC: https://github.com/BartmanAbyss/vscode-amiga-debug/releases/download/1.8.2/amiga-debug-1.8.2.vsix
+  GCC_SHA256: c1e2b11175a5c5036d47eef095a21a616fbeb9f1a681364519c7910583d7ee3e
+  RUST_AMIGA: https://github.com/kblood/rust-amiga
+  RUST_AMIGA_COMMIT: ecb087cdba9bb62ba08fe42c4fd4e30e2244fb6f
+  VAMIGA: https://github.com/dirkwhoffmann/vAmiga
+  VAMIGA_COMMIT: 6691bdd8687f3762bad7cab25feca662964dfb01
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [6c76775, dfb9187]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Sources and tools
+        run: |
+          mkdir -p ~/rust-amiga ~/vamiga ~/tools/gcc ~/tools/roms
+          cd ~/rust-amiga && git init -q && git fetch -q --depth 1 "$RUST_AMIGA" "$RUST_AMIGA_COMMIT" && git checkout -q FETCH_HEAD
+          cd ~/vamiga && git init -q && git fetch -q --depth 1 "$VAMIGA" "$VAMIGA_COMMIT" && git checkout -q FETCH_HEAD
+          for rom in 20260820 svn55696; do for part in rom ext; do
+            cp Resources/Assets.xcassets/Binary/aros-$rom-$part.dataset/*.bin ~/tools/roms/aros-$rom-$part.bin
+          done; done
+          cd ~/tools && curl -sSfL -o /tmp/gcc.zip "$GCC" && echo "$GCC_SHA256  /tmp/gcc.zip" | sha256sum -c
+          unzip -q /tmp/gcc.zip 'extension/bin/linux/opt/*' -d ~/tools/gcc-src
+          chmod -R u+x ~/tools/gcc-src/extension/bin/linux/opt
+      - name: The runner with a trace of the drive
+        run: |
+          python3 - <<'PYEOF'
+          from pathlib import Path
+          h = Path.home() / "rust-amiga" / "bare" / "test" / "look.h"
+          s = h.read_text()
+          old = "            amiga.computeFrame();\n"
+          assert s.count(old) == 1
+          s = s.replace(old, old + """            static long count = 0; static long before = -1; count++;
+                  const long now = long(amiga.df0.currentCyl()) * 1000 + long(amiga.df0.currentHead()) * 100
+                      + (amiga.df0.getMotor() ? 10 : 0) + long(amiga.paula.diskController.getState());
+                  if (now != before) std::cout << "drive " << count / 50.0 << " s: cylinder " << now / 1000 << " head " << now / 100 % 10
+                      << " motor " << now / 10 % 10 << " dma " << now % 10 << " pc " << std::hex << amiga.cpu.getPC0() << std::dec << "\\n";
+                  before = now;
+          """)
+          old = "v.set(Opt::MEM_SLOW_RAM, aga ? 0 : 512);"
+          assert s.count(old) == 1
+          h.write_text(s)
+          PYEOF
+          cmake -S ~/rust-amiga/bare/test -B ~/look -DVAMIGA="$HOME/vamiga" > /dev/null && cmake --build ~/look --target look -j 4 2>&1 | tail -5
+      - name: Build the disk of ${{ matrix.build }}
+        env:
+          AMIGA_GCC: /home/runner/tools/gcc-src/extension/bin/linux/opt/bin
+          PC_CC: gcc
+        run: |
+          sudo apt-get install -yq python3-pil python3-numpy > /dev/null
+          git checkout -q ${{ matrix.build }}
+          python3 amiga/make.py bench > /dev/null
+          python3 amiga/make.py game | grep -E "A500 program|campaign test"
+          python3 - <<'PYEOF'
+          import struct
+          d = open("amiga/built/campaign-test.adf", "rb").read()
+          for k in range(4):
+              o, n = struct.unpack(">2L", d[900 + 24 * k:908 + 24 * k])
+              print("part", k, "at", o, "bytes", n, "tracks", o // 5632, "to", (o + n - 1) // 5632, "sector", o // 512 % 11)
+          PYEOF
+      - name: The trace
+        run: |
+          head -c 0 /dev/null
+          sed -n 1,3p amiga/built/campaign.orders > ~/start.orders; cat ~/start.orders
+          mkdir -p ~/mended; python3 - <<'PYEOF'
+          import sys; from pathlib import Path
+          sys.path.insert(0, str(Path.home() / "rust-amiga/bare/test")); import emulate
+          for r in (Path.home() / "tools/roms").glob("*.bin"): emulate.mended(r, Path.home() / "mended")
+          PYEOF
+          R=~/mended; D=amiga/built/campaign-test.adf
+          for c in "a500 svn55696 0" "a500 20260820 2048" "aga 20260820 0"; do set -- $c
+            (timeout 600 ~/look/look $1 $R/aros-$2-rom.bin $R/aros-$2-ext.bin $3 $D ~/start.orders ~/out-$1-$2 > ~/t-$1-$2.txt 2>&1 || true) &
+          done; wait
+          for f in ~/t-*.txt; do echo "=== $f"; cut -c1-120 $f; done
