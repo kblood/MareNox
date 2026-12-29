@@ -47,6 +47,8 @@ int dk_war_read(int slot, WarSave *info);
 int dk_war_load(const WarSave *info, const nox_u8 *rules);
 /* force as in war_save_write (war_save.h): 1 after the player's Try again. */
 int dk_war_write(int slot, const WarSave *info, int force);
+/* The number of war saves tried (dk_war_write): it changes with each one, so the title reads the save places again only then. */
+unsigned long dk_war_writes(void);
 #endif
 
 #endif

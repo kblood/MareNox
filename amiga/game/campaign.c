@@ -244,41 +244,52 @@ static void save_war(int mission)
     }
 }
 
+/* The end box's lines: at most this many (the box_text array of war_end). A line past the last is not added. The most a box has
+   is 7: the head, the draw line (a free war only, which has no mission text), time, built, lost, one or two lines of the reason,
+   and the goal. */
+#define END_LINES 8
+
+/* Adds a line to the end box (lines, nl lines so far) and returns the new count; nothing is written past END_LINES. */
+static int end_line(struct box_text *lines, int nl, const nox_u8 *s, int n, int colour)
+{
+    if (nl >= END_LINES)
+        return nl;
+    lines[nl].s = s;
+    lines[nl].n = n;
+    lines[nl].colour = colour;
+    return nl + 1;
+}
+
 /* The end of a war, in a box over the map: Victory or Defeat, the time used, the units made and lost; a lost war gives the
    reason and the goal's progress. The choices: a won mission with a next one (Next, then To missions), a won one without (Go on),
    a lost mission (Try again, To missions), a free war (Go on). Esc gives the last choice. Returns the code for the campaign. */
 static int war_end(int res, const nox_u8 *blob, int idx)
 {
     static nox_u8 head[24], drawn[48], t_time[40], t_made[40], t_lost[40], why[160], goal[48], t_row[3][32];
-    struct box_text lines[8];
+    struct box_text lines[END_LINES];
     struct box_row rows[3];
-    int codes[3], nums[2], nl = 0, nr = 0, pick, has_next = 0, k, len, p = 0, parts = 1, keep, why_id = -1, nw = 0, gn;
+    int codes[3], nums[2], nl = 0, nr = 0, pick, has_next = 0, k, len, p = 0, parts = 1, keep, why_id = -1, nw = 0, gn, n;
     int draw = idx < 0 && res != CAMP_WON && nox_winner() == NOX_DRAW;   /* a free war both sides lost in one tick; a mission's draw is a defeat */
     const nox_u8 *rules = 0, *map = 0, *say = 0;
     unsigned long made = 0, lost = 0, secs = nox_ticks() / 10;
 
     war_counts(&made, &lost);
-    lines[nl].s = head;
-    lines[nl].n = word_plain(head, sizeof head, res == CAMP_WON ? AW_M_VICTORY : draw ? AW_M_DRAW : AW_M_DEFEAT);
-    lines[nl++].colour = PC_CYAN2;
+    n = word_plain(head, sizeof head, res == CAMP_WON ? AW_M_VICTORY : draw ? AW_M_DRAW : AW_M_DEFEAT);
+    nl = end_line(lines, nl, head, n, PC_CYAN2);
     if (draw) {
-        lines[nl].s = drawn;
-        lines[nl].n = word_plain(drawn, sizeof drawn, AW_M_DRAW_LINE);
-        lines[nl++].colour = PC_WHITE;
+        n = word_plain(drawn, sizeof drawn, AW_M_DRAW_LINE);
+        nl = end_line(lines, nl, drawn, n, PC_WHITE);
     }
     nums[0] = (int)(secs / 60);
     nums[1] = (int)(secs % 60);
-    lines[nl].s = t_time;
-    lines[nl].n = word_fmt(t_time, sizeof t_time, AW_M_TIME, nums, 2);
-    lines[nl++].colour = PC_WHITE;
+    n = word_fmt(t_time, sizeof t_time, AW_M_TIME, nums, 2);
+    nl = end_line(lines, nl, t_time, n, PC_WHITE);
     nums[0] = (int)made;
-    lines[nl].s = t_made;
-    lines[nl].n = word_fmt(t_made, sizeof t_made, AW_M_MADE, nums, 1);
-    lines[nl++].colour = PC_WHITE;
+    n = word_fmt(t_made, sizeof t_made, AW_M_MADE, nums, 1);
+    nl = end_line(lines, nl, t_made, n, PC_WHITE);
     nums[0] = (int)lost;
-    lines[nl].s = t_lost;
-    lines[nl].n = word_fmt(t_lost, sizeof t_lost, AW_M_LOST, nums, 1);
-    lines[nl++].colour = PC_WHITE;
+    n = word_fmt(t_lost, sizeof t_lost, AW_M_LOST, nums, 1);
+    nl = end_line(lines, nl, t_lost, n, PC_WHITE);
 
     if (res != CAMP_WON) {
         if (blob && camp_parts(blob, &rules, &map))
@@ -288,9 +299,8 @@ static int war_end(int res, const nox_u8 *blob, int idx)
         else if (!say || (main_in_timetable(rules, g_side[0]) && !main_stands(g_side[0])))
             why_id = g_side[0] == 1 ? AW_M_WHY_LANDING : g_side[0] == 2 ? AW_M_WHY_MINEHEAD : AW_M_WHY_CORE;
         if (why_id >= 0) {
-            lines[nl].s = why;
-            lines[nl].n = word_plain(why, sizeof why, why_id);
-            lines[nl++].colour = PC_WHITE;
+            n = word_plain(why, sizeof why, why_id);
+            nl = end_line(lines, nl, why, n, PC_WHITE);
         } else {
             /* the mission's own words of the loss, all but the last part (We count again), at most two parts */
             len = nw < (int)sizeof why - 1 ? nw : (int)sizeof why - 1;
@@ -306,18 +316,13 @@ static int war_end(int res, const nox_u8 *blob, int idx)
                 int st = p;
                 while (p < len && why[p] != G_BAR)
                     p++;
-                lines[nl].s = why + st;
-                lines[nl].n = p - st;
-                lines[nl++].colour = PC_WHITE;
+                nl = end_line(lines, nl, why + st, p - st, PC_WHITE);
                 p++;
             }
         }
         gn = goal_progress(rules, secs, goal, sizeof goal);
-        if (gn > 0) {
-            lines[nl].s = goal;
-            lines[nl].n = gn;
-            lines[nl++].colour = PC_WHITE;
-        }
+        if (gn > 0)
+            nl = end_line(lines, nl, goal, gn, PC_WHITE);
     }
 
     if (res == CAMP_WON && idx >= 0) {

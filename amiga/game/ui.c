@@ -75,7 +75,7 @@ static int step_to(const struct ui_row *rows, int count, int at, int dir)
     }
 }
 
-int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state)
+int ui_menu_after(const struct ui_row *rows, int count, int *at, int y, int state, int (*after)(void))
 {
     static int last_x = -1, last_y = -1;
     int dirty = 0;
@@ -95,6 +95,10 @@ int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state)
         told[TELL_MENU_AT] = (nox_u16)*at;
         told[TELL_STATE] = (nox_u16)state;
     }
+    /* once, with the rows on the screen: a call that may read the disk. The keys and clicks it meets are kept (the disk's
+       reads poll the mouse and the keyboard), and the rows are drawn again when it changed them (it returns 1). */
+    if (after && after())
+        draw_rows(rows, count, *at, y);
     for (;;) {
         int k, hit, moved = 0;
         ui_frame();
@@ -145,6 +149,11 @@ int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state)
             dirty = 0;
         }
     }
+}
+
+int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state)
+{
+    return ui_menu_after(rows, count, at, y, state, 0);
 }
 
 int ui_wait(unsigned long frames)

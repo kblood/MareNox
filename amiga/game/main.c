@@ -601,18 +601,37 @@ static void continue_game(int next)
     }
 }
 
+static struct ui_row title_rows[6];
+static int war_known;                    /* the save places have been read at least once (title_war) */
+static int war_found;                    /* a save place opens a war, by that read */
+static unsigned long war_read_at;        /* dk_war_writes() at that read: a war saved since means the places are read again */
+
+/* The title's check of the save places for Continue (ui_menu_after: the rows are on the screen, Continue grey, while it
+   reads). Enables Continue when a war is saved; returns 1 when the row changed, so the menu draws it again. */
+static int title_war(void)
+{
+    int found = any_war();
+    int changed = title_rows[5].ok != found;
+    title_rows[5].ok = found;
+    war_found = found;
+    war_known = 1;
+    war_read_at = dk_war_writes();
+    return changed;
+}
+
 static void title_menu(void)
 {
-    struct ui_row rows[6];
+    struct ui_row *rows = title_rows;
     struct txt_arg volume;
     int at = 0, r, before_lang = lang, before_sound = sfx_volume();
 
     for (;;) {
-        int next = next_mission(), war = 0;
+        int next = next_mission(), check;
         menu_screen();
         sfx_tune("title");
-        if (next < 0)
-            war = any_war();             /* Continue needs a saved war when no mission is open */
+        /* Continue needs a won mission or a saved war. With no mission open, the save places are read once, after the rows are
+           drawn (Continue grey until then), and read again only after a war was saved since (dk_war_writes). */
+        check = next < 0 && (!war_known || war_read_at != dk_war_writes());
         row_word(&rows[0], AW_M_CAMPAIGN, 1);
         row_word(&rows[1], AW_M_FREE, 1);
         row_word(&rows[2], AW_M_HOWTO, 1);
@@ -624,9 +643,9 @@ static void title_menu(void)
         volume.sn = 0;
         rows[4].n = txt_format(text[4], sizeof text[4], rows[4].s, rows[4].n, &volume, 1);
         rows[4].s = text[4];
-        row_word(&rows[5], AW_M_CONTINUE, next >= 0 || war);     /* grey when neither a won mission nor a saved war is open */
+        row_word(&rows[5], AW_M_CONTINUE, next >= 0 || (!check && war_found));     /* grey when neither a won mission nor a saved war is open */
         told[TELL_LANG] = (nox_u16)lang;
-        r = ui_menu(rows, 6, &at, ROW_Y, ST_TITLE);
+        r = ui_menu_after(rows, 6, &at, ROW_Y, ST_TITLE, check ? title_war : 0);
         if (at == 4 && (r == UI_CHOSEN || r == UI_LEFT || r == UI_RIGHT)) {
             int change = r == UI_LEFT ? -1 : 1;
             sfx_set_volume((sfx_volume() + change + 9) % 9);
