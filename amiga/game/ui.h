@@ -31,6 +31,8 @@ int ui_wait(unsigned long frames);
 /* The text of a page (glyphs, wrapped to 36 characters) in the text area, for How to play and the like: Next (Return,
    Space, a click) or Back (Esc) ends it. Returns 1 for Back, 0 for Next. */
 int ui_page(const nox_u8 *s, int n, int state);
+/* What ui_page does once when its text is on the screen (reading the war's pictures), or 0. Keys pressed meanwhile are kept. */
+extern void (*ui_meanwhile)(void);
 
 /* A page of How to play on the whole screen: the title (the first paragraph, centred), the text wrapped to 36 glyphs with a gap
    at each paragraph, the keys at the foot (two lines at most) and a mark for each of the pages (the page bright). Returns 1 for

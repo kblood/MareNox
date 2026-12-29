@@ -89,10 +89,15 @@
 extern const nox_u16 ground_planes[7][5][16];
 extern const nox_u16 ground_mask[7][16];
 extern const nox_u16 ground_dim[7][5][16];
-extern const nox_u16 unit_planes[NOX_NUNITS][8][2][5][16];
-extern const nox_u16 unit_masks[NOX_NUNITS][8][2][16];
-extern const nox_u16 bld_planes[BLD_STEPS][5][BLD_WORDS];
-extern const nox_u16 bld_masks[BLD_STEPS][BLD_WORDS];
+#ifdef WAR_ART_FILES
+#define ART                          /* room in the chip memory, filled from the disk by war_art() */
+#else
+#define ART const                    /* in the program (the war's test disks) */
+#endif
+extern ART nox_u16 unit_planes[NOX_NUNITS][8][2][5][16];
+extern ART nox_u16 unit_masks[NOX_NUNITS][8][2][16];
+extern ART nox_u16 bld_planes[BLD_STEPS][5][BLD_WORDS];
+extern ART nox_u16 bld_masks[BLD_STEPS][BLD_WORDS];
 extern const nox_u16 bld_off[NOX_NBLDS];          /* a kind's first word in the two tables above */
 extern const nox_u16 palette_day[32];
 extern const nox_u16 palette_night[32];
@@ -1030,6 +1035,24 @@ static void panel_begin(void)
     }
 }
 
+int war_art(void)
+{
+#ifdef WAR_ART_FILES
+    static int ready;
+    if (ready)
+        return 1;
+    dk_hold(1);
+    ready = dk_load("art-bld_planes", bld_planes, sizeof bld_planes, 0) == 0
+            && dk_load("art-bld_masks", bld_masks, sizeof bld_masks, 0) == 0
+            && dk_load("art-unit_planes", unit_planes, sizeof unit_planes, 0) == 0
+            && dk_load("art-unit_masks", unit_masks, sizeof unit_masks, 0) == 0;
+    dk_hold(0);
+    return ready;
+#else
+    return 1;
+#endif
+}
+
 void war_set_lang(int lang)
 {
     war_lang = lang ? 1 : 0;
@@ -1048,6 +1071,7 @@ void war_begin(unsigned long tick_limit)
     }
     war_profile_overhead /= 64;
 #endif
+    (void)war_art();
     marks_clear();
     forget_all();
     night_top = night_bottom = -1;
