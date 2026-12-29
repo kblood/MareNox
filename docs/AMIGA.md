@@ -271,7 +271,7 @@ orders as the profile disks without reading the timer around each part of the re
 ## The scene player (`amiga/game/scene.c`, `scene_pic.c`)
 The story between the missions (the intro, each mission's story, the win, the defeat, the end) is played from the `scenes` file
 of the disk, the same timelines as `pc/story.c` reads. A key or a click finishes a line and the next one goes on; Esc leaves the
-scene (the PC does the same). The key line (`STORY_KEYS`) stands on the first line for six seconds, and not at a choice.
+scene (the PC does the same; the emulator's orders leave the scenes with Return, see below). The key line (`STORY_KEYS`) stands on the first line for six seconds, and not at a choice.
 
 - **Pictures** (`scene_pic.c`): three buffers of 12 KB. The shown picture and the one before it stay; the next one is read ahead
   while the words stand (`prefetch_next` in `scene.c`). A cut, a fade, a wipe, a dissolve and a scan change only what their time
@@ -293,4 +293,6 @@ scene (the PC does the same). The key line (`STORY_KEYS`) stands on the first li
     this cannot be tested on the PC, so it waits.
   - More than one shadow band at a time: the story never has two shadows at once (measured on the timelines: one shadow in each
     of four scenes, never two at once). The player takes the first band that is on.
+  - Esc in the emulator: in the A500 run, Esc at 80 s of the intro did not leave it (the intro went on to a wait for a key),
+    while the host test leaves on Esc at 60 s. The emulator orders leave the scenes with Return until this is found.
   - Parts or faces during a fade: none in the story (measured: a fade only meets the stars, in `intro`, two one-second fades).
