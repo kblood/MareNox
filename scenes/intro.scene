@@ -29,7 +29,7 @@ say da "2061. Jorden har løbet tør|for plads til at tænke."
 say en "2061. Earth has run out|of room to think."
 wait 1.5
 say da "Chipsene kan kun køles med|helium-3. Det ligger i støvet."
-say en "Chips cool only on|helium-3. It lies in the dust."
+say en "Chips can only be cooled with|helium-3. It lies in the dust."
 wait 5.0
 effect glitch 0.4
 picture hall scan

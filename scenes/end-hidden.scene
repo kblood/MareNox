@@ -20,7 +20,7 @@ say da "Vi er ni hundrede. Her er tre.|Vi tæller ikke tre som mange."
 say en "We are nine hundred. Here are three.|We do not count three as many."
 wait 2.0
 face ines right
-say da "Jeg havde skiftet i hånden.|Jeg lagde det ned igen."
+say da "Jeg havde afbryderen i hånden.|Jeg lagde det ned igen."
 say en "I had the switch in my hand.|I put it down again."
 wait 2.0
 face bo right

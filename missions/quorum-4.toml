@@ -123,7 +123,7 @@ da = "Astronauter går ad sydvestvejen.|De kommer til hæren.|Skyd først, og g�
 en = "Another rider comes from the ground.|It comes up under mast 1.|Stand with the army."
 da = "Endnu en rytter kommer op af jorden.|Den kommer op under mast 1.|Stå med hæren."
 [say.pass]
-en = "A bulwark comes up the road again.|It goes for mast 1 from the west.|Hold the army round the masts."
+en = "A bulwark comes up the road again.|It goes for mast 1 from south-west.|Hold the army round the masts."
 da = "Et bolværk kommer igen ad vejen.|Det går mod mast 1 fra sydvest.|Hold hæren rundt om masterne."
 [say.dawn]
 en = "Dawn comes when the clock is at 0.|Masts 1 and 2 must stand until then.|Keep the army by them."

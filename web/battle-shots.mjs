@@ -157,7 +157,7 @@ async function playSide({ openPage, shot, check, step, a, log }) {
 
   try {
     // ---- the menu: a trial battle, us on side a, the computer on the next side ----
-    await page.getByRole('button', { name: 'Trial battle', exact: true }).click();
+    await page.getByRole('button', { name: 'Free war', exact: true }).click();
     await page.locator('.setup-row').nth(0).getByRole('button', { name: SIDE_NAMES[a], exact: true }).click();
     await page.locator('.setup-row').nth(1).getByRole('button', { name: SIDE_NAMES[(a + 1) % 3], exact: true }).click();
     await page.getByRole('button', { name: 'Start', exact: true }).click();

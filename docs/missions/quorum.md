@@ -101,9 +101,9 @@ What happens (the timetable above):
 - Briefing 3 (scenes/quorum-1.scene). EN: "Dark sand: 1 helium per 4 sand.|Helium thinks. Sand only pays.|The hive keeps the motes at work." DA: "Mørkt sand: 1 helium pr. 4 sand.|Helium tænker. Sand betaler kun.|Bistaden holder støvfnuggene i gang."
 - Briefing 4 (scenes/quorum-1.scene). EN: "Put the hive on dust by the field.|The motes work the field.|A mote outside signal moves slowly." DA: "Sæt bistaden på støv ved marken.|Støvfnuggene arbejder på marken.|Uden signal går støvfnug langsomt."
 - Briefing 5 (scenes/quorum-1.scene). EN: "A Mandate ship counts us from orbit.|A hauler comes up the south edge.|Let it. We have the field first." DA: "Mandatskibet tæller os oppefra.|En høster kommer op ad sydkanten.|Lad den. Vi har marken først."
-- At 40 s, say `start`. EN: "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive makes three motes." DA: "Bistaden inden for kernens signal.|Marken uden for, på mørk sand.|Bistaden laver tre støvfnug."
+- At 40 s, say `start`. EN: "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive makes three motes." DA: "Bistaden inden for kernens signal.|Marken uden for, på mørkt sand.|Bistaden laver tre støvfnug."
 - At 100 s, say `signal`. EN: "Beyond the signal, motes are slow.|Three motes: each carries 6 sand.|Each 4 sand is 1 helium." DA: "Uden signal går støvfnug langsomt.|Tre støvfnug: hvert bærer 6 sand.|Pr. 4 sand er der 1 helium."
-- At 180 s, say `field`. EN: "Field: 12 x 8 tiles of dark sand.|Keep the motes on it.|Helium is what we bank." DA: "Marken: 12 x 8 felter mørk sand.|Hold støvfnuggene på den.|Helium er det, banken tæller."
+- At 180 s, say `field`. EN: "Field: 12 x 8 tiles of dark sand.|Keep the motes on it.|Helium is what we bank." DA: "Marken: 12 x 8 felter mørkt sand.|Hold støvfnuggene på den.|Helium er det, banken tæller."
 - At 240 s, say `hauler`. EN: "A Mandate hauler comes up south.|It takes sand at the field's edge.|Nothing here can stop it yet." DA: "En høster fra Mandatet kommer op.|Den tager sand ved marken.|Intet her kan stoppe den endnu."
 - At 300 s, say `south`. EN: "The south rows are dust now.|The hauler has taken them.|Work the north half." DA: "De sydligste rækker er støv nu.|Høsteren har taget dem.|Arbejd på den nordlige halvdel."
 - At 360 s, say `north`. EN: "The hauler still stands on the edge.|Count the north half, and fast." DA: "Høsteren står stadig ved kanten.|Tæl den nordlige halvdel, hurtigt."
@@ -196,7 +196,7 @@ What happens (the timetable above):
 
 ### Words
 
-- Task. EN: "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold core until the clock is at 0." DA: "Byg et støberi på støv ved bistaden.|Ødelæg alle Mandatets bygninger.|Hold kernen til uret er nul."
+- Task. EN: "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold the core until the clock is 0." DA: "Byg et støberi på støv ved bistaden.|Ødelæg alle Mandatets bygninger.|Hold kernen til uret er nul."
 - Briefing 1 (scenes/quorum-2.scene). EN: "The Mandate is down on the rock.|They want the dark sand's helium.|We count them, then we stop them." DA: "Mandatet er landet på klippen.|De vil have helium fra mørkt sand.|Vi tæller dem, så stopper vi dem."
 - Briefing 2 (scenes/quorum-2.scene). EN: "Sparks swarm. Keep three together.|Fast beats long, long beats heavy,|heavy beats fast. Learn that first." DA: "Gnister i flok. Hold tre sammen.|Hurtig slår lang, lang slår tung,|tung slår hurtig. Lær det først."
 - Briefing 3 (scenes/quorum-2.scene). EN: "Stilts in front, sparks beside.|Put the foundry on dust by the hive.|Thorns guard what you have." DA: "Stylter forrest, gnister ved siden.|Sæt støberiet på støv ved bistaden.|Torne vogter det, du har."
@@ -207,7 +207,7 @@ What happens (the timetable above):
 - At 360 s, say `next`. EN: "A barracks is next, by the landing.|Stilts hold the front.|Sparks shoot from behind them." DA: "En kaserne er næste, ved landingen.|Stylter holder forfronten.|Gnister skyder bagved."
 - At 480 s, say `barracks`. EN: "The barracks stands by the landing.|Its troopers come out in fours.|Stilts first, sparks behind them." DA: "Kasernen står ved landingen.|Dens astronauter kommer ud i fire.|Stylter først, gnister bagved."
 - At 600 s, say `wave`. EN: "Four troopers march for the hive.|They count the hive as a target.|Keep the sparks together." DA: "Fire astronauter går mod bistaden.|De tæller bistaden som mål.|Hold gnisterne samlet."
-- Won. EN: "Their three buildings are gone.|We count zero Mandate buildings." DA: "Deres tre bygninger er væk.|Vi tæller nul Mandat-bygninger."
+- Won. EN: "Their three buildings are gone.|We count zero Mandate buildings." DA: "Deres tre bygninger er væk.|Vi tæller nul Mandatbygninger."
 - Lost. EN: "The core falls.|Or time runs out with one standing." DA: "Kernen falder.|Eller tiden er ude, mens en står."
 
 - Later: a radio found at the landing on the rock (no place in the file yet). EN: "Corvane owns the sand. Clause 4." DA: "Corvane ejer sanden. Punkt 4."
@@ -289,9 +289,9 @@ What happens (the timetable above):
 ### Words
 
 - Task. EN: "Go round the rim's end to the east.|Get the watcher and two out there.|Keep it alive. Hold the exit 200 s." DA: "Gå rundt om randens ende mod øst.|Få Øje og to andre ud der.|Øje må ikke dø. Hold udgangen 200 s."
-- Briefing 1 (scenes/quorum-3.scene). EN: "Øje, our watcher, has seen a shaft.|A trooper stood still. Others came.|No base here. Nothing can be built." DA: "Øje, vores udkig, har set en skakt.|En astronaut stod stille. Flere kom.|Her er ingen base. Intet kan bygges."
+- Briefing 1 (scenes/quorum-3.scene). EN: "Our watcher has seen a shaft.|A trooper stood still. Others came.|No base here. Nothing can be built." DA: "Øje, vores udkig, har set en skakt.|En astronaut stod stille. Flere kom.|Her er ingen base. Intet kan bygges."
 - Briefing 2 (scenes/quorum-3.scene). EN: "The Remnant hear every move here.|Two shafts stand in the rim.|Walk slowly. Riders come from them." DA: "De Efterladte hører hver bevægelse.|To skakter står i randen.|Gå langsomt. Ryttere kommer fra dem."
-- Briefing 3 (scenes/quorum-3.scene). EN: "Øje sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east round the end of the rim." DA: "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst om enden af randen."
+- Briefing 3 (scenes/quorum-3.scene). EN: "The watcher sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east round the end of the rim." DA: "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst om enden af randen."
 - At 40 s, say `start`. EN: "The watcher sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east round the end of the rim." DA: "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst om enden af randen."
 - At 80 s, say `guard`. EN: "A trooper stands north of the path.|Sparks shoot it. The watcher waits." DA: "En astronaut står nord for stien.|Gnister skyder den; Øje bliver bag."
 - At 120 s, say `riders`. EN: "A rider comes up out of shaft 3.|It is fast, and goes for the exit.|Let the sparks meet it there." DA: "En rytter kommer op af skakt 3.|Den er hurtig, mod udgangen.|Lad gnisterne møde den der."
@@ -425,7 +425,7 @@ What happens (the timetable above):
 - At 320 s, say `wait`. EN: "Nothing comes for a while.|The army holds the middle.|Count the masts: two must stand." DA: "Intet kommer et stykke tid.|Hæren holder midten.|Tæl masterne: to skal stå."
 - At 400 s, say `road`. EN: "Troopers walk the south-west road.|They come to the army.|Shoot first, then close in." DA: "Astronauter går ad sydvestvejen.|De kommer til hæren.|Skyd først, og gå så nærmere."
 - At 460 s, say `rider`. EN: "Another rider comes from the ground.|It comes up under mast 1.|Stand with the army." DA: "Endnu en rytter kommer op af jorden.|Den kommer op under mast 1.|Stå med hæren."
-- At 560 s, say `pass`. EN: "A bulwark comes up the road again.|It goes for mast 1 from the west.|Hold the army round the masts." DA: "Et bolværk kommer igen ad vejen.|Det går mod mast 1 fra sydvest.|Hold hæren rundt om masterne."
+- At 560 s, say `pass`. EN: "A bulwark comes up the road again.|It goes for mast 1 from south-west.|Hold the army round the masts." DA: "Et bolværk kommer igen ad vejen.|Det går mod mast 1 fra sydvest.|Hold hæren rundt om masterne."
 - At 840 s, say `watch`. EN: "The shadow is over the masts.|Quorum guns reload faster in it.|Watch the south-west road." DA: "Skyggen er over masterne.|Kvorums våben skyder hurtigt i den.|Hold øje med sydvestvejen."
 - At 860 s, say `second`. EN: "A rider comes up under mast 1.|It goes for the mast.|Stand with the army." DA: "En rytter kommer op under mast 1.|Den går mod masten.|Stå med hæren."
 - At 900 s, say `dawn`. EN: "Dawn comes when the clock is at 0.|Masts 1 and 2 must stand until then.|Keep the army by them." DA: "Daggry kommer, når uret er nul.|Mast 1 og 2 må stå til da.|Hold hæren hos dem."
@@ -670,9 +670,9 @@ What happens (the timetable above):
 - At 520 s, say `south`. EN: "The shadow is back from the south.|The count is nearly closed.|Core A must stand." DA: "Skyggen kommer op fra syd igen.|Tællingen er næsten lukket.|Kerne A må stå."
 - At 530 s, say `wall`. EN: "The rock in the east is a wall.|It opens as dust, in a little while.|Bulwarks wait behind it." DA: "Klippen i øst er en mur.|Den åbnes til støv om lidt.|Bolværker venter bag den."
 - At 540 s, say `open`. EN: "The east wall is dust now.|Bulwarks come through the gap.|Hold the army by the core." DA: "Muren i øst er støv nu.|Bolværker kommer gennem hullet.|Hold hæren ved kernen."
-- At 968 s, say `back`. EN: "The shadow is over Core A again.|It closes when the clock is at 0.|Tally waits for the last vote." DA: "Kerne A er i skyggen igen.|Tællingen lukkes til sidst.|Optælleren venter på stemmen."
+- At 968 s, say `back`. EN: "The shadow is over Core A again.|It closes when the clock is at 0.|Tally waits for the last vote." DA: "Kerne A er i skyggen igen.|Tællingen lukkes til sidst.|Tally venter på stemmen."
 - Won. EN: "Core A stands when the clock is 0." DA: "Kerne A står, når uret er nul."
-- Lost. EN: "Core A is down.|The count closes without us.|Tally has no more to say." DA: "Kerne A er nede.|Tællingen lukkes uden os.|Optælleren har intet mere at sige."
+- Lost. EN: "Core A is down.|The count closes without us.|Tally has no more to say." DA: "Kerne A er nede.|Tællingen lukkes uden os.|Tally har intet mere at sige."
 
 - Later: a radio found in the Core A gallery (no place in the file yet). EN: "Vale: whichever way, we bill." DA: "Vale: Uanset udfald, faktureres."
 

@@ -32,7 +32,7 @@ map only (not over the panel or the top bar); nothing is wider than the window; 
 
 ## How to play (en)
 
-**Menu.** *Campaign* is the story in order: three sides of six missions. *Trial battle* is you against the computer.
+**Menu.** *Campaign* is the story in order: three sides of six missions. *Free war* is you against the computer.
 *Watch two computers* plays two computers and lets you look. *Story* plays the introduction and the briefings.
 *Language* and *Sound* are on the menu. The language is kept in the browser for the next visit (a save made in Danish continues in Danish).
 
@@ -52,7 +52,7 @@ What a mission lets you build and make is the mission's own; the rest is not on 
 with its side, mission or free war, map, game time and date) and *Load a saved game file*. The page also saves by itself every two
 minutes of a war and when the page is hidden. A damaged or cut file is refused with a sentence, and the war on the screen stays.
 
-**Trial battle.** Choose your side (*You play*), the enemy (*Against*), a map, a seed (the same seed gives the same game) and the computer's
+**Free war.** Choose your side (*You play*), the enemy (*Against*), a map, a seed (the same seed gives the same game) and the computer's
 level: *Easy* first, then the one you chose last (kept in the browser).
 *Start* begins. The top bar has *Menu*, the speed (x1, x2, x4) and the clock (game minutes and seconds).
 

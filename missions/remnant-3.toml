@@ -87,8 +87,8 @@ da = "Muldvarp og ryttere til Skjul.|Skjul er i sydvest-hjørnet.|Ryd pladsen i 
 en = "Signe is on the Last Pad.|She is alive, and the names go on."
 da = "Signe står på Sidste Plads.|Hun lever, og navnene fortsætter."
 [lost]
-en = "The mole is lost, and Signe with it.|The names are not read."
-da = "Muldvarpen er tabt, og Signe med.|Navnene bliver ikke læst."
+en = "The mole is lost, and Signe with it.|Or the clock has run out.|The names are not read."
+da = "Muldvarpen er tabt, og Signe med.|Eller uret er løbet ud.|Navnene bliver ikke læst."
 [say.pad]
 en = "Troopers and a bulwark hold the pad.|A Quorum watcher sees from north."
 da = "Astronauter og bolværk har pladsen.|Et Øje fra Kvorum ser fra nord."

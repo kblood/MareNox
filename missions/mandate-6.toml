@@ -94,8 +94,8 @@ da = "Bolværkerne til galleriet først.|Når den vågner: stå 12 s på den.|F�
 en = "The switch is ours.|450 for, 450 against. Say it again.|The count stops."
 da = "Afbryderen er vores.|450 for, 450 imod. Sig det igen.|Tællingen stopper."
 [lost]
-en = "No fighters left. The vote fell.|The count stands."
-da = "Ingen kæmper. Stemmen faldt.|Tællingen står."
+en = "No fighters left, or time is up.|The vote fell.|The count stands."
+da = "Ingen kæmper, eller tiden er ude.|Stemmen faldt.|Tællingen står."
 [say.tally]
 en = "Tally: 450 for, 450 against."
 da = "Tally: 450 for, 450 imod."

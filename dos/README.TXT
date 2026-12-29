@@ -43,6 +43,7 @@ Keys (as on Windows and Linux; not yet tried on a real 486 keyboard)
   1 to 9              call a control group; Ctrl with a number sets it
   A                   attack orders on or off
   S                   stop the chosen units
+  M                   a rider lays a mine under itself
   T                   the mission's words again
   Space               look at the last alarm
   Enter               choose in a menu

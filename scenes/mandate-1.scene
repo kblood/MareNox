@@ -5,7 +5,7 @@ music briefing
 picture brief-mandate fade
 face ines right
 part dustfall 0 124 to 319 132 in 12.0
-say da "Du leder Mandatet.|Vi er få og dyre.|Kontakten skal tilbage."
+say da "Du leder Mandatet.|Vi er få og dyre.|Afbryderen skal tilbage."
 say en "You lead the Mandate.|We are few and costly.|The switch goes back to Earth."
 wait 1.0
 say da "Lander Haab står på sten. Godt.|Vi har 400 sand og ingen helium.|Helium ligger i det mørke sand."
@@ -14,8 +14,8 @@ wait 2.6
 say da "Et fragtskib landede syd for sandet.|Kernen lyser. Den tæller os.|Ødelæg den."
 say en "A freight landed south of the sand.|Its core is lit. It counts us.|Destroy it."
 wait 2.6
-say da "Raffinaderiet står højst seks felter|fra landingen. Høstere bærer 56.|Et læs mørkt sand giver 14 helium."
-say en "The refinery stands within six tiles|of the landing. Haulers bring 56.|A load of dark sand gives 14 helium."
+say da "Raffinaderiet står højst seks felter|fra landingen. Hver bringer 56 sand.|Et læs mørkt sand giver 14 helium."
+say en "The refinery stands within six tiles|of the landing. Each brings 56 sand.|A load of dark sand gives 14 helium."
 wait 2.6
 say da "Tre astronauter og to høstere.|Hold dem samlet. Ingen kaserne.|Ingen andre kommer for os."
 say en "Three troopers and two haulers.|Keep them together. No barracks.|Nobody else will come for us."

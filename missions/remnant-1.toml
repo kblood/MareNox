@@ -106,11 +106,11 @@ da = "To astronauter mere kommer op.|Rytterne til porten."
 en = "More troopers come up the road.|The gate is not the only way."
 da = "Flere astronauter kommer op.|Porten er ikke den eneste vej."
 [say.hopper]
-en = "Two troopers come up behind the rim.|The gate is not the only way."
-da = "To astronauter kommer op bag randen.|Porten er ikke den eneste vej."
+en = "A hopper brings two troopers.|They come up behind the rim.|The gate is not the only way."
+da = "En hopper bringer to astronauter.|De kommer op bag randen.|Porten er ikke den eneste vej."
 [say.again]
 en = "The south road is full again.|Riders, to the gate."
-da = "Syd-vejen er fuld igen.|Rytterne til porten."
+da = "Sydvejen er fuld igen.|Rytterne til porten."
 [say.four]
 en = "Three troopers at the gate.|Keep the borers under."
 da = "Tre astronauter ved porten.|Hold borerne i jorden."
