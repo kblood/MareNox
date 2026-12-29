@@ -36,7 +36,7 @@ that `index.lock` exists, wait 5 seconds and try again; never delete it. Never k
 
 The version in progress is **0.2.0**: its section of [CHANGELOG.md](../CHANGELOG.md) is the players' list, and the
 release texts in `packages/` and `dos/README.TXT` name it. The changes are measured from the state that the 0.1.0 section
-describes. 0.1.0 has not been published.
+describes. 0.1.0 was published on 29 December 2026 (tag `v0.1.0`, commit a1f2ca8).
 
 **What 0.2 holds.**
 - Saves: Amiga war saves in two places on the disk, with Continue on the title; the game time in a PC save no longer
@@ -75,7 +75,6 @@ describes. 0.1.0 has not been published.
   and DOS in this version.
 
 **Questions for the owner.**
-- Should the first public release be 0.2.0, with 0.1.0 never published?
 - Should the release go out with the "not tested on real hardware" lines as they are, or wait for runs on a real Amiga,
   a C64 and a 486?
 - Is the rich-war check (normal grows by 15 units from an empty start; a crowd of 36 holds the pace) the test for normal's
