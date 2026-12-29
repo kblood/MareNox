@@ -17,26 +17,9 @@ nox_u16 told[TELL_WORDS];
 #define CUSTOM_INTENA (*(volatile unsigned short *)0xDFF09A)
 #define CUSTOM_DMACON (*(volatile unsigned short *)0xDFF096)
 
-static unsigned long spent;   /* E-clock counts in nox_tick, all of them (a tick may be longer than one wrap of timer A) */
+#include "cia_clock.h"          /* cia_clock(): the time from the two timers */
 
-/* Timer A counts the E clock and wraps every 65536 counts (92 ms); timer B counts those wraps (CRB: count timer A's
-   underflows), so timer B and timer A together count 32 bits. The two are read again if timer B moved between the reads. */
-static unsigned long now(void)
-{
-    unsigned int lo, hi, a, b1, b2;
-    do {
-        lo = CIA_TB_LO;
-        hi = CIA_TB_HI;
-        b1 = (hi << 8) | lo;
-        lo = CIA_TA_LO;
-        hi = CIA_TA_HI;
-        a = (hi << 8) | lo;
-        lo = CIA_TB_LO;
-        hi = CIA_TB_HI;
-        b2 = (hi << 8) | lo;
-    } while (b1 != b2);
-    return ((unsigned long)(0xFFFFu - b1) << 16) | (0xFFFFu - a);
-}
+static unsigned long spent;   /* E-clock counts in nox_tick, all of them (a tick may be longer than one wrap of timer A) */
 
 void tell_start(void)
 {
@@ -62,14 +45,14 @@ void tell_start(void)
 
 unsigned long tell_clock(void)
 {
-    return now();
+    return cia_clock();
 }
 
 void amiga_tick(void)
 {
-    unsigned long before = now();
+    unsigned long before = cia_clock();
     nox_tick();
-    spent += now() - before;       /* unsigned: correct across any wrap of the 32 bits too */
+    spent += cia_clock() - before;       /* unsigned: correct across any wrap of the 32 bits too */
     told[TELL_TICKS]++;
 }
 

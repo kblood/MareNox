@@ -143,7 +143,7 @@ static int disk_problem_as(int status, int saving, int heading)
     if (status == SAVE_VERIFY) word = AW_DK_VERIFY;
     if (status == SAVE_DAMAGED) word = AW_SAVE_BROKEN;
     if (status == SAVE_MISSING) word = AW_WAR_NO_SAVE;
-    if (status != SAVE_IO) {
+    if (status != SAVE_IO && status != SAVE_WRITE) {      /* these two have no line of their own: the heading says it */
         s = txt_word(word, lang, &n);
         ui_centre(175, 15, s, n);
     }

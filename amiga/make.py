@@ -647,7 +647,10 @@ def campaign_orders():
             "# file being read (62 = 0); each key waits the same way. Too few colours is a failure, a wait too long is a failure.\n"
             "told 0 %d %d\n" % (MARK0, WAIT_PICTURES)
             + "told %d %d %d\npicture loading 1\n" % (TELL_STATE, STATES["loading"], WAIT_STATE)
-            + wait_state("title", 0) + "run 1\npicture title 10\n"
+            # the title is drawn at this state; the save places are read after it (Continue), so the picture that times the title
+            # does not wait for the disk, and the keys do
+            + "told %d %d %d\nrun 1\npicture title 10\n" % (TELL_STATE, STATES["title"], WAIT_STATE)
+            + wait_state("title", 0)
             + press("4D") + press("4D") + press("44") + shot("help", 4, "help")
             + press("45") + wait_state("title")
             + press("4D") + press("44") + shot("title_da", 10, "title", 1)

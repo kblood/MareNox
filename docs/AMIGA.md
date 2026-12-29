@@ -161,6 +161,10 @@ is read in the hold now (see the war below).
   matched line 257 and ran twice a picture. The line is 9 bits now (`VPOSR` bit 0 gives bit 8). The `view` has the same loop
   (`amiga/view/view.c`, `wait_frame`): changed the same way (9 bits, `vline()`), so a frame of the view is counted once. The
   view's numbers per frame are the work in `frame()` and are not changed by the wait; the frames a second are.
+- **The clock** (`amiga/bench/cia_clock.h`) reads CIA-A's timers a byte at a time while they run, so a reading is taken again when
+  a byte moved meanwhile. Until 30 December 2026 it was not: about one reading in seventy was 256 counts ahead, the next was then
+  earlier, and the save's wait for the drive gave up at once ("Could not save your progress" on the A1200, in the test).
+  `amiga/bench/clock_test.c` holds both readings against a model of the timers (run by `amiga/test-panel/run.py`).
 - **The rules clock** counts physical video fields with CIA-A. One tick is due every five PAL fields at normal speed. The
   renderer can carry up to three late ticks and runs at most one per picture so the hand still handles clicks between ticks.
   Speed 2 and 4 give 20 and 40 ticks a second (2.5 and 1.25 fields between ticks; `amiga/game/pace.h`, tested by

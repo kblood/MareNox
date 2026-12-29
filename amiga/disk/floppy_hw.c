@@ -389,7 +389,7 @@ static int write_track(unsigned long track, const unsigned char *data, int secon
     (void)CIAB_ICR;
     start = tell_clock();
     while (!(CIAB_ICR & CIA_INDEX))
-        if (tell_clock() - start > 180000UL)
+        if (tell_clock() - start > 330000UL)       /* two turns of the disk and a little: one pulse may be missed */
             goto done;
     if (second) {
         start = tell_clock();

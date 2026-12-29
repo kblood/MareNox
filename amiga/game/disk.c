@@ -233,6 +233,8 @@ int dk_progress_write(const SaveData *progress, int force)
             for (j = 0; j < (int)sizeof mark; j++) sector[j] = mark[j];
     }
     r = nox_floppy_save_write(track, target);
+    if (r == SAVE_IO) r = nox_floppy_save_write(track, target);     /* the drive gave no index pulse or did not finish: once more */
+    if (r == SAVE_IO) r = SAVE_WRITE;     /* refused: not SAVE_IO, which says an old copy did not read (save.h) */
     if (r != SAVE_OK) goto done;
     r = read_progress_track(track, got);
     if (r != SAVE_OK) {

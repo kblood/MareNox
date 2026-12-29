@@ -43,16 +43,17 @@ def main():
                  *sources, "-o", exe])
         if r.returncode:
             return 1
-    pace = BUILT / ("pace_test.exe" if os.name == "nt" else "pace_test")
-    r = run([CLANG, *FLAGS, *sanit, "-I", HERE, HERE / "pace_test.c", "-o", pace])
-    if r.returncode:
-        r = run([CLANG, *FLAGS, "-fsanitize=undefined", "-fno-sanitize-recover=all", "-I", HERE, HERE / "pace_test.c", "-o", pace])
+    for name, source in (("pace_test", HERE / "pace_test.c"), ("clock_test", ROOT / "amiga" / "bench" / "clock_test.c")):
+        small = BUILT / (name + (".exe" if os.name == "nt" else ""))
+        r = run([CLANG, *FLAGS, *sanit, "-I", HERE, source, "-o", small])
+        if r.returncode:
+            r = run([CLANG, *FLAGS, "-fsanitize=undefined", "-fno-sanitize-recover=all", "-I", HERE, source, "-o", small])
+            if r.returncode:
+                return 1
+        r = run([small], text=True, stdout=subprocess.PIPE)
+        print(r.stdout, end="")
         if r.returncode:
             return 1
-    r = run([pace], text=True, stdout=subprocess.PIPE)
-    print(r.stdout, end="")
-    if r.returncode:
-        return 1
     r = run([exe, BUILT, OUT], text=True, stdout=subprocess.PIPE)
     print(r.stdout, end="")
     (BUILT / "replay.txt").write_text(r.stdout)

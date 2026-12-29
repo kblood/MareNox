@@ -78,8 +78,11 @@ static unsigned long frames, all_work, scroll_work, scroll_moves, unit_work;
 
 static unsigned int count(void)
 {
-    unsigned int lo = CIA_TA_LO;   /* reading the low byte holds the high byte still */
-    unsigned int hi = CIA_TA_HI;
+    unsigned int lo, hi;
+    do {                           /* the counter runs on between the two bytes: read again when the high byte moved */
+        hi = CIA_TA_HI;
+        lo = CIA_TA_LO;
+    } while (hi != CIA_TA_HI);
     return (hi << 8) | lo;
 }
 
