@@ -14,6 +14,9 @@ Start
   The recorded tunes play only when the page is served over http from
   the folder that holds music/full beside it. Opened straight from a file,
   the game plays its own notes instead, with no recorded tunes.
+  For the recorded tunes, serve the folder over http: open a terminal in
+  the unzipped folder, run "python -m http.server 8000" (Python 3), then
+  open http://localhost:8000/mare-nox.html. Ctrl+C stops the server.
   The recorded tunes were made with OpenAI's sound generation, from our
   own written descriptions of each tune. The large story pictures were
   made with an image generator, then cut to size and checked by us.
@@ -26,7 +29,7 @@ Keys and mouse
   Edge of screen, arrows, W A S D, middle drag   scroll the map
   Ctrl+1 to 9      make a control group; 1 to 9 call it, twice centres it
   P                pause
-  Esc              let go of a choice, or leave
+  Esc              let go of a choice. The Menu button leaves the war.
   Space            look at the last alarm
   Touch            tap, drag, two fingers to scroll and zoom
 
@@ -59,6 +62,9 @@ Start
   De indspillede melodier spilles kun, når siden serveres over http fra
   mappen, der har music/full ved siden af sig. Åbnes den direkte som fil,
   spiller spillet sine egne noder i stedet, uden de indspillede melodier.
+  Til de indspillede melodier: åbn en terminal i den udpakkede mappe, kør
+  "python -m http.server 8000" (Python 3), og åbn så
+  http://localhost:8000/mare-nox.html. Ctrl+C stopper serveren.
   De indspillede melodier er lavet med OpenAIs lydværktøj ud fra vores
   egne beskrivelser af hver melodi. De store billeder til historien er
   lavet med et billedværktøj og derefter klippet til og kontrolleret af os.
@@ -71,7 +77,7 @@ Taster og mus
   Skærmkanten, piletaster, W A S D, midterknap-træk   flytter kortet
   Ctrl+1 til 9     laver en gruppe; 1 til 9 kalder den, to gange centrerer
   P                pause
-  Esc              slipper et valg, eller forlader
+  Esc              slipper et valg. Menu-knappen forlader krigen.
   Mellemrum        ser på det sidste alarm
   Berøring         tryk, træk; to fingre flytter og zoomer
 

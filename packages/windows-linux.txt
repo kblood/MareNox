@@ -132,7 +132,7 @@ Taster
                              når du klikker på jorden, bliver det også et
                              angreb
   S                          stopper enhederne
-  M                          en ridder lægger en mine under sig
+  M                          en rytter lægger en mine under sig
   T                          siger missionens ord igen
   Mellemrum                  ser på det sidste alarm
   Enter                      vælger i en menu
