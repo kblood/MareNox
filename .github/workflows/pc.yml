@@ -221,11 +221,10 @@ jobs:
           SDL_AUDIODRIVER: dummy
         run: |
           set -eu
-          rm -f win/mare-nox/MARENOX.SAV
+          rm -rf "$(cygpath -u "$APPDATA")/MareNox"      # a new player: the step above left a saved war (SDL_GetPrefPath in pc/sdl.c)
           mkdir -p out/menus
           sed 's#test-results/pc/#out/menus/#' linux/menu-languages.txt > menu-languages.txt
           ./win/mare-nox/marenox.exe --script menu-languages.txt
-          rm -f win/mare-nox/MARENOX.SAV
           n=0
           for f in linux/menus/*.png; do
             b=$(basename "$f")
