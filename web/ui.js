@@ -20,7 +20,8 @@ const QUEUE = 3;                           // NOX_QUEUE: packs a building can ho
 const NEAR = 6;                            // NEAR_BASE: Mandate and Remnant build this close to their own
 const MINI = 160;                          // minimap size, CSS pixels
 const SCROLL = 9, EDGE = 10, DRAG = 5;     // tiles a second with keys; px from the edge; px before a press is a drag
-const DOUBLE_MS = 350, GROUP_MS = 500, MSG_TICKS = 60, ALARM_GAP = 30;
+const DOUBLE_MS = 350, GROUP_MS = 500, GROUP_HOLD = 500, MSG_TICKS = 60, ALARM_GAP = 30;
+const AIM_RING = { glass: [0.5, 0.5, 1.5], driver: [1, 1, 1], hammer: [0.5, 0.5, 0.5] };  // centre x, y and radius in tiles: where the big weapon hits
 // palette.json: green1, red1, cyan2
 const GREEN = '#5cc45a', RED = '#d8372f', CYAN = '#6fe3ea';
 
@@ -57,6 +58,7 @@ export function createUI(opt) {
   let lastClick = null;         // {x, y, t} for double clicks
   let lastGroup = null;         // {d, t} for "twice centres"
   let lastKeys = {};            // last rendered signatures, by part
+  let touchMode = false;        // the last press was a touch: the words say tap, not click
   const picCache = new Map();
   const lastMode = new Uint8Array(2 * UPS).fill(0xff);   // each unit's mode at the last tick (0xff: no unit): a comeback is not new
 
@@ -66,6 +68,7 @@ export function createUI(opt) {
     placing: null,              // building kind being placed
     box: null,                  // {x0, y0, x1, y1} in tiles while dragging a box
     aim: null,                  // building about to fire its big weapon
+    aimTap: null,               // a touch screen: the tile tapped first; a second tap on it fires (the ring shows it)
     hover: null,                // tile under the mouse
     attackOn: false,            // attack button: ground orders are attack-moves
     paused: false,
@@ -452,6 +455,7 @@ export function createUI(opt) {
       if (r) { msg(why(r)); return; }
     }
     ui.aim = null;
+    ui.aimTap = null;
     if (!core.fire(b, tt.x, tt.y)) msg(t('r.charging'));
   }
   function leftClick(tt, p, pr) {
@@ -498,7 +502,7 @@ export function createUI(opt) {
   function clickAt(button, p, pr) {
     const tt = tileAt(p);
     if (button === 2) {
-      if (ui.placing != null || ui.aim != null) { ui.placing = null; ui.aim = null; return; }
+      if (ui.placing != null || ui.aim != null) { cancelPlaceAim(); return; }
       if (orderable().length && inMap(tt)) {
         const sb = bldAt(tt.x, tt.y, false);
         if (sb != null && isShaft(sb) && tunnelOrder(sb)) return;
@@ -512,7 +516,13 @@ export function createUI(opt) {
     }
     if (!inMap(tt)) return;
     if (ui.placing != null) { placeAt(tt); return; }
-    if (ui.aim != null) { fireAt(tt); return; }
+    if (ui.aim != null) {
+      // a touch: the first tap shows the ring where it hits, the second tap on the same place fires; a mouse click fires
+      const again = ui.aimTap && ui.aimTap.x === tt.x && ui.aimTap.y === tt.y;
+      if (pr && pr.touch && !again) { ui.aimTap = tt; return; }
+      fireAt(tt);
+      return;
+    }
     leftClick(tt, p, pr);
   }
   function clearAll() {
@@ -520,11 +530,32 @@ export function createUI(opt) {
     ui.building = null;
     ui.placing = null;
     ui.aim = null;
+    ui.aimTap = null;
     ui.box = null;
+  }
+  // the Cancel button and the right button: lets go of a placing and of an aim
+  function cancelPlaceAim() {
+    ui.placing = null;
+    ui.aim = null;
+    ui.aimTap = null;
+  }
+  // Stop (the button, S): the chosen units that take orders stop where they stand (ORDER.STOP, as pc/hand.c order_stop)
+  function stopOrders() {
+    for (const u of orderable()) core.order(u, ORDER.STOP, 0, 0);
+  }
+  // Clear (the button): the choice goes; a chosen building lets go too
+  function clearChoice() {
+    ui.selected = new Set();
+    ui.building = null;
   }
   function makeGroup(d) {
     ui.groups[d] = new Set(ownUnits().filter((u) => ui.selected.has(u)));
     msg(t('ui.group_set', { n: d }));
+  }
+  // a group made by a hold on a touch screen: the chosen units, or a line saying there are none
+  function storeGroup(d) {
+    if (![...ui.selected].some(ownU)) { msg(t('ui.group_none')); return; }
+    makeGroup(d);
   }
   function recallGroup(d) {
     const g = ui.groups[d];
@@ -575,6 +606,7 @@ export function createUI(opt) {
     if (e.preventDefault) e.preventDefault();
     const p = local(e.clientX, e.clientY);
     mouse = p;
+    touchMode = false;
     unlock();
     if (e.button === 1) { pan = p; return; }
     press = { x: p.x, y: p.y, button: e.button === 2 ? 2 : 0, moved: false, shift: !!e.shiftKey };
@@ -602,11 +634,13 @@ export function createUI(opt) {
   on(canvas, 'touchstart', (e) => {
     if (e.preventDefault) e.preventDefault();
     unlock();
+    touchMode = true;
     const ts = e.touches;
-    if (ts.length >= 2) { press = null; pinch = pinchOf(ts); return; }
+    // a second finger landing: the drawn box goes, and the fingers scroll and zoom
+    if (ts.length >= 2) { press = null; ui.box = null; pinch = pinchOf(ts); return; }
     const p = local(ts[0].clientX, ts[0].clientY);
     mouse = p;
-    press = { x: p.x, y: p.y, button: 0, moved: false, shift: false };
+    press = { x: p.x, y: p.y, button: 0, moved: false, shift: false, touch: true };
   });
   on(canvas, 'touchmove', (e) => {
     if (e.preventDefault) e.preventDefault();
@@ -641,6 +675,8 @@ export function createUI(opt) {
     const k = e.key;
     if (k === 'Escape') { clearAll(); return; }
     if ((k === 'm' || k === 'M') && !e.ctrlKey && !e.metaKey) { layMines(); return; }
+    // S stops the chosen units (as the PC); it also scrolls down while held, as before
+    if ((k === 's' || k === 'S') && !e.ctrlKey && !e.metaKey && orderable().length) stopOrders();
     if (k === ' ') {
       if (e.preventDefault) e.preventDefault();
       if (ui.alarm) centreOn(ui.alarm.x, ui.alarm.y);
@@ -691,8 +727,44 @@ export function createUI(opt) {
   pauseBtn.addEventListener('click', togglePause);
   tools.appendChild(attackBtn);
   tools.appendChild(pauseBtn);
+  // with units chosen: Attack, Stop and Clear, above the lists (the keys A, S and Esc do the same)
+  const orders = el('div', 'mn-orders');
+  const oAttack = el('button', 'mn-btn mn-order-attack', t('ui.attack'));
+  const oStop = el('button', 'mn-btn mn-order-stop', t('ui.stop'));
+  const oClear = el('button', 'mn-btn mn-order-clear', t('ui.clear'));
+  oAttack.addEventListener('click', () => { ui.attackOn = !ui.attackOn; });
+  oStop.addEventListener('click', stopOrders);
+  oClear.addEventListener('click', clearChoice);
+  [oAttack, oStop, oClear].forEach((b) => orders.appendChild(b));
+  orders.style.display = 'none';
+  // the groups 1 2 3 for a touch screen (ui.css shows the row only where there is room): a tap calls the group, a hold stores the chosen units
+  const groups = el('div', 'mn-groups');
+  const groupBtns = [1, 2, 3].map((d) => {
+    const b = el('button', 'mn-btn mn-group', String(d));
+    let timer = null, didHold = false;
+    const stopTimer = () => { if (timer != null) (win.clearTimeout || globalThis.clearTimeout)(timer); timer = null; };
+    b.addEventListener('pointerdown', () => {
+      didHold = false;
+      stopTimer();
+      timer = (win.setTimeout || globalThis.setTimeout)(() => { timer = null; didHold = true; storeGroup(d); }, GROUP_HOLD);
+    });
+    b.addEventListener('pointerup', stopTimer);
+    b.addEventListener('pointerleave', stopTimer);
+    b.addEventListener('pointercancel', stopTimer);
+    b.addEventListener('click', () => {
+      if (didHold) { didHold = false; return; }    // the hold stored the group; its click is not a call
+      recallGroup(d);
+    });
+    b.addEventListener('contextmenu', (e) => { if (e.preventDefault) e.preventDefault(); });
+    groups.appendChild(b);
+    return b;
+  });
+  // the Cancel button over the lower edge of the map: while a building is placed or a big weapon is aimed
+  const cancelBtn = el('button', 'mn-cancel', t('ui.cancel'));
+  cancelBtn.style.display = 'none';
+  cancelBtn.addEventListener('click', cancelPlaceAim);
   // the messages (the tips too) sit under the hint: the build list is longer than a screen and the panel scrolls
-  [mini, stock, hint, msgEl, whatEl, sel, cmd, bld, tools].forEach((e) => panel.appendChild(e));
+  [mini, stock, hint, msgEl, whatEl, sel, orders, groups, cmd, bld, tools].forEach((e) => panel.appendChild(e));
   // a click on the minimap centres the view there
   mini.addEventListener('mousedown', (e) => {
     const r = mini.getBoundingClientRect();
@@ -705,6 +777,7 @@ export function createUI(opt) {
   if (canvas.parentNode !== root) root.appendChild(canvas);
   root.appendChild(panel);
   root.appendChild(overlay);
+  root.appendChild(cancelBtn);
   if (doc.head && !(doc.getElementById && doc.getElementById('mn-ui-style'))) {
     const style = el('style');
     style.id = 'mn-ui-style';
@@ -913,7 +986,7 @@ export function createUI(opt) {
     let s = '', red = false;
     if (ui.placing != null) {
       const h = ui.hover;
-      s = t('ui.place');
+      s = t(touchMode ? 'ui.place_tap' : 'ui.place');
       if (h && !core.canBuild(ui.placing, h.x, h.y)) {
         const r = placeReason(ui.placing, h.x, h.y);
         s = why(r) || t('r.cant');
@@ -922,10 +995,12 @@ export function createUI(opt) {
       } else if (h && buildReason(ui.placing)) s = why(buildReason(ui.placing));
     }
     else if (ui.aim != null) {
-      s = t('ui.aim');
+      // a touch says what the next tap does: the first shows the ring, the second fires
+      const tapWords = ui.aimTap ? 'ui.aim_fire' : 'ui.aim_tap';
+      s = t(touchMode ? tapWords : 'ui.aim');
       if (isHammer(ui.aim)) {
-        const h = ui.hover;
-        s = t('ui.aim_hammer');
+        const h = ui.aimTap || ui.hover;
+        s = touchMode ? t(tapWords) : t('ui.aim_hammer');
         if (h) { const r = hammerReason(ui.aim, h.x, h.y); if (r) s = why(r); }
       }
     }
@@ -944,6 +1019,16 @@ export function createUI(opt) {
     const at = t('ui.attack');
     if (attackBtn.textContent !== at) attackBtn.textContent = at;
     attackBtn.classList.toggle('on', ui.attackOn);
+    // the chosen units' row, the Cancel button, and the group buttons' words
+    orders.style.display = ui.selected.size ? '' : 'none';
+    oAttack.classList.toggle('on', ui.attackOn);
+    for (const [b, key] of [[oAttack, 'ui.attack'], [oStop, 'ui.stop'], [oClear, 'ui.clear'], [cancelBtn, 'ui.cancel']]) {
+      if (b.textContent !== t(key)) b.textContent = t(key);
+    }
+    const aiming = ui.placing != null || ui.aim != null;
+    cancelBtn.style.display = aiming ? '' : 'none';
+    const gh = t('ui.group_hint');
+    for (const b of groupBtns) if (b.title !== gh) b.title = gh;
   }
 
   // ---- drawing on the overlay: boxes, and green and red squares for placing ----
@@ -955,6 +1040,8 @@ export function createUI(opt) {
     overlay.style.top = (canvas.offsetTop || 0) + 'px';
     overlay.style.width = g.cw + 'px';
     overlay.style.height = g.ch + 'px';
+    cancelBtn.style.left = (canvas.offsetLeft || 0) + (canvas.clientWidth || 0) / 2 + 'px';
+    cancelBtn.style.top = (canvas.offsetTop || 0) + (canvas.clientHeight || 0) - 12 + 'px';
   }
   function drawOverlay() {
     if (!octx) return;
@@ -1000,6 +1087,16 @@ export function createUI(opt) {
       }
       octx.globalAlpha = 1;
     }
+    if (ui.aim != null && ui.aimTap) {
+      // a touch: the ring is where the big weapon hits (AIM_RING), red when the hammer cannot reach the tile
+      const [ox, oy, rr] = AIM_RING[BD[core.b_kind[ui.aim]].id] || [0.5, 0.5, 0.5];
+      const ok = !isHammer(ui.aim) || hammerReach(ui.aimTap.x, ui.aimTap.y);
+      octx.strokeStyle = ok ? CYAN : RED;
+      octx.lineWidth = 2;
+      octx.beginPath();
+      octx.arc(px(ui.aimTap.x + ox), py(ui.aimTap.y + oy), rr * g.s, 0, Math.PI * 2);
+      octx.stroke();
+    }
     if (ui.aim != null && ui.hover) {
       const ok = !isHammer(ui.aim) || hammerReach(ui.hover.x, ui.hover.y);
       octx.strokeStyle = ok ? GREEN : RED;
@@ -1013,6 +1110,7 @@ export function createUI(opt) {
   ui.frame = () => {
     if (ui.building != null && core.b_kind[ui.building] === NONE) ui.building = null;
     if (ui.aim != null && core.b_kind[ui.aim] === NONE) ui.aim = null;
+    if (ui.aim == null) ui.aimTap = null;
     const now = clock();
     const dt = Math.min(0.25, Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
@@ -1035,11 +1133,14 @@ export function createUI(opt) {
   };
   ui.finish = () => {          // the war is over: the end box is up, so the tools (Attack, Pause) go
     tools.style.display = 'none';
+    orders.style.display = 'none';
+    cancelBtn.style.display = 'none';
     // and no choice, placing, aim or hint of the war stays: the panel's lines would show under the end box (a field's hint did)
     ui.selected.clear();
     ui.building = null;
     ui.placing = null;
     ui.aim = null;
+    ui.aimTap = null;
     ui.box = null;
     ui.hover = null;
     whatTap = null;
@@ -1056,6 +1157,7 @@ export function createUI(opt) {
     listeners.length = 0;
     if (panel.parentNode) panel.parentNode.removeChild(panel);
     if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    if (cancelBtn.parentNode) cancelBtn.parentNode.removeChild(cancelBtn);
   };
   return ui;
 }

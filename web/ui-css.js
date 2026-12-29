@@ -43,6 +43,21 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
 .mn-msg { border-left: 2px solid #d07a1a; padding-left: 4px; }
 .mn-tools { display: flex; gap: 6px; }
 .mn-tools .mn-btn { justify-content: center; text-align: center; }
+/* the chosen units' row (Attack, Stop, Clear) and the groups 1 2 3 on a touch screen: three equal buttons in a row */
+.mn-orders, .mn-groups { display: flex; gap: 6px; }
+.mn-orders .mn-btn, .mn-groups .mn-btn { flex: 1 1 0; width: auto; justify-content: center; text-align: center; }
+.mn-groups .mn-btn { user-select: none; -webkit-touch-callout: none; }
+.mn-groups { display: none; }                    /* a touch screen with room (see below); at 360 x 640 the row is left out */
+/* Cancel: over the lower edge of the map while a building is placed or a big weapon is aimed (ui.js puts it there) */
+.mn-cancel { position: absolute; z-index: 1; transform: translate(-50%, -100%); box-sizing: border-box; min-width: 44px; min-height: 44px;
+  padding: 4px 16px; font: bold 14px/1.25 Verdana, Arial, sans-serif; color: #f4f8ff; background: #38415c; border: 2px solid #d8372f; cursor: pointer; }
+.mn-cancel:hover { border-color: #6fe3ea; }
+@media (pointer: coarse) {
+  .mn-btn { min-height: 44px; }                   /* a touch screen: the buttons are 44 px high */
+}
+@media (pointer: coarse) and (min-height: 720px), (pointer: coarse) and (min-width: 721px) {
+  .mn-groups { display: flex; }                   /* a phone held up (390 x 844) or on its side (844 x 390): the groups row */
+}
 @media (min-width: 1600px) {
   .mn-panel { flex-basis: 360px; font-size: 16px; }
 }

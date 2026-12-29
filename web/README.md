@@ -60,7 +60,13 @@ level: *Easy* first, then the one you chose last (kept in the browser).
 the ground moves them, a click on an enemy attacks it; the *Attack* button makes a click on the ground attack-move.
 Right click cancels a placing or an aim first, else orders the chosen units; with none of them to order it lets go of the building and the choice. The wheel zooms. Scroll with the edge of the screen, the arrows, WASD or a middle drag.
 Ctrl+1 to 9 makes a group, 1 to 9 calls it, twice centres on it. Esc lets go. Space goes to the last alarm. P pauses.
-On a phone: tap, drag, two fingers to scroll and zoom.
+On a phone: tap, drag, two fingers to scroll and zoom. A second finger while a box is drawn takes the box away.
+A big weapon (the glass, the driver, the hammer) is aimed by two taps on a touch screen: the first shows a ring where it hits,
+the second on the same place fires; a tap elsewhere moves the ring. *Cancel* over the map's lower edge lets go of an aim or of a
+building to place (a mouse: one click fires, right click cancels). With units chosen, the row *Attack*, *Stop*, *Clear* stands
+above the lists: *Stop* sends the units to stop where they are (S does the same), *Clear* empties the choice (Esc too).
+On a touch screen with room (390 x 844 and 844 x 390, not 360 x 640) the row *1 2 3* calls a group with a tap and stores the
+chosen units with a hold of half a second.
 
 **The panel** (right, or below on a phone). The small map is on top. Under it: sand, helium and power ("made, used").
 Then what you have chosen: its health, its queue and its list. *Build* lists the buildings of your side with the price and
@@ -97,5 +103,7 @@ and it starts again from its beginning when the sound comes back. A failed read 
 - Watch mode is checked by picture only; the mouse play in the check covers the Quorum side's hive and the trial setup.
 - Frame time in a real browser is not measured.
 - Languages: English and Danish only.
+- The touch check (play.mjs part 4) makes its taps by Chrome's touch emulation; the aim ring of a big weapon is checked in node only
+  (no charged big weapon is reachable in the play check's war in time).
 - The missions' clock is in seconds (`g_limit`), the timetable's times in seconds as in `missions/README.md`.
 - The campaign's picture check is by picture only; the layout of the words over the map is seen in the CI pictures.
