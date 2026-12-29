@@ -142,6 +142,7 @@ static void do_line(void)
     case NOX_MO_DUST:
         for (i = 0; i < 4; i++) {
             m_ground[NOX_TILE(x + (i & 1), y + (i >> 1))] = NOX_G_DUST;
+            m_amt[NOX_TILE(x + (i & 1), y + (i >> 1))] = 0;
             event(NOX_EV_GROUND, 0, (u8)(x + (i & 1)), (u8)(y + (i >> 1)));
         }
         way_changed();

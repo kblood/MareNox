@@ -153,6 +153,7 @@ class Mission:
             try:
                 t, op = int(w[0]), w[1]
                 need(t >= last, "the times go backwards")
+                need(t <= 6553, "the times stop at 6553 seconds: the core counts ticks in 16 bits")
                 name = None
                 if "as" in w:
                     name = w[-1]
@@ -218,6 +219,7 @@ class Mission:
             c = w[0]
             if c in ("time", "helium", "sand"):
                 v = int(w[1])
+                need(c != "time" or v <= 6553, "time: at most 6553 seconds (the core counts ticks in 16 bits)")
                 return OPS["MC_" + c.upper()], v & 255, v >> 8, 0, 0, 0
             if c in ("gone", "at"):
                 names = w[2:] if c == "gone" else w[2:-1]
