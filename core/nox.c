@@ -231,6 +231,7 @@ NOX_COLD nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u
         g_sand[x] = NOX_START_SAND;
         g_he4[x] = NOX_START_HELIUM * 4;
         g_made[x] = g_used[x] = g_nb[x] = g_lack[x] = g_ai[x] = g_alarm[x] = g_alx[x] = g_aly[x] = g_help[x] = 0;
+        g_hx[x] = g_hy[x] = 0;
         g_utop[x] = x ? NOX_UPS : 0;
         g_btop[x] = x ? NOX_BPS : 0;
     }
