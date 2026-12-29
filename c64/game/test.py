@@ -436,33 +436,41 @@ def part_long():
 
 
 def part_rich():
-    """Two computers with all the sand they can use: large armies. How far the pace falls. Normal is held to 8 ticks a
-    second, easy to 7.8; hard is only reported. Normal must grow its armies by 30 units beyond the ones it starts with
-    (seed_armies gives 36), not merely reach 30 units."""
-    for level, name, limit in ((1, "normal", 8), (0, "easy", 7.8), (2, "hard", None)):
-        p, worst, most, seeded = rich(level, name)
-        grown = most - seeded
+    """Two computers with all the sand they can use. How far the pace falls, and whether the armies grow.
+
+    normal: an ordinary war, each side from its main building. The two must make GROWN units more than they start with. (The same
+        wars on the PC, 8 maps and all pairs, 192 of them: the most units at once are 17 to 61, 33 on average.)
+    crowd: the same with 18 units a side put down at the start (seed_armies). It says nothing of growth, for such a war is over in
+        two minutes; it holds the pace while CROWD units or more are on the map, and that they are there for CROWD_TIMES measures.
+    Normal and crowd are held to 8 ticks a second, easy to 7.8; hard is only reported."""
+    GROWN, CROWD, CROWD_TIMES = 15, 30, 2
+    for level, name, limit in ((1, "normal", 8), (1, "crowd", 8), (0, "easy", 7.8), (2, "hard", None)):
+        p, paces, start = rich(level, name)
+        worst, most = min(r for r, _ in paces), max(n for _, n in paces)
+        text = f"{name}: from {start} units to {most} at most; never under {worst:.1f} ticks a second of 10"
         if limit is None:
-            print(f"     {name}: at most {most} units, {grown} more than the {seeded} at the start; "
-                  f"never under {worst:.1f} ticks a second of 10 (reported, not held)")
+            print(f"     {text} (reported, not held)")
         elif name == "normal":
-            check(grown >= 30 and worst > limit,
-                  f"{name}: at most {most} units, {grown} more than the {seeded} at the start; never under {worst:.1f} ticks a second of 10")
+            check(most - start >= GROWN and worst > limit, text)
+        elif name == "crowd":
+            full = [r for r, n in paces if n >= CROWD]
+            check(len(full) >= CROWD_TIMES and worst > limit, f"{text}; {len(full)} measures with {CROWD} units or more")
         else:                                   # easy looks an eighth as often: its armies stay small
-            check(worst > limit, f"{name}: at most {most} units; never under {worst:.1f} ticks a second of 10")
+            check(worst > limit, text)
         check(p.late < 60, f"{name}: no colour is written while its line is shown ({p.late})")
 
 
 def rich(level, name):
-    """Both computers at one level (0 easy, 1 normal, 2 hard) as nox_level sets it: the armies of the demo."""
+    """Both computers at one level (0 easy, 1 normal, 2 hard) as nox_level sets it: the armies of the demo. Returns the machine,
+    (ticks a second, units on the map) for each ten seconds, and the units at the start."""
     p = Player()
     for s in (0, 1):
         poke(p, "a_level", s, level)
         poke(p, "a_wave", s, 3 if level == 2 else 5)
-    if level == 1:
+    if name == "crowd":
         seed_armies(p)
-    seeded = len(p.units()) + len(p.units(1))
-    worst, most = 99, 0
+    start = len(p.units()) + len(p.units(1))
+    paces = []
     for i in range(90):
         for side in (0, 1):
             for k, v in (("g_sand", 3000), ("g_he4", 2000)):
@@ -472,12 +480,11 @@ def rich(level, name):
         p.m.frames(500)
         if p.word("g_tick") < t:
             break
-        r, n = (p.word("g_tick") - t) / 10, len(p.units()) + len(p.units(1))
-        worst, most = min(worst, r), max(most, n)
+        paces.append(((p.word("g_tick") - t) / 10, len(p.units()) + len(p.units(1))))
         if i % 10 == 9:
-            print(f"     {name} {i * 10 + 10} s: {n} units, {len(p.blds()) + len(p.blds(1))} buildings, {r:.1f} ticks a second")
+            print(f"     {name} {i * 10 + 10} s: {paces[-1][1]} units, {len(p.blds()) + len(p.blds(1))} buildings, {paces[-1][0]:.1f} ticks a second")
             p.snap(f"rich-{name}-{i}")
-    return p, worst, most, seeded
+    return p, paces, start
 
 
 def poke(p, name, i, v):

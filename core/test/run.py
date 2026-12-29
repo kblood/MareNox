@@ -58,13 +58,15 @@ def mos(main, name, *opts):
 
 
 def rules(where):
+    """Every rule, on the PC in one program, on the 6502 in two (-DPART): one program no longer fits its 64 KB."""
     if where == "PC":
-        code, text = sh([pc("rules.c", "rules")])
+        texts = [sh([pc("rules.c", "rules")])[1]]
     else:
-        code, text = sh([MOS + "/mos-sim.exe", mos("rules.c", "rules")])
+        texts = [sh([MOS + "/mos-sim.exe", mos("rules.c", "rules%d" % n, "-DPART=%d" % n)])[1] for n in (1, 2)]
+    text = "\n".join(texts)
     fails = re.findall(r"^FAIL .*$", text, re.M)
     good = len(re.findall(r"^ok ", text, re.M))
-    done = "0 wrong" in text and good
+    done = all("0 wrong" in t for t in texts) and good
     return bool(done), "rules on the %s: %d hold%s" % (where, good, "" if done else "\n  " + "\n  ".join(fails or [text[-400:]]))
 
 

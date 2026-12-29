@@ -1,5 +1,9 @@
-/* The rules, one by one. Prints "ok name" or "FAIL name"; the exit code counts the failures. */
+/* The rules, one by one. Prints "ok name" or "FAIL name"; the exit code counts the failures.
+ * With -DPART=1 and -DPART=2 it is two programs with half the rules each: all of them no longer fit the 6502's memory at once. */
 #include <stdio.h>
+#ifndef PART
+#define PART 0
+#endif
 #include "../nox_int.h"
 #include "../maps/maps.h"
 
@@ -531,12 +535,16 @@ static void refusals(void)
 
 int main(void)
 {
+#if PART != 2
     fights();
     ways();
     work();
+#endif
+#if PART != 1
     tricks();
     repairs();
     refusals();
+#endif
     printf("%d wrong\n", bad);
     return bad;
 }
