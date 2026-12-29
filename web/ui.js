@@ -904,7 +904,7 @@ export function createUI(opt) {
   }
   function onCmd(it) {
     if (it.reason) { msg(why(it.reason)); return; }
-    if (it.act === 'aim') { ui.aim = it.b; return; }
+    if (it.act === 'aim') { cancelPlaceAim(); ui.aim = it.b; return; }      // an aim takes the place of a placing
     if (it.act === 'mine') { layMines(); return; }
     if (it.act === 'make') {
       if (core.make(it.b, it.k)) msg(t('ui.queued', { u: it.label }));
@@ -1023,6 +1023,7 @@ export function createUI(opt) {
     attackBtn.classList.toggle('on', ui.attackOn);
     // the chosen units' row, the Cancel button, and the group buttons' words
     orders.style.display = ui.selected.size ? '' : 'none';
+    oAttack.style.display = oStop.style.display = orderable().length ? '' : 'none';      // units that steer themselves take no orders
     oAttack.classList.toggle('on', ui.attackOn);
     for (const [b, key] of [[oAttack, 'ui.attack'], [oStop, 'ui.stop'], [oClear, 'ui.clear'], [cancelBtn, 'ui.cancel']]) {
       if (b.textContent !== t(key)) b.textContent = t(key);

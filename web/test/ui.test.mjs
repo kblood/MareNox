@@ -208,7 +208,7 @@ test('every word the panel uses is in texts.js, in English and Danish', () => {
     assert.ok(WORDS[k].en && WORDS[k].da, 'missing language in ' + k);
   }
   assert.ok(Object.keys(TEXT).every((k) => !(k in TEXT_RULES)), 'a key is in both texts.js and texts-rules.js');
-  const same = ['ui.sand', 'ui.helium', 'ui.pause', 'ui.s'];
+  const same = ['ui.sand', 'ui.helium', 'ui.pause', 'ui.s', 'ui.stop'];
   for (const [k, v] of Object.entries(WORDS)) {
     if (!same.includes(k)) assert.notEqual(v.da, v.en, 'not translated: ' + k);
     assert.doesNotMatch(v.da, /ae|oe|aa/i, 'Danish must use æ ø å: ' + k + ' ' + v.da);
@@ -275,6 +275,19 @@ test('a touch on a big weapon: the first tap shows the ring, a second tap on the
   assert.deepEqual(core.calls.at(-1), ['fire', g, 22, 22]);
   assert.equal(env.ui.aim, null);
   assert.equal(env.ui.aimTap, null);
+});
+
+test('an aim takes the place of a building that was about to be placed', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const g = core.putBld(0, BK('glass'), 10, 10);
+  press(env, 10, 10);
+  core.b_chg[g] = core.GLASS_CHG;
+  env.ui.frame();
+  env.ui.placing = BK('mast');
+  itemsWith(env.panel, 'Big weapon')[0].dispatch('click');
+  assert.equal(env.ui.placing, null);
+  assert.equal(env.ui.aim, g);
 });
 
 test('a mouse click on a big weapon fires at once; Cancel lets go of an aim or a placing', () => {
