@@ -21,7 +21,7 @@ import { TUNES } from './built/tunes.js';
 import { UI_CSS } from './ui-css.js';
 import { createHowTo, HOWTO_CSS } from './howto.js';
 import { readAdvice, writeAdvice } from './tips.js';
-import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, mayAutosave, pageTabId, dropOwnAutosave, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, KEY_LANG, AUTO_MS } from './save.js';
+import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, mayAutosave, pageTabId, dropOwnAutosave, releaseAutosave, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, KEY_LANG, AUTO_MS } from './save.js';
 import { paceFrame } from './pace.mjs';
 import { pictureScale, backingSize, pointerDot, dotToPage, tileCentrePage } from './screen.mjs';
 import LOGO from '../art/logo/fine/logo.png';
@@ -910,6 +910,7 @@ function autosave() {
 }
 setInterval(autosave, AUTO_MS);
 document.addEventListener('visibilitychange', () => { if (document.hidden) autosave(); });
+window.addEventListener('pagehide', () => { autosave(); releaseAutosave(store, KEY_AUTO, TAB); });
 
 // the test hooks: the page's one screen is the menu, the battle or the story
 nox.screen = () => screen;

@@ -2,7 +2,7 @@
 // A tab writes the slot when it holds its own war, nothing, a record it cannot read, or a record older than STALE_MS.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mayAutosave, pageTabId, dropOwnAutosave, KEY_AUTO, STALE_MS, AUTO_MS } from '../save.js';
+import { mayAutosave, pageTabId, dropOwnAutosave, releaseAutosave, KEY_AUTO, STALE_MS, AUTO_MS } from '../save.js';
 
 const NOW = Date.parse('2026-12-29T12:00:00.000Z');
 const ago = (ms) => new Date(NOW - ms).toISOString();
@@ -88,4 +88,16 @@ test('a tab whose war has ended clears its own autosave, and keeps another tab\'
   assert.ok(!m.has(KEY_AUTO));
   assert.equal(dropOwnAutosave(store, KEY_AUTO, 'tab-a'), false, 'an empty slot is left alone');
   assert.equal(dropOwnAutosave(null, KEY_AUTO, 'tab-a'), false, 'no storage');
+});
+
+test('a page that is left lets go of the slot and keeps its war; it does not let go of another tab\'s', () => {
+  const m = new Map([[KEY_AUTO, record('tab-a', ago(1000))]]);
+  const store = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+  assert.equal(releaseAutosave(store, KEY_AUTO, 'tab-b'), false);
+  assert.equal(mayAutosave(m.get(KEY_AUTO), 'tab-b', NOW), false, 'tab a is still open');
+  assert.equal(releaseAutosave(store, KEY_AUTO, 'tab-a'), true);
+  assert.equal(mayAutosave(m.get(KEY_AUTO), 'tab-b', NOW), true, 'the next page of the tab may save');
+  const kept = JSON.parse(m.get(KEY_AUTO));
+  delete kept.left;
+  assert.equal(JSON.stringify(kept), record('tab-a', ago(1000)), 'the war itself is untouched');
 });
