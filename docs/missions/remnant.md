@@ -681,7 +681,7 @@ timetable = """
 200  unit 3 trooper @p5
 200  attack @p1
 200  say hop
-280  say walls
+240  say walls
 300  unit 2 bulwark @p5
 300  attack @p4
 380  say petrel
@@ -735,8 +735,8 @@ mid = [17, 12]
 - Lose: `time 1200`, `gone 1 minehead`: the clock ends first, or the minehead falls.
 - Day and hour: D9 16:00, the Last Pad.
 - Task
-  - da: "Byg en hær først.|Hold ringens tre pladser fri.|Når skibet er over: et minut."
-  - en: "Build an army first.|Keep the ring's three places clear.|When the ship is over: one minute."
+  - da: "Byg en hær først.|Hold ringens tre pladser fri:|vest, midt og øst, på nordmuren."
+  - en: "Build an army first.|Keep the ring's three places clear:|west, middle, east, north wall."
 - Briefing (Old Bo)
   - screen 1, da: "Skibet kommer, og det går tomt.|Navnene læses, et efter et.|Denne her står på ringen igen."
   - screen 1, en: "The ship comes and leaves empty.|The names are read, one by one.|This one stands on the ring again."
@@ -759,9 +759,9 @@ mid = [17, 12]
   - 60 s, da: "Skibet er på radaren.|Det er tomt, og det kommer."
   - 60 s, en: "The ship is on the radar.|It is empty, and it is coming."
   - 200 s, da: "Mandatets astronauter kommer op.|Vi har tre pladser. Hold dem."
-  - 200 s, en: "Mandate troopers come up here.|We have three places. Hold them."
-  - 280 s, da: "To bolværker kommer til minen.|Hold okserne ved den."
-  - 280 s, en: "Two bulwarks come to the minehead.|Keep the oxen by it."
+  - 200 s, en: "Mandate troopers come up here.|Hold the three places: west,|middle and east, on the north wall."
+  - 240 s, da: "To bolværker kommer til minen.|Hold okserne ved den."
+  - 240 s, en: "Two bulwarks come to the minehead.|Keep the oxen by it."
   - 380 s, da: "To stormsvaler står på syd-siden.|De skyder fra otte felter."
   - 380 s, en: "Two petrels stand on the south side.|They shoot from eight tiles."
   - 430 s, da: "Om 20 sekunder rammer en sten|plads 2. Flyt dine fra den."

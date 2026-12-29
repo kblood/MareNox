@@ -153,7 +153,7 @@ timetable = """
 200  unit 3 trooper @p5
 200  attack @p1
 200  say hop
-280  say walls
+240  say walls
 300  unit 2 bulwark @p5
 300  attack @p4
 380  say petrel
@@ -202,8 +202,8 @@ en = "Rock ring clear before the clock is 0"
 da = "Klippe-ringen fri før uret er nul"
 
 [task]
-en = "Build an army first.|Keep the ring's three places clear.|When the ship is over: one minute."
-da = "Byg en hær først.|Hold ringens tre pladser fri.|Når skibet er over: et minut."
+en = "Build an army first.|Keep the ring's three places clear:|west, middle, east, north wall."
+da = "Byg en hær først.|Hold ringens tre pladser fri:|vest, midt og øst, på nordmuren."
 
 [won]
 en = "The three places are ours.|The names are read."
@@ -218,7 +218,7 @@ en = "The ship is on the radar.|It is empty, and it is coming."
 da = "Skibet er på radaren.|Det er tomt, og det kommer."
 
 [say.hop]
-en = "Mandate troopers come up here.|We have three places. Hold them."
+en = "Mandate troopers come up here.|Hold the three places: west,|middle and east, on the north wall."
 da = "Mandatets astronauter kommer op.|Vi har tre pladser. Hold dem."
 
 [say.warn]
