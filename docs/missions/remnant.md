@@ -342,8 +342,8 @@ ne = [27, 6]
 - Lose: `gone 1 mole`, `time 1200`: the mole dies, with Signe in it, or the clock ends first.
 - Day and hour: D3 18:00, Minehome and the Rim. Night 37. The Quorum's watcher and the Mandate are the enemy (`third = true`). The mole and the riders are sent with move orders; the core digs (10 ticks a tile) and the riders ride under with the mole.
 - Task
-  - da: "Muldvarp og ryttere til Skjul.|Skjul er i sydvest-hjørnet.|Ryd pladsen i sydøst."
-  - en: "Mole and riders dig to Hide.|Hide is in the south-west corner.|Clear the pad, south-east corner."
+  - da: "Muldvarpen Signe graver mod pladsen.|Pladsen er i sydøst-hjørnet.|Ryd den, og hold den et minut."
+  - en: "Signe (the mole) digs to the pad.|The pad is in the south-east corner.|Clear it, and hold it one minute."
 - Briefing (Signe Marr)
   - screen 1, da: "Jeg har set Jorden gennem en hjelm.|Nu vil jeg tale på en åben kanal.|Det er imod listen."
   - screen 1, en: "I have seen Earth through a helmet.|I want to talk on an open channel.|That breaks the list."
