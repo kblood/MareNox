@@ -1355,7 +1355,9 @@ def main(argv):
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "player":
         return check_player(Path(argv[3]).read_text(errors="replace"))
     save_checks = {
-        "art-retry": (["art-error", "recovered-war"], "disk: replacing a damaged art file let the same briefing enter the war"),
+        "art-retry": (["asset-error", "recovered-war"], "disk: retrying the damaged war art read restored the briefing and war"),
+        "mission-retry": (["asset-error", "recovered-war"], "disk: retrying the damaged mission read reached the war"),
+        "scene-retry": (["asset-error", "recovered-war"], "disk: retrying the damaged scenes read reached the story and war"),
         "save-first": (["saved"], "save: settings and a mission win wrote two copies"),
         "save-restart": (["continue", "continued-war"], "save: cold boot restored Danish, sound level 6 and Quorum 2 through Continue"),
         "save-protected": (["protected"], "save: the protected disk was refused and the player went on without saving"),

@@ -18,6 +18,7 @@ BUILT = Path("amiga/built")
 OUT = Path("test-results/amiga")
 LOOK = HOME / "tools" / "look"
 ROMS = HOME / "tools" / "roms"
+ASSET_CASES = {"art-retry": "art-bld_planes", "mission-retry": "mission-00", "scene-retry": "scenes"}
 
 DEFAULT = ("a500", "aga")
 CONFIGS = {
@@ -153,16 +154,20 @@ def save_orders():
     damaged = (wait_state("title", 1) + "word 90 1\nword 84 6\n" + press("4D") * 5 + "word 63 4\n"
                + "picture older-copy 1\n")
     media = (settings + "out\nrun 120\n" + press("45") + "told 60 17 800\nword 91 1\npicture no-disk 1\n"
-             + "in wrong.adf\nrun 120\n" + press("44") + "told 91 2 800\nword 60 17\npicture wrong-disk 1\n"
+             + "in wrong.adf\nrun 120\n" + press("44") + "told 91 2 800\ntold 60 17 800\npicture wrong-disk 1\n"
              + press("4D") + press("44") + wait_state("title", 1) + "word 89 0\n")
-    art = (wait_state("title", 0) + press("44") + wait_state("sides") + press("44") + wait_state("missions")
-           + press("44") + wait_state("intro") + leave_scene() + wait_state("story") + leave_scene()
-           + "told 60 17 2000\npicture art-error 1\nout\nin clean.adf\nrun 120\n" + press("44")
-           + wait_state("task") + press("44") + wait_state("goal") + press("44") + wait_state("war")
-           + "picture recovered-war 1\n")
     for name, orders in (("save-first", first), ("save-restart", restart), ("save-protected", protected),
-                         ("save-damaged", damaged), ("save-media", media), ("art-retry", art)):
+                         ("save-damaged", damaged), ("save-media", media)):
         (BUILT / f"{name}.orders").write_text(orders)
+    start = (wait_state("title", 0) + press("44") + wait_state("sides") + press("44") + wait_state("missions")
+             + press("44"))
+    skip_story = wait_state("intro") + leave_scene() + wait_state("story") + leave_scene()
+    retry = "told 60 17 2000\npicture asset-error 1\nout\nin clean.adf\nrun 120\n" + press("44")
+    war = (wait_state("task") + press("44") + wait_state("goal") + press("44") + wait_state("war")
+           + "picture recovered-war 1\n")
+    for name in ASSET_CASES:
+        lead_in = skip_story + retry if name == "art-retry" else retry + skip_story
+        (BUILT / f"{name}.orders").write_text(start + lead_in + war)
 
 
 def save_reboot(roms, config):
@@ -197,18 +202,18 @@ def save_protected(roms, config):
     return name, ok, report
 
 
-def art_retry(roms):
-    folder = OUT / "art-retry-a500-1mb"
+def asset_retry(roms, case, asset):
+    folder = OUT / f"{case}-a500-1mb"
     folder.mkdir(parents=True, exist_ok=True)
     clean = folder / "clean.adf"
     shutil.copyfile(BUILT / "mare-nox-amiga.adf", clean)
     damaged = bytearray(clean.read_bytes())
     at, size = next((at, size) for name, at, size, _, _ in read_directory(damaged[BOOT:BOOT + DIRECTORY])
-                    if name == "art-bld_planes")
+                    if name == asset)
     damaged[at:at + size] = b"\xff" * size
-    image = folder / "art-error.adf"
+    image = folder / "asset-error.adf"
     image.write_bytes(damaged)
-    return run(roms, "a500-1mb", "art-retry", "mare-nox-amiga", "art-retry", ["art-retry"], image=image)
+    return run(roms, "a500-1mb", case, "mare-nox-amiga", case, [case], image=image)
 
 
 def main():
@@ -265,7 +270,7 @@ def main():
         with ThreadPoolExecutor(max_workers=4) as pool:
             jobs = [pool.submit(save_reboot, roms, config) for config in ("a500-1mb", "aga")]
             jobs += [pool.submit(save_protected, roms, config) for config in ("a500-1mb", "aga")]
-            jobs.append(pool.submit(art_retry, roms))
+            jobs += [pool.submit(asset_retry, roms, case, asset) for case, asset in ASSET_CASES.items()]
             jobs += [pool.submit(run, roms, *case) for case in cases]
             for job in as_completed(jobs):
                 name, passed, report = job.result()

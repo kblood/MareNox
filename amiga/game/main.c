@@ -126,7 +126,7 @@ static void row_word(struct ui_row *row, int id, int ok)
 static int disk_problem(int status, int saving)
 {
     struct ui_row rows[2];
-    int at = 0, n, word;
+    int at = 0, n, word, choice;
     const nox_u8 *s;
     scr_palette(pal, 0);
     scr_night(0, 0);
@@ -145,7 +145,10 @@ static int disk_problem(int status, int saving)
     row_word(&rows[0], AW_M_RETRY, 1);
     row_word(&rows[1], saving ? AW_DK_SKIP_SAVE : AW_M_GO_ON, 1);
     told[TELL_DISK_ERROR] = (nox_u16)status;
-    if (ui_menu(rows, 2, &at, 196, ST_DISK_ERROR) != UI_CHOSEN || at != 0)
+    do {
+        choice = ui_menu(rows, 2, &at, 196, ST_DISK_ERROR);
+    } while (choice == UI_LEFT || choice == UI_RIGHT);
+    if (choice != UI_CHOSEN || at != 0)
         return 0;
     dk_retry_disk();
     return 1;
@@ -339,10 +342,8 @@ static void play_from(int side, int k)
             scene("defeat", ST_LOST);
             return;
         }
-        if (!won[side][k]) {
-            won[side][k] = 1;
-            save_progress();
-        }
+        won[side][k] = 1;
+        save_progress();
         sfx_tune(VICTORY[side]);
         scene_name(name, "win", SIDE_KEY[side]);
         scene(name, ST_WON);
@@ -492,7 +493,7 @@ static void title_menu(void)
 {
     struct ui_row rows[6];
     struct txt_arg volume;
-    int at = 0, r, dirty = 0;
+    int at = 0, r, before_lang = lang, before_sound = sfx_volume();
 
     for (;;) {
         int next = next_mission();
@@ -515,15 +516,14 @@ static void title_menu(void)
         if (at == 4 && (r == UI_CHOSEN || r == UI_LEFT || r == UI_RIGHT)) {
             int change = r == UI_LEFT ? -1 : 1;
             sfx_set_volume((sfx_volume() + change + 9) % 9);
-            dirty = 1;
         } else if (at == 3 && r == UI_CHOSEN) {
             lang = !lang;
             war_set_lang(lang);
-            dirty = 1;
         } else if (r == UI_BACK || r == UI_CHOSEN) {
-            if (dirty) {
+            if (lang != before_lang || sfx_volume() != before_sound) {
                 save_progress();
-                dirty = 0;
+                before_lang = lang;
+                before_sound = sfx_volume();
             }
             if (r == UI_BACK) continue;
             if (at == 0)
