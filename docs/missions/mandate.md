@@ -839,6 +839,7 @@ Briefing, Commander Ines Okafor-Lund (`scenes/mandate-6.scene`):
 Timetable, in words (seconds from the start):
 
 - 0: as above; the Quorum units work at the core.
+- 60: `say mender`.
 - 120: `say tally`.
 - 150: 2 stilts come out at the north-west place and attack the landing.
 - 240: 2 sparks come out at the north-west place and attack the landing; `say soon`.
@@ -868,6 +869,8 @@ Say lines:
 - Say soon da: "Afbryderen vågner snart.|Saml astronauterne i nordfeltet."
 - Say live en: "The switch is live now.|Stand twelve seconds on it."
 - Say live da: "Afbryderen er tændt nu.|Stå tolv sekunder på den."
+- Say mender en: "Menders heal the unit beside them.|4 health a second, standing still.|A service pad heals too, for sand."
+- Say mender da: "Lapper heler enheden ved siden af.|4 liv i sekundet, står de stille.|Servicedækket heler også, for sand."
 
 ## Later
 

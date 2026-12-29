@@ -58,6 +58,7 @@ timetable = """
 0   house core @core as core
 40 say start
 100 say signal
+130 say power
 180 say field
 240 unit 1 hauler @road
 240 move 21,23

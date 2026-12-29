@@ -770,6 +770,8 @@ mid = [17, 12]
 - Events (the words said, from the timetable)
   - 60 s, da: "Skibet er på radaren.|Det er tomt, og det kommer."
   - 60 s, en: "The ship is on the radar.|It is empty, and it is coming."
+  - 120 s, da: "Hvisker overtager en maskine.|En maskine under halvt liv|tages på 4 s, inden for 3 felter."
+  - 120 s, en: "The whisper takes over a machine.|A machine under half health|falls to it in 4 s, within 3 tiles."
   - 200 s, da: "Mandatets astronauter kommer op.|Vi har tre pladser. Hold dem."
   - 200 s, en: "Mandate troopers come up here.|Hold the three places: west,|middle and east, on the north wall."
   - 240 s, da: "To bolværker kommer til minen.|Hold okserne ved den."
