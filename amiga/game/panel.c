@@ -465,8 +465,10 @@ static void play_tell(void)
     }
     told[TELL_PLAY_POWER] = (nox_u16)power;
     told[TELL_PLAY_PRODUCER] = (nox_u16)producer;
-    told[TELL_PLAY_MADE] = (nox_u16)made;
-    told[TELL_PLAY_ATTACK] = (nox_u16)attack;
+    /* the made and the attack counts keep their highest value: a trooper that dies after it is made, or reaches the enemy, does
+       not take the told word back, so the orders' equal-value waits see it */
+    if (made > told[TELL_PLAY_MADE]) told[TELL_PLAY_MADE] = (nox_u16)made;
+    if (attack > told[TELL_PLAY_ATTACK]) told[TELL_PLAY_ATTACK] = (nox_u16)attack;
     for (i = 0; i < g_nev && i < NOX_EVENTS; i++)
         if (g_ev[i][0] == NOX_EV_SHOT && !(g_ev[i][1] & NOX_BLD) && own_u(g_ev[i][1]))
             told[TELL_PLAY_SHOT] = 1;

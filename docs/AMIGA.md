@@ -247,9 +247,13 @@ Remnant on easy with a fixed seed (`PLAY_SEED`), then the BUILD tab and the powe
 producer (Barracks) the same way, the MAKE tab and two troopers, the two chosen by a double click, the attack key, the minimap
 to the enemy's main building, a right click on it, and the fight. The host's replay (`amiga/test-play/play_test.c`, run.py
 writes `built/play-replay.txt`) makes the same calls with the panel's own helpers and records the tick of each step; the orders
-(`make.py play_orders`, run by `test_emulator.py`) wait for that tick (told word 90) and act. The told words 91 to 95
-(`bench/tell.h`, written each tick by `play_tell` in `panel.c` under `PLAY_TEST`) say the power building and the producer stand,
-two troopers were made, the attack order was given to both, and an own unit fired. Pictures have at least eight colours.
+(`make.py play_orders`, run by `test_emulator.py`) do not wait for those ticks: a tick word lasts five frames and a click takes
+longer, so an equal-value wait would miss it. Each step waits for the state the replay has before it: a picture is taken after
+the told word that follows it, and the told words 91 to 95 (`bench/tell.h`, written each tick by `play_tell` in `panel.c` under
+`PLAY_TEST`) must show the host's values. The made and attack counts keep their highest value, so the waits for 2 stay true.
+They say the power building and the producer stand, two troopers were made, the attack order was given to both, and an own
+unit fired. Pictures have at least eight colours. Under `PLAY_TEST` the window's edge scroll is off (`game/hand.c`): the
+pointer's path crosses the edge strips and the host does not move the camera for them.
 - The host check (`amiga/test-play/run.py`) passes; the Amiga run is only on GitHub (`amiga` workflow, step "Run the game,
   loader, bench and view in vAmiga"), and until it has run its result is not known.
 - Not done: a drag box (the orders have no button hold), a second side, the scroll of a list (the cells are on the first page).

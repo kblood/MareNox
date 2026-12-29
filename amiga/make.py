@@ -792,7 +792,6 @@ def mission_win_orders():
 
 
 PLAY_WAIT = 12000                  # pictures a play step may wait for its tick or its told word (4 minutes)
-TELL_PLAY_TICK = 90                # bench/tell.h: the rules' tick, written each tick by the play test (91 to 95 the others)
 PLAY_KEYS = {"a": "20"}            # the Amiga's raw codes of the keys the replay uses (A is 20)
 PLAY_PICTURES = ["play-power", "play-producer", "play-make", "play-chosen", "play-walk", "play-fight", "play-end"]
 
@@ -800,9 +799,10 @@ PLAY_PICTURES = ["play-power", "play-producer", "play-make", "play-chosen", "pla
 def play_orders(replay):
     """The play test on play-test.adf (PLAY_TEST: the free war's seed is game/play.h's): from the title, the free war, the You row
     (Quorum, one Return: Mandate), the enemy row (one Return: Remnant), Start, on easy. Then the steps of the host's replay
-    (amiga/test-play/run.py, the lines tick, click, double, key, picture, told): a step waits for its tick (told word 90) and
-    then acts, a picture is taken at its tick, and a told word must show the value the host had (91 to 95, bench/tell.h). The
-    pointer moves to the place before the tick is waited for, so the click lands on the tick. Keys are Amiga codes."""
+    (amiga/test-play/run.py, the lines click, double, key, picture, told). The Amiga does not wait for the host's ticks: a tick
+    word lasts five frames, and a click takes more, so an equal-value wait for a tick would miss it. Each step waits for the state
+    the replay has before it instead: a picture is taken after the told word that follows it in the replay, and a told word must
+    show the value the host had (91 to 95, bench/tell.h). The keys are Amiga codes."""
     p = "told 0 %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("title", 0) + "run 1\n"
     p += press("4D") + f"told 63 1 {WAIT_STATE}\n" + press("44") + wait_state("free")   # Free war
     p += press("44")                                                     # You: Quorum to Mandate
@@ -811,33 +811,35 @@ def play_orders(replay):
         p += press("4D") + f"told 63 {row} {WAIT_STATE}\n"             # Map, Level, Start
     p += press("44") + wait_state("freewar") + "run 1\n"
     pos = [160, 128]
-    tick = None
 
-    def tick_wait():
-        return "" if tick is None else "told %d %d %d\n" % (TELL_PLAY_TICK, tick, PLAY_WAIT)
+    def told_line(parts):
+        return "told %s %s %d\n" % (parts[1], parts[2], PLAY_WAIT)
 
-    for raw in replay.splitlines():
-        parts = raw.split()
-        if not parts or parts[0].startswith("#"):
-            continue
+    rows = [raw.split() for raw in replay.splitlines()]
+    rows = [r for r in rows if r and not r[0].startswith("#") and r[0] != "tick"]
+    i = 0
+    while i < len(rows):
+        parts = rows[i]
         what = parts[0]
-        if what == "tick":
-            tick = int(parts[1])
-        elif what in ("click", "double"):
+        if what in ("click", "double"):
             x, y = int(parts[1]), int(parts[2])
-            p += move_to(pos, x, y) + f"told 66 {x} {WAIT_STATE}\ntold 67 {y} {WAIT_STATE}\n" + tick_wait()
+            p += move_to(pos, x, y) + f"told 66 {x} {WAIT_STATE}\ntold 67 {y} {WAIT_STATE}\n"
             if what == "double":
                 p += "left\nleft\nrun 8\n"
             else:
                 p += ("right" if parts[3] == "right" else "left") + "\nrun 8\n"
         elif what == "key":
-            p += tick_wait() + "key %s\nrun %d\n" % (PLAY_KEYS[parts[1]], KEY_RUN)
+            p += "key %s\nrun %d\n" % (PLAY_KEYS[parts[1]], KEY_RUN)
         elif what == "picture":
-            p += tick_wait() + "run %d\npicture %s %s\n" % (SETTLE, parts[1], parts[2])
+            if i + 1 < len(rows) and rows[i + 1][0] == "told":
+                p += told_line(rows[i + 1])                  # the state the picture shows, then the picture
+                i += 1
+            p += "run %d\npicture %s %s\n" % (SETTLE, parts[1], parts[2])
         elif what == "told":
-            p += "told %s %s %d\n" % (parts[1], parts[2], PLAY_WAIT)
+            p += told_line(parts)
         else:
-            sys.exit("the play replay has a line it does not know: %s" % raw)
+            sys.exit("the play replay has a line it does not know: %s" % " ".join(parts))
+        i += 1
     return p + "picture time 99\n"
 
 
