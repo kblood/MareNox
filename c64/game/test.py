@@ -17,6 +17,7 @@ OUT = HERE / "built"
 SHOTS = OUT / "shots"
 UP, DOWN, LEFT, RIGHT, FIRE = 1, 2, 4, 8, 16
 NONE = 0xFF
+NOX_DRAW = 0xFE                          # core/nox.h: both sides lost their last building in one tick
 NOX_B_HAMMER = 23                      # core/tables.h
 NOX_B_LATTICE = 5                      # core/tables.h
 DO_BUILD, DO_MAKE = 1, 2               # c64/game/hand.c: what a menu place does
@@ -385,6 +386,20 @@ def part_campaign(side=0):
         p.until(3)
         p.joy(0, 20)
     check(p.at("demo") == 1, "after the sixth the end, and the choice of a side again")
+
+
+def part_draw():
+    """Both sides lose their last building in one tick: a draw. In a free war the end page says so (hand.c: T_DRAW, the
+    line 'DRAW: nobody holds it.'); the war's end is set as the rules set it (g_won)."""
+    p = start(2)
+    p.m.frames(100)
+    p.ram[p.sym["g_won"]] = NOX_DRAW
+    p.m.frames(100)
+    end = p.text(1).upper()
+    # the Danish line (the page's words are Danish here: 'INGEN HOLDER STEDET.') or the English one
+    check(("INGEN HOLDER" in end or "NOBODY" in end), f"a draw in a free war says so on the end page: '{end}'")
+    check(not any(w in end for w in ("SEJR", "NEDERLAG", "VICTORY", "DEFEAT")), "and not as a victory or a defeat")
+    p.snap("draw")
 
 
 def part_campaign_mandate():
