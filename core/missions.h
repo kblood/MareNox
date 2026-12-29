@@ -696,9 +696,9 @@ static const nox_u8 msn_map_remnant_4[256] = {
 };
 /* words of remnant-4: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_4[] = {
-    "Keep at least two field shafts|standing until the clock is at 0.|The rim by the field opens.", "Hold mindst to skakter under feltet|til uret er nul.|Randen ved marken \303\245bner sig.",
-    "Dawn. Two shafts stand.|The names go on.", "Daggry. To skakter st\303\245r.|Navnene forts\303\246tter.",
-    "Fewer than two shafts stand.|The names are not counted.", "F\303\246rre end to skakter st\303\245r.|Navnene bliver ikke talt.",
+    "Keep two of the three field shafts|standing until the clock is at 0.|The rim by the field opens.", "Hold to af de tre feltskakter|oppe, til uret er nul.|Randen ved marken \303\245bner sig.",
+    "Dawn. Two field shafts stand.|The names go on.", "Daggry. To feltskakter st\303\245r.|Navnene forts\303\246tter.",
+    "Fewer than two field shafts stand.|The names are not counted.", "F\303\246rre end to feltskakter st\303\245r.|Navnene bliver ikke talt.",
     "The masts are the Quorum's army.|Break the signal, and they crawl.", "Masterne er Kvorums eneste h\303\246r.|Bryd signalet, s\303\245 kravler de.",
     "The rim by the field will open soon.|Put the army on the field.", "Randen ved marken \303\245bner snart.|Stil h\303\246ren p\303\245 marken.",
     "The rim gap by the field is open.", "\303\205bningen ved marken er \303\245ben.",
@@ -712,17 +712,18 @@ static const char *const msn_words_remnant_4[] = {
     0};
 /* the goal of remnant-4: English, Danish */
 static const char *const msn_goal_remnant_4[] = {
-    "Two shafts stand until the clock is at 0", "To skakter står til uret er nul", 0};
-static const nox_u8 msn_rules_remnant_5[206] = {
+    "Two field shafts stand at 0", "To feltskakter står ved 0", 0};
+static const nox_u8 msn_rules_remnant_5[230] = {
     2, 1, 2, 0, 40, 0, 0, 0, 150, 1, 0, 0, 63, 0, 112, 0, 24, 31, 44, 0, 0, 0, 0, 0,
     5, 4, 1, 8, 10, 0, 0, 4, 4, 1, 0, 0, 0, 1, 176, 4, 0, 0, 0, 0, 0, 2, 16, 0,
     4, 2, 0, 2, 19, 1, 8, 2, 0, 2, 17, 255, 8, 10, 0, 2, 17, 255, 24, 10, 0, 1, 7, 255,
     10, 18, 0, 1, 7, 255, 10, 18, 0, 1, 7, 255, 10, 18, 0, 1, 7, 255, 10, 18, 0, 4, 2, 0,
     10, 18, 0, 1, 12, 255, 10, 6, 0, 1, 12, 255, 10, 6, 0, 4, 1, 0, 10, 6, 0, 1, 13, 255,
     4, 2, 0, 1, 13, 255, 4, 2, 0, 4, 1, 0, 4, 2, 0, 1, 14, 2, 10, 18, 0, 4, 1, 0,
-    10, 18, 0, 1, 7, 255, 12, 10, 0, 4, 2, 0, 12, 10, 60, 6, 3, 0, 0, 0, 240, 6, 4, 0,
-    0, 0, 90, 10, 0, 0, 8, 14, 0, 6, 5, 0, 0, 0, 255, 9, 0, 0, 0, 0, 255, 9, 0, 0,
-    0, 0, 100, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    10, 18, 0, 1, 7, 255, 12, 10, 0, 4, 2, 0, 12, 10, 60, 6, 3, 0, 0, 0, 120, 1, 7, 255,
+    10, 22, 0, 1, 7, 255, 10, 22, 0, 4, 2, 0, 10, 18, 0, 6, 5, 0, 0, 0, 120, 6, 4, 0,
+    0, 0, 90, 10, 0, 0, 8, 14, 0, 6, 6, 0, 0, 0, 255, 9, 0, 0, 0, 0, 255, 9, 0, 0,
+    0, 0, 100, 6, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_remnant_5[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46,
@@ -739,11 +740,12 @@ static const nox_u8 msn_map_remnant_5[256] = {
 };
 /* words of remnant-5: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_5[] = {
-    "Clear the trooper north of the rim.|The rim gap will open. Wait for it.|Then the ledger goes into shaft 1.", "Ryd astronauten nord for randen.|Rand\303\245bningen \303\245bner. Vent p\303\245 den.|S\303\245 g\303\245r hovedbogen ind i skakt 1.",
+    "Wait for the rim gap to open.|Then the ledger ox goes to shaft 1.|Clear the trooper north of the rim.", "Vent p\303\245, at rand\303\245bningen \303\245bner.|S\303\245 g\303\245r hovedbog-oksen til skakt 1.|Ryd astronauten nord for randen.",
     "The ledger is in the shaft.|The Lagune goes without it.", "Hovedbogen er i skakten.|Lagunen g\303\245r uden den.",
     "The ledger is lost.|It stays with Corvane.", "Hovedbogen er tabt.|Den bliver hos Corvane.",
     "Ortiz: As per our agreement,|the sea is billed.", "Ortiz: I henhold til aftalen|faktureres havet.",
     "The rim gap will open soon.|Keep the ledger on the ramp.", "Rand\303\245bningen \303\245bner snart.|Hold hovedbogen p\303\245 rampen.",
+    "Two troopers go to the ramp.|Keep the ledger back.", "To astronauter g\303\245r til rampen.|Hold hovedbogen tilbage.",
     "The rim gap is open.|Take the ledger north now.", "Rand\303\245bningen er \303\245ben.|F\303\270r hovedbogen nordp\303\245 nu.",
     "The Lagune starts loading.|Little time is left on the clock.", "Lagunen begynder at laste.|Der er lidt tid tilbage.",
     0};
