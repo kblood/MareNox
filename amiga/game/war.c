@@ -286,15 +286,17 @@ static void draw_bar(int tx, int ty, nox_u16 code)
 /* K_EDGE when a neighbour of the tile is more in sight than the tile (its fog is the edge: the dither of draw()). */
 static unsigned long fog_edge_bit(int x, int y, nox_u8 fog)
 {
+    /* the fog is one value per cell of 2^NOX_FS tiles, so only a tile on the border of its cell has a neighbour that may differ */
+    int inner = (1 << NOX_FS) - 1;
     if (fog >= 2)
         return 0;
-    if (x > 0 && (s_fog[0][NOX_CELL(x - 1, y)] > fog))
+    if ((x & inner) == 0 && x > 0 && (s_fog[0][NOX_CELL(x - 1, y)] > fog))
         return K_EDGE;
-    if (x < NOX_W - 1 && (s_fog[0][NOX_CELL(x + 1, y)] > fog))
+    if ((x & inner) == inner && x < NOX_W - 1 && (s_fog[0][NOX_CELL(x + 1, y)] > fog))
         return K_EDGE;
-    if (y > 0 && (s_fog[0][NOX_CELL(x, y - 1)] > fog))
+    if ((y & inner) == 0 && y > 0 && (s_fog[0][NOX_CELL(x, y - 1)] > fog))
         return K_EDGE;
-    if (y < NOX_W - 1 && (s_fog[0][NOX_CELL(x, y + 1)] > fog))
+    if ((y & inner) == inner && y < NOX_W - 1 && (s_fog[0][NOX_CELL(x, y + 1)] > fog))
         return K_EDGE;
     return 0;
 }
