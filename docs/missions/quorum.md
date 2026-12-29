@@ -60,7 +60,7 @@ timetable = """
 100 say signal
 180 say field
 240 unit 1 hauler @road
-240 move 24,24
+240 move 21,23
 240 say hauler
 300 dust 16,24
 300 dust 18,24
@@ -87,7 +87,7 @@ road = [24, 29]
 
 What happens (the timetable above):
 - 0 s: only the core stands. The Mandate counts from orbit; nothing of theirs is on the ground.
-- 240 s: a Mandate hauler comes up to the road and moves to 24, 24, at the field's edge.
+- 240 s: a Mandate hauler comes up to the road and moves to 21, 23, at the field's edge, where the motes' sight reaches it (3 tiles).
 - 300 s: six 2 x 2 blocks of dark sand in the field's south row (x 16 to 27, y 24 and 25) become dust. The motes must work the north half.
 - The shadow: `night` 0 at the start, and the band of dark rows moves on by itself. At 390 s the shadow is on the south edge (rows 28 to 31, as the status shows), and petals give nothing in it.
 - Outside the signal a mote moves at two thirds of its pace; it does not stop. The say at 100 s (`missions/quorum-1.toml`) says so too: beyond the signal, motes are slow.
