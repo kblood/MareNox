@@ -190,7 +190,7 @@ static const nox_u16 dot_mask[16] = {0, 0, 0, 0, 0, 0, 0x03C0, 0x03C0, 0x03C0, 0
 static nox_u16 fr_mask[16];
 
 /* the panel's files: read once (the data area), kept for the wars that follow */
-static const nox_u8 *font_file, *words_file, *side_file[3];
+static const nox_u8 *font_file, *side_file[3];
 static unsigned long side_size[3];
 static int side_tried[3], words_ready;
 static const char *const SIDE_NAME[3] = {"panel-quorum", "panel-mandate", "panel-remnant"};
@@ -1048,16 +1048,15 @@ static void paint_night(void)
 static unsigned long next_tick, ticks, limit;
 static unsigned long last_field, war_fields;
 
-/* The files of the panel: the words and the font (once), the side's pictures (once a side). 0 when one is missing. */
+/* The panel's font and words: the copy the title and the story use, read at the start (main.c load_files). 0 when it is not
+   there. */
 static int load_words(void)
 {
-    unsigned long n;
     if (words_ready)
         return 1;
-    font_file = dk_file("font", &n);
-    words_file = dk_file("words", &n);
-    if (!font_file || !words_file || txt_font(font_file) || txt_words(words_file))
+    if (!txt_loaded())
         return 0;
+    font_file = txt_font_rows();
     words_ready = 1;
     return 1;
 }

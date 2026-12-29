@@ -24,6 +24,9 @@
    success. */
 int txt_font(const nox_u8 *rows);
 int txt_words(const nox_u8 *data);
+/* The font the text has (0 before txt_font), and 1 when the words are there too: the panel of the war uses these copies. */
+const nox_u8 *txt_font_rows(void);
+int txt_loaded(void);
 
 /* The glyphs' rows (8 bytes, bit 7 the left dot) of a glyph number. */
 const nox_u8 *txt_glyph(int g);

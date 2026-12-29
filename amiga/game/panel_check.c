@@ -5,6 +5,7 @@
 #include "disk.h"
 #include "input.h"
 #include "screen.h"
+#include "text.h"
 #include "war.h"
 
 int main(void)
@@ -14,6 +15,8 @@ int main(void)
     scr_start();
     in_start();
     dk_start();
+    if (txt_font(dk_file("font", 0)) || txt_words(dk_file("words", 0)))
+        return 1;                    /* the font and the words, as main.c loads them for the title and the story */
     replay_start();
     war_begin(0);
     scr_on();

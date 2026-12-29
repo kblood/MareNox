@@ -40,6 +40,16 @@ int txt_words(const nox_u8 *data)
     return 0;
 }
 
+const nox_u8 *txt_font_rows(void)
+{
+    return font;
+}
+
+int txt_loaded(void)
+{
+    return font != 0 && word_data[AW_TITLE][0] != 0;
+}
+
 const nox_u8 *txt_glyph(int g)
 {
     if (g < 0 || g >= GLYPHS)
@@ -68,7 +78,7 @@ int txt_draw(int x, int y, int colour, const nox_u8 *s, int n)
 
 int txt_wrap(const nox_u8 *s, int n, int chars, int *start, int *len, int max)
 {
-    int pos = 0, lines = 0;
+    int pos = 0, lines = 0, q;
 
     if (max <= 0)
         return 0;
@@ -102,6 +112,28 @@ int txt_wrap(const nox_u8 *s, int n, int chars, int *start, int *len, int max)
         len[lines] = end - pos;
         lines++;
         pos = next;
+    }
+    /* A paragraph's last line that is one short word (a third of the width or less) takes the word before it, where the
+       line before was cut at a space with a word to spare and the word fits: the lines stay the same in number, and the
+       paragraph does not end on a word alone. wrap_check.py checks the same rule on the host. */
+    for (q = 1; q < lines; q++) {
+        int s1 = start[q - 1], e1 = s1 + len[q - 1], s2 = start[q], l2 = len[q], e2 = s2 + l2, p, j, one_word = 1;
+        if (l2 == 0 || l2 > chars / 3)
+            continue;
+        if (e2 < n && s[e2] != G_BAR)
+            continue;
+        for (j = s2; j < e2; j++)
+            if (s[j] == G_SPACE)
+                one_word = 0;
+        if (!one_word || e1 >= n || s[e1] != G_SPACE)
+            continue;
+        for (p = e1 - 1; p > s1 && s[p] != G_SPACE; p--)
+            ;
+        if (p <= s1 || (e2 - (p + 1)) > chars)
+            continue;
+        len[q - 1] = p - s1;
+        start[q] = p + 1;
+        len[q] = e2 - (p + 1);
     }
     return lines;
 }
