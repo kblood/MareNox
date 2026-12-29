@@ -689,6 +689,7 @@ timetable = """
 60   say ship
 60   unit 2 trooper @p5
 60   attack @p2
+120  say whisper
 200  unit 3 trooper @p5
 200  attack @p1
 200  say hop
@@ -797,6 +798,6 @@ mid = [17, 12]
 - A passenger in the mole, Signe (R3). The core carries up to two riders with a mole; the file has the mole alone.
 - The hoppers' flight (R1, R2, R6). The core flies them; the files set their troopers down at a place.
 - The mole's digging and the shafts as one network. The core has both; the files use the mole in R3 and R6, and place shafts as buildings.
-- The Whisper's take-over and ambush. The core has both. R6 sets a whisper down at `p4`, and the file does nothing else with it. No mission file uses ambush.
+- The Whisper's take-over and ambush. The core has both. R6 sets a whisper down at `p4`, and the file says what it does at 120 s (`say whisper`: a machine under half health falls to it in 4 s, within 3 tiles). No mission file uses ambush.
 - The Deep Hammer's shot. The core has it; R5 does not use it. The file uses a scripted `stone` in R4 and R6.
 - The kettle's use of helium, and the cracks in shafts (R4). Not in the core yet.

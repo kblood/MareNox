@@ -54,6 +54,7 @@ timetable = """
 0   unit 2 spark @core
 0   unit 1 watcher @core
 0   move @core
+60  say mender
 120 say tally
 150 unit 2 stilt @northW
 150 attack @landing
@@ -107,6 +108,9 @@ da = "Afbryderen vågner snart.|Saml astronauterne i nordfeltet."
 [say.live]
 en = "The switch is live now.|Stand twelve seconds on it."
 da = "Afbryderen er tændt nu.|Stå tolv sekunder på den."
+[say.mender]
+en = "Menders heal the unit beside them.|4 health a second, standing still.|A service pad heals too, for sand."
+da = "Lapper heler enheden ved siden af.|4 liv i sekundet, står de stille.|Servicedækket heler også, for sand."
 [say.stone]
 en = "A stone falls on the Vehicle Bay.|It will live, barely."
 da = "En sten falder på værkstedet.|Værkstedet lever, knap."

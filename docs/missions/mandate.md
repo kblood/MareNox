@@ -788,6 +788,7 @@ timetable = """
 0   unit 2 spark @core
 0   unit 1 watcher @core
 0   move @core
+60  say mender
 120 say tally
 150 unit 2 stilt @northW
 150 attack @landing
