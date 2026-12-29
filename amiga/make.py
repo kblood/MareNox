@@ -62,6 +62,7 @@ MARK0 = 0x4A7D                     # the first told word of the bench (tell.h: T
 COMPILE_JOBS = min(6, os.cpu_count() or 1)         # C files compiled at a time
 WAR_TICKS = 600                    # the war check: this many ticks, the checksum every 100 of them (game/ref.c)
 WAR_LONG_TICKS = 3000              # the long war (war-long.adf): 3000 ticks, the pointer moves all the time, no clicks
+FREE_LEFT = 12 * 1024              # what the game leaves free in the chip and in the slow part of the A500, for later changes
 MACHINES = {"a500": 0x40000, "a1200": 0x100000}   # the chip part's base (the boot block's AllocAbs)
 DATA_BASE = {"a500": 0xC10000, "a1200": 0x166000}  # the data area: the files read from the disk (game/disk.c)
 DATA_ROOM = 0x3A000                               # 232 KB: all the files a game can need at once are about 221 000 bytes
@@ -349,7 +350,7 @@ def build_program_parts(name, sources, defines, machine, two):
     return (data, file_size, memory, MACHINES[machine], MACHINES[machine], 0), None
 
 
-def make_adf(name, sources, defines, files=(), two=False):
+def make_adf(name, sources, defines, files=(), two=False, saving=False):
     """One disk for both machines: name.adf. The layout is disk/layout.py: the boot block and the directory first, then the
     parts of the programs (the A500's chip part and slow part, then the A1200's: the boot block's table has one entry for
     each), then the files (layout.pack_file's tuples), each at a multiple of 512 bytes.
@@ -382,8 +383,9 @@ def make_adf(name, sources, defines, files=(), two=False):
         message = position
         images.append(LAST_PARTS[name + "-a500"]["message"].ljust(MESSAGE, b"\0"))
         position += MESSAGE
-    if position > layout.DISK:
-        sys.exit("the disk is too full: %d bytes, the disk has %d" % (position, layout.DISK))
+    limit = layout.SAVE_TRACK * layout.TRACK if saving else layout.DISK
+    if position > limit:
+        sys.exit("the disk is too full: %d bytes, %d before the reserved area" % (position, limit))
     disk = bytearray(layout.DISK)
     disk[0:layout.BOOT] = build_boot(entries, message)
     disk[layout.BOOT:layout.BOOT + layout.DIRECTORY] = layout.directory(placed)
@@ -391,6 +393,8 @@ def make_adf(name, sources, defines, files=(), two=False):
     for part in images:
         disk[at:at + len(part)] = part
         at += len(part)
+    if saving:
+        layout.init_save_track(disk)
     DISK_USED["used"] = position
     adf = OUT / (name + ".adf")
     adf.write_bytes(bytes(disk))
@@ -455,7 +459,8 @@ def game_sources(campaign, sound=False):
     if not campaign:
         return stub + common + loader + [game / "war_check.c", CORE / "mission.c"] + core_sources()
     return (stub + common + loader + [game / "ui.c", game / "scene.c", game / "scene_pic.c",
-                               game / "campaign.c", game / "main.c", CORE / "mission.c"] + core_sources())
+                               game / "campaign.c", game / "main.c", HERE / "disk" / "save.c",
+                               CORE / "mission.c"] + core_sources())
 
 
 NOMEM_LINES = [                    # the message on a machine with 512 KB only: (row, text); English, then Danish
@@ -507,10 +512,8 @@ def memory_report(name_a500):
             print("%-28s %8d %8d %8d  %s" % (label, size, used, size - used, what))
     chip_free = chip_room - info["chip"]
     slow_free = slow_room - slow_used
-    chip_assets = chip_free + info["sound_chip"]
-    slow_assets = slow_free + info["sound_cpu"]
-    if chip_assets < 60 * 1024 or slow_assets < 60 * 1024:
-        sys.exit("the asset reserve is under 60 KB: chip %d bytes, slow %d bytes" % (chip_assets, slow_assets))
+    if min(chip_free, slow_free) < FREE_LEFT:
+        sys.exit("under %d KB of memory left: chip %d bytes, slow %d bytes" % (FREE_LEFT // 1024, chip_free, slow_free))
     print("A500 chip free %d bytes, slow free %d bytes; sound bank uses %d chip and %d slow bytes"
           % (chip_free, slow_free, info["sound_chip"], info["sound_cpu"]))
 
@@ -862,38 +865,29 @@ PLAYER_FREE = 15                   # 15 pictures of 25 s: the free war runs 6 mi
 
 
 def player_orders():
-    """The player's run on mare-nox-amiga.adf (the game, no test keys): from the boot, the title, Danish, the campaign's mission 1
-    of each side (the story, the briefing, four pictures of the war, no clicks yet), Esc out of each, then the free war on easy
-    for 6 minutes. Keys are Amiga codes: Return 44, Esc 45, Up 4C, Down 4D. A picture every 25 s of game time; each picture is
-    named for what it should show, so the run reads without the orders."""
-    def keys(code, times=1):
-        return "".join("key %s\nrun 40\n" % code for _ in range(times))
+    """Take the three first missions from the briefing into war on the player disk, then watch a free war."""
     gap = "run %d\n" % PLAYER_GAP
-    lines = ["# the player: boot, title, Danish, mission 1 of each side (story, briefing, war), then the free war on easy, 6 minutes",
-             "run 7000", "picture title-en 1",
-             keys("4D", 3) + keys("44") + "run 60\npicture title-da 1",           # Language: Danish
-             keys("4C", 3) + keys("44") + "run 60\npicture sides-da 1",           # Campaign: the three sides
-             keys("44") + "run 60\npicture missions-quorum-da 1"]               # Quorum's six missions
+    lines = [wait_state("title", 0), "picture title-en 1\n",
+             press("4D") * 3 + press("44") + shot("title-da", 1, "title", 1), press("4C") * 3]
     for side, down in (("quorum", 0), ("mandate", 1), ("remnant", 2)):
-        if side != "quorum":
-            lines.append(keys("44") + keys("4D", down) + keys("44") + "run 60\npicture missions-%s-da 1\n" % side)
-        wait = gap * 4 if side == "quorum" else gap           # the intro (about 98 s) comes first, the first time only
-        lines.append(keys("44") + wait + "picture %s-story-1 1\n" % side)     # mission 1
-        lines.append(leave_scene() + "run 60\n" + gap + "picture %s-task-1 1\n" % side)  # the story is left: the task page
-        lines.append(keys("44") + "run 60\n" + gap + "picture %s-goal-1 1\n" % side)      # Return passes the task: the goal page
-        lines.append(keys("44") + "run 60\n" + gap + "picture %s-war-2 1\n" % side)
+        lines.append(press("44") + shot(f"{side}-sides-da", 1, "sides", 1) + press("4D") * down)
+        lines.append(press("44") + shot(f"missions-{side}-da", 1, "missions", 1) + press("44"))
+        if side == "quorum":
+            lines.append(wait_state("intro") + leave_scene())
+        lines.append(shot(f"{side}-story-1", 1, "story") + leave_scene() + shot(f"{side}-task-1", 1, "task"))
+        lines.append(press("44") + shot(f"{side}-briefing-end", 1, "goal"))
+        lines.append("key 44\ntold 60 7 500\n" + f"picture {side}-war-ready 1\n" + gap + f"picture {side}-war-2 1\n")
         lines.append(gap + "picture %s-war-3 1\n" % side)
         lines.append(gap + "picture %s-war-4 1\n" % side)
-        lines.append(keys("45") + keys("4C") + keys("44") + "run 60\npicture %s-after-esc-missions 1\n" % side)   # Esc, Up, Return: Leave
-        lines.append(keys("45", 2) + "run 60\npicture %s-after-esc-title 1\n" % side)  # to the sides, to the title
-    lines.append(keys("4D") + keys("44") + "run 60\npicture free-menu-da 1")          # Free war (row 1)
-    lines.append(keys("4D", 4) + keys("44") + "run 60\npicture free-start-da 1")      # Start (row 4)
+        lines.append(press("45") + "told 88 1 800\n" + press("4C") + press("44")
+                     + shot(f"{side}-after-esc-missions", 1, "missions"))
+        lines.append(press("45") + wait_state("sides") + press("45") + shot(f"{side}-after-esc-title", 1, "title"))
+    lines.append(press("4D") + press("44") + shot("free-menu-da", 1, "free"))
+    lines.append(press("4D") * 4 + press("44") + shot("free-start-da", 1, "freewar"))
     for i in range(PLAYER_FREE):
         lines.append(gap + "picture free-war-%02d 1\n" % (i + 1))
-    lines.append(keys("45") + keys("4C") + keys("44") + "run 60\npicture free-after-esc 1\n")
-    lines.append("picture end 99")
-    text = "".join(line if line.endswith("\n") else line + "\n" for line in lines)
-    return "\n".join(line for line in text.split("\n") if line) + "\n"
+    lines.append(press("45") + press("4C") + press("44") + "run 60\npicture free-after-esc 1\n")
+    return "".join(lines) + "picture end 99\n"
 
 
 SCENE_MOMENTS = [1, 20, 40, 60, 80]     # seconds into the intro (about 98 s long)
@@ -1020,17 +1014,20 @@ def game():
     print("war: %s, the A500's chip part %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (war_adf.name, war_size, war_memory, len(values)))
     adf, file_size, memory = make_adf("campaign-test", game_sources(True, sound=True),
-                                      ["-DCAMP_TEST", "-DNOX_MISSIONS", "-DWAR_ART_FILES", *sound_flags], packed, two=True)
+                                      ["-DCAMP_TEST", "-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DNOX_SAVE_WRITE", *sound_flags],
+                                      packed, two=True, saving=True)
     print("campaign test: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     adf, file_size, memory = make_adf("play-test", game_sources(True, sound=True),
-                                      ["-DPLAY_TEST", "-DNOX_MISSIONS", *sound_flags], packed, two=True)
+                                      ["-DPLAY_TEST", "-DNOX_MISSIONS", "-DNOX_SAVE_WRITE", *sound_flags], packed, two=True, saving=True)
     print("play test: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(True, sound=True),
-                                      ["-DNOX_MISSIONS", "-DWAR_ART_FILES", *sound_flags], packed, two=True)
+                                      ["-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DNOX_SAVE_WRITE", *sound_flags],
+                                      packed, two=True, saving=True)
     print("game: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     memory_report("mare-nox-amiga-a500")
     make_adf("scene-profile", game_sources(True, sound=True),
-             ["-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DSCENE_PROFILE", *sound_flags], packed, two=True)
+             ["-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DSCENE_PROFILE", "-DNOX_SAVE_WRITE", *sound_flags], packed, two=True,
+             saving=True)
     (OUT / "scene-profile.orders").write_text(scene_profile_orders())
     size_table(packed)
 
@@ -1174,6 +1171,25 @@ def check_pictures(text, pictures):
     for name in pictures:
         if not re.search(rf"[\d.]+ s: {name}, ", text):
             sys.exit("the test did not reach %s:\n%s" % (name, text))
+
+
+def check_player(text):
+    """The player script must reach each war within 500 PAL fields of leaving its briefing."""
+    title = re.search(r"([\d.]+) s: title-en,", text)
+    if not title or float(title[1]) > TITLE_GOAL:
+        sys.exit(f"the title missed the {TITLE_GOAL} s goal:\n{text}")
+    print(f"player: title ready at {title[1]} s")
+    for side in ("quorum", "mandate", "remnant"):
+        begin = re.search(rf"([\d.]+) s: {side}-briefing-end,", text)
+        ready = re.search(rf"([\d.]+) s: {side}-war-ready,", text)
+        if not begin or not ready:
+            sys.exit(f"{side} did not reach the war after the briefing:\n{text}")
+        seconds = float(ready[1]) - float(begin[1])
+        print(f"player: {side} mission ready {seconds:.2f} s after the briefing")
+        if seconds > 10:
+            sys.exit(f"{side} took over 10 s to enter the war")
+    if re.search(r"`[^`]*`: (it is|waited too long|there are no)", text) or "fault:" in text:
+        sys.exit("the player run failed:\n" + text)
 
 
 def check_view(text):
@@ -1411,6 +1427,23 @@ def main(argv):
         return
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "campaign":
         return check_campaign(Path(argv[3]).read_text(errors="replace"))
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "player":
+        return check_player(Path(argv[3]).read_text(errors="replace"))
+    save_checks = {
+        "art-retry": (["asset-error", "recovered-war"], "disk: retrying the damaged war art read restored the briefing and war"),
+        "mission-retry": (["asset-error", "recovered-war"], "disk: retrying the damaged mission read reached the war"),
+        "scene-retry": (["asset-error", "recovered-war"], "disk: retrying the damaged scenes read reached the story and war"),
+        "save-first": (["saved"], "save: settings and a mission win wrote two copies"),
+        "save-restart": (["continue", "continued-war"], "save: cold boot restored Danish, sound level 6 and Quorum 2 through Continue"),
+        "save-protected": (["protected"], "save: the protected disk was refused and the player went on without saving"),
+        "save-damaged": (["older-copy"], "save: a bad checksum restored the earlier settings without the later mission win"),
+        "save-media": (["no-disk", "wrong-disk"], "save: an empty drive and the wrong disk were refused"),
+    }
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] in save_checks:
+        pictures, message = save_checks[argv[2]]
+        check_pictures(Path(argv[3]).read_text(errors="replace"), pictures)
+        print(message)
+        return
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "warui":
         return check_warui(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "play":

@@ -32,7 +32,8 @@ int ui_wait(unsigned long frames);
    Space, a click) or Back (Esc) ends it. Returns 1 for Back, 0 for Next. */
 int ui_page(const nox_u8 *s, int n, int state);
 /* What ui_page does once when its text is on the screen (reading the war's pictures), or 0. Keys pressed meanwhile are kept. */
-extern void (*ui_meanwhile)(void);
+/* Return 1 to repaint after a disk prompt, or -1 to leave the page. */
+extern int (*ui_meanwhile)(void);
 
 /* A page of How to play on the whole screen: the title (the first paragraph, centred), the text wrapped to 36 glyphs with a gap
    at each paragraph, the keys at the foot (two lines at most) and a mark for each of the pages (the page bright). Returns 1 for

@@ -11,6 +11,7 @@
 #include "floppy.h"
 #include "floppy_hw.h"
 #include "loader.h"
+#include "save.h"
 #ifdef NOX_NO_CLOCK                 /* the 512 KB test ROM has no timer of its tell.c: the times are 0 there */
 #define tell_clock() 0UL
 #else
@@ -29,6 +30,7 @@
 #define CIAA_PRA (*(volatile unsigned char *)0xBFE001UL)
 #define CIAB_PRB (*(volatile unsigned char *)0xBFD100UL)
 #define CIAB_DDRB (*(volatile unsigned char *)0xBFD300UL)
+#define CIAB_ICR (*(volatile unsigned char *)0xBFDD00UL)
 #define CUSTOM(off) (*(volatile unsigned short *)(0xDFF000UL + (off)))
 
 #define REG_VHPOSR 0x006
@@ -48,6 +50,9 @@
 #define PRB_STEP 0x01
 #define PRA_RDY 0x20
 #define PRA_TRACK0 0x10
+#define PRA_PROTECT 0x08
+#define PRA_CHANGE 0x04
+#define CIA_INDEX 0x10
 
 #define INT_DSKBLK 0x0002
 #define DMA_EN 0x0200
@@ -270,10 +275,9 @@ void nox_floppy_spinning(void)
 
 /* The reader for the loader: track t (cylinder t / 2, head t % 2) decoded into out. The drive is switched on for the call
    and off after it. Returns 0 when all eleven sectors are good, -1 otherwise. */
-int nox_floppy_track(unsigned long track, unsigned char *out)
+static int read_track(unsigned long track, unsigned char *out, unsigned char *got)
 {
     unsigned long cyl = track / 2;
-    unsigned char got[NOX_SECTORS];
     int try, s, good = 0;
     unsigned long t0, start = tell_clock();
 
@@ -327,3 +331,87 @@ int nox_floppy_track(unsigned long track, unsigned char *out)
         nox_floppy_idle();
     return good == NOX_SECTORS ? 0 : -1;
 }
+
+int nox_floppy_track(unsigned long track, unsigned char *out)
+{
+    unsigned char got[NOX_SECTORS];
+    return read_track(track, out, got);
+}
+
+#ifdef NOX_SAVE_WRITE
+int nox_floppy_save_read(unsigned char *out, unsigned char *got)
+{
+    /* A step clears the drive's change latch only if a disk is in it. */
+    CIAB_DDRB = 0xFF;
+    motor(1);
+    if (head_cyl == SAVE_TRACK / 2 && !(CIAA_PRA & PRA_CHANGE))
+        head_cyl = 0xFFFFUL;
+    (void)read_track(SAVE_TRACK, out, got);
+    if (!nox_diag[D_READY] || !(nox_diag[D_PRA] & PRA_CHANGE))
+        return SAVE_NO_DISK;
+    return SAVE_OK;
+}
+
+int nox_floppy_save_write(const unsigned char *data, int second)
+{
+    unsigned long start, pointer = (unsigned long)(size_t)raw;
+    int result = SAVE_IO;
+
+    if (!(CIAA_PRA & PRA_CHANGE))
+        return SAVE_NO_DISK;
+    if (!(CIAA_PRA & PRA_PROTECT))
+        return SAVE_PROTECTED;
+    if (!motor_running || head_cyl != SAVE_TRACK / 2 || (prb & (PRB_SEL0 | PRB_SIDE)))
+        return SAVE_IO;
+
+    nox_floppy_encode(raw_words, SAVE_TRACK, data, second);
+    CUSTOM(REG_DSKLEN) = 0x4000;
+    CUSTOM(REG_DMACON) = DSK_EN;
+    CUSTOM(REG_ADKCON) = 0x7600;       /* clear precompensation and sync modes, leave audio alone */
+    CUSTOM(REG_ADKCON) = 0xB100;       /* 140 ns MFM precomp on the inner cylinders, fast disk clock */
+    CUSTOM(REG_DSKPTH) = (unsigned short)(pointer >> 16);
+    CUSTOM(REG_DSKPTL) = (unsigned short)pointer;
+    CUSTOM(REG_INTREQ) = INT_DSKBLK;
+    CUSTOM(REG_DMACON) = ADK_SET | DMA_EN | DSK_EN;
+
+    /* CIA-B FLAG is the index pulse. Start in one of the two gaps, with the replacement ahead of the old copy. */
+    (void)CIAB_ICR;
+    start = tell_clock();
+    while (!(CIAB_ICR & CIA_INDEX))
+        if (tell_clock() - start > 180000UL)
+            goto done;
+    if (second) {
+        start = tell_clock();
+        while (tell_clock() - start < NOX_WRITE_SPLIT * 227UL / 10)
+            ;
+    }
+    if (!(CIAA_PRA & PRA_CHANGE)) {
+        result = SAVE_NO_DISK;
+        goto done;
+    }
+    if (!(CIAA_PRA & PRA_PROTECT)) {
+        result = SAVE_PROTECTED;
+        goto done;
+    }
+    CUSTOM(REG_DSKLEN) = 0xC000 | NOX_WRITE_WORDS;
+    CUSTOM(REG_DSKLEN) = 0xC000 | NOX_WRITE_WORDS;
+    start = tell_clock();
+    while (!(CUSTOM(REG_INTREQR) & INT_DSKBLK)) {
+        if (!(CIAA_PRA & PRA_CHANGE)) {
+            result = SAVE_NO_DISK;
+            goto done;
+        }
+        if (tell_clock() - start > 350000UL)
+            goto done;
+        if (nox_floppy_poll)
+            nox_floppy_poll();
+        delay_ms(1);
+    }
+    result = SAVE_OK;
+done:
+    CUSTOM(REG_DSKLEN) = 0x4000;
+    CUSTOM(REG_DMACON) = DSK_EN;
+    CUSTOM(REG_ADKCON) = 0x7000;
+    return result;
+}
+#endif

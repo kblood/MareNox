@@ -37,10 +37,14 @@
 #define TELL_PLAY_MADE 93           /* own troopers alive: two once two were made */
 #define TELL_PLAY_ATTACK 94         /* own troopers with the attack order */
 #define TELL_PLAY_SHOT 95           /* 1 once an own unit has fired at a target (kept) */
+#define TELL_SAVE_COUNT 89
+#define TELL_SAVE_RESTORED 96
+#define TELL_DISK_ERROR 97
+#define TELL_MISSION 98              /* mission index plus one */
 
 enum {
     ST_LOADING = 1, ST_TITLE, ST_SIDES, ST_MISSIONS, ST_STORY, ST_GOAL, ST_WAR,
-    ST_WON, ST_LOST, ST_FREE, ST_FREEWAR, ST_HELP, ST_NOMEM, ST_INTRO, ST_TASK, ST_END
+    ST_WON, ST_LOST, ST_FREE, ST_FREEWAR, ST_HELP, ST_NOMEM, ST_INTRO, ST_TASK, ST_END, ST_DISK_ERROR
 };
 
 extern nox_u16 told[TELL_WORDS];

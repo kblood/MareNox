@@ -33,7 +33,8 @@ Each side has its own big weapon, dear and seen by the enemy when it is ready. I
 - **Saves.** On Windows, Linux and DOS: three save places by hand, and one that the game writes itself every 2 minutes
   in a war and when the window closes. Each save records the side, the mission or free war, and the time. A damaged save
   is refused with a message. The web version saves in the browser's own storage for its page. The Commodore 64 keeps
-  saved wars on its cartridge; the Amiga does not save yet.
+  saved wars on its cartridge; the Amiga saves won missions, the
+  language and the sound level on its disk, but not a war in the middle.
 
 ### Story, films, music and language
 - **The story** comes between the missions: an intro, a briefing before each war, a film after a win or a loss, and the
@@ -52,7 +53,7 @@ Each side has its own big weapon, dear and seen by the enemy when it is ready. I
 | Linux | `mare-nox-0.1.0-linux.tar.gz` | As Windows | Needs SDL2 (the package holds the library when the build had it). Real sound devices not tried; the checks in CI ran on virtual screens without sound |
 | DOS | `mare-nox-0.1.0-dos.zip` | The same rules and pictures as Windows (checked in DOSBox-X); tunes as notes on a Sound Blaster 8 bit; the mouse; saves | Not run on a real 486 or a MiSTer yet. The keys and the mouse on real hardware are untried. Its memory use is planned, not measured. No recorded tunes |
 | Commodore 64 | `mare-nox-0.1.0-c64.zip` (the cartridge `mare-nox.crt`) | The intro film, the campaign, a free war without a task, the joystick play, saved wars on the cartridge, tunes as notes | Joystick only. Not run on a real cartridge yet; the MiSTer FPGA core did not start the cartridge in our first try. The save path on a C64 Ultimate is untried |
-| Amiga | `mare-nox-0.1.0-amiga.zip` (the disk `mare-nox-amiga.adf`, when present in the release) | The campaign and the free war, the title, How to play, both languages, the war with units, orders, groups, building and making units from the BUILD and MAKE tabs, the story with its pictures, words, faces and parts, tunes and effects through the sound chip | Saving (progress is kept only while the machine is on). Not run on a real A500 or A1200 |
+| Amiga | `mare-nox-0.1.0-amiga.zip` (the disk `mare-nox-amiga.adf`, when present in the release) | The campaign and the free war, the title, How to play, both languages, the war with units, orders, groups, building and making units from the BUILD and MAKE tabs, the story with its pictures, words, faces and parts, tunes and effects through the sound chip | Saving in the middle of a war (won missions, the language and the sound level are saved on the disk). Not run on a real A500 or A1200 |
 | Web | `mare-nox-0.1.0-web.zip`, and https://www.dionysus.dk/marenox/ | The whole game in one page, both languages, mouse, touch and keys, the watch of two computers, saves in the browser's storage | Tried in headless Chromium only; the recorded tunes need the page served over http |
 
 ### Checked and not checked
@@ -60,7 +61,8 @@ Each side has its own big weapon, dear and seen by the enemy when it is ready. I
   pictures, checked with sha256; the game runs with AddressSanitizer and UBSan. The Commodore 64
   game is played by joystick on our Python model of the C64 (c64/test/m64.py) and in the VICE emulator. The Amiga game runs in the vAmiga
   emulator on an A500 (with 1 MB, and with 512 KB for the message) and an A1200, with free AROS ROMs; its rules
-  checksums equal the PC's. The DOS program runs in DOSBox-X without keys and with the mouse off; its pictures equal the
+  checksums equal the PC's. We also ran the disk on a MiSTer FPGA, as an A500 with Kickstart 1.3 and as an A1200 with
+  Kickstart 3.1. The DOS program runs in DOSBox-X without keys and with the mouse off; its pictures equal the
   PC's. The web page runs in headless Chromium at set screen sizes.
 - **Not checked on real hardware:** the DOS, Commodore 64 and Amiga versions have not run on their real machines yet.
   The Windows and Linux programs ran in CI on virtual screens, without sound. The DOS program's keys, mouse and Sound

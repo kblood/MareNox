@@ -21,6 +21,9 @@ typedef int (*nox_track_reader)(unsigned long track, unsigned char *out);
 /* Sets the reader the loader uses for every track. */
 void nox_load_use(nox_track_reader reader);
 
+/* Borrow the track buffer until the next file operation. Invalidate its cached track. */
+unsigned char *nox_load_scratch(void);
+
 /* The size of a file in memory (its unpacked size) into *size. */
 int nox_file_size(const char *name, unsigned long *size);
 

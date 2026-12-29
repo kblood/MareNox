@@ -201,6 +201,28 @@ orders as the profile disks without reading the timer around each part of the re
 | 20 | 10.03 | 10.25 | 8.55 |
 | 40 | 9.90 | 9.20 | 7.96 |
 
+## Saving to the game disk
+
+Use a writable copy of the player disk in DF0. A mission win saves progress. Language and sound changes save together
+when you leave the title menu for another screen or press Esc. A restart restores these settings and the won missions.
+Continue opens the first unwon mission of the side with the longest run of wins. It skips completed sides and breaks ties
+in campaign order.
+
+Track 159 is reserved by the disk builder. Sectors 1 and 7 hold the two records. A format mark in sectors 0 and 5 guards
+against writing to another disk. The writer reads the track first and checks the mark and the drive's protection signal.
+Each write replaces the invalid or older record. The counter wraps from $FFFFFFFF to 1. The newest valid record wins
+at startup, even when other sectors on the track have a bad MFM checksum.
+
+The 68000 writes a revolution of MFM with 140 ns precompensation. The writer starts at the index gap for the first copy
+or at the gap before sector 5 for the second copy. It reaches the replacement before it reaches the previous good copy.
+The write gate is closed after DMA or timeout. All eleven decoded sectors are then compared with the data sent. The host
+check applies cuts at every MFM word in both directions. The check models track lengths and splice offsets. It does not
+establish crash behavior for every physical drive, disk, or power-off timing.
+
+The same English and Danish disk prompt offers another attempt or a way back when saving or loading game files fails.
+A retry rereads the directory, so the player can put the game disk back in DF0. A failed asset read can leave a briefing
+without starting a war that has no pictures.
+
 ## The game (step 3): title, campaign, free war (`amiga/game/`, campaign)
 - Three disks from `make.py game`: `war-check.adf` (the war test of the section above, `-DWAR_TEST`), `campaign-test.adf`
   (`-DCAMP_TEST`: the key Help wins a war, for the test) and `mare-nox-amiga.adf` (the game). All carry the same files.
@@ -223,7 +245,7 @@ orders as the profile disks without reading the timer around each part of the re
   Defeat, the time, the units made and lost, the reason (a lost one), and Next, Try again, To missions or Go on. A free war
   gives its tips for two minutes (the first free war only). Shots that hit and blasts flash the tile (at most six at a time).
   Words come from `pc/words.toml` only. Not yet: the save row of the leave box, the building steps, the won mission's say.
-- **Progress** is kept while the machine is on. It is not written to a disk yet.
+- **Progress** is saved to the game disk. Continue opens the next mission of the side with the most wins in order.
 - **The story** (`game/scene.c`): pictures, words, waits, the choices and the music call; the parts, faces and effects are not drawn.
 - **Sound**: `game/sfx.c` has the three calls (tune, effect, frame); the tunes are named at their places
   (`title`, `briefing`, `calm`, `battle`, `victory`, `defeat`).

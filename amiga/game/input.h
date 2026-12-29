@@ -44,6 +44,8 @@ int in_right_press(void);
 
 /* The next key that was pressed (its Amiga code), or -1 when none is waiting. A key taken here is gone. */
 int in_key(void);
+/* Leave the current scene at its next input check. */
+void in_cancel(void);
 
 /* Discard pending keys and button edges on a screen change. */
 void in_flush(void);

@@ -5,6 +5,7 @@
 #define AMIGA_GAME_DISK_H
 
 #include "../../core/nox_types.h"
+#include "../disk/save.h"
 
 /* Starts the drive (the loader takes its track reader). 0 when there is no reader to use. */
 void dk_start(void);
@@ -23,5 +24,17 @@ void dk_hold(int on);
 
 /* Loads a whole file into memory from the data area: its data, and its size. 0 when it cannot be loaded. */
 const nox_u8 *dk_file(const char *name, unsigned long *size);
+
+/* A group of asset reads uses a sticky error until the caller starts the next group. */
+void dk_clear_error(void);
+int dk_error(void);
+/* A retry may follow a disk swap. Read the directory and track again. */
+void dk_retry_disk(void);
+/* A scene can offer a retry before its reader stores a failed file. */
+extern int (*dk_retry)(int error);
+
+/* Load returns the disk status and sets found when a record passed its checksum. */
+int dk_progress_read(SaveData *progress, int *found);
+int dk_progress_write(const SaveData *progress);
 
 #endif

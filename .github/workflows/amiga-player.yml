@@ -1,11 +1,11 @@
 # The player's run of the game in vAmiga: from the boot, the title, Danish, mission 1 of each side and the free war on easy for
 # 6 minutes, with a picture every 25 s of game time. Two jobs at once: the A500 on one megabyte (512 KB chip, 512 KB slow,
-# the older AROS) and the A1200 (AGA). The pictures are the result: they are read by eye, the run never fails on them.
+# the older AROS) and the A1200 (AGA). The A500 run checks when the title and mission wars are ready.
 name: amiga-player
 
 on:
   push:
-    branches: [lane-amiga-check-player]
+    branches: [lane-amiga-check-player, lane-amiga-save]
     paths: ["amiga/**", "core/**", ".github/workflows/amiga-player.yml"]
   workflow_dispatch:
     inputs:
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
 
-      - name: Fetch the test harness and the emulator, make the test program
+      - name: Fetch the test harness and the emulator
         run: |
           mkdir -p ~/rust-amiga ~/vamiga ~/tools/gcc ~/tools/roms
           cd ~/rust-amiga && git init -q && git fetch -q --depth 1 "$RUST_AMIGA" "$RUST_AMIGA_COMMIT" && git checkout -q FETCH_HEAD
@@ -46,6 +46,16 @@ jobs:
           for rom in 20260820 svn55696; do for part in rom ext; do
             cp Resources/Assets.xcassets/Binary/aros-$rom-$part.dataset/*.bin ~/tools/roms/aros-$rom-$part.bin
           done; done
+
+      - uses: actions/cache/restore@v4
+        id: runner-cache
+        with:
+          path: ~/tools/look
+          key: ${{ runner.os }}-${{ runner.arch }}-amiga-look-${{ env.RUST_AMIGA_COMMIT }}-${{ env.VAMIGA_COMMIT }}-slow-kb
+
+      - name: Build the headless runner
+        if: steps.runner-cache.outputs.cache-hit != 'true'
+        run: |
           cmake -S ~/rust-amiga/bare/test -B ~/look -DVAMIGA="$HOME/vamiga" && cmake --build ~/look --target look -j 4
           cp ~/look/look ~/tools/
 
@@ -94,6 +104,7 @@ jobs:
           Path("test-results/amiga-player/a500-1mb.txt").write_text(said)
           print(said)
           PYEOF
+          python3 amiga/make.py check player test-results/amiga-player/a500-1mb.txt
 
       - name: The scenes in vAmiga, A500 with one megabyte (the intro's five moments, each side's first story)
         if: ${{ !inputs.profile_only }}
@@ -142,7 +153,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
 
-      - name: Fetch the test harness and the emulator, make the test program
+      - name: Fetch the test harness and the emulator
         run: |
           mkdir -p ~/rust-amiga ~/vamiga ~/tools/gcc ~/tools/roms
           cd ~/rust-amiga && git init -q && git fetch -q --depth 1 "$RUST_AMIGA" "$RUST_AMIGA_COMMIT" && git checkout -q FETCH_HEAD
@@ -150,6 +161,16 @@ jobs:
           for rom in 20260820 svn55696; do for part in rom ext; do
             cp Resources/Assets.xcassets/Binary/aros-$rom-$part.dataset/*.bin ~/tools/roms/aros-$rom-$part.bin
           done; done
+
+      - uses: actions/cache/restore@v4
+        id: runner-cache
+        with:
+          path: ~/tools/look
+          key: ${{ runner.os }}-${{ runner.arch }}-amiga-look-${{ env.RUST_AMIGA_COMMIT }}-${{ env.VAMIGA_COMMIT }}-slow-kb
+
+      - name: Build the headless runner
+        if: steps.runner-cache.outputs.cache-hit != 'true'
+        run: |
           cmake -S ~/rust-amiga/bare/test -B ~/look -DVAMIGA="$HOME/vamiga" && cmake --build ~/look --target look -j 4
           cp ~/look/look ~/tools/
 

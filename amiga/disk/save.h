@@ -7,6 +7,14 @@
 #define SAVE_SECTOR 512             /* one copy is one sector of the track */
 #define SAVE_SIDES 3                /* the three sides of the campaign */
 #define SAVE_MISSIONS 6             /* the missions of a side */
+#define SAVE_TRACK 159
+#define SAVE_FIRST 1                /* record sectors, in different halves of the track */
+#define SAVE_SECOND 7
+#define SAVE_MARK_FIRST 0
+#define SAVE_MARK_SECOND 5
+#define SAVE_MARK "MARE NOX SAVE 1"
+
+enum { SAVE_OK, SAVE_NO_DISK, SAVE_WRONG_DISK, SAVE_PROTECTED, SAVE_IO, SAVE_VERIFY };
 
 typedef struct {
     unsigned char won[SAVE_SIDES][SAVE_MISSIONS];   /* 1 when the mission is won */
