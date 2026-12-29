@@ -661,13 +661,15 @@ NOX_LATE static u8 hammer(u8 slot, u8 x, u8 y)
             if ((u8)(y - b_y[b]) < h) {
                 lo = x < b_x[b] ? (b_x[b] > 8 ? (u8)(b_x[b] - 8) : 0) : (u8)(b_x[b] + w);
                 if ((u8)(x - lo) < 8) {
-                    house_hit(n, (u8)(n + NOX_BPS), lo, y, 8, 1, HAMMER_DMG);
+                    /* west of the shaft the line ends at the shaft, also where the map edge cut it short */
+                    house_hit(n, (u8)(n + NOX_BPS), lo, y, x < b_x[b] ? (u8)(b_x[b] - lo) : 8, 1, HAMMER_DMG);
                     return 1;
                 }
             } else if ((u8)(x - b_x[b]) < w) {
                 lo = y < b_y[b] ? (b_y[b] > 8 ? (u8)(b_y[b] - 8) : 0) : (u8)(b_y[b] + h);
                 if ((u8)(y - lo) < 8) {
-                    house_hit(n, (u8)(n + NOX_BPS), x, lo, 1, 8, HAMMER_DMG);
+                    /* north of the shaft the line ends at the shaft, also where the map edge cut it short */
+                    house_hit(n, (u8)(n + NOX_BPS), x, lo, 1, y < b_y[b] ? (u8)(b_y[b] - lo) : 8, HAMMER_DMG);
                     return 1;
                 }
             }

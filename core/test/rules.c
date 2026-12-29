@@ -405,6 +405,22 @@ static void tricks(void)
     d = b_hp[b];
     rule("on a line it hits every house of the enemy there, once",
          nox_fire(a, 15, 10) && (b_kind[b] == NOX_NONE || d - b_hp[b] == 120) && b_hp[c] == hp && !b_chg[a] && sound());
+
+    /* a shaft at the west and north edges: the line ends at the shaft, it does not run on past it */
+    fresh(2, 1, 0);
+    nox_put_bld(NOX_B_SHAFT, 4, 10);
+    a = nox_put_bld(NOX_B_HAMMER, 20, 20);
+    b = nox_put_bld(NOX_B_LANDING, 6, 10);
+    b_chg[a] = 250;
+    rule("a west line from a shaft at the edge does not reach the houses east of it",
+         b != NOX_NONE && nox_fire(a, 2, 10) && b_hp[b] == nox_b_hp[NOX_B_LANDING]);
+    fresh(2, 1, 0);
+    nox_put_bld(NOX_B_SHAFT, 20, 4);
+    a = nox_put_bld(NOX_B_HAMMER, 20, 20);
+    b = nox_put_bld(NOX_B_LANDING, 20, 6);
+    b_chg[a] = 250;
+    rule("a north line from a shaft at the edge does not reach the houses south of it",
+         b != NOX_NONE && nox_fire(a, 20, 2) && b_hp[b] == nox_b_hp[NOX_B_LANDING]);
 }
 
 /* the repairs of the review: each rule fails on the core before its repair */
