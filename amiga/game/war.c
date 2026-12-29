@@ -275,22 +275,27 @@ static void fx_add(int x, int y)
 
 static int fx_live;                  /* 1 when a flash is up (counted once per redraw, so the tiles cost nothing when none is) */
 
+static int fx_nlive, fx_lx[FX_SLOTS], fx_ly[FX_SLOTS];   /* the live flashes' tiles, listed by fx_count() */
+
 static void fx_count(void)
 {
     int i;
     nox_u16 now = nox_ticks();
-    fx_live = 0;
+    fx_nlive = 0;
     for (i = 0; i < FX_SLOTS; i++)
-        if (fx_slot[i].used && (nox_u16)(now - fx_slot[i].t0) < FX_TICKS)
-            fx_live = 1;
+        if (fx_slot[i].used && (nox_u16)(now - fx_slot[i].t0) < FX_TICKS) {
+            fx_lx[fx_nlive] = fx_slot[i].x;
+            fx_ly[fx_nlive] = fx_slot[i].y;
+            fx_nlive++;
+        }
+    fx_live = fx_nlive > 0;
 }
 
 static int fx_at(int x, int y)
 {
     int i;
-    nox_u16 now = nox_ticks();
-    for (i = 0; i < FX_SLOTS; i++)
-        if (fx_slot[i].used && fx_slot[i].x == x && fx_slot[i].y == y && (nox_u16)(now - fx_slot[i].t0) < FX_TICKS)
+    for (i = 0; i < fx_nlive; i++)
+        if (fx_lx[i] == x && fx_ly[i] == y)
             return 1;
     return 0;
 }
@@ -301,6 +306,23 @@ static void fx_draw(int tx, int ty)
     int p;
     for (p = 0; p < PLANES; p++)
         blit_cookie(fx_mask, ((PC_AMBER1 >> p) & 1) ? fx_mask : zero16, cell(p, tx, ty), 0);
+}
+
+/* The box round the places (their frames' squares), set by pl_bounds() for each redraw: a tile outside it has no frame. */
+static int pl_x0, pl_x1, pl_y0, pl_y1;
+
+static void pl_bounds(void)
+{
+    int i;
+    pl_x0 = pl_y0 = 0x7FFF;                      /* no places: the box is empty */
+    pl_x1 = pl_y1 = -1;
+    for (i = 0; i < pl_n; i++) {
+        int x0 = pl_x[i] - pl_r[i], x1 = pl_x[i] + pl_r[i], y0 = pl_y[i] - pl_r[i], y1 = pl_y[i] + pl_r[i];
+        if (x0 < pl_x0) pl_x0 = x0;
+        if (x1 > pl_x1) pl_x1 = x1;
+        if (y0 < pl_y0) pl_y0 = y0;
+        if (y1 > pl_y1) pl_y1 = y1;
+    }
 }
 
 /* The key of a tile of the window: what it shows now. Equal keys show the same picture. */
@@ -328,13 +350,15 @@ static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsign
     }
     if (blink_on) {
         int i;
-        for (i = 0; i < pl_n; i++) {
-            int dx = x - pl_x[i], dy = y - pl_y[i], r = pl_r[i];
-            int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
-            if (ax <= r && ay <= r && (ax == r || ay == r)) {
-                k |= K_FRAME;
-                if (pl_lose[i])
-                    k |= K_LOSE;
+        if (x >= pl_x0 && x <= pl_x1 && y >= pl_y0 && y <= pl_y1) {
+            for (i = 0; i < pl_n; i++) {
+                int dx = x - pl_x[i], dy = y - pl_y[i], r = pl_r[i];
+                int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+                if (ax <= r && ay <= r && (ax == r || ay == r)) {
+                    k |= K_FRAME;
+                    if (pl_lose[i])
+                        k |= K_LOSE;
+                }
             }
         }
         if (alarm_on && x == alarm_x && y == alarm_y)
@@ -450,6 +474,7 @@ static int redraw(void)
     blink_mm_drawn = blink_on;
     find_place_state();
     fx_count();
+    pl_bounds();
     for (ty = 0; ty < WIN_H; ty++) {
         int y = cam_y + ty;
         nox_u16 t = NOX_TILE(cam_x, y);
