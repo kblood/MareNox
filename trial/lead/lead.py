@@ -1,13 +1,12 @@
 """Lockstep over a relay in virtual time: how long do two machines wait for each other, and how late is an order?
 
-Every seat sends exactly one bundle per step, in order. A step runs when every seat's bundle for it is here. A seat's
-LEAD is how many steps ahead it sends; it may change its own lead at any time without asking (send two bundles in one
+Every seat sends exactly one bundle per step, in order. When its clock says that step n is due, a seat sends its bundles
+up to n + LEAD, then runs n as soon as every seat's bundle for it is here. It may change its own lead at any time without asking (send two bundles in one
 step, or none), so no agreement is needed for a change. Lines are streams (TCP): a late packet holds the later ones.
 The result does not depend on how busy the computer is: no real clock is read."""
 import heapq, random, sys
-STEP = 100.0
 
-def war(legs, lead, adapt, minutes=20, seed=1, hold=20, skew=300.0, top=8):
+def war(legs, lead, adapt, minutes=20, seed=1, hold=20, skew=300.0, top=8, STEP=100.0):
     """legs: per seat (one-way ms seat<->relay, jitter ms, loss 0..1). Returns stalls/min, ms waited/min, longest, mean lead."""
     rnd = random.Random(seed)
     n = len(legs)
@@ -35,7 +34,7 @@ def war(legs, lead, adapt, minutes=20, seed=1, hold=20, skew=300.0, top=8):
         seq += 1
         heapq.heappush(q, (t, seq, what, a))
     def send(k, t):
-        while sent[k] < done[k] + want[k]:
+        while sent[k] < done[k] + 1 + want[k]:
             sent[k] += 1
             have[k][k] = sent[k]
             at = trip(k, t, up)
@@ -48,6 +47,7 @@ def war(legs, lead, adapt, minutes=20, seed=1, hold=20, skew=300.0, top=8):
     def step(k, t):
         nonlocal leadsum, leadn, longest
         s = done[k] + 1
+        send(k, t)
         if min(have[k]) < s:
             if waiting[k] is None:
                 waiting[k] = t
@@ -55,22 +55,19 @@ def war(legs, lead, adapt, minutes=20, seed=1, hold=20, skew=300.0, top=8):
         if waiting[k] is not None:
             w = t - waiting[k]
             waiting[k] = None
-            if s > 100:                       # the first 10 s are the settling
+            if s > 10000 / STEP:                       # the first 10 s are the settling
                 stall[k] += w > 1; waited[k] += w; longest = max(longest, w)
             if adapt and w > 20:
                 tell[k] = 1; calm[k] = 0
                 want[k] = min(top, want[k] + 1)
         else:
             calm[k] += 1
-            if adapt and calm[k] >= hold * 10:
+            if adapt and calm[k] >= hold * 1000 / STEP:
                 calm[k] = 0
                 want[k] = max(2, want[k] - 1)
         done[k] = s
         leadsum += want[k]; leadn += 1
-        send(k, t)
         push(t + STEP, 'due', k)
-    for k in range(n):
-        send(k, due[k])
     while q:
         now, _, what, a = heapq.heappop(q)
         if now > end:
@@ -102,9 +99,12 @@ LINES = {
     'both far      120 ms': [(120, 20, .01)] * 2,
 }
 if __name__ == '__main__':
-    print('%-22s %-9s %9s %12s %9s %10s' % ('line (one way a leg)', 'lead', 'waits/min', 'ms wait/min', 'longest', 'mean lead'))
-    for name, legs in LINES.items():
-        for lead, adapt in ((2, 0), (3, 0), (4, 0), (6, 0), (3, 1)):
-            r = [war(legs, lead, adapt, seed=s) for s in range(1, 6)]
-            a = [sum(x[i] for x in r) / len(r) for i in range(4)]
-            print('%-22s %-9s %9.1f %12.0f %9.0f %7.1f' % (name, 'adaptive' if adapt else lead, a[0], a[1], max(x[2] for x in r), a[3]))
+    only = sys.argv[1:]                       # "100" or "50": the length of a step in ms
+    for ms in [float(x) for x in only] or [100.0]:
+        print('a step of %.0f ms\n%-22s %-9s %9s %12s %9s %10s' % (ms, 'line (one way a leg)', 'lead', 'waits/min', 'ms wait/min', 'longest', 'mean lead'))
+        top = int(800 / ms)
+        for name, legs in LINES.items():
+            for lead, adapt in ((2, 0), (3, 0), (4, 0), (6, 0), (3, 1)):
+                r = [war(legs, lead, adapt, seed=s, top=top, STEP=ms) for s in range(1, 5)]
+                a = [sum(x[i] for x in r) / len(r) for i in range(4)]
+                print('%-22s %-9s %9.1f %12.0f %9.0f %7.1f' % (name, 'adaptive' if adapt else lead, a[0], a[1], max(x[2] for x in r), a[3]))
