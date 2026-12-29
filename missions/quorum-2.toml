@@ -73,11 +73,11 @@ hive = [24, 12]
 en = "No Mandate base until the clock is at 0"
 da = "Intet Mandat, til uret er nul"
 [task]
-en = "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold core until the clock is at 0."
+en = "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold the core until the clock is 0."
 da = "Byg et støberi på støv ved bistaden.|Ødelæg alle Mandatets bygninger.|Hold kernen til uret er nul."
 [won]
 en = "Their three buildings are gone.|We count zero Mandate buildings."
-da = "Deres tre bygninger er væk.|Vi tæller nul Mandat-bygninger."
+da = "Deres tre bygninger er væk.|Vi tæller nul Mandatbygninger."
 [lost]
 en = "The core falls.|Or time runs out with one standing."
 da = "Kernen falder.|Eller tiden er ude, mens en står."

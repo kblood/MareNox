@@ -75,8 +75,8 @@ da = "Ryd astronauten nord for randen.|Randåbningen åbner. Vent på den.|Så g
 en = "The ledger is in the shaft.|The Lagune goes without it."
 da = "Hovedbogen er i skakten.|Lagunen går uden den."
 [lost]
-en = "The ledger is lost.|It stays with Corvane."
-da = "Hovedbogen er tabt.|Den bliver hos Corvane."
+en = "The ledger is lost.|Or the time is up.|It stays with Corvane."
+da = "Hovedbogen er tabt.|Eller tiden er ude.|Den bliver hos Corvane."
 [say.ortiz]
 en = "Ortiz: As per our agreement,|the sea is billed."
 da = "Ortiz: I henhold til aftalen|faktureres havet."

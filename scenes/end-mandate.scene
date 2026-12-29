@@ -21,7 +21,7 @@ wait 4.0
 sound radio
 face tally left
 say da "Elleve millioner.|Det er dem, der fryser.|Vi har regnet det igennem."
-say en "Eleven million.|Those are the ones who freeze.|We have checked it twice."
+say en "Eleven million.|Those are the ones who freeze.|We have worked it through."
 wait 5.0
 face ines right
 say da "I har vidst det hele tiden."

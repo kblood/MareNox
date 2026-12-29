@@ -72,7 +72,7 @@ hive = [22, 24]
 foundry = [14, 28]
 motes = [8, 10]
 [goal]
-en = "Foe houses gone before the clock is at 0"
+en = "Quorum houses gone before the clock is 0"
 da = "Fjendens huse væk, før uret er nul"
 [task]
 en = "Build the refinery by the dark sand.|Haulers bring helium home.|Destroy Core B. Not before 3 min."

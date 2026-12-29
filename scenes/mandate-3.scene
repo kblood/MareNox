@@ -9,7 +9,7 @@ say en "We are at the rim. It stops wheels|and legs. The gap is our way.|Boulder
 wait 3.0
 effect tint red 2.0
 say da "Øje er et svævende øje.|Det ser og kalder bølger.|Om fire minutter er det på randen."
-say en "Øje is a watcher on a hover frame.|It comes up on the rim in four|minutes. It sees us and calls waves."
+say en "The watcher is on a hover frame.|It comes up on the rim in four|minutes. It sees us and calls waves."
 wait 3.0
 say da "Byg først en hær: otte kæmper.|To ryttere prøver basen først.|Hold bolværket helt."
 say en "Build an army first: eight fighters.|Two riders test the base first.|Keep the bulwark whole."

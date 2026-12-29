@@ -132,13 +132,13 @@ Task:
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-1.scene`):
 
 - Screen 1 (the side, first in the scene) en: "You lead the Mandate.|We are few and costly.|The switch goes back to Earth."
-- Screen 1 da: "Du leder Mandatet.|Vi er få og dyre.|Kontakten skal tilbage."
+- Screen 1 da: "Du leder Mandatet.|Vi er få og dyre.|Afbryderen skal tilbage."
 - Screen 2 en: "Lander Haab is on rock. Good.|We have 400 sand and no helium.|Helium lies in the dark sand."
 - Screen 2 da: "Lander Haab står på sten. Godt.|Vi har 400 sand og ingen helium.|Helium ligger i det mørke sand."
 - Screen 3 en: "A freight landed south of the sand.|Its core is lit. It counts us.|Destroy it."
 - Screen 3 da: "Et fragtskib landede syd for sandet.|Kernen lyser. Den tæller os.|Ødelæg den."
-- Screen 4 en: "The refinery stands within six tiles|of the landing. Haulers bring 56.|A load of dark sand gives 14 helium."
-- Screen 4 da: "Raffinaderiet står højst seks felter|fra landingen. Høstere bærer 56.|Et læs mørkt sand giver 14 helium."
+- Screen 4 en: "The refinery stands within six tiles|of the landing. Each brings 56 sand.|A load of dark sand gives 14 helium."
+- Screen 4 da: "Raffinaderiet står højst seks felter|fra landingen. Hver bringer 56 sand.|Et læs mørkt sand giver 14 helium."
 - Screen 5 en: "Three troopers and two haulers.|Keep them together. No barracks.|Nobody else will come for us."
 - Screen 5 da: "Tre astronauter og to høstere.|Hold dem samlet. Ingen kaserne.|Ingen andre kommer for os."
 
@@ -404,7 +404,7 @@ Briefing, Commander Ines Okafor-Lund (`scenes/mandate-3.scene`):
 
 - Screen 1 en: "We are at the rim. It stops wheels|and legs. The gap is our way.|Boulders stop everything."
 - Screen 1 da: "Vi er ved randen. Den stopper hjul|og ben. Åbningen er vores vej.|Sten stopper alt."
-- Screen 2 en: "Øje is a watcher on a hover frame.|It comes up on the rim in four|minutes. It sees us and calls waves."
+- Screen 2 en: "The watcher is on a hover frame.|It comes up on the rim in four|minutes. It sees us and calls waves."
 - Screen 2 da: "Øje er et svævende øje.|Det ser og kalder bølger.|Om fire minutter er det på randen."
 - Screen 3 en: "Build an army first: eight fighters.|Two riders test the base first.|Keep the bulwark whole."
 - Screen 3 da: "Byg først en hær: otte kæmper.|To ryttere prøver basen først.|Hold bolværket helt."
@@ -423,8 +423,8 @@ Won and lost:
 
 - Won en: "The watcher is down.|We count it."
 - Won da: "Øje er nede.|Vi tæller det."
-- Lost en: "The landing fell.|No fighter is left.|We count again."
-- Lost da: "Landingen faldt.|Ingen kæmper er tilbage.|Vi tæller igen."
+- Lost en: "The landing fell, or time ran out.|No fighter is left.|We count again."
+- Lost da: "Landingen faldt, eller tiden løb ud.|Ingen kæmper er tilbage.|Vi tæller igen."
 
 Say lines:
 
@@ -851,8 +851,8 @@ Won and lost:
 
 - Won en: "The switch is ours.|450 for, 450 against. Say it again.|The count stops."
 - Won da: "Afbryderen er vores.|450 for, 450 imod. Sig det igen.|Tællingen stopper."
-- Lost en: "No fighters left. The vote fell.|The count stands."
-- Lost da: "Ingen kæmper. Stemmen faldt.|Tællingen står."
+- Lost en: "No fighters left, or time is up.|The vote fell.|The count stands."
+- Lost da: "Ingen kæmper, eller tiden er ude.|Stemmen faldt.|Tællingen står."
 
 Say lines:
 

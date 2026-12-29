@@ -107,8 +107,8 @@ da = "Byg først en hær:|otte kæmper. Øje kommer op|på randen om fire minutt
 en = "The watcher is down.|We count it."
 da = "Øje er nede.|Vi tæller det."
 [lost]
-en = "The landing fell.|No fighter is left.|We count again."
-da = "Landingen faldt.|Ingen kæmper er tilbage.|Vi tæller igen."
+en = "The landing fell, or time ran out.|No fighter is left.|We count again."
+da = "Landingen faldt, eller tiden løb ud.|Ingen kæmper er tilbage.|Vi tæller igen."
 [say.riders]
 en = "Two riders come to the base|from the shaft. They shoot from|two tiles. Keep the bulwark whole."
 da = "To ryttere kommer mod basen|fra skaftet. De skyder fra|to felter. Hold bolværket helt."
