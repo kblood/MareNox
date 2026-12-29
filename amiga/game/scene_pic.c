@@ -27,8 +27,9 @@
 #define MODE_MOVE 4
 #define WHITE 1
 
+/* one overlay: 12 bytes on the 68000 (300 of them are kept, so the fields are shorts, not ints) */
 struct ov {
-    int x, y, h, nb;
+    short x, y, h, nb;
     unsigned long off;
 };
 
