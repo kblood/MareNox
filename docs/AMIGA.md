@@ -20,7 +20,7 @@ entry gives its disk offset, padded length, RAM size, address, the address its p
 | Machine | Chip data | Code, constants, BSS and stack | File buffers |
 | --- | --- | --- | --- |
 | A500 | `$040000` | `$C4A000` | `$C10000–$C49FFF` |
-| A1200 | `$100000` | `$134000` | `$166000–$19FFFF` |
+| A1200 | `$100000` | `$134000` | `$170000–$1A9FFF` |
 
 Both parts are packed on the disk (`disk/lz.py`, as the files are): 154 KB become 115 KB for each machine, so the start reads
 less. The units' and the buildings' pictures (128 KB, 56 KB packed) are not in the program but in four files, `art-*`
@@ -235,7 +235,7 @@ without starting a war that has no pictures.
   `pc/words.toml`; `words_ids.h` gives `AW_*` ids), `mission-00` .. `mission-17` (the rules, the map, the words and the goal of
   each mission, as `core/missions.py` has them), `logo` and `logo-palette`, and the story (`scenes`, `pic-NN`, `palette`, `font`).
 - **The data area** (`game/disk.c`): the files are loaded into slow memory at `$C10000` on the A500 (232 KB room) and into the
-  chip memory at `$166000` on the A1200. The campaign's files are read once and kept.
+  chip memory at `$170000` on the A1200. The campaign's files are read once and kept.
 - **The screen** (`game/screen.c`): one 320 x 256 screen, five planes; the picture (160 x 152, doubled) at the top, the text
   below. **Input** (`game/input.c`): the mouse, the buttons and the keys, read once a picture; the hand takes the pointer from it.
 - **The flow** (`game/main.c`, `game/campaign.c`): the title (picture, logo, Campaign / Free war / How to play / Language), the
@@ -388,7 +388,8 @@ scene (the PC does the same; the emulator's orders leave the scenes with the rig
   blue, and a unit's lamps shine. The band ends above the message line.
 - **Building steps**: foundation, walls, nearly done, done (4 frames: `BLD_FRAMES` (0, 2, 3, 4) of the PC's eight). The tables
   hold each kind's own size (1520 words a plane), not 24 x 96. Chip memory: the steps cost 17 664 bytes; the A1200's chip part is
-  16 KB larger for them (`CHIP_LEN`), its slow part 16 KB smaller (`SLOW_BASE`, `SLOW_LEN`); the data area is where it was.
+  16 KB larger for them (`CHIP_LEN`), its slow part 16 KB smaller (`SLOW_BASE`, `SLOW_LEN`). The computer's code then made the A1200's slow part pass `$166000`, so
+  the A1200's data area moved up to `$170000` (`DATA_BASE`); `make.py` checks it stays inside the 2 MB.
 - **Health bars**: a unit's 14 dots on its top two lines when hurt or chosen; a building's along the top row of its tiles, 4 dots
   shorter than its width, when hurt or chosen. Words, not blits; the tile is drawn again from the ground when its bar changes.
 - **Fog edge**: a Bayer dither on a tile that a neighbour sees more of (fog 0 edge: half black, fog 1 edge: a quarter). Only

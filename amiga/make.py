@@ -64,12 +64,13 @@ WAR_TICKS = 600                    # the war check: this many ticks, the checksu
 WAR_LONG_TICKS = 3000              # the long war (war-long.adf): 3000 ticks, the pointer moves all the time, no clicks
 FREE_LEFT = 12 * 1024              # what the game leaves free in the chip and in the slow part of the A500, for later changes
 MACHINES = {"a500": 0x40000, "a1200": 0x100000}   # the chip part's base (the boot block's AllocAbs)
-DATA_BASE = {"a500": 0xC10000, "a1200": 0x166000}  # the data area: the files read from the disk (game/disk.c)
+DATA_BASE = {"a500": 0xC10000, "a1200": 0x170000}  # the data area: the files read from the disk (game/disk.c); the A1200's
+                                                  # is above its slow part (which grew with the computer's code: $166000 was too low)
 DATA_ROOM = 0x3A000                               # 232 KB: all the files a game can need at once are about 221 000 bytes
 SLOW_BASE = {"a500": 0xC10000 + DATA_ROOM, "a1200": 0x134000}  # the slow part's base: the A500's slow memory above its data area; the A1200's
                                                   # part of its chip memory, above the chip part and below the data area
 CHIP_LEN = {"a500": 0x40000, "a1200": 0x34000}     # room for the chip part (A500: all its 256 KB above $40000)
-SLOW_LEN = {"a500": 0xC80000 - SLOW_BASE["a500"], "a1200": 0x166000 - 0x134000}
+SLOW_LEN = {"a500": 0xC80000 - SLOW_BASE["a500"], "a1200": DATA_BASE["a1200"] - SLOW_BASE["a1200"]}
 # the symbols the custom chips or the disk's DMA read: they go to the chip part (make.py checks the link map; boot/program2.ld
 # places them by name, the sources are compiled with -fdata-sections)
 CHIP_SYMS = ["scr_bits", "copper", "pointer_data", "raw_words", "bld_planes", "unit_planes", "bld_masks", "unit_masks",
@@ -338,6 +339,8 @@ def check_placement(name, machine, sym, elf):
         sys.exit("%s: the slow part overlaps the data area" % name)
     if machine == "a500" and not (slow_base >= DATA_BASE[machine] + DATA_ROOM and slow_end <= 0xC80000):
         sys.exit("%s: the slow part $%X-$%X is not above the data area and inside the slow memory" % (name, slow_base, slow_end))
+    if machine == "a1200" and DATA_BASE[machine] + DATA_ROOM > 0x200000:
+        sys.exit("the A1200's data area $%X-$%X is past its 2 MB of chip memory" % (DATA_BASE[machine], DATA_BASE[machine] + DATA_ROOM))
     if machine == "a1200" and not (slow_base >= chip_end and slow_end <= DATA_BASE[machine]):
         sys.exit("%s: the slow part $%X-$%X is not between the chip part and the data area" % (name, slow_base, slow_end))
 
