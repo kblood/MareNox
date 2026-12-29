@@ -61,7 +61,7 @@ rows (`nox_save_mission`); the rows are not in the file. `test/save.c` plays the
 - **The goal for a view** (`nox_goal`, `mission.c`): the place of the first "at" win line (radius 2), or, for a "gone" line, the thing named
   there, once slot 0 has seen it. It is only for drawing the way to a win; the rules do not read it (`test/goal.c`).
 - Building on sand is forbidden, a mine or not on it. A building's queue holds one kind.
-- A veteran (2 kills) heals 1 hp every 16 ticks. A pad heals units beside it.
+- A Mandate veteran (5 kills) heals 1 hp every 16 ticks, as `see.c` does (the page says every 20 ticks). A pad heals units beside it.
 - **Signal** is drawn in fog cells: the core's radius is 10 tiles, the mast's 8, a relay's 6, rounded to the nearest cell (on the
   64 x 64 map, where a cell is 4 tiles, these come to 12, 8 and 8 tiles).
 - Units who were sent to the same place rest beside those who got there first.

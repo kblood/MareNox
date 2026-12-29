@@ -123,7 +123,7 @@ static void done(u8 b)
     if (sig_of(k)) {
         sig_disc(NOX_CELL(b_x[b] + 1, b_y[b]), sig_of(k), 1);
     }
-    if (k == NOX_B_HIVE || k == NOX_B_REFINERY || k == NOX_B_MINEHEAD || k == NOX_B_CORE) {
+    if (k == NOX_B_HIVE || k == NOX_B_REFINERY || k == NOX_B_MINEHEAD) {
         x = b_x[b];
         y = b_y[b];
         if (sand_near(x, y, 1, NOX_W / 2, &x, &y)) {
