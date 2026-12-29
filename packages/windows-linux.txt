@@ -13,10 +13,9 @@ What it is
 What it needs
   Windows: a 64-bit Windows PC, a mouse, a screen. Which Windows
            versions it runs on is not tested yet.
-  Linux:   a desktop with SDL2. The package holds the SDL2 library when
-           the build system had it; otherwise install SDL2 from your
-           distribution.
-  Sound is optional. Without a sound device use --mute.
+  Linux:   a desktop with SDL2. The package holds the SDL2 library.
+  Sound is optional. Without a sound device the game plays silently;
+  --mute turns the sound off.
   Not tested on a real machine yet. The programs ran in our tests with
   dummy video and sound drivers. Real sound devices were not tried.
 
@@ -100,10 +99,8 @@ Hvad det er
 Hvad det kræver
   Windows: en 64-bit Windows-pc, en mus og en skærm. Hvilke Windows-
            versioner det kører på, er endnu ikke prøvet.
-  Linux:   et skrivebord med SDL2. Pakken har SDL2-biblioteket med, når
-           byggesystemet havde det; ellers installeres SDL2 fra din
-           distribution.
-  Lyd er valgfri. Uden lydenhed bruges --mute.
+  Linux:   et skrivebord med SDL2. Pakken har SDL2-biblioteket med.
+  Lyd er valgfri. Uden lydenhed er spillet stumt; --mute slår lyden fra.
   Ikke testet på en rigtig maskine endnu. Programmerne er kørt i vores
   tests med falske video- og lyddrivere. Rigtige lydenheder er ikke prøvet.
 

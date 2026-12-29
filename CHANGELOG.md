@@ -50,7 +50,7 @@ Each side has its own big weapon, dear and seen by the enemy when it is ready. I
 | Version | Package | What it has | What it lacks |
 |---|---|---|---|
 | Windows | `mare-nox-0.1.0-windows.zip` | The whole game: campaign, free war, watch, saves, recorded tunes, both languages, full screen | Real sound devices not tried. The checks in CI ran on virtual screens without sound |
-| Linux | `mare-nox-0.1.0-linux.tar.gz` | As Windows | Needs SDL2 (the package holds the library when the build had it). Real sound devices not tried; the checks in CI ran on virtual screens without sound |
+| Linux | `mare-nox-0.1.0-linux.tar.gz` | As Windows | Needs SDL2; the package holds the library. Real sound devices not tried; the checks in CI ran on virtual screens without sound |
 | DOS | `mare-nox-0.1.0-dos.zip` | The same rules and pictures as Windows (checked in DOSBox-X); tunes as notes on a Sound Blaster 8 bit; the mouse; saves | Not run on a real 486 or a MiSTer yet. The keys and the mouse on real hardware are untried. Its memory use is planned, not measured. No recorded tunes |
 | Commodore 64 | `mare-nox-0.1.0-c64.zip` (the cartridge `mare-nox.crt`) | The intro film, the campaign, a free war without a task, the joystick play, saved wars on the cartridge, tunes as notes | Joystick only. Not run on a real cartridge yet; the MiSTer FPGA core did not start the cartridge in our first try. The save path on a C64 Ultimate is untried |
 | Amiga | `mare-nox-0.1.0-amiga.zip` (the disk `mare-nox-amiga.adf`, when present in the release) | The campaign and the free war, the title, How to play, both languages, the war with units, orders, groups, building and making units from the BUILD and MAKE tabs, the story with its pictures, words, faces and parts, tunes and effects through the sound chip | Saving in the middle of a war (won missions, the language and the sound level are saved on the disk). Not run on a real A500 or A1200 |
@@ -75,8 +75,8 @@ Each side has its own big weapon, dear and seen by the enemy when it is ready. I
 - The Windows and Linux packages hold their third-party licences in `licences/`: SDL2 (zlib licence) and dr_mp3, the
   MP3 decoder (public domain or MIT-0).
 - The DOS package holds the licence texts of Open Watcom (Sybase Open Watcom Public Licence 1.0) and DOS/32 Advanced DOS
-  Extender in `licences/`, and says that the product uses DOS/32 technology. These are not checked by a lawyer; read them
-  before a sale (see docs/DOS.md).
+  Extender in `licences/`, and says that the product uses DOS/32 technology.
+- Every package has the game's own two licences in `licences/` too.
 
 ### Packages
 Each package has a README with the start, the keys and the saves, in English and then in Danish. The file names are

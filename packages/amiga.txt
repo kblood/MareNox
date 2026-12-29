@@ -26,8 +26,8 @@ Controls
   - The arrow keys move in the menus. Return or Space chooses, and goes
     on from a page.
   - Esc goes back, or leaves a war.
-  - The left and right arrow keys change the language or the level in
-    the menus.
+  - Return on Language changes the language. The left and right arrow
+    keys change the sound level, and the choices of the free war.
   - The title has How to play, in seven pages.
 
 What this version has
@@ -89,7 +89,8 @@ Styring
   - Piletasterne flytter i menuerne. Return eller mellemrum vælger og
     går videre fra en side.
   - Esc går tilbage, eller forlader krigen.
-  - Venstre og højre piletast skifter sprog eller niveau i menuerne.
+  - Return på Sprog skifter sprog. Venstre og højre piletast ændrer
+    lydstyrken og valgene i den frie krig.
   - Titlen har Sådan spilles det, på syv sider.
 
 Hvad denne version har

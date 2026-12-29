@@ -3,13 +3,13 @@ MARE NOX 0.1.0 - DOS
 
 ENGLISH
 
-A war for the Moon: three sides, one map and a shadow that moves.
+A war for the Moon: three sides and a shadow that never stops.
 
 Files (keep them together in one folder):
   MARENOX.EXE  the program (32-bit code, DOS/32 Advanced DOS Extender)
   MARENOX.DAT  pictures, letters, tunes and story; beside the program
   README.TXT   this file
-  LICENCES\    the licence texts of Open Watcom and DOS/32A
+  LICENCES\    the licences of the game, Open Watcom and DOS/32A
 
 This product uses DOS/32 Advanced DOS Extender technology.
 Mare Nox is MIT or Apache-2.0, as you like.
@@ -71,13 +71,13 @@ The project
 
 DANSK
 
-Krig om Maanen: tre sider, et kort og en skygge, der bevaeger sig.
+Krig om Maanen: tre sider og en skygge, der aldrig standser.
 
 Filer (hold dem sammen i en mappe):
   MARENOX.EXE  programmet (32-bit kode, DOS/32 Advanced DOS Extender)
   MARENOX.DAT  billeder, bogstaver, melodier og historie; ved siden af
   README.TXT   denne fil
-  LICENCES\    licensteksterne for Open Watcom og DOS/32A
+  LICENCES\    licenserne for spillet, Open Watcom og DOS/32A
 
 Dette produkt bruger DOS/32 Advanced DOS Extender-teknologi.
 Mare Nox er MIT eller Apache-2.0, som du vil.

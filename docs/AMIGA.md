@@ -6,7 +6,7 @@ emulator tests. The disk contains no ROM.
 
 ## Toolchain
 - **GCC 15.1 for m68k-amiga-elf, built by vscode-amiga-debug 1.8.2**, `-m68000 -Os -ffreestanding`. It is the one rust-amiga and
-  AdventureBevy use; here it is already on the PC (`~/.cargo/amiga/gcc/bin`), and CI takes it from the same `.vsix` (sha256 pinned).
+  AdventureBevy use; CI takes it from the `.vsix` (sha256 pinned).
   Why this and not the others: bebbo's `amigagcc` is for AmigaOS with a C library, and this program needs none; rust-amiga's LLVM
   path makes wrong 68k code today (its README); vbcc would be one more tool to fetch. The toolchain has **no libgcc**, so
   `amiga/boot/rt.c` gives the 32-bit helpers the core calls (`__modsi3` and the rest), written with shifts.
@@ -246,11 +246,11 @@ without starting a war that has no pictures.
   gives its tips for two minutes (the first free war only). Shots that hit and blasts flash the tile (at most six at a time).
   Words come from `pc/words.toml` only. Not yet: the save row of the leave box, the building steps, the won mission's say.
 - **Progress** is saved to the game disk. Continue opens the next mission of the side with the most wins in order.
-- **The story** (`game/scene.c`): pictures, words, waits, the choices and the music call; the parts, faces and effects are not drawn.
+- **The story** (`game/scene.c`): pictures, words, waits, the choices and the music call; the parts, faces, stars and effects (see below).
 - **Sound**: `game/sfx.c` has the three calls (tune, effect, frame); the tunes are named at their places
   (`title`, `briefing`, `calm`, `battle`, `victory`, `defeat`).
 - **The start** (run 52422668554, from power on): the program is read, unpacked and running at 20.6 s on the A500 with 1 MB and
-  11.2 s on the A1200; the title stands at 23.8 s and 13.7 s. The goal is 25 s; `TITLE_LIMIT` in `make.py` fails a slower start.
+  11.2 s on the A1200; the title stands at 23.8 s and 13.7 s. The goal is 25 s; `TITLE_LIMIT` in `make.py` (26 s) fails a slower start.
   The first read of the disk comes at 10.2 s on that A500 (its older AROS ROM), 5.9 s with the newer AROS and 3.0 s on the
   A1200: that part is the ROM's. What made it slow before: a delay loop that was 13 times too long, tracks read twice, the
   screen cleared twice by bytes, half a second for a motor that ran already, and a part that began within a track: the older
@@ -264,6 +264,16 @@ without starting a war that has no pictures.
   check waits for the memory message's own told state. It uses a test-only bootstrap ROM that reads the player disk
   in DF0 on a vAmiga A500 with 512 KB of chip RAM and no expansion. AROS probes on the same memory setting are
   included for comparison. The artifact includes the pictures and logs.
+
+## On a MiSTer (29 December 2026)
+The Minimig core of a MiSTer FPGA, with real Kickstart ROMs (CI has only the free AROS), the disk in DF0 at true floppy speed,
+driven through a virtual mouse and keyboard, looked at in the core's own screenshots:
+- **A500, 68000, 512 KB chip and 512 KB slow, Kickstart 1.3**: title, campaign menu, story, briefing and the war of mission 1. The
+  first disk did not start: Kickstart 1.3 has its own stack in the last 6 KB of slow memory, where the boot block looked for
+  memory. Since commit 7887534 it looks lower. The language was changed; only track 159 of the disk had changed after it, and
+  the next start from that disk was in that language.
+- **A1200, 68020, AGA, Kickstart 3.1**: about 25 minutes of the campaign, building, leaving a war and the free war, no freeze.
+- Not done there: a mission won by hand. That a won mission is saved and Continue opens the next is tested in vAmiga.
 
 ## The play test (`amiga/test-play/`, `amiga/game/play.h`, disk `play-test.adf`)
 The war is played through the screen with the mouse and keys only, as a player does: the title's Free war, Mandate against
