@@ -66,7 +66,7 @@ def rules(where):
     text = "\n".join(texts)
     fails = re.findall(r"^FAIL .*$", text, re.M)
     good = len(re.findall(r"^ok ", text, re.M))
-    done = all("0 wrong" in t for t in texts) and good
+    done = all(re.search(r"^0 wrong$", t, re.M) for t in texts) and good and not fails   # "10 wrong" contains "0 wrong"
     return bool(done), "rules on the %s: %d hold%s" % (where, good, "" if done else "\n  " + "\n  ".join(fails or [text[-400:]]))
 
 

@@ -80,6 +80,7 @@ The changes from the state that the 0.1.0 section below describes.
 - **A side with every unit number in use** is refused an order for a unit before anything is paid. Before, the sand was taken and the unit never came.
 - **A mole or hopper under the ground with no room near its goal** waits there. Before, it walked to the corner of the map.
 - **Motes whose hive is gone** deliver to the nearest hive of their side, else to their core. Before, they went to the first hive in the list. Haulers now also take the nearest refinery.
+- **A power use above 255** still counts as a shortage. Before, the count wrapped around, so a side with many big users could look as if it had power to spare.
 - **The Deep Hammer's west and north lines** stop at the shaft when a shaft stands within 8 tiles of the map edge. Before, the strike also reached the houses on the far side of the shaft.
 
 ### Missions
