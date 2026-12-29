@@ -29,6 +29,7 @@ What it needs
 Start
   MARENOX               with sound, mouse and the timer
   MARENOX -mute         without sound
+  MARENOX -dk           the keys of a Danish keyboard (see Keys)
   MARENOX -bench 300    times 300 pictures and prints the time of one
   Esc in a war gives the war menu: go on, the task (in a mission), save,
   load, leave, give up.
@@ -39,10 +40,13 @@ Saving
   war and when the war is closed. The settings (language, volume) are in
   MARENOX.SAV. A damaged save is refused with a message.
 
-Keys (as on Windows and Linux; not yet tried on a real 486 keyboard)
+Keys (a US keyboard; with -dk the speed keys of a Danish one; the letters
+are by their place on the keyboard; not yet tried on a real 486 keyboard)
   Arrows or W A S D   scroll the map
   P                   pause
-  + and -             speed of the war
+  + and -             speed of the war (the = key on a US keyboard, and the
+                      keypad's + and -; with -dk the + key of a Danish one and
+                      the - key beside the right Shift)
   1 to 9              call a control group; Ctrl with a number sets it
   A                   attack orders on or off
   S                   stop the chosen units
@@ -103,6 +107,7 @@ Hvad det kraever
 Start
   MARENOX               med lyd, mus og timeren
   MARENOX -mute         uden lyd
+  MARENOX -dk           tasterne paa et dansk tastatur (se Taster)
   MARENOX -bench 300    tager 300 billeder og skriver tiden for et
   Esc i en krig giver krigsmenuen: fortsaet, opgaven (i en mission), gem,
   hent, forlad, giv op.
@@ -113,10 +118,12 @@ Gemme
   i en krig og naar krigen lukkes. Indstillingerne (sprog, lydstyrke)
   ligger i MARENOX.SAV. En oedelagt gemmefil afvises med en besked.
 
-Taster (som paa Windows og Linux; ikke proevet paa et rigtigt 486-tastatur)
+Taster (paa et US-tastatur; med -dk paa et dansk; bogstaverne efter plads;
+ikke proevet paa et rigtigt 486-tastatur)
   Piletaster eller W A S D   flytter kortet
   P                          pause
-  + og -                     krigens fart
+  + og -                     krigens fart (med -dk: + tasten, og - tasten
+                             ved hoejre Shift)
   1 til 9                    kalder en gruppe; Ctrl og et tal gemmer den
   A                          angrebsordrer til eller fra
   S                          stopper de valgte enheder

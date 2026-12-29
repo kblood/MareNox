@@ -50,6 +50,11 @@ export const EFFECTS = {
 
 export const EFFECT_NAMES = Object.keys(EFFECTS);
 
+// the sound words of the scenes (tools/scene.py SOUNDS) and the effect each one plays: the same as pc/story.c's SFX_OF_WORD
+export const SCENE_CUES = {
+  blip: 'chosen', beep: 'unit_ready', hum: 'night_begins', rumble: 'boom_small', door: 'big_hammer', radio: 'big_glass',
+};
+
 // The text of an effect, as a tune of music/ would have it.
 export function effectText(name) {
   const e = EFFECTS[name];

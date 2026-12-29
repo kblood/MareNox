@@ -241,6 +241,17 @@ test('one look per side, and the style goes in once', () => {
   assert.equal(findAll(a.doc.head, (e) => e.id === 'mn-ui-style').length, 1);
 });
 
+test('the overlay is the map\'s size on the page, also when the canvas has two device pixels to a CSS pixel', () => {
+  const a = setup(fakeCore());
+  // a 2x screen: the canvas has 1280 x 960 dots in a 640 x 480 CSS box
+  a.canvas.width = 1280;
+  a.canvas.height = 960;
+  a.ui.frame();
+  assert.equal(a.overlay.width, 1280, 'the overlay bitmap has the canvas dots');
+  assert.equal(a.overlay.style.width, '640px', 'the overlay box is the CSS width, not the dots');
+  assert.equal(a.overlay.style.height, '480px', 'the overlay box is the CSS height, not the dots');
+});
+
 // ---- touch: a big weapon, Cancel, Stop and Clear, the groups, a second finger ----
 // a tap on a tile with one finger (touchstart and touchend, as the page gets them), then one picture
 function tap(env, x, y) {

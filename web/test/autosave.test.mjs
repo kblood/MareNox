@@ -2,7 +2,7 @@
 // A tab writes the slot when it holds its own war, nothing, a record it cannot read, or a record older than STALE_MS.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mayAutosave, STALE_MS, AUTO_MS } from '../save.js';
+import { mayAutosave, pageTabId, dropOwnAutosave, KEY_AUTO, STALE_MS, AUTO_MS } from '../save.js';
 
 const NOW = Date.parse('2026-12-29T12:00:00.000Z');
 const ago = (ms) => new Date(NOW - ms).toISOString();
@@ -47,4 +47,45 @@ test('the rule is the same for every tab: two tabs never both hold the slot whil
   const a = record('tab-a', ago(0));
   assert.equal(mayAutosave(a, 'tab-b', NOW), false, 'b keeps a\'s war');
   assert.equal(mayAutosave(a, 'tab-a', NOW), true, 'a keeps writing its own');
+});
+
+// ---- the tab's id: a duplicated tab (the browser copies sessionStorage) must not share the id ----
+const fakeStore = (start = null) => {
+  const m = new Map(start ? [['mare-nox.tab.v1', start]] : []);
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); } };
+};
+let minted = 0;
+const mint = () => 'id-' + (++minted);
+
+test('a reload or a back step keeps the tab\'s id', () => {
+  const store = fakeStore('tab-a');
+  assert.equal(pageTabId(store, 'reload', mint), 'tab-a');
+  assert.equal(pageTabId(store, 'back_forward', mint), 'tab-a');
+  assert.equal(minted, 0, 'nothing new is made');
+});
+
+test('a page opened by navigation (a duplicated or new tab) gets a new id', () => {
+  const store = fakeStore('tab-a');
+  const id = pageTabId(store, 'navigate', mint);
+  assert.notEqual(id, 'tab-a', 'the duplicate does not keep the copied id');
+  assert.equal(pageTabId(store, 'reload', mint), id, 'and a reload of that tab keeps the new id');
+});
+
+test('with no storage, or no id yet, the page makes one', () => {
+  assert.equal(pageTabId(null, 'navigate', mint), 'id-' + minted);
+  const store = fakeStore();
+  const id = pageTabId(store, 'reload', mint);
+  assert.equal(pageTabId(store, 'reload', mint), id);
+});
+
+// ---- a finished war drops its own autosave; another tab's war stays ----
+test('a tab whose war has ended clears its own autosave, and keeps another tab\'s', () => {
+  const m = new Map([[KEY_AUTO, record('tab-a', ago(1000))]]);
+  const store = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+  assert.equal(dropOwnAutosave(store, KEY_AUTO, 'tab-b'), false, 'another tab\'s war is not dropped');
+  assert.ok(m.has(KEY_AUTO));
+  assert.equal(dropOwnAutosave(store, KEY_AUTO, 'tab-a'), true, 'its own war is dropped');
+  assert.ok(!m.has(KEY_AUTO));
+  assert.equal(dropOwnAutosave(store, KEY_AUTO, 'tab-a'), false, 'an empty slot is left alone');
+  assert.equal(dropOwnAutosave(null, KEY_AUTO, 'tab-a'), false, 'no storage');
 });
