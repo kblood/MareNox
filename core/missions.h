@@ -437,7 +437,7 @@ static const nox_u8 msn_map_mandate_4[256] = {
 };
 /* words of mandate-4: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_mandate_4[] = {
-    "Power is 20 of 50: build panels.|Panels give nothing in the shadow.|Hold the landing and the ridge road.", "Str\303\270m er 20 af 50: byg solpaneler.|Solpaneler giver intet i skyggen.|Hold landingen og vejen.",
+    "Power is 20 of 50: build panels.|Panels give nothing in the shadow.|Hold the landing till time is up.", "Str\303\270m er 20 af 50: byg solpaneler.|Solpaneler giver intet i skyggen.|Hold landingen, til tiden er ude.",
     "The clock is at 0. Morning comes.|The landing stands.|We count it.", "Uret er nul. Morgen kommer.|Landingen st\303\245r.|Vi t\303\246ller det.",
     "The landing is down.|We count again.", "Landingen er nede.|Vi t\303\246ller igen.",
     "Wave one: two stilts and a spark.|South along the ridge road.", "B\303\270lge et: to stylter og en gnist.|Syd ad landevejen.",

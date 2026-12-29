@@ -543,8 +543,8 @@ foundry = [12, 4]
 
 Task:
 
-- Task en: "Power is 20 of 50: build panels.|Panels give nothing in the shadow.|Hold the landing and the ridge road."
-- Task da: "Strøm er 20 af 50: byg solpaneler.|Solpaneler giver intet i skyggen.|Hold landingen og vejen."
+- Task en: "Power is 20 of 50: build panels.|Panels give nothing in the shadow.|Hold the landing till time is up."
+- Task da: "Strøm er 20 af 50: byg solpaneler.|Solpaneler giver intet i skyggen.|Hold landingen, til tiden er ude."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-4.scene`):
 
