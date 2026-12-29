@@ -100,7 +100,7 @@ TRICKS = {
     'mender': (
         'A repair truck with a long arm and a lamp. It gives 4 health to a neighbour every 10 ticks. It mends units only, '
         'not buildings.',
-        'En reparationsbil med en lang arm og en lampe. Den giver 4 liv til en nabo hver 10 ticks. Den lapper enheder, '
+        'En reparationsbil med en lang arm og en lampe. Den giver 4 liv til en nabo hver 10 tik. Den lapper enheder, '
         'ikke bygninger.'),
     'hopper': (
         'A landing frame on rockets that carries two troopers in and out of a fight, over boulders and rims. It flies for '
@@ -111,7 +111,7 @@ TRICKS = {
         'A drill on wheels that digs in under a field and sends the sand home through the ground. Dug in, it gives 1 sand '
         'every 8 ticks from the tiles within 2.',
         'En bor på hjul, der graver sig ned under et felt og sender sandet hjem gennem jorden. Når den er gravet ned, giver '
-        'den 1 sand hver 8 ticks fra felterne inden for 2.'),
+        'den 1 sand hver 8 tik fra felterne inden for 2.'),
     'rider': (
         'A fast raider on a light frame. It leaves up to 2 mines behind it, and a mine does 30 damage to the first unit of '
         'another side that steps on it. Hovering units do not set them off.',
@@ -199,7 +199,7 @@ def build_time(u, da=False):
 def speed(u, da=False):
     tps = dec(10 / u['pace'], da)
     if da:
-        return f"{u['pace']} ticks pr. felt, {tps} felter i sekundet"
+        return f"{u['pace']} tik pr. felt, {tps} felter i sekundet"
     return f"{u['pace']} ticks a tile, {tps} tiles a second"
 
 
@@ -224,7 +224,7 @@ def card(uid, u, buildings):
         row('Reach', 'Rækkevidde', 'none', 'ingen')
     if u.get('damage'):
         row('Damage', 'Skade', f"{u['damage']} every {u['reload']} ticks",
-            f"{u['damage']} hver {u['reload']} ticks")
+            f"{u['damage']} hver {u['reload']} tik")
     else:
         row('Damage', 'Skade', 'none', 'ingen')
     row('Speed', 'Fart', speed(u), speed(u, da=True))
@@ -253,7 +253,7 @@ def card(uid, u, buildings):
 def summary_table(side_units, buildings):
     head = [('Unit', 'Enhed'), ('Role', 'Rolle'), ('Sand', 'Sand'), ('Helium', 'Helium'), ('Seconds', 'Sekunder'),
             ('HP', 'Liv'), ('Sight', 'Sigt'), ('Reach', 'Rækkevidde'), ('Damage', 'Skade'), ('Reload', 'Ladetid'),
-            ('Pace', 'Ticks pr. felt'), ('Made at', 'Bygget i'), ('Needs', 'Kræver')]
+            ('Pace', 'Tik pr. felt'), ('Made at', 'Bygget i'), ('Needs', 'Kræver')]
     out = ['<div class="table"><table>', '<thead><tr>']
     out += [f'<th scope="col">{pair(en, da)}</th>' for en, da in head]
     out += ['</tr></thead>', '<tbody>']

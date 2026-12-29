@@ -270,7 +270,7 @@ def card(key, b, units, buildings):
         facts.append(f"<li>{pair('Makes', 'Laver')}: {pair(', '.join(ens), ', '.join(das))}</li>")
     if "range" in b:
         shot_en = "range %d, damage %d, every %d ticks" % (b["range"], b["damage"], b["reload"])
-        shot_da = "rækkevidde %d, skade %d, hver %d ticks" % (b["range"], b["damage"], b["reload"])
+        shot_da = "rækkevidde %d, skade %d, hver %d tik" % (b["range"], b["damage"], b["reload"])
         facts.append(f"<li>{pair('Shot', 'Skud')}: {pair(shot_en, shot_da)}</li>")
     note_en, note_da = NOTES[key]
     return (
@@ -419,7 +419,7 @@ def build():
         f"<li>{pair('Sand and helium: the price. It is paid in full when the building is placed.', 'Sand og helium: prisen. Den betales fuldt ud, når bygningen sættes.')}</li>"
         f"<li>{pair('Build time: the seconds the building takes to finish. While it is unfinished it does no work.', 'Byggetid: de sekunder, bygningen tager at blive færdig. Mens den er ufærdig, arbejder den ikke.')}</li>"
         f"<li>{pair('Power: made (+) or used (-). Solar buildings make power in the day only.', 'Strøm: lavet (+) eller brugt (-). Solbygninger laver kun strøm om dagen.')}</li>"
-        f"<li>{pair('Ticks: the rules count ticks, ten a second. Reload is the number of ticks between two shots.', 'Ticks: reglerne tæller ticks, ti i sekundet. Ladetid er antallet af ticks mellem to skud.')}</li>"
+        f"<li>{pair('Ticks: the rules count ticks, ten a second. Reload is the number of ticks between two shots.', 'Tik: reglerne tæller tik, ti i sekundet. Ladetid er antallet af tik mellem to skud.')}</li>"
         '</ul>')
 
     out.append("<h2 lang=\"en\">How a building is built</h2><h2 lang=\"da\">Sådan bygges en bygning</h2>")
