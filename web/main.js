@@ -21,7 +21,7 @@ import { TUNES } from './built/tunes.js';
 import { UI_CSS } from './ui-css.js';
 import { createHowTo, HOWTO_CSS } from './howto.js';
 import { readAdvice, writeAdvice } from './tips.js';
-import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, mayAutosave, pageTabId, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, KEY_LANG, AUTO_MS } from './save.js';
+import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, mayAutosave, pageTabId, dropOwnAutosave, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, KEY_LANG, AUTO_MS } from './save.js';
 import { paceFrame } from './pace.mjs';
 import { pictureScale, backingSize, pointerDot, dotToPage, tileCentrePage } from './screen.mjs';
 import LOGO from '../art/logo/fine/logo.png';
@@ -699,6 +699,8 @@ function endBattle(winner) {
   const won = winner === me;
   battle.over = won ? 'victory' : 'defeat';
   battle.running = false;
+  // the autosave of this tab's war goes too: a war that is over is not kept in the one slot for another tab
+  dropOwnAutosave(store, KEY_AUTO, TAB);
   // the words, the goal line and the task leave the map: the end box is open
   if (battle.strip) battle.strip.el.classList.add('off');
   if (battle.words) battle.words.clear();

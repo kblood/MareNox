@@ -160,6 +160,19 @@ export function pageTabId(storage, navType, makeId) {
   return id;
 }
 
+// A tab whose war has ended drops the autosave that is its own: the war is over, nothing of it is to continue, and
+// another tab's war is never touched. Returns true when the slot was cleared.
+export function dropOwnAutosave(storage, key, session) {
+  if (!storage) return false;
+  const text = getSave(storage, key);
+  if (!text) return false;
+  let rec = null;
+  try { rec = JSON.parse(text); } catch (e) { return false; }
+  if (!rec || typeof rec !== 'object' || rec.session !== session) return false;
+  try { storage.removeItem(key); } catch (e) { return false; }
+  return true;
+}
+
 // the newest of the saves that are there: [{key, text, when}], newest first
 export function newestSaves(storage, keys = [KEY_MANUAL, KEY_AUTO]) {
   const out = [];
