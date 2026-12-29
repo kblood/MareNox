@@ -117,7 +117,13 @@ FONT_SRC = {
     "æ": "...../...../.####/#.#../#####/#..../.####", "ø": "...../...../.###./#..##/#.#.#/##..#/.###.",
     "å": "..#../.#.#./.###./.####/#...#/#...#/.####",
     "Æ": ".####/#.#../#.#../#####/#.#../#.#../#.###", "Ø": ".###./#..##/#.#.#/#.#.#/#.#.#/##..#/.###.",
-    "Å": "..#../.#.#./.###./#...#/#####/#...#/#...#",
+    "Å": ".##../#..#./.##../#..#./####./#..#./#..#.",
+}
+# Letters that five dots cannot hold, up to seven wide (the cell is eight): in five the small æ reads as an e ("Neste") and the
+# capital Ø as a 0 with a stroke in it ("0je"). The stroke of the Ø runs out of the oval at both ends.
+WIDE_SRC = {
+    "æ": "......./......./.##.##./...#..#/.######/#..#.../.##.###",
+    "Ø": ".###.#./#...#../#...#../#..##../#.#.#../##..#../.###.../#......",
 }
 GLYPH_ORDER = "".join(chr(c) for c in range(32, 127)) + "æøåÆØÅ"
 
@@ -125,10 +131,10 @@ GLYPH_ORDER = "".join(chr(c) for c in range(32, 127)) + "æøåÆØÅ"
 def build_font() -> dict:
     font = {}
     for ch, src in FONT_SRC.items():
-        rows = src.split("/") if src else []
-        if len(rows) > 8 or any(len(r) != 5 for r in rows):
-            raise ValueError(f"glyph {ch!r} is not 5 x 8")
-        rows += ["....."] * (8 - len(rows))
+        wide = 7 if ch in WIDE_SRC else 5
+        rows = WIDE_SRC.get(ch, src).split("/") if src else []
+        if len(rows) > 8 or any(len(r) != wide for r in rows):
+            raise ValueError(f"glyph {ch!r} is not {wide} x 8")
         glyph = np.zeros((8, 8), dtype=bool)
         for y, row in enumerate(rows):
             for x, c in enumerate(row):

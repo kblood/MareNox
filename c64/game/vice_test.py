@@ -108,10 +108,17 @@ def until(g, stage, seconds):
 
 
 def skip(g):
-    """Holds the button until the game is there."""
-    g.joy(FIRE, 1)
-    ok = until(g, 3, 20)
-    g.joy(0, 1)
+    """Holds the button until the game is there. A button that is down when a scene begins is no press (film.c: held since before
+    the scene), and the film's stage is set just before the first scene: the button is let go first, and pressed once more when
+    the first press came too early."""
+    for n in range(2):
+        g.joy(0, 1)
+        g.joy(FIRE, 1)
+        ok = until(g, 3, 15)
+        g.joy(0, 1)
+        if ok:
+            break
+        print(f"skip: the film did not leave after press {n + 1}, stage {g.at(0x340)}", flush=True)
     return ok
 
 
