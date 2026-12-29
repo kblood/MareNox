@@ -9,7 +9,9 @@ Files (keep them together in one folder):
   MARENOX.EXE  the program (32-bit code, DOS/32 Advanced DOS Extender)
   MARENOX.DAT  pictures, letters, tunes and story; beside the program
   README.TXT   this file
-  LICENCES\    the licences of the game, Open Watcom and DOS/32A
+  LICENCES\    the licences, with 8.3 names:
+               WATCOM.TXT (Open Watcom), DOS32A.TXT (DOS/32A),
+               MIT.TXT and APACHE.TXT (Mare Nox)
 
 This product uses DOS/32 Advanced DOS Extender technology.
 Mare Nox is MIT or Apache-2.0, as you like.
@@ -80,7 +82,9 @@ Filer (hold dem sammen i en mappe):
   MARENOX.EXE  programmet (32-bit kode, DOS/32 Advanced DOS Extender)
   MARENOX.DAT  billeder, bogstaver, melodier og historie; ved siden af
   README.TXT   denne fil
-  LICENCES\    licenserne for spillet, Open Watcom og DOS/32A
+  LICENCES\    licenserne, med 8.3-navne:
+               WATCOM.TXT (Open Watcom), DOS32A.TXT (DOS/32A),
+               MIT.TXT og APACHE.TXT (Mare Nox)
 
 Dette produkt bruger DOS/32 Advanced DOS Extender-teknologi.
 Mare Nox er MIT eller Apache-2.0, som du vil.
