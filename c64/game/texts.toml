@@ -68,6 +68,12 @@ da = "Ikke på skaktlinjen"
 [no_sand]
 en = "Too little sand"
 da = "For lidt sand"
+[no_helium]
+en = "Too little He3"
+da = "For lidt He3"
+[queue_busy]
+en = "Queue busy"
+da = "Køen er optaget"
 [busy]
 en = "Still building"
 da = "Bygger endnu"
