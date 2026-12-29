@@ -1119,8 +1119,7 @@ cell. "Before" is dc6757e, "after" is 0be506d; the goal is the one in the table 
 Mean war minutes barely move (beginner against easy 7.6 to 7.5; ordinary against normal 9.0 to 9.2; good against hard 8.9 to 8.4).
 The games without a winner: 30 before, 28 after (of 864).
 
-What this says: the power change lifts the normal computer's side a little (good against normal from 86 to 84 is the other way),
-and the two rows that leave their goal are both close to the edge: ordinary against normal at 65.6 % and good against hard at
+What this says: most rows move by a few points either way, and the two rows that leave their goal are both close to the edge: ordinary against normal at 65.6 % and good against hard at
 39.6 %. Both are the made-up people's rows, not the computer levels; nothing was retuned here. Whether to retune the
 computer (`core/ai.c`) or move the goal is open.
 
