@@ -40,6 +40,11 @@ test('the mission word is Opgave in every Danish save label, and the win word is
   assert.equal(TEXT['campaign.done'].da, 'vundet');
 });
 
+test('the burrow line reads the same on the web as in pc/words.toml, with a lower-case scrapyards', () => {
+  assert.equal(TEXT['what.burrow'].en, 'Makes riders; scrapyards need it.');
+  assert.ok(read('pc/words.toml').includes('en = "Makes riders; scrapyards need it."'), 'pc/words.toml has the same line');
+});
+
 test('the mission and scene texts keep the Danish neuter for sand and the switch name', () => {
   for (const rel of ['missions/quorum-1.toml', 'scenes/mandate-1.scene', 'scenes/end-hidden.scene']) {
     assert.doesNotMatch(read(rel), /mørk sand/, rel + ': sand is neuter, the text says mørkt sand');

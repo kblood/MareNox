@@ -82,7 +82,7 @@ export const TEXT = {
   'what.minehead': { en: 'Main building and shaft: makes borers.', da: 'Hovedbygning og skakt: laver bor.' },
   'what.shaft': { en: 'Tunnel mouth: units go down and up.', da: 'Tunnelmunding: enheder går ned og op.' },
   'what.kettle': { en: 'Power by day and night, in shadow too.', da: 'Strøm dag og nat, også i skygge.' },
-  'what.burrow': { en: 'Makes riders; Scrapyards need it.', da: 'Laver ryttere; skrotplads kræver den.' },
+  'what.burrow': { en: 'Makes riders; scrapyards need it.', da: 'Laver ryttere; skrotplads kræver den.' },
   'what.yard': { en: 'Makes oxen and throwers.', da: 'Laver okser og kastere.' },
   'what.den': { en: 'Makes moles and whispers.', da: 'Laver muldvarpe og hvisker.' },
   'what.nailer': { en: 'Turret: range 4, quick shots.', da: 'Tårn: række 4, hurtige skud.' },
