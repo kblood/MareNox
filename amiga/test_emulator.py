@@ -143,7 +143,7 @@ def save_orders():
     enter_war = (wait_state("intro", 1) + leave_scene() + wait_state("story", 1) + leave_scene()
                  + wait_state("task") + press("44") + wait_state("goal") + press("44") + wait_state("war"))
     first = (settings + press("4D") + press("4E") + "told 84 6 600\nword 89 0\n"
-             + press("45") + "told 89 1 800\n" + press("4C") * 4 + press("44")
+             + press("45") + "told 89 1 800\n" + wait_state("title", 1) + press("4C") * 4 + press("44")
              + wait_state("sides") + press("44") + wait_state("missions") + press("44") + enter_war
              + press("5F") + "told 89 2 800\n" + wait_state("won", 1) + "picture saved 1\ndisk saved.adf\n")
     restart = (wait_state("title", 1) + "word 96 1\nword 84 6\n" + press("4D") * 5 + "word 63 5\n"
