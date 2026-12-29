@@ -611,7 +611,7 @@ def part_air():
     check(at(row) == top and at(row - 1) != top and p.at("v_lift", 0) == 0, "and landed it is drawn where it stands, with no letters left above")
 
 
-LEVELS = ("Let", "Normal", "Svær")     # the menu's words for the computer's level, in Danish (the default language)
+LEVELS = ("Let", "Middel", "Svær")     # the menu's words for the computer's level, in Danish (the default language)
 
 
 def part_levels():
