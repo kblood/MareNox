@@ -457,14 +457,20 @@ async function tipPictures() {
           const said = await msgsOf(page);
           check(said.includes(word), `${name} ${tag}: the line says "${word}" (${said})`);
           // the line is on the screen (the panel scrolls: a line under the build list is out of sight)
-          const onScreen = await page.evaluate((w) => {
+          const where = await page.evaluate((w) => {
             const m = [...document.querySelectorAll('.mn-msg')].find((e) => e.textContent === w);
-            if (!m) return false;
-            const r = m.getBoundingClientRect();
-            return r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth;
+            const r = m ? m.getBoundingClientRect() : null;
+            const panel = m && m.closest('.mn-panel');
+            return {
+              found: !!m, top: r && Math.round(r.top), bottom: r && Math.round(r.bottom), left: r && Math.round(r.left),
+              right: r && Math.round(r.right), h: window.innerHeight, w: window.innerWidth,
+              scrollTop: panel ? panel.scrollTop : null, lines: [...document.querySelectorAll('.mn-msg')].map((e) => e.textContent),
+            };
           }, word);
-          check(onScreen, `${name} ${tag}: the line is on the screen, not below the fold`);
           await shot(page, `${name}-${tag}.png`);
+          const on = where.found && where.top >= 0 && where.left >= 0 && where.bottom <= where.h && where.right <= where.w;
+          // not a stop: the picture and the other checks go on; the numbers say where the line is
+          if (!on) errors.push(`${name} ${tag}: the line is not on the screen: ${JSON.stringify(where)}`);
           await context.close();
         }
         // the signal's red line: a building placed on ground with no signal, the hint in red with its reason
