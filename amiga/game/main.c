@@ -191,6 +191,12 @@ static void scene_mission(char *out, int side, int k)
     out[i] = 0;
 }
 
+/* The war's pictures are read while the briefing stands (ui_page), so that the war begins without the wait. */
+static void read_art(void)
+{
+    (void)war_art();
+}
+
 /* One mission and the ones after it while they are won: the story, the briefing, the war, the win or the loss. */
 static void play_from(int side, int k)
 {
@@ -409,6 +415,7 @@ int main(void)
     in_start();
     dk_start();
     nox_floppy_poll = in_poll;
+    ui_meanwhile = read_art;
     sfx_start();
     /* while the files load: a stripe for each file that came (stripe n is colour n + 1); a failure stops it there */
     pal[1] = 0x0FFF;

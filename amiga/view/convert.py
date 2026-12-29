@@ -349,15 +349,22 @@ def war(war_out):
         assert len(data) == eval("*".join(str(x) for x in sizes)), name
         return "const nox_u16 %s%s = %s;" % (name, dims_s, nest(data, 0))
 
+    def emit_file(name, dims_s, data):
+        """A big table of the war: in the program (the war's test disks), or with WAR_ART_FILES only its room, which war.c
+        fills from the disk's file art-<name>, so that the program is short to read when the machine is switched on."""
+        big = b"".join(v.to_bytes(2, "big") for v in data)
+        (war_out.parent / ("art-%s.bin" % name)).write_bytes(big)
+        return "#ifdef WAR_ART_FILES\nnox_u16 %s%s;\n#else\n%s\n#endif" % (name, dims_s, emit_flat(name, dims_s, data))
+
     gp = [g[0] for g in grounds]
     gm = [g[1] for g in grounds]
     lines.append(emit_flat("ground_planes", "[7][5][16]", [v for g in gp for pl in g for v in pl]))
     lines.append(emit_flat("ground_mask", "[7][16]", [v for m in gm for v in m]))
     lines.append(emit_flat("ground_dim", "[7][5][16]", [v for d in dims for pl in d for v in pl]))
     lines.append("/* units: [kind][direction][move a or b] (planes: five of 16 words; mask: 16 words) */")
-    lines.append(emit_flat("unit_planes", "[%d][8][2][5][16]" % len(units_p),
+    lines.append(emit_file("unit_planes", "[%d][8][2][5][16]" % len(units_p),
                            [v for u in units_p for d in u for f in d for pl in f for v in pl]))
-    lines.append(emit_flat("unit_masks", "[%d][8][2][16]" % len(units_m),
+    lines.append(emit_file("unit_masks", "[%d][8][2][16]" % len(units_m),
                            [v for u in units_m for d in u for f in d for v in f]))
     # buildings: each kind takes wide * high * 16 words a plane (its own size, not the largest), kinds one after the other;
     # bld_off gives a kind's first word. Planes: [step][plane][word], masks: [step][word].
@@ -376,8 +383,8 @@ def war(war_out):
         for k in range(len(BLD_ORDER)):
             flat_bm += blds_m[k][f]
     lines.append("/* buildings: [step][plane][word] and [step][word]: the steps of BLD_FRAMES, the planes of wide x high*16 words */")
-    lines.append(emit_flat("bld_planes", "[%d][%d][%d]" % (BLD_STEPS, PLANES, BLD_WORDS), flat_bp))
-    lines.append(emit_flat("bld_masks", "[%d][%d]" % (BLD_STEPS, BLD_WORDS), flat_bm))
+    lines.append(emit_file("bld_planes", "[%d][%d][%d]" % (BLD_STEPS, PLANES, BLD_WORDS), flat_bp))
+    lines.append(emit_file("bld_masks", "[%d][%d]" % (BLD_STEPS, BLD_WORDS), flat_bm))
     lines.append(emit_flat("palette_day", "[32]", day))
     lines.append(emit_flat("palette_night", "[32]", night))
     war_out.write_text("\n".join(lines) + "\n")

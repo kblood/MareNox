@@ -22,8 +22,10 @@ entry gives its disk offset, padded length, RAM size, address, the address its p
 | A500 | `$040000` | `$C4A000` | `$C10000–$C49FFF` |
 | A1200 | `$100000` | `$134000` | `$166000–$19FFFF` |
 
-Both parts are packed on the disk (`disk/lz.py`, as the files are): 241 KB become 133 KB for each machine, so the start reads
-less. The boot block reserves the chip region with Exec, reads the packed chip part with trackdisk so that it ends just behind
+Both parts are packed on the disk (`disk/lz.py`, as the files are): 154 KB become 115 KB for each machine, so the start reads
+less. The units' and the buildings' pictures (128 KB, 56 KB packed) are not in the program but in four files, `art-*`
+(`WAR_ART_FILES`): `war_art()` reads them into their room in chip memory while the briefing stands, or at the first war. With
+them in the program the title came at 26.3 s, past the limit of 26 s. The war's test disks keep them in the program. The boot block reserves the chip region with Exec, reads the packed chip part with trackdisk so that it ends just behind
 its own target, and unpacks it in place. The packed CPU-only part is read behind it, into RAM the game later uses for BSS. After
 the last ROM call, the boot block switches off interrupts and DMA and unpacks that part to its linked address. `make.py` unpacks
 each part again as it builds, and places each so that no byte is written over before it is read. The game then clears both BSS regions and starts on its own stack.

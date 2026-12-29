@@ -896,7 +896,8 @@ def game():
     values = reference_war()
     long_values = reference_war(WAR_LONG_TICKS)
     panel = [(name, (OUT / (name + ".bin")).read_bytes()) for name in ("panel-quorum", "panel-mandate", "panel-remnant")]
-    pieces = title_first(assets.files() + campaign_files.files() + panel)
+    art = [(name, (OUT / (name + ".bin")).read_bytes()) for name in WAR_ART]
+    pieces = title_first(assets.files() + campaign_files.files() + panel + art)
     (OUT / "nomem_text.s").write_text(nomem_text_source(dict(pieces)["font"]))
     packed = [layout.pack_file(name, data) for name, data in pieces]
     sound_bank = OUT / "sound-bank"
@@ -940,10 +941,10 @@ def game():
     print("war: %s, the A500's chip part %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (war_adf.name, war_size, war_memory, len(values)))
     adf, file_size, memory = make_adf("campaign-test", game_sources(True, sound=True),
-                                      ["-DCAMP_TEST", "-DNOX_MISSIONS", *sound_flags], packed, two=True)
+                                      ["-DCAMP_TEST", "-DNOX_MISSIONS", "-DWAR_ART_FILES", *sound_flags], packed, two=True)
     print("campaign test: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(True, sound=True),
-                                      ["-DNOX_MISSIONS", *sound_flags], packed, two=True)
+                                      ["-DNOX_MISSIONS", "-DWAR_ART_FILES", *sound_flags], packed, two=True)
     print("game: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     memory_report("mare-nox-amiga-a500")
     size_table(packed)
@@ -1117,6 +1118,9 @@ def loader_sources():
 TITLE_FILES = ["font", "words", "palette", "logo-palette", "pic-00", "logo"]   # in the order the title loads them (main.c)
 
 
+WAR_ART = ["art-bld_planes", "art-bld_masks", "art-unit_planes", "art-unit_masks"]     # in the order war_art() loads them (war.c)
+
+
 def title_first(pieces):
     """The pieces with the title's files first, in the order they load: the title is then a few tracks in a row, not all over
     the disk. The rest keep their order."""
@@ -1136,7 +1140,7 @@ def test_sources(main_file):
 
 
 def disk_pieces():
-    """The files of the game's disk, the title's first (the same as game())."""
+    """The files of the game's disk, the title's first (the same as game(), without the war's art)."""
     run(sys.executable, HERE / "view" / "convert.py", "--panel", OUT)
     panel = [(name, (OUT / (name + ".bin")).read_bytes()) for name in ("panel-quorum", "panel-mandate", "panel-remnant")]
     return title_first(assets.files() + campaign_files.files() + panel)

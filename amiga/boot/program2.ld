@@ -28,6 +28,7 @@ SECTIONS
   .chip.bss (NOLOAD) : {
     . = ALIGN(4);
     __chip_bss_start = .;
+    *(.bss.bld_planes) *(.bss.unit_planes) *(.bss.bld_masks) *(.bss.unit_masks)
     *(.bss.scr_bits) *(.bss.copper) *(.bss.pointer_data) *(.bss.raw_words) *(.bss.frame_dots) *(.bss.fr_mask) *(.bss.blank_sprite) *(.chip.bss)
     . = ALIGN(4);
     __chip_bss_end = .;
