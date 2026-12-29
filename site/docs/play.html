@@ -76,7 +76,7 @@
 <p lang="en">Each table lists what that version reads. Keys that are not listed do nothing in it.</p><p lang="da">Hver tabel viser, hvad den version læser. Taster, der ikke står på listen, gør ikke noget i den.</p>
 
 <h3 lang="en">Windows and Linux</h3><h3 lang="da">Windows og Linux</h3>
-<p lang="en">Mouse and keyboard. This version reads no joystick. The + and - keys change the speed of the war. P pauses it. It has run in our tests with dummy video and sound drivers, and not yet on a real machine.</p><p lang="da">Mus og tastatur. Denne version læser ikke joystick. Tasterne + og - ændrer spilfarten. P pauser den. Den er afprøvet med dummy-drivere til billede og lyd, men endnu ikke på en rigtig maskine.</p>
+<p lang="en">Mouse and keyboard. This version reads no joystick. P pauses the war. It has run in our tests with dummy video and sound drivers, and not yet on a real machine.</p><p lang="da">Mus og tastatur. Denne version læser ikke joystick. P sætter krigen på pause. Den er afprøvet med dummy-drivere til billede og lyd, men endnu ikke på en rigtig maskine.</p>
 <div class="table"><table><thead><tr><th><span lang="en">Keys</span><span lang="da">Taster</span></th><th><span lang="en">What it does</span><span lang="da">Hvad den gør</span></th></tr></thead><tbody>
 <tr><td>Arrows, W A S D</td><td><span lang="en">scroll the map. A scrolls left only when nothing is chosen; S also scrolls down while it is held. The map scrolls when the pointer is at its edge.</span><span lang="da">flytter kortet. A flytter kun kortet til venstre, når intet er valgt; S flytter også nedad, mens tasten holdes nede. Kortet ruller, når markøren er ved kanten.</span></td></tr>
 <tr><td>P</td><td><span lang="en">pause</span><span lang="da">pause</span></td></tr>
@@ -86,7 +86,7 @@
 <tr><td>M</td><td><span lang="en">a rider lays a mine under itself</span><span lang="da">en rytter lægger en mine under sig</span></td></tr>
 <tr><td>T</td><td><span lang="en">the mission's words again</span><span lang="da">opgavens ord læses op igen</span></td></tr>
 <tr><td>Space</td><td><span lang="en">look at the last alarm</span><span lang="da">går til den sidste alarm</span></td></tr>
-<tr><td>+, -</td><td><span lang="en">faster and slower: the speed of the war</span><span lang="da">hurtigere og langsommere: spilfarten</span></td></tr>
+<tr><td>+, -</td><td><span lang="en">faster and slower: the speed of the war (a fault in 0.1.0 keeps these two keys from working; it is mended in the next version)</span><span lang="da">hurtigere og langsommere: spilfarten (en fejl i 0.1.0 gør, at de to taster ikke virker; den bliver rettet i næste version)</span></td></tr>
 <tr><td>Enter</td><td><span lang="en">choose in a menu; Space does the same there; Up and Down move in it</span><span lang="da">vælger i en menu; mellemrum gør det samme der; op og ned flytter i den</span></td></tr>
 <tr><td>Esc</td><td><span lang="en">let go of a choice first. With nothing chosen it opens the war menu: go on, the task (in a mission), save, load, leave the war, give up</span><span lang="da">slipper først et valg. Er intet valgt, åbnes krigsmenuen: fortsæt, opgaven (i kampagnen), gem, hent, forlad krigen, giv op</span></td></tr>
 <tr><td>PgUp, PgDn</td><td><span lang="en">move the list in the panel by a page</span><span lang="da">flytter listen i panelet én side</span></td></tr>
@@ -101,7 +101,7 @@
 </tbody></table></div>
 
 <h3 lang="en">DOS</h3><h3 lang="da">DOS</h3>
-<p lang="en">DOS reads the same keys as Windows and Linux. F11 and Alt+Enter do not apply, and + and - change the speed of the war there too. The mouse comes through the mouse driver (int 33h). Only its left and right buttons are read: no wheel, no middle button. The keys were checked against the code, not yet on a real 486 keyboard.</p><p lang="da">DOS læser de samme taster som Windows og Linux. F11 og Alt+Enter gælder ikke, og + og - ændrer spilfarten der også. Musen bruger musedriveren (int 33h). Kun venstre og højre knap læses, ikke hjulet og ikke midterknappen. Tasterne er gennemgået i koden, men endnu ikke prøvet på et rigtigt 486-tastatur.</p>
+<p lang="en">DOS reads the same keys as Windows and Linux. F11 and Alt+Enter do not apply, and + and - do not work in 0.1.0 there either. The mouse comes through the mouse driver (int 33h). Only its left and right buttons are read: no wheel, no middle button. The keys were checked against the code, not yet on a real 486 keyboard.</p><p lang="da">DOS læser de samme taster som Windows og Linux. F11 og Alt+Enter gælder ikke, og + og - virker heller ikke der i 0.1.0. Musen bruger musedriveren (int 33h). Kun venstre og højre knap læses, ikke hjulet og ikke midterknappen. Tasterne er gennemgået i koden, men endnu ikke prøvet på et rigtigt 486-tastatur.</p>
 
 <h3 lang="en">Web</h3><h3 lang="da">Web</h3>
 <p lang="en">The web version runs in a page in the browser. The game is written in C and is not made with Bevy.</p><p lang="da">Webversionen kører på en side i browseren. Spillet er skrevet i C og er ikke lavet med Bevy.</p>
@@ -172,7 +172,7 @@
 <tr><td>Space</td><td><span lang="en">look at the last alarm</span><span lang="da">går til den sidste alarm</span></td></tr>
 <tr><td>+, =</td><td><span lang="en">faster</span><span lang="da">hurtigere</span></td></tr>
 <tr><td>-</td><td><span lang="en">slower</span><span lang="da">langsommere</span></td></tr>
-<tr><td>1 to 9</td><td><span lang="en">call a group; Ctrl with a number makes it</span><span lang="da">kalder en gruppe; Ctrl og et tal gemmer den</span></td></tr>
+<tr><td>1 to 9</td><td><span lang="en">call a group; Ctrl with a number is to make it, but a fault in 0.1.0 stops that; it is mended in the next version</span><span lang="da">kalder en gruppe; Ctrl og et tal skal gemme den, men en fejl i 0.1.0 forhindrer det; den bliver rettet i næste version</span></td></tr>
 </tbody></table></div>
 <figure><img src="../pictures/shot-amiga-a500.png" alt="The Amiga version in a war: the top line shows sand, power and speed, and the build tab on the right lists buildings with their costs." data-alt-da="Amiga-versionen i en krig: den øverste linje viser sand, strøm og spilfart, og fanen Byg til højre viser bygninger med deres priser." class="px" width="716" height="570" loading="lazy" decoding="async"><figcaption><span lang="en">The Amiga version in a war.</span><span lang="da">Amiga-versionen i en krig.</span></figcaption></figure>
 
