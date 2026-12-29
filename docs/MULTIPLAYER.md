@@ -160,7 +160,7 @@ played again on our machine. Going on with one machine's save comes later; first
 
 1. After 0.3 s without the other's bundle the war stands still; the picture, the pointer and the map do not. After 1 s it says "Waiting for the other player" and the seconds.
 2. After 10 s the one who is left may **go on waiting**, **let the computer take over**, or **leave**.
-3. The relay keeps the seat for 5 minutes. Who comes back shows the seat's secret number, gets the start and all orders, runs through them and is in again.
+3. The relay keeps the seat for 5 minutes (once the war has started; before the start a leave ends the seat at once, with no hold). Who comes back shows the seat's secret number, gets the start and all orders, runs through them and is in again.
 4. "Let the computer take over" is agreed like this, so that all machines do it at the same step. The one who is left asks the relay to close the seat. The relay does so only when that seat
    has sent nothing at all for 10 s (one that only waits for bundles still sends a ping every 2 s, so nobody can push the other out by standing still); its **last bundle** is the last one the relay passed on. The relay says its number to all and drops everything that seat sends afterwards; all later
    bundles of it count as empty. Then the one who is left gives order 12. If the lost player comes back before the relay closed the seat, the closing is refused; if after, the
@@ -178,7 +178,7 @@ friends with a room code.
 
 ## The relay
 
-`relay/`, a Node program of our own with the `ws` package (MIT) and no other. It listens on the machine itself only; Apache passes `wss://www.dionysus.dk/…/relay` on to it, and
+`relay/`, a Node program of our own with no npm package at all. The WebSocket framing (RFC 6455: handshake, masks, fragments, ping, close) is written by hand in `relay/ws.js` and tested in `relay/test/ws.test.js`; the `ws` package named earlier was dropped so that every frame rule is ours to test. It listens on the machine itself only; Apache passes `wss://www.dionysus.dk/…/relay` on to it, and
 puts the player's address in a header that the relay believes from Apache alone.
 
 **It knows nothing about the war.** It reads the head of a message and never the orders.
@@ -196,14 +196,21 @@ puts the player's address in a header that the relay believes from Apache alone.
 | | `people` (133) | who is here, ready, gone, back; the last bundle of a closed seat; why a room ends |
 | | `journal` (134) | for coming back, in pieces of at most 16 KB: the start, all bundles with orders in them, and how far each seat had come. Sums are compared again from the first live one |
 | | `pong` (135) | |
+| to it and from it | `pass` (8, 136) | Salt & Glow only: the host's bytes to the guests, or a guest's to the host, as sent. Not in the plan's table before; added when the relay was built |
 
 Message 1 and message 130 never change their form. Numbers have the low byte first.
+
+Byte layouts as built (`relay/proto.js`):
+
+- `hello` body: protocol u16, fingerprint u32, mode u8 (1 make, 2 join, 3 come back), code 6 bytes, secret 16 bytes, machine u8, language u8, pace u8; 32 bytes, or 33 with a game byte at the end (0 Mare Nox, 1 Salt & Glow; missing means 0).
+- `start` from seat 0: flags u8 (bit 0: the relay draws seed and draw), seed u16, draw u32, pace u8, then the settings, opaque to the relay. The relay writes the lower pace of the two in the start it passes on, and writes its own seed and draw when bit 0 is set.
+- Journal pieces: `journal` (134), piece number u16, last flag u8, then records. A record is one of: start (1, u16 length, body), bundle (2, seat, u16 length, body; only bundles with orders are kept), progress (3, count, then u32 next step per seat), end (4).
 
 **A room:** *open* (one seat) → *full* → *playing* ⇄ *waiting for a seat* → *over*. A code has 6 letters and digits without 0, O, 1 and I: a thousand million codes, and one address may
 guess wrong 10 times a minute. The link `…/play/#room=K7M2QX` opens the game and joins.
 
-**Limits**, all in one place at the top of the program: 40 rooms; 2 open rooms for one address, and 6 new ones an hour; 200 lines in all; 5 s to say hello; only pages from our own site
-(the programs send no page name); 60 messages and 4 KB a second for a seat (double speed needs 20 bundles); a message to the relay at most 512 bytes; a room without a second player 30 minutes; a
+**Limits**, all in one place at the top of the program: 40 rooms; 2 open rooms for one address, and 6 new ones an hour; 200 lines in all; 8 lines for one address (our own number, the plan did not set one); 5 s to say hello; only pages from our own site
+(the programs send no page name); 60 messages and 4 KB a second for a seat (double speed needs 20 bundles); a message to the relay at most 512 bytes for Mare Nox and before the hello, and 16 KB for a Salt & Glow `pass` (the plan's 512 bytes was too small for the bytes that kind passes on); a room without a second player 30 minutes; a
 room where nobody is left 5 minutes; a war at most 3 hours; the orders of a room at most 1 MB, in memory only. Who goes over is closed with a plain sentence, never quietly
 cut. A room that comes to its end this way ends without a result, and says why. An hour of two busy people is 100 to 250 KB (*estimate*: 60 to 150 orders a minute each, 8 to 10
 bytes and as much again for the head). So 40 rooms full to the brim are 40 MB. The server has one processor, 549 MB of memory with about 290 free and 6 GB of disk left: enough, and the
