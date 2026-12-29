@@ -88,7 +88,7 @@ Hvad denne version har
     mål; missionens ord i en boks; slutboksene.
   - Bygning og produktion: fanerne BYG og LAV i panelet.
   - Historien mellem missionerne: billeder, ord, ansigter, dele og stjerner
-    med de klip, toninger og viskninger, som pc-versionen har.
+    med de samme klip og overgange som pc-versionen.
   - Melodier og lydeffekter gennem lydchippen (Paula).
   - Engelsk og dansk.
 
