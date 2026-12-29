@@ -20,6 +20,21 @@ const SOFT_REFUSALS = new Set([15, 17]); // refusals that leave the line open
 const HOUR = 3600e3;
 const MINUTE = 60e3;
 
+// The address a limit counts. An IPv6 address counts as its network (the first 64 bits): one customer may
+// have a whole network of them, and each would otherwise get its own allowance. An IPv4 address, also in
+// its IPv6 form (::ffff:1.2.3.4), counts as itself.
+function addrKey(addr) {
+  const s = String(addr || '');
+  if (s.indexOf(':') < 0) return s;
+  if (s.startsWith('::ffff:') && s.indexOf('.') > 0) return s.slice(7);
+  const halves = s.split('::');
+  const head = halves[0] ? halves[0].split(':') : [];
+  const tail = halves.length > 1 && halves[1] ? halves[1].split(':') : [];
+  const fill = halves.length > 1 ? Math.max(8 - head.length - tail.length, 0) : 0;
+  const groups = head.concat(new Array(fill).fill('0'), tail);
+  return groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(':');
+}
+
 class Seat {
   constructor(index, line, pace, now) {
     this.index = index;
@@ -46,6 +61,7 @@ class Room {
     this.state = 'open';    // open, full, playing, over (turns); open, over (host)
     this.seats = [];
     this.createdAt = now;
+    this.fullAt = 0;        // when both seats were in (a full room must start within the open-room time)
     this.emptySince = 0;
     this.warStart = 0;
     this.start = null;
@@ -88,7 +104,8 @@ class Registry {
     this.now = opts.now;
     this.log = opts.log || (() => {});
     this.rooms = new Map();   // code -> Room
-    this.addrs = new Map();   // address -> { made: [times], wrong: [times] }
+    this.addrs = new Map();   // address (addrKey) -> { made: [times], wrong: [times] }
+    this.wrongAll = [];       // times of all wrong codes in the last minute, from every address
     this.nextId = 1;
     this.ordersTotal = 0;     // bytes of journal in all rooms
   }
@@ -97,13 +114,22 @@ class Registry {
     return { rooms: this.rooms.size, ordersBytes: this.ordersTotal };
   }
 
+  // The record of an address; null when the table is full (a crowd of addresses must not fill the memory).
   _rec(addr) {
-    let r = this.addrs.get(addr);
+    const key = addrKey(addr);
+    let r = this.addrs.get(key);
     if (!r) {
+      if (this.addrs.size >= this.L.ADDRESSES_MAX) return null;
       r = { made: [], wrong: [] };
-      this.addrs.set(addr, r);
+      this.addrs.set(key, r);
     }
     return r;
+  }
+
+  // A wrong code or seat secret, counted for its address and for all of them together.
+  _wrong(rec, now) {
+    this.wrongAll.push(now);
+    if (rec) rec.wrong.push(now);
   }
 
   // Drops the times older than ms from a list kept in order; returns how many are left.
@@ -127,13 +153,15 @@ class Registry {
     const L = this.L;
     if (this.rooms.size >= L.ROOMS_MAX) return 10;
     const rec = this._rec(line.addr);
+    if (!rec) return 10;
     if (this._recent(rec.made, now, HOUR) >= L.ROOMS_MADE_PER_HOUR) return 9;
+    const key = addrKey(line.addr);
     let open = 0;
-    for (const r of this.rooms.values()) if (r.maker === line.addr && r.state === 'open') open++;
+    for (const r of this.rooms.values()) if (r.maker === key && r.state === 'open') open++;
     if (open >= L.OPEN_ROOMS_PER_ADDRESS) return 8;
     let code;
     do code = P.newCode(); while (this.rooms.has(code));
-    const room = new Room(this.nextId++, code, h.game, h.fingerprint, line.addr, now);
+    const room = new Room(this.nextId++, code, h.game, h.fingerprint, key, now);
     this.rooms.set(code, room);
     rec.made.push(now);
     const secret = room.kind === 'turns' ? crypto.randomBytes(P.SECRET_LEN) : ZERO_SECRET;
@@ -148,11 +176,13 @@ class Registry {
 
   // Join and come back. Wrong codes and wrong secrets are counted per address.
   _enter(line, h, now) {
+    if (this._recent(this.wrongAll, now, MINUTE) >= this.L.WRONG_CODES_ALL_PER_MINUTE) return 5;
     const rec = this._rec(line.addr);
+    if (!rec) return 10;
     if (this._recent(rec.wrong, now, MINUTE) >= this.L.WRONG_CODES_PER_MINUTE) return 5;
     const room = P.validCode(h.code) ? this.rooms.get(h.code) : undefined;
     if (!room) {
-      rec.wrong.push(now);
+      this._wrong(rec, now);
       return 4;
     }
     if (room.game !== h.game) return 7;
@@ -167,6 +197,7 @@ class Registry {
       seat.secret = crypto.randomBytes(P.SECRET_LEN);
       room.seats[1] = seat;
       room.state = 'full';
+      room.fullAt = now;
       this._bind(line, room, 1);
       line.send(P.welcome(P.PROTOCOL, 1, room.code, seat.secret));
       room.sendAll(P.peopleJoined(1), line);
@@ -200,7 +231,7 @@ class Registry {
       }
     }
     if (!seat) {
-      this._rec(line.addr).wrong.push(now);
+      this._wrong(this._rec(line.addr), now);
       return 13;
     }
     if (seat.closed) return 14;
@@ -303,12 +334,14 @@ class Registry {
     return null;
   }
 
+  // A kept record counts what it takes in memory: its bytes and the cost of the piece around them.
   _addOrders(room, rec) {
-    if (room.journalBytes + rec.length > this.L.ORDERS_MAX_PER_ROOM) return false;
-    if (this.ordersTotal + rec.length > this.L.ORDERS_TOTAL_MAX) return false;
+    const cost = rec.length + this.L.ITEM_COST;
+    if (room.journalBytes + cost > this.L.ORDERS_MAX_PER_ROOM) return false;
+    if (this.ordersTotal + cost > this.L.ORDERS_TOTAL_MAX) return false;
     room.journal.push(rec);
-    room.journalBytes += rec.length;
-    this.ordersTotal += rec.length;
+    room.journalBytes += cost;
+    this.ordersTotal += cost;
     return true;
   }
 
@@ -389,9 +422,14 @@ class Registry {
   // The clock: the time limits of the rooms and the addresses. Called once a second.
   tick(now) {
     const L = this.L;
+    this._recent(this.wrongAll, now, MINUTE);
     for (const room of [...this.rooms.values()]) {
       if (room.state === 'over') continue;
       if (room.kind === 'host') {
+        if (now - room.createdAt >= L.WAR_MAX_MS) {
+          this._end(room, ROOM_OVER.WAR_TOO_LONG);
+          continue;
+        }
         const guests = room.seats.some((s, i) => i > 0 && s);
         if (guests) {
           room.emptySince = 0;
@@ -403,6 +441,10 @@ class Registry {
       }
       if (room.state === 'open') {
         if (now - room.createdAt >= L.OPEN_ROOM_MS) this._end(room, ROOM_OVER.NOBODY_JOINED);
+        continue;
+      }
+      if (room.state === 'full' && now - room.fullAt >= L.OPEN_ROOM_MS) {
+        this._end(room, ROOM_OVER.NOT_STARTED);
         continue;
       }
       if (room.state !== 'playing') continue;
@@ -456,4 +498,4 @@ class Registry {
   }
 }
 
-module.exports = { Registry, Room, Seat, journalBodies };
+module.exports = { Registry, Room, Seat, journalBodies, addrKey };

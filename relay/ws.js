@@ -67,8 +67,8 @@ class FrameParser {
     this.frame = null;      // header of the frame whose payload is being read
     this.got = 0;           // payload bytes of that frame read so far
     this.ctl = null;        // payload of a control frame (at most 125 bytes)
-    this.parts = [];        // payload of the message being read
-    this.partsLen = 0;
+    this.acc = null;        // payload of the message being read: one buffer of maxMessage bytes, made on first use
+    this.partsLen = 0;      // bytes of that payload so far
     this.inMessage = false; // a fragmented binary message is under way
   }
 
@@ -86,16 +86,19 @@ class FrameParser {
       }
       const f = this.frame;
       const take = Math.min(f.len - this.got, chunk.length - pos);
-      const piece = Buffer.allocUnsafe(take);
-      for (let i = 0; i < take; i++) piece[i] = chunk[pos + i] ^ f.mask[(this.got + i) & 3];
-      pos += take;
-      this.got += take;
       if (f.control) {
+        const piece = Buffer.allocUnsafe(take);
+        for (let i = 0; i < take; i++) piece[i] = chunk[pos + i] ^ f.mask[(this.got + i) & 3];
         this.ctl = this.ctl ? Buffer.concat([this.ctl, piece]) : piece;
       } else {
-        this.parts.push(piece);
+        // One buffer for the whole message: a piece for each fragment cost about 300 bytes each.
+        if (!this.acc) this.acc = Buffer.allocUnsafe(this.maxMessage);
+        const base = this.partsLen;
+        for (let i = 0; i < take; i++) this.acc[base + i] = chunk[pos + i] ^ f.mask[(this.got + i) & 3];
         this.partsLen += take;
       }
+      pos += take;
+      this.got += take;
       if (this.got === f.len) this._frameEnd(ev);
     }
     return ev;
@@ -178,8 +181,7 @@ class FrameParser {
       return;
     }
     if (!f.fin) return;
-    const data = this.parts.length === 1 ? this.parts[0] : Buffer.concat(this.parts, this.partsLen);
-    this.parts = [];
+    const data = this.partsLen ? Buffer.from(this.acc.subarray(0, this.partsLen)) : EMPTY;
     this.partsLen = 0;
     this.inMessage = false;
     ev.push({ type: 'message', data });

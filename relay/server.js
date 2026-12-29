@@ -5,7 +5,7 @@
 const http = require('http');
 const ws = require('./ws');
 const P = require('./proto');
-const { Registry } = require('./rooms');
+const { Registry, addrKey } = require('./rooms');
 const DEFAULT_LIMITS = require('./limits');
 const { makeLog } = require('./log');
 
@@ -64,6 +64,11 @@ class Line {
         ? new Bucket(L.PASS_HOST_BURST, L.PASS_HOST_BYTES_PER_SECOND, now)
         : new Bucket(L.PASS_GUEST_BURST, L.PASS_GUEST_BYTES_PER_SECOND, now);
     }
+  }
+
+  // What a kept frame counts in the memory: its bytes and the piece of memory around them.
+  cost(n) {
+    return n + this.relay.limits.ITEM_COST;
   }
 
   // Sends one message body (type byte first) to the other end.
@@ -160,18 +165,19 @@ class Line {
 
   _queue(frame) {
     if (this.iter) {
-      if (this._over(frame.length)) return this._overflow();
+      const n = this.cost(frame.length);
+      if (this._over(n)) return this._overflow();
       this.held.push(frame);
-      this.heldBytes += frame.length;
-      this.relay.queued += frame.length;
+      this.heldBytes += n;
+      this.relay.queued += n;
       return;
     }
     this._put(frame, false);
   }
 
-  // counted: the frame's bytes are already in the relay's count (it was held).
+  // counted: the frame's cost is already in the relay's count (it was held).
   _put(frame, counted) {
-    const n = frame.length;
+    const n = this.cost(frame.length);
     if (!counted) {
       if (this._over(n)) return this._overflow();
       this.relay.queued += n;
@@ -189,7 +195,7 @@ class Line {
     const held = this.held;
     this.held = [];
     for (const f of held) {
-      this.heldBytes -= f.length;
+      this.heldBytes -= this.cost(f.length);
       this._put(f, true);
     }
   }
@@ -236,9 +242,34 @@ class Relay {
     this.timer = null;
     this.onStopped = null;
     this.started = this.now();
+    this.pending = 0;         // connections that have not upgraded yet
     this.server = http.createServer((req, res) => this._http(req, res));
-    this.server.headersTimeout = 10000;
+    // A connection may take this long to send its head, and a silent one is cut at the same time.
+    this.server.headersTimeout = this.limits.HELLO_MS;
+    this.server.requestTimeout = 2 * this.limits.HELLO_MS;
+    this.server.maxConnections = this.limits.LINES_MAX + this.limits.PENDING_MAX;
+    this.server.on('connection', (socket) => this._connection(socket));
     this.server.on('upgrade', (req, socket, head) => this._upgrade(req, socket, head));
+  }
+
+  // A connection before its upgrade: at most PENDING_MAX of them, and one that stays silent for the hello
+  // time is cut. The upgrade takes it out of that count.
+  _connection(socket) {
+    socket.on('error', () => {});
+    if (this.pending >= this.limits.PENDING_MAX) {
+      socket.destroy();
+      return;
+    }
+    this.pending++;
+    let counted = true;
+    socket._relayDone = () => {
+      if (counted) {
+        counted = false;
+        this.pending--;
+      }
+    };
+    socket.setTimeout(this.limits.HELLO_MS, () => socket.destroy());
+    socket.once('close', () => socket._relayDone());
   }
 
   listen(port = 0, host = '127.0.0.1') {
@@ -299,7 +330,7 @@ class Relay {
         if (last) return last;
       }
     }
-    return peer;
+    return addrKey(peer);
   }
 
   _http(req, res) {
@@ -325,6 +356,8 @@ class Relay {
     if (req.headers.origin !== undefined && !this.origins.has(String(req.headers.origin))) return reject('403 Forbidden');
     const addr = this._address(req, socket);
     if ((this.perAddress.get(addr) || 0) >= L.LINES_PER_ADDRESS) return reject('429 Too Many Requests');
+    socket.setTimeout(0);                  // from here the line is timed by the hello and idle rules, not by this
+    if (socket._relayDone) socket._relayDone();
     socket.setNoDelay(true);
     socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
       + 'Sec-WebSocket-Accept: ' + ws.acceptKey(key) + '\r\n\r\n');

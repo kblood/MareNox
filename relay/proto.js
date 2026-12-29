@@ -13,7 +13,7 @@ const PROTOCOL = 1;
 const MODE = { MAKE: 1, JOIN: 2, BACK: 3 };
 const GAME = { MARE_NOX: 0, SALT_GLOW: 1 };
 const PEOPLE = { JOINED: 1, READY: 2, GONE: 3, BACK: 4, CLOSED: 5, OVER: 6 };
-const ROOM_OVER = { NOBODY_LEFT: 1, NOBODY_JOINED: 2, WAR_TOO_LONG: 3, HOST_LEFT: 4, ORDERS_TOO_MANY: 5, RELAY_STOPPING: 6 };
+const ROOM_OVER = { NOBODY_LEFT: 1, NOBODY_JOINED: 2, WAR_TOO_LONG: 3, HOST_LEFT: 4, ORDERS_TOO_MANY: 5, RELAY_STOPPING: 6, NOT_STARTED: 7 };
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0, O, 1 or I: 32 signs, 6 of them: 2^30 codes
 const CODE_LEN = 6;
 const SECRET_LEN = 16;
@@ -27,7 +27,7 @@ const REFUSAL = {
   2: 'This game is not the same version as the relay. Load the page again.',
   3: 'The rules of the two games are not the same. Load the page again.',
   4: 'There is no room with that code.',
-  5: 'Too many wrong codes from this place. Wait a minute and try again.',
+  5: 'Too many wrong codes. Wait a minute and try again.',
   6: 'The room is full.',
   7: 'That room is for another game.',
   8: 'Too many rooms are waiting for a second person from this place.',
@@ -56,6 +56,7 @@ const ROOM_OVER_TEXT = {
   4: 'The host left. The room is closed.',
   5: 'The orders of this war are too many to keep. It ends without a result.',
   6: 'The relay is stopping. The room is closed.',
+  7: 'Nobody started the war for half an hour. The room is closed.',
 };
 
 // A room code from the system's crypto source.
