@@ -9,8 +9,9 @@
   - at least 9 of 10 computer games on the PC have a winner within 33 minutes, and each side wins a fifth or more against each other;
   - attack orders (attack.c): every unit that hits buildings shoots within a minute at each enemy building, from eight sides;
   - the goal for a view (goal.c): an "at" goal named at once, a "gone" goal only where it was seen;
-  - orders for things that do not exist (junk.py, junk.c): a million calls, none of them changes the state when refused, the same on
-    the PC and as WebAssembly, no fault under the sanitizers;
+  - orders for things that do not exist (junk.py, junk.c): a million calls; the refused ones (an order above the last, a goal on the
+    wall, a level or a kind or a target that does not exist) change no checksum, the same on the PC and as WebAssembly, no fault
+    under the sanitizers;
   - saved games (save.c, -DNOX_SAVE): every round trip gives the same checksums, every damaged file is refused, on the PC (also with
     the address and undefined-behaviour sanitizers, when clang has them, and with a file read by a second process) and on the 6502.
 

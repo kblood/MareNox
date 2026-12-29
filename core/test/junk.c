@@ -6,6 +6,7 @@
  * PC:   clang -DJUNK_MAIN ... junk.c  -> prints "junk calls N, refused R, changed C, sum XXXX" and a line for each 100000 calls.
  * wasm: junk() returns the same sum (no library: see junk.py). */
 #include "../nox.h"
+#include "../tables.h"
 #include "../maps/maps.h"
 
 #ifndef JUNK_N
@@ -37,7 +38,11 @@ static void one(void)
     nox_u16 before;
     switch (op) {
     case 0:
+        /* an order above the last one (a random unit, a random goal): refused, so the state stays */
+        before = nox_checksum();
+        b = (nox_u8)(NOX_ATTACK + 1 + rnd() % 253);
         nox_order(a, b, x, y);
+        if (nox_checksum() != before) changed++; else refused++;
         break;
     case 1:
         /* a goal on the wall, a real unit, a real order: refused unless it is a stop */
@@ -68,7 +73,9 @@ static void one(void)
         if (nox_checksum() != before) changed++; else refused++;
         break;
     case 5:
-        nox_can_build(a, x, y);
+        /* a kind that does not exist: no building can be built, nothing is said yes */
+        if (a >= NOX_NBLDS && nox_can_build(a, x, y)) changed++; else if (a >= NOX_NBLDS) refused++;
+        else nox_can_build(a, x, y);
         break;
     case 6:
         nox_build(a, x, y);
@@ -83,9 +90,11 @@ static void one(void)
         nox_fire(a, x, y);
         break;
     case 10:
+        before = nox_checksum();
         a = (nox_u8)(rnd() & 1);
         b = (nox_u8)(3 + rnd() % 253);
-        nox_level(a, b);                /* no such level */
+        nox_level(a, b);                /* no such level: refused */
+        if (nox_checksum() != before) changed++; else refused++;
         break;
     case 11:
         a = (nox_u8)(rnd() & 1);
