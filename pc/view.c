@@ -1,6 +1,6 @@
 /* The map on the screen: ground with its neighbours, sand half empty, night as one hard edge, fog (never seen black, seen once
  * darker, dithered edges), buildings that grow, units that glide, shots, booms, dust and sparks from the events, the marks of
- * choice, the placement squares, the big weapon's sight, the small map. It reads the core and never changes it.
+ * choice, the big weapon's sight, the small map. It reads the core and never changes it.
  * Model: web/view.js and docs/WEB.md. Pictures: runs made by pc/pack_art.py. C89, whole numbers, no allocation: all tables static. */
 #include <stdio.h>
 #include <string.h>
@@ -711,23 +711,11 @@ static void draw_marks(void)
         if (b_hp[b] < nox_b_hp[k] || b == sel_bld) bar(sx + 2, sy - 3, w - 4, b_hp[b], nox_b_hp[k]);
     }
 }
-/* the placement squares (green where it may stand, red where not), the box being pulled, the big weapon's sight */
+/* the box being pulled and the big weapon's sight (the placement frame is hand.c's: it draws it where the building goes) */
 static void draw_pointer_marks(void)
 {
-    int tx, ty, w, h, l, t, ok, i, j, sx, sy, x0, y0, x1, y1, k;
+    int tx, ty, x0, y0, x1, y1, k;
     int inside = in.x >= WIN_X0 && in.x < WIN_X1 && in.y >= WIN_Y0 && in.y < WIN_Y1;
-    if (placing >= 0 && placing < NOX_NBLDS && inside) {
-        tx = fdiv(in.x - WIN_X0 + cam_x, TILE), ty = fdiv(in.y - WIN_Y0 + cam_y, TILE);
-        w = nox_b_w[placing], h = nox_b_h[placing];
-        l = tx - w / 2, t = ty - h / 2;
-        ok = (l >= 0 && t >= 0 && l + w <= NOX_W && t + h <= NOX_W && nox_can_build((nox_u8)placing, (nox_u8)l, (nox_u8)t)) ? 1 : 0;
-        for (j = 0; j < h; j++) {
-            for (i = 0; i < w; i++) {
-                sx = WIN_X0 + (l + i) * TILE - cam_x, sy = WIN_Y0 + (t + j) * TILE - cam_y;
-                outline(sx, sy, TILE, TILE, ok ? GREEN : RED);
-            }
-        }
-    }
     if (drag_on) {
         x0 = drag_x0 < drag_x1 ? drag_x0 : drag_x1, x1 = drag_x0 < drag_x1 ? drag_x1 : drag_x0;
         y0 = drag_y0 < drag_y1 ? drag_y0 : drag_y1, y1 = drag_y0 < drag_y1 ? drag_y1 : drag_y0;

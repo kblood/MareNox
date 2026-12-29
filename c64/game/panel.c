@@ -231,7 +231,7 @@ void panel_words(void)
     }
     if (g_he4[ME] != was_he) {
         was_he = g_he4[ME];
-        say_number(0, 22, 3, 1, was_he >> 2);
+        say_number(0, 22, 4, 1, was_he >> 2);       /* four figures: up to 9999, the Power label follows at 26 */
     }
     if (g_made[ME] != was_made || g_used[ME] != was_used) {
         was_made = g_made[ME];

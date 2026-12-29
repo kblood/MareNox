@@ -22,10 +22,7 @@ every machine; `nox_checksum()` tells it. A tick is a tenth of a second. `nox.h`
 
 See a game: `core/built/game.exe 0 1 0 1 20000 500` (sides 0 Quorum, 1 Mandate, 2 Remnant; map; seed; most ticks; a line every 500).
 
-Levels: `nox_level(slot, 0..2)` after the start. Easy has fewer AI looks, pays 2 eighths of the sand a load brings home, uses slower
-borers and stops growing its waves at 7 fighters (Normal and Hard at 15). Against a human, the first wave waits about 7 minutes on
-Easy, 3 on Normal and 2 on Hard. Normal can launch from 3 minutes with 12 fighters. Hard starts with waves of 3 and favours weak
-buildings in sight. Every level's wave may aim at an enemy building out of sight (the fog exception, `ai.c` header). The difficulty tables are in `ai.c`. `test/levels.c` plays the levels against one another.
+Levels: `nox_level(slot, 0..2)` after the start. Easy looks an eighth as often, pays 2 eighths of the sand a load brings home on every side, its Remnant diggers dig at a third of normal's pace (26 ticks a grain, normal 8), and its waves stop growing at 7 fighters (normal and hard 15). Against a human, the first wave waits 6.8 minutes on easy, 3.2 on normal and 2 on hard (`FIRSTT`, 16 ticks a step). Normal pays 7 eighths on the Quorum and 8 on the Mandate and the Remnant, and its computer also sends the first wave with 12 fighters from 3 minutes. Hard pays 8 eighths on every side and starts its waves at 3; it favours seen, weakened buildings. The computer's big weapons fire at seen buildings at every level; normal and hard also send moles and whispers through shafts, and every level lays mines. The table is at the top of `ai.c`, by level and side. `test/levels.c` plays the levels against one another.
 
 ## How it stays cheap
 - **Nothing happens, nothing costs.** A unit has a wake time (`u_wake`); the tick only compares a byte. At most 6 units of a side act in one
@@ -63,8 +60,10 @@ rows (`nox_save_mission`); the rows are not in the file. `test/save.c` plays the
   edge, 1 tile off) does hit it: the attack order it stood beside could not be carried out otherwise (`test/attack.c`).
 - **The goal for a view** (`nox_goal`, `mission.c`): the place of the first "at" win line (radius 2), or, for a "gone" line, the thing named
   there, once slot 0 has seen it. It is only for drawing the way to a win; the rules do not read it (`test/goal.c`).
-- Building on sand is forbidden. A building's queue holds one kind.
-- A veteran (2 kills) heals 1 hp every 16 ticks. A pad heals units beside it.
+- Building on sand is forbidden, a mine or not on it. A building's queue holds one kind.
+- A Mandate veteran (5 kills) heals 1 hp every 16 ticks, as `see.c` does (the page says every 20 ticks). A pad heals units beside it.
+- **Signal** is drawn in fog cells: the core's radius is 10 tiles, the mast's 8, a relay's 6, rounded to the nearest cell (on the
+  64 x 64 map, where a cell is 4 tiles, these come to 12, 8 and 8 tiles).
 - Units who were sent to the same place rest beside those who got there first.
 - When somebody is under fire, idle fighters of the same side within 7 tiles of the shooter come to help.
 - **Tunnels:** a Remnant unit sent to a shaft of its own walks to the nearest one and comes up there, when that is quicker. 4 seconds and 2
@@ -79,6 +78,8 @@ rows (`nox_save_mission`); the rows are not in the file. `test/save.c` plays the
 - **Mines:** a rider sent to its own tile lays one, 2 in its life; 30 damage to who walks or drives there and is not of the Remnant.
 - **Boulders** break after 7 blows of a trooper or 1 of an ox sent there with `NOX_ATTACK`; 30 sand are left.
 - **The Deep Hammer** hits every enemy house once, 120, on 8 tiles straight from one of our shafts through the tile that was named.
+- **Riders** die with the mole or hopper they ride: when the carrier leaves the map, they leave with it, before its number can be given to
+  another unit.
 
 ## Not in the core yet
 Boulders that block the view, the kettle's use of helium, a watcher that shows mines.

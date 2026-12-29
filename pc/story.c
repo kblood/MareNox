@@ -520,20 +520,25 @@ static const u8 *ev_at(u32 i)
     return R.tl + 8 + i * EVSZ;
 }
 
+/* the sound is locked while snd.c changes its state (pc.h: plat_sound), as game.c locks its own calls */
 static void tune_of(u32 id)
 {
     static char name[48];
     u32 len, k;
     const u8 *s;
     if (id == 0xFFFFFFFFu) {
+        plat_sound(0);
         snd_tune(0);
+        plat_sound(1);
         return;
     }
     s = str_of(id, &len);
     if (len > sizeof name - 1) len = sizeof name - 1;
     for (k = 0; k < len; k++) name[k] = (char)s[k];
     name[len] = 0;
+    plat_sound(0);
     snd_tune(name);
+    plat_sound(1);
 }
 
 /* events up to the time target; an answer or a wait for a key stops them at its time */
@@ -553,7 +558,11 @@ static void go_to(u32 target, int jumping)
         }
         R.ei++;
         if (e[0] == OP_MUSIC) tune_of(rd32(e + 8));
-        else if (e[0] == OP_SOUND && !jumping) snd_effect(SFX_OF_WORD[e[1] < 6 ? e[1] : 0], 255);
+        else if (e[0] == OP_SOUND && !jumping) {
+            plat_sound(0);
+            snd_effect(SFX_OF_WORD[e[1] < 6 ? e[1] : 0], 255);
+            plat_sound(1);
+        }
     }
     R.T = target;
     if (target >= R.dur) R.done = 1;

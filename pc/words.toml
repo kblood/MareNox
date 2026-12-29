@@ -75,7 +75,7 @@ da = "Byggeriet er i gang"
 en = "Queued: %s"
 da = "I køen: %s"
 [group_set]
-en = "Group %d made"
+en = "Group %d stored"
 da = "Gruppe %d gemt"
 [attack]
 en = "Under attack"
@@ -184,7 +184,7 @@ en = "Back"
 da = "Tilbage"
 [m_start]
 en = "Start"
-da = "Start"
+da = "Begynd"
 [m_you]
 en = "You play: < %s >"
 da = "Du spiller: < %s >"
@@ -273,8 +273,8 @@ da = "%d af %d helium"
 en = "%d to destroy"
 da = "%d skal ødelægges"
 [m_time_missing]
-en = "Time missing: %d:%02d"
-da = "Der mangler %d:%02d"
+en = "Time left %d:%02d"
+da = "Tid tilbage %d:%02d"
 [side_quorum_note]
 en = "Machines that rule themselves. Many, cheap, strong in a crowd."
 da = "Selvstyrende maskiner. Mange, billige og stærke i flok."
@@ -363,8 +363,8 @@ da = "til"
 en = "off"
 da = "fra"
 [how_keys]
-en = "Left/Right: pages. Enter: next. Esc: back."
-da = "Piletaster: sider. Enter: næste. Esc: tilbage."
+en = "Left/Right: pages. Enter: next. Esc: close."
+da = "Piletaster: sider. Enter: næste. Esc: luk."
 [how_1]
 en = "The goal|Every side has a main building and a base around it. Destroy the enemy's buildings, or do what the mission asks: hold a place, get somebody out, or hold on until the shadow has passed often enough. A free war ends when one side is beaten."
 da = "Målet|Hver side har en hovedbygning og en base omkring den. Ødelæg fjendens bygninger, eller gør det missionen beder om: hold et sted, få nogen ud, eller hold ud, til skyggen har været forbi nok gange. En fri krig slutter, når en side er slået."
@@ -385,7 +385,7 @@ en = "Tips for the first war|Build power before more buildings. When use is more
 da = "Råd til den første krig|Byg strøm før flere bygninger. Er forbruget større end det, der laves, går værker og tårne i halv fart.|Hold to samlere i gang hele tiden: støvfnug fra bistaden, høstere fra værkstedet, bor fra minen.|Brug sandet. Sand i banken vinder ingen krig; byg den næste ting, mens samlerne henter mere."
 [how_7]
 en = "More tips|Fight near your turret first. Let the enemy come to it, then go out with ten units of mixed kinds, not ten of one kind.|A hurt Mandate unit heals on a Service Pad, or beside a mender: bring it home to one."
-da = "Flere råd|Kæmp ved dit tårn først. Lad fjenden komme til det, og gå så ud med ti enheder af flere slags, ikke ti af den samme.|En såret Mandat-enhed heler på et servicedæk, eller ved siden af en lapper: tag den hjem til et af dem."
+da = "Flere råd|Kæmp ved dit tårn først. Lad fjenden komme til det, og gå så ud med ti enheder af flere slags, ikke ti af den samme.|En såret Mandatenhed heler på et servicedæk, eller ved siden af en lapper: tag den hjem til et af dem."
 
 [m_level]
 en = "Computer: %s"
@@ -395,7 +395,7 @@ en = "easy"
 da = "let"
 [lvl_1]
 en = "normal"
-da = "normal"
+da = "middel"
 [lvl_2]
 en = "hard"
 da = "svær"
@@ -419,7 +419,7 @@ en = "free war"
 da = "fri krig"
 [save_mission]
 en = "mission %d"
-da = "mission %d"
+da = "opgave %d"
 [save_empty]
 en = "empty"
 da = "tom"
@@ -482,7 +482,7 @@ en = "Slow truck: carries sand home."
 da = "Langsom lastbil: bringer sand hjem."
 [what_trooper]
 en = "Soldier with a rifle: cheap and fast."
-da = "Soldat med gevær: billig og hurtig."
+da = "Astronaut med gevær: billig og hurtig."
 [what_bulwark]
 en = "Armoured truck with a turret: the line."
 da = "Pansret lastbil med tårn: linjen."
@@ -494,7 +494,7 @@ en = "Repair truck: mends the next unit."
 da = "Reparationsvogn: lapper en enhed."
 [what_hopper]
 en = "Flies two troopers in and out."
-da = "Flyver to soldater ind og ud."
+da = "Flyver to astronauter ind og ud."
 [what_borer]
 en = "Digs under a field: sand goes home."
 da = "Graver under et felt: sand går hjem."
@@ -548,7 +548,7 @@ en = "Unloads sand; dark sand gives helium."
 da = "Losser sand; mørkt sand giver helium."
 [what_barracks]
 en = "Makes troopers, the only people."
-da = "Laver soldater, de eneste mennesker."
+da = "Laver astronauter, de eneste mennesker."
 [what_bay]
 en = "Makes trucks, guns and hoppers."
 da = "Laver lastbiler, kanoner og hoppere."
@@ -775,3 +775,6 @@ da = "%s: opgaver"
 [story_keys]
 en = "Enter: next. Esc: skip."
 da = "Enter: næste. Esc: spring over."
+[r_night]
+en = "No sun in the night band"
+da = "Ingen sol i natbæltet"

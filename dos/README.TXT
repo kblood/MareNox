@@ -43,6 +43,7 @@ Keys (as on Windows and Linux; not yet tried on a real 486 keyboard)
   1 to 9              call a control group; Ctrl with a number sets it
   A                   attack orders on or off
   S                   stop the chosen units
+  M                   a rider lays a mine under itself
   T                   the mission's words again
   Space               look at the last alarm
   Enter               choose in a menu
@@ -60,7 +61,8 @@ Sound
   Without a card, or with -mute, nothing is played.
 
 Packages and checks
-  The pictures are checked against the Windows and Linux programs; the
+  The pictures are checked against a headless build of the same PC sources
+  (pc/build.py head), not against the Windows or Linux programs; the
   repository has the details (docs/DOS.md).
 
 The project
@@ -129,8 +131,9 @@ Lyd
   Uden kort, eller med -mute, spilles intet.
 
 Pakker og kontroller
-  Billederne er kontrolleret mod Windows- og Linux-programmerne; lageret
-  har detaljerne (docs/DOS.md).
+  Billederne er kontrolleret mod et build uden vindue af de samme
+  pc-kildefiler (pc/build.py head), ikke mod Windows- eller
+  Linux-programmerne; lageret har detaljerne (docs/DOS.md).
 
 Projektet
   Mare Nox er open source. Koden, reglerne, dokumentationen og

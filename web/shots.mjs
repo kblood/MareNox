@@ -230,7 +230,7 @@ for (const lang of ['en', 'da']) {
 async function playWithMouse() {
   const { context, page } = await openPage(DESK, 'test=1&lang=en');
   try {
-    await page.getByRole('button', { name: 'Trial battle', exact: true }).click();
+    await page.getByRole('button', { name: 'Free war', exact: true }).click();
     await page.waitForTimeout(300);
     await shot(page, 'setup-en-1280x720.png');
     await page.getByRole('button', { name: 'Start', exact: true }).click();

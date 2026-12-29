@@ -142,7 +142,7 @@ u8 unit_put(u8 slot, u8 kind, u8 x, u8 y)
     }
     unit_stand(u, x, y);
     if (kind == NOX_U_RELAY) {
-        sig_disc(u_cell[u], 3, 1);
+        sig_disc(u_cell[u], SIG_CELLS(6), 1);
     }
     return u;
 }
@@ -150,12 +150,21 @@ u8 unit_put(u8 slot, u8 kind, u8 x, u8 y)
 /* A unit leaves the map (dead, or gone home). */
 void unit_gone(u8 u)
 {
-    u8 kind = u_kind[u];
+    u8 kind = u_kind[u], j, end;
+    if (kind == NOX_U_MOLE || kind == NOX_U_HOPPER) {
+        /* whoever rides with it dies with it, here and now: its number may be given to a new unit this same tick */
+        for (j = NOX_USLOT(u) ? NOX_UPS : 0, end = (u8)(j + NOX_UPS); j < end; j++) {
+            if (u_kind[j] != NOX_NONE && u_job[j] == JOB_RIDE && u_home[j] == u) {
+                event(NOX_EV_DIE, u_kind[j], u_x[j], u_y[j]);
+                unit_gone(j);
+            }
+        }
+    }
     if (u_mode[u] < NOX_UNDER) {
         m_occ[NOX_TILE(u_x[u], u_y[u])] = 0;
     }
     if (kind == NOX_U_RELAY) {
-        sig_disc(u_cell[u], 3, 0xFF);
+        sig_disc(u_cell[u], SIG_CELLS(6), 0xFF);
     }
     c_unit[kind]--;
     u_kind[u] = NOX_NONE;
@@ -416,6 +425,7 @@ nox_u16 nox_checksum(void)
     ck16(g_sand[0]); ck16(g_sand[1]); ck16(g_he4[0]); ck16(g_he4[1]);
     ck16(g_tick); ck16(g_rng);
     ck(&g_front, 1); ck(&g_won, 1);
+    ck(g_help, 2); ck(g_hx, 2); ck(g_hy, 2); ck(g_alarm, 2); ck(g_alx, 2); ck(g_aly, 2); ck(g_ai, 2);
 #ifdef NOX_MISSIONS
     if (g_mission) {
         ck16(mission_sum());

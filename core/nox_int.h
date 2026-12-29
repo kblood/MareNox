@@ -37,6 +37,8 @@ extern void nox_mark(nox_u8 part);
 #define HELP_TICKS 12          /* so long a call for help is heard: every idle one looks once in 8 */
 #define FOG_FRESH 3            /* a seen cell stays seen 16 to 32 ticks */
 #define HIVE_MOTES 4
+/* a radius of t tiles, in cells of fog (rounded to the nearest cell): 10 is 5 cells on the 32 x 32 map */
+#define SIG_CELLS(t) ((u8)(((t) + ((1 << NOX_FS) / 2)) >> NOX_FS))
 #define NEAR_BASE 6            /* Mandate and Remnant build within so many tiles of their own */
 #define GLASS_CHG 225          /* x 8 ticks = 180 s */
 #define DRIVER_CHG 75          /* 60 s */

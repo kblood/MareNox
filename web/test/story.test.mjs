@@ -166,3 +166,16 @@ test('an unknown scene rejects; keys without a scene do nothing', async () => {
   story.click(1, 1);
   await assert.rejects(story.play('no-such-scene'), /no scene/);
 });
+
+// a key moves the scene on as if the time ran out: the sound cue between the two texts is played, not dropped
+test('a key in a timed wait plays the sound cues it passes', async () => {
+  const sound = fakeSound();
+  const story = createStory({ canvas: fakeCanvas(), sound });
+  const done = story.play('intro');
+  while (story.state.T < 45) story.step(0.1);     // after the text ending at 43.14 s, before the 'sound rumble' at 50.54 s
+  story.key(' ');
+  assert.ok(story.state.T >= 50.5, 'the key goes on to the next text');
+  assert.ok(sound.calls.some((c) => c[0] === 'effect' && c[1] === 'rumble'), 'the rumble at 50.54 s is played');
+  story.stop();
+  await done;
+});

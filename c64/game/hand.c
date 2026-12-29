@@ -212,7 +212,9 @@ static void menu(void)
     }
 }
 
-/* What the menu's place costs and may do, as a colour. */
+static u8 lacking;                     /* the word for what colour_of found short: T_NO_HELIUM, T_NEEDS or T_NO_SAND */
+
+/* What the menu's place costs and may do, as a colour; lacking says what for a colour that refuses. */
 static u8 colour_of(u8 i)
 {
     u8 a = item_arg[i], need;
@@ -221,21 +223,28 @@ static u8 colour_of(u8 i)
         need = nox_b_needs[a];
         sand = nox_b_sand[a];
         if (g_he4[ME] < (nox_b_helium[a] << 2)) {
+            lacking = T_NO_HELIUM;
             return RED;
         }
     } else if (item_do[i] == DO_MAKE) {
         need = nox_u_needs[a];
         sand = nox_u_sand[a];
         if (g_he4[ME] < ((u16)nox_u_helium[a] << 2)) {
+            lacking = T_NO_HELIUM;
             return RED;
         }
     } else {
         return item_do[i] == DO_SIDE ? (a == 0 ? CYAN : a == 1 ? YELLOW : GREEN) : CYAN;
     }
     if (need != NOX_NONE && !have(need)) {
+        lacking = T_NEEDS;
         return PURPLE;
     }
-    return g_sand[ME] < sand ? RED : WHITE;
+    if (g_sand[ME] < sand) {
+        lacking = T_NO_SAND;
+        return RED;
+    }
+    return WHITE;
 }
 
 static u8 item_at(u8 x, u8 y)             /* the menu's place under the pointer */
@@ -307,14 +316,14 @@ static void press_menu(u8 i)
             placing = a;
             sfx = SFX_CLICK;
         } else {
-            message(colour_of(i) == PURPLE ? T_NEEDS : T_NO_SAND, RED, SFX_NO);
+            message(lacking, RED, SFX_NO);
         }
         break;
     case DO_MAKE:
         if (nox_make(bld_now, a)) {
             sfx = SFX_CLICK;
-        } else {
-            message(b_left[bld_now] ? T_BUSY : colour_of(i) == PURPLE ? T_NEEDS : T_NO_SAND, RED, SFX_NO);
+        } else {                           /* refused: busy, or the queue is full or holds another kind (nothing lacks) */
+            message(b_left[bld_now] ? T_BUSY : colour_of(i) == WHITE ? T_QUEUE_BUSY : lacking, RED, SFX_NO);
         }
         break;
     case DO_STOP:
@@ -592,7 +601,9 @@ void hand_do(void)
             panel_window();
         } else {
             if (down_x < 32) {
-                radio(0, 100);             /* the clock: what was the task? */
+                if (!demo && g_mission) {  /* the clock: what was the task? (a free war has none) */
+                    radio(0, 100);
+                }
             } else if (radio_time) {
                 radio_off();
                 stale = 1;

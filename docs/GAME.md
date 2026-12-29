@@ -17,7 +17,7 @@ roster disagree, the roster is right.
 | sand | can be gathered: each tile holds 60 loads of 1; empty it becomes dust |
 | dark sand | rich: each load of sand also gives 1 helium for every 4 sand |
 | rock | hard ground: bases are built here, wheels go 20 % faster |
-| boulder | blocks the way and the sight; 80 hp; broken it leaves 30 sand and a way through |
+| boulder | blocks the way and the sight; no hit points: a trooper breaks it on its 7th blow beside it, an ox with one blow; broken it leaves 30 sand and a way through |
 | crater rim | blocks wheels and legs, not hover or hoppers; tunnels go under it |
 | ice | on some maps only: a mission goal, never needed for building |
 
@@ -35,7 +35,7 @@ A main building scrapes together 1 sand every 3.2 seconds, so nobody is ever qui
 ## The shadow
 A band of night, 40 % of the map high, moves over the map from south to north, one tile every 8 seconds, and comes in again below. It is one or two horizontal
 lines on the screen, so even a C64 can draw it by changing colours at a line. In the shadow:
-- solar power gives nothing (the Remnant's kettle burns helium and does not care);
+- solar power gives nothing (the Remnant's kettle makes 18 in any light);
 - everybody sees 1 tile less, Mandate units 2 less;
 - Quorum units reload in three quarters of the time (a third more shots): cold is what they like.
 So everybody has hours of strength, sees them coming and plans for them.
@@ -50,7 +50,7 @@ So everybody has hours of strength, sees them coming and plans for them.
 
 ### Quorum: many and near each other
 - *Signal*: a core reaches 10 tiles, a mast 8, a relay 6. Outside it every Quorum unit, motes too, moves and shoots at two thirds of the pace. Nothing stops for lack of signal.
-- *Swarm*: +10 % damage for each other fighting Quorum unit within 2 tiles, at most +30 %.
+- *Swarm*: +10 % damage for each other fighting Quorum unit on one of the 8 tiles next to it, at most +30 %.
 - Weak spot: the masts. Whoever breaks the signal breaks the army.
 ### Mandate: few, and worth keeping
 - *Veterans*: after 2 kills +15 % damage, after 5 also slow healing.
@@ -84,5 +84,5 @@ main building whether it is in sight or not. At every level a big weapon waits f
 A mission's win is a list of conditions that must all hold (`core/mission.h`: things gone, a unit at a place, a place free of enemies, houses built, helium or sand banked, no houses or no fighters left for a side, a time that passes). Every mission says its goal in one sentence. The shadow is not a win condition.
 
 ## Controls
-Joystick or mouse: point, fire selects, fire on ground or enemy orders. Hold fire and drag: a group. Keys 1-3 call groups. Nothing in the game needs a
+Joystick or mouse: point, fire selects, fire on ground or enemy orders. Hold fire and drag: a group. Keys 1-9 call groups. Nothing in the game needs a
 second mouse button.

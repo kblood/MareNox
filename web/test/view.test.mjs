@@ -245,3 +245,18 @@ test('the picture on disk is a PNG that decodes', () => {
   assert.equal(buf.readUInt32BE(16), 128);
   assert.ok(buf.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])));
 });
+
+// a canvas resets its 2D context when its size is set (smoothing back on): a resize must leave the pixels sharp
+test('a resize keeps the picture unsmoothed: the size of the canvas resets the context', async () => {
+  const core = await game();
+  const canvas = new SoftCanvas(64, 64);
+  const ctx = canvas.getContext('2d');
+  let w = 64, h = 64;
+  Object.defineProperty(canvas, 'width', { get: () => w, set: (v) => { w = v; ctx.imageSmoothingEnabled = true; } });
+  Object.defineProperty(canvas, 'height', { get: () => h, set: (v) => { h = v; ctx.imageSmoothingEnabled = true; } });
+  const view = createView(canvas, core, { me: 0, images, makeCanvas });
+  assert.equal(ctx.imageSmoothingEnabled, false, 'set at the start');
+  view.resize(128, 96);
+  assert.equal(canvas.width, 128);
+  assert.equal(ctx.imageSmoothingEnabled, false, 'still off after the resize');
+});

@@ -40,6 +40,7 @@ typedef struct {
 } Fight;
 
 static u8 back[SCR_W * SCR_H];            /* the picture behind the menus */
+static u32 war_ticks;                     /* the war's game time in ticks: nox_tick's count, 32 bits (the core's own wraps at 109 minutes) */
 static int won[3][6];                     /* the campaign: missions won, by side and number - 1 */
 static int intro_seen, volume = 5;
 static int war_level = 0;                  /* the free war's computer: 0 easy (the first choice), 1 normal, 2 hard; kept in MARENOX.SAV */
@@ -306,6 +307,7 @@ static int save_war(const Fight *f, int place)
     si.cam_y = cam_y;
     si.made = f->made;
     si.lost = f->lost;
+    si.ticks = war_ticks;
     si.say_n = hand_say_get(si.say, SAVE_SAY);
     return save_write(place, &si, si.kind ? nox_msn_rules[si.idx] : 0) == 0;
 }
@@ -327,6 +329,7 @@ static int load_place(int place, Fight *f, SaveInfo *ld)
         f->map = ld->map;
         f->made = ld->made;
         f->lost = ld->lost;
+        war_ticks = ld->ticks;
         war_level = ld->level;
         return 1;
     }
@@ -533,6 +536,8 @@ static void after_tick(Fight *f)
             effect(a & NOX_BLD ? SFX_BIGBOOM : SFX_BOOM, view_near(b, c));
             break;
         case NOX_EV_BORN:
+            /* a new unit that takes the number of one that died in this tick (ours_gone runs after the loop): that one is lost */
+            if (a < NOX_UPS && !view_came_up(a) && ours[a]) ours[a] = 0, f->lost++;
             if (a < NOX_UPS && !ours[a]) ours[a] = 1, f->made++;      /* up from under is not a new unit */
             break;
         case NOX_EV_BLOW:                                    /* a blow on a boulder: a dull knock, quieter when far */
@@ -569,7 +574,7 @@ static void after_tick(Fight *f)
 static int goal_progress(int idx, char *out)
 {
     const u8 *c;
-    u32 secs = nox_ticks() / 10;
+    u32 secs = war_ticks / 10;
     int i, gone;
     if (idx < 0 || !nox_msn_rules[idx]) return 0;
     for (c = nox_msn_rules[idx] + nox_msn_rules[idx][16]; *c; c += 6) {
@@ -618,7 +623,7 @@ static int lost_reasons(int side, int idx, int give, char *why, const char **row
     const char *w = say_of(idx, 2);
     char *q = why;
     int n = 0, parts = 1, keep, i;
-    u32 secs = nox_ticks() / 10;
+    u32 secs = war_ticks / 10;
     if (give) { rows[0] = word(W_M_WHY_GIVE); return 1; }
     if (g_limit && secs >= g_limit) { rows[0] = word(W_M_WHY_TIME); return 1; }
     if (!w || (main_in_timetable(side, idx) && !main_stands(side))) {   /* the main building: the core, the landing or the minehead */
@@ -646,7 +651,7 @@ static int end_screen(Fight *f, int res, int watch, int idx, int give)
     static char t_time[40], t_made[40], t_lost[40], t_next[40], t_goal[40], t_why[160];
     const char *rows[8], *head, *why[2];    /* a lost one: time, made, lost, the reason (one or two), the goal, Try again, To missions */
     u8 ok[8];
-    u32 secs = nox_ticks() / 10;
+    u32 secs = war_ticks / 10;
     int n = 0, r, m, k, out = res != WAR_WON && !watch && idx >= 0;
     if (res == WAR_WON) tune_now(side_tune(f->side, "victory"));
     else tune_now("defeat");
@@ -680,6 +685,16 @@ static int end_screen(Fight *f, int res, int watch, int idx, int give)
 static int in_war;                  /* 1 while war() plays: game_in_war, for the scripts' expect */
 int game_in_war(void) { return in_war; }
 
+/* a war that is over is kept: the autosave is cleared (not when it is watched) and a won campaign mission is recorded */
+static void war_kept(int idx, int res, int watch)
+{
+    if (!watch) save_clear(SAVE_AUTO);
+    if (idx >= 0 && res == WAR_WON) {
+        won[idx / 6][idx % 6] = 1;
+        save_game();
+    }
+}
+
 /* One war: a mission (idx >= 0), a free war (sides, map, seed), or the war of a save (place >= 0; the other numbers are not used).
  * Returns WAR_WON, WAR_LOST, WAR_QUIT, or WAR_NONE when the save was refused. */
 static int war(int idx, int side, int foe, int watch, int map, u16 seed, int place)
@@ -689,6 +704,7 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
     int res = 0, acc = 0, ended = 0, give = 0, alpha, k, cut, p, loaded = 0;
     u32 last, now, dt, end_at = 0, next_auto;
     f.idx = idx, f.side = side, f.map = map, f.battle = 0, f.wait = 0, f.made = 0, f.lost = 0;
+    war_ticks = 0;                                       /* a save's war sets it in load_place */
     if (place >= 0) {
         if (!load_place(place, &f, &ld)) return WAR_NONE;
         idx = f.idx, side = f.side, map = f.map;
@@ -722,7 +738,12 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
     for (;;) {
         plat_frame();
         if (in.quit) {
-            if (!ended && !watch && in.closed) {               /* the window's close: a question first */
+            if (ended) {                                       /* the war is over and its words are up: the result is kept, as the end keeps it */
+                in_war = 0;
+                war_kept(idx, res, watch);
+                return WAR_QUIT;
+            }
+            if (!watch && in.closed) {                         /* the window's close: a question first */
                 view_draw(0);
                 hand_draw_clean();
                 memcpy(back, scr, sizeof back);
@@ -803,6 +824,7 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
                 if (acc > G_LAG) acc = G_LAG;
                 for (cut = 0; acc >= G_TICK && cut < 8 && !ended; cut++) {
                     nox_tick();
+                    war_ticks++;
                     view_events();
                     hand_tick();
                     acc -= G_TICK;
@@ -824,11 +846,7 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
         hand_draw();
     }
     in_war = 0;
-    if (!watch) save_clear(SAVE_AUTO);                       /* the war is over: nothing is left to go on from */
-    if (idx >= 0 && res == WAR_WON) {
-        won[idx / 6][idx % 6] = 1;
-        save_game();
-    }
+    war_kept(idx, res, watch);                               /* the war is over: nothing is left to go on from */
     hand_over();    /* the end box is up: no choice, placing, aim or hint stays under it */
     view_draw(0);   /* the battle without the words: the end box is drawn over this */
     hand_draw();
@@ -1117,9 +1135,13 @@ void game_run(void)
 
 int main(int argc, char **argv)
 {
+    int pak_code;
     if (plat_start(argc, argv)) return 1;
-    if (pak_start()) {
-        printf("no MARENOX.DAT beside the program: python pc/pack.py\n");
+    pak_code = pak_start();
+    if (pak_code) {                       /* the window is up: the reason is a box, since a -mwindows program has no console */
+        plat_alert(pak_code == 1 ? "MARENOX.DAT is missing: it must lie beside the program.\nMARENOX.DAT mangler: den skal ligge ved programmet."
+                   : pak_code == 2 ? "MARENOX.DAT is not a Mare Nox data file: copy the program again.\nMARENOX.DAT er ikke en Mare Nox-fil: kopier programmet igen."
+                   : "MARENOX.DAT is damaged: copy the program again.\nMARENOX.DAT er beskadiget: kopier programmet igen.");
         plat_end();
         return 1;
     }

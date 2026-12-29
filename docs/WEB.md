@@ -65,7 +65,7 @@ await story.play('quorum-1')  -> {picks: [1, 2]}       // key or click: next tex
 The same timing and pictures as `tools/scene.py`, with its C64 look.
 
 ### main.js
-Menu (title picture, tune `title`): *Trial battle* (your side, enemy, map, seed), *Watch* (two computers), *Story* (the intro and the briefings that exist), language, sound. Battle: 10 ticks a second whatever the
+Menu (title picture, tune `title`): *Free war* (your side, enemy, map, seed), *Watch* (two computers), *Story* (the intro and the briefings that exist), language, sound. Battle: 10 ticks a second whatever the
 picture rate, speed x1, x2, x4; music `<side>-calm`, `<side>-battle` from the first shot near ones own until 12 s without one, `<side>-victory` or `defeat` at the end; the end screen shows time, made,
 lost. `?test=1&a=0&b=1&map=0&seed=1&ticks=600&lang=da` starts muted, plays that many ticks at once, draws one picture and sets `document.title` to `ready`: for the pictures the build machine takes.
 

@@ -38,8 +38,8 @@ static void go(u8 u, u16 from, u16 to, u8 d)
         u_cell[u] = c;
         see_mark(NOX_USLOT(u), c, nox_u_sight[k], y);
         if (k == NOX_U_RELAY) {
-            sig_disc(old, 3, 0xFF);
-            sig_disc(c, 3, 1);
+            sig_disc(old, SIG_CELLS(6), 0xFF);
+            sig_disc(c, SIG_CELLS(6), 1);
         }
     }
     if (k <= NOX_U_RELAY && !s_sig[c]) {

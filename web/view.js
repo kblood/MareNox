@@ -395,9 +395,12 @@ export function createView(canvas, core, opt = {}) {
     resize(w, h) {
       canvas.width = w;
       canvas.height = h;
+      ctx.imageSmoothingEnabled = false;     // assigning the size resets the context to its defaults (smoothing on)
       cw = w;
       ch = h;
     },
+    // the ground is painted again at the next picture (a building placed while the war is paused)
+    groundChanged() { groundTick = -1; },
     toTile(px, py) {
       const t = tileSize();
       return { x: view.camera.x + px / t, y: view.camera.y + py / t };

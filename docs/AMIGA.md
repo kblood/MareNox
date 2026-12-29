@@ -158,6 +158,11 @@ is read in the hold now (see the war below).
   view's numbers per frame are the work in `frame()` and are not changed by the wait; the frames a second are.
 - **The rules clock** counts physical video fields with CIA-A. One tick is due every five PAL fields at normal speed. The
   renderer can carry up to three late ticks and runs at most one per picture so the hand still handles clicks between ticks.
+  Speed 2 and 4 give 20 and 40 ticks a second (2.5 and 1.25 fields between ticks; `amiga/game/pace.h`, tested by
+  `amiga/test-panel/pace_test.c`).
+- **PAL only.** The timing is fixed to 50 fields a second: the scene clock (`FIELD_MS` 20 in `scene.c`), the rules clock
+  (five fields a tick) and the sound timing. The build does not detect the video standard. On an NTSC machine (60 fields a
+  second) the war would tick 12 times a second and the scenes would run 20% fast. Not tried on NTSC.
 - **The long war** (`war-long.adf`, `war-long.orders`, `make.py check war-long`, A500 only) runs 3000 ticks. It checks all 30
   PC checksums and moves the pointer while the war runs. The end picture follows the pointer script. The benchmark uses
   the elapsed CIA time from tick 1 to the last tick, so any script time after the war is excluded.

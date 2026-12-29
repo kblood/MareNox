@@ -33,7 +33,7 @@ A building does not stand on sand. A Mandate building stands within 6 tiles of a
 
 | Mission | Win | Lose |
 |---|---|---|
-| M1 | no Quorum building stands and the timetable brings none more, not before 180 s | the clock runs out at 720 s; or the landing is destroyed |
+| M1 | no Quorum building stands and the timetable brings none more, not before 180 s, and 100 helium banked | the clock runs out at 720 s; or the landing is destroyed |
 | M2 | at 664 s the refinery and the landing both stand | the refinery or the landing is destroyed |
 | M3 | the watcher Øje is destroyed (it comes up at 240 s) | the clock runs out at 1200 s; or the landing is destroyed; or no fighter of ours is left |
 | M4 | at 496 s the landing stands | the landing is destroyed |
@@ -62,7 +62,7 @@ New items in bold.
 - Allowed units: none.
 - Allowed buildings: `refinery`.
 - Places: `landing` (2, 24), `panels` (2, 28), `refinery` (6, 22), `coreB` (18, 24), `hive` (22, 24), `foundry` (14, 28), `motes` (8, 10).
-- Win: `no-houses foe`, `time 180`: Core B, the hive and the foundry are gone, and the timetable brings no more; not before 3 minutes.
+- Win: `no-houses foe`, `time 180`, `helium 100`: Core B, the hive and the foundry are gone, and the timetable brings no more; not before 3 minutes; and 100 helium banked at the end.
 - Lose: `time 720`, `gone 1 landing`: the clock runs out, or the landing is destroyed.
 - Units at the start: 5 Mandate; the Quorum none. At most 40 a side.
 
@@ -71,7 +71,7 @@ foe = "quorum"
 clock = 720
 buildings = ["refinery"]
 units = []
-win = ["no-houses foe", "time 180"]
+win = ["no-houses foe", "time 180", "helium 100"]
 hold = 0                     # the file gives none: 0
 lose = ["time 720", "gone 1 landing"]
 map = """
@@ -126,19 +126,19 @@ motes = [8, 10]
 
 Task:
 
-- Task en: "Build the refinery by the dark sand.|Haulers bring helium home.|Destroy Core B. Not before 3 min."
-- Task da: "Byg raffinaderi ved mørkt sand.|Høstere henter helium hjem.|Ødelæg Kerne B. Ikke før 3 min."
+- Task en: "Refinery field on the dark sand.|Helium comes home by haulers.|Destroy Core B, hive, foundry."
+- Task da: "Raffinaderiets felt: mørkt sand.|Helium kommer hjem med høstere.|Ødelæg Kerne B, bistade, støberi."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-1.scene`):
 
 - Screen 1 (the side, first in the scene) en: "You lead the Mandate.|We are few and costly.|The switch goes back to Earth."
-- Screen 1 da: "Du leder Mandatet.|Vi er få og dyre.|Kontakten skal tilbage."
+- Screen 1 da: "Du leder Mandatet.|Vi er få og dyre.|Afbryderen skal tilbage."
 - Screen 2 en: "Lander Haab is on rock. Good.|We have 400 sand and no helium.|Helium lies in the dark sand."
 - Screen 2 da: "Lander Haab står på sten. Godt.|Vi har 400 sand og ingen helium.|Helium ligger i det mørke sand."
 - Screen 3 en: "A freight landed south of the sand.|Its core is lit. It counts us.|Destroy it."
 - Screen 3 da: "Et fragtskib landede syd for sandet.|Kernen lyser. Den tæller os.|Ødelæg den."
-- Screen 4 en: "The refinery stands within six tiles|of the landing. Haulers bring 56.|A load of dark sand gives 14 helium."
-- Screen 4 da: "Raffinaderiet står højst seks felter|fra landingen. Høstere bærer 56.|Et læs mørkt sand giver 14 helium."
+- Screen 4 en: "The refinery stands within six tiles|of the landing. Each brings 56 sand.|A load of dark sand gives 14 helium."
+- Screen 4 da: "Raffinaderiet står højst seks felter|fra landingen. Hver bringer 56 sand.|Et læs mørkt sand giver 14 helium."
 - Screen 5 en: "Three troopers and two haulers.|Keep them together. No barracks.|Nobody else will come for us."
 - Screen 5 da: "Tre astronauter og to høstere.|Hold dem samlet. Ingen kaserne.|Ingen andre kommer for os."
 
@@ -174,11 +174,11 @@ Say lines:
 
 - Day and hour: D2 12:00. Place: south of the dark sand, with the refinery there.
 - Clock: 664 s, counting down. Length: about 11 minutes.
-- Start: `landing` x1, `refinery` x1, `panels` x1, `trooper` x2, `hauler` x1; 400 sand, 0 helium.
+- Start: `landing` x1, `refinery` x1, `panels` x1, `trooper` x3, `hauler` x1; 400 sand, 0 helium.
 - Quorum start: the hive and the mast (named hive and mast) stand, with 0 sand and 0 helium; 2 motes are at the north place.
 - Allowed units: `trooper`.
 - Allowed buildings: `barracks`, `gatekeeper`, `refinery`, `panels`.
-- Places: `landing` (2, 28), `refinery` (8, 24), `panels` (6, 30), `barracks` (6, 26), `hive` (10, 6), `mast` (16, 2), `foundry` (18, 6), `north` (12, 4), `ne` (22, 4).
+- Places: `landing` (2, 28), `refinery` (8, 24), `panels` (6, 30), `barracks` (6, 26), `hive` (10, 6), `mast` (16, 2), `foundry` (18, 6), `north` (12, 4), `ne` (22, 4), `guard` (16, 22).
 - Win: `time 664`, `houses 1 refinery`, `houses 1 landing`: at 664 s the refinery and the landing both stand.
 - Lose: `gone 1 refinery`, `gone 1 landing`: the refinery or the landing is destroyed.
 - Units at the start: 3 Mandate and 2 Quorum; at most 40 a side.
@@ -213,8 +213,9 @@ timetable = """
 0   house landing @landing as landing
 0   house refinery @refinery as refinery
 0   house panels @panels
-0   unit 2 trooper @refinery
+0   unit 3 trooper @refinery
 0   unit 1 hauler @refinery
+0   move @guard
 0   house hive @hive as hive
 0   house mast @mast as mast
 0   unit 2 mote @north
@@ -230,7 +231,7 @@ timetable = """
 240 say soon
 300 dust 8,18
 300 say tiles
-380 unit 2 stilt @foundry
+380 unit 1 stilt @foundry
 380 unit 2 spark @ne
 380 attack @refinery
 380 say wave
@@ -245,6 +246,7 @@ mast = [16, 2]
 foundry = [18, 6]
 north = [12, 4]
 ne = [22, 4]
+guard = [16, 22]
 ```
 
 Task:
@@ -265,13 +267,13 @@ Briefing, Commander Ines Okafor-Lund (`scenes/mandate-2.scene`):
 
 Timetable, in words (seconds from the start):
 
-- 0: the hive and the mast stand; 2 motes at the north place.
+- 0: the hive and the mast stand; the 3 troopers and the hauler stand at the guard place (16, 22); 2 motes at the north place. The play's first order sends the troopers against the hive (10, 6).
 - 60: 2 more motes come from the hive and go north.
 - 90: the Quorum raises a foundry at its place; `say foundry`.
 - 100: 2 sparks and a stilt from the north-east place attack the refinery; `say sparks`.
 - 240: `say soon`.
 - 300: the 2 x 2 tiles at (8,18) become dust; `say tiles`.
-- 380: 2 stilts come out of the foundry and 2 sparks come from the north-east place; all attack the refinery; `say wave`.
+- 380: a stilt comes out of the foundry and 2 sparks come from the north-east place; all attack the refinery; `say wave`.
 
 Won and lost:
 
@@ -286,12 +288,12 @@ Say lines:
 - Say foundry da: "Et støberi rejses i deres række."
 - Say sparks en: "Sparks and a stilt from north-east.|Gatekeepers!"
 - Say sparks da: "Gnister og en stylte fra nordøst.|Portvagter, nu."
-- Say tiles en: "Tiles by the refinery run empty.|Find the next field: the west edge.|Choose quickly."
-- Say tiles da: "Felterne ved raffinaderiet tømmes.|Find næste felt: den vestlige kant.|Vælg hurtigt."
-- Say wave en: "Wave two: two stilts and two sparks."
-- Say wave da: "Bølge to: to stylter og to gnister."
-- Say soon en: "Soon the refinery's tiles run out.|Look west for the next field."
-- Say soon da: "Snart er felterne tomme.|Se mod vest efter felt."
+- Say tiles en: "A patch by the refinery turns dust.|The field is still rich.|Keep the haulers coming."
+- Say tiles da: "Et felt ved raffinaderiet blev støv.|Feltet er stadig rigt.|Hold høstere i gang."
+- Say wave en: "Wave two: a stilt and two sparks."
+- Say wave da: "Bølge to: en stylte og to gnister."
+- Say soon en: "Wave one is close, north-east.|Gatekeepers stop sparks."
+- Say soon da: "Bølge et er tæt på, nordøst.|Portvagter stopper gnister."
 
 ## M3 Øjet i randen / The Eye on the Rim
 
@@ -404,7 +406,7 @@ Briefing, Commander Ines Okafor-Lund (`scenes/mandate-3.scene`):
 
 - Screen 1 en: "We are at the rim. It stops wheels|and legs. The gap is our way.|Boulders stop everything."
 - Screen 1 da: "Vi er ved randen. Den stopper hjul|og ben. Åbningen er vores vej.|Sten stopper alt."
-- Screen 2 en: "Øje is a watcher on a hover frame.|It comes up on the rim in four|minutes. It sees us and calls waves."
+- Screen 2 en: "The watcher is on a hover frame.|It comes up on the rim in four|minutes. It sees us and calls waves."
 - Screen 2 da: "Øje er et svævende øje.|Det ser og kalder bølger.|Om fire minutter er det på randen."
 - Screen 3 en: "Build an army first: eight fighters.|Two riders test the base first.|Keep the bulwark whole."
 - Screen 3 da: "Byg først en hær: otte kæmper.|To ryttere prøver basen først.|Hold bolværket helt."
@@ -423,8 +425,8 @@ Won and lost:
 
 - Won en: "The watcher is down.|We count it."
 - Won da: "Øje er nede.|Vi tæller det."
-- Lost en: "The landing fell.|No fighter is left.|We count again."
-- Lost da: "Landingen faldt.|Ingen kæmper er tilbage.|Vi tæller igen."
+- Lost en: "The landing fell, or time ran out.|No fighter is left.|We count again."
+- Lost da: "Landingen faldt, eller tiden løb ud.|Ingen kæmper er tilbage.|Vi tæller igen."
 
 Say lines:
 
@@ -541,8 +543,8 @@ foundry = [12, 4]
 
 Task:
 
-- Task en: "Power is 20 of 50: build panels.|Panels give nothing in the shadow.|Hold the landing and the ridge road."
-- Task da: "Strøm er 20 af 50: byg solpaneler.|Solpaneler giver intet i skyggen.|Hold landingen og vejen."
+- Task en: "Power is 20 of 50: build panels.|Panels give nothing in the shadow.|Hold the landing till time is up."
+- Task da: "Strøm er 20 af 50: byg solpaneler.|Solpaneler giver intet i skyggen.|Hold landingen, til tiden er ude."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-4.scene`):
 
@@ -677,8 +679,8 @@ behind = [28, 22]
 ```
 Task:
 
-- Task en: "Clear the Quorum south of the ring.|Ortiz waits in the crater.|Then take her to the exit."
-- Task da: "Ryd Kvorum syd for ringen.|Ortiz venter i krateret.|Før hende ud ad udgangen."
+- Task en: "Clear the sparks south of the ring.|Ortiz is the mender in the crater.|Then take her to the exit."
+- Task da: "Ryd gnisterne syd for ringen.|Ortiz er reparatøren i krateret.|Før hende til udgangen."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-5.scene`):
 
@@ -732,16 +734,16 @@ Say lines:
 
 ## M6 Afbryderen / The Switch
 
-- Day and hour: D9 16:00. Place: Core A on the north edge of the dark sand, with its gallery; the landing and the refinery on the dust to the south. The vote falls when the clock runs out (904 s).
+- Day and hour: D9 16:00. Place: Core A on the north edge of the dark sand, the switch in the north dark field; the landing and the refinery on the dust to the south. The vote falls when the clock runs out (904 s).
 - Clock: 904 s, counting down. Length: about 8 minutes for the ordinary person, about 5 for the good one (the played win is at 4:55).
-- Start: `landing` x1, `refinery` x1, `barracks` x1, `bay` x1, `panels` x1, `pad` x1, `trooper` x4, `bulwark` x2, `hauler` x1, `mender` x2; 400 sand, 120 helium. One trooper is the Commander, named ines.
+- Start: `landing` x1, `refinery` x1, `barracks` x1, `bay` x1, `panels` x1, `pad` x1, `trooper` x4, `bulwark` x2, `hauler` x1, `mender` x1; 400 sand, 120 helium. One trooper is the Commander, named ines.
 - Quorum start: the core (named core) stands; 2 sparks and 1 watcher are at the core; 0 sand and 0 helium.
 - Allowed units: `hopper`, `bulwark`, `mender`, `hauler`, `trooper`, `petrel`.
 - Allowed buildings: `pad`, `bay`, `barracks`, `gatekeeper`, `panels`, `refinery`, `driver`.
-- Places: `landing` (8, 24), `refinery` (12, 22), `barracks` (6, 24), `bay` (2, 22), `panels` (2, 28), `pad` (8, 22), `driver` (26, 16), `core` (14, 2), `switch` (15, 7), `northW` (2, 2).
+- Places: `landing` (8, 24), `refinery` (12, 22), `barracks` (6, 24), `bay` (2, 22), `panels` (2, 28), `pad` (8, 22), `driver` (26, 16), `core` (14, 2), `switch` (15, 7), `northW` (2, 2), `rally` (12, 26).
 - Win: `stand 1 @switch`, `time 280`: a fighter of ours stands within 1 tile of the switch, from 280 s on, for 12 s (held 12 s).
 - Lose: `time 904`, `no-fighters us`: the clock runs out at 904 s, or no fighter of ours is left.
-- Units at the start: 9 Mandate and 3 Quorum; at most 40 a side.
+- Units at the start: 8 Mandate and 3 Quorum; at most 40 a side.
 
 ```toml
 foe = "quorum"
@@ -781,13 +783,12 @@ timetable = """
 0   unit 2 bulwark @landing
 0   unit 1 hauler @landing
 0   unit 1 mender @landing
-0   move @landing
-0   unit 1 mender @landing
-0   move @landing
+0   move @rally
 0   house core @core as core
 0   unit 2 spark @core
 0   unit 1 watcher @core
 0   move @core
+60  say mender
 120 say tally
 150 unit 2 stilt @northW
 150 attack @landing
@@ -807,6 +808,7 @@ timetable = """
 """
 [places]
 landing = [8, 24]
+rally = [12, 26]
 refinery = [12, 22]
 barracks = [6, 24]
 bay = [2, 22]
@@ -820,23 +822,24 @@ northW = [2, 2]
 
 Task:
 
-- Task en: "Bulwarks to the gallery first.|Once it wakes, stand 12 s on it.|Before the clock is at 0."
-- Task da: "Bolværkerne til galleriet først.|Når den vågner: stå 12 s på den.|Før uret er nul."
+- Task en: "Bulwarks to the north field first.|Once it wakes, stand 12 s on it.|Before the clock is at 0."
+- Task da: "Bolværkerne til nordfeltet først.|Når den vågner: stå 12 s på den.|Før uret er nul."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-6.scene`):
 
 - Screen 1 en: "I wrote part of the Quorum's code,|when I was young. Nobody here knows.|An old line I never read aloud."
 - Screen 1 da: "Jeg skrev en del af Kvorums kode,|da jeg var ung. Ingen her ved det.|En linje, jeg aldrig har læst højt."
-- Screen 2 en: "The switch is in Core A's gallery.|A trooper who stands twelve seconds|on it takes it. The count stops."
-- Screen 2 da: "Afbryderen står i Kerne A's galleri.|Står en astronaut tolv sekunder der,|tager hun den. Tællingen stopper."
-- Screen 3 en: "A stone falls on the Vehicle Bay.|The shadow comes over the gallery.|The Vehicle Bay must not be lost."
-- Screen 3 da: "En sten falder mod værkstedet.|Skyggen kommer over galleriet.|Værkstedet må ikke gå tabt."
+- Screen 2 en: "The switch: in the north dark field.|A trooper who stands twelve seconds|on it takes it. The count stops."
+- Screen 2 da: "Afbryderen i nordfeltets mørke sand.|Står en astronaut tolv sekunder der,|tager hun den. Tællingen stopper."
+- Screen 3 en: "A stone falls on the Vehicle Bay.|The shadow falls on the north field.|The Vehicle Bay must not be lost."
+- Screen 3 da: "En sten falder mod værkstedet.|Skyggen kommer over nordfeltet.|Værkstedet må ikke gå tabt."
 - Screen 4 en: "Tally counts 450 for, 450 against.|We can stop the count.|Twelve seconds. Leave the dead."
 - Screen 4 da: "Tally tæller 450 for, 450 imod.|Vi kan stoppe den. Tolv sekunder.|Lad de døde ligge."
 
 Timetable, in words (seconds from the start):
 
 - 0: as above; the Quorum units work at the core.
+- 60: `say mender`.
 - 120: `say tally`.
 - 150: 2 stilts come out at the north-west place and attack the landing.
 - 240: 2 sparks come out at the north-west place and attack the landing; `say soon`.
@@ -851,21 +854,23 @@ Won and lost:
 
 - Won en: "The switch is ours.|450 for, 450 against. Say it again.|The count stops."
 - Won da: "Afbryderen er vores.|450 for, 450 imod. Sig det igen.|Tællingen stopper."
-- Lost en: "No fighters left. The vote fell.|The count stands."
-- Lost da: "Ingen kæmper. Stemmen faldt.|Tællingen står."
+- Lost en: "No fighters left, or time is up.|The vote fell.|The count stands."
+- Lost da: "Ingen kæmper, eller tiden er ude.|Stemmen faldt.|Tællingen står."
 
 Say lines:
 
 - Say tally en: "Tally: 450 for, 450 against."
 - Say tally da: "Tally: 450 for, 450 imod."
-- Say shadow en: "Shadow on the gallery now."
-- Say shadow da: "Skyggen over galleriet nu."
+- Say shadow en: "Shadow on the north field now."
+- Say shadow da: "Skyggen over nordfeltet nu."
 - Say stone en: "A stone falls on the Vehicle Bay.|It will live, barely."
 - Say stone da: "En sten falder på værkstedet.|Værkstedet lever, knap."
-- Say soon en: "The switch wakes soon.|Gather the troopers at the gallery."
-- Say soon da: "Afbryderen vågner snart.|Saml astronauterne i galleriet."
+- Say soon en: "The switch wakes soon.|Troopers gather in the north field."
+- Say soon da: "Afbryderen vågner snart.|Saml astronauterne i nordfeltet."
 - Say live en: "The switch is live now.|Stand twelve seconds on it."
 - Say live da: "Afbryderen er tændt nu.|Stå tolv sekunder på den."
+- Say mender en: "Menders heal the unit beside them.|4 health a second, standing still.|A service pad heals too, for sand."
+- Say mender da: "Lapper heler enheden ved siden af.|4 liv i sekundet, står de stille.|Servicedækket heler også, for sand."
 
 ## Later
 
@@ -882,11 +887,12 @@ Found texts: one per mission, when a player looks around. They are not in the fi
 
 ## Open points
 
-These are for the lanes that own the scenes and the missions. The page follows the files; the scenes were not changed.
+These are for the lanes that own the scenes and the missions. The page follows the files; the scenes were changed only where noted in the M6 line below.
 
 - `scenes/mandate-2.scene` line 18: "Two haulers are here". The file has one hauler at the refinery (`missions/mandate-2.toml` line 48).
-- `scenes/mandate-6.scene` lines 11-12: "The switch is in Core A's gallery". The switch is at tile (15,7), 5 tiles south of the core at (14,2) (`missions/mandate-6.toml`, [places]). The map has no gallery.
+- `scenes/mandate-6.scene` lines 11-12 and 14-15: the gallery lines now say the switch is in the north dark field, and the shadow falls on the north field. The switch is at tile (15,7), 5 tiles south of the core at (14,2) (`missions/mandate-6.toml`, [places]). The map has no gallery. WORLD.md and docs/missions/quorum.md still name the Core A gallery; they are not changed here.
 - `scenes/mandate-4.scene` lines 17-18: "A pad mends what stands on it". The core heals units beside a pad (core/README.md, rules as built).
+- M2 third wave (540 s: `unit 2 stilt @foundry`, `attack @refinery`, `say third`) is not in the file. With it the play won in 0 to 3 of 5 seeds in the variants tried (6 to 12 troopers, an extra panel, two more gatekeepers, a guard order at 500 to 530 s): two stilts beat the troopers at the refinery. Not added, and `say.third` is not written.
 - `scenes/mandate-2.scene` lines 11-12 ("eight tiles"), `scenes/mandate-3.scene` lines 11-12 ("9 tiles", "5 tiles"), `scenes/mandate-4.scene` lines 11-12 ("90 damage for 100 sand, once a minute"): roster numbers, not checked here.
 - `missions/mandate-5.toml`: the layout is the lead's new one (a crater ring, a road gap, a south-west gate). WORLD still puts the freight on the dark sand's south edge; M5 no longer does. WORLD is not changed here.
 - `missions/mandate-6.toml`, won line: "Nine hundred votes", while the tally says 450 for and 450 against. Both are kept from the file.

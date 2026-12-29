@@ -42,8 +42,10 @@ def load_scene(name, rep):
 
 
 def cached(kind, name, path, make):
-    """The colours of a picture take a second each to choose: kept until the picture or scene.py changes."""
-    h = hashlib.sha1(path.read_bytes() + Path(S.__file__).read_bytes() + Path(__file__).read_bytes()).hexdigest()[:16]
+    """The colours of a picture take a second each to choose: kept until the picture, scene.py, this file or the C64 logo's
+    cells (the title picture carries them) changes."""
+    h = hashlib.sha1(path.read_bytes() + Path(S.__file__).read_bytes() + Path(__file__).read_bytes()
+                     + S.LOGO_C64.read_bytes()).hexdigest()[:16]
     f = OUT / "cache" / f"{kind}-{name}-{h}.bin"
     if not f.exists():
         f.parent.mkdir(parents=True, exist_ok=True)

@@ -10,6 +10,7 @@
 #define HAND_SHUT_WALK 0x80         /* ground bit: closed to walkers (core/nox_int.h) */
 #define HAND_GLASS_CHG 225          /* the core's GLASS_CHG: charge in steps of 8 ticks (core/nox_int.h) */
 #define HAND_DRIVER_CHG 75          /* the core's DRIVER_CHG */
+#define HAND_DRIVER_SAND 100        /* the core's DRIVER_SAND: the sand a driver shot costs */
 #define HAND_DRAG 4                 /* dots a press may move before it is a box */
 #define HAND_SCROLL 3               /* dots the map moves a frame for a key or the edge */
 #define HAND_EDGE 8                 /* dots from the edge of the map where it scrolls */
@@ -64,7 +65,7 @@
 
 /* the core's build and make rules in words: why a thing cannot be done now */
 enum { RS_NONE, RS_SAND, RS_HELIUM, RS_NEEDS, RS_SIGNAL, RS_FAR, RS_SAND_BELOW, RS_BLOCKED, RS_MAX, RS_BUILDING,
-       RS_QUEUE_FULL, RS_QUEUE_OTHER, RS_CHARGING, RS_CANT };
+       RS_QUEUE_FULL, RS_QUEUE_OTHER, RS_CHARGING, RS_CANT, RS_NIGHT };
 enum { ACT_PLACE, ACT_MAKE, ACT_AIM };
 
 typedef struct { int act, kind, bld, reason, arg; } Item;
@@ -347,6 +348,7 @@ static const char *reason_text(int r, int arg)
     case RS_QUEUE_FULL: return word(W_R_QUEUE_FULL);
     case RS_QUEUE_OTHER: return word(W_R_QUEUE_OTHER);
     case RS_CHARGING: return word(W_R_CHARGING);
+    case RS_NIGHT: return word(W_R_NIGHT);
     default: return word(W_R_CANT);
     }
 }
@@ -412,6 +414,31 @@ static int make_reason(int bn, int k, int *arg)
     return price_reason(nox_u_sand[k], nox_u_helium[k]);
 }
 
+/* why a building cannot be aimed now: its charge, the night it stands in, the sand a driver needs (the same rules as nox_fire) */
+static int aim_reason(int bn)
+{
+    int k = b_kind[bn];
+    if (k == NOX_B_GLASS) {
+        if ((int)b_chg[bn] < HAND_GLASS_CHG) return RS_CHARGING;
+        return NOX_DARK(b_y[bn]) ? RS_NIGHT : RS_NONE;
+    }
+    if (k == NOX_B_DRIVER) {
+        if ((int)b_chg[bn] < HAND_DRIVER_CHG) return RS_CHARGING;
+        return (int)g_sand[me] < HAND_DRIVER_SAND ? RS_SAND : RS_NONE;
+    }
+    return (int)b_chg[bn] >= HAND_HAMMER_CHG ? RS_NONE : RS_CHARGING;
+}
+
+/* the message for a shot nox_fire refused, by the same rules: a charged glass in the night, a charged driver with too little
+ * sand; otherwise the charge (the aim is then dropped) */
+static int fire_word(int b, int y)
+{
+    int k = b_kind[b];
+    if (k == NOX_B_GLASS && (int)b_chg[b] >= HAND_GLASS_CHG && (NOX_DARK(y) || NOX_DARK(b_y[b]))) return W_R_NIGHT;
+    if (k == NOX_B_DRIVER && (int)b_chg[b] >= HAND_DRIVER_CHG && (int)g_sand[me] < HAND_DRIVER_SAND) return W_R_SAND;
+    return W_R_CHARGING;
+}
+
 /* ---- the list: what can be built, or what a chosen building makes ---- */
 static void list_build(void)
 {
@@ -424,8 +451,7 @@ static void list_build(void)
             items[n].kind = k;
             items[n].bld = bn;
             items[n].arg = 0;
-            items[n].reason = (int)b_chg[bn] >= (k == NOX_B_GLASS ? HAND_GLASS_CHG : k == NOX_B_DRIVER ? HAND_DRIVER_CHG : HAND_HAMMER_CHG)
-                              ? RS_NONE : RS_CHARGING;
+            items[n].reason = aim_reason(bn);
             n++;
         }
         for (kk = 0; kk < NOX_NUNITS && n < NOX_NKINDS; kk++) {
@@ -601,7 +627,7 @@ static void fire_at(int x, int y)
         msg_plain(W_R_NO_LINE);                  /* the hammer stays aimed: the lines show where it reaches */
     } else {
         aiming = -1;
-        msg_plain(W_R_CHARGING);
+        msg_plain(fire_word(b, y));
     }
     effect(SFX_NO, 255);
 }
@@ -645,6 +671,14 @@ static void box_choose(int sx0, int sy0, int sx1, int sy1, int add)
     if (found) sel_bld = -1;
     else if (!add) clear_sel();
     if (found) effect(SFX_CHOOSE, 255);
+}
+
+/* a unit number that is not ours any more, or that a new unit takes: no selection and no recall group keeps it */
+static void forget_unit(int u)
+{
+    int d;
+    sel[u] = 0;
+    for (d = 0; d < 10; d++) group[d][u] = 0;
 }
 
 static void make_group(int d)
@@ -1506,7 +1540,7 @@ static void scroll(void)
     if (down('a') && !n_sel()) dx--;
     if (down('d')) dx++;
     if (down('w')) dy--;
-    if (down('s')) dy++;
+    if (down('s') && !n_sel()) dy++;         /* S also stops the chosen units: with units chosen it does not pan too */
     if (!press_on && !panel && in.y >= MAP_Y && in.y < MAP_Y + MAP_HH) {
         if (in.x < HAND_EDGE) dx--;
         else if (in.x >= MAP_WW - HAND_EDGE) dx++;
@@ -1662,6 +1696,7 @@ void hand_tick(void)
         c = g_ev[i][3];
         if (g_ev[i][0] == NOX_EV_BORN) {
             if (own_u(a) && !view_came_up(a)) msg_name(W_MADE, NAME_UNIT(u_kind[a]));   /* up from under is not made */
+            if (a < NOX_UNITS && !view_came_up(a)) forget_unit(a);                      /* a new unit: no old choice or group keeps its number */
         } else if (g_ev[i][0] == NOX_EV_DIE) {
             if (a & NOX_BLD) {
                 k = a & 0x7F;
@@ -1704,7 +1739,7 @@ void hand_tick(void)
             }
         }
     }
-    for (u = 0; u < NOX_UNITS; u++) if (sel[u] && !own_u(u)) sel[u] = 0;
+    for (u = 0; u < NOX_UNITS; u++) if (!own_u(u)) forget_unit(u);     /* a dead unit's number may go to a new unit: see BORN above */
     if (sel_bld >= 0 && !own_b(sel_bld)) sel_bld = -1;
     if (aiming >= 0 && !own_b(aiming)) aiming = -1;
     hints_tick();
