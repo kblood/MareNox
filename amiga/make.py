@@ -863,8 +863,9 @@ SCENE_SECONDS = 110                      # of the intro, for its times
 
 def scene_profile_orders():
     """The times of the intro's frames (scene-profile.adf, SCENE_PROFILE in scene.c): the right button ends the scene and leaves
-    them in the registers, which the last picture prints: D1 to D7 and A0 the longest frames (fields, then the scene's time in
-    tenths of a second), A1 the frames and the fields, A2 the frames longer than ten fields and the longest with a disk read."""
+    them in the registers, which the last picture prints: D1 to D4 the longest frames (fields, then the scene's time in
+    tenths of a second), D5 to A0 the parts of the longest one (scene.c says which), A1 the frames and the fields, A2 the
+    frames longer than ten fields and the longest with a disk read."""
     return ("told 0 %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("title", 0) + "run 1\n"
             + press("44") + wait_state("sides") + press("44") + wait_state("missions") + press("44") + wait_state("intro")
             + "run %d\n" % (SCENE_SECONDS * 50) + "right\nrun 100\npicture profile 99\n")

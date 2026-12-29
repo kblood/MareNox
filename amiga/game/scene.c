@@ -745,6 +745,13 @@ static int read_ahead(void)
     return 0;
 }
 
+#ifdef SCENE_PROFILE
+static void profile_mark(int k);
+#define MARK(k) profile_mark(k)
+#else
+#define MARK(k) ((void)0)
+#endif
+
 static void draw(void)
 {
     struct scn_state s;
@@ -775,9 +782,11 @@ static void draw(void)
     if (s.face)
         list_face(&s, R.T, f.dx, f.dy);
     twinkles = s.stars && s.stars[1] > 0;
+    MARK(0);
     if (twinkles || stars_on || !items_same() || !sp_same(&v)) {
         sp_ov_restore();
         sp_show(&v);
+        MARK(1);
         if (twinkles) {
             sp_stars_make(rd32(s.stars + 8), s.stars[1]);
             sp_stars(s.cur, R.T, f.dx, f.dy);
@@ -788,10 +797,12 @@ static void draw(void)
         }
         items_old_ok = 1;
         stars_on = twinkles;
+        MARK(2);
     }
 
     text_update(&s, R.T);
     key_update(R.T < 6000 && R.paused != 1);
+    MARK(3);
 
     pf.fade = 0;
     pf.fade_num = pf.fade_dur = 0;
@@ -807,6 +818,7 @@ static void draw(void)
     pf.shadow_a = f.shadow_a;
     pf.shadow_b = f.shadow_b;
     sp_palette(&pf);
+    MARK(4);
 }
 
 /* ---- the entry points ---- */
@@ -835,11 +847,26 @@ int scene_load(const nox_u8 *blob)
 }
 
 #ifdef SCENE_PROFILE
-/* The frames of a scene for the emulator's test (scene-profile.adf): the eight longest with no disk read in them, as fields and
-   the scene's time in tenths of a second (two words each), then the number of frames and of fields, then the number of
-   frames longer than ten fields and the longest with a disk read. The right button ends the scene and leaves them in D1 to D7
-   and A0 to A2, for the picture order that prints the registers. */
+/* The frames of a scene for the emulator's test (scene-profile.adf). Four longest with no disk read in them, as fields and the
+   scene's time in tenths of a second (two words each); then where the longest one's fields went: the step and the frame's
+   lists, the picture, the images on it, the words (a byte each); the colours, the read ahead, the wait for the beam and the
+   input (a byte each), and the frames of the display's wait; the sound's interrupts and the beam's line at its end; the
+   change of the events' number and the event; then the number of frames and of fields, and the number of frames longer than
+   ten fields and the longest with a disk read. The right button ends the scene and leaves them in D1 to D7 and A0 to A2, for
+   the picture order that prints the registers. */
 unsigned long scene_profile[10];
+static unsigned long part_at;
+static nox_u8 part_of[8];
+static nox_u16 sound_at;
+static unsigned long event_at;
+
+/* The fields since the last mark belong to part k. */
+static void profile_mark(int k)
+{
+    unsigned long now = scr_fields(), n = (now - part_at) & 0xFFFFFFUL;
+    part_of[k] = (nox_u8)(n > 255 ? 255 : n);
+    part_at = now;
+}
 
 static void profile_frame(unsigned long gap, int read)
 {
@@ -849,17 +876,30 @@ static void profile_frame(unsigned long gap, int read)
     if (read) {
         if (gap > (scene_profile[9] & 0xFFFFUL))
             scene_profile[9] = (scene_profile[9] & 0xFFFF0000UL) | gap;
-        return;
-    }
-    if (gap > 10)
-        scene_profile[9] += 0x10000UL;
-    for (i = 0; i < 8; i++) {
-        if (v > scene_profile[i]) {
-            unsigned long old = scene_profile[i];
-            scene_profile[i] = v;
-            v = old;
+    } else {
+        if (gap > 10)
+            scene_profile[9] += 0x10000UL;
+        if (v > scene_profile[0]) {
+            for (i = 0; i < 4; i++) {
+                scene_profile[4] = scene_profile[4] << 8 | part_of[i];
+                scene_profile[5] = scene_profile[5] << 8 | part_of[4 + i];
+            }
+            scene_profile[6] = (unsigned long)(nox_u16)(told[TELL_SOUND_FIELDS] - sound_at) << 16
+                               | *(volatile nox_u16 *)0xDFF006UL;
+            scene_profile[7] = (R.ei - event_at) << 16 | (R.ei & 0xFFFFUL);
+        }
+        for (i = 0; i < 4; i++) {
+            if (v > scene_profile[i]) {
+                unsigned long old = scene_profile[i];
+                scene_profile[i] = v;
+                v = old;
+            }
         }
     }
+    sound_at = told[TELL_SOUND_FIELDS];
+    event_at = R.ei;
+    for (i = 0; i < 8; i++)
+        part_of[i] = 0;
 }
 
 static void profile_hold(void)
@@ -914,7 +954,14 @@ int scene_play(const char *name, int lang, int state)
     last = scr_fields();
     for (;;) {
         int k;
+#ifdef SCENE_PROFILE
+        scr_frame();                      /* ui_frame, its two parts timed */
+        MARK(6);
+        in_frame();
+        MARK(7);
+#else
         ui_frame();
+#endif
         now = scr_fields();
         gap = (now - last) & 0xFFFFFFUL;
         if (!read && gap > told[TELL_SCENE_GAP])
@@ -957,6 +1004,7 @@ int scene_play(const char *name, int lang, int state)
         if (read)
             last = scr_fields();          /* a change that had to wait for the disk is seen from its start */
         read |= read_ahead();
+        MARK(5);
     }
     told[TELL_STATE] = 0;
     tune_of(0xFFFFFFFFUL);
