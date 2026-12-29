@@ -337,6 +337,9 @@ be the same checksum. The emulator case was not run on this PC (the emulator is 
   key-up code; it does not read the key queue, so a key still down stays down after a box has taken the queued presses. The
   map moves while the war is paused too. Up and Down move the panel's list instead while the pointer is off the map, since
   the list has no other keys. The play test keeps the keys as they were: its replay does not move the camera for them.
+  The digits 1 to 9 call a control group, and Ctrl held with a digit makes one from the chosen units, as on the PC: hand.c
+  passes `in_held(KEY_CTRL)` (raw code $63) to `pnl_key`. The host panel test checks that group 1 keeps and calls the
+  chosen troopers; the emulator's orders cannot hold Ctrl, so the key itself is checked only by reading the code.
 - **The story** (`game/scene.c`): pictures, words, waits, the choices and the music call; the parts, faces, stars and effects (see below).
 - **Sound**: `game/sfx.c` has the three calls (tune, effect, frame); the tunes are named at their places
   (`title`, `briefing`, `calm`, `battle`, `victory`, `defeat`).
@@ -351,7 +354,9 @@ be the same checksum. The emulator case was not run on this PC (the emulator is 
 - **The boxes test** (`make.py warui`, `warui.orders`, `campaign-test.adf`): the say box, the leave box, and the end boxes of a loss
   and a win, in English and Danish (F1 is the test's loss, F2 its win, both with their end box).
 - **CI** writes the screen state to told word 60, the language to 61 and the disk busy flag to 62. The campaign test waits
-  for the screens and pages to be ready before it sends keys. Help wins the war only on the campaign test disk. The 512 KB
+  for the screens and pages to be ready before it sends keys. After a save the title is drawn again (the disk reads of the
+  war places come first), and `ui_menu` flushes the queued keys before it sets word 60; so the save-restart orders wait for
+  the title state (word 60 = 2) before their Up presses. Help wins the war only on the campaign test disk. The 512 KB
   check waits for the memory message's own told state. It uses a test-only bootstrap ROM that reads the player disk
   in DF0 on a vAmiga A500 with 512 KB of chip RAM and no expansion. AROS probes on the same memory setting are
   included for comparison. The artifact includes the pictures and logs.
