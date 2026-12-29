@@ -124,9 +124,11 @@ static void direction(unsigned char dir)
 
 /* Moves the head to cylinder cyl. The head's place is unknown at first: then it goes back to track 0 (and must find it).
    Returns 0, or -1 when track 0 is not found. */
-static int seek(unsigned long cyl)
+static int seek(unsigned long cyl, int guard)
 {
     unsigned long n;
+    if (guard && !(CIAA_PRA & PRA_CHANGE))
+        return -1;
     if (head_cyl == cyl)
         return 0;
     if (head_cyl == 0xFFFFUL) {
@@ -142,16 +144,24 @@ static int seek(unsigned long cyl)
     }
     if (head_cyl > cyl) {
         direction(PRB_DIR);
-        for (n = cyl; n < head_cyl; n++)
+        for (n = cyl; n < head_cyl; n++) {
+            if (guard && !(CIAA_PRA & PRA_CHANGE)) goto changed;
             step();
+        }
     } else {
         direction(0);
-        for (n = head_cyl; n < cyl; n++)
+        for (n = head_cyl; n < cyl; n++) {
+            if (guard && !(CIAA_PRA & PRA_CHANGE)) goto changed;
             step();
+        }
     }
     head_cyl = cyl;
     delay_ms(15);                                             /* the head settles */
-    return 0;
+    if (!guard || (CIAA_PRA & PRA_CHANGE))
+        return 0;
+changed:
+    head_cyl = 0xFFFFUL;
+    return -1;
 }
 
 void (*nox_floppy_poll)(void);        /* called about each millisecond while the DMA reads a track (0: nothing) */
@@ -275,7 +285,7 @@ void nox_floppy_spinning(void)
 
 /* The reader for the loader: track t (cylinder t / 2, head t % 2) decoded into out. The drive is switched on for the call
    and off after it. Returns 0 when all eleven sectors are good, -1 otherwise. */
-static int read_track(unsigned long track, unsigned char *out, unsigned char *got)
+static int read_track(unsigned long track, unsigned char *out, unsigned char *got, int guard)
 {
     unsigned long cyl = track / 2;
     int try, s, good = 0;
@@ -303,7 +313,7 @@ static int read_track(unsigned long track, unsigned char *out, unsigned char *go
     }
     for (try = 0; try < TRIES && good != NOX_SECTORS; try++) {
         t0 = tell_clock();
-        nox_diag[D_SEEK] = (unsigned short)(seek(cyl) == 0);
+        nox_diag[D_SEEK] = (unsigned short)(seek(cyl, guard) == 0);
         nox_time[NOX_T_SEEK] += tell_clock() - t0;
         if (!nox_diag[D_SEEK])
             break;
@@ -335,24 +345,24 @@ static int read_track(unsigned long track, unsigned char *out, unsigned char *go
 int nox_floppy_track(unsigned long track, unsigned char *out)
 {
     unsigned char got[NOX_SECTORS];
-    return read_track(track, out, got);
+    return read_track(track, out, got, 0);
 }
 
 #ifdef NOX_SAVE_WRITE
-int nox_floppy_save_read(unsigned char *out, unsigned char *got)
+int nox_floppy_save_read(unsigned long track, unsigned char *out, unsigned char *got)
 {
     /* A step clears the drive's change latch only if a disk is in it. */
     CIAB_DDRB = 0xFF;
     motor(1);
-    if (head_cyl == SAVE_TRACK / 2 && !(CIAA_PRA & PRA_CHANGE))
+    if (head_cyl == track / 2 && !(CIAA_PRA & PRA_CHANGE))
         head_cyl = 0xFFFFUL;
-    (void)read_track(SAVE_TRACK, out, got);
+    (void)read_track(track, out, got, 0);
     if (!nox_diag[D_READY] || !(nox_diag[D_PRA] & PRA_CHANGE))
         return SAVE_NO_DISK;
     return SAVE_OK;
 }
 
-int nox_floppy_save_write(const unsigned char *data, int second)
+static int write_track(unsigned long track, const unsigned char *data, int second)
 {
     unsigned long start, pointer = (unsigned long)(size_t)raw;
     int result = SAVE_IO;
@@ -361,10 +371,11 @@ int nox_floppy_save_write(const unsigned char *data, int second)
         return SAVE_NO_DISK;
     if (!(CIAA_PRA & PRA_PROTECT))
         return SAVE_PROTECTED;
-    if (!motor_running || head_cyl != SAVE_TRACK / 2 || (prb & (PRB_SEL0 | PRB_SIDE)))
+    if (!motor_running || head_cyl != track / 2 ||
+        (prb & PRB_SEL0) || !!(prb & PRB_SIDE) == (int)(track & 1))
         return SAVE_IO;
 
-    nox_floppy_encode(raw_words, SAVE_TRACK, data, second);
+    nox_floppy_encode(raw_words, track, data, second);
     CUSTOM(REG_DSKLEN) = 0x4000;
     CUSTOM(REG_DMACON) = DSK_EN;
     CUSTOM(REG_ADKCON) = 0x7600;       /* clear precompensation and sync modes, leave audio alone */
@@ -413,5 +424,30 @@ done:
     CUSTOM(REG_DMACON) = DSK_EN;
     CUSTOM(REG_ADKCON) = 0x7000;
     return result;
+}
+
+int nox_floppy_save_write(const unsigned char *data, int second)
+{
+    return write_track(SAVE_TRACK, data, second);
+}
+
+int nox_floppy_war_read(unsigned long track, unsigned char *out, unsigned char *got)
+{
+    if (!(CIAA_PRA & PRA_CHANGE)) return SAVE_NO_DISK;
+    (void)read_track(track, out, got, 1);
+    return nox_diag[D_READY] && (nox_diag[D_PRA] & PRA_CHANGE) ? SAVE_OK : SAVE_NO_DISK;
+}
+
+int nox_floppy_war_write(unsigned long track, const unsigned char *data)
+{
+    if (!(CIAA_PRA & PRA_CHANGE)) return SAVE_NO_DISK;
+    if (!(CIAA_PRA & PRA_PROTECT)) return SAVE_PROTECTED;
+    if (seek(track / 2, 1)) return SAVE_NO_DISK;
+    if (track & 1)
+        port(prb & (unsigned char)~PRB_SIDE);
+    else
+        port(prb | PRB_SIDE);
+    delay_ms(2);
+    return write_track(track, data, 0);
 }
 #endif

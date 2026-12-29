@@ -1,4 +1,4 @@
-MARE NOX 0.1.0 - Amiga
+MARE NOX 0.2.0 - Amiga
 ======================
 
 ENGLISH
@@ -28,6 +28,11 @@ Controls
   - Esc goes back, or leaves a war.
   - Return on Language changes the language. The left and right arrow
     keys change the sound level, and the choices of the free war.
+  - In a war the arrow keys move the map: a tile a press, and on while a
+    key is held. Up and Down scroll the panel's list when the pointer is
+    not on the map.
+  - 1 to 9 call a control group; Ctrl with a number makes one from
+    the chosen units.
   - The title has How to play, in seven pages.
 
 What this version has
@@ -47,9 +52,13 @@ Saving
   - A won mission is saved at once. The language and the sound level are
     saved when you leave the title menu. Continue on the title opens your
     next mission.
-  - A war is not saved in the middle.
+  - In a war, Esc and then Save writes the war to one of two places. On
+    the title, Continue lists the saved places; Continue campaign goes on
+    from your next mission instead. Selection and control groups are not
+    restored: choose the units again.
   - If the disk is protected, missing or the wrong one, the game says so.
-    You can try again, or go on without saving.
+    You can try again, or choose Go on without saving. If the old save in
+    a place cannot be read, Try again may write over it.
   - Do not switch the machine off while the drive's light is on. Two
     copies are kept, so the one before should survive, but this has not
     been tested on a real drive.
@@ -91,6 +100,11 @@ Styring
   - Esc går tilbage, eller forlader krigen.
   - Return på Sprog skifter sprog. Venstre og højre piletast ændrer
     lydstyrken og valgene i den frie krig.
+  - I krigen flytter piletasterne kortet: et felt for hvert tryk, og
+    videre, mens en tast holdes nede. Op og ned ruller listen i panelet,
+    når musen ikke er på kortet.
+  - 1 til 9 kalder en gruppe; Ctrl og et tal gemmer de valgte
+    enheder som en gruppe.
   - Titlen har Sådan spilles det, på syv sider.
 
 Hvad denne version har
@@ -110,9 +124,13 @@ Gemte spil
   - En vunden mission gemmes med det samme. Sprog og lydstyrke gemmes,
     når du forlader titelmenuen. Fortsæt på titlen åbner din næste
     mission.
-  - En krig gemmes ikke undervejs.
+  - I en krig skriver Esc og derefter Gem til en af to pladser.
+    Fortsæt på titlen viser de gemte pladser, og Fortsæt felttog går i
+    stedet videre fra din næste mission. Valgte enheder og kontrolgrupper
+    gemmes ikke: vælg dem igen.
   - Er disketten beskyttet, væk eller den forkerte, siger spillet det. Du
-    kan prøve igen eller fortsætte uden at gemme.
+    kan prøve igen eller vælge Fortsæt uden at gemme. Hvis den gamle
+    gemning på en plads ikke kan læses, kan Prøv igen skrive over den.
   - Sluk ikke maskinen, mens drevets lampe lyser. Der ligger to kopier,
     så den forrige burde overleve, men det er ikke testet på et rigtigt
     drev.

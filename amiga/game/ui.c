@@ -190,7 +190,7 @@ int ui_help(const nox_u8 *s, int n, int page, int pages, const nox_u8 *keys, int
             txt_draw(2 * CHAR_W, y, C_NORMAL, s + start[i], len[i]);
         y += HELP_LINE;
     }
-    klines = txt_wrap(keys, nkeys, 32, kstart, klen, 2);   /* "Esc: back." stays on its line */
+    klines = txt_wrap(keys, nkeys, 32, kstart, klen, 2);   /* "Esc: close." stays on its line */
     for (i = 0; i < klines; i++)
         txt_draw((SCR_W - CHAR_W * klen[i]) / 2, HELP_KEYS_Y + HELP_LINE * i, C_NORMAL, keys + kstart[i], klen[i]);
     x0 = (SCR_W - (8 * (pages - 1) + 5)) / 2;     /* the marks: 5 x 3 dots, 8 apart, centred */

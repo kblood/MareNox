@@ -127,12 +127,15 @@ int save_pick(const unsigned char *a, const unsigned char *b, SaveData *d, unsig
     return 0;
 }
 
-int save_target(const unsigned char *a, const unsigned char *b)
+int save_plan(const unsigned char *a, const unsigned char *b, int read_a, int read_b, int force)
 {
     SaveData d;
     unsigned long na = 0, nb = 0;
-    int ok_a = save_unpack(a, &d, &na);
-    int ok_b = save_unpack(b, &d, &nb);
+    int ok_a, ok_b;
+    if (!force && (!read_a || !read_b))
+        return -1;
+    ok_a = read_a && save_unpack(a, &d, &na);
+    ok_b = read_b && save_unpack(b, &d, &nb);
     if (!ok_a && !ok_b)
         return 0;
     if (!ok_a)
@@ -140,4 +143,9 @@ int save_target(const unsigned char *a, const unsigned char *b)
     if (!ok_b)
         return 1;
     return newer_or_equal(na, nb) ? 1 : 0;
+}
+
+int save_target(const unsigned char *a, const unsigned char *b)
+{
+    return save_plan(a, b, 1, 1, 1);
 }

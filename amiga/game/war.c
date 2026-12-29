@@ -1657,11 +1657,33 @@ void war_redraw(void)
     forget_all();
 }
 
+/* The same at once, for a box that comes right after another one: nothing of the first may stand around it. */
+void war_redraw_now(void)
+{
+    scr_frame();
+    forget_all();
+    redraw();
+}
+
 void war_counts(unsigned long *made, unsigned long *lost)
 {
     *made = war_made;
     *lost = war_lost;
 }
+
+#ifdef NOX_SAVE
+void war_resume_clock(void)
+{
+    last_field = scr_fields();
+    next_tick = war_fields + TICK_FRAMES;
+}
+
+void war_restore_counts(unsigned long made, unsigned long lost)
+{
+    war_made = made;
+    war_lost = lost;
+}
+#endif
 
 int war_get_lang(void)
 {

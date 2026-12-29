@@ -48,7 +48,14 @@ DISK_WORDS = {
     "dk_wrong_disk": {"en": "This is the wrong disk.", "da": "Det er den forkerte disk."},
     "dk_protected": {"en": "The disk is write-protected.", "da": "Disken er skrivebeskyttet."},
     "dk_verify": {"en": "The disk did not read back the save.", "da": "Det gemte spil kunne ikke læses."},
+    "war_slot": {"en": "Save %d", "da": "Plads %d"},
+    "war_campaign": {"en": "Continue campaign", "da": "Fortsæt felttog"},
+    "war_no_save": {"en": "No wars have been saved.", "da": "Der er ingen gemte krige."},
+    "war_read": {"en": "Could not read the saved war.", "da": "Den gemte krig kunne ikke læses."},
+    "war_write": {"en": "Could not save the war.", "da": "Krigen kunne ikke gemmes."},
     "dk_skip_save": {"en": "Go on without saving", "da": "Fortsæt uden at gemme"},
+    "war_old_read": {"en": "The old save in this place could not be read. Try again may write over it.",
+                     "da": "Det gamle gemte spil på pladsen kunne ikke læses. Prøv igen kan skrive over det."},
 }
 
 

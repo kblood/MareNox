@@ -474,6 +474,16 @@ static void replay_input(const struct pnl_setup *setup)
     printf("replay double %d %d\n", x, y);
     pnl_do(x, y, PNL_LEFT);
     pnl_do(x, y, PNL_LEFT | PNL_DBL);
+    /* Ctrl+1 keeps what is chosen as group 1 (the hand passes Ctrl on); Esc lets go; 1 calls the group back. Host only:
+       the Amiga's replay does not carry these keys, and the chosen units are the same again before the attack. */
+    {
+        int chosen = pnl_chosen_count();
+        pnl_key('1', 1);
+        pnl_key(PNL_KEY_ESC, 0);
+        check(chosen > 0 && pnl_chosen_count() == 0, "Esc lets go of the chosen troopers before the group is called");
+        pnl_key('1', 0);
+        check(pnl_chosen_count() == chosen, "1 calls group 1 back: the troopers chosen with Ctrl+1 are chosen again");
+    }
     printf("replay key 20\n");
     pnl_key('a', 0);
     replay_click(200, 152, PNL_RIGHT);

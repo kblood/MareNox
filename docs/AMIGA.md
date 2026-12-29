@@ -1,7 +1,8 @@
 # The Amiga
 
 The game boots from DF0 on an A500 with 512 KB of chip RAM and 512 KB of slow RAM at `$C00000`, or on an A1200.
-An A500 with 512 KB alone shows the memory requirement in English and Danish. GitHub Actions uses free AROS ROMs for the
+The player disk also has a fallback layout for AGA with 1 MB of chip RAM. An A500 with 512 KB alone shows the memory
+requirement in English and Danish. GitHub Actions uses free AROS ROMs for the
 emulator tests. The disk contains no ROM.
 
 ## Toolchain
@@ -20,10 +21,10 @@ entry gives its disk offset, padded length, RAM size, address, the address its p
 | Machine | Chip data | Code, constants, BSS and stack | File buffers |
 | --- | --- | --- | --- |
 | A500 | `$040000` | `$C4A000` | `$C10000–$C49FFF` |
-| A1200 | `$100000` | `$134000` | `$166000–$19FFFF` |
+| A1200 | `$100000` | `$138000` | `$16C000–$1A5FFF` |
+| AGA with 1 MB | `$050000` | `$088000` | `$0BC000–$0F5FFF` |
 
-Both parts are packed on the disk (`disk/lz.py`, as the files are): 154 KB become 115 KB for each machine, so the start reads
-less. The units' and the buildings' pictures (128 KB, 56 KB packed) are not in the program but in four files, `art-*`
+Both program parts use the same disk packing as the files (`disk/lz.py`) so the start reads less. The units' and the buildings' pictures (128 KB, 56 KB packed) are not in the program but in four files, `art-*`
 (`WAR_ART_FILES`): `war_art()` reads them into their room in chip memory while the briefing stands, or at the first war. With
 them in the program the title came at 26.3 s, past the limit of 26 s. The war's test disks keep them in the program. The boot block reserves the chip region with Exec, reads the packed chip part with trackdisk so that it ends just behind
 its own target, and unpacks it in place. The packed CPU-only part is read behind it, into RAM the game later uses for BSS. After
@@ -36,6 +37,8 @@ The A500 checks the expansion with Exec's memory map. With 512 KB, the boot bloc
 the four sectors that contain the message program and its text (a copy that is not packed). The message draws on its own plane and uses a copper list
 to reload the plane pointer each frame.
 
+Before the last ROM calls, the boot block turns the caches off with Exec's `CacheControl` (LVO -648). The 1 MB AGA layout does this as before. The OCS layout does it only when `lib_Version` is 37 or later, because Kickstart 1.3 (exec 34) has no `CacheControl` and must start as before. The check is in `amiga/boot/boot.s`; it has not been run on a real Kickstart 1.3 or on an accelerator with caches.
+
 The bench, view and loader test disks use the single-part linker script. The war and campaign test disks use the same
 two-part linker script as the player disk. The bench writes its results in told words after eight runtime marks.
 
@@ -44,7 +47,8 @@ One file for both machines, 880 KB, DD. `layout.py` says where everything is; `m
 - **Track 0** has the boot block in bytes 0–1023 and the directory in bytes 1024–5119. The directory begins with `MNX1`
   and a four-byte count. Each of up to 127 file entries holds a 16-byte name, disk offset, packed size, unpacked size and
   method (0 stored, 1 packed).
-- The A500's two parts come first, then the A1200's two parts, then the files. Each starts on a 512-byte boundary.
+- The files follow the directory, then come the A500 and A1200 program parts. The player disk has a third program pair
+  for the AGA fallback. Each part starts on a 512-byte boundary.
   `make.py game` reports the packed disk usage and the free space in each memory region.
 - **Files** (`disk/assets.py`, from `pc/pack_story.py`, so the PC and the Amiga have the same story): `palette` (16 colours as OCS
   words `$0RGB`), `pic-00`..`pic-19` (film and story pictures: 160 x 152 dots of the 16 colours, four planes, a row 20 bytes, two
@@ -85,6 +89,7 @@ be off first (the programs do `INTENA` and `DMACON` = `$7FFF`, as tell.c does).
   the sums; `floppy_test` decodes all 160 tracks (11 sectors each, the bytes equal the ADF) and rejects a damaged sector;
   `loader_test` loads the files by name (sizes, sums and bytes), reads a damaged track again, and gives NO_FILE, NO_ROOM and NO_DISK
   where they belong; `unpack_test` checks the unpacker on a packed file.
+- **PC saves** (`disk/test/save_test.c`, `war_save_test.py`, both with sanitizers in CI): `save_test` checks the progress records, the counter, and the first-attempt and forced rules. A record sector that does not read is not written over without `force`. `war_save_test.py` checks the war saves (see *War saves*).
 - **Amiga** (`make.py loader`, `amiga/disk/loadtest.c`, the workflow step "Run the loader in vAmiga"): `loadtest.adf` holds four
   files (`disk/testfiles.py`); the program loads each and tells its status, size and sum (high and low word) as told words 13 to
   28; `make.py check loader` compares them with the PC's, on the A500 and the A1200.
@@ -210,13 +215,20 @@ orders as the profile disks without reading the timer around each part of the re
 
 Use a writable copy of the player disk in DF0. A mission win saves progress. Language and sound changes save together
 when you leave the title menu for another screen or press Esc. A restart restores these settings and the won missions.
-Continue opens the first unwon mission of the side with the longest run of wins. It skips completed sides and breaks ties
-in campaign order.
+**Continue** opens a saved war or **Continue campaign**. With both slots empty it goes directly to the campaign if
+a mission has been won and another is available. The campaign uses the side with the longest run of wins in order,
+skips completed sides and breaks ties in campaign order.
 
-Track 159 is reserved by the disk builder. Sectors 1 and 7 hold the two records. A format mark in sectors 0 and 5 guards
+The title's **Continue** is grey when no mission is open and no save place opens a war (`main.c`: `war_ready`, `any_war`).
+A place opens when its copy reads (SAVE_OK) or is damaged (SAVE_DAMAGED, the player is told). A missing place, a wrong disk
+and an unreadable copy are grey, and the title reads the disk for them only when no mission is open.
+
+Track 159 holds campaign progress and settings. Sectors 1 and 7 hold the two records. A format mark in sectors 0 and 5 guards
 against writing to another disk. The writer reads the track first and checks the mark and the drive's protection signal.
 Each write replaces the invalid or older record. The counter wraps from $FFFFFFFF to 1. The newest valid record wins
 at startup, even when other sectors on the track have a bad MFM checksum.
+
+A record sector that does not read is not written over at the first attempt. The writer reads the track again up to three times (`PROGRESS_TRIES`). If a record sector still does not read, the save stops with a disk error and writes nothing. Only the player's **Try again** may write over it, and then the record that can still be read is kept. The track is written as a whole, so when both records do not read, the forced write replaces the second record too, and both records can be lost. A record that reads but fails its check is replaced as before.
 
 The 68000 writes a revolution of MFM with 140 ns precompensation. The writer starts at the index gap for the first copy
 or at the gap before sector 5 for the second copy. It reaches the replacement before it reaches the previous good copy.
@@ -224,9 +236,78 @@ The write gate is closed after DMA or timeout. All eleven decoded sectors are th
 check applies cuts at every MFM word in both directions. The check models track lengths and splice offsets. It does not
 establish crash behavior for every physical drive, disk, or power-off timing.
 
-The same English and Danish disk prompt offers another attempt or a way back when saving or loading game files fails.
-A retry rereads the directory, so the player can put the game disk back in DF0. A failed asset read can leave a briefing
-without starting a war that has no pictures.
+### War saves
+
+In a mission or free war, press Esc to open the war menu, choose **Save**, then choose either numbered slot. Esc
+first clears any active selection or placement. The game freezes the rules during the menu and disk operations.
+After a restart, **Continue** opens the same slots. A resumed war restores its camera, speed and pause state, unit
+counts, and calm or battle music. The music starts that tune from the beginning. A resumed mission goes directly
+to the battlefield and still counts toward campaign progress when won.
+
+Tracks 151–158 hold two slots, with two copies of up to two tracks per slot. Each copy stores the core's byte
+stream, war display settings, a generation and a CRC32. Repeated-byte runs usually fit in one track. If the
+stream needs two tracks, the writer verifies the raw tail before writing the header track. The reader selects
+the newest valid generation and falls back to the other copy after damage or an interrupted write. The writer
+touches only the older or invalid copy's tracks. Track 150 has the war format mark in sectors 0 and 5. The writer checks it and the drive's disk change and
+write-protection signals before writing. Asset, boot and campaign tracks are outside the war save area.
+
+A copy that does not read on the first attempt is not written over either. The writer reads it up to three times (`WAR_SAVE_TRIES`). If it still does not read, the save returns a disk error and writes nothing. Only the player's **Try again** may write over it. The writer then keeps the copy that can still be read and writes the other one; when neither copy reads, it writes copy 0, and copy 1 is left as it was.
+
+The serialized war (`war_bytes`, 11,232 bytes) stays in chip memory. In the A500's slow memory it would leave 1,104 bytes above the program, below make.py's 12 KB floor, so `make.py game` would stop. With it in chip memory, the arrow keys and the Continue rule took the slow part below the 12 KB floor (by 556 bytes), so the loader's directory (`dir_data`, 4,096 bytes, read only by the CPU) is in chip memory too (`amiga/boot/program2.ld`). `make.py game` then reports 34,092 bytes of chip and 15,828 bytes of slow memory free above the program.
+
+A disk error offers **Try again** and a way back in English or Danish. After a failed save, choose **Go on without
+saving** to return to the same war. A retry rereads the disk, so the player can put the game disk back in DF0.
+
+When the place's old copy does not read, the box says so under "Could not save the war.": "The old save in this place could
+not be read. Try again may write over it." (`campaign_files.py`, `war_old_read`; the Danish line is in the same table). The old
+text, "Could not read the saved war.", stays for a read in **Continue**.
+
+Selection and control groups are not restored. The save holds the war's state (the core's world, and the camera, speed and
+battle state that the host test checks), not the player's choices: the selection, the control groups and a chosen building
+are panel state and are not written. A resumed war starts with nothing chosen and the groups empty.
+
+Run `python amiga/disk/test/war_save_test.py` for the host test. It writes and reopens an ADF with a free war and a
+mission, checks their camera, speed and battle state, and compares the rules checksums immediately after loading and
+after another 200 ticks. It also checks the previous generation after each sector cut in both write directions, an
+unreadable sector, a damaged tail, and write protection. It checks that the other slot and campaign track are intact.
+
+The cases for the retry and force rule and for the write targets:
+- Cuts at every sector of a raw write and of a packed write, in both slots. A packed record fits in sector 0, so the new save reads back once sector 0 is written; the test checks that the packed record fits.
+- An unreadable newer copy (packed or raw) and an unreadable raw tail are not written over without **Try again**. A transient read error is retried; `WAR_SAVE_TRIES` failed reads give a disk error and write nothing.
+- A write that reports success but stores nothing, or other bytes, gives SAVE_VERIFY.
+- A damaged copy and a blank copy give SAVE_DAMAGED and SAVE_MISSING, and the write goes to that copy.
+
+The program takes one case name as its second argument (`cuts`, `cut_raw_slot2`, `cut_packed`, `unreadable`, `unreadable_tail`, `retries`, `verify`, `damaged_missing`) and runs only that case. Without one it runs them all.
+
+The emulator case for a war saved in the middle (`test_emulator.py`, `save_war_reboot`, A500 with 1 MB, GitHub only, three
+runs): Esc, then Save and Save 1 in the first mission of Quorum in English, and the disk is exported. The checksum on that
+disk is read from the newer copy's head (`MNW1`, the generation in bytes 4 to 7, the core checksum in bytes 25 and 26). A
+second run saves again on a fresh copy and waits for told word 99 (`TELL_WAR_SAVED`) to be that checksum. A third run starts
+from the exported disk, takes the title's **Continue** and then **Save 1**, and waits for told word 100 (`TELL_WAR_LOADED`) to
+be the same checksum. The emulator case was not run on this PC (the emulator is for GitHub only).
+
+### On the machine
+
+1. Build with `python amiga/make.py game`. Boot a writable copy of `amiga/built/mare-nox-amiga.adf` in DF0 on the
+   1 MB A500 and the AGA system. Use a separate writable copy for each machine.
+2. In English, start **Free war**. Make some orders, move the camera away from the starting base, press `=` to
+   raise the speed, then press `P` to pause. Open Esc → **Save** → **Save 1**. Wait for the confirmation.
+   Power off, boot the same disk, and choose **Continue** → **Save 1**. Check the camera, game clock, units,
+   pause and music. Press `P` to resume and check the previous speed. With a hardware monitor, read the
+   16-bit big-endian word at `told + 198` before power-off and at `told + 200` after Continue. The values
+   must match. Find `told` in the matching player ELF with `m68k-amiga-elf-nm`.
+3. Return to the title, switch to Danish, and start an unlocked mission. Move the camera, change speed and
+   save to **Plads 2**. If the music is in its battle section, save then to check that section on reload.
+   Power off, boot, and use **Fortsæt** → **Plads 2**. Check that the briefing is skipped, the objective and
+   speed are right, and the same slot can still be saved. If possible, finish the mission and check its won
+   status after another boot. Confirm that slot 1 still opens the free war.
+4. Use a write-protected copy in DF0 and try to replace either slot during a war in each language.
+   Check the write-protected message and choose to go on without saving. Check that orders and ticks still run.
+   Repeat with DF0 empty so the read fails. Reinsert the game disk before retrying or loading more files.
+5. On an expendable copy, save the same slot twice at visibly different game times. Start a third save to that
+   slot and interrupt the write by cutting power or ejecting the image during the drive's write. After boot,
+   check the selected slot is the last verified war or the complete replacement. Check the other slot and
+   campaign progress too. Repeat when the alternate copy is the next target.
 
 ## The game (step 3): title, campaign, free war (`amiga/game/`, campaign)
 - Three disks from `make.py game`: `war-check.adf` (the war test of the section above, `-DWAR_TEST`), `campaign-test.adf`
@@ -249,8 +330,16 @@ without starting a war that has no pictures.
   lines are on the message area. Esc asks "Leave the war?" (Go on is the first choice). A war ends in a box with Victory or
   Defeat, the time, the units made and lost, the reason (a lost one), and Next, Try again, To missions or Go on. A free war
   gives its tips for two minutes (the first free war only). Shots that hit and blasts flash the tile (at most six at a time).
-  Words come from `pc/words.toml` only. Not yet: the save row of the leave box, the building steps, the won mission's say.
-- **Progress** is saved to the game disk. Continue opens the next mission of the side with the most wins in order.
+  Most words come from `pc/words.toml`. Disk-specific words are in `disk/campaign_files.py`. The building steps and the won mission's say are pending.
+- **Progress and wars** are saved to the game disk. Continue can open either saved war or the next campaign mission.
+- **Keys in a war** (`game/hand.c`, `game/input.c`): the arrow keys move the map one tile a press, and on while the key is held
+  (after `ARROW_FIRST` 12 pictures, then a tile every `ARROW_STEP` 4). `in_held` is set by a key's press and cleared by its
+  key-up code; it does not read the key queue, so a key still down stays down after a box has taken the queued presses. The
+  map moves while the war is paused too. Up and Down move the panel's list instead while the pointer is off the map, since
+  the list has no other keys. The play test keeps the keys as they were: its replay does not move the camera for them.
+  The digits 1 to 9 call a control group, and Ctrl held with a digit makes one from the chosen units, as on the PC: hand.c
+  passes `in_held(KEY_CTRL)` (raw code $63) to `pnl_key`. The host panel test checks that group 1 keeps and calls the
+  chosen troopers; the emulator's orders cannot hold Ctrl, so the key itself is checked only by reading the code.
 - **The story** (`game/scene.c`): pictures, words, waits, the choices and the music call; the parts, faces, stars and effects (see below).
 - **Sound**: `game/sfx.c` has the three calls (tune, effect, frame); the tunes are named at their places
   (`title`, `briefing`, `calm`, `battle`, `victory`, `defeat`).
@@ -265,7 +354,9 @@ without starting a war that has no pictures.
 - **The boxes test** (`make.py warui`, `warui.orders`, `campaign-test.adf`): the say box, the leave box, and the end boxes of a loss
   and a win, in English and Danish (F1 is the test's loss, F2 its win, both with their end box).
 - **CI** writes the screen state to told word 60, the language to 61 and the disk busy flag to 62. The campaign test waits
-  for the screens and pages to be ready before it sends keys. Help wins the war only on the campaign test disk. The 512 KB
+  for the screens and pages to be ready before it sends keys. After a save the title is drawn again (the disk reads of the
+  war places come first), and `ui_menu` flushes the queued keys before it sets word 60; so the save-restart orders wait for
+  the title state (word 60 = 2) before their Up presses. Help wins the war only on the campaign test disk. The 512 KB
   check waits for the memory message's own told state. It uses a test-only bootstrap ROM that reads the player disk
   in DF0 on a vAmiga A500 with 512 KB of chip RAM and no expansion. AROS probes on the same memory setting are
   included for comparison. The artifact includes the pictures and logs.

@@ -1,8 +1,8 @@
 /* The saved progress on the game's disk (save.c): the won missions, the language and the sound. Plain C89, the same code on the
    PC and the 68000. The record is written twice, in two sectors of one track of its own: a cut write damages one sector, the
    other keeps the last good record. */
-#ifndef NOX_SAVE_H
-#define NOX_SAVE_H
+#ifndef AMIGA_PROGRESS_SAVE_H
+#define AMIGA_PROGRESS_SAVE_H
 
 #define SAVE_SECTOR 512             /* one copy is one sector of the track */
 #define SAVE_SIDES 3                /* the three sides of the campaign */
@@ -14,7 +14,7 @@
 #define SAVE_MARK_SECOND 5
 #define SAVE_MARK "MARE NOX SAVE 1"
 
-enum { SAVE_OK, SAVE_NO_DISK, SAVE_WRONG_DISK, SAVE_PROTECTED, SAVE_IO, SAVE_VERIFY };
+enum { SAVE_OK, SAVE_NO_DISK, SAVE_WRONG_DISK, SAVE_PROTECTED, SAVE_IO, SAVE_VERIFY, SAVE_MISSING, SAVE_DAMAGED };
 
 typedef struct {
     unsigned char won[SAVE_SIDES][SAVE_MISSIONS];   /* 1 when the mission is won */
@@ -34,5 +34,10 @@ int save_pick(const unsigned char *a, const unsigned char *b, SaveData *d, unsig
 
 /* The copy the next write goes to: an invalid one first, else the older one, so the newest good copy is never the target. */
 int save_target(const unsigned char *a, const unsigned char *b);
+
+/* save_target with the reads known: read_a and read_b are 0 when that sector did not read (its bytes are then not used).
+   A copy that did not read may hold the newest record, so the answer is -1 (nothing may be written) unless force is 1,
+   the player's Try again. Otherwise the answer is save_target's, with the unread copy taken as invalid. */
+int save_plan(const unsigned char *a, const unsigned char *b, int read_a, int read_b, int force);
 
 #endif

@@ -1,4 +1,4 @@
-MARE NOX 0.1.0 - Commodore 64
+MARE NOX 0.2.0 - Commodore 64
 =============================
 
 ENGLISH
