@@ -35,4 +35,9 @@ int save_pick(const unsigned char *a, const unsigned char *b, SaveData *d, unsig
 /* The copy the next write goes to: an invalid one first, else the older one, so the newest good copy is never the target. */
 int save_target(const unsigned char *a, const unsigned char *b);
 
+/* save_target with the reads known: read_a and read_b are 0 when that sector did not read (its bytes are then not used).
+   A copy that did not read may hold the newest record, so the answer is -1 (nothing may be written) unless force is 1,
+   the player's Try again. Otherwise the answer is save_target's, with the unread copy taken as invalid. */
+int save_plan(const unsigned char *a, const unsigned char *b, int read_a, int read_b, int force);
+
 #endif

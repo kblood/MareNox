@@ -170,18 +170,31 @@ static int read_copy(const WarSaveDisk *disk, int track, WarSave *info, unsigned
     return SAVE_OK;
 }
 
-/* Reading a copy can overwrite the bytes of a previously checked copy. Return
-   which copy won so a reader can fetch it again if needed. */
+/* A copy that does not read may be a sector that fails once: it is read again, up to WAR_SAVE_TRIES reads. */
+static int read_copy_tries(const WarSaveDisk *disk, int track, WarSave *info, unsigned char *bytes,
+                           unsigned short *size, unsigned long *generation)
+{
+    int r, n;
+    for (n = 1;; n++) {
+        r = read_copy(disk, track, info, bytes, size, generation);
+        if (r != SAVE_IO || n == WAR_SAVE_TRIES) return r;
+    }
+}
+
+/* Reads both copies. first and second get their status (SAVE_OK, SAVE_IO, SAVE_MISSING, SAVE_DAMAGED, or the disk's
+   error). Returns SAVE_OK when one copy is valid: the newer one, with latest 1 for copy 1 and 0 for copy 0. Reading copy
+   1 can overwrite the bytes of copy 0, so a reader fetches copy 0 again when it is the one picked. */
 static int pick(const WarSaveDisk *disk, int slot, WarSave *info, unsigned char *bytes,
-                unsigned short *size, unsigned long *generation, int *latest, int *second_status)
+                unsigned short *size, unsigned long *generation, int *latest, int *first, int *second)
 {
     unsigned long a = 0, b = 0;
     int r, s;
-    r = read_copy(disk, track_for(slot, 0), info, bytes, size, &a);
+    r = read_copy_tries(disk, track_for(slot, 0), info, bytes, size, &a);
+    *first = r;
     if (r == SAVE_NO_DISK || r == SAVE_WRONG_DISK) return r;
-    s = read_copy(disk, track_for(slot, 1), info, bytes, size, &b);
+    s = read_copy_tries(disk, track_for(slot, 1), info, bytes, size, &b);
+    *second = s;
     if (s == SAVE_NO_DISK || s == SAVE_WRONG_DISK) return s;
-    *second_status = s;
     if (s == SAVE_OK && (r != SAVE_OK || (a != b && ((b - a) & 0xFFFFFFFFUL) < 0x80000000UL))) {
         *generation = b;
         *latest = 1;
@@ -197,11 +210,11 @@ static int pick(const WarSaveDisk *disk, int slot, WarSave *info, unsigned char 
 
 int war_save_read(const WarSaveDisk *disk, int slot, WarSave *info, unsigned char *bytes, unsigned short *size)
 {
-    unsigned long generation;
-    int latest, second_status;
-    int r = pick(disk, slot, info, bytes, size, &generation, &latest, &second_status);
-    if (r == SAVE_OK && !latest && second_status != SAVE_MISSING)
-        r = read_copy(disk, track_for(slot, 0), info, bytes, size, &generation);
+    unsigned long generation = 0;
+    int latest = 1, first = SAVE_MISSING, second = SAVE_MISSING;
+    int r = pick(disk, slot, info, bytes, size, &generation, &latest, &first, &second);
+    if (r == SAVE_OK && !latest && second != SAVE_MISSING)
+        r = read_copy_tries(disk, track_for(slot, 0), info, bytes, size, &generation);
     return r;
 }
 
@@ -223,19 +236,31 @@ static void clear_tail(unsigned char *track, unsigned int from)
     while (from < NOX_TRACK_BYTES) track[from++] = 0;
 }
 
+/* The copy the next write goes to. A valid copy is never the target while the other one is valid too: the older one is
+   written. Otherwise a copy that is not valid is (missing or damaged), and an unreadable one only when the other copy
+   cannot be written instead (forced). */
+static int target_copy(int first, int second, int latest)
+{
+    if (first == SAVE_OK && second == SAVE_OK) return !latest;
+    if (first == SAVE_OK) return 1;
+    if (second == SAVE_OK) return 0;
+    return first == SAVE_IO && second != SAVE_IO ? 1 : 0;
+}
+
 int war_save_write(const WarSaveDisk *disk, int slot, const WarSave *info, unsigned char *bytes,
-                   unsigned short (*fill)(unsigned char *))
+                   unsigned short (*fill)(unsigned char *), int force)
 {
     WarSave previous;
     unsigned char *head = disk->track;
     unsigned long generation = 0;
     unsigned short size;
     unsigned int packed, first;
-    int latest = 1, second_status, target, r;
+    int latest = 1, first_status = SAVE_MISSING, second_status = SAVE_MISSING, target, r;
 
-    r = pick(disk, slot, &previous, bytes, &size, &generation, &latest, &second_status);
-    if (r != SAVE_OK && r != SAVE_MISSING && r != SAVE_DAMAGED) return r;
-    target = track_for(slot, !latest);
+    r = pick(disk, slot, &previous, bytes, &size, &generation, &latest, &first_status, &second_status);
+    if (r == SAVE_NO_DISK || r == SAVE_WRONG_DISK) return r;
+    if (!force && (first_status == SAVE_IO || second_status == SAVE_IO)) return SAVE_IO;
+    target = track_for(slot, target_copy(first_status, second_status, latest));
     generation = (generation + 1) & 0xFFFFFFFFUL;
     if (!generation) generation = 1;
     size = fill(bytes);

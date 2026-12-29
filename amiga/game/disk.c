@@ -147,6 +147,19 @@ static int read_progress_track(unsigned char *track, unsigned char *got)
     return read_marked_track(SAVE_TRACK, track, got, mark, sizeof mark);
 }
 
+#define PROGRESS_TRIES 3             /* reads of the track while a record sector does not read (a sector can fail once) */
+
+static int read_progress_tries(unsigned char *track, unsigned char *got)
+{
+    int r, n;
+    for (n = 1;; n++) {
+        r = read_progress_track(track, got);
+        if (n == PROGRESS_TRIES) return r;
+        if (r == SAVE_OK && got[SAVE_FIRST] && got[SAVE_SECOND]) return r;
+        if (r != SAVE_OK && r != SAVE_IO) return r;
+    }
+}
+
 static void clean_sector(unsigned char *to)
 {
     int i;
@@ -174,7 +187,7 @@ int dk_progress_read(SaveData *progress, int *found)
     int r, slot;
     *found = 0;
     told[TELL_BUSY] = 1;
-    r = read_progress_track(track, got);
+    r = read_progress_tries(track, got);
     if (r == SAVE_OK) {
         clean_invalid(track, got);
         *found = save_pick(track + SAVE_FIRST * SAVE_SECTOR, track + SAVE_SECOND * SAVE_SECTOR,
@@ -184,7 +197,8 @@ int dk_progress_read(SaveData *progress, int *found)
     return r;
 }
 
-int dk_progress_write(const SaveData *progress)
+/* force is 1 after the player's Try again: only then may a record sector that did not read be written over. */
+int dk_progress_write(const SaveData *progress, int force)
 {
     static const unsigned char mark[] = SAVE_MARK;
     unsigned char *track = nox_load_scratch();
@@ -195,11 +209,15 @@ int dk_progress_write(const SaveData *progress)
     int slot, target, i, j, r;
 
     told[TELL_BUSY] = 1;
-    r = read_progress_track(track, got);
+    r = read_progress_tries(track, got);
     if (r != SAVE_OK) goto done;
+    target = save_plan(a, b, got[SAVE_FIRST], got[SAVE_SECOND], force);
+    if (target < 0) {
+        r = SAVE_IO;                 /* a record did not read: it may be the newest, so nothing is written over it yet */
+        goto done;
+    }
     clean_invalid(track, got);
     (void)save_pick(a, b, &previous, &count, &slot);
-    target = save_target(a, b);
     count = (count + 1) & 0xFFFFFFFFUL;
     if (!count) count = 1;
     save_pack(progress, count, next);
@@ -245,6 +263,8 @@ done:
 #endif
 
 #ifdef NOX_SAVE
+/* The serialized war (11 KB). It stays in chip memory: in the A500's slow memory it would leave less than make.py's 12 KB
+   floor there (memory_report), so the build would fail. */
 static unsigned char war_bytes[WAR_SAVE_ROOM] __attribute__((section(".chip.bss")));
 static unsigned short war_size, war_at;
 
@@ -310,12 +330,12 @@ int dk_war_load(const WarSave *info, const nox_u8 *rules)
     return SAVE_OK;
 }
 
-int dk_war_write(int slot, const WarSave *info)
+int dk_war_write(int slot, const WarSave *info, int force)
 {
     WarSaveDisk disk;
     int r = open_war_disk(&disk);
     if (r == SAVE_OK)
-        r = war_save_write(&disk, slot, info, war_bytes, fill_war);
+        r = war_save_write(&disk, slot, info, war_bytes, fill_war, force);
     progress_done();
     if (r == SAVE_OK)
         told[TELL_WAR_SAVED] = info->checksum;

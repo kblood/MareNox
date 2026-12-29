@@ -214,7 +214,7 @@ static void save_war(int mission)
     nox_u8 names[WAR_SAVE_SLOTS][32];   /* txt_format keeps 12 of them free for a number */
     WarSave info;
     unsigned long made, lost;
-    int i, slot, status;
+    int i, slot, status, force;
     head.s = txt_word(AW_M_SAVE_HEAD, war_get_lang(), &head.n);
     head.colour = PC_CYAN2;
     for (i = 0; i < WAR_SAVE_SLOTS; i++) {
@@ -235,9 +235,11 @@ static void save_war(int mission)
     info.y = (unsigned char)cam_y;
     info.speed = (unsigned char)(pnl_running_speed() | (pnl_speed() ? 0 : WAR_SAVE_PAUSED));
     info.battle = (unsigned char)sfx_battle_left();
+    force = 0;
     for (;;) {
-        status = dk_war_write(slot, &info);
+        status = dk_war_write(slot, &info, force);
         if (!save_result(status, slot)) return;
+        if (status == SAVE_IO) force = 1;     /* Try again after an unreadable copy: the player allows writing over it */
         dk_retry_disk();
     }
 }

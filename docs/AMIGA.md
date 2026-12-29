@@ -37,6 +37,8 @@ The A500 checks the expansion with Exec's memory map. With 512 KB, the boot bloc
 the four sectors that contain the message program and its text (a copy that is not packed). The message draws on its own plane and uses a copper list
 to reload the plane pointer each frame.
 
+Before the last ROM calls, the boot block turns the caches off with Exec's `CacheControl` (LVO -648). The 1 MB AGA layout does this as before. The OCS layout does it only when `lib_Version` is 37 or later, because Kickstart 1.3 (exec 34) has no `CacheControl` and must start as before. The check is in `amiga/boot/boot.s`; it has not been run on a real Kickstart 1.3 or on an accelerator with caches.
+
 The bench, view and loader test disks use the single-part linker script. The war and campaign test disks use the same
 two-part linker script as the player disk. The bench writes its results in told words after eight runtime marks.
 
@@ -87,6 +89,7 @@ be off first (the programs do `INTENA` and `DMACON` = `$7FFF`, as tell.c does).
   the sums; `floppy_test` decodes all 160 tracks (11 sectors each, the bytes equal the ADF) and rejects a damaged sector;
   `loader_test` loads the files by name (sizes, sums and bytes), reads a damaged track again, and gives NO_FILE, NO_ROOM and NO_DISK
   where they belong; `unpack_test` checks the unpacker on a packed file.
+- **PC saves** (`disk/test/save_test.c`, `war_save_test.py`, both with sanitizers in CI): `save_test` checks the progress records, the counter, and the first-attempt and forced rules. A record sector that does not read is not written over without `force`. `war_save_test.py` checks the war saves (see *War saves*).
 - **Amiga** (`make.py loader`, `amiga/disk/loadtest.c`, the workflow step "Run the loader in vAmiga"): `loadtest.adf` holds four
   files (`disk/testfiles.py`); the program loads each and tells its status, size and sum (high and low word) as told words 13 to
   28; `make.py check loader` compares them with the PC's, on the A500 and the A1200.
@@ -216,6 +219,8 @@ against writing to another disk. The writer reads the track first and checks the
 Each write replaces the invalid or older record. The counter wraps from $FFFFFFFF to 1. The newest valid record wins
 at startup, even when other sectors on the track have a bad MFM checksum.
 
+A record sector that does not read is not written over at the first attempt. The writer reads the track again up to three times (`PROGRESS_TRIES`). If a record sector still does not read, the save stops with a disk error and writes nothing. Only the player's **Try again** writes over it, and then the record that can still be read is kept. A record that reads but fails its check is replaced as before.
+
 The 68000 writes a revolution of MFM with 140 ns precompensation. The writer starts at the index gap for the first copy
 or at the gap before sector 5 for the second copy. It reaches the replacement before it reaches the previous good copy.
 The write gate is closed after DMA or timeout. All eleven decoded sectors are then compared with the data sent. The host
@@ -237,6 +242,10 @@ the newest valid generation and falls back to the other copy after damage or an 
 touches only the older or invalid copy's tracks. Track 150 has the war format mark in sectors 0 and 5. The writer checks it and the drive's disk change and
 write-protection signals before writing. Asset, boot and campaign tracks are outside the war save area.
 
+A copy that does not read on the first attempt is not written over either. The writer reads it up to three times (`WAR_SAVE_TRIES`). If it still does not read, the save returns a disk error and writes nothing. Only the player's **Try again** writes over it. The writer then keeps the copy that can still be read and writes the other one.
+
+The serialized war (`war_bytes`, 11,232 bytes) stays in chip memory. In the A500's slow memory it would leave 1,104 bytes above the program, below make.py's 12 KB floor, so `make.py game` would stop. With it in chip memory, `make.py game` reports 38,188 bytes of chip and 12,336 bytes of slow memory free above the program.
+
 A disk error offers **Try again** and a way back in English or Danish. After a failed save, choose **Go on without
 saving** to return to the same war. A retry rereads the disk, so the player can put the game disk back in DF0.
 
@@ -244,6 +253,14 @@ Run `python amiga/disk/test/war_save_test.py` for the host test. It writes and r
 mission, checks their camera, speed and battle state, and compares the rules checksums immediately after loading and
 after another 200 ticks. It also checks the previous generation after each sector cut in both write directions, an
 unreadable sector, a damaged tail, and write protection. It checks that the other slot and campaign track are intact.
+
+The cases for the retry and force rule and for the write targets:
+- Cuts at every sector of a raw write and of a packed write, in both slots. A packed record fits in sector 0, so the new save reads back once sector 0 is written; the test checks that the packed record fits.
+- An unreadable newer copy (packed or raw) and an unreadable raw tail are not written over without **Try again**. A transient read error is retried; `WAR_SAVE_TRIES` failed reads give a disk error and write nothing.
+- A write that reports success but stores nothing, or other bytes, gives SAVE_VERIFY.
+- A damaged copy and a blank copy give SAVE_DAMAGED and SAVE_MISSING, and the write goes to that copy.
+
+The program takes one case name as its second argument (`cuts`, `cut_raw_slot2`, `cut_packed`, `unreadable`, `unreadable_tail`, `retries`, `verify`, `damaged_missing`) and runs only that case. Without one it runs them all.
 
 ### On the machine
 

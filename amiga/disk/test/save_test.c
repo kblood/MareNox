@@ -267,6 +267,43 @@ static void test_track_cut(int target, unsigned int circumference, int drift)
     CHECK(memcmp(data, back, sizeof data) == 0, "whole track reads back byte for byte");
 }
 
+/* A record sector that did not read is not written over at the first attempt (-1): it may hold the newest record. Its
+   bytes are taken as empty only after the player's retry (force 1). */
+static void test_unread_copy(void)
+{
+    SaveData old, new_;
+    unsigned char a[SAVE_SECTOR], b[SAVE_SECTOR], blank[SAVE_SECTOR];
+    random_record(&old);
+    random_record(&new_);
+    save_pack(&old, 6UL, a);
+    save_pack(&new_, 7UL, b);
+    zero_sector(blank);
+    CHECK(save_plan(a, b, 1, 1, 0) == 0, "two read copies: the older (slot 0) is the target, as before");
+    CHECK(save_plan(b, a, 1, 1, 0) == 1, "two read copies: the older (slot 1) is the target, as before");
+    CHECK(save_plan(a, b, 1, 0, 0) == -1, "copy 1 did not read: nothing is written at the first attempt");
+    CHECK(save_plan(a, b, 0, 1, 0) == -1, "copy 0 did not read: nothing is written at the first attempt");
+    CHECK(save_plan(a, b, 0, 0, 0) == -1, "neither copy read: nothing is written at the first attempt");
+    CHECK(save_plan(a, blank, 1, 0, 1) == 1, "copy 1 did not read, forced: copy 1 is the target");
+    CHECK(save_plan(blank, b, 0, 1, 1) == 0, "copy 0 did not read, forced: copy 0 is the target");
+    CHECK(save_plan(a, b, 0, 0, 1) == 0, "neither read, forced: copy 0 is the target");
+    CHECK(save_plan(a, b, 1, 1, 1) == save_target(a, b), "a forced plan with both read is save_target");
+}
+
+/* The newest record sits in a sector that did not read (copy 1 holds counter 7, copy 0 counter 6). The plan must not
+   overwrite copy 1 at the first attempt, though copy 0 looks like the only valid one. */
+static void test_newest_unread(void)
+{
+    SaveData old, new_;
+    unsigned char a[SAVE_SECTOR], b[SAVE_SECTOR], zero[SAVE_SECTOR];
+    random_record(&old);
+    random_record(&new_);
+    save_pack(&old, 6UL, a);
+    save_pack(&new_, 7UL, b);
+    zero_sector(zero);
+    CHECK(save_plan(a, zero, 1, 0, 0) == -1, "the newest copy did not read: it is not written over at the first attempt");
+    CHECK(save_plan(a, zero, 1, 0, 1) == 1, "the newest copy did not read, forced: it is the target");
+}
+
 int main(void)
 {
     test_round_trip();
@@ -282,6 +319,8 @@ int main(void)
     test_track_cut(1, 6250, 0);
     test_track_cut(0, 6334, -30);
     test_track_cut(1, 6334, 30);
+    test_unread_copy();
+    test_newest_unread();
     printf("save test: %d checks, %d failed\n", checks, failed);
     return failed ? 1 : 0;
 }

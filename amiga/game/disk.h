@@ -38,13 +38,15 @@ extern int (*dk_retry)(int error);
 
 /* Load returns the disk status and sets found when a record passed its checksum. */
 int dk_progress_read(SaveData *progress, int *found);
-int dk_progress_write(const SaveData *progress);
+/* A write over a record that did not read needs force 1, the player's Try again; else it returns SAVE_IO and writes nothing. */
+int dk_progress_write(const SaveData *progress, int force);
 
 #ifdef NOX_SAVE
 /* Reading leaves the serialized core in memory until the next war save access. */
 int dk_war_read(int slot, WarSave *info);
 int dk_war_load(const WarSave *info, const nox_u8 *rules);
-int dk_war_write(int slot, const WarSave *info);
+/* force as in war_save_write (war_save.h): 1 after the player's Try again. */
+int dk_war_write(int slot, const WarSave *info, int force);
 #endif
 
 #endif

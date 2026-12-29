@@ -63,10 +63,12 @@ allocated:
         cmpa.l  #0x100000,%a3
         beq.s   caches
         cmpa.l  #0x50000,%a3             | the same caches on the 1 MB AGA layout
-        bne.s   takeover
+        beq.s   caches
+        cmpi.w  #37,20(%a6)              | the OCS layout: a 68020 or 68030 accelerator may have caches. CacheControl is in
+        blt.s   takeover                 | exec 37 and later (lib_Version at 20); Kickstart 1.3 (exec 34) has no such call
 caches: moveq   #0,%d0
         moveq   #-1,%d1
-        jsr     -648(%a6)               | CacheControl: turn off caches on the A1200
+        jsr     -648(%a6)               | CacheControl: turn off the caches (the floppy's DMA reads what the CPU wrote)
 takeover:
         jsr     -120(%a6)               | Disable: there are no more ROM calls
         jsr     -150(%a6)               | SuperState: the game installs its own interrupt vector

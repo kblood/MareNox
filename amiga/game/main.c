@@ -167,18 +167,19 @@ static int disk_problem(int status, int saving)
 static void save_progress(void)
 {
     SaveData progress;
-    int side, k, r;
+    int side, k, r, force = 0;
     for (side = 0; side < SAVE_SIDES; side++)
         for (k = 0; k < SAVE_MISSIONS; k++)
             progress.won[side][k] = won[side][k];
     progress.lang = (nox_u8)lang;
     progress.sound = (nox_u8)sfx_volume();
     do {
-        r = dk_progress_write(&progress);
+        r = dk_progress_write(&progress, force);
         if (r == SAVE_OK) {
             told[TELL_SAVE_COUNT]++;
             return;
         }
+        if (r == SAVE_IO) force = 1;     /* Try again after an unreadable record: the player allows writing over it */
     } while (disk_problem(r, 1));
 }
 
