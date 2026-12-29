@@ -308,25 +308,52 @@ static void fx_draw(int tx, int ty)
         blit_cookie(fx_mask, ((PC_AMBER1 >> p) & 1) ? fx_mask : zero16, cell(p, tx, ty), 0);
 }
 
-/* The box round the places (their frames' squares), set by pl_bounds() for each redraw: a tile outside it has no frame. */
-static int pl_x0, pl_x1, pl_y0, pl_y1;
+/* The blink's marks of one window row, set by frame_row() for each redraw: a goal frame's edge, the red edge, the alarm dot. */
+#define FR_FRAME 1
+#define FR_LOSE 2
+#define FR_ALARM 4
+static nox_u8 row_fr[WIN_W];
 
-static void pl_bounds(void)
+/* The frames of the places and the alarm on the window row y (only while the blink is on). A place's square of radius r: its
+   top and bottom edges are whole rows, its sides are two tiles on each other row. */
+static void frame_row(int y)
 {
-    int i;
-    pl_x0 = pl_y0 = 0x7FFF;                      /* no places: the box is empty */
-    pl_x1 = pl_y1 = -1;
+    int i, wx;
+
+    for (wx = 0; wx < WIN_W; wx++)
+        row_fr[wx] = 0;
+    if (!blink_on)
+        return;
     for (i = 0; i < pl_n; i++) {
-        int x0 = pl_x[i] - pl_r[i], x1 = pl_x[i] + pl_r[i], y0 = pl_y[i] - pl_r[i], y1 = pl_y[i] + pl_r[i];
-        if (x0 < pl_x0) pl_x0 = x0;
-        if (x1 > pl_x1) pl_x1 = x1;
-        if (y0 < pl_y0) pl_y0 = y0;
-        if (y1 > pl_y1) pl_y1 = y1;
+        int r = pl_r[i], dy = y - pl_y[i], ax, bits = FR_FRAME | (pl_lose[i] ? FR_LOSE : 0);
+        if (dy < 0)
+            dy = -dy;
+        if (dy > r)
+            continue;
+        if (dy == r) {
+            for (ax = pl_x[i] - r; ax <= pl_x[i] + r; ax++) {
+                wx = ax - cam_x;
+                if (wx >= 0 && wx < WIN_W)
+                    row_fr[wx] |= (nox_u8)bits;
+            }
+        } else {
+            wx = pl_x[i] - r - cam_x;
+            if (wx >= 0 && wx < WIN_W)
+                row_fr[wx] |= (nox_u8)bits;
+            wx = pl_x[i] + r - cam_x;
+            if (wx >= 0 && wx < WIN_W)
+                row_fr[wx] |= (nox_u8)bits;
+        }
+    }
+    if (alarm_on && y == alarm_y) {
+        wx = alarm_x - cam_x;
+        if (wx >= 0 && wx < WIN_W)
+            row_fr[wx] |= FR_ALARM;
     }
 }
 
 /* The key of a tile of the window: what it shows now. Equal keys show the same picture. */
-static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsigned long step)
+static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsigned long step, nox_u8 fr)
 {
     nox_u8 fog = fog_row[x >> NOX_FS];
     nox_u8 occ;
@@ -348,22 +375,12 @@ static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsign
                 k |= K_SEL;
         }
     }
-    if (blink_on) {
-        int i;
-        if (x >= pl_x0 && x <= pl_x1 && y >= pl_y0 && y <= pl_y1) {
-            for (i = 0; i < pl_n; i++) {
-                int dx = x - pl_x[i], dy = y - pl_y[i], r = pl_r[i];
-                int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
-                if (ax <= r && ay <= r && (ax == r || ay == r)) {
-                    k |= K_FRAME;
-                    if (pl_lose[i])
-                        k |= K_LOSE;
-                }
-            }
-        }
-        if (alarm_on && x == alarm_x && y == alarm_y)
-            k |= K_ALARM;
-    }
+    if (fr & FR_FRAME)
+        k |= K_FRAME;
+    if (fr & FR_LOSE)
+        k |= K_LOSE;
+    if (fr & FR_ALARM)
+        k |= K_ALARM;
     if (fx_live && fx_at(x, y))
         k |= K_FX;
     if (place_state) {
@@ -474,14 +491,14 @@ static int redraw(void)
     blink_mm_drawn = blink_on;
     find_place_state();
     fx_count();
-    pl_bounds();
     for (ty = 0; ty < WIN_H; ty++) {
         int y = cam_y + ty;
         nox_u16 t = NOX_TILE(cam_x, y);
         const nox_u8 *fog_row = &s_fog[0][NOX_CELL(0, y)];
+        frame_row(y);
         for (tx = 0; tx < WIN_W; tx++, t++, last++) {
             unsigned long before = PROFILE_CLOCK();
-            unsigned long k = want(t, cam_x + tx, y, fog_row, step);
+            unsigned long k = want(t, cam_x + tx, y, fog_row, step, row_fr[tx]);
             PROFILE_ADD(PROFILE_SCAN, before);
             if (k != *last) {
                 draw(tx, ty, k);
