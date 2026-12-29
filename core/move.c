@@ -322,6 +322,8 @@ NOX_LATE void unit_away(u8 u)
         if (u_mode[u] == NOX_UNDER && !u_stuck[u]) {
             u_stuck[u] = 1;                      /* the ground shakes for two seconds */
             u_wake[u] = (u8)(g_now + 20);
+        } else if (!t && NOX_TILE(x, y)) {
+            /* no room within 6 tiles: the goal stays, and the next try comes in a moment (room_near gives 0 for none) */
         } else if (t != NOX_TILE(x, y)) {
             u_tx[u] = (u8)(t & (NOX_W - 1));     /* somebody is there: beside it */
             u_ty[u] = (u8)(t >> NOX_WS);

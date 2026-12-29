@@ -235,7 +235,7 @@ static int goes(u8 u, int n)
 /* tunnels, moles, hoppers, hiding, whispers, mines, boulders, the hammer */
 static void tricks(void)
 {
-    u8 a, b, c, d, hp, one, x;
+    u8 a, b, c, d, hp, one, x, y;
     int t, n;
 
     fresh(2, 0, 0);
@@ -277,6 +277,21 @@ static void tricks(void)
     rule("a mole digs under a wall of boulders with two others",
          n && u_x[a] == 19 && u_y[a] == 11 && steps(b, 19, 11) <= 3 && steps(c, 19, 11) <= 3 && sound());
     rule("and breaks what stands beside it when it comes up", hp - b_hp[d] == MOLE_DMG);
+
+    /* a mole under with no room within 6 tiles keeps its goal and does not walk to tile 0 */
+    fresh(2, 0, 0);
+    a = nox_put_unit(NOX_U_MOLE, 8, 11);
+    for (y = 5; y < 18; y++) {
+        for (x = 2; x < 15; x++) {
+            m_occ[NOX_TILE(x, y)] = 1;
+        }
+    }
+    u_mode[a] = NOX_UNDER;
+    u_stuck[a] = 1;
+    u_tx[a] = 8;
+    u_ty[a] = 11;
+    unit_away(a);
+    rule("no room near an underground mole: its goal stays where it is", u_tx[a] == 8 && u_ty[a] == 11);
 
     fresh(1, 0, 0);
     nox_put_bld(NOX_B_LANDING, 4, 4);
