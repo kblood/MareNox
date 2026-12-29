@@ -1094,8 +1094,9 @@ export function createUI(opt) {
     if (overlay.height !== g.ch) overlay.height = g.ch;
     overlay.style.left = (canvas.offsetLeft || 0) + 'px';
     overlay.style.top = (canvas.offsetTop || 0) + 'px';
-    overlay.style.width = g.cw + 'px';
-    overlay.style.height = g.ch + 'px';
+    // the box is the CSS size (the canvas's box on the page); the bitmap above is in dots, so a 2x screen does not double it
+    overlay.style.width = (canvas.clientWidth || g.cw) + 'px';
+    overlay.style.height = (canvas.clientHeight || g.ch) + 'px';
     cancelBtn.style.left = (canvas.offsetLeft || 0) + (canvas.clientWidth || 0) / 2 + 'px';
     cancelBtn.style.top = (canvas.offsetTop || 0) + (canvas.clientHeight || 0) - 12 + 'px';
   }
