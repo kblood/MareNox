@@ -83,7 +83,7 @@ test('connections that never say anything are capped, and cut in a few seconds',
   }
 });
 
-test('a kept order counts what it really takes in memory: 1 MB of small orders ends a room after about 10 000 bundles', () => {
+test('small orders are packed: what a room counts is the memory its blocks take, and it ends when that is used', () => {
   const { reg } = world();
   const a = fake('a');
   const b = fake('b');
@@ -97,9 +97,14 @@ test('a kept order counts what it really takes in memory: 1 MB of small orders e
     reg.message(a, T.BUNDLE, body);
     if (reg.rooms.size === 1) reg.message(b, T.BUNDLE, body);
     bundles++;
+    if (reg.rooms.size === 1 && step % 1000 === 0) {
+      const room = [...reg.rooms.values()][0];
+      const taken = room.journal.reduce((n, k) => n + k.buf.buffer.byteLength + LIMITS.ITEM_COST, 0);
+      assert.equal(room.journalBytes, taken, 'the room counts something else than its blocks take');
+      assert.ok(room.journal.length <= 2 + bundles * 2 * 12 / (LIMITS.ORDERS_BLOCK - 12), 'the blocks are not filled');
+    }
   }
-  assert.equal(reg.rooms.size, 0, 'the room ended at its megabyte');
-  assert.ok(bundles <= 12000, 'one room kept ' + bundles + ' bundles of one byte each: each one really takes about 100 bytes of memory');
+  assert.equal(reg.rooms.size, 0, 'the room ended when its space was used');
 });
 
 test('a message in a thousand fragments keeps one buffer, not a piece for each fragment', () => {
@@ -171,7 +176,7 @@ test('a Salt and Glow room with its guests stops after three hours, as a war doe
 });
 
 test('the queues and the orders together leave room in 150 MB for Node itself (about 57 MB)', () => {
-  assert.ok(LIMITS.QUEUE_TOTAL_MAX + LIMITS.ORDERS_TOTAL_MAX <= 80 * MB,
+  assert.ok(LIMITS.QUEUE_TOTAL_MAX + LIMITS.ORDERS_TOTAL_MAX <= 40 * MB,
     'queues ' + LIMITS.QUEUE_TOTAL_MAX + ' plus orders ' + LIMITS.ORDERS_TOTAL_MAX);
 });
 

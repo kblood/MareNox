@@ -327,7 +327,7 @@ class Relay {
       if (xff) {
         const parts = String(xff).split(',');
         const last = parts[parts.length - 1].trim();
-        if (last) return last;
+        if (last) return addrKey(last);   // an IPv6 player counts as the /64, behind Apache too
       }
     }
     return addrKey(peer);

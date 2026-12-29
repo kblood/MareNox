@@ -211,14 +211,15 @@ guess wrong 10 times a minute. The link `…/play/#room=K7M2QX` opens the game a
 
 **Limits**, all in one place at the top of the program: 40 rooms; 2 open rooms for one address, and 6 new ones an hour; 200 lines in all; 8 lines for one address (our own number, the plan did not set one); 5 s to say hello; only pages from our own site
 (the programs send no page name); 60 messages and 4 KB a second for a seat (double speed needs 20 bundles); a message to the relay at most 512 bytes for Mare Nox and before the hello, and 16 KB for a Salt & Glow `pass` (the plan's 512 bytes was too small for the bytes that kind passes on); a room without a second player 30 minutes; a
-room where nobody is left 5 minutes; a war at most 3 hours; the orders of a room at most 1 MB, in memory only. Who goes over is closed with a plain sentence, never quietly
+room where nobody is left 5 minutes; a war at most 3 hours; the orders of a room at most 1.5 MB, in memory only. Who goes over is closed with a plain sentence, never quietly
 cut. A room that comes to its end this way ends without a result, and says why. An hour of two busy people is 100 to 250 KB (*estimate*: 60 to 150 orders a minute each, 8 to 10
-bytes and as much again for the head). So 40 rooms full to the brim are 40 MB. The server has one processor, 549 MB of memory with about 290 free and 6 GB of disk left: enough, and the
-program is held at 200 MB by its service file (*corrected*: the plan said 150 MB, but Node alone takes about 57 MB, the queues 40 MB and the orders 40 MB, so 137 MB is the sum and 150 MB left no room). The relay cannot see whether bytes are orders, so two people could use a room to send each other something else: slowly, and not worth it.
+bytes and as much again for the head). All rooms together get 20 MB; when that is used, the room that keeps most ends. The server has one processor, 549 MB of memory with about 290 free and 6 GB of disk left: enough, and the
+program is held at 150 MB by its service file (Node alone takes about 57 MB, the queues 20 MB and the orders 20 MB, so about 100 MB is the sum). The relay cannot see whether bytes are orders, so two people could use a room to send each other something else: slowly, and not worth it.
 
 *Added when the relay was attacked on paper* (`relay/test/attack.test.js`; each test failed first). Our own numbers, all in `relay/limits.js`:
 
-- A kept piece (an order, a queued frame) counts its bytes **and 128 more**: measured, a one-byte order took about 100 bytes of memory beyond its bytes, so 1 MB of them was 8.8 MB. The queues of all lines together are **40 MB** (was 60 MB, see above).
+- A queued frame counts its bytes **and 128 more**: measured, a small piece takes about 100 bytes of memory beyond its bytes. The queues of all lines together are **20 MB** (was 60 MB, see above).
+- Orders are packed into blocks of 4 KB (*corrected*: counting 128 bytes more for each order ended an honest war of two busy people after 20 to 60 minutes). Measured: 967 000 small orders take 20.8 MB and are counted as 20.0.
 - A connection that has not upgraded yet: at most 40 at a time, cut after the hello time (5 s). Before this a crowd of silent connections was not counted at all.
 - Addresses for the limits: an IPv6 address counts as its /64 network. The table of addresses holds 10 000 at most; a new address is refused with "The relay is full" when it is full.
 - Wrong codes: 10 a minute per address (per /64), and **300 a minute from all addresses together**.
@@ -239,7 +240,7 @@ orders in one row and can send the whole war to somebody who comes back. So it n
   There is no `start`, no `bundle`, no journal and no closing of seats; the relay keeps nothing of what it passes on.
 - Its own limits in place of those for messages and bytes above: 16 KB a message, all of it counted, and the game cuts what is bigger; 16 KB a second for a guest; for the host 64 KB a second, and
   256 KB at once now and then, because a whole war is 13 to 67 KB packed (*measured*). What a slow receiver has not taken yet is memory of ours: above 256 KB its line is closed, and all lines
-  together get 40 MB (*corrected* from 60 MB, see above). With the 40 MB of Mare Nox's orders that is 80 MB, and with Node's 57 MB about 137 MB, under the 200 MB of the service file.
+  together get 20 MB (*corrected* from 60 MB, see above). With the 20 MB of Mare Nox's orders that is 40 MB, and with Node's 57 MB about 100 MB, under the 150 MB of the service file.
 
 Built first for whichever of the two games comes first; the room codes, the limits for an address, the service file and Apache's two lines are the same work for both.
 

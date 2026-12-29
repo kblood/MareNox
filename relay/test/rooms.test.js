@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const P = require('../proto');
 const LIMITS = require('../limits');
-const { Registry } = require('../rooms');
+const { Registry, journalBodies } = require('../rooms');
 
 const { T } = P;
 const MINUTE = 60e3;
@@ -412,7 +412,7 @@ test('a room with one person waits thirty minutes; a war stops after three hours
   assert.equal(b1.sent.at(-1)[2], P.ROOM_OVER.WAR_TOO_LONG);
 });
 
-test('the orders of one room are kept up to one megabyte; then the room ends and says why', () => {
+test('the orders of one room are kept up to the limit; then the room ends and says why', () => {
   const { reg } = makeWorld();
   const a = fakeLine('a', false);
   const b = fakeLine('b', false);
@@ -449,8 +449,53 @@ test('forty full rooms of orders stay under the memory limit', () => {
     peak = Math.max(peak, reg.stats().ordersBytes);
   }
   assert.ok(peak <= LIMITS.ORDERS_TOTAL_MAX, 'peak ' + peak + ' over the limit');
-  assert.ok(peak > 30 * 1024 * 1024, 'the rooms did fill up: peak ' + peak);
-  assert.ok(pairs.every(([a]) => a.ended), 'every room ended at its megabyte');
+  assert.ok(peak > 0.9 * LIMITS.ORDERS_TOTAL_MAX, 'the rooms did fill up: peak ' + peak);
+  assert.ok(pairs.some(([a]) => a.ended), 'some rooms ended when the space was used');
+  assert.equal(reg.rooms.size, pairs.filter(([a]) => !a.ended).length, 'the others go on');
+});
+
+test('three hours of two busy people fit in a room, and all of it comes back', () => {
+  const { reg } = makeWorld();
+  const a = fakeLine('a', false);
+  const b = fakeLine('b', false);
+  startedRoom(reg, a, b);
+  const room = [...reg.rooms.values()][0];
+  const each = 3 * 60 * 150;              // 150 orders a minute from each, the plan's high guess
+  for (let step = 0; step < each; step++) {
+    const orders = Buffer.alloc(10, step & 255);
+    reg.message(a, T.BUNDLE, bundle(step, orders));
+    reg.message(b, T.BUNDLE, bundle(step, orders));
+  }
+  assert.equal(a.ended, false, 'the war was cut off');
+  let no = 0;
+  let last = 0;
+  const next = [0, 0];
+  for (const m of journalBodies(room, LIMITS)) {
+    assert.ok(m.length <= LIMITS.JOURNAL_PIECE_MAX, 'a piece of ' + m.length);
+    assert.equal(m.readUInt16LE(1), no++);
+    last = m[3];
+    for (const rec of readRecords(m.subarray(4))) {
+      if (rec.type !== 2) continue;
+      assert.equal(rec.body.readUInt32LE(0), next[rec.seat]++, 'the orders come in their order');
+      assert.equal(rec.body.at(-1), (next[rec.seat] - 1) & 255);
+    }
+  }
+  assert.equal(last, 1);
+  assert.deepEqual(next, [each, each]);
+});
+
+test('when all rooms together are full, the biggest room ends and a small war goes on', () => {
+  const { reg } = makeWorld({ ORDERS_TOTAL_MAX: 200 * 1024 });
+  const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((n) => fakeLine(n, false));
+  startedRoom(reg, a, b);
+  startedRoom(reg, c, d);
+  for (let step = 0; step < 20; step++) reg.message(c, T.BUNDLE, bundle(step, Buffer.alloc(300, 1)));
+  let step = 0;
+  while (reg.stats().ordersBytes < 196 * 1024) reg.message(a, T.BUNDLE, bundle(step++, Buffer.alloc(300, 2)));
+  for (let s = 20; s < 60; s++) reg.message(c, T.BUNDLE, bundle(s, Buffer.alloc(300, 1)));
+  assert.equal(a.ended, true, 'the big room ended');
+  assert.equal(c.ended, false, 'the small one goes on');
+  assert.equal(reg.rooms.size, 1);
 });
 
 test('leaving before the war: the host leaving ends the room, a guest leaving frees its place', () => {

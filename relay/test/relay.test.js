@@ -359,6 +359,11 @@ test('the address of a player is taken from the proxy only when the proxy is tru
     assert.equal(await s.client('other').open({ 'X-Forwarded-For': '203.0.113.8' }), '101');
     const spoof = s.client('spoof');
     assert.equal(await spoof.open({ 'X-Forwarded-For': '198.51.100.1, 203.0.113.7' }), '429', 'the last address is the one Apache wrote');
+    for (let i = 0; i < 8; i++) {
+      assert.equal(await s.client('six' + i).open({ 'X-Forwarded-For': '2001:db8:1:2::' + (i + 1) }), '101');
+    }
+    assert.equal(await s.client('six9').open({ 'X-Forwarded-For': '2001:db8:1:2:9::9' }), '429', 'one IPv6 /64 is one address behind Apache too');
+    assert.equal(await s.client('six10').open({ 'X-Forwarded-For': '2001:db8:1:3::1' }), '101', 'another /64 is another address');
   } finally {
     await s.stop();
   }

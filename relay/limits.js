@@ -32,8 +32,9 @@ module.exports = Object.freeze({
   TURNS_MESSAGE_MAX: 512,           // bytes in one message to the relay
   TURNS_MESSAGES_PER_SECOND: 60,    // per seat
   TURNS_BYTES_PER_SECOND: 4 * KB,   // per seat
-  ORDERS_MAX_PER_ROOM: 1 * MB,      // the orders a room keeps for coming back, in memory only
-  ORDERS_TOTAL_MAX: 40 * MB,        // the same for all rooms together
+  ORDERS_MAX_PER_ROOM: 1.5 * MB,    // the orders a room keeps for coming back, in memory only (three busy hours are 1.1 MB)
+  ORDERS_BLOCK: 4 * KB,             // the orders are packed in blocks of this size (ours)
+  ORDERS_TOTAL_MAX: 20 * MB,        // the same for all rooms together (was 40: the server has 549 MB in all)
 
   // Salt & Glow ("host" rooms): passed bytes
   PASS_MESSAGE_MAX: 16 * KB,        // bytes in one message, counted all together
@@ -46,7 +47,7 @@ module.exports = Object.freeze({
   // Memory of the lines: what a slow reader has not taken yet
   ITEM_COST: 128,                   // memory a kept piece takes besides its bytes (measured: about 100 bytes)
   LINE_QUEUE_MAX: 256 * KB,         // per line
-  QUEUE_TOTAL_MAX: 40 * MB,         // all lines together (was 60; Node itself takes about 57 MB, see docs/RELAY.md)
+  QUEUE_TOTAL_MAX: 20 * MB,         // all lines together (was 60, then 40; Node itself takes about 57 MB, see docs/RELAY.md)
   JOURNAL_WINDOW: 64 * KB,          // how much of a coming-back journal is sent ahead of its reading
   JOURNAL_PIECE_MAX: 16 * KB,       // one message of the journal
 });

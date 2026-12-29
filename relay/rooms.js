@@ -65,8 +65,8 @@ class Room {
     this.emptySince = 0;
     this.warStart = 0;
     this.start = null;
-    this.journal = [];      // records for coming back: the start, then every bundle with orders
-    this.journalBytes = 0;
+    this.journal = [];      // blocks { buf, used } of whole records: the start, then every bundle with orders
+    this.journalBytes = 0;  // the memory the blocks take, not only what is written in them
   }
 
   sendAll(body, except) {
@@ -77,7 +77,8 @@ class Room {
 // The journal for a seat coming back, as messages of at most JOURNAL_PIECE_MAX bytes. The records and the
 // progress of the seats are taken now, so bundles that come later are not in it twice.
 function journalBodies(room, limits) {
-  const recs = room.journal.slice();
+  // The view of a block ends where it is written to now: what is added later goes to the seat as it happens.
+  const recs = room.journal.map((k) => k.buf.subarray(0, k.used));
   recs.push(P.recProgress(room.seats.map((s) => (s ? s.nextStep : 0))));
   recs.push(P.REC_END);
   const cap = limits.JOURNAL_PIECE_MAX - 4;
@@ -334,12 +335,28 @@ class Registry {
     return null;
   }
 
-  // A kept record counts what it takes in memory: its bytes and the cost of the piece around them.
+  // Records are packed into blocks. A record kept alone takes about 100 bytes more than its own 20, and two
+  // busy people would fill the room's space in half an hour. A block counts in full when it is made.
   _addOrders(room, rec) {
-    const cost = rec.length + this.L.ITEM_COST;
+    const last = room.journal[room.journal.length - 1];
+    if (last && last.used + rec.length <= last.buf.length) {
+      rec.copy(last.buf, last.used);
+      last.used += rec.length;
+      return true;
+    }
+    const size = Math.max(this.L.ORDERS_BLOCK, rec.length);
+    const cost = size + this.L.ITEM_COST;
     if (room.journalBytes + cost > this.L.ORDERS_MAX_PER_ROOM) return false;
-    if (this.ordersTotal + cost > this.L.ORDERS_TOTAL_MAX) return false;
-    room.journal.push(rec);
+    // All rooms together are full: the room that keeps most ends, not the one that happens to speak next.
+    while (this.ordersTotal + cost > this.L.ORDERS_TOTAL_MAX) {
+      let most = room;
+      for (const r of this.rooms.values()) if (r.journalBytes > most.journalBytes) most = r;
+      if (most === room) return false;
+      this._end(most, ROOM_OVER.ORDERS_TOO_MANY);
+    }
+    const buf = Buffer.alloc(size);
+    rec.copy(buf, 0);
+    room.journal.push({ buf, used: rec.length });
     room.journalBytes += cost;
     this.ordersTotal += cost;
     return true;
