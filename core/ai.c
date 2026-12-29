@@ -57,7 +57,7 @@ static u8 a_hx[2], a_hy[2], a_known[2];  /* its own main building */
 #else
 #define TAB static const u8
 #endif
-TAB PAY[3][3] = {{3, 3, 3}, {7, 8, 8}, {8, 8, 8}};
+TAB PAY[3][3] = {{3, 3, 3}, {7, 7, 8}, {8, 8, 8}};
 TAB DIG[3] = {21, 8, 8};
 TAB MAXW[3] = {7, 15, 15};
 TAB FIRSTW[3] = {5, 5, 3};
