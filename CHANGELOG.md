@@ -23,6 +23,9 @@ The changes from the state that the 0.1.0 section below describes.
 - **Web: Continue** lists every save the browser holds, the newest first. Save and File are off once a war is over, and
   a save the browser refuses is said in the bar. The language is kept between visits, and a war between one side and
   itself is refused.
+- **Web: the autosave is kept per tab.** Two open tabs no longer write over each other's war, a duplicated tab gets its
+  own id, and the bar says when another tab keeps its war. A war that has ended is dropped from the autosave.
+- **Windows, Linux and DOS: closing the window after a first free war's end** no longer brings back its advice line.
 
 ### Keys and screens
 - **The speed keys work on Windows, Linux and DOS.** + and - change the speed of the war, as do = and the keypad's +
@@ -101,6 +104,7 @@ The changes from the state that the 0.1.0 section below describes.
 ### Sound
 - **The web: a tune of the same family after a fade to silence is heard.** The end music after a win or a loss plays.
 - **The web: a key that moves a story scene on plays the sounds it passes.**
+- **The web: the story's radio, door, hum, rumble, beep and blip sounds play.** They were silent.
 - **PC: the story's tunes and sounds are set without a race** with the sound thread.
 
 ### Documents
