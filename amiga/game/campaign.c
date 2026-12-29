@@ -181,6 +181,7 @@ static int save_result(int status, int slot)
     int lang = war_get_lang(), n = 1, word = 0;
     lines[0].colour = PC_CYAN2;
     rows[0].ok = rows[1].ok = 1;
+    war_redraw_now();
     if (status == SAVE_OK) {
         int number = slot + 1;
         lines[0].s = message;
@@ -210,7 +211,7 @@ static void save_war(int mission)
 {
     struct box_text head;
     struct box_row rows[WAR_SAVE_SLOTS];
-    nox_u8 names[WAR_SAVE_SLOTS][16];
+    nox_u8 names[WAR_SAVE_SLOTS][32];   /* txt_format keeps 12 of them free for a number */
     WarSave info;
     unsigned long made, lost;
     int i, slot, status;
@@ -222,6 +223,7 @@ static void save_war(int mission)
         rows[i].n = word_fmt(names[i], sizeof names[i], AW_WAR_SLOT, &number, 1);
         rows[i].ok = 1;
     }
+    war_redraw_now();
     slot = box_show(&head, 1, rows, WAR_SAVE_SLOTS, 0);
     if (slot < 0) return;
     war_counts(&made, &lost);

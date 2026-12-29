@@ -1660,6 +1660,14 @@ void war_redraw(void)
     forget_all();
 }
 
+/* The same at once, for a box that comes right after another one: nothing of the first may stand around it. */
+void war_redraw_now(void)
+{
+    scr_frame();
+    forget_all();
+    redraw();
+}
+
 void war_counts(unsigned long *made, unsigned long *lost)
 {
     *made = war_made;

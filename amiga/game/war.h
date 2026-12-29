@@ -65,6 +65,7 @@ int war_saying(void);
 int war_alarm_look(void);
 /* The map is drawn again on the next picture (after a box was drawn over it). */
 void war_redraw(void);
+void war_redraw_now(void);
 #ifdef NOX_SAVE
 /* Restart the rules clock after a modal box or disk operation. */
 void war_resume_clock(void);
