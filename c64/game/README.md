@@ -3,7 +3,7 @@
 The game itself: an EasyFlash cartridge (`built/marenox.crt`) for a PAL C64, played by a joystick in port 2, a 1351 mouse in port 1 or the keyboard. The rules are `core/`, missions included.
 
     python c64/game/build.py       # needs llvm-mos: MOS_BIN is its bin folder; 3 seconds
-    python c64/game/test.py        # plays it by joystick, mouse and keys on c64/test's small C64; about a minute, eight parts at a time
+    python c64/game/test.py        # plays it by joystick, mouse and keys on c64/test's small C64; 29 parts, about 2 minutes, eight parts at a time
     python c64/game/save_test.py   # saves and continues with all three sides, including power cuts
     python c64/game/vice_test.py   # by joystick in VICE, on Linux; the CI does it (c64.yml)
 

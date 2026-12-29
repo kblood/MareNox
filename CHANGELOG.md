@@ -26,7 +26,7 @@ The changes from the state that the 0.1.0 section below describes.
 
 ### Keys and screens
 - **The speed keys work on Windows, Linux and DOS.** + and - change the speed of the war, as do = and the keypad's +
-  and -. The keypad's digits are the digit keys.
+  and -. On Windows and Linux the keypad's digits are the digit keys.
 - **Amiga: Ctrl with 1 to 9 makes a control group** from the chosen units; 1 to 9 calls it back.
 - **Amiga: the arrow keys move the war's map**, a tile a press, and on while a key is held. Up and Down scroll the
   panel's list when the pointer is not on the map.
@@ -57,8 +57,8 @@ The changes from the state that the 0.1.0 section below describes.
 ### The computer players
 - **The computer levels pay and wait differently.** Easy pays 2 eighths of the sand a load brings home (was 3), its
   Remnant diggers dig slower (26 ticks a grain, was 21), and its first wave waits 6.8 minutes (was 6). Normal's Mandate
-  sand pays 6 eighths (was 8) and its first wave waits 3.2 minutes (was 4). Hard's Quorum sand pays 8 eighths (was 7),
-  and its Remnant diggers dig at normal's pace (was slower).
+  sand pays 6 eighths (was 8), its Remnant diggers dig faster (8 ticks a grain, was 11), and its first wave waits 3.2
+  minutes (was 4). Hard's Quorum sand pays 8 eighths (was 7), and its Remnant diggers dig at normal's pace (was slower).
 - **The computer's shaft and mast aims** go to your main building only after it has been seen. Before that they aim at
   the middle of the map; they used to aim at a place that mirrored its own base.
 - **The computer's riders** lay their mine only when a mine is really laid.
