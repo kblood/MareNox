@@ -273,8 +273,6 @@ static void fx_add(int x, int y)
     fx_slot[pick].t0 = now;
 }
 
-static int fx_live;                  /* 1 when a flash is up (counted once per redraw, so the tiles cost nothing when none is) */
-
 static int fx_nlive, fx_lx[FX_SLOTS], fx_ly[FX_SLOTS];   /* the live flashes' tiles, listed by fx_count() */
 
 static void fx_count(void)
@@ -288,17 +286,8 @@ static void fx_count(void)
             fx_ly[fx_nlive] = fx_slot[i].y;
             fx_nlive++;
         }
-    fx_live = fx_nlive > 0;
 }
 
-static int fx_at(int x, int y)
-{
-    int i;
-    for (i = 0; i < fx_nlive; i++)
-        if (fx_lx[i] == x && fx_ly[i] == y)
-            return 1;
-    return 0;
-}
 
 /* the flash: an 8 x 8 square of amber in the tile's middle, by the blitter */
 static void fx_draw(int tx, int ty)
@@ -312,6 +301,7 @@ static void fx_draw(int tx, int ty)
 #define FR_FRAME 1
 #define FR_LOSE 2
 #define FR_ALARM 4
+#define FR_FX 8
 static nox_u8 row_fr[WIN_W];
 
 /* The frames of the places and the alarm on the window row y (only while the blink is on). A place's square of radius r: its
@@ -322,6 +312,13 @@ static void frame_row(int y)
 
     for (wx = 0; wx < WIN_W; wx++)
         row_fr[wx] = 0;
+    for (i = 0; i < fx_nlive; i++) {                /* the flashes do not blink */
+        if (fx_ly[i] == y) {
+            wx = fx_lx[i] - cam_x;
+            if (wx >= 0 && wx < WIN_W)
+                row_fr[wx] |= FR_FX;
+        }
+    }
     if (!blink_on)
         return;
     for (i = 0; i < pl_n; i++) {
@@ -381,7 +378,7 @@ static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsign
         k |= K_LOSE;
     if (fr & FR_ALARM)
         k |= K_ALARM;
-    if (fx_live && fx_at(x, y))
+    if (fr & FR_FX)
         k |= K_FX;
     if (place_state) {
         int dx = x - ptile_x, dy = y - ptile_y;
