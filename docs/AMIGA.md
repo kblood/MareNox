@@ -295,10 +295,19 @@ orders as the profile disks without reading the timer around each part of the re
   shorter than its width, when hurt or chosen. Words, not blits; the tile is drawn again from the ground when its bar changes.
 - **Fog edge**: a Bayer dither on a tile that a neighbour sees more of (fog 0 edge: half black, fog 1 edge: a quarter). Only
   in the tile's key: no work for a tile whose fog does not change.
-- **Marks** (`mark_tile`, one byte a tile): burnt ground from a death or a big weapon (three levels of dark dither, a building burns
-  its footprint), a wreck of a unit (a steel block), a boom (a box that shrinks over three ticks), a shot's flash on its target
-  (one tick). The flashes are a list of eight at most.
+- **Marks** (`mark_tile`, one byte a tile): burnt ground from a death or a big weapon (a round spot of dark dither, two depths; a
+  building burns its footprint) and the wreck of a unit. `mark_put` forgets the tiles it marks, so they are drawn again. A shot's
+  flash and a death's boom are the short list `fx_add` keeps, in the tile's key.
+- **Fog values**: the core says 3 for a tile that has just been looked at again; to the picture that is 2 (in sight). Before this
+  was known, a unit blinked out for one tick each time its fog was made anew.
+- **The scan** (`redraw`): each tick every tile of the window gets a key (ground, building, unit, fog, marks) and only a tile with
+  another key is drawn. The fog's keys are kept until the fog changes, a walk's step looks at the moving units only, and the
+  functions that run for each tile are compiled for speed (`HOT`); all of the core or all of `war.c` at `-O2` does not fit the
+  slow memory. The dithers and masks are drawn by the blitter, so they must be in chip memory (`CHIP_SYMS`): a mask in slow
+  memory gives a wrong picture on a real A500 with slow RAM.
+- **Speed**, A500 with one megabyte, 600 ticks, the goal is 10 a second: 20 units a side 10.04 silent and 10.03 with sound, 40
+  units a side 9.77 and 9.65 (9.71 and 9.57 before the marks, the bars and the new scan).
 - **Helium** is on the top bar where the clock is, when the mission has no time limit: a swatch in the helium colour and the number.
   The word does not fit beside "Game speed 4" in English. `amiga/test-panel/run.py` checks the panel.
-- **Not done**: wrecks and scorch from the art (the PC's sheets), the wall ground, the smoke of a hurt building, the shot's line.
+- **Not done**: wrecks and scorch from the art (the PC's sheets; the Amiga draws its own), the wall ground, the smoke of a hurt building, the shot's line.
   The art would need chip memory the A1200 does not have (15.5 KB free after the steps).

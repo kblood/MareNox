@@ -101,13 +101,16 @@ static const nox_u16 zero16[16] = {0};            /* the black of a tile that no
 /* The dithers (pc/view.c dither, BAYER): the dots of the 4 x 4 pattern below 3, 4, 6 and 8, for the blitter. */
 #define D4(a, b, c, d) a, b, c, d, a, b, c, d, a, b, c, d, a, b, c, d
 static const nox_u16 dither_mask[4][16] = {
-    {D4(0xAAAA, 0, 0x2222, 0)}, {D4(0xAAAA, 0, 0xAAAA, 0)},
-    {D4(0xAAAA, 0x4444, 0xAAAA, 0x1111)}, {D4(0xAAAA, 0x5555, 0xAAAA, 0x5555)}
+    {0x02A0, 0, 0x2220, 0, 0x2AAA, 0, 0x2222, 0, 0xAAAA, 0, 0x2222, 0, 0x2AAA, 0, 0x0220, 0},
+    {D4(0xAAAA, 0, 0xAAAA, 0)},
+    {0x02A0, 0x0440, 0x2AA8, 0x1110, 0x2AAA, 0x4444, 0xAAAA, 0x1111, 0xAAAA, 0x4444, 0xAAAA, 0x1110, 0x2AAA, 0x0444, 0x0AA8, 0x0100},
+    {D4(0xAAAA, 0x5555, 0xAAAA, 0x5555)}
 };
-#define DITHER_BURNT 0               /* burnt ground: below 3, and 6 for the deeper one (index 0 and 2) */
+#define DITHER_BURNT 0               /* burnt ground, a round spot: below 3, and 6 for the deeper one (index 0 and 2) */
 #define DITHER_EDGE 1                /* seen before, beside what is in sight now: below 4 */
 #define DITHER_UNSEEN 3              /* never seen, beside what is: below 8 */
-static const nox_u16 wreck_mask[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0x03C0, 0x03C0, 0, 0, 0, 0, 0};
+/* a wreck: a broken hull and its splinters */
+static const nox_u16 wreck_mask[16] = {0, 0, 0, 0x0040, 0x0180, 0x03C4, 0x07D8, 0x0EF0, 0x1BF0, 0x0F68, 0x23E0, 0x0184, 0x1020, 0, 0, 0};
 static unsigned long shown[WIN_W * WIN_H];        /* the key of each tile as it was drawn */
 static nox_u16 shown_bar[WIN_W * WIN_H];          /* the health bar of each tile as it was drawn (bar_of), 0 none */
 /* The marks of the events (pc/view.c's scorch and wrecks, as dots): per tile, bits 0..1 the burnt ground (1..2), bit 2 a wreck.

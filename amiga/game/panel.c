@@ -5,7 +5,7 @@
      0..63 x 0..63     the small map (minimap.c)
      66..74            the head: the name of the chosen thing (two lines), or of what the pointer is on
      84..103           the chosen thing's picture (up to 24 x 20), its hit points, its state
-     105               a progress bar (building, making)
+     108               a progress bar (building, making)
      111..119          three tabs: BUILD, MAKE, ORDERS (26 dots each)
      124..223          the cells: two columns (x 0 and 42, 38 wide), three rows (33 high): a picture, its price */
 #include "../../core/mission.h"
@@ -21,7 +21,7 @@
 #define PN_STAT_X 28
 #define PN_BAR_Y 93
 #define PN_STAT_Y 100
-#define PN_PROG_Y 105
+#define PN_PROG_Y 108
 #define PN_TAB_Y 111
 #define PN_TAB_H 9
 #define PN_TAB_W 26
@@ -31,7 +31,7 @@
 #define PN_CELL_W 38
 #define PN_CELL_H 32
 #define PN_CELL_STEP_X 42
-#define PN_CHOSEN_H 42              /* the chosen block: y 66 .. 107 */
+#define PN_CHOSEN_H 45              /* the chosen block: y 66 .. 110 */
 #define PN_MINI 64
 #define PN_TOP_TEXT_Y 4
 #define PN_MSG_KEEP 60              /* ticks a message stays on the line */
