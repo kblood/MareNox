@@ -172,6 +172,9 @@ function setup(core, opts = {}) {
   root.clientHeight = 480;
   root.appendChild(canvas);
   const win = new El('window', doc);
+  // a touch screen unless the test says a mouse: the group buttons are measured only where any pointer is coarse
+  win.coarse = opts.coarse !== false;
+  win.matchMedia = (q) => ({ matches: q === '(any-pointer: coarse)' && win.coarse });
   const view = makeView();
   let now = 1000;
   const paused = [];
@@ -502,6 +505,28 @@ test('touch groups: a button is not on the map: it is a child of the root, not o
   assert.deepEqual([...env.ui.selected], [a], 'the tap chooses the group, and nothing else is pressed');
 });
 
+test('touch groups: on a screen with a fine pointer (a desktop) nothing is measured and none is shown, even with units chosen', () => {
+  const core = fakeCore();
+  const env = setup(core, { coarse: false });
+  const a = core.putUnit(0, UK('spark'), 10, 10);
+  env.ui.groups[1] = new Set([a]);
+  env.ui.selected = new Set([a]);
+  let reads = 0;
+  for (const e of [env.root, env.canvas]) {
+    const read = e.getBoundingClientRect;
+    e.getBoundingClientRect = function () { reads++; return read.call(this); };
+  }
+  env.ui.frame();
+  env.ui.frame();
+  assert.equal(reads, 0, 'no rectangle is read on a desktop');
+  assert.equal(shownBtns(env).length, 0, 'none shown');
+  // the same war on a touch screen: the rectangles are read and the three are shown
+  env.win.coarse = true;
+  env.ui.frame();
+  assert.ok(reads > 0, 'read on a touch screen');
+  assert.equal(shownBtns(env).length, 3, 'shown');
+});
+
 test('touch groups: the war over hides them; the groups row is not in the panel any more', () => {
   const core = fakeCore();
   const env = setup(core);
@@ -529,9 +554,9 @@ test('a second finger while a box is drawn removes the box', () => {
   assert.equal(env.ui.selected.size, 0, 'and the lift selects nothing');
 });
 
-test('the groups 1 2 3 are shown only on a touch screen (pointer: coarse), upright and lying alike, and are 44 px', () => {
+test('the groups 1 2 3 are shown only on a touch screen (any-pointer: coarse), upright and lying alike, and are 44 px', () => {
   assert.match(cssText, /\.mn-group \{ position: absolute; z-index: 2; display: none;/);
-  assert.match(cssText, /@media \(pointer: coarse\) \{\s*\.mn-group \{ display: flex; \}/);
+  assert.match(cssText, /@media \(any-pointer: coarse\) \{\s*\.mn-group \{ display: flex; \}/);
   assert.match(cssText, /\.mn-group \{[^}]*width: 44px; height: 44px;/);
   assert.doesNotMatch(cssText, /mn-groups/, 'the old groups row is gone');
 });

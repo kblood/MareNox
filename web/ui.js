@@ -1049,10 +1049,13 @@ export function createUI(opt) {
     return { left: r.left - rb.left, top: r.top - rb.top, width: r.width, height: r.height };
   };
   const put = (e, k, v) => { if (e.style[k] !== v) e.style[k] = v; };
+  // a touch screen: any pointer coarse (a touch laptop with a trackpad as its main pointer counts too); read each picture
+  const touchNow = () => !!(win.matchMedia && win.matchMedia('(any-pointer: coarse)').matches);
   function refreshGroups() {
     const counts = [1, 2, 3].map(liveIn);
-    // something to do with them: units chosen, or a group with units in it; none once the war is over
-    const show = !ended && ([...ui.selected].some(ownU) || counts.some((n) => n > 0));
+    // something to do with them: units chosen, or a group with units in it; none once the war is over, and none on a
+    // screen without a touch (ui.css hides them there: no rectangle is read, so a desktop's picture makes no layout)
+    const show = !ended && touchNow() && ([...ui.selected].some(ownU) || counts.some((n) => n > 0));
     let lay = null;
     if (show) {
       const rb = root.getBoundingClientRect();

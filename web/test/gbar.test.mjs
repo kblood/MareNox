@@ -12,7 +12,8 @@ const bottom = (r) => r.top + r.height;
 const clash = (a, b) => a.left < right(b) && right(a) > b.left && a.top < bottom(b) && bottom(a) > b.top;
 
 // the war's screen at a size: a phone held up has the panel under the map (45 % of the height at most, less 56 px), the
-// other sizes have the panel at the right (300 px, 360 px from 1600 wide); the top bar and the clock sit over the map's top
+// other sizes have the panel at the right (300 px, 360 px from 1600 wide); the top bar and the clock sit over the map's top.
+// These are made-up rectangles with the CSS's numbers: nothing here is measured in a browser (web/play.mjs does that, on main only)
 function warAt(vw, vh) {
   const keepClear = [];
   let map, frame = rect(0, 0, vw, vh);
@@ -21,13 +22,23 @@ function warAt(vw, vh) {
     map = rect(0, 0, vw, mapH);
     keepClear.push(rect(6, 6, vw - 12, 44));              // the top bar, in one row
     keepClear.push(rect(vw - 80, 50, 80, 36));            // the clock, under the bar at the right
-    keepClear.push(rect(8, 56, Math.min(200, vw - 100), 60)); // the mission's words, at the top left (three lines at most)
+    // the mission's words, as web/index.html and web/campaign.js set them: the goal at 13 px with max-width calc(100% - 92px),
+    // the task box at 13 px with 8 px padding, the strip centred 64 px from the bottom; three lines at most each
+    keepClear.push(rect(8, 56, vw - 92, 3 * 13 * 1.3));
+    keepClear.push(rect(8, 108, vw - 16, 3 * 13 * 1.35 + 16));
+    const sw = Math.min(vw - 16, 360);
+    keepClear.push(rect((vw - sw) / 2, vh - 64 - 83, sw, 83));
     keepClear.push(rect(0, mapH, vw, panelH));            // the panel: the small map, the chosen units' row, the messages, the build list
     keepClear.push(rect(vw / 2 - 60, mapH - 56, 120, 44));   // Cancel, over the lower edge of the map
   } else {
     const panelW = vw >= 1600 ? 360 : 300;
     map = rect(0, 0, vw - panelW, vh);
     keepClear.push(rect(8, 8, Math.min(440, vw - panelW - 16), 44));   // the top bar, at the map's top left
+    // the words, as web/campaign.js sets them: the goal at 14 px, max-width min(88%, 460px); the task box; the strip
+    keepClear.push(rect(10, 44, Math.min(0.88 * vw, 460), 3 * 14 * 1.3));
+    keepClear.push(rect(10, 66, Math.min(0.88 * vw, 460), 3 * 14 * 1.35 + 16));
+    const sw = Math.min(0.92 * vw, 640);
+    keepClear.push(rect((vw - sw) / 2, vh - 64 - 83, sw, 83));
     keepClear.push(rect(vw - panelW, 0, panelW, vh));     // the panel at the right
     keepClear.push(rect((vw - panelW) / 2 - 60, vh - 56, 120, 44));    // Cancel, over the lower edge of the map
   }

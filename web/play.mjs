@@ -423,7 +423,7 @@ await shot('16-trial-after-mine');
 // Chrome's touch emulation (CDP) sends real touch events to the page: a tap is touchStart and touchEnd, a hold waits between them.
 const touch = await context.newCDPSession(page);
 await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+const coarse = await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches);
 if (coarse) ok('touch: the page sees a touch screen (pointer coarse)'); else miss('touch: the page does not see a touch screen');
 const tTouch = (type, points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points });
 async function tapXY(x, y) {

@@ -47,7 +47,7 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
 .mn-orders { display: flex; gap: 6px; }
 .mn-orders .mn-btn { flex: 1 1 0; width: auto; justify-content: center; text-align: center; }
 /* the groups 1 2 3 on a touch screen (no keys there): 44 px buttons over a corner of the map, placed by ui.js (web/gbar.mjs).
-   They show only where the screen is touched (pointer: coarse), upright and lying; ui.js hides them with nothing to do. */
+   They show only where a screen is touched (any-pointer: coarse: a touch laptop too), upright and lying; ui.js hides them with nothing to do. */
 .mn-group { position: absolute; z-index: 2; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 0;
   box-sizing: border-box; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; margin: 0;
   font: bold 16px/1 Verdana, Arial, sans-serif; background: #38415c; touch-action: none; user-select: none; -webkit-touch-callout: none; }
@@ -60,7 +60,7 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
 @media (pointer: coarse) {
   .mn-btn { min-height: 44px; }                   /* a touch screen: the buttons are 44 px high */
 }
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .mn-group { display: flex; }                    /* a touch screen: the groups 1 2 3 (ui.js hides them when there is nothing to do) */
 }
 @media (min-width: 1600px) {

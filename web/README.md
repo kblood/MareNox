@@ -65,8 +65,10 @@ A big weapon (the glass, the driver, the hammer) is aimed by two taps on a touch
 the second on the same place fires; a tap elsewhere moves the ring. *Cancel* over the map's lower edge lets go of an aim or of a
 building to place (a mouse: one click fires, right click cancels). With units chosen, the row *Attack*, *Stop*, *Clear* stands
 above the lists: *Stop* sends the units to stop where they are (S does the same), *Clear* empties the choice (Esc too).
-On a touch screen, upright or lying, three 44 px buttons *1 2 3* stand over a corner of the map (`gbar.mjs` places them clear of
-the bars, the panel, Cancel and the middle of the map). A tap calls a group, a second tap soon after looks at it; a hold of half a
+On a touch screen (any pointer coarse, so also a touch laptop with a trackpad), upright or lying, three 44 px buttons *1 2 3* stand
+over a corner of the map (`gbar.mjs` places them clear of the bars, the mission words, the panel, Cancel and the middle of the map).
+The page reads the rectangles only where the buttons show (never on a desktop). The sizes of the words are the CSS's numbers in the
+node test, not a browser measure; the browser check is play.mjs (main only). A tap calls a group, a second tap soon after looks at it; a hold of half a
 second stores the chosen units. A filled group shows how many of its units live; an empty one looks empty. They show only with
 units chosen or a filled group, and not after the war.
 
