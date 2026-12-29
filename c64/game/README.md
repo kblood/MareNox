@@ -72,17 +72,13 @@ In the small C64, an ordinary mission save takes around 8–12 seconds of PAL ma
 Banks: 0-3 the program (copied to memory at the start), 4-7 pictures (822 of 2 x 2 letters), 8 words, letters, maps and sprites, 9 scrolling written out, 10-21 the tunes, each with the player, 22 the film player, its pictures and scenes after it, then nine for the 18 missions (8 KB each: map, rules, words in both languages) and one for the code
 that makes a war.
 
-## On a MiSTer (first try, 28 December 2026): not started
-The cartridge did not start on the FPGA core: BASIC "READY." each time (three ways of loading, the owner's plain 8 KB cartridge the same).
-Not reached: the intro, the menu, a war, the speed. Pictures and the suspected causes (no reset after the cartridge, slot index, EasyFlash in Ultimax mode):
-`mister/log.md` in the test-results folder (git-ignored, not in the repository).
-- The same `marenox.crt` runs in VICE in CI (`vice_test.py`: intro, menu, war), and its header and 90 chip packets read back as written
-  (type 32, 47 banks). So the fault is in the core or in how the file is loaded, not in the file as far as the emulator shows.
-- The reference picture is the intro film line "Mare Nox. Et hav uden van" (`built/shots/campaign-intro.png`). The MiSTer pictures show BASIC.
-- Caution: two pairs of the MiSTer pictures are byte-identical (cartridge tries 1 and 3, 2 and 4), so one of each pair may be an older
-  picture. The screenshot helper takes the newest PNG and does not check that it is new. Compare the file time on the core's screenshot folder before trusting a picture.
-- To try by hand: start the core, put the cartridge in its slot from the core's own menu (not only from a load list), reset the core after
-  the insert, and look for the cartridge entry in the OSD. Note the index the OSD uses.
+## On a MiSTer (29 December 2026): it runs
+The cartridge starts on the C64 core and was played with a joystick: the intro film, the title menu with its demo war and the
+night, the change to English, the Mandate's briefing with its face, and the start of mission 1. The mission clock went from
+11:57 to 11:52 in about five seconds, so the speed is right. Not tried there: a mission to its end, Save and Continue, the sound.
+- What the load file (MGL) needs: the core as `_Computer/C64`, and the cartridge as `type="f" index="1"`. Our first tries, on
+  28 December, used index 0 and ended at BASIC's READY; that was the load file and not the cartridge.
+- The game reads port 2. The first pad of the MiSTer is in port 1 until the core's option that swaps the joysticks is on.
 
 ## What was learnt
 - A tick is five pictures. With up to 20 units in play about three quarters of the time is used, the small map (drawn in what is left) included. The largest fights

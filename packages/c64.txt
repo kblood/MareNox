@@ -20,9 +20,9 @@ Start
   Load mare-nox.crt in the cartridge device, or write it to an EasyFlash
   cartridge with a programmer. Switch the C64 on. The intro film plays,
   then the title, then the choice of a side.
-  Not tested on a real cartridge yet. The MiSTer FPGA core did not start
-  the cartridge in our first try, and the save path on a real EasyFlash
-  cartridge is not checked.
+  Not tested on a real cartridge yet. The cartridge was run on the C64
+  core of a MiSTer FPGA: the intro, the menus and the start of a mission.
+  Saving on a real EasyFlash cartridge is not checked.
 
 Controls (joystick in port 2, one button)
   Move the pointer with the stick; press fire to use it.
@@ -71,9 +71,9 @@ Start
   Indlæs mare-nox.crt i kassetteenheden, eller skriv den til en
   EasyFlash-kassette med en programmer. Tænd C64'en. Introfilmen spilles.
   Derefter kommer titlen og valget af side.
-  Ikke testet på en rigtig kassette endnu. MiSTer-FPGA-kernen startede
-  ikke kassetten ved første forsøg, og gemmevejen på en rigtig
-  EasyFlash-kassette er ikke kontrolleret.
+  Ikke testet på en rigtig kassette endnu. Kassetten er kørt på C64-kernen
+  i en MiSTer FPGA: introen, menuerne og starten af en mission. At gemme på
+  en rigtig EasyFlash-kassette er ikke kontrolleret.
 
 Styring (joystick i port 2, én knap)
   Flyt markøren med joysticket; tryk på fire for at bruge den.
