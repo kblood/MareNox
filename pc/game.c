@@ -776,6 +776,7 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
                 if (p >= 0 && load_place(p, &f, &ld)) {
                     idx = f.idx, side = f.side, map = f.map;
                     war_begin(&f, watch);
+                    ours_begin();
                     apply_loaded(&ld);
                     f.battle = 0;
                     tune_now(side_tune(side, "calm"));
