@@ -48,7 +48,7 @@ ALT = {
     "petals": ("Petals: a flat, star-shaped solar building in cyan and dark grey, with a purple light in the middle.",
                "Solblade: en flad, stjerneformet solbygning i cyan og mørkegrå, med et lilla lys i midten."),
     "hive": ("Hive: four round pods around a purple light.",
-             "Bistaden: fire runde kapsler om et lilla lys."),
+             "Bistadet: fire runde kapsler om et lilla lys."),
     "foundry": ("Foundry: a long, sharp-edged building with cyan blades and a purple light.",
                 "Støberiet: en lang, skarpkantet bygning med cyanfarvede blade og et lilla lys."),
     "lattice": ("Lattice: eight cyan diamonds around a purple light.",
@@ -68,7 +68,7 @@ ALT = {
     "bay": ("Vehicle Bay: a long grey hall with a purple roof bar and a hazard stripe.",
             "Værkstedet: en lang grå hal med en lilla tagliste og en advarselsstribe."),
     "pad": ("Service Pad: a round grey pad with a large white H.",
-            "Servicedækket: et rundt grråt dæk med et stort hvidt H."),
+            "Servicedækket: et rundt gråt dæk med et stort hvidt H."),
     "gatekeeper": ("Gatekeeper: a small turret with two grey barrels.",
                    "Portvagten: et lille tårn med to grå løb."),
     "driver": ("Mass Driver: a grey rail with yellow and orange stripes and a purple block.",
@@ -95,38 +95,38 @@ ALT = {
 NOTES = {
     "core": ("The main building. Quorum units outside every signal move and shoot at two thirds of their pace. "
              "It scrapes together 1 sand every 3.2 seconds, so nobody is ever quite out of the game.",
-             "Hovedbygningen. Kvorums enheder uden for alle signaler bevæger sig og skyder i to tredjedele af deres tempo. "
+             "Hovedbygningen. Kvorums enheder uden for alle signaler bevæger sig og skyder i to tredjedele af deres normale tempo. "
              "Den skraber 1 sand sammen hvert 3,2 sekund, så ingen er helt ude af spillet."),
     "mast": ("A mast carries the signal. Other Quorum buildings may be placed inside its signal. "
              "Whoever breaks a mast breaks a piece of the army.",
-             "En mast bærer signalet. Andre kvorum-bygninger kan sættes inden for signalet. "
+             "En mast bærer signalet. Andre bygninger fra Kvorum kan sættes inden for signalet. "
              "Den, der bryder en mast, bryder et stykke af hæren."),
     "petals": ("Solar. It gives power in the day, and none in the shadow band.",
-               "Solbygning. Den giver strøm om dagen og ingen i skyggebåndet."),
+               "Solbygning. Den laver strøm om dagen og ingen i bæltet af nat."),
     "hive": ("It comes with two motes and keeps up to four. Motes fly and carry the sand; "
              "you do not order them one by one, you give the hive a field.",
-             "Den kommer med to støvfnug og holder højst fire. Støvfnugene flyver og bærer sandet; "
-             "man giver ikke ordre til dem enkeltvis, men giver bistaden et felt."),
+             "Det kommer med to støvfnug og holder højst fire. Støvfnugene flyver og bærer sandet; "
+             "man giver ikke ordre til dem enkeltvis, men giver Bistadet et felt."),
     "foundry": ("Its lances and relays wait for a lattice to stand.",
-                "Dets lanser og relæer venter, til et gitter står."),
+                "Dets lanser og relæer venter på, at et gitter står."),
     "lattice": ("Lances and relays need it, and so does the Burning Glass.",
                 "Lanser og relæer kræver det, og det gør Brændglasset også."),
     "thorn": ("A turret. It fires at enemies in its range.",
               "Et tårn. Det skyder på fjender inden for sin rækkevidde."),
     "glass": ("One of the big weapons. The sun must lie on both the glass and its target for it to fire.",
-              "Et af de store våben. Solen skal ligge på både glasset og målet, før det kan skyde."),
+              "Et af de store våben. Solen skal skinne på både glasset og målet, før det kan skyde."),
     "landing": ("The Mandate's main building. Mandate buildings may be placed within 6 tiles of any building of their own. It scrapes together 1 sand every 3.2 seconds, like the core. Crews of lost vehicles brought to it give back half of the vehicle's sand.",
-                "Mandatets hovedbygning. Mandatets bygninger kan sættes inden for 6 fliser fra en af deres egne bygninger. Den skraber 1 sand sammen hvert 3,2 sekund, ligesom kernen. Besætninger fra tabte køretøjer, der bringes hertil, giver halvdelen af køretøjets sand tilbage."),
+                "Mandatets hovedbygning. Mandatets bygninger kan sættes inden for 6 felter fra en af deres egne bygninger. Den skraber 1 sand sammen hvert 3,2 sekund, ligesom kernen. Besætninger fra tabte køretøjer, der bringes hertil, giver halvdelen af køretøjets sand tilbage."),
     "panels": ("Solar. It gives power in the day, and none in the shadow band.",
-               "Solbygning. Den giver strøm om dagen og ingen i skyggebåndet."),
+               "Solbygning. Den laver strøm om dagen og ingen i bæltet af nat."),
     "refinery": ("Haulers unload here, and one hauler comes with it.",
-                 "Høstere losser her, og en høster kommer med den."),
+                 "Høstere losser her, og en høster kommer med det."),
     "barracks": ("Troopers are made here.",
                  "Astronauter laves her."),
     "bay": ("Vehicles are made here. Crews of lost vehicles brought to a bay or a landing give back half of the vehicle's sand.",
             "Køretøjerne laves her. Besætninger fra tabte køretøjer, der bringes til et værksted eller en landing, giver halvdelen af køretøjets sand tilbage."),
     "pad": ("It heals a hurt unit on it or right beside it, for sand, and hoppers refuel here.",
-            "Den helbreder en skadet enhed, der står på den eller lige ved siden af, for sand, og hopperne tanker her."),
+            "Det helbreder en skadet enhed, der står på det eller lige ved siden af, for sand, og hopperne tanker her."),
     "gatekeeper": ("A turret. It fires at enemies in its range.",
                    "Et tårn. Det skyder på fjender inden for sin rækkevidde."),
     "driver": ("One of the big weapons. Every throw costs 100 sand that cannot go into building, and it can land anywhere on the map.",
@@ -138,7 +138,7 @@ NOTES = {
               "En tunnelmunding. Alle skakter er forbundet: en enhed, der går ind i én, kommer ud ved en hvilken som helst anden, "
               "og en fjern skakt tager længere tid end en nær."),
     "kettle": ("It gives power in the dark as well as in the day.",
-               "Den giver strøm i mørke som i dagslys."),
+               "Den laver strøm både i mørke og i dagslys."),
     "burrow": ("Riders are made here.",
                "Ryttere laves her."),
     "yard": ("Oxen and throwers are made here.",
@@ -218,10 +218,10 @@ def power_text(b):
     if p == 0:
         return ("none", "ingen")
     if b.get("solar"):
-        return (f"made {p} in the day, none in the shadow band", f"giver {p} om dagen, ingen i skyggebåndet")
+        return (f"made {p} in the day, none in the shadow band", f"lavet {p} om dagen, ingen i bæltet af nat")
     if p > 0:
-        return (f"made {p}", f"giver {p}")
-    return (f"used {-p}", f"bruger {-p}")
+        return (f"made {p}", f"lavet {p}")
+    return (f"used {-p}", f"brugt {-p}")
 
 
 def li(label_en, label_da, value_en, value_da):
@@ -238,7 +238,7 @@ def card(key, b, units, buildings):
     facts.append(f"<li>{pair('Build time', 'Byggetid')}: {pair(str(b['seconds']) + ' s', str(b['seconds']) + ' s')}</li>")
     pe, pd = power_text(b)
     facts.append(f"<li>{pair('Power', 'Strøm')}: {pair(pe, pd)}</li>")
-    facts.append(f"<li>{pair('Health', 'Styrke')}: {b['hp']}</li>")
+    facts.append(f"<li>{pair('Health', 'Liv')}: {b['hp']}</li>")
     if "needs" in b:
         ne, nd = names_of([b["needs"]], buildings)
         facts.append(f"<li>{pair('Needs', 'Kræver')}: {pair(ne, nd)}</li>")
@@ -270,7 +270,7 @@ def card(key, b, units, buildings):
         facts.append(f"<li>{pair('Makes', 'Laver')}: {pair(', '.join(ens), ', '.join(das))}</li>")
     if "range" in b:
         shot_en = "range %d, damage %d, every %d ticks" % (b["range"], b["damage"], b["reload"])
-        shot_da = "rækkevidde %d, skade %d, hver %d. tick" % (b["range"], b["damage"], b["reload"])
+        shot_da = "rækkevidde %d, skade %d, hver %d ticks" % (b["range"], b["damage"], b["reload"])
         facts.append(f"<li>{pair('Shot', 'Skud')}: {pair(shot_en, shot_da)}</li>")
     note_en, note_da = NOTES[key]
     return (
@@ -295,21 +295,21 @@ def big_table(buildings):
         if key == "glass":
             every, dmg, dur, w, h = g
             area_en = f"{w} x {h} tiles, sun to sun"
-            area_da = f"{w} x {h} fliser, sol til sol"
+            area_da = f"{w} x {h} felter, sol til sol"
             cost_en, cost_da = build_en, build_da
             dmg_en = f"{dmg} over {dur} s"
             dmg_da = f"{dmg} over {dur} s"
         elif key == "driver":
             every, per, dmg, w, h = g
             area_en = f"{w} x {h} tiles, anywhere"
-            area_da = f"{w} x {h} fliser, hvor som helst"
+            area_da = f"{w} x {h} felter, hvor som helst"
             cost_en = build_en + f"; {per} sand a throw"
             cost_da = build_da + f"; {per} sand pr. kast"
             dmg_en = dmg_da = dmg
         else:
             every, dmg, length = g
             area_en = f"a line of {length} tiles from any shaft"
-            area_da = f"en linje på {length} fliser fra en hvilken som helst skakt"
+            area_da = f"en linje på {length} felter fra en hvilken som helst skakt"
             cost_en, cost_da = build_en, build_da
             dmg_en = dmg_da = dmg
         rows.append(
@@ -325,7 +325,7 @@ def big_table(buildings):
     return ('<div class="table"><table><thead><tr>'
             f"<th>{pair('Big weapon', 'Stort våben')}</th>"
             f"<th>{pair('Side', 'Side')}</th>"
-            f"<th>{pair('Every', 'Hvert')}</th>"
+            f"<th>{pair('Every', 'Interval')}</th>"
             f"<th>{pair('Damage', 'Skade')}</th>"
             f"<th>{pair('Area', 'Område')}</th>"
             f"<th>{pair('Price', 'Pris')}</th>"
@@ -354,7 +354,7 @@ def all_table(buildings, sides):
             "<th>Sand</th><th>Helium</th>"
             f"<th>{pair('Seconds', 'Sekunder')}</th>"
             f"<th>{pair('Power', 'Strøm')}</th>"
-            f"<th>{pair('Health', 'Styrke')}</th>"
+            f"<th>{pair('Health', 'Liv')}</th>"
             "</tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>")
 
 
@@ -364,7 +364,7 @@ HEAD = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title data-da="Bygninger i Mare Nox, og hvordan de bygges">Buildings of Mare Nox, and how they are built</title>
-<meta name="description" content="Every building by side, and how a building grows in eight pictures." data-da="Hver bygning side for side, og hvordan en bygning vokser frem i otte billeder.">
+<meta name="description" content="Every building by side, and how a building grows in eight pictures." data-da="Hver bygning, side for side, og hvordan en bygning vokser frem i otte billeder.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../site.css">
 <script src="../site.js" defer></script>
@@ -378,13 +378,13 @@ HEAD = """<!DOCTYPE html>
 </header>
 <div class="rule" aria-hidden="true"></div>
 <main id="main">
-<nav class="docnav" aria-label="Docs pages"><a href="index.html"><span lang="en">Overview</span><span lang="da">Oversigt</span></a><a href="play.html"><span lang="en">How to play</span><span lang="da">Sådan spiller du</span></a><a href="factions.html"><span lang="en">The sides</span><span lang="da">Siderne</span></a><a href="units.html"><span lang="en">Units</span><span lang="da">Enheder</span></a><a href="buildings.html" aria-current="page"><span lang="en">Buildings</span><span lang="da">Bygninger</span></a><a href="campaign.html"><span lang="en">Campaign</span><span lang="da">Kampagnen</span></a><a href="c64.html"><span lang="en">Commodore 64</span><span lang="da">Commodore 64</span></a><a href="amiga.html"><span lang="en">Amiga</span><span lang="da">Amiga</span></a><a href="dos.html"><span lang="en">DOS</span><span lang="da">DOS</span></a><a href="pc-web.html"><span lang="en">PC and web</span><span lang="da">Pc og web</span></a><a href="core.html"><span lang="en">Rules core</span><span lang="da">Regelkernen</span></a><a href="music.html"><span lang="en">Music</span><span lang="da">Musik</span></a><a href="art.html"><span lang="en">Pictures</span><span lang="da">Billeder</span></a><a href="changes.html"><span lang="en">Changes</span><span lang="da">Ændringer</span></a></nav>
+<nav class="docnav" aria-label="Docs pages"><a href="index.html"><span lang="en">Overview</span><span lang="da">Oversigt</span></a><a href="play.html"><span lang="en">How to play</span><span lang="da">Sådan spiller du</span></a><a href="factions.html"><span lang="en">The sides</span><span lang="da">Siderne</span></a><a href="units.html"><span lang="en">Units</span><span lang="da">Enheder</span></a><a href="buildings.html" aria-current="page"><span lang="en">Buildings</span><span lang="da">Bygninger</span></a><a href="campaign.html"><span lang="en">Campaign</span><span lang="da">Kampagnen</span></a><a href="c64.html"><span lang="en">Commodore 64</span><span lang="da">Commodore 64</span></a><a href="amiga.html"><span lang="en">Amiga</span><span lang="da">Amiga</span></a><a href="dos.html"><span lang="en">DOS</span><span lang="da">DOS</span></a><a href="pc-web.html"><span lang="en">PC and web</span><span lang="da">PC og web</span></a><a href="core.html"><span lang="en">Rules core</span><span lang="da">Regelkernen</span></a><a href="music.html"><span lang="en">Music</span><span lang="da">Musik</span></a><a href="art.html"><span lang="en">Pictures</span><span lang="da">Billeder</span></a><a href="changes.html"><span lang="en">Changes</span><span lang="da">Ændringer</span></a></nav>
 """
 
 FOOT = """</main>
 <footer>
 <p lang="en">Mare Nox is a working title. Names, numbers and rules are our own.</p><p lang="da">Mare Nox er en arbejdstitel. Navne, tal og regler er vores egne.</p>
-<p lang="en">Code, texts and pictures are on GitHub, under MIT or Apache-2.0, as you like.</p><p lang="da">Kode, tekster og billeder ligger på GitHub, under MIT eller Apache-2.0, som du vil.</p>
+<p lang="en">Code, texts and pictures are on GitHub, under MIT or Apache-2.0, as you like.</p><p lang="da">Kode, tekster og billeder ligger på GitHub, under MIT eller Apache-2.0, efter dit valg.</p>
 <p><a href="https://github.com/kblood/MareNox">GitHub</a></p>
 </footer>
 </body>
@@ -408,18 +408,18 @@ def build():
             "and helium, its build time in seconds, its power, what it needs and what it gives. The game is "
             "written in C, and the numbers of its units and buildings come from one file, rules/roster.toml. The page "
             "is made from that file, so the numbers here are the game's numbers. The game is not out as a download yet.",
-            "Hver side har otte bygninger. Her står hver af dem med billede, pris i sand og helium, byggetid i "
+            "Hver side har otte bygninger. Her får du hver enkelt med billede, pris i sand og helium, byggetid i "
             "sekunder, strøm, hvad den kræver, og hvad den giver. Spillet er skrevet i C, og tallene for enheder og "
             "bygninger kommer fra én fil, rules/roster.toml. Siden er lavet ud fra den fil, så tallene her er spillets tal. "
-            "Spillet er ikke udkommet som download endnu."))
+            "Spillet er ikke udgivet som download endnu."))
 
     out.append("<h2 lang=\"en\">How to read the numbers</h2><h2 lang=\"da\">Sådan læser du tallene</h2>")
     out.append(
         '<ul>'
-        f"<li>{pair('Sand and helium: the price. It is paid in full when the building is placed.', 'Sand og helium: prisen. Den betales hele, når bygningen sættes.')}</li>"
+        f"<li>{pair('Sand and helium: the price. It is paid in full when the building is placed.', 'Sand og helium: prisen. Den betales helt, når bygningen sættes.')}</li>"
         f"<li>{pair('Build time: the seconds the building takes to finish. While it is unfinished it does no work.', 'Byggetid: de sekunder, bygningen tager at blive færdig. Mens den er ufærdig, arbejder den ikke.')}</li>"
-        f"<li>{pair('Power: made (+) or used (-). Solar buildings make power in the day only.', 'Strøm: givet (+) eller brugt (-). Solbygninger giver kun strøm om dagen.')}</li>"
-        f"<li>{pair('Ticks: the rules count ticks, ten a second. Reload is the number of ticks between two shots.', 'Ticks: reglerne tæller ticks, ti i sekundet. Skudtid er antallet af ticks mellem to skud.')}</li>"
+        f"<li>{pair('Power: made (+) or used (-). Solar buildings make power in the day only.', 'Strøm: lavet (+) eller brugt (-). Solbygninger laver kun strøm om dagen.')}</li>"
+        f"<li>{pair('Ticks: the rules count ticks, ten a second. Reload is the number of ticks between two shots.', 'Ticks: reglerne tæller ticks, ti i sekundet. Ladetid er antallet af ticks mellem to skud.')}</li>"
         '</ul>')
 
     out.append("<h2 lang=\"en\">How a building is built</h2><h2 lang=\"da\">Sådan bygges en bygning</h2>")
@@ -437,23 +437,23 @@ def build():
         'alt="Three rows of eight pictures: the Core, the Vehicle Bay and the Minehead, each built step by step from the foundation to the rubble." '
         'data-alt-da="Tre rækker med otte billeder: Kernen, Værkstedet og Minen, hver bygget trin for trin fra fundamentet til ruinen." '
         f'class="px" width="{sw}" height="{sh}" loading="lazy" decoding="async">'
-        f'<figcaption>{pair("Three rows, one for each side: the Quorum’s Core, the Mandate’s Vehicle Bay and the Remnant’s Minehead, each in its eight steps.", "Tre rækker, en for hver side: Kvorums Kerne, Mandatets Værksted og De Efterladtes Mine, hver i sine otte trin.")}</figcaption>'
+        f'<figcaption>{pair("Three rows, one for each side: the Quorum’s Core, the Mandate’s Vehicle Bay and the Remnant’s Minehead, each in its eight steps.", "Tre rækker, en for hver side: Kernen for Kvorum, Værkstedet for Mandatet og Minen for De Efterladte, hver i sine otte trin.")}</figcaption>'
         '</figure>')
     out.append('<ol>' + "".join(f"<li>{pair(en, da)}</li>" for en, da in STEPS) + '</ol>')
     out.append(para(
         "A building takes its build time from the roster. While it is unfinished it makes nothing and uses no power. "
         "Quorum buildings other than the core stand inside a signal. Mandate and Remnant buildings are placed "
         "within 6 tiles of their own buildings, shafts too. The roster gives a shaft 5 tiles, but the game code uses 6 for it as well.",
-        "En bygning bruger sin byggetid fra rostret. Mens den er ufærdig, laver den intet og bruger ingen strøm. "
-        "Kvorums bygninger, undtagen kernen, står inde i et signal. Mandatets og De Efterladtes bygninger sættes "
-        "inden for 6 fliser fra deres egne bygninger, også skakter. Rostret giver en skakt 5 fliser, men spillets kode bruger 6 for den også."))
+        "En bygning bruger sin byggetid fra tabellen. Mens den er ufærdig, laver den intet og bruger ingen strøm. "
+        "Kvorums bygninger, undtagen Kernen, står inde i et signal. Mandatets og De Efterladtes bygninger sættes "
+        "inden for 6 felter fra deres egne bygninger, også skakter. Tabellen giver en skakt 5 felter, men spillets kode bruger 6 for den også."))
 
     out.append("<h2 lang=\"en\">Power</h2><h2 lang=\"da\">Strøm</h2>")
     out.append(para(
         "Power is made and used from second to second. When a side uses more power than it makes, its unit "
         "production, its turrets and its big weapons go at half pace. Construction is not slowed. "
         "The Burning Glass, the Mass Driver and the Deep Hammer charge at half pace in the same way.",
-        "Strøm bliver givet og brugt sekund for sekund. Når en side bruger mere strøm, end den giver, går dens "
+        "Strøm bliver lavet og brugt sekund for sekund. Når en side bruger mere strøm, end den laver, går dens "
         "enhedsproduktion, dens tårne og dens store våben i halvt tempo. Byggeriet bliver ikke langsommere. "
         "Brændglasset, Stenkasteren og Dybhammeren lader op i halvt tempo på samme måde."))
 
@@ -461,7 +461,7 @@ def build():
         ("quorum", "The Quorum", "Kvorum",
          "The Quorum builds inside its signal, apart from the core. A core reaches 10 tiles, a mast 8 and a relay 6. Its buildings grow "
          "from one point, like ice, and the masts are its weak spot.",
-         "Kvorum bygger inden for sit signal, undtagen kernen. En kerne rækker 10 fliser, en mast 8 og et relæ 6. Dets bygninger "
+         "Kvorum bygger inden for sit signal, undtagen Kernen. Kernen rækker 10 felter, masten 8 og relæet 6. Dets bygninger "
          "vokser ud fra ét punkt som is, og masterne er dets svage punkt."),
         ("mandate", "The Mandate", "Mandatet",
          "The Mandate builds close to its own buildings, bolted together from crates by a crane. Its vehicles are few "
@@ -493,7 +493,7 @@ def build():
     out.append("<h2 lang=\"en\">All the buildings</h2><h2 lang=\"da\">Alle bygningerne</h2>")
     out.append(para(
         "The same numbers in one table. Power is made (+) or used (-). Health is the building's hit points.",
-        "De samme tal i én tabel. Strøm er givet (+) eller brugt (-). Styrke er bygningens livspoint."))
+        "De samme tal i én tabel. Strøm er lavet (+) eller brugt (-). Liv er, hvor meget skade bygningen tåler."))
     out.append(all_table(buildings, sides))
 
     out.append("<h2 lang=\"en\">Where the numbers come from</h2><h2 lang=\"da\">Hvor tallene kommer fra</h2>")
@@ -501,8 +501,8 @@ def build():
         "The numbers are in rules/roster.toml on GitHub. The page is made from that file by site/make_buildings.py, "
         "and the words are in that script too. The page follows the roster. Where the roster and the game code differ, the page says what the code does; that is the case for a shaft's placing distance above. "
         "The rules are in the game design notes, and the units are on the units page.",
-        "Tallene står i rules/roster.toml på GitHub. Siden er lavet ud fra den fil af site/make_buildings.py, og "
-        "ordene står også i scriptet. Hvor rostret og spillets kode er uenige, siger siden, hvad koden gør; det gælder skaktens afstand ovenfor. Reglerne står i "
+        "Tallene står i rules/roster.toml på GitHub. Siden er lavet ud fra filen med scriptet site/make_buildings.py, og "
+        "ordene står også i scriptet. Hvor tabellen og spillets kode er uenige, siger siden, hvad koden gør; det gælder afstanden for skakten ovenfor. Reglerne står i "
         "designnoterne, og enhederne står på enhedssiden."))
     out.append(
         f'<p>{pair("Read more:", "Læs mere:")} '
