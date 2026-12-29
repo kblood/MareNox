@@ -53,7 +53,7 @@ int box_show(const struct box_text *lines, int nl, const struct box_row *rows, i
 {
     const nox_u8 *tp[BOX_TEXT_MAX];
     int tn[BOX_TEXT_MAX], tc[BOX_TEXT_MAX], start[BOX_TEXT_MAX], len[BOX_TEXT_MAX];
-    int nt = 0, i, j, c, h, x, y, ry0, k, kind, ex, ey, pr, last_pr = -2, dirty = 1;
+    int nt = 0, i, j, c, h, x, y, ry0, k, kind, ex, ey, pr, last_pr, dirty = 1;
 
     for (i = 0; i < nl && nt < BOX_TEXT_MAX; i++) {
         c = txt_wrap(lines[i].s, lines[i].n, BOX_CHARS, start, len, BOX_TEXT_MAX - nt);
@@ -75,6 +75,7 @@ int box_show(const struct box_text *lines, int nl, const struct box_row *rows, i
     if (at < 0 || at >= nr)
         at = 0;
     in_flush();
+    last_pr = row_at(in_x(), in_y(), x, ry0, nr);   /* a pointer already over a choice does not take the highlight */
     for (;;) {
         scr_frame();
         in_frame();

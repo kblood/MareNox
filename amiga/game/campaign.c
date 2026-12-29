@@ -243,6 +243,7 @@ static int war_end(int res, const nox_u8 *blob, int idx)
     } else {
         add_row(rows, t_row, &nr, codes, res, AW_M_GO_ON);
     }
+    told[TELL_STATE] = ST_END;                 /* the end box: its own state (the war's state is not on the screen) */
     pick = box_show(lines, nl, rows, nr, 0);
     if (pick < 0)
         pick = nr - 1;                       /* Esc: the last choice */
