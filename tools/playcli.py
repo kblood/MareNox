@@ -79,6 +79,8 @@ TEXT = {
     "no_line": ("no shaft of yours has the target in line, 8 tiles", "ingen af dine skakter har målet på linje"),
     "tile": ("tiles go from 1 to 30", "felter går fra 1 til 30"),
     "words": ("the words are up, {0} s to go (close shuts them at once)", "teksten står stadig, {0} s endnu (close lukker den)"),
+    "words_said": ("the words are up, {0} s to go: \"{1}\" (close shuts them at once)",
+                   "teksten står stadig, {0} s endnu: \"{1}\" (close lukker den)"),
     "over": ("the war is over", "krigen er slut"),
     "no_match": ("nothing of that kind", "ingen af den slags"),
     "bad": ("not understood", "ikke forstået"),
@@ -114,6 +116,7 @@ MSG = {
     "night": ("Night: rows {0} to {1} are in shadow now: solar power gives nothing there, and everybody sees less.",
               "Nat: rækkerne {0} til {1} er i skygge nu: solstrøm giver intet der, og alle ser mindre."),
     "hidden": ("hidden: no enemy sees it while it stands still", "skjult: ingen fjende ser den, mens den står stille"),
+    "refused_stop": ("Stopped at the refusal: the rest of the list is not done.", "Stoppede ved afvisningen: resten af listen er ikke gjort."),
 }
 EV = {
     "say": ("The words: {0}", "Teksten: {0}"),
@@ -341,11 +344,11 @@ def parse_command(text):
         return ("Q", "END" if c == "end" else c.upper())
     if c == "close" and len(w) == 1:
         return ("ORD", "close", text.strip())
-    if c == "wait" and len(w) == 2 and w[1].isdigit():
+    if c == "wait" and len(w) in (2, 3) and w[1].isdigit() and (len(w) == 2 or w[2].lower() == "quiet"):
         s = int(w[1])
         if not 1 <= s <= 60:
             raise Fail("wait 1 to 60 seconds; wait again for more")
-        return ("WAIT", s)
+        return ("WAIT", s, len(w) == 3)
     if c == "build" and len(w) >= 3:
         kk = kind_of(" ".join(w[1:-1]))
         if not kk or not kk[0]:
@@ -432,7 +435,7 @@ class Out:
     """the driver's output, by entry number and by query"""
 
     def __init__(self, lines):
-        self.sums, self.res, self.waits, self.events, self.blocks = {}, {}, {}, {}, []
+        self.sums, self.res, self.waits, self.events, self.blocks, self.said = {}, {}, {}, {}, [], {}
         cur = None
         for ln in lines:
             if not ln:
@@ -449,6 +452,8 @@ class Out:
                 self.res[int(f[1])] = [int(x) for x in f[2:]]
             elif f[0] == "W":
                 self.waits[int(f[1])] = [int(x) for x in f[2:]]
+            elif f[0] == "WS":
+                self.said[int(f[1])] = int(f[2])
             elif f[0] == "E":
                 cur = int(f[1])
                 self.events.setdefault(cur, []).append(ln)
@@ -462,8 +467,10 @@ class Out:
 
 # ---------------------------------------------------------------- the words of results and events
 
-def fmt_reason(lang, code, arg):
+def fmt_reason(lang, code, arg, said=None):
     key = REASONS[code] if 0 <= code < len(REASONS) else "bad"
+    if key == "words" and said:
+        return tx(lang, TEXT, "words_said", arg, said)
     if key in ("needs", "not_maker"):
         return tx(lang, TEXT, key, name_of(arg, True, lang))
     if key == "queue_other":
@@ -475,12 +482,12 @@ def fmt_reason(lang, code, arg):
     return tx(lang, TEXT, key)
 
 
-def render_result(lang, text, res):
+def render_result(lang, text, res, said=None):
     w = text.split()
     kind = w[0]
     code, a, b, c, d = (res + [0, 0, 0, 0])[:5]
     if code:
-        return fmt_reason(lang, code, a)
+        return fmt_reason(lang, code, a, said)
     if kind == "close":
         return tx(lang, MSG, "closed" if a else "nothing_up")
     if kind == "build":
@@ -500,6 +507,13 @@ def render_result(lang, text, res):
             s += " " + tx(lang, MSG, "took_rest", b, fmt_reason(lang, c, d))
         return s
     return ""
+
+
+def words_up(lang, mission, say):
+    """the words that are up, as the player reads them (say: the mission's list, 0 the task; -1 none)"""
+    if mission is None or not 0 <= say < len(mission.words):
+        return None
+    return pick(lang, mission.words[say][1]).replace("|", " ")
 
 
 def fmt_clock(tick):
@@ -570,6 +584,66 @@ def outcome_text(lang, winner, me, mission):
     return pick(lang, MSG["over_won"] if won else MSG["over_lost"]) + "\n" + pick(lang, said).replace("|", " ")
 
 
+def goal_spec(mission):
+    """a get-out goal: the mission's one win line is "at n name ... @place". Returns None for any other goal."""
+    if mission is None:
+        return None
+    wins = mission.m.get("win", [])
+    if len(wins) != 1 or wins[0].split()[:1] != ["at"]:
+        return None
+    w = wins[0].split()
+    names = list(dict.fromkeys(w[2:-1]))
+    x, y = mission.spot(w[-1])
+    place = w[-1][1:] if w[-1].startswith("@") else f"{x},{y}"
+    return {"need": int(w[1]), "names": names, "place": place, "x": x, "y": y,
+            "mask": sum(1 << mission.tags.index(t) for t in names), "hold": int(mission.m.get("hold", 0))}
+
+
+def goal_place(mission):
+    """the place of the first "at" win line, the one the views draw as the goal: (x, y), or None"""
+    if mission is None:
+        return None
+    line = next((w.split() for w in mission.m.get("win", []) if w.split()[:1] == ["at"]), None)
+    return mission.spot(line[-1]) if line else None
+
+
+def goal_kinds(mission):
+    """name -> kind word of the timetable line that gives it: 'unit N kind @place as name' or 'house kind @place as name'"""
+    out = {}
+    for text in mission.m["timetable"].strip().split("\n"):
+        w = text.split("#")[0].split()
+        if len(w) >= 5 and "as" in w and w[1] in ("unit", "house", "raise"):
+            out[w[-1]] = w[3] if w[1] == "unit" else w[2]
+    return out
+
+
+def goal_progress(lang, mission, rows):
+    """the progress line of a get-out goal, from the driver's GO row; None when the mission has no such goal"""
+    spec = goal_spec(mission)
+    go = next((f for f in rows if f[0] == "GO"), None)
+    if spec is None or go is None:
+        return None
+    held, _need, here = (int(q) for q in go[1:4])
+    kinds = goal_kinds(mission)
+    groups = {}
+    for name in spec["names"]:
+        kind = kinds.get(name, name)
+        g = groups.setdefault(kind, [0, 0])
+        g[1] += 1
+        g[0] += 1 if here & (1 << mission.tags.index(name)) else 0
+    parts = []
+    for kind, (have, total) in groups.items():
+        kk = kind_of(kind)
+        word = name_of(kk[1], kk[0], lang).lower() if kk else kind
+        if total > 1 and lang == "en":
+            word += "s"
+        parts.append(f"{word} {have} of {total}")
+    hold_s = min(held // 10, spec["hold"])
+    if lang == "en":
+        return f"At {spec['place']}: " + ", ".join(parts) + f"; hold {hold_s} of {spec['hold']} s"
+    return f"Ved {spec['place']}: " + ", ".join(parts) + f"; hold {hold_s} af {spec['hold']} s"
+
+
 def render_status(lang, rows, mission, start):
     v = next(f for f in rows if f[0] == "V")
     tick, sand, he, made, used, front, limit, winner, me, them, words = (int(x) for x in v[1:12])
@@ -626,7 +700,7 @@ def render_status(lang, rows, mission, start):
     for f in seen_b:
         e, k, x, y, hp = (int(q) for q in f[1:6])
         out.append(f"  eb{e:<2} {name_of(k, True, lang):<12} at {x},{y}  hp {hp}")
-    out.append(mission_goal(lang, mission))
+    out.append(goal_progress(lang, mission, rows) or mission_goal(lang, mission))
     return out
 
 
@@ -646,6 +720,7 @@ def render_look(lang, rows, mission):
             units.append([int(q) for q in f[1:6]])
     grid = [["?"] * 32 for _ in range(32)]
     used = set()
+    goal = goal_place(mission)
     for y in range(32):
         for x in range(32):
             fg = fog[y][x]
@@ -666,6 +741,9 @@ def render_look(lang, rows, mission):
         ch = LETTER[(UNIT_SIDE[k], False, k)]
         grid[y][x] = ch if own else ch.lower()
         used.add(("unit", k, bool(own)))
+    if goal:
+        grid[goal[1]][goal[0]] = "X"            # the place of the goal: drawn even where it is not seen; the words do not name it
+        used.add(("goal", 0, 0))
     out = ["    " + "".join(str(x // 10) for x in range(32)), "    " + "".join(str(x % 10) for x in range(32))]
     for y in range(32):
         out.append(f"{y:2d}{'~' if dark.get(y) else ' '} " + "".join(grid[y]))
@@ -673,7 +751,9 @@ def render_look(lang, rows, mission):
     out.append("Legend:" if lang == "en" else "Forklaring:")
     mine, theirs = ("yours", "theirs") if lang == "en" else ("din", "deres")
     for key in sorted(used, key=lambda z: (z[0], str(z[1]), str(z[2]))):
-        if key[0] == "ground":
+        if key[0] == "goal":
+            out.append("  X goal place" if lang == "en" else "  X målplads")
+        elif key[0] == "ground":
             _, g, now = key
             sym = GROUND_SYM[g] if now else DIM_SYM[g]
             seen_txt = "" if now else (" (seen before, not now)" if lang == "en" else " (set før, ikke nu)")
@@ -833,7 +913,11 @@ def render_wait(lang, secs, start_tick, w, events, mission, me):
 def replay_and_run(path, data, steps):
     """runs the saved game, then the new steps in one driver call. Returns (texts, new saved entries, last checksum)"""
     start, old = data["start"], data["entries"]
-    script = [start_line(start), "ADV 0"]
+    script = [start_line(start)]
+    spec = goal_spec(mission_of(start))
+    if spec:
+        script.append(f"GOAL {spec['mask']} {spec['x']} {spec['y']} {spec['need']}")
+    script.append("ADV 0")
     for e in old:
         script.append(f"ORD {e['text']}" if e["op"] == "ORD" else f"ADV {e['tick']}")
     numbers = []
@@ -846,7 +930,7 @@ def replay_and_run(path, data, steps):
             numbers.append(n)
             n += 1
         else:
-            script.append(f"WAIT {st[1]}")
+            script.append(f"WAIT {st[1]}" + (" q" if st[2] else ""))
             numbers.append(n)
             n += 1
     out = Out(run_driver(script))
@@ -866,7 +950,7 @@ def run_call(path, data, steps):
     texts, saved = [], []
     blocks = iter(out.blocks)
     cur_tick = data["tick"]
-    for st in steps:
+    for i, st in enumerate(steps):
         if st[0] == "Q":
             name, rows = next(blocks)
             texts.append(render_query(lang, name, rows, mission, data["start"]))
@@ -877,9 +961,13 @@ def run_call(path, data, steps):
             res = out.res.get(n)
             if res is None:
                 raise Fail("the driver gave no result for an order")
-            texts.append(render_result(lang, st[1], res))
+            texts.append(render_result(lang, st[1], res, words_up(lang, mission, out.said.get(n, -1))))
             tick, checksum = out.sums[n]
             saved.append({"op": "ORD", "text": st[1], "shown": text, "tick": tick, "sum": checksum})
+            if res[0] and i + 1 < len(steps):
+                # a refused order ends the list: what follows is not done, not saved and not shown
+                texts.append(pick(lang, MSG["refused_stop"]))
+                break
         else:
             w = out.waits.get(n)
             if w is None:
@@ -965,7 +1053,7 @@ Play (every call; the whole game is replayed from tick 0 and checked, then the n
   python tools/playcli.py GAME.json "look"
   python tools/playcli.py GAME.json "wait 12; build hive 10,20; wait 60; status"
   Several commands are separated by ; and run in order. Quote the whole list. A refused command
-  says why and does nothing; the others in the list still run. A name of several words is written in full:
+  says why and does nothing, and it ends the list: the commands after it are not done (and not saved). A name of several words is written in full:
   Burning Glass, Deep Hammer, Vehicle Bay, Service Pad.
 
 Commands:
@@ -1000,9 +1088,10 @@ Commands:
       Fire the big weapon of a building at X,Y, when it is charged. Example: fire glass 20,20
   close
       Shut the words of a mission at once (a click does that in the game). Example: close
-  wait SECONDS
+  wait SECONDS [quiet]
       Let time pass, 1 to 60 s. It stops early (and says why) when one of your units or buildings is lost or hit, a
-      building is finished, or a text is said. It then reports what you could see: losses, hits, kills, finished
+      building is finished, or a text is said. With quiet, hits and finished buildings are still reported but do not stop
+      it: only losses and texts do. It then reports what you could see: losses, hits, kills, finished
       buildings, enemies coming into sight. The hour of game time is the end: a wait stops there. Example: wait 30
   end
       The result so far: time played, units and buildings made and lost on each side. Example: end
@@ -1031,7 +1120,8 @@ Rules (as the real game has them):
   signal (a core, mast or relay near); a Mandate or Remnant building needs one of its own buildings within 6 tiles.
   A mission ends when its win or loss happens (for example helium 200 won, or the clock at zero lost). The war text says
   which, with the mission's words. A free war ends when one side has no buildings left.
-  The mission's places (where a shaft or the pad lies) are named in its words only, not as X,Y: read them on the look map.
+  The mission's places (where a shaft or the pad lies) are named in its words only, not as X,Y. The goal place of a mission
+  whose win is "at" is marked X on the look map, and its status line counts the named units there and the hold time.
 
 Limits:
   At most one hour of game time (36000 ticks): a wait stops at 60:00 and the game goes no further.

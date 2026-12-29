@@ -8,12 +8,15 @@
  *                   B: our building number, or k<kind> (the first of ours of that kind)
  *                   U: unit numbers as 3,5,9, or all, or k<kind>
  *                   T: a target code: an enemy unit e<n> is 40 + n; an enemy building eb<n> is (24 + n) | 128
+ *   GOAL <bits> <x> <y> <need>   a get-out goal: the named units (bit i of the tags) within 2 tiles of x,y, need of them (no entry)
  *   ADV <tick>      run on to this tick, silently (a replay of an earlier wait)
- *   WAIT <seconds>  run on up to this long; stops early on what matters (see stop_now) and prints what the player saw
+ *   WAIT <seconds> [q]  run on up to this long; stops early on what matters (see stop_now) and prints what the player saw.
+ *                   q: hits and finished buildings do not stop it; losses and words still do
  *   Q STATUS | Q LOOK | Q CAN | Q END    what the player may see now
  * After each entry: S <n> <tick> <checksum>.
  * Results: R <n> <code> <a> <b> <c> after an ORD (code 0 is OK: a units taken, b skipped, c the code of the first skipped one),
  *          W <n> <tick> <sand before> <sand after> <helium before> <helium after> <winner>, E <n> <tick> ... during a WAIT.
+ *          WS <n> <say>: the words that are up when an order is refused by them (-1 none; 0 the task; else the mission's list)
  * Codes are the enum below; playcli.py has their words. A bad script prints ERR and exits 2.
  */
 #include <stdio.h>
@@ -39,6 +42,8 @@ static const nox_u8 *const MAPS[8] = {map_open, map_crater, map_strait, map_isla
 static const nox_u8 MAIN[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
 
 static int started, live, cur_n, stop_now;
+static int words_say = -1;                 /* the words that are up: the number in the mission's list (0 the task), -1 none */
+static int quiet_wait;                     /* WAIT <s> q: hits and finished buildings are listed but do not stop the wait */
 static nox_u16 words_until;                /* the words are up while g_tick is below this */
 static int shots_n;
 static nox_u8 shot_a[NOX_EVENTS], shot_b[NOX_EVENTS];
@@ -48,6 +53,12 @@ static nox_u8 mb_known[NOX_BLDS], mb_k[NOX_BLDS], mb_x[NOX_BLDS], mb_y[NOX_BLDS]
 static nox_u8 memg[NOX_TILES];             /* the ground last seen: 255 never */
 static nox_u16 st_made[2][2][24], st_lost[2][2][24];   /* side (0 ours, 1 theirs), 0 unit 1 building, kind */
 static nox_u8 me_side, them_side;
+/* a get-out goal (GOAL line): the one "at" win line of the mission. Counted here the way mission.c counts it, for the words only:
+ * named units within 2 tiles of the place, and how many ticks in a row that is enough. */
+static int goal_on;
+static nox_u8 goal_mask, goal_x, goal_y, goal_need;
+static nox_u16 goal_held;                  /* ticks in a row with enough of them there */
+static nox_u8 goal_here;                   /* the names (bits) that are there now */
 
 /* the fog: 0 never seen, 1 seen before, 2 or more (FOG_FRESH 3 fades to 2) seen now (see_mark, fight.c) */
 #define SEE(x, y) (s_fog[0][NOX_CELL((x), (y))] >= 2)
@@ -76,6 +87,7 @@ static int order_block(int *arg)
     if (nox_winner() != NONE_WINNER) return R_OVER;
     if (g_tick < words_until) {
         *arg = words_left();
+        printf("WS %d %d\n", cur_n, words_say);
         return R_WORDS;
     }
     return R_OK;
@@ -95,6 +107,7 @@ static void scan_events(void)
             }
         } else if (g_ev[i][0] == NOX_EV_SAY) {
             words_until = (nox_u16)(g_tick + WORDS_TICKS);
+            words_say = g_ev[i][1];
             EMIT, printf(" SAY %d\n", g_ev[i][1]);
             stop_now = 1;
         }
@@ -165,7 +178,7 @@ static void watch(void)
         } else if (nk != NOX_NONE && OWN_U(u) && u_hp[u] < pu_hp[u]) {
             EMIT, printf(" HIT U %d %d %d %d\n", u, nk, u_x[u], u_y[u]);
             print_attacker(find_shot(u));
-            stop_now = 1;
+            if (!quiet_wait) stop_now = 1;
         }
     }
     for (b = 0; b < NOX_BLDS; b++) {
@@ -186,11 +199,11 @@ static void watch(void)
         } else if (nb != NOX_NONE && !NOX_BSLOT(b) && pb_l[b] && !b_left[b]) {
             st_made[0][1][nb]++;
             EMIT, printf(" DONE B %d %d %d %d\n", b, nb, b_x[b], b_y[b]);
-            stop_now = 1;
+            if (!quiet_wait) stop_now = 1;
         } else if (nb != NOX_NONE && !NOX_BSLOT(b) && b_hp[b] < pb_hp[b]) {
             EMIT, printf(" HIT B %d %d %d %d\n", b, nb, b_x[b], b_y[b]);
             print_attacker(find_shot(b | NOX_BLD));
-            stop_now = 1;
+            if (!quiet_wait) stop_now = 1;
         }
     }
     /* sightings: enemy units and buildings that come into view */
@@ -235,11 +248,40 @@ static void watch(void)
     }
 }
 
+/* mission.c's within (radius 2) */
+static int goal_near(nox_u8 x, nox_u8 y)
+{
+    return (nox_u8)(x + 2 - goal_x) <= 4 && (nox_u8)(y + 2 - goal_y) <= 4;
+}
+
+static void goal_watch(void)
+{
+    int i, n = 0;
+    nox_u8 here = 0;
+    if (!goal_on) return;
+    for (i = 0; i < 8; i++) {
+        nox_u8 t;
+        if (!(goal_mask & (1 << i))) continue;
+        t = g_tag[i];
+        if (t < NOX_BLD && goal_near(u_x[t], u_y[t])) {
+            here |= (nox_u8)(1 << i);
+            n++;
+        }
+    }
+    goal_here = here;
+    if (n >= goal_need) {
+        if (goal_held < 65535) goal_held++;
+    } else {
+        goal_held = 0;
+    }
+}
+
 static void step(void)
 {
     nox_tick();
     scan_events();
     watch();
+    goal_watch();
 }
 
 /* the state at the start, before any tick: what the player has seen, and the things as they stand */
@@ -268,6 +310,7 @@ static int start_mission(int idx, int seed)
     me_side = g_side[0];
     them_side = g_side[1];
     words_until = WORDS_TICKS;     /* the task is up at the start: a player reads it before any click */
+    words_say = 0;
     prime();
     return 1;
 }
@@ -619,6 +662,8 @@ static void q_status(void)
         for (y = 0; y < NOX_W; y++) if (NOX_DARK(y)) { if (a < 0) a = y; z = y; }
         printf("DK %d %d\n", a, z);
     }
+    if (goal_on) printf("GO %u %u %u %u %u %u\n", (unsigned)goal_held, (unsigned)goal_need, (unsigned)goal_here, (unsigned)goal_mask,
+                        (unsigned)goal_x, (unsigned)goal_y);
     (void)t;
 }
 
@@ -773,14 +818,24 @@ int main(void)
             continue;
         }
         if (!started) { printf("ERR no START before %s\n", w[0]); return 2; }
+        if (!strcmp(w[0], "GOAL") && nw == 5) {                 /* GOAL <name bits> <x> <y> <need>: no entry number */
+            goal_mask = (nox_u8)atoi(w[1]);
+            goal_x = (nox_u8)atoi(w[2]);
+            goal_y = (nox_u8)atoi(w[3]);
+            goal_need = (nox_u8)atoi(w[4]);
+            goal_on = 1;
+            goal_held = 0;
+            continue;
+        }
         if (!strcmp(w[0], "ADV") && nw == 2) {
             int t = atoi(w[1]);
             if (t > MAX_TICK) { printf("ERR tick past the hour\n"); return 2; }
             cur_n = n;
             run_to(t);
-        } else if (!strcmp(w[0], "WAIT") && nw == 2) {
+        } else if (!strcmp(w[0], "WAIT") && (nw == 2 || (nw == 3 && !strcmp(w[2], "q")))) {
             int s = atoi(w[1]), left;
             cur_n = n;
+            quiet_wait = nw == 3;
             if (s < 0 || s > 60) { printf("ERR wait 0 to 60 seconds\n"); return 2; }
             left = (MAX_TICK - (int)g_tick) / 10;          /* seconds left in the hour: a wait stops there */
             if (left < 0) left = 0;

@@ -7,7 +7,8 @@
 4. fog hides an enemy: a free war shows no enemy and no enemy letter on the look map at the start;
 5. the words of a mission are shut by close, and an order then goes through;
 6. the texts: a mission's own Goal: label is not doubled, several-word names are read, a bad make is refused, an empty list says none,
-   the night band and a short power show in status, the hour's end is said, a hidden enemy's kill names no kind.
+   the night band and a short power show in status, the hour's end is said, a hidden enemy's kill names no kind;
+7. a refused order shows the words that are up and ends the list; a get-out goal shows its progress and its place on the look map.
 
 The games are written to PLAYCLI_TEST_DIR (default: a new temporary folder, removed at the end).
 """
@@ -94,18 +95,19 @@ def test_replay(work):
 
 
 def translate(line):
-    """one play line of missions/*.toml as playcli commands: the core's 'until' waits for the hive, so it is a wait of up to 60 s"""
+    """one play line of missions/*.toml as playcli commands: the core's 'until' waits for the hive, so it is a wait of up to 60 s.
+    Each order is preceded by close: a refused order ends the list, and the words that came up in a wait are read and closed first."""
     w = line.split()
     if not w:
         return []
     if w[0] == "build":
-        return [line]
+        return ["close", line]
     if w[0] == "field":
-        return [f"field hive {w[1]}"]
+        return ["close", f"field hive {w[1]}"]
     if w[0] == "until":
         return ["wait 60"]
     if w[0] == "make":
-        return [f"make hive {w[2]} {w[1]}"]
+        return ["close", f"make hive {w[2]} {w[1]}"]
     if w[0] == "wait":
         return [f"wait {w[1]}"]
     raise AssertionError(f"play line not translated: {line}")
@@ -156,6 +158,24 @@ def test_close_and_night(work):
     check("Goal: Goal:" not in rs.stdout and "Goal: Signe" in rs.stdout, "the mission goal has one label", rs.stdout)
 
 
+def test_refusal_and_goal(work):
+    p = str(work / "refuse_q1.json")
+    cli("new", p, "mission", "quorum-1", "seed", "1")
+    r = cli(p, "build hive 10,20; status")
+    check("the words are up, 12 s to go: \"Raise a hive on dust, by the field." in r.stdout and "close shuts them at once" in r.stdout,
+          "a refused order says the words that are up, on the hint's line", r.stdout + r.stderr)
+    check("Stopped at the refusal: the rest of the list is not done." in r.stdout and "Your units:" not in r.stdout,
+          "a refused order ends the list", r.stdout + r.stderr)
+    g = str(work / "exit_q3.json")
+    cli("new", g, "mission", "quorum-3", "seed", "1")
+    rl = cli(g, "close; look")
+    check(any(ln[:2] == "22" and ln[4 + 27:4 + 28] == "X" for ln in rl.stdout.splitlines()) and "X goal place" in rl.stdout,
+          "the look map draws the goal place of an at-win", rl.stdout + rl.stderr)
+    rs = cli(g, "status")
+    check("At exit: watcher 0 of 1, sparks 0 of 2, stilt 0 of 1; hold 0 of 200 s" in rs.stdout,
+          "a get-out goal shows its progress in status", rs.stdout + rs.stderr)
+
+
 def test_texts():
     m = PC.MS.Mission("remnant-3")
     check(PC.mission_goal("en", m) == "Goal: Signe on the pad, clear 60 s", "a goal that has its label keeps one",
@@ -189,6 +209,7 @@ def main():
         test_play_wins(work)
         test_fog_hides_enemy(work)
         test_close_and_night(work)
+        test_refusal_and_goal(work)
         test_texts()
     finally:
         if not keep:
