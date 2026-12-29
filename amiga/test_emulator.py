@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -10,7 +11,8 @@ import tempfile
 HOME = Path.home()
 sys.path.insert(0, str(HOME / "rust-amiga" / "bare" / "test"))
 import emulate
-from make import MARK0, WAIT_PICTURES, click_at, move_to, press, wait_state
+from make import MARK0, WAIT_PICTURES, click_at, leave_scene, move_to, press, wait_state
+from layout import SAVE_TRACK, TRACK
 
 BUILT = Path("amiga/built")
 OUT = Path("test-results/amiga")
@@ -28,7 +30,7 @@ CONFIGS = {
 }
 
 
-def run(roms, config, name, disk, orders, check):
+def run(roms, config, name, disk, orders, check, image=None):
     machine, rom, fast, slow = CONFIGS[config]
     prefix = f"{name}-{config}"
     out = OUT / prefix
@@ -37,7 +39,7 @@ def run(roms, config, name, disk, orders, check):
     rom_file = BUILT / "test-512kb.rom" if rom == "test-512kb" else roms / f"{rom}-rom.bin"
     ext_file = roms / f"{emulate.SMALL if rom == 'test-512kb' else rom}-ext.bin"
     cmd = [LOOK, machine, rom_file, ext_file,
-           str(fast), BUILT / f"{disk}.adf", BUILT / f"{orders}.orders", out]
+           str(fast), image or BUILT / f"{disk}.adf", BUILT / f"{orders}.orders", out]
     try:
         # The harness returns a nonzero code for the register capture.
         result = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -135,13 +137,50 @@ def sound_menu_orders():
     (BUILT / "sound-menu.orders").write_text(text)
 
 
+def save_orders():
+    settings = wait_state("title", 0) + press("4D") * 3 + press("44") + wait_state("title", 1)
+    enter_war = (wait_state("intro", 1) + leave_scene() + wait_state("story", 1) + leave_scene()
+                 + wait_state("task") + press("44") + wait_state("goal") + press("44") + wait_state("war"))
+    first = (settings + press("4D") + press("4E") + "told 84 6 600\nword 89 0\n"
+             + press("45") + "told 89 1 800\n" + press("4C") * 4 + press("44")
+             + wait_state("sides") + press("44") + wait_state("missions") + press("44") + enter_war
+             + press("5F") + "told 89 2 800\n" + wait_state("won", 1) + "picture saved 1\ndisk saved.adf\n")
+    restart = (wait_state("title", 1) + "word 90 1\nword 84 6\n" + press("4D") * 5 + "word 63 5\n"
+               + "picture continue 1\n" + press("44") + "told 92 2 800\n" + enter_war + "picture continued-war 1\n")
+    protected = (settings + "out\nin protected.adf protected\nrun 120\n" + press("45")
+                 + "told 60 17 800\nword 91 3\nword 89 0\npicture protected 1\n"
+                 + press("4D") + press("44") + wait_state("title", 1) + "word 89 0\n")
+    for name, orders in (("save-first", first), ("save-restart", restart), ("save-protected", protected)):
+        (BUILT / f"{name}.orders").write_text(orders)
+
+
+def save_reboot(roms, config):
+    _, ok, report = run(roms, config, "save-first", "campaign-test", "save-first", ["save-first"])
+    if not ok:
+        return f"save-restart-{config}", False, report
+    saved = OUT / f"save-first-{config}" / "saved.adf"
+    original = (BUILT / "campaign-test.adf").read_bytes()
+    changed = saved.read_bytes() if saved.exists() else b""
+    at = SAVE_TRACK * TRACK
+    if len(changed) != len(original) or changed[:at] != original[:at] or changed == original:
+        return f"save-restart-{config}", False, "the exported disk did not change solely on the save track"
+    name, ok, second = run(roms, config, "save-restart", "campaign-test", "save-restart", ["save-restart"], image=saved)
+    return name, ok, report + "The export changed only track 159.\n" + second
+
+
 def main():
     panel_orders()
     sound_menu_orders()
+    save_orders()
+    for config in ("a500-1mb", "aga"):
+        out = OUT / f"save-protected-{config}"
+        out.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(BUILT / "campaign-test.adf", out / "protected.adf")
     cases = []
     cases += [(config, "war", "war-check", "war", ["game"]) for config in (*DEFAULT, "a500-1mb")]
     cases += [(config, "input", "war-check", "war-input", ["input"]) for config in DEFAULT]
     cases += [(config, "campaign", "campaign-test", "campaign", ["campaign"]) for config in ("a500-1mb", "aga")]
+    cases += [(config, "save-protected", "campaign-test", "save-protected", ["save-protected"]) for config in ("a500-1mb", "aga")]
     cases += [("a500-1mb", "warui", "campaign-test", "warui", ["warui"])]
     cases += [("a500-1mb", f"war-profile-{units}", f"war-profile-{units}", f"war-profile-{units}",
                ["profile", str(units)]) for units in (20, 40)]
@@ -178,7 +217,8 @@ def main():
         for rom in ROMS.glob("*.bin"):
             emulate.mended(rom, roms)
         with ThreadPoolExecutor(max_workers=4) as pool:
-            jobs = [pool.submit(run, roms, *case) for case in cases]
+            jobs = [pool.submit(save_reboot, roms, config) for config in ("a500-1mb", "aga")]
+            jobs += [pool.submit(run, roms, *case) for case in cases]
             for job in as_completed(jobs):
                 name, passed, report = job.result()
                 print(f"== {name}\n{report}", flush=True)
@@ -191,7 +231,10 @@ def main():
             audible = rates[f"war-sound-{units}-a500-1mb"]
             cost = round(silent - audible, 2)
             print(f"sound: {units} units a side, {silent:.2f} ticks/s silent, {audible:.2f} with sound, cost {cost:.2f}")
-            ok = cost <= 0.50 and ok
+            goal = {20: 9.80, 40: 9.65}[units]
+            if audible < goal:
+                print(f"war: {units} units a side with sound missed {goal:.2f} ticks/s")
+            ok = cost <= 0.50 and audible >= goal and ok
     return 0 if ok else 1
 
 
