@@ -240,8 +240,10 @@ def part_figures():
     for v, want in ((4000, "1000"), (4996, "1249"), (396, "99")):
         p.ram[a], p.ram[a + 1] = v & 255, v >> 8
         p.m.frames(10)
-        got = p.text(0, 22, 4)
+        got = p.text(0, 21, 4)
         check(got == want, f"He3 {v // 4} is drawn '{want}' ('{got}')")
+        gaps = [c for c in (11, 16, 20, 25, 31) if p.text(0, c, 1)]
+        check(not gaps, f"He3 {v // 4}: the top bar has a blank cell between each figure and the next label (cells {gaps} not blank)")
     p.snap("figures-he3")
 
 

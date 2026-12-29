@@ -19,6 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 
 # the SDL2 keycodes with their real values; any other SDLK_ name the function uses gets a distinct dummy value
 SDL_VALUES = {
+    "PLUS": 0x2B,
     "MINUS": 0x2D,
     "EQUALS": 0x3D,
     "KP_MINUS": 0x40000056,
@@ -77,11 +78,12 @@ class CodeOf(unittest.TestCase):
         return out
 
     def test_speed_keys(self):
-        got = self.code_of(["MINUS", "EQUALS", "KP_MINUS", "KP_PLUS"])
+        got = self.code_of(["PLUS", "MINUS", "EQUALS", "KP_MINUS", "KP_PLUS"])
+        self.assertEqual(got["PLUS"], ord("+"))
         self.assertEqual(got["MINUS"], ord("-"))
         self.assertEqual(got["KP_MINUS"], ord("-"))
         self.assertEqual(got["EQUALS"], ord("="))
-        self.assertEqual(got["KP_PLUS"], ord("="))
+        self.assertEqual(got["KP_PLUS"], ord("+"))   # sdl.c: the keypad plus is '+', hand.c speeds up on it too
 
     def test_other_keys(self):
         got = self.code_of(["ESCAPE", "SPACE", "TAB"])

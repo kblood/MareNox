@@ -128,7 +128,7 @@ export function getSave(storage, key) {
 
 // The autosave is one slot for all the tabs of the browser. A tab writes it when the slot holds its own war (the record's
 // `session` is the tab's), when the slot holds no record, or when the record is older than STALE_MS (its tab has not saved
-// for a while: closed, or idle). Another open tab's war is kept, and the page says so (web/main.js).
+// for a while: closed, or idle), or when its page has said that it was left (releaseAutosave). Another open tab's war is kept, and the page says so (web/main.js).
 // A record without a session (the page before this rule) counts as another tab's, until it is stale.
 export const STALE_MS = AUTO_MS * 2.5;
 
@@ -137,10 +137,52 @@ export function mayAutosave(text, session, now) {
   let rec = null;
   try { rec = JSON.parse(text); } catch (e) { return true; }     // not a record: nothing of a war to keep
   if (!rec || typeof rec !== 'object') return true;
-  if (rec.session === session) return true;
+  if (rec.session === session || rec.left === true) return true;
   const when = Date.parse(rec.when);
   if (!(when > 0)) return true;
   return now - when > STALE_MS;
+}
+
+// The tab's id for the autosave. A reload or a back/forward step is the same tab, so it keeps the id the tab's
+// session has. Any other page load (a new tab, a duplicated tab, a link opened in a new tab) gets a new id: a browser
+// copies sessionStorage into a duplicate, and two tabs with one id would take turns over one autosave slot.
+// navType is the page's navigation type ('navigate', 'reload', 'back_forward', or '' when unknown).
+export function pageTabId(storage, navType, makeId) {
+  const KEY = 'mare-nox.tab.v1';
+  const fresh = () => makeId();
+  if (!storage) return fresh();
+  let kept = null;
+  try { kept = storage.getItem(KEY); } catch (e) { return fresh(); }
+  const same = navType === 'reload' || navType === 'back_forward';
+  if (kept && same) return String(kept);
+  const id = fresh();
+  try { storage.setItem(KEY, id); } catch (e) { /* the id still serves this page */ }
+  return id;
+}
+
+// A tab whose war has ended drops the autosave that is its own: the war is over, nothing of it is to continue, and
+// another tab's war is never touched. Returns true when the slot was cleared.
+export function dropOwnAutosave(storage, key, session) {
+  if (!storage) return false;
+  const text = getSave(storage, key);
+  if (!text) return false;
+  let rec = null;
+  try { rec = JSON.parse(text); } catch (e) { return false; }
+  if (!rec || typeof rec !== 'object' || rec.session !== session) return false;
+  try { storage.removeItem(key); } catch (e) { return false; }
+  return true;
+}
+
+// A page that is left marks its own autosave: the war is still there to continue, but no open tab holds the slot. Without
+// the mark, leaving the game and coming back in the same tab (a new id, see pageTabId) blocked the autosave until STALE_MS.
+export function releaseAutosave(storage, key, session) {
+  const text = getSave(storage, key);
+  if (!text) return false;
+  let rec = null;
+  try { rec = JSON.parse(text); } catch (e) { return false; }
+  if (!rec || typeof rec !== 'object' || rec.session !== session) return false;
+  rec.left = true;
+  return putSave(storage, key, JSON.stringify(rec));
 }
 
 // the newest of the saves that are there: [{key, text, when}], newest first

@@ -2,7 +2,7 @@
    at every sector boundary of both copies. The drive callbacks mirror its
    decoded sector interface. The independent progress track is a sentinel.
    Run with the ADF name only for every test, or with a test name as the second argument
-   (cuts, cut_raw_slot2, cut_packed, unreadable, unreadable_tail, retries, verify, damaged_missing) to run one. */
+   (cuts, cut_raw_slot2, cut_packed, unreadable, unreadable_tail, retries, verify, write_errors, damaged_missing) to run one. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,6 +23,9 @@ static int cut = -1, protected_disk, written;
 static int unreadable = -1, unreadable_sector, unreadable_reads = -1;
 /* 1: the sectors of a write report OK and nothing is stored; 2: one stored byte is wrong. */
 static int damage_writes;
+/* write_error: the status every write returns (0: the writes go on). read_back_error: the next write stored is read back
+   as a failure (fail_next_read, the read after it). */
+static int write_error, read_back_error, fail_next_read;
 static unsigned short at, size, core_size;
 static unsigned long pattern, counter = 100;
 static const char *only;
@@ -42,6 +45,10 @@ static int wanted(const char *name)
 
 static int read_track(unsigned long track, unsigned char *out, unsigned char *got)
 {
+    if (fail_next_read) {
+        fail_next_read = 0;
+        return SAVE_IO;
+    }
     memcpy(out, adf + track * NOX_TRACK_BYTES, NOX_TRACK_BYTES);
     memset(got, 1, NOX_SECTORS);
     if ((int)track == unreadable && unreadable_reads != 0) {
@@ -57,6 +64,7 @@ static int write_track(unsigned long track, const unsigned char *data)
     int sector;
     check(track >= WAR_SAVE_FIRST_TRACK && track < SAVE_TRACK, "writes stay in the war area");
     if (protected_disk) return SAVE_PROTECTED;
+    if (write_error) return write_error;
     for (sector = 0; sector < NOX_SECTORS; sector++) {
         if (written == cut) return SAVE_NO_DISK;
         if (damage_writes != 1)
@@ -66,6 +74,10 @@ static int write_track(unsigned long track, const unsigned char *data)
         written++;
     }
     if (!damage_writes && (int)track == unreadable) unreadable = -1;   /* the rewritten sectors read again */
+    if (read_back_error) {
+        read_back_error = 0;
+        fail_next_read = 1;
+    }
     return SAVE_OK;
 }
 
@@ -462,6 +474,32 @@ static void verify_failures(int slot)
 
 /* Blank copies, and copies that are damaged (their header is not MNW1): a blank slot reads as SAVE_MISSING, one damaged
    copy with a blank other reads as SAVE_DAMAGED. A write over a damaged copy and a blank one needs no retry. */
+/* The drive's refusal of a write (SAVE_IO from the drive) is SAVE_WRITE, not SAVE_IO: SAVE_IO says an old copy did not read,
+   and the player is then offered a write over it. Nothing is stored, the older save still reads, and Try again (force 1)
+   does not write over a readable copy either. A read back that fails after a write is SAVE_VERIFY. */
+static void write_errors(int slot)
+{
+    unsigned long pa;
+    cut = -1;
+    damage_writes = 0;
+    pa = next_pattern();
+    pattern = pa;
+    check(save_slot(slot, fill_packed, 0) == SAVE_OK, "write before the write-error tests");
+    memcpy(before, adf, sizeof adf);
+    write_error = SAVE_IO;
+    pattern = next_pattern();
+    check(save_slot(slot, fill_packed, 0) == SAVE_WRITE, "a write the drive refuses is SAVE_WRITE");
+    check(memcmp(adf, before, sizeof adf) == 0, "a refused write stores nothing");
+    check(save_slot(slot, fill_raw, 1) == SAVE_WRITE, "a refused raw write is SAVE_WRITE with force 1 too");
+    check(memcmp(adf, before, sizeof adf) == 0, "a refused raw write stores nothing");
+    write_error = 0;
+    expect_slot(slot, fill_packed, pa, "the save before the refused writes reads");
+    read_back_error = 1;
+    pattern = next_pattern();
+    check(save_slot(slot, fill_packed, 0) == SAVE_VERIFY, "a read back that fails after a write is SAVE_VERIFY");
+    protect_others(slot);
+}
+
 static void damaged_missing(int slot)
 {
     WarSave got;
@@ -509,6 +547,7 @@ int main(int argc, char **argv)
     if (wanted("unreadable_tail")) unreadable_tail(0);
     if (wanted("retries")) retries(1);
     if (wanted("verify")) verify_failures(0);
+    if (wanted("write_errors")) write_errors(0);
     if (wanted("damaged_missing")) damaged_missing(1);
     if (only) {
         printf("war save: %s passed\n", only);

@@ -4,7 +4,7 @@ A release is the files of one commit of main, named for players, checked, and pu
 `.github/workflows/release.yml`; it is started by hand. The changelog is `CHANGELOG.md`, one section a version.
 
 ## What goes in a release
-Files are named `mare-nox-VERSION-PLATFORM`, for example `mare-nox-0.1.0-windows.zip`. Every package has a README in
+Files are named `mare-nox-VERSION-PLATFORM`, for example `mare-nox-0.2.0-windows.zip`. Every package has a README in
 English, then in Danish: the Windows and Linux packages take `packages/windows-linux.txt`, the C64 and Amiga zips
 `packages/c64.txt` and `packages/amiga.txt`, the web zip `packages/web.txt`, and the DOS zip has `dos/README.TXT`.
 The texts are checked by `tools/check_release_texts.py` (in the Docs workflow and at the start of this release).
@@ -35,10 +35,10 @@ commit picked (below), and `tools/check_release_texts.py` runs on them first.
   hand (Actions, the workflow, Run workflow; amiga.yml too when the release shall have the disk), or give a commit.
 
 ## Running it
-1. Put the version's section in `CHANGELOG.md` on main: a line `## 0.1.0` and the text under it. Its READMEs are in
-   `packages/` and `dos/README.TXT`; `python tools/check_release_texts.py 0.1.0` checks them. The run reads the section
+1. Put the version's section in `CHANGELOG.md` on main: a line `## 0.2.0` and the text under it. Its READMEs are in
+   `packages/` and `dos/README.TXT`; `python tools/check_release_texts.py 0.2.0` checks them. The run reads the section
    and the READMEs from the picked commit, the same commit as the files, so they must be on main before its runs.
-2. Actions, Release, Run workflow. Enter the version (like `0.1.0`), and `publish` = **no**.
+2. Actions, Release, Run workflow. Enter the version (like `0.2.0`), and `publish` = **no**.
 3. The run checks every file and uploads one artifact, `mare-nox-VERSION`, with the files, `SHA256SUMS.txt` and the notes.
    Download it and check it by hand: sizes, that the zips open, that `sha256sum -c SHA256SUMS.txt` is OK.
 4. Only when that is right: run it again with `publish` = **yes**, with the `commit` input set to the commit the checked

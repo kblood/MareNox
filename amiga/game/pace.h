@@ -7,6 +7,13 @@
 
 #define PACE_Q 4UL                  /* quarter fields in a field */
 
+/* The time of the next tick when the clock is set at field fields (a pause, or a resume): period later, in quarter fields.
+   next is kept in quarter fields, so the field count must be multiplied by PACE_Q (a bare field count is a quarter of the time). */
+static unsigned long pace_after(unsigned long fields, unsigned long period)
+{
+    return fields * PACE_Q + period;
+}
+
 /* 1 when a tick is due at now. When it is, next moves on by the interval (period / spd), or is brought back to catch_up
    intervals behind now when the game has fallen further behind. One tick per call, as before. */
 static int pace_due(unsigned long now, unsigned long *next, unsigned long period, int spd, unsigned long catch_up)

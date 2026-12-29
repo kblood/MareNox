@@ -407,11 +407,10 @@ def build():
             "Every side has eight buildings. This page gives each one with its picture, its price in sand "
             "and helium, its build time in seconds, its power, what it needs and what it gives. The game is "
             "written in C, and the numbers of its units and buildings come from one file, rules/roster.toml. The page "
-            "is made from that file, so the numbers here are the game's numbers. The game is not out as a download yet.",
+            "is made from that file, so the numbers here are the game's numbers.",
             "Hver side har otte bygninger. Her får du hver enkelt med billede, pris i sand og helium, byggetid i "
             "sekunder, strøm, hvad den kræver, og hvad den giver. Spillet er skrevet i C, og tallene for enheder og "
-            "bygninger kommer fra én fil, rules/roster.toml. Siden er lavet ud fra den fil, så tallene her er spillets tal. "
-            "Spillet er ikke udgivet som download endnu."))
+            "bygninger kommer fra én fil, rules/roster.toml. Siden er lavet ud fra den fil, så tallene her er spillets tal."))
 
     out.append("<h2 lang=\"en\">How to read the numbers</h2><h2 lang=\"da\">Sådan læser du tallene</h2>")
     out.append(

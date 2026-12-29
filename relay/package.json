@@ -1,0 +1,15 @@
+{
+  "name": "mare-nox-relay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The relay that passes orders between two players of Mare Nox and between Salt & Glow hosts and guests. No npm packages.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT OR Apache-2.0"
+}

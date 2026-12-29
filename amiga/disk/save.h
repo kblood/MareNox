@@ -14,7 +14,9 @@
 #define SAVE_MARK_SECOND 5
 #define SAVE_MARK "MARE NOX SAVE 1"
 
-enum { SAVE_OK, SAVE_NO_DISK, SAVE_WRONG_DISK, SAVE_PROTECTED, SAVE_IO, SAVE_VERIFY, SAVE_MISSING, SAVE_DAMAGED };
+/* SAVE_WRITE: the drive refused a write (nothing of the save is known to be stored). It is not SAVE_IO, which is a read that
+   failed: the player is only told of an unreadable old copy for SAVE_IO. */
+enum { SAVE_OK, SAVE_NO_DISK, SAVE_WRONG_DISK, SAVE_PROTECTED, SAVE_IO, SAVE_VERIFY, SAVE_MISSING, SAVE_DAMAGED, SAVE_WRITE };
 
 typedef struct {
     unsigned char won[SAVE_SIDES][SAVE_MISSIONS];   /* 1 when the mission is won */

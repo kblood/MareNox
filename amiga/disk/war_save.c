@@ -218,13 +218,17 @@ int war_save_read(const WarSaveDisk *disk, int slot, WarSave *info, unsigned cha
     return r;
 }
 
+/* A write the drive refuses (SAVE_IO from the drive) is SAVE_WRITE. A read back that fails is SAVE_VERIFY: the save is not
+   confirmed. Neither is SAVE_IO, which means an old copy did not read (the player may then write over it). */
 static int write_checked(const WarSaveDisk *disk, int track)
 {
     unsigned char got[NOX_SECTORS];
     unsigned long sent = crc_bytes(0xFFFFFFFFUL, disk->track, NOX_TRACK_BYTES);
     int r = disk->write((unsigned long)track, disk->track);
+    if (r == SAVE_IO) return SAVE_WRITE;
     if (r != SAVE_OK) return r;
     r = disk->read((unsigned long)track, disk->track, got);
+    if (r == SAVE_IO) return SAVE_VERIFY;
     if (r != SAVE_OK) return r;
     if (!sectors_ok(got, NOX_TRACK_BYTES) || sent != crc_bytes(0xFFFFFFFFUL, disk->track, NOX_TRACK_BYTES))
         return SAVE_VERIFY;
@@ -264,7 +268,7 @@ int war_save_write(const WarSaveDisk *disk, int slot, const WarSave *info, unsig
     generation = (generation + 1) & 0xFFFFFFFFUL;
     if (!generation) generation = 1;
     size = fill(bytes);
-    if (!size || size > WAR_SAVE_ROOM) return SAVE_IO;
+    if (!size || size > WAR_SAVE_ROOM) return SAVE_WRITE;
     packed = pack(head + WAR_SAVE_HEADER, bytes, size);
     if (packed >= size) packed = 0;
     first = size > PAYLOAD ? PAYLOAD : size;
