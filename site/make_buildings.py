@@ -116,7 +116,7 @@ NOTES = {
     "glass": ("One of the big weapons. The sun must lie on both the glass and its target for it to fire.",
               "Et af de store våben. Solen skal ligge på både glasset og målet, før det kan skyde."),
     "landing": ("The Mandate's main building. Mandate buildings may be placed within 6 tiles of any building of their own. It scrapes together 1 sand every 3.2 seconds, like the core. Crews of lost vehicles brought to it give back half of the vehicle's sand.",
-                "Mandatets hovedbygning. Mandatets bygninger kan sættes inden for 6 felter fra en af deres egne bygninger. Den skraber 1 sand sammen hvert 3,2 sekund, ligesom kernen. Besætninger fra tabte køretøjer, der bringes hertil, giver halvdelen af køretøjets sand tilbage."),
+                "Mandatets hovedbygning. Mandatets bygninger kan sættes inden for 6 fliser fra en af deres egne bygninger. Den skraber 1 sand sammen hvert 3,2 sekund, ligesom kernen. Besætninger fra tabte køretøjer, der bringes hertil, giver halvdelen af køretøjets sand tilbage."),
     "panels": ("Solar. It gives power in the day, and none in the shadow band.",
                "Solbygning. Den giver strøm om dagen og ingen i skyggebåndet."),
     "refinery": ("Haulers unload here, and one hauler comes with it.",
@@ -295,21 +295,21 @@ def big_table(buildings):
         if key == "glass":
             every, dmg, dur, w, h = g
             area_en = f"{w} x {h} tiles, sun to sun"
-            area_da = f"{w} x {h} felter, sol til sol"
+            area_da = f"{w} x {h} fliser, sol til sol"
             cost_en, cost_da = build_en, build_da
             dmg_en = f"{dmg} over {dur} s"
             dmg_da = f"{dmg} over {dur} s"
         elif key == "driver":
             every, per, dmg, w, h = g
             area_en = f"{w} x {h} tiles, anywhere"
-            area_da = f"{w} x {h} felter, hvor som helst"
+            area_da = f"{w} x {h} fliser, hvor som helst"
             cost_en = build_en + f"; {per} sand a throw"
             cost_da = build_da + f"; {per} sand pr. kast"
             dmg_en = dmg_da = dmg
         else:
             every, dmg, length = g
             area_en = f"a line of {length} tiles from any shaft"
-            area_da = f"en linje på {length} felter fra en hvilken som helst skakt"
+            area_da = f"en linje på {length} fliser fra en hvilken som helst skakt"
             cost_en, cost_da = build_en, build_da
             dmg_en = dmg_da = dmg
         rows.append(
@@ -446,7 +446,7 @@ def build():
         "within 6 tiles of their own buildings, shafts too. The roster gives a shaft 5 tiles, but the game code uses 6 for it as well.",
         "En bygning bruger sin byggetid fra rostret. Mens den er ufærdig, laver den intet og bruger ingen strøm. "
         "Kvorums bygninger, undtagen kernen, står inde i et signal. Mandatets og De Efterladtes bygninger sættes "
-        "inden for 6 felter fra deres egne bygninger, også skakter. Rostret giver en skakt 5 felter, men spillets kode bruger 6 for den også."))
+        "inden for 6 fliser fra deres egne bygninger, også skakter. Rostret giver en skakt 5 fliser, men spillets kode bruger 6 for den også."))
 
     out.append("<h2 lang=\"en\">Power</h2><h2 lang=\"da\">Strøm</h2>")
     out.append(para(
@@ -461,7 +461,7 @@ def build():
         ("quorum", "The Quorum", "Kvorum",
          "The Quorum builds inside its signal, apart from the core. A core reaches 10 tiles, a mast 8 and a relay 6. Its buildings grow "
          "from one point, like ice, and the masts are its weak spot.",
-         "Kvorum bygger inden for sit signal, undtagen kernen. En kerne rækker 10 felter, en mast 8 og et relæ 6. Dets bygninger "
+         "Kvorum bygger inden for sit signal, undtagen kernen. En kerne rækker 10 fliser, en mast 8 og et relæ 6. Dets bygninger "
          "vokser ud fra ét punkt som is, og masterne er dets svage punkt."),
         ("mandate", "The Mandate", "Mandatet",
          "The Mandate builds close to its own buildings, bolted together from crates by a crane. Its vehicles are few "

@@ -54,7 +54,7 @@ TRICKS = {
         'A light drone of wire and glass that flies ahead of the lines. It is quick and short-ranged: {damage} damage '
         'a shot at up to {range} tiles. Other Quorum fighters close by make it hit harder, up to a limit. Heavy units beat it.',
         'En let drone af tråd og glas, der flyver foran linjerne. Den er hurtig og har kort rækkevidde: {damage} skade '
-        'pr. skud på op til {range} felter. Andre kæmpende enheder fra Kvorum tæt på gør den hårdere, op til en grænse. '
+        'pr. skud på op til {range} fliser. Andre kæmpende enheder fra Kvorum tæt på gør den hårdere, op til en grænse. '
         'Tunge enheder slår den.'),
     'stilt': (
         'A tall walking gun on thin legs, the line that stands in front. It beats fast units. In a duel, the bulwark, '
@@ -64,18 +64,18 @@ TRICKS = {
     'lance': (
         'A long-barrelled gun on legs that hits from far away, up to {range} tiles, at whatever its side can see. It '
         'needs a watcher, a relay or another unit to see the target, and it cannot hit what stands right beside it.',
-        'En langløbet kanon på ben, der rammer langt væk, op til {range} felter, på det, sidens øjne kan se. Den har brug '
+        'En langløbet kanon på ben, der rammer langt væk, op til {range} fliser, på det, sidens øjne kan se. Den har brug '
         'for et Øje, et Relæ eller en anden enhed for at se målet, og den kan ikke ramme det, der står lige ved siden af '
         'den.'),
     'watcher': (
         'A slow eye on a hover frame. It has no weapon. Its sight of {sight} tiles is the side\'s eyes for the long-range '
         'units, and it sees units that hide, within 5 tiles.',
-        'Et langsomt øje på en svævende ramme. Det har intet våben. Dets udsyn på {sight} felter er sidens øjne for de '
-        'langtrækkende enheder, og det ser enheder, der gemmer sig, inden for 5 felter.'),
+        'Et langsomt øje på en svævende ramme. Det har intet våben. Dets udsyn på {sight} fliser er sidens øjne for de '
+        'langtrækkende enheder, og det ser enheder, der gemmer sig, inden for 5 fliser.'),
     'relay': (
         'A tall mast on legs that carries the signal to where the cores and masts cannot reach. Its signal reaches 6 '
         'tiles around it.',
-        'En høj mast på ben, der bærer signalet hen til der, hvor kernerne og masterne ikke når. Dets signal når 6 felter rundt om '
+        'En høj mast på ben, der bærer signalet hen til der, hvor kernerne og masterne ikke når. Dets signal når 6 fliser rundt om '
         'den.'),
     'hauler': (
         'A slow truck that carries dark sand to the refinery, {carries} sand a load. It has no weapon, and it is the '
@@ -95,7 +95,7 @@ TRICKS = {
     'petrel': (
         'A long gun on wheels that throws from far away, up to {range} tiles. It is blind without a spotter: another unit '
         'of its own side has to see the target. It cannot hit what stands right beside it.',
-        'En langtrækkende kanon på hjul, der kaster fra langt væk, op til {range} felter. Den er blind uden en spejder: en '
+        'En langtrækkende kanon på hjul, der kaster fra langt væk, op til {range} fliser. Den er blind uden en spejder: en '
         'anden enhed fra samme side skal kunne se målet. Den kan ikke ramme det, der står lige ved siden af den.'),
     'mender': (
         'A repair truck with a long arm and a lamp. It gives 4 health to a neighbour every 10 ticks. It mends units only, '
@@ -111,7 +111,7 @@ TRICKS = {
         'A drill on wheels that digs in under a field and sends the sand home through the ground. Dug in, it gives 1 sand '
         'every 8 ticks from the tiles within 2.',
         'En bor på hjul, der graver sig ned under et felt og sender sandet hjem gennem jorden. Når den er gravet ned, giver '
-        'den 1 sand hver 8 ticks fra felterne inden for 2.'),
+        'den 1 sand hver 8 ticks fra fliserne inden for 2.'),
     'rider': (
         'A fast raider on a light frame. It leaves up to 2 mines behind it, and a mine does 30 damage to the first unit of '
         'another side that steps on it. Hovering units do not set them off.',
@@ -124,7 +124,7 @@ TRICKS = {
     'thrower': (
         'A catapult on wheels that throws rocks in an arc, up to {range} tiles. It is long range: it needs another unit of '
         'its side to see the target, and a den must stand before it can be made.',
-        'En katapult på hjul, der kaster sten i en bue, op til {range} felter. Den rammer langt, så den har brug for en '
+        'En katapult på hjul, der kaster sten i en bue, op til {range} fliser. Den rammer langt, så den har brug for en '
         'anden enhed fra sin side til at se målet, og der skal stå en smughul, før den kan laves.'),
     'mole': (
         'A heavy digger that goes under everything and opens a hole for the others. It takes up to 2 units along when it '
@@ -152,7 +152,7 @@ def pair(en, da):
 
 def tiles(n, da):
     if da:
-        return f"{n} felt" if n == 1 else f"{n} felter"
+        return f"{n} flise" if n == 1 else f"{n} fliser"
     return f"{n} tile" if n == 1 else f"{n} tiles"
 
 
@@ -199,7 +199,7 @@ def build_time(u, da=False):
 def speed(u, da=False):
     tps = dec(10 / u['pace'], da)
     if da:
-        return f"{u['pace']} ticks pr. felt, {tps} felter i sekundet"
+        return f"{u['pace']} ticks pr. flise, {tps} fliser i sekundet"
     return f"{u['pace']} ticks a tile, {tps} tiles a second"
 
 
@@ -253,7 +253,7 @@ def card(uid, u, buildings):
 def summary_table(side_units, buildings):
     head = [('Unit', 'Enhed'), ('Role', 'Rolle'), ('Sand', 'Sand'), ('Helium', 'Helium'), ('Seconds', 'Sekunder'),
             ('HP', 'Liv'), ('Sight', 'Sigt'), ('Reach', 'Rækkevidde'), ('Damage', 'Skade'), ('Reload', 'Ladetid'),
-            ('Pace', 'Ticks pr. felt'), ('Made at', 'Bygget i'), ('Needs', 'Kræver')]
+            ('Pace', 'Ticks pr. flise'), ('Made at', 'Bygget i'), ('Needs', 'Kræver')]
     out = ['<div class="table"><table>', '<thead><tr>']
     out += [f'<th scope="col">{pair(en, da)}</th>' for en, da in head]
     out += ['</tr></thead>', '<tbody>']
