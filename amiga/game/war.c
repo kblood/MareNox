@@ -305,7 +305,7 @@ static void fx_draw(int tx, int ty)
 static nox_u8 row_fr[WIN_W];
 static int row_dirty;                /* row_fr has marks from the last row (so it is cleared before the next) */
 
-/* The frames of the places and the alarm on the window row y (only while the blink is on). A place's square of radius r: its
+/* The frames of the places and the alarm on the window row y (only while the blink is on); 1 when the row can have marks. A place's square of radius r: its
    top and bottom edges are whole rows, its sides are two tiles on each other row. */
 static int frame_row(int y)
 {
@@ -319,20 +319,21 @@ static int frame_row(int y)
     for (i = 0; i < fx_nlive; i++) {                /* the flashes do not blink */
         if (fx_ly[i] == y) {
             wx = fx_lx[i] - cam_x;
-            if (wx >= 0 && wx < WIN_W)
+            if (wx >= 0 && wx < WIN_W) {
                 row_fr[wx] |= FR_FX;
+                row_dirty = 1;
+            }
         }
     }
-    if (!blink_on) {
-        row_dirty = fx_nlive > 0;               /* only the flashes can have marked this row */
+    if (!blink_on)
         return row_dirty;
-    }
     for (i = 0; i < pl_n; i++) {
         int r = pl_r[i], dy = y - pl_y[i], ax, bits = FR_FRAME | (pl_lose[i] ? FR_LOSE : 0);
         if (dy < 0)
             dy = -dy;
         if (dy > r)
             continue;
+        row_dirty = 1;
         if (dy == r) {
             for (ax = pl_x[i] - r; ax <= pl_x[i] + r; ax++) {
                 wx = ax - cam_x;
@@ -350,11 +351,12 @@ static int frame_row(int y)
     }
     if (alarm_on && y == alarm_y) {
         wx = alarm_x - cam_x;
-        if (wx >= 0 && wx < WIN_W)
+        if (wx >= 0 && wx < WIN_W) {
             row_fr[wx] |= FR_ALARM;
+            row_dirty = 1;
+        }
     }
-    row_dirty = 1;
-    return 1;
+    return row_dirty;
 }
 
 /* The marks of a tile added to its key (the key of a tile with fog only: the marks show on it as well). */
@@ -1090,13 +1092,14 @@ void war_frame(void)
 /* ---- for the rest of the game: the mission's places, goal and words; the say box; the alarm; the counts ---- */
 
 /* The say box: the words in rows of SAY_CHARS glyphs (a '|' breaks a row), centred on the map in a cyan frame; the line under
-   them says how to go on. */
+   them says how to go on, in as many rows as it takes. */
 static void say_draw(void)
 {
-    int start[SAY_ROWS], len[SAY_ROWS], n, i, h, x, y, gn = 0;
+    int start[SAY_ROWS], len[SAY_ROWS], gs[2], gl[2], n, g, i, h, x, y, gn = 0;
     const nox_u8 *go = txt_word(AW_SAY_GO, war_lang, &gn);
     n = txt_wrap(say_s, say_n, SAY_CHARS, start, len, SAY_ROWS);
-    h = n * 9 + 24;
+    g = txt_wrap(go, gn, SAY_CHARS, gs, gl, 2);
+    h = n * 9 + g * 9 + 15;
     x = (MAP_W - SAY_W) / 2;
     y = MAP_TOP + (MAP_H - h) / 2;
     if (y < MAP_TOP)
@@ -1104,7 +1107,8 @@ static void say_draw(void)
     box_paint(x, y, SAY_W, h, PC_CYAN2);
     for (i = 0; i < n; i++)
         txt_draw(x + 7, y + 7 + 9 * i, PC_WHITE, say_s + start[i], len[i]);
-    txt_draw(x + 7, y + 9 * n + 14, PC_CYAN2, go, gn);
+    for (i = 0; i < g; i++)
+        txt_draw(x + 7, y + 9 * (n + i) + 14, PC_CYAN2, go + gs[i], gl[i]);
 }
 
 /* The say box goes; the map under it is drawn again. */
