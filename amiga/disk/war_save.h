@@ -33,7 +33,7 @@ int war_save_read(const WarSaveDisk *disk, int slot, WarSave *info, unsigned cha
 /* Fill serializes the live war after the existing copies have been checked. A copy that stays unreadable after
    WAR_SAVE_TRIES reads may hold the newest save, so nothing is written over it unless force is 1 (the player chose
    Try again). Then the write goes ahead, with the unreadable copy as its target. Returns SAVE_IO and writes nothing
-   otherwise. */
+   otherwise. A write the drive refuses returns SAVE_WRITE, and a read back after it that fails returns SAVE_VERIFY. */
 int war_save_write(const WarSaveDisk *disk, int slot, const WarSave *info, unsigned char *bytes,
                    unsigned short (*fill)(unsigned char *), int force);
 
