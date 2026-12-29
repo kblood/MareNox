@@ -1,7 +1,12 @@
 /* The computer player: one look at one side every 8 ticks. It builds from a list, keeps its houses
  * making units, answers an alarm and sends waves. It pays as a player pays. Its level sets a few
  * numbers (below). Against a person its first wave waits (FIRSTT: 6 min easy, 4 normal, 2 hard); against a computer it does not.
- * Normal and hard also use the side's transport and support units. A big weapon needs a target in sight. */
+ * Normal and hard also use the side's transport and support units. A big weapon needs a target in sight.
+ * Its aim is not fogged in two places, at every level: army() reads the enemy's whole building list (hard prefers the buildings
+ * it has seen, but with none in sight it still marches at the first building of the list), and aim_place() puts a turret towards
+ * the enemy's main building, seen or not. Normal's games depend on this, so it stays until the owner decides (docs/BALANCE.md,
+ * Round 5 and Round 7). The big weapons fire only at what the enemy has seen; the shaft and mast aims use the enemy's main
+ * building only where it has been seen, else the middle of the map. */
 #include "nox_int.h"
 
 #ifdef NOX_AI_ROM
@@ -177,12 +182,20 @@ static u8 toward(u8 from, u8 to, u8 n)
 /* Where the next house should stand: a collectors' house by the sand, a turret on the enemy's side. */
 static void aim_place(u8 slot, u8 kind)
 {
-    u8 x = a_hx[slot], y = a_hy[slot], e = slot ? 0 : NOX_BPS, b;
+    u8 x = a_hx[slot], y = a_hy[slot], e = slot ? 0 : NOX_BPS, b, tx, ty;
     if (kind == NOX_B_SHAFT || kind == NOX_B_MAST) {
-        b = kind == NOX_B_SHAFT ? shaft_near(slot, (u8)(NOX_W - 1 - x), (u8)(NOX_W - 1 - y)) : (slot ? NOX_BPS : 0);
+        /* towards the enemy's main building, but only where this side has seen it; else towards the middle of the map */
+        if (b_kind[e] != NOX_NONE && see_ever(slot, NOX_CELL(b_x[e], b_y[e])) > 1) {
+            tx = b_x[e];
+            ty = b_y[e];
+        } else {
+            tx = NOX_W / 2;
+            ty = NOX_W / 2;
+        }
+        b = kind == NOX_B_SHAFT ? shaft_near(slot, tx, ty) : (slot ? NOX_BPS : 0);
         if (b != NOX_NONE) {
-            a_px[slot] = toward(b_x[b], (u8)(NOX_W - 1 - x), 6);
-            a_py[slot] = toward(b_y[b], (u8)(NOX_W - 1 - y), 6);
+            a_px[slot] = toward(b_x[b], tx, 6);
+            a_py[slot] = toward(b_y[b], ty, 6);
             return;
         }
     }
@@ -443,7 +456,7 @@ AI_ROM static void army(u8 slot)
 {
     u8 u = slot ? NOX_UPS : 0, end = g_utop[slot], n = 0, all = 0, x, y = 0, k, b, e, i;
     u8 side = g_side[slot], level = a_level[slot], alarm = g_alarm[slot], best = 255, score, shaft = NOX_NONE;
-    u8 cleared = 0, mined = 0;
+    u8 cleared = 0, mined = 0, laid;
     big_weapon(slot);
     if (alarm) {
         x = g_alx[slot];
@@ -459,7 +472,8 @@ AI_ROM static void army(u8 slot)
                 }
             }
         }
-        /* Hard favours exposed, weakened buildings. The first building is its initial march destination. */
+        /* Hard favours exposed, weakened buildings. The first building is its initial march destination: the whole list is
+         * read at every level (docs/BALANCE.md, Round 7; the header of this file). */
         b = slot ? 0 : NOX_BPS;
         e = g_btop[slot ^ 1];
         i = level == 2 ? 0 : (u8)(AI_CALL(random8)() & 7);
@@ -527,8 +541,10 @@ AI_ROM static void army(u8 slot)
         } else if (nox_u_damage[k] || (level && (k == NOX_U_MOLE || k == NOX_U_WHISPER))) {
             if (level && k == NOX_U_RIDER && !mined && u_load[u] < 2 &&
                 (alarm || distance(x, y, u_x[u], u_y[u]) <= 10)) {
+                /* the look's one mine: a tile that holds a mine already lays none, so the next rider may lay it */
+                laid = u_load[u];
                 AI_CALL(unit_send)(u, NOX_MOVE, u_x[u], u_y[u]);
-                mined = 1;
+                mined = u_load[u] != laid;
             }
             if (shaft != NOX_NONE && k >= NOX_U_RIDER && k != NOX_U_MOLE &&
                 distance(x, y, b_x[shaft], b_y[shaft]) + 3 < distance(x, y, u_x[u], u_y[u])) {
@@ -536,6 +552,9 @@ AI_ROM static void army(u8 slot)
                 if (u_job[u] == JOB_SHAFT) {
                     continue;
                 }
+                /* No tunnel: the nearest shaft is the wave's own, or walking is quicker. unit_send has set the order to
+                 * that shaft; take it back to idle, so the wave's order below (or the whisper's wait) is what the unit has. */
+                AI_CALL(unit_goto)(u, NOX_STOP, u_x[u], u_y[u]);
             }
             if (level && !alarm && k == NOX_U_TROOPER && !cleared && AI_CALL(clear_boulder)(u, x, y)) {
                 cleared = 1;

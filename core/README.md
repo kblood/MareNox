@@ -25,7 +25,7 @@ See a game: `core/built/game.exe 0 1 0 1 20000 500` (sides 0 Quorum, 1 Mandate, 
 Levels: `nox_level(slot, 0..2)` after the start. Easy has fewer AI looks, pays 3 eighths of the sand a load brings home, uses slower
 borers and stops growing its waves at 7 fighters (Normal and Hard at 15). Against a human, the first wave waits about 6 minutes on
 Easy, 4 on Normal and 2 on Hard. Normal can launch from 3 minutes with 12 fighters. Hard starts with waves of 3 and favours weak
-buildings in sight. The difficulty tables are in `ai.c`. `test/levels.c` plays the levels against one another.
+buildings in sight. Every level's wave may aim at an enemy building out of sight (the fog exception, `ai.c` header). The difficulty tables are in `ai.c`. `test/levels.c` plays the levels against one another.
 
 ## How it stays cheap
 - **Nothing happens, nothing costs.** A unit has a wake time (`u_wake`); the tick only compares a byte. At most 6 units of a side act in one

@@ -174,7 +174,9 @@ shift:
 ; and restores both the CPU port and bank_now. Calls back into the rules need the ordinary RAM map.
 .globl ai_tick
 ai_tick:
-	tax
+	tax                     ; the slot is in A; X keeps it while the caller's CPU port and bank are saved
+	lda $01
+	pha
 	lda bank_now
 	pha
 	txa                     ; only A carries an argument
@@ -184,11 +186,11 @@ ai_tick:
 	ldx #$36
 	stx $01
 	jsr ai_tick_rom
-	ldx #$35
-	stx $01
-	pla
+	pla                     ; the cartridge bank the caller had
 	sta bank_now
 	sta $de00
+	pla                     ; the CPU port the caller had, not a fixed $35
+	sta $01
 	rts
 
 .macro ai_ram name

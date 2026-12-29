@@ -399,13 +399,17 @@ def part_long():
 
 def part_rich():
     """Two computers with all the sand they can use: large armies. How far the pace falls. Normal is held to 8 ticks a
-    second, easy to 7.8; hard is only reported."""
+    second, easy to 7.8; hard is only reported. Normal must grow its armies by 30 units beyond the ones it starts with
+    (seed_armies gives 36), not merely reach 30 units."""
     for level, name, limit in ((1, "normal", 8), (0, "easy", 7.8), (2, "hard", None)):
-        p, worst, most = rich(level, name)
+        p, worst, most, seeded = rich(level, name)
+        grown = most - seeded
         if limit is None:
-            print(f"     {name}: at most {most} units; never under {worst:.1f} ticks a second of 10 (reported, not held)")
+            print(f"     {name}: at most {most} units, {grown} more than the {seeded} at the start; "
+                  f"never under {worst:.1f} ticks a second of 10 (reported, not held)")
         elif name == "normal":
-            check(most >= 30 and worst > limit, f"{name}: at most {most} units; never under {worst:.1f} ticks a second of 10")
+            check(grown >= 30 and worst > limit,
+                  f"{name}: at most {most} units, {grown} more than the {seeded} at the start; never under {worst:.1f} ticks a second of 10")
         else:                                   # easy looks an eighth as often: its armies stay small
             check(worst > limit, f"{name}: at most {most} units; never under {worst:.1f} ticks a second of 10")
         check(p.late < 60, f"{name}: no colour is written while its line is shown ({p.late})")
@@ -419,6 +423,7 @@ def rich(level, name):
         poke(p, "a_wave", s, 3 if level == 2 else 5)
     if level == 1:
         seed_armies(p)
+    seeded = len(p.units()) + len(p.units(1))
     worst, most = 99, 0
     for i in range(90):
         for side in (0, 1):
@@ -434,7 +439,7 @@ def rich(level, name):
         if i % 10 == 9:
             print(f"     {name} {i * 10 + 10} s: {n} units, {len(p.blds()) + len(p.blds(1))} buildings, {r:.1f} ticks a second")
             p.snap(f"rich-{name}-{i}")
-    return p, worst, most
+    return p, worst, most, seeded
 
 
 def poke(p, name, i, v):

@@ -84,6 +84,7 @@ static void mandate(void)
     u16 t = NOX_TILE(5, 11);
     start(NOX_SIDE_MANDATE, NOX_SIDE_QUORUM, 2);
     nox_put_bld(NOX_B_CORE, 22, 12);
+    seen(22, 12, 2);                        /* hard marches only at what it has seen */
     u = nox_put_unit(NOX_U_TROOPER, 4, 10);
     h = nox_put_unit(NOX_U_HOPPER, 8, 12);
     p = nox_put_unit(NOX_U_TROOPER, 8, 13);
@@ -109,6 +110,7 @@ static void remnant(void)
     nox_put_bld(NOX_B_MINEHEAD, 3, 5);
     shaft = nox_put_bld(NOX_B_SHAFT, 18, 5);
     nox_put_bld(NOX_B_LANDING, 26, 5);
+    seen(26, 5, 2);
     r = nox_put_unit(NOX_U_RIDER, 5, 4);
     nox_put_unit(NOX_U_RIDER, 6, 6);
     nox_put_unit(NOX_U_RIDER, 6, 7);
@@ -123,6 +125,7 @@ static void remnant(void)
 
     start(NOX_SIDE_REMNANT, NOX_SIDE_MANDATE, 2);
     nox_put_bld(NOX_B_LANDING, 17, 15);
+    seen(17, 15, 2);
     w = nox_put_unit(NOX_U_WHISPER, 8, 12);
     r = nox_put_unit(NOX_U_RIDER, 9, 14);
     nox_put_unit(NOX_U_RIDER, 9, 15);
@@ -141,6 +144,83 @@ static void remnant(void)
         nox_tick();
     }
     check(u_kind[foe] == NOX_NONE && u_kind[r] == NOX_U_HAULER, "the whisper captures the machine it was sent to");
+}
+
+/* a rider whose nearest shaft is the wave's own shaft has no tunnel to take: it walks on to the wave's place */
+static void one_shaft(void)
+{
+    u8 r;
+    start(NOX_SIDE_REMNANT, NOX_SIDE_MANDATE, 2);
+    nox_put_bld(NOX_B_MINEHEAD, 3, 5);
+    nox_put_bld(NOX_B_SHAFT, 18, 5);
+    nox_put_bld(NOX_B_LANDING, 26, 5);
+    seen(26, 5, 2);
+    r = nox_put_unit(NOX_U_RIDER, 14, 5);
+    nox_put_unit(NOX_U_RIDER, 15, 5);
+    nox_put_unit(NOX_U_RIDER, 16, 5);
+    ai_tick(0);
+    check(u_mode[r] == NOX_ATTACK && u_tx[r] == 26 && u_ty[r] == 5 && u_job[r] == JOB_NONE,
+          "a raider with the wave's shaft as its nearest walks on to the enemy, no tunnel");
+}
+
+/* a tile that holds a mine lays none: the look's one mine goes to the next rider in reach */
+static void mines(void)
+{
+    u8 r, m, n;
+    start(NOX_SIDE_REMNANT, NOX_SIDE_MANDATE, 2);
+    nox_put_bld(NOX_B_LANDING, 26, 5);
+    seen(26, 5, 2);
+    r = nox_put_unit(NOX_U_RIDER, 16, 5);
+    m = nox_put_unit(NOX_U_RIDER, 16, 6);
+    n = nox_put_unit(NOX_U_RIDER, 16, 7);
+    m_ground[NOX_TILE(16, 5)] |= NOX_MINE;
+    ai_tick(0);
+    check(u_load[r] == 0, "a rider standing on a mine lays no second one");
+    check(u_load[m] == 1 && (m_ground[NOX_TILE(16, 6)] & NOX_MINE) != 0, "the next rider in reach mines in the same look");
+    check(u_load[n] == 0, "only one new mine a look");
+}
+
+/* hard prefers the buildings it has seen: with the refinery in sight, the whole wave goes at it */
+static void hard_sight(void)
+{
+    u8 i, u;
+    start(NOX_SIDE_QUORUM, NOX_SIDE_MANDATE, 2);
+    nox_put_bld(NOX_B_LANDING, 16, 16);
+    nox_put_bld(NOX_B_REFINERY, 23, 18);
+    seen(23, 18, 2);
+    for (i = 0; i < 3; i++) {
+        nox_put_unit(NOX_U_SPARK, 5, (u8)(8 + i));
+    }
+    ai_tick(0);
+    for (u = 0; u < 3; u++) {
+        if (u_mode[u] != NOX_ATTACK || u_tx[u] != 23 || u_ty[u] != 18) {
+            break;
+        }
+    }
+    check(u == 3, "hard marches at the refinery it has seen");
+}
+
+/* the fog exception (docs/BALANCE.md, Round 5 and 7): with no enemy building in sight, the wave takes a building of the enemy's list */
+static u8 unseen_march(u8 level, u8 sparks)
+{
+    u8 i, u, b, good = 1;
+    start(NOX_SIDE_QUORUM, NOX_SIDE_MANDATE, level);
+    nox_put_bld(NOX_B_LANDING, 16, 16);
+    nox_put_bld(NOX_B_REFINERY, 23, 18);
+    for (i = 0; i < sparks; i++) {
+        nox_put_unit(NOX_U_SPARK, 5, (u8)(8 + i));
+    }
+    ai_tick(0);
+    for (u = 0; u < sparks; u++) {
+        good &= u_mode[u] == NOX_ATTACK && see_ever(0, NOX_CELL(u_tx[u], u_ty[u])) <= 1;
+        for (b = NOX_BPS; b < g_btop[1]; b++) {
+            if (b_kind[b] != NOX_NONE && b_x[b] == u_tx[u] && b_y[b] == u_ty[u]) {
+                break;
+            }
+        }
+        good &= b < g_btop[1];
+    }
+    return good;
 }
 
 static void defence(void)
@@ -163,6 +243,11 @@ int main(void)
     quorum();
     mandate();
     remnant();
+    one_shaft();
+    mines();
+    hard_sight();
+    check(unseen_march(1, 5), "normal marches its wave at enemy buildings it has not seen (the fog exception)");
+    check(unseen_march(2, 3), "hard, with none in sight, marches at an enemy building it has not seen (the fog exception)");
     defence();
     return fails;
 }

@@ -327,7 +327,10 @@ def main():
     ai_end = sym["__ai_state_end"]
     free_low, free_high = 0xC000 - ends["game"], floor - ai_end
     assert free_low >= 0 and free_high >= 0, "program memory overlaps AI state or the stack guard"
-    print(f"free for the program: {free_low + free_high} bytes, ${ends['game']:04x} to $c000 and ${ai_end:04x} to ${floor:04x} "
+    # The low pocket is one piece the program can grow into. The high one is the unused end of the AI state's region: no section
+    # allocates it, so the program can use it only after a change to link.ld.
+    print(f"free for the program: {free_low} bytes in one piece, ${ends['game']:04x} to $c000; "
+          f"{free_high} more at ${ai_end:04x} to ${floor:04x}, not usable without a change to link.ld "
           f"(the stack has ${STACK_BYTES:02x} bytes from ${STACK:04x} down)")
     print(f"the start of a war: {len(cold)} of 6144 bytes; behind the ways: {len(late)} of 3072")
     for n in notes:

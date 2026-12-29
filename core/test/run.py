@@ -7,6 +7,7 @@
   - cycles a tick on the 6502 stay under the limits below;
   - the hard computer beats the normal one in 60 of 100 games or more, the normal one the easy one in 75;
   - at least 9 of 10 computer games on the PC have a winner within 33 minutes, and each side wins a fifth or more against each other;
+  - the computer's choices (ai.c, test/ai.c) hold on the PC, and built as the cartridge builds them (-DNOX_AI_ROM, test/ai_rom_host.c);
   - attack orders (attack.c): every unit that hits buildings shoots within a minute at each enemy building, from eight sides;
   - the goal for a view (goal.c): an "at" goal named at once, a "gone" goal only where it was seen;
   - saved games (save.c, -DNOX_SAVE): every round trip gives the same checksums, every damaged file is refused, on the PC (also with
@@ -101,8 +102,16 @@ def goal(_):
 
 
 def computer(_):
+    """The computer's choices (test/ai.c) on the PC, and built as the cartridge builds it (-DNOX_AI_ROM, the calls of test/ai_rom_host.c)."""
     code, out = sh([pc("ai.c", "ai")])
-    return code == 0, "computer choices: %d hold%s" % (out.count("ok  "), "" if code == 0 else "\n" + out)
+    rom = os.path.join(OUT, "ai-rom.exe")
+    b, berr = sh([PC, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-O2", "-DNOX_AI_ROM",
+                  "-I", os.path.join(os.path.dirname(CORE), "c64", "game"), "-I", CORE, os.path.join(HERE, "ai.c"),
+                  os.path.join(HERE, "ai_rom_host.c"), *SRC, "-o", rom])
+    r, rout = sh([rom]) if b == 0 else (1, berr)
+    ok = code == 0 and b == 0 and r == 0
+    return ok, "computer choices: %d hold, %d with the cartridge's calls%s" % (
+        out.count("ok  "), rout.count("ok  "), "" if ok else "\n" + out + berr + rout)
 
 
 def missions(_):
