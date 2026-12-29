@@ -52,19 +52,19 @@ TRICKS = {
         'så den er det første, der dør i et slag.'),
     'spark': (
         'A light drone of wire and glass that flies ahead of the lines. It is quick and short-ranged: {damage} damage '
-        'a shot at up to {range} tiles. Packs of four or more fight as a swarm and hit harder. Heavy units beat it.',
+        'a shot at up to {range} tiles. Other Quorum fighters close by make it hit harder, up to a limit. Heavy units beat it.',
         'En let drone af tråd og glas, der flyver foran linjerne. Den er hurtig og har kort rækkevidde: {damage} skade '
-        'pr. skud på op til {range} felter. Grupper på fire eller flere kæmper som en sværm og rammer hårdere. Tunge '
-        'enheder slår den.'),
+        'pr. skud på op til {range} felter. Andre kæmpende enheder fra Kvorum tæt på gør den hårdere, op til en grænse. '
+        'Tunge enheder slår den.'),
     'stilt': (
         'A tall walking gun on thin legs, the line that stands in front. It beats fast units. In a duel, the bulwark, '
         'the petrel, the ox and the thrower beat it.',
-        'En høj gående kanon på tynde ben, linjen der står forrest. Den slår hurtige enheder. I et enkelt opgør slår '
+        'En høj gående kanon på tynde ben, linjen der står forrest. Den slår hurtige enheder. I en duel slår '
         'Bolværk, Stormsvale, Okse og Kaster den.'),
     'lance': (
         'A long-barrelled gun on legs that hits from far away, up to {range} tiles, at whatever its side can see. It '
         'needs a watcher, a relay or another unit to see the target, and it cannot hit what stands right beside it.',
-        'En langløbet kanon på ben, der rammer langt væk, op til {range} felter, på det sidens øjne kan se. Den har brug '
+        'En langløbet kanon på ben, der rammer langt væk, op til {range} felter, på det, sidens øjne kan se. Den har brug '
         'for et Øje, et Relæ eller en anden enhed for at se målet, og den kan ikke ramme det, der står lige ved siden af '
         'den.'),
     'watcher': (
@@ -86,11 +86,11 @@ TRICKS = {
         'A man in a suit and a helmet, with a rifle. The only unit that is a person. Quick and cheap to make. It breaks '
         'boulders at double pace, and it can ride in a hopper.',
         'En mand i dragt og hjelm med et gevær. Den eneste enhed, der er et menneske. Hurtig og billig at lave. Den bryder '
-        'klipper i dobbelt fart og kan flyve med i en springer.'),
+        'klipper i dobbelt fart og kan flyve med i en Hopper.'),
     'bulwark': (
         'A square armoured truck with a turret, the Mandate\'s line. It beats fast units. In a duel only the Remnant\'s '
         'ox beats it, and the haulers stay behind it.',
-        'En firkantet panserbil med et tårn, Mandatets linje. Den slår hurtige enheder. I et enkelt opgør er det kun De '
+        'En firkantet panserbil med et tårn, Mandatets linje. Den slår hurtige enheder. I en duel er det kun De '
         'Efterladtes okse, der slår den. Høsterne holdes bag den.'),
     'petrel': (
         'A long gun on wheels that throws from far away, up to {range} tiles. It is blind without a spotter: another unit '
@@ -148,6 +148,12 @@ def esc(text):
 def pair(en, da):
     """The English and the Danish copy of one piece of text, side by side."""
     return f'<span lang="en">{esc(en)}</span><span lang="da">{esc(da)}</span>'
+
+
+def tiles(n, da):
+    if da:
+        return f"{n} felt" if n == 1 else f"{n} felter"
+    return f"{n} tile" if n == 1 else f"{n} tiles"
 
 
 def dec(x, da):
@@ -211,9 +217,9 @@ def card(uid, u, buildings):
     row('Price', 'Pris', price(u))
     row('Build time', 'Byggetid', build_time(u), build_time(u, da=True))
     row('HP', 'Liv', str(u['hp']))
-    row('Sight', 'Sigt', f"{u['sight']} tiles", f"{u['sight']} felter")
+    row('Sight', 'Sigt', tiles(u['sight'], False), tiles(u['sight'], True))
     if u.get('range'):
-        row('Reach', 'Rækkevidde', f"{u['range']} tiles", f"{u['range']} felter")
+        row('Reach', 'Rækkevidde', tiles(u['range'], False), tiles(u['range'], True))
     else:
         row('Reach', 'Rækkevidde', 'none', 'ingen')
     if u.get('damage'):
