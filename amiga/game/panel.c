@@ -1378,6 +1378,12 @@ static void draw_msgs(pnl_canvas *cv)
     }
 }
 
+/* The state's words (Ready, Kills 2) end at the panel's right edge, beside the picture and not over it. n letters. */
+static int state_x(int n)
+{
+    return n < 10 ? PNL_X + PNL_W - 8 * n : PNL_X;
+}
+
 static void draw_chosen(pnl_canvas *cv)
 {
     int u, n = 0, first = -1, b = pnl_chosen_building(), k, nn, j;
@@ -1412,9 +1418,9 @@ static void draw_chosen(pnl_canvas *cv)
         {
             int w2 = 0, kn;
             const nox_u8 *g = st.word(AW_KILLS, lang, &w2);
-            if (g) pnl_text(cv, PNL_X + PN_PIC_X, PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
             kn = num_glyphs(buf, u_kills[u]);
-            pnl_text(cv, PNL_X + PN_PIC_X + 8 * (w2 + 1), PNL_Y + PN_STAT_Y, buf, kn, PC_WHITE);
+            if (g) pnl_text(cv, state_x(w2 + 1 + kn), PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
+            pnl_text(cv, state_x(kn), PNL_Y + PN_STAT_Y, buf, kn, PC_WHITE);
         }
     } else if (n > 1) {
         const nox_u8 *g;
@@ -1431,9 +1437,9 @@ static void draw_chosen(pnl_canvas *cv)
         for (j = 0; j < NOX_NUNITS && tot < 4; j++) {
             if (!cnt[j]) continue;
             name = name_of(j, &nn);
-            if (name) pnl_text(cv, PNL_X + PN_PIC_X, PNL_Y + PN_PIC_Y + 8 * tot, name, nn > 6 ? 6 : nn, PC_WHITE);
-            k = num_glyphs(buf, cnt[j]);
-            pnl_text(cv, PNL_X + 56, PNL_Y + PN_PIC_Y + 8 * tot, buf, k, PC_WHITE);
+            k = num_glyphs(buf, cnt[j]);                     /* "2 Trooper": the number first, so that the name has most room */
+            pnl_text(cv, PNL_X, PNL_Y + PN_PIC_Y + 8 * tot, buf, k, PC_WHITE);
+            if (name) pnl_text(cv, PNL_X + 8 * (k + 1), PNL_Y + PN_PIC_Y + 8 * tot, name, nn > 9 - k ? 9 - k : nn, PC_WHITE);
             tot++;
         }
     } else if (b >= 0) {
@@ -1452,17 +1458,17 @@ static void draw_chosen(pnl_canvas *cv)
             const nox_u8 *g;
             total = (nox_b_seconds[bk] * 5) >> 1;
             g = st.word(AW_BUILDING, lang, &w2);
-            if (g) pnl_text(cv, PNL_X + PN_PIC_X, PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
+            if (g) pnl_text(cv, state_x(w2), PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
             bar(cv, PNL_X, PNL_Y + PN_PROG_Y, PNL_W, 3, total - b_left[b], total, PC_CYAN2);
         } else if (b_qn[b]) {
             const nox_u8 *g;
             total = (nox_u_seconds[b_qk[b]] * 5) >> 1;
             g = st.word(AW_MAKING, lang, &w2);
-            if (g) pnl_text(cv, PNL_X + PN_PIC_X, PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
+            if (g) pnl_text(cv, state_x(w2), PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
             bar(cv, PNL_X, PNL_Y + PN_PROG_Y, PNL_W, 3, total - b_ql[b], total, PC_CYAN2);
         } else {
             const nox_u8 *g = st.word(AW_READY, lang, &w2);
-            if (g) pnl_text(cv, PNL_X + PN_PIC_X, PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
+            if (g) pnl_text(cv, state_x(w2), PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
         }
     } else if (hover_item >= 0 && hover_item < n_items) {
         const pn_item *it = &items[hover_item];
