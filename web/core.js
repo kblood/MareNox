@@ -2,6 +2,7 @@
 import { ROSTER, WASM } from './built/data.js';
 
 export const NONE = 255, BLD = 0x80;
+export const DRAW = 0xFE;                  // the winner of a free war both sides lost their last building in, in one tick
 export const ORDER = { STOP: 0, MOVE: 1, ATTACK: 2 };
 export const EV = { STEP: 1, SHOT: 2, DIE: 3, BLD: 4, BORN: 5, GROUND: 6, BIG: 7, SAY: 8, DOWN: 9, BLOW: 10, MINE: 11 };
 // the campaign, as core/mission.h has them (the numbers are in the mission files)

@@ -7,7 +7,7 @@
 //   &story=intro plays one scene, title "ready" after a moment. &lang=da sets the words. &watch=1: two computers.
 //   &mission=quorum-1&seed=1&ticks=600 plays one campaign mission (its words, task and clock) as the ticks say; no briefing.
 // window.nox gives the core, the hand (ui) and the view to the tests.
-import { loadCore, EV, NONE, BLD } from './core.js';
+import { loadCore, EV, NONE, BLD, DRAW } from './core.js';
 import { SIDES, NAMES, MISSIONS, WORDS, CAMPAIGN_CSS, createProgress, createWordQueue, createStrip, linesOf, missionIndex,
   parseMission, sceneOf, wordSlot, newSeed } from './campaign.js';
 import { createView } from './view.js';
@@ -710,7 +710,10 @@ function endBattle(winner) {
   let alive = 0;
   for (let u = 0; u < core.UPS; u++) if (core.u_kind[u] !== NONE) alive++;
   const box = el('div', 'end');
-  box.appendChild(el('div', 'end-title', t(won ? 'game.victory' : 'game.defeat')));
+  // a draw is a draw in a free war; in a mission it is a defeat (nobody holds the ground, and the mission is not held)
+  const draw = winner === DRAW && !battle.mission;
+  box.appendChild(el('div', 'end-title', t(won ? 'game.victory' : draw ? 'game.draw' : 'game.defeat')));
+  if (draw) box.appendChild(el('div', 'end-line', t('game.draw_line')));
   // a lost mission says why; a won one that has a next mission names it (the words come after the title)
   const limit = battle.mission ? core.limit() : 0;
   // a lost mission says the one reason that happened, then how far it was from its goal (helium banked, things left, time missing);

@@ -236,6 +236,12 @@ da = "Nederlag"
 [m_over]
 en = "The war is over"
 da = "Krigen er slut"
+[m_draw]
+en = "Draw"
+da = "Remis"
+[m_draw_line]
+en = "Nobody holds this ground."
+da = "Ingen holder dette sted."
 [m_pick]
 en = "Choose a side"
 da = "Vælg en side"

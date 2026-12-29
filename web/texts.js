@@ -152,6 +152,8 @@ export const TEXT = {
   'game.goal_time': { en: 'Time left {t}', da: 'Tid tilbage {t}' },
   'game.victory': { en: 'Victory', da: 'Sejr' },
   'game.defeat': { en: 'Defeat', da: 'Nederlag' },
+  'game.draw': { en: 'Draw', da: 'Remis' },
+  'game.draw_line': { en: 'Nobody holds this ground.', da: 'Ingen holder dette sted.' },
   'game.made': { en: 'Built {n}', da: 'Bygget {n}' },
   'game.lost': { en: 'Lost {n}', da: 'Mistet {n}' },
   'game.alive': { en: 'Alive {n}', da: 'Levende {n}' },
