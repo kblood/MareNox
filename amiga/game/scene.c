@@ -588,8 +588,9 @@ static void text_update(const struct scn_state *s, unsigned long T)
         say_draw(ev, T);
 }
 
-/* The key line (pc/story.c's key_line): how to go on, on the text area's first line for the first six seconds, and not at a
-   choice (there Enter does nothing). Its line is cleared when it goes off; the words below it are on other lines. */
+/* The key line (pc/story.c's key_line): how to go on, on the screen's last line for the first six seconds, and not at a
+   choice (there Enter does nothing). The story's words end above it. Its line is cleared when it goes off. */
+#define KEY_Y (SCR_H - 8)
 static void key_update(int want)
 {
     unsigned long n = 0;
@@ -598,7 +599,7 @@ static void key_update(int want)
     if (want == key_shown)
         return;
     if (!want) {
-        scr_fill(0, TXT_TOP, SCR_W, ROW_H / 2, SP_TXT_BG);
+        scr_fill(0, KEY_Y, SCR_W, 8, SP_TXT_BG);
         key_shown = 0;
         return;
     }
@@ -607,7 +608,7 @@ static void key_update(int want)
     if (!s || n == 0)
         return;
     key_shown = 1;
-    draw_line(centred((int)n), SCR_TEXT_Y, s, (int)n, SP_TXT_LGREY);
+    draw_line(centred((int)n), KEY_Y, s, (int)n, SP_TXT_LGREY);
 }
 
 /* ---- the overlays: stars, parts and the face, over the picture (scene_pic.c saves their ground) ----

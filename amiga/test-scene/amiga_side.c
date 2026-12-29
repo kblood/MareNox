@@ -266,7 +266,7 @@ static void trace_frame(void)
     unsigned long T = R.T;
     int pic, face = -1;
     state_at(T, &s);
-    for (y = SP_PH; y < SP_PH + 48; y++)
+    for (y = SP_PH; y < SCR_H; y++)            /* the key line is on the last line here, under the picture on the PC */
         for (x = 0; x < SCR_W; x++) {
             int c = dot_colour(x, y);
             if (c == SP_TXT_WHITE || c == SP_TXT_CYAN || c == SP_TXT_LGREY)
