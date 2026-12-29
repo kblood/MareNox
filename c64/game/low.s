@@ -209,8 +209,14 @@ ai_ram_\name:
 ai_ram nox_make
 ai_ram nox_fire
 ai_ram random8
+ai_ram see_ever
+ai_ram shaft_near
+ai_ram clear_boulder
 ai_ram unit_goto
+ai_ram unit_send
 ai_ram try_place
+ai_ram airlift
+ai_ram send_whisper
 
 ; the machine starts again, with what lies at $0334 (boot.s); below $1000, for only that memory stays in sight
 leave:

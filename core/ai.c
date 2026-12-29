@@ -1,9 +1,7 @@
 /* The computer player: one look at one side every 8 ticks. It builds from a list, keeps its houses
  * making units, answers an alarm and sends waves. It pays as a player pays. Its level sets a few
  * numbers (below). Against a person its first wave waits (FIRSTT: 6 min easy, 4 normal, 2 hard); against a computer it does not.
- * It is not fogged where it aims: army() and big_weapon() take any enemy building from the whole list, and aim_place() puts a turret towards the
- * enemy's main building, at any level. Normal's games depend on this, so it stays until the owner
- * decides (docs/BALANCE.md, Round 5 and Round 7). */
+ * Normal and hard also use the side's transport and support units. A big weapon needs a target in sight. */
 #include "nox_int.h"
 
 #ifdef NOX_AI_ROM
@@ -22,8 +20,12 @@ static const u8 PLAN[3][19] = {
      NOX_B_PAD, NOX_B_GATEKEEPER, NOX_B_PANELS, NOX_B_BAY, NOX_B_GATEKEEPER, NOX_B_PANELS, NOX_B_PANELS, NOX_B_DRIVER, END},
     {NOX_B_MINEHEAD, NOX_B_BURROW, NOX_B_NAILER, NOX_B_YARD, NOX_B_KETTLE, NOX_B_NAILER, NOX_B_KETTLE, NOX_B_DEN, NOX_B_NAILER,
      NOX_B_YARD, NOX_B_KETTLE, NOX_B_NAILER, NOX_B_BURROW, NOX_B_NAILER, NOX_B_KETTLE, NOX_B_HAMMER, END}};
+static const u8 SUPPORT[3][5] = {{NOX_B_MAST, NOX_B_LATTICE, NOX_B_GLASS, END, END}, {NOX_B_PAD, NOX_B_DRIVER, END, END, END},
+                               {NOX_B_SHAFT, NOX_B_DEN, NOX_B_SHAFT, NOX_B_HAMMER, NOX_B_SHAFT}};
+static const u8 WEAPON[3] = {NOX_B_GLASS, NOX_B_DRIVER, NOX_B_HAMMER};
+static const u8 POWER[3] = {NOX_B_PETALS, NOX_B_PANELS, NOX_B_KETTLE};
 /* how many of a kind it wants, 255: as many as it can pay */
-static const u8 WANT[NOX_NUNITS] = {4, 255, 255, 255, 1, 1, 2, 255, 255, 255, 2, 255, 8, 255, 255, 255, 0, 2};
+static const u8 WANT[NOX_NUNITS] = {4, 255, 255, 255, 1, 1, 2, 255, 255, 255, 2, 255, 8, 255, 255, 255, 1, 2};
 
 #define MAKES(k) ((k) == NOX_B_HIVE || (k) == NOX_B_FOUNDRY || (k) == NOX_B_BARRACKS || (k) == NOX_B_BAY || \
                   (k) == NOX_B_MINEHEAD || (k) == NOX_B_BURROW || (k) == NOX_B_YARD || (k) == NOX_B_DEN)
@@ -55,8 +57,8 @@ static u8 a_hx[2], a_hy[2], a_known[2];  /* its own main building */
 #else
 #define TAB static const u8
 #endif
-TAB PAY[3][3] = {{3, 3, 3}, {7, 8, 8}, {7, 8, 8}};
-TAB DIG[3] = {21, 11, 11};
+TAB PAY[3][3] = {{3, 3, 3}, {7, 8, 8}, {8, 8, 8}};
+TAB DIG[3] = {21, 8, 8};
 TAB MAXW[3] = {7, 15, 15};
 TAB FIRSTW[3] = {5, 5, 3};
 TAB FIRSTT[3] = {225, 150, 75};
@@ -89,7 +91,7 @@ u8 ai_dig(u8 slot)
     return g_ai[slot] ? DIG[a_level[slot]] : 8;
 }
 
-/* Easy looks an eighth as often. Hard goes early, with few, straight for the enemy's main building, and does not wait long for
+/* Easy looks an eighth as often. Hard goes early, with few, and does not wait long for
  * more fighters or for its fourth house. */
 NOX_COLD void nox_level(nox_u8 slot, nox_u8 level)
 {
@@ -120,8 +122,8 @@ void nox_tune(nox_u8 i, nox_u16 v)
 AI_ROM static u8 plan_next(u8 slot)
 {
     static u8 have[NOX_NBLDS];
-    const u8 *p = PLAN[g_side[slot]];
-    u8 b = slot ? NOX_BPS : 0, end = g_btop[slot], k;
+    u8 side = g_side[slot], b = slot ? NOX_BPS : 0, end = g_btop[slot], k, i;
+    const u8 *p = PLAN[side];
     for (k = 0; k < NOX_NBLDS; k++) {
         have[k] = 0;
     }
@@ -129,6 +131,24 @@ AI_ROM static u8 plan_next(u8 slot)
         k = b_kind[b];
         if (k != NOX_NONE) {
             have[k]++;
+        }
+    }
+    if (a_level[slot] && g_nb[slot] >= 5) {
+        /* Reserve enough daylight generation to charge a weapon the side has built. */
+        k = POWER[side];
+        if (have[WEAPON[side]] && have[k] < 5 && g_used[slot] > 20 + have[k] * nox_b_power[k]) {
+            return k;
+        }
+        for (i = 0; i < 5; i++) {
+            k = SUPPORT[side][i];
+            if (k == END) {
+                break;
+            }
+            if (have[k] < (k == NOX_B_SHAFT ? (u8)(1 + (i >> 1)) : 1) &&
+                (nox_b_needs[k] == NOX_NONE || c_bld[nox_b_needs[k]]) &&
+                g_sand[slot] >= nox_b_sand[k] && g_he4[slot] >= (u16)(nox_b_helium[k] << 2)) {
+                return k;
+            }
         }
     }
     for (; (k = *p) != END; p++) {
@@ -142,14 +162,14 @@ AI_ROM static u8 plan_next(u8 slot)
     return END;
 }
 
-/* At most 6 tiles from home, towards the other number. */
-static u8 near_home(u8 home, u8 to)
+/* Move an axis by at most n tiles towards the destination. */
+static u8 toward(u8 from, u8 to, u8 n)
 {
-    if (to > (u8)(home + 6)) {
-        return (u8)(home + 6);
+    if (to > (u8)(from + n)) {
+        return (u8)(from + n);
     }
-    if (home > (u8)(to + 6)) {
-        return (u8)(home - 6);
+    if (from > (u8)(to + n)) {
+        return (u8)(from - n);
     }
     return to;
 }
@@ -157,15 +177,25 @@ static u8 near_home(u8 home, u8 to)
 /* Where the next house should stand: a collectors' house by the sand, a turret on the enemy's side. */
 static void aim_place(u8 slot, u8 kind)
 {
-    u8 x = a_hx[slot], y = a_hy[slot], e = slot ? 0 : NOX_BPS;
+    u8 x = a_hx[slot], y = a_hy[slot], e = slot ? 0 : NOX_BPS, b;
+    if (kind == NOX_B_SHAFT || kind == NOX_B_MAST) {
+        b = kind == NOX_B_SHAFT ? shaft_near(slot, (u8)(NOX_W - 1 - x), (u8)(NOX_W - 1 - y)) : (slot ? NOX_BPS : 0);
+        if (b != NOX_NONE) {
+            a_px[slot] = toward(b_x[b], (u8)(NOX_W - 1 - x), 6);
+            a_py[slot] = toward(b_y[b], (u8)(NOX_W - 1 - y), 6);
+            return;
+        }
+    }
     if (kind == NOX_B_HIVE || kind == NOX_B_REFINERY) {
         sand_near(x, y, 3, NOX_W / 2, &x, &y);
     } else if (nox_b_damage[kind] && b_kind[e] != NOX_NONE) {
-        x = b_x[e];
-        y = b_y[e];
+        if (!a_level[slot] || c_bld[kind] || !sand_near(x, y, 3, 10, &x, &y)) {
+            x = b_x[e];
+            y = b_y[e];
+        }
     }
-    a_px[slot] = near_home(a_hx[slot], x);
-    a_py[slot] = near_home(a_hy[slot], y);
+    a_px[slot] = toward(a_hx[slot], x, 6);
+    a_py[slot] = toward(a_hy[slot], y, 6);
 }
 
 /* Tries a few places round that; a street of one tile stays free round every house. */
@@ -241,11 +271,24 @@ AI_ROM static void make_some(u8 slot)
         return;
     }
     u = a_pick[slot];
+    if (a_level[slot]) {
+        /* Other factories also advance a_pick. Give the first support unit its own turn. */
+        if (k == NOX_B_BAY && !c_unit[NOX_U_HOPPER] && c_bld[NOX_B_PAD]) {
+            u = NOX_U_HOPPER - 1;
+        } else if (k == NOX_B_DEN && c_unit[NOX_U_MOLE] && !c_unit[NOX_U_WHISPER]) {
+            u = NOX_U_WHISPER - 1;
+        } else if (k == NOX_B_FOUNDRY && !c_unit[NOX_U_RELAY] && c_bld[NOX_B_LATTICE]) {
+            u = NOX_U_RELAY - 1;
+        }
+    }
     for (i = 0; i < NOX_NUNITS; i++) {
         if (++u >= NOX_NUNITS) {
             u = 0;
         }
         if (nox_u_made_at[u] == k) {
+            if (!a_level[slot] && u == NOX_U_MOLE) {
+                continue;
+            }
             if (WANT[u] != 255 && c_unit[u] >= (u8)(WANT[u] * (nox_u_role[u] == NOX_ROLE_COLLECTOR ?
                     (u == NOX_U_MOTE ? c_bld[NOX_B_HIVE] : u == NOX_U_HAULER ? c_bld[NOX_B_REFINERY] : 1) : 1))) {
                 continue;
@@ -261,14 +304,128 @@ AI_ROM static void make_some(u8 slot)
     }
 }
 
-/* The big weapon goes off as soon as it is ready, at any building of the enemy. */
-AI_ROM static void big_weapon(u8 slot, u8 x, u8 y)
+/* Check the next few tiles on the route of an infantryman before giving the ordinary wave order. */
+AI_PLACE u8 clear_boulder(u8 u, u8 x, u8 y)
 {
-    u8 b = slot ? NOX_BPS : 0;
-    for (; b < g_btop[slot]; b++) {
-        if (b_kind[b] != NOX_NONE && b_chg[b] && !b_left[b]) {
-            AI_CALL(nox_fire)(b, x, y);
+    u8 px = u_x[u], py = u_y[u], i;
+    for (i = 0; i < 5 && (px != x || py != y); i++) {
+        px = px < x ? (u8)(px + 1) : px > x ? (u8)(px - 1) : px;
+        py = py < y ? (u8)(py + 1) : py > y ? (u8)(py - 1) : py;
+        if (GROUND(NOX_TILE(px, py)) == NOX_G_BOULDER) {
+            unit_goto(u, NOX_ATTACK, px, py);
+            return 1;
         }
+    }
+    return 0;
+}
+
+/* Give the passengers time to board before taking their first infantry step. */
+AI_PLACE void airlift(u8 slot, u8 x, u8 y)
+{
+    u8 start = slot ? NOX_UPS : 0, end = g_utop[slot], u, h, n;
+    for (h = start; h < end; h++) {
+        if (u_kind[h] != NOX_U_HOPPER || u_mode[h] != NOX_ATTACK || u_dark[h] ||
+            u_tx[h] != x || u_ty[h] != y || steps(h, x, y) <= 3) {
+            continue;
+        }
+        for (u = start, n = 2; u < end && n; u++) {
+            if (u_kind[u] == NOX_U_TROOPER && u_mode[u] <= NOX_ATTACK && u_tgt[u] == NOX_NONE &&
+                steps(u, u_x[h], u_y[h]) <= 1) {
+                unit_goto(u, NOX_ATTACK, x, y);
+                u_wake[u] = (u8)(g_now + 8);
+                n--;
+            }
+        }
+        if (n < 2) {
+            return;
+        }
+    }
+}
+
+/* A whisper shadows the wave until there is a machine it can take. Already within reach, it waits. */
+AI_PLACE void send_whisper(u8 u, u8 x, u8 y)
+{
+    u8 slot = NOX_USLOT(u), j = slot ? 0 : NOX_UPS, end = g_utop[slot ^ 1], k, d, best = NOX_NONE, least = 8;
+    u16 t;
+    for (; j < end; j++) {
+        k = u_kind[j];
+        if (k == NOX_NONE || k == NOX_U_TROOPER || u_mode[j] >= NOX_UNDER || NOX_HIDDEN(j) ||
+            u_hp[j] >= (nox_u_hp[k] >> 1) || see_ever(slot, u_cell[j]) <= 1) {
+            continue;
+        }
+        d = steps(u, u_x[j], u_y[j]);
+        if (d < least) {
+            best = j;
+            least = d;
+        }
+    }
+    if (best == NOX_NONE) {
+        unit_goto(u, NOX_MOVE, x, y);
+    } else if (least > 3) {
+        t = room_near(NOX_U_WHISPER, u_x[best], u_y[best]);
+        if (t) {
+            unit_goto(u, NOX_MOVE, (u8)(t & (NOX_W - 1)), (u8)(t >> NOX_WS));
+        }
+    }
+}
+
+/* Try visible buildings. A Hammer without a shaft in line or a Glass in shadow keeps its charge. */
+AI_ROM static void big_weapon(u8 slot)
+{
+    u8 b = slot ? NOX_BPS : 0, e, k, x, y;
+    for (; b < g_btop[slot]; b++) {
+        k = b_kind[b];
+        if (b_left[b] || b_chg[b] < (k == NOX_B_GLASS ? GLASS_CHG : k == NOX_B_DRIVER ? DRIVER_CHG : HAMMER_CHG)) {
+            continue;
+        }
+        for (e = slot ? 0 : NOX_BPS; e < g_btop[slot ^ 1]; e++) {
+            if (b_kind[e] != NOX_NONE) {
+                x = b_x[e];
+                y = b_y[e];
+                if (AI_CALL(see_ever)(slot, NOX_CELL(x, y)) > 1 && AI_CALL(nox_fire)(b, x, y)) {
+                    return;
+                }
+                if (k == NOX_B_HAMMER) {
+                    x = (u8)(x + nox_b_w[b_kind[e]] - 1);
+                    y = (u8)(y + nox_b_h[b_kind[e]] - 1);
+                    if (AI_CALL(see_ever)(slot, NOX_CELL(x, y)) > 1 && AI_CALL(nox_fire)(b, x, y)) {
+                        return;
+                    }
+                }
+            }
+        }
+    }
+}
+
+static u8 distance(u8 ax, u8 ay, u8 bx, u8 by)
+{
+    u8 dx = ax > bx ? (u8)(ax - bx) : (u8)(bx - ax);
+    u8 dy = ay > by ? (u8)(ay - by) : (u8)(by - ay);
+    return dx > dy ? dx : dy;
+}
+
+/* Send one reserve to a threatened collector. Nearby idle fighters already answer the rules' local call. */
+AI_ROM static void protect(u8 slot)
+{
+    u8 start = slot ? NOX_UPS : 0, end = g_utop[slot], u, k, d, best = NOX_NONE, least = 16;
+    u8 x = g_hx[slot], y = g_hy[slot], threatened = 0;
+    for (u = start; u < end; u++) {
+        k = u_kind[u];
+        if (k == NOX_NONE) {
+            continue;
+        }
+        if (nox_u_role[k] == NOX_ROLE_COLLECTOR || (nox_u_damage[k] && u_mode[u] == NOX_STOP && u_tgt[u] == NOX_NONE)) {
+            d = distance(x, y, u_x[u], u_y[u]);
+            if (nox_u_role[k] == NOX_ROLE_COLLECTOR) {
+                threatened |= d <= HELP_NEAR;
+            } else if (d < least) {
+                best = u;
+                least = d;
+            }
+        }
+    }
+    if (threatened && best != NOX_NONE) {
+        AI_CALL(unit_goto)(best, NOX_ATTACK, x, y);
     }
 }
 
@@ -285,7 +442,10 @@ AI_ROM static u8 may_wave(u8 slot, u8 all)
 AI_ROM static void army(u8 slot)
 {
     u8 u = slot ? NOX_UPS : 0, end = g_utop[slot], n = 0, all = 0, x, y = 0, k, b, e, i;
-    if (g_alarm[slot]) {
+    u8 side = g_side[slot], level = a_level[slot], alarm = g_alarm[slot], best = 255, score, shaft = NOX_NONE;
+    u8 cleared = 0, mined = 0;
+    big_weapon(slot);
+    if (alarm) {
         x = g_alx[slot];
         y = g_aly[slot];
         g_alarm[slot] = 0;
@@ -299,13 +459,29 @@ AI_ROM static void army(u8 slot)
                 }
             }
         }
-        /* any building of the enemy, another one each time */
+        /* Hard favours exposed, weakened buildings. The first building is its initial march destination. */
         b = slot ? 0 : NOX_BPS;
         e = g_btop[slot ^ 1];
-        i = a_level[slot] == 2 ? 0 : (u8)(AI_CALL(random8)() & 7);
+        i = level == 2 ? 0 : (u8)(AI_CALL(random8)() & 7);
         x = NOX_NONE;
         for (k = b; k < e; k++) {
             if (b_kind[k] != NOX_NONE) {
+                if (level == 2) {
+                    if (x == NOX_NONE) {
+                        x = b_x[k];
+                        y = b_y[k];
+                    }
+                    if (AI_CALL(see_ever)(slot, NOX_CELL(b_x[k], b_y[k])) > 1) {
+                        score = (u8)((b_hp[k] >> 2) + (nox_b_damage[b_kind[k]] ? 24 : 0) +
+                                     (distance(a_hx[slot], a_hy[slot], b_x[k], b_y[k]) >> 2));
+                        if (score < best) {
+                            best = score;
+                            x = b_x[k];
+                            y = b_y[k];
+                        }
+                    }
+                    continue;
+                }
                 x = b_x[k];
                 y = b_y[k];
                 if (!i) {
@@ -317,8 +493,10 @@ AI_ROM static void army(u8 slot)
         if (x == NOX_NONE) {
             return;
         }
-        big_weapon(slot, x, y);
         if (!may_wave(slot, all)) {
+            return;
+        }
+        if (level && side == NOX_SIDE_QUORUM && all >= 3 && n < 3) {
             return;
         }
         if (n < a_wave[slot]) {
@@ -335,12 +513,41 @@ AI_ROM static void army(u8 slot)
             a_wave[slot] += 2;
         }
     }
+    if (level && !alarm && side == NOX_SIDE_REMNANT && c_bld[NOX_B_SHAFT]) {
+        shaft = AI_CALL(shaft_near)(slot, x, y);
+    }
     u = slot ? NOX_UPS : 0;
     for (; u < end; u++) {
         k = u_kind[u];
-        if (k != NOX_NONE && nox_u_damage[k] && u_mode[u] == NOX_STOP && u_tgt[u] == NOX_NONE) {
-            AI_CALL(unit_goto)(u, NOX_ATTACK, x, y);
+        if (k == NOX_NONE || u_mode[u] != NOX_STOP || u_tgt[u] != NOX_NONE) {
+            continue;
         }
+        if (level && !alarm && k == NOX_U_RELAY) {
+            AI_CALL(unit_goto)(u, NOX_MOVE, toward(x, a_hx[slot], 3), toward(y, a_hy[slot], 3));
+        } else if (nox_u_damage[k] || (level && (k == NOX_U_MOLE || k == NOX_U_WHISPER))) {
+            if (level && k == NOX_U_RIDER && !mined && u_load[u] < 2 &&
+                (alarm || distance(x, y, u_x[u], u_y[u]) <= 10)) {
+                AI_CALL(unit_send)(u, NOX_MOVE, u_x[u], u_y[u]);
+                mined = 1;
+            }
+            if (shaft != NOX_NONE && k >= NOX_U_RIDER && k != NOX_U_MOLE &&
+                distance(x, y, b_x[shaft], b_y[shaft]) + 3 < distance(x, y, u_x[u], u_y[u])) {
+                AI_CALL(unit_send)(u, NOX_ATTACK, b_x[shaft], b_y[shaft]);
+                if (u_job[u] == JOB_SHAFT) {
+                    continue;
+                }
+            }
+            if (level && !alarm && k == NOX_U_TROOPER && !cleared && AI_CALL(clear_boulder)(u, x, y)) {
+                cleared = 1;
+            } else if (k == NOX_U_WHISPER) {
+                AI_CALL(send_whisper)(u, x, y);
+            } else {
+                AI_CALL(unit_goto)(u, NOX_ATTACK, x, y);
+            }
+        }
+    }
+    if (level && !alarm && side == NOX_SIDE_MANDATE && c_unit[NOX_U_HOPPER]) {
+        AI_CALL(airlift)(slot, x, y);
     }
 }
 
@@ -349,6 +556,9 @@ AI_ROM void ai_tick(u8 slot)
     u8 k, b;
     if (!a_level[slot] && ((u8)g_tick & 0xE0)) {
         return;
+    }
+    if (a_level[slot] && g_help[slot]) {
+        protect(slot);
     }
     switch ((u8)(g_tick >> 4) & 3) {
     case 1:

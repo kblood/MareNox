@@ -417,6 +417,8 @@ def rich(level, name):
     for s in (0, 1):
         poke(p, "a_level", s, level)
         poke(p, "a_wave", s, 3 if level == 2 else 5)
+    if level == 1:
+        seed_armies(p)
     worst, most = 99, 0
     for i in range(90):
         for side in (0, 1):
@@ -449,6 +451,28 @@ def put_unit(p, u, kind, x, y):
                     ("u_load", 0), ("u_tgt", NONE), ("u_kills", 0), ("u_cell", cell_of(x, y))):
         poke(p, name, u, v)
     poke(p, "m_occ", 32 * y + x, u + 1)
+
+
+def seed_armies(p):
+    """Set up the crowded part of a war before measuring pace or saving it."""
+    for slot in (0, 1):
+        kind = (1, 7, 13)[p.at("g_side", slot)]   # spark, trooper, rider
+        base = 24 * slot
+        x, y = p.at("b_x", base), p.at("b_y", base)
+        tiles = ((tx, ty) for ty in range(max(1, y - 5), min(31, y + 6))
+                 for tx in range(max(1, x - 5), min(31, x + 6))
+                 if not p.at("m_occ", 32 * ty + tx) and not p.at("m_ground", 32 * ty + tx) & 0x80)
+        first = p.at("g_utop", slot)
+        count = 18 - len(p.units(slot))
+        for u, (tx, ty) in zip(range(first, first + count), tiles):
+            put_unit(p, u, kind, tx, ty)
+            for name, value in (("u_tx", tx), ("u_ty", ty), ("u_cell", (ty >> 1) * 16 + (tx >> 1)),
+                                ("u_job", 0), ("u_home", NONE), ("u_prey", NONE), ("u_way", NONE),
+                                ("u_wake", p.at("g_now") + 1 + (u & 7))):
+                poke(p, name, u, value)
+            poke(p, "c_unit", kind, p.at("c_unit", kind) + 1)
+            poke(p, "g_utop", slot, u + 1)
+        assert len(p.units(slot)) == 18
 
 
 def screen_at(p, tx, ty):

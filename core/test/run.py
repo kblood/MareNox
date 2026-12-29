@@ -100,6 +100,11 @@ def goal(_):
     return ok, "goal: " + ("10 ok" if ok else "FAILED\n" + out[-400:])
 
 
+def computer(_):
+    code, out = sh([pc("ai.c", "ai")])
+    return code == 0, "computer choices: %d hold%s" % (out.count("ok  "), "" if code == 0 else "\n" + out)
+
+
 def missions(_):
     """The missions of missions/: the same on both machines; that they can be won is core/missions.py test."""
     opts = ["-DNOX_MISSIONS", "-DTICKS=600", os.path.join(CORE, "mission.c")]
@@ -178,7 +183,8 @@ def saves(_):
         ok = ok and got is not None and r.returncode == 0
         lines.append("PC with address and undefined sanitizers: " + (got or "FAILED\n" + (r.stdout + r.stderr)[-400:]))
     sim = os.path.join(OUT, "save-small.sim")
-    code, text = sh([MOS + "/clang.exe", "--config=mos-sim.cfg", "-Os", "-DSMALL", "-DNOX_UPS=20", "-DNOX_BPS=12", "-DNOX_SAVE",
+    code, text = sh([MOS + "/clang.exe", "--config=mos-sim.cfg", "-Oz", "-Wl,-mllvm,-inline-threshold=0",
+                     "-DSMALL", "-DNOX_UPS=20", "-DNOX_BPS=12", "-DNOX_SAVE",
                      "-DNOX_MISSIONS", os.path.join(HERE, "save.c"), *SRC, *SAVE_SRC, "-o", sim])
     if code:
         raise SystemExit("6502 build of save.c failed:\n%s" % text)
@@ -214,6 +220,7 @@ def main():
         jobs += [pool.submit(bench, p) for p in PARTS] + [pool.submit(missions, 0), pool.submit(games, exe, seeds), pool.submit(levels, lev)]
         jobs.append(pool.submit(attacks, 0))
         jobs.append(pool.submit(goal, 0))
+        jobs.append(pool.submit(computer, 0))
         jobs.append(pool.submit(saves, 0))
         res = [j.result() for j in jobs]
     for ok, text in res:

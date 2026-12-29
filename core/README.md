@@ -22,7 +22,10 @@ every machine; `nox_checksum()` tells it. A tick is a tenth of a second. `nox.h`
 
 See a game: `core/built/game.exe 0 1 0 1 20000 500` (sides 0 Quorum, 1 Mandate, 2 Remnant; map; seed; most ticks; a line every 500).
 
-Levels: `nox_level(slot, 0..2)` after the start. Easy looks an eighth as often, pays 3 eighths of the sand a load brings home (and its Remnant diggers dig at a third of normal's pace), and its waves stop growing at 7 fighters (normal 15). Normal pays 8 eighths, as it always did, and its first wave waits 96 seconds (easy 6 minutes, hard none: `FIRSTT`). Hard starts its waves at 3, its big weapon takes the first building on its list, and it pays 10 eighths (Quorum and Mandate; its diggers keep normal's pace). The table is at the top of `ai.c`, by level and side. `test/levels.c` plays them.
+Levels: `nox_level(slot, 0..2)` after the start. Easy has fewer AI looks, pays 3 eighths of the sand a load brings home, uses slower
+borers and stops growing its waves at 7 fighters (Normal and Hard at 15). Against a human, the first wave waits about 6 minutes on
+Easy, 4 on Normal and 2 on Hard. Normal can launch from 3 minutes with 12 fighters. Hard starts with waves of 3 and favours weak
+buildings in sight. The difficulty tables are in `ai.c`. `test/levels.c` plays the levels against one another.
 
 ## How it stays cheap
 - **Nothing happens, nothing costs.** A unit has a wake time (`u_wake`); the tick only compares a byte. At most 6 units of a side act in one
@@ -78,5 +81,4 @@ rows (`nox_save_mission`); the rows are not in the file. `test/save.c` plays the
 - **The Deep Hammer** hits every enemy house once, 120, on 8 tiles straight from one of our shafts through the tile that was named.
 
 ## Not in the core yet
-Boulders that block the view, the kettle's use of helium, a watcher that shows mines. The computer player does not dig, tunnel or
-fire the hammer on purpose; it lays mines.
+Boulders that block the view, the kettle's use of helium, a watcher that shows mines.

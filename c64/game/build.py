@@ -324,7 +324,10 @@ def main():
         assert end <= top - (STACK_GUARD if n == "game" else 0x100), f"{n}: memory to ${end:04x}"
         print(f"{n}: {len(i)} bytes, with its memory to ${end:04x} of ${top:04x}")
     floor = STACK - STACK_BYTES - STACK_GUARD
-    print(f"free for the program: {floor - ends['game']} bytes, ${ends['game']:04x} to ${floor:04x} "
+    ai_end = sym["__ai_state_end"]
+    free_low, free_high = 0xC000 - ends["game"], floor - ai_end
+    assert free_low >= 0 and free_high >= 0, "program memory overlaps AI state or the stack guard"
+    print(f"free for the program: {free_low + free_high} bytes, ${ends['game']:04x} to $c000 and ${ai_end:04x} to ${floor:04x} "
           f"(the stack has ${STACK_BYTES:02x} bytes from ${STACK:04x} down)")
     print(f"the start of a war: {len(cold)} of 6144 bytes; behind the ways: {len(late)} of 3072")
     for n in notes:

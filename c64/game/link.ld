@@ -8,7 +8,8 @@ MEMORY {
     two (rw) : ORIGIN = 0x0200, LENGTH = 0x0114   /* between the stack and the ways of the interrupt */
     three (rw) : ORIGIN = 0x0344, LENGTH = 0x00BC
     low (rw) : ORIGIN = 0x0600, LENGTH = 0x0200   /* $0400-$05FF: the music */
-    ram (rw) : ORIGIN = 0x0800, LENGTH = 0xBB40   /* to $C33F: the C stack has $C340-$C3FF (build.py STACK_BYTES) */
+    ram (rw) : ORIGIN = 0x0800, LENGTH = 0xB800   /* main image and state, below $C000 */
+    ai_state (rw) : ORIGIN = 0xC000, LENGTH = 0x0330 /* between ROMH and the C stack guard */
     high (rw) : ORIGIN = 0xE000, LENGTH = 0x1FF0
     cold (rwx) : ORIGIN = 0xE000, LENGTH = 0x1800  /* the start of a war (game.h, COLD), in the place of the ways, f_dir */
     late (rwx) : ORIGIN = 0xEC00, LENGTH = 0x0C00  /* behind the ways: what never runs at the start (LATE), copied there after it */
@@ -31,6 +32,12 @@ SECTIONS {
     .resume 0xF000 : { *(.resume) } > cold
     .late : { *(.late .late.*) } > late
     .ai : AT(0x11000) { *(.ai .ai.*) } > ai
+    .ai_state (NOLOAD) : {
+        /* nox_start initializes each of these, including on a new war after loading the game. */
+        *(.bss.u_kind .bss.u_tgt .bss.u_mode .bss.u_x .bss.u_y .bss.u_load .bss.u_job)
+        *(.bss.b_kind .bss.b_left .bss.b_qn .bss.b_x .bss.b_y)
+        __ai_state_end = .;
+    } > ai_state
     .two (NOLOAD) : { *(.bss.v_rec .bss.v_base .bss.v_fire) } > two        /* the start clears these two */
     .three (NOLOAD) : { *(.bss.v_foot .bss.v_mid) } > three
     .low (NOLOAD) : { *(.low) *(.bss.g_ev .bss.v_on .bss.v_x .bss.v_y .bss.b_hp) } > low
@@ -47,8 +54,8 @@ SECTIONS {
         /* State read directly by the AI must precede the ROMH window. */
         *(.bss.a_* .bss.plan_next.have .bss.g_tick .bss.g_side .bss.g_ai .bss.g_alarm .bss.g_alx .bss.g_aly)
         *(.bss.g_btop .bss.g_utop .bss.g_nb .bss.g_sand .bss.g_he4 .bss.c_unit .bss.c_bld)
-        *(.bss.b_kind .bss.b_left .bss.b_qn .bss.b_chg .bss.b_x .bss.b_y)
-        *(.bss.u_kind .bss.u_tgt .bss.u_mode)
+        *(.bss.g_help .bss.g_hx .bss.g_hy .bss.g_used)
+        *(.bss.b_chg)
         __ai_ram_end = .;
         *(.bss .bss.* BSS COMMON)
         __bss_end = .;
