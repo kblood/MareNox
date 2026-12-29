@@ -52,6 +52,10 @@ class M64:
         self.dots = (ctypes.c_uint8 * 64000).in_dll(self.lib, "picture")
         self.rom = (ctypes.c_uint8 * FLASH).in_dll(self.lib, "rom")
         self._joy = ctypes.c_uint8.in_dll(self.lib, "joystick")
+        self._port1 = ctypes.c_uint8.in_dll(self.lib, "port1")
+        self._keys = (ctypes.c_uint8 * 8).in_dll(self.lib, "keys")
+        self._pot = [ctypes.c_uint8.in_dll(self.lib, n) for n in ("pot_x", "pot_y")]
+        self._counts = None
         self._cycles = ctypes.c_uint64.in_dll(self.lib, "cycles")
         self._late = ctypes.c_uint32.in_dll(self.lib, "late")
         self._prog = ctypes.c_uint32.in_dll(self.lib, "prog_ops")
@@ -120,6 +124,33 @@ class M64:
 
     def joy(self, bits, frames=0):
         self._joy.value = bits
+        if frames:
+            self.frames(frames)
+
+    def port1(self, bits, frames=0):
+        """Port 1's lines: a joystick's, or a mouse's buttons (left 16, right 1)."""
+        self._port1.value = bits
+        if frames:
+            self.frames(frames)
+
+    def mouse(self, dx=0, dy=0):
+        """A 1351 mouse in port 1 moves by so many counts, dy down; at most 31 between two pictures. The first call plugs it in."""
+        x, y = self._counts or (20, 40)
+        self._counts = x, y = (x + dx) & 63, (y - dy) & 63
+        noise = self.cycles >> 9 & 1        # the lowest bit is noise, the highest is not the mouse's
+        self._pot[0].value, self._pot[1].value = 0x80 | x << 1 | noise, y << 1 | (noise ^ 1)
+
+    KEYS = {k: (c, r) for c, row in enumerate((
+        "del return right f7 f1 f3 f5 down", "3 w a 4 z s e lshift", "5 r d 6 c f t x", "7 y g 8 b h u v", "9 i j 0 m k o n",
+        "+ p l - . : @ ,", "pound * ; home rshift = up /", "1 back ctrl 2 space cbm q stop")) for r, k in enumerate(row.split())}
+
+    def key(self, names="", frames=0):
+        """These keys are down, all others up: key("space"), key("lshift down")."""
+        for c in range(8):
+            self._keys[c] = 0
+        for n in names.split():
+            c, r = self.KEYS[n]
+            self._keys[c] |= 1 << r
         if frames:
             self.frames(frames)
 

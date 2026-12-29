@@ -402,7 +402,7 @@ COLD2 static void first_start(void)
     for (i = 0; i < 0x400; i++) {          /* what the music and the interrupt keep */
         ((u8 *)0x0400)[i] = 0;
     }
-    REG(0xDC02) = 0;
+    REG(0xDC03) = 0;
     REG(0xDD02) |= 3;
     REG(0xDD00) &= 0xFC;                   /* the VIC sees $C000 to $FFFF */
     REG(0xD016) = 0x18;

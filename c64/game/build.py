@@ -6,7 +6,8 @@ Makes c64/game/built/marenox.crt, an EasyFlash cartridge, and marenox.map. The b
 
   0-3    the program, $0800 to $BFFF; the upper half of bank 0 is the boot code
   4-..   the pictures (pack.py), 256 records a bank
-  then   one bank of words, letters, maps and sprites, one of the routines that move the map a letter
+  then   one bank of words, letters, maps and sprites, one of the routines that move the map a letter ($8000) and of the
+         hand: joystick, mouse, keys, pointer ($A000)
   then   one bank a tune: the player at $8000, the tune at $A000 (music.ld)
   then   the film player (../film), $0800 to $3FFF, and what it shows (../film/pack.py)
   bank 47 the flash driver (flashdrv.s): the save sectors 6 and 7 of both chips (banks 48 to 63) are kept free for records
@@ -35,6 +36,7 @@ TUNE_MAX = 0x2000                         # a tune: 8 KB, the second half of its
 STACK = 0xC400                            # the C stack grows down from here (link.ld)
 STACK_BYTES = 192                         # what it may use: 69 at most in test.py; the rest is the program's memory
 STACK_GUARD = 16
+HAND_AT = 0xA000                          # joystick, mouse and keys (hand.s): the upper half of the scrolling's bank
 FLASH_DRV_BANK = 47                       # flash.h: the driver's bank, after the game's
 FLASH_DRV_SIZE = 240                      # flash.h: $0200 to $02EF
 SAVE_SECTORS = (6, 7)                     # 64 KB sectors of both chips: 8 banks each (sector s is banks 8s to 8s+7)
@@ -139,6 +141,20 @@ def scroll():
     run(tool("ld.lld"), "-e", "0", "-T", HERE / "scroll.ld", OUT / "scroll.o", "-o", OUT / "scroll.elf")
     run(tool("llvm-objcopy"), "-O", "binary", OUT / "scroll.elf", OUT / "scroll.bin")
     return (OUT / "scroll.bin").read_bytes()
+
+
+def hand(sym):
+    """hand.s, linked at $A000 against the finished game's variables."""
+    run(tool("clang"), "--target=mos", "-c", HERE / "hand.s", "-o", OUT / "hand.o")
+    names = ("hold", "step", "joy", "hand_mode", "hand_x", "hand_y", "hand_want", "hand_ev", "hand_fire", "hand_still",
+             "down_x", "down_y", "up_x", "up_y", "spr_hi")
+    run(tool("ld.lld"), "-e", "hand_rom", *[f"--defsym={k}={sym[k]}" for k in names], "-T", HERE / "handrom.ld", OUT / "hand.o",
+        "-o", OUT / "hand.elf")
+    run(tool("llvm-objcopy"), "-O", "binary", OUT / "hand.elf", OUT / "hand.bin")
+    assert symbols(OUT / "hand.elf")["hand_rom"] == HAND_AT
+    b = (OUT / "hand.bin").read_bytes()
+    print(f"the hand: {len(b)} bytes in the cartridge")
+    return b
 
 
 def program(name, entries, link, srcs, *flags):
@@ -252,7 +268,7 @@ def main():
     shifts = scroll()
     include = ["-I", OUT, "-I", OUT / "film"]
     with ThreadPoolExecutor(2) as pool:
-        war = pool.submit(program, "marenox", {**entries, "BANK_SHIFT": misc + 1}, HERE / "link.ld",
+        war = pool.submit(program, "marenox", {**entries, "BANK_SHIFT": misc + 1, "hand_rom": HAND_AT}, HERE / "link.ld",
                           [HERE / f"{s}.c" for s in GAME] + [HERE / "low.s", PACK / "gen.c"] + [ROOT / "core" / f"{s}.c" for s in CORE],
                           "-Oz", "-Wl,-mllvm,-inline-threshold=0",      # 2 KB less and as fast
                           "-I", HERE, *include, "-I", PACK, "-I", ROOT / "core", "-DNOX_MISSIONS", "-DNOX_MISSION_FAR", "-DNOX_SAVE_FIELDS",
@@ -266,6 +282,8 @@ def main():
     run(tool("llvm-objcopy"), "-O", "binary", "-j", ".late", OUT / "marenox.bin.elf", OUT / "late.bin")
     late = (OUT / "late.bin").read_bytes()
     assert sym["f_dir"] == 0xE000 and sym["s_fog"] == 0xF800, "link.ld: the ways to $EC00, then the late code"
+    assert len(shifts) <= BANK // 2, f"the scrolling has {len(shifts)} bytes: $8000 to $9FFF, then the hand"
+    shifts = shifts.ljust(BANK // 2, b"\xff") + hand(sym)
     b = boot(begin=sym["_start"], begin_film=film_sym["_start"], BANK_FILM=film_at)
     full = image.ljust(0xB800, b"\0")
     assert len(full) == 0xB800, f"the program has {len(image)} bytes"

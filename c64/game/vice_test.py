@@ -5,7 +5,8 @@ chosen from the menu, the window scrolls, the pace holds; then the campaign's fi
 
 Usage: python c64/game/vice_test.py [--out DIR]     needs built/marenox.crt, x64sc and xvfb-run
 
-The joystick is port 2 at $DC00: the test makes its five lines outputs ($DC02) and sets them, so the program sees them pressed."""
+The joystick in port 2 is VICE's "I/O simulation" device: the test sets its lines through the binary monitor (vice.py, port).
+The program drives $DC00 itself for the keyboard, so nothing can be poked there."""
 import argparse
 import shutil
 import sys
@@ -40,8 +41,7 @@ class Game:
         return self.at(self.film_sym[name], n)
 
     def joy(self, bits, seconds):
-        self.v.poke(0xDC02, b"\x1f")
-        self.v.poke(0xDC00, bytes([0xFF & ~bits]))
+        self.v.port(2, bits)
         self.v.go()
         time.sleep(seconds)
 
@@ -231,7 +231,7 @@ def main():
         cart = tmp / "saved.crt"
         shutil.copyfile(HERE / "built" / "marenox.crt", cart)
         blank = cart.read_bytes()
-        v = vice.Vice(cart, tmp, more=("+sound", "-easyflashcrtwrite"))
+        v = vice.Vice(cart, tmp, more=("+sound", "-easyflashcrtwrite", *vice.SIMULATED))
         try:
             v.go()
             camera = play(Game(v, sym, film, out))
@@ -242,7 +242,7 @@ def main():
             v.close()
         if not FAULTS:
             check(cart.read_bytes() != blank, "VICE wrote the EasyFlash CRT on exit")
-            v = vice.Vice(cart, tmp, more=("+sound", "+easyflashcrtwrite"))
+            v = vice.Vice(cart, tmp, more=("+sound", "+easyflashcrtwrite", *vice.SIMULATED))
             try:
                 v.go()
                 continue_war(Game(v, sym, film, out), camera)

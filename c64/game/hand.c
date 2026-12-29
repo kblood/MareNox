@@ -1,4 +1,4 @@
-/* The player's hand: one pointer and one button. A press on an own unit chooses it, a press again all of its kind in sight;
+/* The player's hand: one pointer and one button (joystick, mouse or keys: hand.s). A press on an own unit chooses it, a press again all of its kind in sight;
  * a drag over the map chooses all fighters in the box. Then a press on the ground sends them, on an enemy lets them
  * attack it. With nothing chosen the menu builds; an own building that makes units shows them. */
 #include "game.h"
@@ -565,6 +565,9 @@ void hand_do(void)
         return;
     }
     hand_ev = 0;
+    if (e & 4) {
+        let_go();
+    }
     if (nox_winner() != NOX_NONE && (e & 1) && !demo) {
         war_over();
     }

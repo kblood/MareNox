@@ -96,10 +96,10 @@ extern volatile u8 panel_seen;            /* 1: the raster has passed the map's 
 /* the pointer: x in dots of 2 (0 to 159), y in lines (0 to 199) */
 extern volatile u8 hand_x, hand_y;
 extern volatile u8 hand_want;             /* bits as the joystick: up 1, down 2, left 4, right 8: pushes at the edge */
-extern volatile u8 hand_ev;               /* bit 0: fire went down (at down_x, down_y); bit 1: it came up (at up_x, up_y) */
+extern volatile u8 hand_ev;               /* bit 0: fire went down (at down_x, down_y); bit 1: it came up (at up_x, up_y); bit 2: let go */
 extern volatile u8 down_x, down_y, up_x, up_y;
 extern volatile u8 hand_fire;             /* 1: fire is held */
-extern volatile u8 hand_still;            /* pictures since anybody touched the joystick, stops at 255 */
+extern volatile u8 hand_still;            /* pictures since anybody touched joystick, mouse or keys, stops at 255 */
 /* the night: the map's colours at the top, and from line sh_line (0: the same all the way) */
 extern volatile u8 new_ready, new_line, new_top_bg, new_top_mc, new_low_bg, new_low_mc;
 extern volatile u8 tune_bank;             /* the tune's bank; 0: silence */

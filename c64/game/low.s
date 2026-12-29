@@ -9,6 +9,7 @@
 
 .globl cart_get, under_put, irq_start, shift, leave, save_swap, save_swap_done
 .globl frames, panel_seen, hand_x, hand_y, hand_want, hand_ev, down_x, down_y, up_x, up_y, hand_fire, hand_still
+.globl hold, step, joy, hand_mode, bank_now
 .globl new_ready, new_line, new_top_bg, new_top_mc, new_low_bg, new_low_mc, tune_bank, tune_start, sfx, spr_hi
 
 MAP_D018 = $12                  ; screen $C400, letters $C800
@@ -40,6 +41,7 @@ hand_still:	.fill 1
 hold:	.fill 1
 step:	.fill 1
 joy:	.fill 1
+hand_mode:	.fill 1
 new_ready:	.fill 1
 new_line:	.fill 1
 new_top_bg:	.fill 1
@@ -321,132 +323,17 @@ out:
 	pla
 	rti
 
-; ---------------------------------------------------------------- the joystick in port 2
-hand:
-	lda $dc00
-	eor #$ff
-	and #$1f
-	sta joy
-	bne 1f
-	sta hand_want
-	sta hold
-	ldx hand_still
-	inx
-	beq 2f
-	stx hand_still
-2:	jmp fire
-1:	lda #0
-	sta hand_still
-	sta hand_want
-	lda joy
-	and #$0f
-	bne 3f
-	sta hold
-	jmp fire
-3:	ldx #1                  ; slow at first
-	lda hold
-	cmp #9
-	bcs 4f
-	inc hold
-	dex
-4:	inx
-	stx step
-	lda joy
-	lsr
-	bcc 1f
-	pha                     ; up
-	lda hand_y
-	sec
-	sbc step
-	bcc 5f
-	sbc step
-	bcs 6f
-5:	lda #1
-	sta hand_want
-	lda #0
-6:	sta hand_y
-	pla
-1:	lsr
-	bcc 1f
-	pha                     ; down
-	lda hand_y
-	clc
-	adc step
-	adc step
-	cmp #200
-	bcc 6f
-	lda #2
-	sta hand_want
-	lda #199
-6:	sta hand_y
-	pla
-1:	lsr
-	bcc 1f
-	pha                     ; left
-	lda hand_x
-	sec
-	sbc step
-	bcs 6f
-	lda hand_want
-	ora #4
-	sta hand_want
-	lda #0
-6:	sta hand_x
-	pla
-1:	lsr
-	bcc fire
-	lda hand_x              ; right
-	clc
-	adc step
-	cmp #160
-	bcc 6f
-	lda hand_want
-	ora #8
-	sta hand_want
-	lda #159
-6:	sta hand_x
-
-fire:	lda joy
-	and #$10
-	beq 1f
-	lda hand_fire
-	bne 2f
-	inc hand_fire
-	lda hand_x
-	sta down_x
-	lda hand_y
-	sta down_y
-	lda hand_ev
-	ora #1
-	sta hand_ev
-	jmp 2f
-1:	lda hand_fire
-	beq 2f
-	dec hand_fire
-	lda hand_x
-	sta up_x
-	lda hand_y
-	sta up_y
-	lda hand_ev
-	ora #2
-	sta hand_ev
-2:	lda #0                  ; the pointer: 8 dots left of and above its middle
-	sta t
-	lda hand_x
-	asl
-	rol t
-	clc
-	adc #16
-	sta $d000
-	bcc 1f
-	inc t
-1:	lda spr_hi
-	ora t
-	sta $d010
-	lda hand_y
-	clc
-	adc #42
-	sta $d001
+; ---------------------------------------------------------------- joystick, mouse, keys and the pointer
+; The code lies in the cartridge (hand.s). While the chip is written the interrupts are off (flash.c), so it is there.
+hand:	lda #BANK_SHIFT
+	sta $de00
+	lda #$37
+	sta $01
+	jsr hand_rom
+	lda #$35
+	sta $01
+	lda bank_now
+	sta $de00
 	rts
 
 ; ---------------------------------------------------------------- music and sounds

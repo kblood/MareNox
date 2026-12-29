@@ -1,5 +1,5 @@
 /* A small C64 for the tests: the 6502 with its cycles, memory with the banks of $01 and an EasyFlash cartridge, the VIC's raster
- * interrupt, text and sprites, the joystick. No sound, no window, no ROM of anybody's: where the KERNAL lies there is only the
+ * interrupt, text and sprites, the joysticks, a 1351 mouse, the keyboard. No sound, no window, no ROM of anybody's: where the KERNAL lies there is only the
  * way of its interrupt to $0314 and $0318. A library that m64.py calls. It is no measure of everything a VIC does: VICE on the
  * CI has the last word. Taken into account: 63 cycles a line, 40 lost on every eighth line of the text, 2 a sprite. */
 #include <stdint.h>
@@ -18,7 +18,12 @@ API u8 ram[65536], rom[64 * 16384], colour_ram[1024], vic[64], picture[200 * 320
 API u64 cycles;
 API u16 late_line, late_dot, late_pc;
 API u32 prof[65536], late;            /* late: writes to the VIC's colours or letters while a line is shown (the first 3 letters of it are let off) */
-API u8 joystick;                      /* bits pressed: up 1, down 2, left 4, right 8, fire 16 */
+API u8 joystick;                      /* port 2, bits pressed: up 1, down 2, left 4, right 8, fire 16 */
+API u8 port1;                         /* the same lines of port 1; a mouse's left button is 16, its right one 1 */
+API u8 keys[8];                       /* the keyboard: for each column ($DC00's bits) the rows ($DC01's bits) that are down */
+API u8 pot_x, pot_y;                  /* what a mouse in port 1 gives the SID; 255: nothing there */
+static u8 cia_a, cia_ddr;             /* $DC00, $DC02 as written */
+static u64 pot_since;                 /* when the SID's converters were last joined to another port */
 API u32 shown;                        /* pictures */
 API u16 pc_, trail[256];               /* trail: the last 256 instructions, the oldest at trail_at */
 API u8 trail_at;
@@ -151,6 +156,37 @@ static void chip_write(int c, u32 i, u8 v)
 API void m64_write(u16 a, u8 v);
 API u8 m64_read(u16 a);
 
+/* Port A's lines: an input floats high, a joystick pulls down whatever is written there. (A key that joins a pulled row to
+ * a column is left out.) */
+static u8 cia_pins(void)
+{
+    return (u8)((cia_a | (u8)~cia_ddr) & (u8)~joystick);
+}
+
+static u8 cia_rows(void)
+{
+    u8 v = (u8)~port1, pins = cia_pins();
+    int c;
+    for (c = 0; c < 8; c++) {
+        if (!(pins >> c & 1)) v &= (u8)~keys[c];
+    }
+    return v;
+}
+
+static void cia_write(u16 a, u8 v)
+{
+    u8 was = cia_pins() >> 6;
+    if (a == 0xDC00) cia_a = v;
+    else cia_ddr = v;
+    if (cia_pins() >> 6 != was) pot_since = cycles;
+}
+
+/* The converters measure in rounds of 512 cycles: a value is good after two rounds at port 1 (bits 7 and 6 of $DC00: 01). */
+static u8 pot(u8 v)
+{
+    return cia_pins() >> 6 == 1 && cycles - pot_since >= 1024 ? v : 0xFF;
+}
+
 static u8 io_read(u16 a)
 {
     if (a < 0xD400) {
@@ -161,8 +197,10 @@ static u8 io_read(u16 a)
         return vic[a];
     }
     if (a >= 0xD800 && a < 0xDC00) return (u8)(colour_ram[a & 1023] | 0xF0);
-    if (a == 0xDC00) return (u8)~joystick;
-    if (a == 0xDC01) return 0xFF;
+    if (a == 0xD419) return pot(pot_x);
+    if (a == 0xD41A) return pot(pot_y);
+    if (a == 0xDC00) return cia_pins();
+    if (a == 0xDC01) return cia_rows();
     if (a == 0xDD00) return port;
     if (a >= 0xDC00 && a < 0xDE00) return 0;
     return 0xFF;
@@ -186,6 +224,7 @@ static void io_write(u16 a, u8 v)
     }
     if (a < 0xD800) sid[a & 31] = v;
     else if (a < 0xDC00) colour_ram[a & 1023] = v & 15;
+    else if (a == 0xDC00 || a == 0xDC02) cia_write(a, v);
     else if (a == 0xDD00) port = v;
     else if (a == 0xDE00) bank = v & 63;
     else if (a == 0xDE02) mode = v & 7;
@@ -502,7 +541,10 @@ API void m64_reset(const u8 *cart)
     cut_now = 0;
     nowrite = 0;
     line = dot = stall = 0;
-    joystick = 0;
+    joystick = port1 = cia_a = cia_ddr = 0;
+    memset(keys, 0, sizeof keys);
+    pot_x = pot_y = 0xFF;
+    pot_since = 0;
     S = 0xFF;
     P = FI | FU;
     PC = (u16)(rd(0xFFFC) | rd(0xFFFD) << 8);

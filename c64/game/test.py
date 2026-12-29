@@ -1,4 +1,4 @@
-"""Plays the cartridge on the small C64 of c64/test/m64.py, by joystick only: python c64/game/test.py [part ...]
+"""Plays the cartridge on the small C64 of c64/test/m64.py, by joystick, mouse and keys: python c64/game/test.py [part ...]
 Without names all parts, up to eight at a time. Pictures go to built/shots."""
 import ctypes
 import os
@@ -738,6 +738,211 @@ def part_goal():
                 want.add((p.m.read(c + 3), p.m.read(c + 4)))
             c += 6
         check(seen == want and len(want) == places, f"the frame goes to each place of the task: {sorted(seen)}, wanted {sorted(want)}")
+
+
+def mouse_to(p, x, y):
+    """The pointer goes there by mouse: some counts a picture, x in single dots."""
+    for _ in range(80):
+        dx, dy = 2 * (x - p.at("hand_x")), y - p.at("hand_y")
+        if abs(dx) < 3 and abs(dy) < 2:
+            break
+        p.m.mouse(max(-20, min(20, dx)), max(-20, min(20, dy)))
+        p.m.frames(1)
+    p.m.frames(2)
+    return p.at("hand_x"), p.at("hand_y")
+
+
+def click(p, x, y, button=FIRE):
+    got = mouse_to(p, x, y)
+    p.m.port1(button, 3)
+    p.m.port1(0, 8)
+    return got
+
+
+def part_mouse():
+    p = Player()
+    p.m.mouse()                           # it is plugged in and lies still
+    p.m.frames(5)
+    at = p.at("hand_x"), p.at("hand_y")
+    p.m.frames(60)
+    check((p.at("hand_x"), p.at("hand_y")) == at, "a mouse that lies still does not move the pointer")
+    p.m.mouse(30, -10)
+    p.m.frames(2)
+    got = p.at("hand_x") - at[0], at[1] - p.at("hand_y")
+    check(14 <= got[0] <= 15 and 9 <= got[1] <= 11, f"30 counts are 30 dots across, 10 counts 10 lines up, but for the noise: {got}")
+    for dx, dy, want in ((-31, 0, (0, None)), (31, 0, (159, None)), (0, -31, (None, 0)), (0, 31, (None, 199))):
+        for _ in range(16):
+            p.m.mouse(dx, dy)
+            p.m.frames(1)
+        p.m.frames(1)
+        got = p.at("hand_x"), p.at("hand_y")
+        check(all(w is None or w == g for w, g in zip(want, got)), f"the pointer stops at the screen's edge: {got}")
+    click(p, 84, 188)                     # a war without a task
+    check(p.at("free_war") == 1, "the left button presses in the menu")
+    click(p, 44, 180)                     # the Quorum
+    p.m.frames(100)
+    check(p.at("demo") == 0, "and begins a war")
+    click(p, 84, 180)
+    check(p.at("placing") != NONE, "a press in the menu takes a house")
+    p.m.port1(1, 3)
+    p.m.port1(0, 8)
+    check(p.at("placing") == NONE, "the right button puts it away")
+    had = p.blds()
+    for tx, ty in NEAR:
+        click(p, 84, 180)
+        if p.at("placing") != NONE:
+            click(p, *p.tile(tx, ty))
+        if len(p.blds()) > len(had):
+            break
+        p.m.port1(1, 3)
+        p.m.port1(0, 8)
+    check(len(p.blds()) > len(had), "a house is chosen and placed by mouse")
+    p.snap("mouse")
+    p = Player(side=1, war=0)             # the Mandate's first mission begins with units
+    p.m.mouse()
+    p.m.frames(100)
+    p.wait(lambda: not p.at("radio_time"), 30)
+    u = min(p.units())
+    click(p, *p.tile(p.at("u_x", u), p.at("u_y", u)))
+    check(p.at("sel", u) == 1, "the left button chooses a unit")
+    x, y = p.at("hand_x"), p.at("hand_y")
+    p.m.port1(1, 3)
+    p.m.port1(0, 8)
+    check(p.at("n_sel") == 0 and (p.at("hand_x"), p.at("hand_y")) == (x, y), "the right button lets go, the pointer stays")
+    mouse_to(p, 2, 4)
+    p.m.port1(FIRE, 3)
+    mouse_to(p, 150, 150)
+    p.m.port1(0, 8)
+    check(p.at("n_sel") > 0, f"a box pulled with the mouse chooses ({p.at('n_sel')})")
+    p.m.port1(1, 3)
+    p.m.port1(0, 8)
+    vx, vy = p.at("vx"), p.at("vy")
+    mouse_to(p, 159, 80)
+    p.m.frames(60)
+    check(p.at("vx") > vx and p.at("vy") == vy, f"a pointer that stays at the right edge moves the window ({vx} to {p.at('vx')})")
+    mouse_to(p, 80, 199)
+    p.m.frames(10)
+    check(p.at("vy") == vy, "at the lower edge, where the menu lies, not at once")
+    p.m.frames(70)
+    check(p.at("vy") > vy, "but after a while")
+    vx, vy = p.at("vx"), p.at("vy")
+    mouse_to(p, 0, 180)
+    p.m.frames(60)
+    check(p.at("vx") == vx, "the left edge beside the small map does not")
+    mouse_to(p, 80, 80)
+    p.joy(RIGHT, 30)
+    p.joy(0, 30)
+    check(p.at("hand_x") > 90, "the joystick in port 2 goes on working beside it")
+    p.joy(RIGHT, 40)
+    vx = p.at("vx")
+    p.joy(0, 40)
+    check(p.at("vx") <= vx + 1, "and its pointer at the edge does not move the window by itself")
+    mouse_to(p, 80, 80)
+
+    def shake(n):
+        for i in range(n):
+            p.m.mouse(9 if i & 8 else -9, 5 if i & 4 else -5)
+            p.m.key("a" if i & 16 else "")
+            p.m.frames(1)
+        p.m.key()
+    t0, frames = p.word("g_tick"), 500
+    shake(frames)
+    ticks = (p.word("g_tick") - t0) & 0xFFFF
+    check(ticks >= frames / 5 - 2, f"the war keeps its pace while mouse and keys are busy: {ticks} ticks in {frames} pictures")
+    check(p.late == 0, "no colour is written while its line is shown")
+
+
+def part_ready():
+    """The hand is read in every picture while a war is made and the music is silent, too: no press is lost there."""
+    p = Player()
+    p.menu(4)
+    p.menu(5)
+    p.to(124, 188)
+    silent = lost = 0
+    for n in range(60):
+        p.joy(0 if n % 6 < 3 else FIRE, 1)
+        silent += p.at("tune_bank") == 0
+        lost += p.at("hand_fire") != (n % 6 >= 3)
+    check(silent > 5 and lost < 3, f"presses while a war is made are seen: {silent} silent pictures, {lost} without the hand")
+
+
+def part_port1():
+    """A joystick in port 1, and no mouse."""
+    p = Player()
+    x, y = p.at("hand_x"), p.at("hand_y")
+    p.m.port1(LEFT | UP, 20)
+    p.m.port1(0, 2)
+    check(p.at("hand_x") < x and p.at("hand_y") < y, "without a mouse a joystick in port 1 moves the pointer")
+    p.to(84, 188)
+    p.m.port1(FIRE, 3)
+    p.m.port1(0, 8)
+    check(p.at("free_war") == 1, "and its button presses")
+
+
+def part_keys():
+    p = Player()
+
+    def tap(k, pictures=3):
+        p.m.key(k, pictures)
+        p.m.key("", 8)
+    x, y = p.at("hand_x"), p.at("hand_y")
+    tap("right", 15)
+    tap("down", 15)
+    x1, y1 = p.at("hand_x"), p.at("hand_y")
+    check(x1 > x and y1 > y, "the cursor keys move the pointer")
+    tap("lshift right", 15)
+    tap("rshift down", 15)
+    check(p.at("hand_x") < x1 and p.at("hand_y") < y1, "and with a shift the other way")
+    tap("5")
+    check(p.at("free_war") == 1, "5 is the menu's fifth place")
+    tap("2")
+    p.m.frames(100)
+    check(p.at("demo") == 0 and p.at("g_side") == 1, "2 its second: the Mandate's war begins")
+    p.m.frames(150)
+    for k, dx, dy in (("d", 1, 0), ("s", 0, 1), ("a", -1, 0), ("w", 0, -1)):
+        vx, vy = p.at("vx"), p.at("vy")
+        tap(k, 30)
+        nx, ny = p.at("vx") - vx, p.at("vy") - vy
+        check((nx > 0) - (nx < 0) == dx and (ny > 0) - (ny < 0) == dy, f"{k.upper()} moves the window by {nx},{ny}")
+    p.m.key("2", 60)
+    check(p.at("placing") != NONE, "2 held: the second house, once")
+    tap("x")
+    check(p.at("placing") == NONE, "X puts it away")
+    p = Player(side=1, war=0)
+    p.m.frames(100)
+    p.wait(lambda: not p.at("radio_time"), 30)
+    u = min(p.units())
+    p.to(*p.tile(p.at("u_x", u), p.at("u_y", u)))
+    tap("space")
+    check(p.at("sel", u) == 1, "Space presses where the pointer is")
+    tap("x")
+    check(p.at("n_sel") == 0, "X lets go")
+    tap("return")
+    check(p.at("sel", u) == 1, "Return presses too")
+    tap("stop")
+    check(p.at("n_sel") == 0, "and RUN/STOP lets go")
+    p.to(8, 8)
+    p.m.key("space", 3)
+    for _ in range(40):
+        p.m.key("space right", 1)
+        p.m.key("space down", 1)
+    p.m.key("", 8)
+    check(p.at("n_sel") > 0, f"Space held and the cursor keys pull a box ({p.at('n_sel')})")
+    tap("x")
+    tap("f7")
+    check(p.wait(lambda: p.at("save_status") == 1, 25), "F7 saves the war")
+    x = p.at("hand_x")
+    tap("right", 15)
+    check(p.at("hand_x") > x, "after it the pointer goes on")
+    q = Player(side=1, war=0)
+    q.m.frames(100)
+    q.wait(lambda: not q.at("radio_time"), 30)
+    q.m.key("f1", 3)
+    q.m.key("", 8)
+    check(q.at("radio_time") > 0, "F1 says the task again")
+    q.m.key("1", 3)
+    q.m.key("", 8)
+    check(q.at("radio_time") == 0, "and the next key takes the words away, as a press does")
 
 
 def main():

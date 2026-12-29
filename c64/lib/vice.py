@@ -13,6 +13,9 @@ import time
 import zlib
 
 
+SIMULATED = ("-controlport2device", "37")       # joyport.h: JOYPORT_ID_IO_SIMULATION, lines set by the monitor
+
+
 class Fault(Exception):
     pass
 
@@ -113,6 +116,10 @@ class Vice:
 
     def poke(self, at, data):
         self.ask(2, struct.pack("<BHHBH", 0, at, at + len(data) - 1, 0, 0) + bytes(data))
+
+    def port(self, nr, bits):
+        """The lines of the simulated device in control port 1 or 2 (SIMULATED): a bit is one that is pulled down, 1 up to 16 fire."""
+        self.ask(0xA2, struct.pack("<HH", nr - 1, ~bits & 0x1F))
 
     def go(self):
         self.ask(0xAA)

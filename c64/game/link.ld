@@ -40,6 +40,7 @@ SECTIONS {
     INCLUDE c.ld
     .savefields : { __savefields_start = .; KEEP(*(.savefields.*)) } > fields
 }
+ASSERT(SIZEOF(.two) <= 0x100, "$0300 to $0313 is the hand's (hand.s)")
 ASSERT(lowcode_end <= 0x8000, "low.s must be below the cartridge's window")
 ASSERT(ADDR(.cold) + SIZEOF(.cold) <= ADDR(.resume) || SIZEOF(.resume) == 0,
        "the start code must leave room for the resume code")
