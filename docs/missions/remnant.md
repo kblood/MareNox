@@ -31,8 +31,8 @@ R4 counts shafts at the end of its clock; R6 counts free places within 2 tiles o
 ```toml
 foe = "mandate"
 clock = 600
-buildings = ["minehead", "burrow", "shaft", "kettle"]
-units = ["borer", "rider"]
+buildings = ["minehead", "burrow", "shaft", "kettle", "yard"]
+units = ["borer", "rider", "ox"]
 win = ["time 600", "houses 1 minehead"]
 hold = 0                     # the file gives none: 0
 lose = ["gone 1 minehead", "time 608"]
@@ -59,23 +59,28 @@ timetable = """
 0    house burrow @burrowat as burrow
 0    unit 2 borer @sand
 0    unit 2 rider @ridge
-60   unit 2 trooper @south
+60   unit 1 trooper @south
+60   unit 1 trooper @behind
 60   march @base
 60   say troopers
-150  unit 2 trooper @south
+150  unit 1 trooper @south
+150  unit 1 trooper @behind
 150  march @base
 150  say pair
-240  unit 2 trooper @south
+240  unit 1 trooper @south
+240  unit 1 trooper @behind
 240  march @base
 240  say more
 300  unit 1 hopper @behind as hopper
 300  unit 2 trooper @behind
 300  march @base
 300  say hopper
-390  unit 2 trooper @south
+390  unit 1 trooper @south
+390  unit 1 trooper @behind
 390  march @base
 390  say again
-480  unit 3 trooper @south
+480  unit 2 trooper @south
+480  unit 1 trooper @behind
 480  march @base
 480  say four
 """
@@ -90,8 +95,8 @@ behind = [9, 9]
 
 - Clock: 600 s (ten minutes). The player sees it count down. It ends nothing; the win line does.
 - Start: `borer` x2, `rider` x2, `minehead` x1, `burrow` x1, 400 sand.
-- Allowed units: `borer`, `rider`.
-- Allowed buildings: `minehead`, `shaft`, `burrow`, `kettle`.
+- Allowed units: `borer`, `ox`, `rider`.
+- Allowed buildings: `minehead`, `shaft`, `burrow`, `kettle`, `yard`.
 - Places: `base` (12, 4), `burrowat` (16, 4), `sand` (5, 5), `ridge` (13, 12), `south` (15, 28), `behind` (9, 9)
 - Win: `time 600`, `houses 1 minehead`: at 600 s the minehead stands.
 - Lose: `gone 1 minehead`, `time 608`: the minehead falls, or the clock ends first. The win at 600 s comes before time 608, so that part is not reached.
@@ -119,7 +124,7 @@ behind = [9, 9]
   - da: "Minen er faldet.|Åbningerne står åbne for dem."
   - en: "The minehead has fallen.|The gaps are open to them."
 - What the places are: `base` is the minehead; `burrowat` the burrow; `sand` where the borers are sent; `ridge` where the riders wait and attack from; `south` the south edge, where the Mandate troopers come up; `behind` the landing behind the rim, for the hopper.
-- Enemy (Mandate): the timetable above gives the times. Troopers come from `south` at 60, 150, 240, 390 and 480 s and march to `base`. At 300 s a hopper and two troopers are set down at `behind`. The timetable sets the hopper down; its flight is not played.
+- Enemy (Mandate): the timetable above gives the times. Troopers come from `south` at 60, 150, 240, 390 and 480 s and march to `base`: one each time, two at 480 s. At each of those times one more trooper comes to `behind`, by the other road. At 300 s a hopper and two troopers are set down at `behind`. The timetable sets the hopper down; its flight is not played.
 - Events (the words said, from the timetable)
   - 60 s, da: "Astronauter ved porten.|Tæl dem."
   - 60 s, en: "Troopers at the gate.|Count them."
@@ -127,12 +132,12 @@ behind = [9, 9]
   - 150 s, en: "Two more troopers come up the road.|Riders, to the gate."
   - 240 s, da: "Flere astronauter kommer op.|Porten er ikke den eneste vej."
   - 240 s, en: "More troopers come up the road.|The gate is not the only way."
-  - 300 s, da: "To astronauter kommer op bag randen.|Porten er ikke den eneste vej."
-  - 300 s, en: "Two troopers come up behind the rim.|The gate is not the only way."
+  - 300 s, da: "En hopper og to astronauter|kommer op bag randen.|Porten er ikke den eneste vej."
+  - 300 s, en: "A hopper and two troopers come|up behind the rim. The gate is|not the only way."
   - 390 s, da: "Syd-vejen er fuld igen.|Rytterne til porten."
   - 390 s, en: "The south road is full again.|Riders, to the gate."
-  - 480 s, da: "Tre astronauter ved porten.|Hold borerne i jorden."
-  - 480 s, en: "Three troopers at the gate.|Keep the borers under."
+  - 480 s, da: "Tre astronauter ved porten.|Hold ryttere ved porten."
+  - 480 s, en: "Three troopers at the gate.|Keep the riders on the gate."
 - Surprise (300 s): the hopper and two troopers land behind the rim, so the gate is not the only way up.
 - Found on the wall (Corvane)
   - da: `Portafgift: 1 astronaut, 40 sand. | Faktureret til begge sider.`
