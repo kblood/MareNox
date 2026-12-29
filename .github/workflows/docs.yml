@@ -1,6 +1,7 @@
 # The checks of the story and the mission pages: docs/missions against missions/ and scenes/ (tools/check_missions.py),
 # the scenes (scenes/check.py) and the pictures against docs/ART.md (tools/check_art.py), and the players' texts of the
-# packages and the changelog section (tools/check_release_texts.py). No secrets, no browser, no sound.
+# packages and the changelog section (tools/check_release_texts.py), and the recorded tunes (tools/full_music.py, its tests).
+# No secrets, no browser, no sound.
 name: Docs
 
 on:
@@ -12,6 +13,7 @@ on:
       - "art/**"
       - "tools/**"
       - "packages/**"
+      - "music/**"
       - "dos/README.TXT"
       - "CHANGELOG.md"
       - "README.md"
@@ -33,10 +35,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
 
-      - name: Python packages for the picture check (Ubuntu packages, the runner's python3)
+      - name: Python packages for the picture, sound and text checks (Ubuntu packages, the runner's python3; lameenc from pip)
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq python3-numpy python3-pil
+          sudo apt-get install -yq python3-numpy python3-pil python3-scipy python3-soundfile
+          python3 -m pip install --user --break-system-packages lameenc
           python3 --version
 
       - name: Mission pages against the mission files, roster and scenes
@@ -48,5 +51,15 @@ jobs:
       - name: Pictures against docs/ART.md
         run: python3 tools/check_art.py
 
+      - name: The recorded tunes - the tests of the measuring, then every tune's length, loudness, seam and jump (no sound is played)
+        run: |
+          python3 tools/test/test_full_music.py
+          python3 tools/full_music.py check
+
       - name: The players' texts of the packages (English and Danish, widths, encodings, CRLF for DOS) and the changelog section
-        run: python3 tools/check_release_texts.py 0.1.0
+        run: |
+          # the version in progress: the newest "## X.Y.Z" heading of CHANGELOG.md
+          v=$(grep -m1 -oE '^## [0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md | cut -c4-)
+          test -n "$v"
+          echo "version $v"
+          python3 tools/check_release_texts.py "$v"
