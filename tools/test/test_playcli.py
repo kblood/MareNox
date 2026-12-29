@@ -4,7 +4,10 @@
 1. every mission starts in the driver and loads from its toml;
 2. a game played in two calls and the same commands in one call end with the same checksum, and a changed game file is refused;
 3. the play lines of quorum-1 (translated to playcli commands) win the mission;
-4. fog hides an enemy: a free war shows no enemy and no enemy letter on the look map at the start.
+4. fog hides an enemy: a free war shows no enemy and no enemy letter on the look map at the start;
+5. the words of a mission are shut by close, and an order then goes through;
+6. the texts: a mission's own Goal: label is not doubled, several-word names are read, a bad make is refused, an empty list says none,
+   the night band and a short power show in status, the hour's end is said, a hidden enemy's kill names no kind.
 
 The games are written to PLAYCLI_TEST_DIR (default: a new temporary folder, removed at the end).
 """
@@ -137,6 +140,45 @@ def test_fog_hides_enemy(work):
     check(not enemy, "the look map shows no enemy letter at the start", "".join(enemy)[:40])
 
 
+def test_close_and_night(work):
+    p = str(work / "close_q1.json")
+    cli("new", p, "mission", "quorum-1", "seed", "1")
+    r = cli(p, "close; build Hive 10,20")
+    check(r.returncode == 0 and "The words are closed." in r.stdout and "Placed: building" in r.stdout,
+          "close shuts the words and an order goes through", r.stdout + r.stderr)
+    r2 = cli(p, "close")
+    check("No words are up." in r2.stdout, "close again says that no words are up", r2.stdout + r2.stderr)
+    w = str(work / "night_r3.json")
+    cli("new", w, "mission", "remnant-3", "seed", "1")
+    rs = cli(w, "wait 12; status")
+    check("Night: rows 0 to 5 are in shadow now" in rs.stdout, "status names the night band", rs.stdout + rs.stderr)
+    check("hidden: no enemy sees it while it stands still" in rs.stdout, "status says a hidden unit is hidden", rs.stdout)
+    check("Goal: Goal:" not in rs.stdout and "Goal: Signe" in rs.stdout, "the mission goal has one label", rs.stdout)
+
+
+def test_texts():
+    m = PC.MS.Mission("remnant-3")
+    check(PC.mission_goal("en", m) == "Goal: Signe on the pad, clear 60 s", "a goal that has its label keeps one",
+          PC.mission_goal("en", m))
+    q = PC.MS.Mission("quorum-1")
+    check(PC.mission_goal("en", q).startswith("Goal: 200 helium"), "a goal without a label gets one", PC.mission_goal("en", q))
+    got = PC.parse_command("build Burning Glass 20,20")
+    check(got[0] == "ORD" and got[1].startswith("build ") and got[1].endswith(" 20 20"), "a building name of several words", str(got))
+    got = PC.parse_command("make Hive mote 3")
+    check(got[1] == f"make k{PC.BLD_IDX['hive']} {PC.UNIT_IDX['mote']} 3", "make reads BLD KIND N", str(got))
+    try:
+        PC.parse_command("make hive mote x")
+        check(False, "make with a bad count is refused", "accepted")
+    except PC.Fail:
+        check(True, "make with a bad count is refused")
+    text = PC.render_can("en", [["CV", "5", "0"]])
+    check(text[-1] == "  none", "an empty list of units says none", "\n".join(text))
+    text = PC.render_wait("en", 60, 35990, [36000, 5, 5, 0, 0, -1], [], None, 0)
+    check("The hour of game time is up (60:00)" in text, "a wait that reaches the hour says so", text)
+    ev = PC.event_text("en", "E 3 100 KILL U -1 255 4 5".split(), None)
+    check(ev == "You destroyed an enemy unit at 4,5.", "a hidden enemy killed is not named", ev)
+
+
 def main():
     keep = os.environ.get("PLAYCLI_TEST_DIR")
     work = Path(keep) if keep else Path(tempfile.mkdtemp(prefix="playcli-test-"))
@@ -146,6 +188,8 @@ def main():
         test_replay(work)
         test_play_wins(work)
         test_fog_hides_enemy(work)
+        test_close_and_night(work)
+        test_texts()
     finally:
         if not keep:
             shutil.rmtree(work, ignore_errors=True)

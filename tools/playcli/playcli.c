@@ -4,7 +4,7 @@
  * Input on stdin, one line each. Entries are numbered from 0 in order:
  *   START M <mission index> <seed>                    a mission: nox_msn_rules[index] (missions.h)
  *   START W <side a> <side b> <level> <map> <seed>    a free war, set up as pc/game.c free_game sets it
- *   ORD <text>      an order now: build K X Y | make B K N | field B X Y | fire B X Y | move U X Y | attack U X Y | stop U | hit U T
+ *   ORD <text>      an order now: build K X Y | make B K N | field B X Y | fire B X Y | move U X Y | attack U X Y | stop U | hit U T | close
  *                   B: our building number, or k<kind> (the first of ours of that kind)
  *                   U: unit numbers as 3,5,9, or all, or k<kind>
  *                   T: a target code: an enemy unit e<n> is 40 + n; an enemy building eb<n> is (24 + n) | 128
@@ -42,7 +42,7 @@ static int started, live, cur_n, stop_now;
 static nox_u16 words_until;                /* the words are up while g_tick is below this */
 static int shots_n;
 static nox_u8 shot_a[NOX_EVENTS], shot_b[NOX_EVENTS];
-static nox_u8 pu_k[NOX_UNITS], pu_x[NOX_UNITS], pu_y[NOX_UNITS], pu_hp[NOX_UNITS], vis_prev[NOX_UNITS];
+static nox_u8 pu_k[NOX_UNITS], pu_x[NOX_UNITS], pu_y[NOX_UNITS], pu_hp[NOX_UNITS], vis_prev[NOX_UNITS], pu_hid[NOX_UNITS];
 static nox_u8 pb_k[NOX_BLDS], pb_x[NOX_BLDS], pb_y[NOX_BLDS], pb_hp[NOX_BLDS], pb_l[NOX_BLDS];
 static nox_u8 mb_known[NOX_BLDS], mb_k[NOX_BLDS], mb_x[NOX_BLDS], mb_y[NOX_BLDS];
 static nox_u8 memg[NOX_TILES];             /* the ground last seen: 255 never */
@@ -53,6 +53,7 @@ static nox_u8 me_side, them_side;
 #define SEE(x, y) (s_fog[0][NOX_CELL((x), (y))] >= 2)
 #define EMIT if (live) printf("E %d %u", cur_n, (unsigned)g_tick)
 #define OWN_U(u) ((u) < NOX_UPS)
+#define HAS_UNIT(u) (u_kind[u] != NOX_NONE)
 
 /* ---- what the player may use ---- */
 /* a finished building of ours of this kind */
@@ -152,7 +153,12 @@ static void watch(void)
                     print_attacker(find_shot(u));
                     stop_now = 1;
                 } else if (SEE(pu_x[u], pu_y[u])) {
-                    EMIT, printf(" KILL U %d %d %d %d\n", u - NOX_UPS, pk, pu_x[u], pu_y[u]);
+                    /* a hidden Remnant unit is not named: the player never saw what it was (kind 255 = something) */
+                    if (pu_hid[u]) {
+                        EMIT, printf(" KILL U -1 255 %d %d\n", pu_x[u], pu_y[u]);
+                    } else {
+                        EMIT, printf(" KILL U %d %d %d %d\n", u - NOX_UPS, pk, pu_x[u], pu_y[u]);
+                    }
                 }
             }
             if (nk != NOX_NONE) st_made[sl][0][nk]++;
@@ -218,6 +224,7 @@ static void watch(void)
         pu_x[u] = u_x[u];
         pu_y[u] = u_y[u];
         pu_hp[u] = u_hp[u];
+        pu_hid[u] = (HAS_UNIT(u) && NOX_HIDDEN(u)) ? 1 : 0;
     }
     for (b = 0; b < NOX_BLDS; b++) {
         pb_k[b] = b_kind[b];
@@ -522,6 +529,17 @@ static void order_hit(const char *ut, int t)
     printf("R %d 0 %d %d %d\n", cur_n, acc, skip, first);
 }
 
+/* close: a click closes the words of a mission at once (pc/hand.c hand_frame eats the click); R 0 1 closed them, R 0 0 none were up */
+static void order_close(void)
+{
+    if (g_tick < words_until) {
+        words_until = (nox_u16)g_tick;
+        printf("R %d 0 1 0 0\n", cur_n);
+    } else {
+        printf("R %d 0 0 0 0\n", cur_n);
+    }
+}
+
 /* an ORD line: its text after the word ORD */
 static void do_order(char *text)
 {
@@ -543,6 +561,7 @@ static void do_order(char *text)
     else if (!strcmp(w[0], "attack") && nw == 4) order_units(w[1], NOX_ATTACK, atoi(w[2]), atoi(w[3]), 0);
     else if (!strcmp(w[0], "stop") && nw == 2) order_units(w[1], NOX_STOP, 0, 0, 1);
     else if (!strcmp(w[0], "hit") && nw == 3) order_hit(w[1], atoi(w[2]));
+    else if (!strcmp(w[0], "close") && nw == 1) order_close();
     else { printf("R %d %d 0 0 0\n", cur_n, R_BAD); }
 }
 
@@ -574,14 +593,14 @@ static void do_wait(int secs)
 /* ---- what the player sees ---- */
 static void q_status(void)
 {
-    int u, b, t;
+    int u, b, t, y;
     printf("V %u %u %u %u %u %u %d %d %d %d %d\n", (unsigned)g_tick, (unsigned)g_sand[0], (unsigned)(g_he4[0] / 4),
            (unsigned)g_made[0], (unsigned)g_used[0], (unsigned)g_front, (unsigned)g_limit, nox_winner() == NONE_WINNER ? -1 : (int)nox_winner(),
            (int)me_side, (int)them_side, words_left());
     for (u = 0; u < NOX_UPS; u++) {
         if (u_kind[u] == NOX_NONE) continue;
-        printf("U %d %d %d %d %d %d %d %d %d %d %d\n", u, u_kind[u], u_x[u], u_y[u], u_hp[u], u_mode[u], u_tx[u], u_ty[u],
-               u_load[u], u_job[u], u_tgt[u]);
+        printf("U %d %d %d %d %d %d %d %d %d %d %d %d\n", u, u_kind[u], u_x[u], u_y[u], u_hp[u], u_mode[u], u_tx[u], u_ty[u],
+               u_load[u], u_job[u], u_tgt[u], NOX_HIDDEN(u) ? 1 : 0);
     }
     for (b = 0; b < NOX_BPS; b++) {
         if (b_kind[b] == NOX_NONE) continue;
@@ -594,6 +613,11 @@ static void q_status(void)
     for (b = NOX_BPS; b < NOX_BLDS; b++) {
         if (b_kind[b] == NOX_NONE || !SEE(b_x[b], b_y[b])) continue;
         printf("EB %d %d %d %d %d\n", b - NOX_BPS, b_kind[b], b_x[b], b_y[b], b_hp[b]);
+    }
+    {
+        int a = -1, z = -1;
+        for (y = 0; y < NOX_W; y++) if (NOX_DARK(y)) { if (a < 0) a = y; z = y; }
+        printf("DK %d %d\n", a, z);
     }
     (void)t;
 }
@@ -755,11 +779,12 @@ int main(void)
             cur_n = n;
             run_to(t);
         } else if (!strcmp(w[0], "WAIT") && nw == 2) {
-            int s = atoi(w[1]);
+            int s = atoi(w[1]), left;
             cur_n = n;
             if (s < 0 || s > 60) { printf("ERR wait 0 to 60 seconds\n"); return 2; }
-            if ((int)g_tick + s * 10 > MAX_TICK) { printf("R %d %d 0 0 0\n", n, R_OVER); }
-            else do_wait(s);
+            left = (MAX_TICK - (int)g_tick) / 10;          /* seconds left in the hour: a wait stops there */
+            if (left < 0) left = 0;
+            do_wait(s < left ? s : left);
         } else if (!strcmp(w[0], "Q") && nw == 2) {
             do_query(w[1]);
             continue;

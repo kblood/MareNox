@@ -33,6 +33,7 @@ CLANG = os.environ.get("PC_CLANG") or os.environ.get("CC") or ("C:/Program Files
 FORMAT = 1
 SIDES = ["quorum", "mandate", "remnant"]
 MAPS = ["open", "crater", "strait", "islands", "rims", "plain", "boulders", "poor"]
+MAX_TICK = 36000                                         # an hour of game time (playcli.c MAX_TICK)
 LANGS = ("en", "da")
 UNDER, FLY = 3, 4                                        # the core's unit modes
 GROUND_SYM = [".", ":", "=", "_", "@", "#", "*"]         # dust, sand, dark sand, rock, boulder, crater rim, ice
@@ -77,7 +78,7 @@ TEXT = {
     "shadow": ("in the shadow: the burning glass needs sun on it and on the target", "i skyggen: glasset kræver sol"),
     "no_line": ("no shaft of yours has the target in line, 8 tiles", "ingen af dine skakter har målet på linje"),
     "tile": ("tiles go from 1 to 30", "felter går fra 1 til 30"),
-    "words": ("the words are up, {0} s to go (a click would only close them)", "teksten står stadig, {0} s endnu"),
+    "words": ("the words are up, {0} s to go (close shuts them at once)", "teksten står stadig, {0} s endnu (close lukker den)"),
     "over": ("the war is over", "krigen er slut"),
     "no_match": ("nothing of that kind", "ingen af den slags"),
     "bad": ("not understood", "ikke forstået"),
@@ -106,6 +107,13 @@ MSG = {
     "more_seen": ("{0} more sightings not listed.", "{0} flere observationer ikke vist."),
     "none": ("none", "ingen"),
     "free_goal": ("Destroy every building of the other side.", "Ødelæg alle den andens sides bygninger."),
+    "closed": ("The words are closed.", "Teksten er lukket."),
+    "nothing_up": ("No words are up.", "Ingen tekst står oppe."),
+    "hour_up": ("The hour of game time is up (60:00): the game goes no further.", "Timen med spiltid er gået (60:00): spillet går ikke længere."),
+    "power_short": ("Too little power: all works slower.", "For lidt strøm: alt går langsommere."),
+    "night": ("Night: rows {0} to {1} are in shadow now: solar power gives nothing there, and everybody sees less.",
+              "Nat: rækkerne {0} til {1} er i skygge nu: solstrøm giver intet der, og alle ser mindre."),
+    "hidden": ("hidden: no enemy sees it while it stands still", "skjult: ingen fjende ser den, mens den står stille"),
 }
 EV = {
     "say": ("The words: {0}", "Teksten: {0}"),
@@ -120,6 +128,7 @@ EV = {
     "seen_b": ("In sight: enemy {0} eb{1} at {2},{3}.", "I syne: fjendtlig {0} eb{1} ved {2},{3}."),
     "from": (" - from {0}", " - fra {0}"),
     "from_hidden": (" - from something out of sight", " - fra noget uden for syne"),
+    "kill_hidden": ("You destroyed an enemy unit at {0},{1}.", "Du ødelagde en fjendtlig enhed ved {0},{1}."),
     "war_over": ("THE WAR IS OVER.", "KRIGEN ER SLUT."),
 }
 WORDS_STOP = ("LOST", "HIT", "DONE", "SAY", "END")       # what ends a wait early (see playcli.c stop_now)
@@ -248,7 +257,7 @@ def load_game(path):
 
 
 def save_game(path, data):
-    tmp = Path(str(path) + ".tmp")
+    tmp = Path(f"{path}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data, indent=1), encoding="utf-8", newline="\n")
     os.replace(tmp, path)
 
@@ -297,43 +306,60 @@ def parse_units(word):
     raise Fail(f"units are numbers (3 or 3,5), a kind (trooper) or all: {word}")
 
 
-def parse_bld(word):
-    if word.isdigit():
-        return word
-    kk = kind_of(word)
+def parse_bld(text):
+    """our building: its number (see status) or its kind, a name of one or more words"""
+    if text.isdigit():
+        return text
+    kk = kind_of(text)
     if kk and kk[0]:
         return f"k{kk[1]}"
-    raise Fail(f"a building is its number (see status) or its kind: {word}")
+    raise Fail(f"a building is its number (see status) or its kind: {text}")
+
+
+def split_make(words):
+    """the words after make: BLD, KIND and N (1 when left out). BLD and KIND may have several words (Deep Hammer)."""
+    n = 1
+    if len(words) >= 3 and words[-1].isdigit():
+        n = int(words[-1])
+        words = words[:-1]
+    for i in range(1, len(words)):
+        left, right = " ".join(words[:i]), " ".join(words[i:])
+        kl, kr = kind_of(left), kind_of(right)
+        if left.isdigit() or (kl and kl[0]):
+            if kr and not kr[0]:
+                return left, kr[1], n
+    raise Fail("make BLD KIND [N], as in make hive mote 3: a building, then a unit made there, then how many packs")
 
 
 def parse_command(text):
     """one command as a step: ('Q', name) | ('ORD', driver text, shown) | ('WAIT', seconds)"""
     w = text.split()
+    if not w:
+        raise Fail("an empty command")
     c = w[0].lower()
     if c in ("look", "status", "can", "end") and len(w) == 1:
         return ("Q", "END" if c == "end" else c.upper())
+    if c == "close" and len(w) == 1:
+        return ("ORD", "close", text.strip())
     if c == "wait" and len(w) == 2 and w[1].isdigit():
         s = int(w[1])
         if not 1 <= s <= 60:
             raise Fail("wait 1 to 60 seconds; wait again for more")
         return ("WAIT", s)
-    if c == "build" and len(w) == 3:
-        kk = kind_of(w[1])
+    if c == "build" and len(w) >= 3:
+        kk = kind_of(" ".join(w[1:-1]))
         if not kk or not kk[0]:
-            raise Fail(f"{w[1]} is not a building: build KIND X,Y, as in build hive 10,20")
-        x, y = parse_xy(w[2])
+            raise Fail(f"{' '.join(w[1:-1])} is not a building: build KIND X,Y, as in build hive 10,20")
+        x, y = parse_xy(w[-1])
         return ("ORD", f"build {kk[1]} {x} {y}", text.strip())
-    if c == "make" and len(w) in (3, 4):
-        kk = kind_of(w[2])
-        if not kk or kk[0]:
-            raise Fail(f"{w[2]} is not a unit: make BLD KIND [N], as in make 2 mote 3")
-        n = int(w[3]) if len(w) == 4 and w[3].isdigit() else 1
+    if c == "make" and len(w) >= 3:
+        bld, k, n = split_make(w[1:])
         if not 1 <= n <= 9:
             raise Fail("make 1 to 9 packs at a time")
-        return ("ORD", f"make {parse_bld(w[1])} {kk[1]} {n}", text.strip())
-    if c in ("field", "fire") and len(w) == 3:
-        x, y = parse_xy(w[2])
-        return ("ORD", f"{c} {parse_bld(w[1])} {x} {y}", text.strip())
+        return ("ORD", f"make {parse_bld(bld)} {k} {n}", text.strip())
+    if c in ("field", "fire") and len(w) >= 3:
+        x, y = parse_xy(w[-1])
+        return ("ORD", f"{c} {parse_bld(' '.join(w[1:-1]))} {x} {y}", text.strip())
     if c in ("move", "attack") and len(w) == 3:
         x, y = parse_xy(w[2])
         return ("ORD", f"{c} {parse_units(w[1])} {x} {y}", text.strip())
@@ -353,7 +379,7 @@ def parse_command(text):
                 raise Fail("enemy buildings are eb0 to eb23")
             code = (24 + n) | 128
         return ("ORD", f"hit {parse_units(w[1])} {code}", text.strip())
-    raise Fail(f"not understood: {text.strip()!r}. Commands: look status can build make field move attack stop fire hit wait end")
+    raise Fail(f"not understood: {text.strip()!r}. Commands: look status can build make field move attack stop fire hit close wait end")
 
 
 def parse_new(args):
@@ -455,6 +481,8 @@ def render_result(lang, text, res):
     code, a, b, c, d = (res + [0, 0, 0, 0])[:5]
     if code:
         return fmt_reason(lang, code, a)
+    if kind == "close":
+        return tx(lang, MSG, "closed" if a else "nothing_up")
     if kind == "build":
         return tx(lang, MSG, "placed", a, w[2], w[3], BLD_SECONDS[int(w[1])])
     if kind == "make":
@@ -479,27 +507,35 @@ def fmt_clock(tick):
     return f"{s // 60}:{s % 60:02d}"
 
 
+def labelled(label, text):
+    """the label in front of a mission's text, unless the text has it already"""
+    return text if text.lower().startswith(label.strip().lower()) else label + text
+
+
 def mission_task(lang, mission):
     if mission is None:
         return None
     task = next(pair for k, pair in mission.words if k == "task")
-    return pick(lang, MSG["task"]) + pick(lang, task).replace("|", " ")
+    return labelled(pick(lang, MSG["task"]), pick(lang, task).replace("|", " "))
 
 
 def mission_goal(lang, mission):
     if mission is None:
         return pick(lang, MSG["free_goal"])
-    return pick(lang, MSG["goal"]) + pick(lang, mission.goal)
+    return labelled(pick(lang, MSG["goal"]), pick(lang, mission.goal))
 
 
 # ---------------------------------------------------------------- the views
 
-def what_unit(lang, mode, tx_, ty, job, load, tgt):
-    if mode == UNDER:
+def what_unit(lang, mode, tx_, ty, job, load, tgt, x, y, hid):
+    if mode == UNDER and job == 6:
+        base = "riding under the ground" if lang == "en" else "rider under jorden"
+        job = 0
+    elif mode == UNDER:
         base = "under the ground" if lang == "en" else "under jorden"
     elif mode == FLY:
         base = "in the air" if lang == "en" else "i luften"
-    elif mode == 1:
+    elif mode == 1 and (tx_, ty) != (x, y):
         base = f"walks to {tx_},{ty}" if lang == "en" else f"går til {tx_},{ty}"
     elif mode == 2:
         base = f"attacks: goes to {tx_},{ty} and shoots what it meets" if lang == "en" else f"angriber: går til {tx_},{ty} og skyder på det den møder"
@@ -507,6 +543,8 @@ def what_unit(lang, mode, tx_, ty, job, load, tgt):
         base = "stands" if lang == "en" else "står"
     if job in JOBS:
         base += ", " + pick(lang, JOBS[job])
+    if hid:
+        base += ", " + pick(lang, MSG["hidden"])
     if load:
         base += f" (carries {load})" if lang == "en" else f" (bærer {load})"
     if tgt != 255 and mode in (0, 2):
@@ -541,6 +579,11 @@ def render_status(lang, rows, mission, start):
     else:
         out.append(tx(lang, MSG, "clock_none", fmt_clock(tick)))
     out.append(tx(lang, MSG, "power", sand, he // 1, made, used))
+    if used > made:
+        out.append(pick(lang, MSG["power_short"]))
+    night = next(f for f in rows if f[0] == "DK")
+    if int(night[1]) >= 0:
+        out.append(tx(lang, MSG, "night", int(night[1]), int(night[2])))
     task = mission_task(lang, mission)
     if task:
         out.append(task)
@@ -552,8 +595,9 @@ def render_status(lang, rows, mission, start):
     if not own_u:
         out.append("  " + pick(lang, MSG["none"]))
     for f in own_u:
-        u, k, x, y, hp, mode, tx_, ty, load, job, tgt = (int(q) for q in f[1:12])
-        out.append(f"  {u:>2}  {name_of(k, False, lang):<12} at {x},{y}  hp {hp:>3}  {what_unit(lang, mode, tx_, ty, job, load, tgt)}")
+        u, k, x, y, hp, mode, tx_, ty, load, job, tgt, hid = (int(q) for q in f[1:13])
+        out.append(f"  {u:>2}  {name_of(k, False, lang):<12} at {x},{y}  hp {hp:>3}  "
+                   f"{what_unit(lang, mode, tx_, ty, job, load, tgt, x, y, hid)}")
     out.append("Your buildings:" if lang == "en" else "Dine bygninger:")
     own_b = [f for f in rows if f[0] == "B"]
     if not own_b:
@@ -673,15 +717,19 @@ def render_can(lang, rows):
             s += ("; places near your base: " if lang == "en" else "; steder ved din base: ") + " ".join(spots[k])
         out.append(s)
     out.append("Units your buildings can make:" if lang == "en" else "Enheder dine bygninger kan lave:")
+    made_any = False
     for f in rows:
         if f[0] != "CM":
             continue
+        made_any = True
         b, k, code, arg, price_sand, price_he = (int(q) for q in f[1:7])
         s = f"  building {b}: {name_of(k, False, lang):<12} {price_sand:>4} sand"
         if price_he:
             s += f", {price_he} helium"
         s += " - " + ("ok" if code == 0 else fmt_reason(lang, code, arg))
         out.append(s)
+    if not made_any:
+        out.append("  " + pick(lang, MSG["none"]))
     return out
 
 
@@ -721,6 +769,8 @@ def event_text(lang, f, mission):
     if kind in ("LOST", "HIT", "DONE", "KILL", "SEEN"):
         is_u = f[4] == "U"
         idx, k, x, y = int(f[5]), int(f[6]), int(f[7]), int(f[8])
+        if kind == "KILL" and k == 255:                   # a hidden Remnant unit: the player never saw what it was
+            return pick(lang, EV["kill_hidden"]).format(x, y)
         if kind == "SEEN":
             return pick(lang, EV["seen_u" if is_u else "seen_b"]).format(name_of(k, not is_u, lang), idx, x, y)
         if kind == "KILL":
@@ -768,6 +818,8 @@ def render_wait(lang, secs, start_tick, w, events, mission, me):
     if winner >= 0 and end_tick == start_tick:
         return outcome_text(lang, winner, me, mission)     # the war was over before this wait
     out.append(pick(lang, MSG["waited"]).format(f"{used:g}", fmt_clock(end_tick)))
+    if winner < 0 and end_tick >= MAX_TICK:
+        out.append(pick(lang, MSG["hour_up"]))
     if winner >= 0:
         out.append(outcome_text(lang, winner, me, mission))
     elif stop and used < secs:
@@ -902,7 +954,7 @@ def main(argv):
 
 MANUAL = """playcli: play Mare Nox in text, a few seconds at a time. Each call is one process; the game is kept in GAME.json.
 
-Start a game (once):
+Start a game (once; the name of GAME.json must be new):
   python tools/playcli.py new GAME.json mission quorum-1 [seed 1] [lang en|da]
       a mission: quorum-1 .. quorum-6, mandate-1 .. mandate-6, remnant-1 .. remnant-6
   python tools/playcli.py new GAME.json war quorum mandate level 1 [seed 1] [map open]
@@ -912,27 +964,31 @@ Start a game (once):
 Play (every call; the whole game is replayed from tick 0 and checked, then the new commands are done and saved):
   python tools/playcli.py GAME.json "look"
   python tools/playcli.py GAME.json "wait 12; build hive 10,20; wait 60; status"
-  Several commands are separated by ; and run in order. Quote the whole list.
+  Several commands are separated by ; and run in order. Quote the whole list. A refused command
+  says why and does nothing; the others in the list still run. A name of several words is written in full:
+  Burning Glass, Deep Hammer, Vehicle Bay, Service Pad.
 
 Commands:
   look
       The map you can see: 32 x 32 tiles with row and column numbers, and a legend. Example: look
   status
-      The clock, sand, helium, power; the task and goal; your units with their numbers and what they do; your buildings
-      with their numbers, hp and state; the enemies you see now. Example: status
+      The clock, sand, helium, power (and a warning when power is short, and the night band); the task and goal;
+      your units with their numbers, what each does, and hidden when it is hidden; your buildings with their numbers,
+      hp and state; the enemies you see now. Example: status
   can
-      What you may build and make now, with its price and what is missing; a few spots near your base.
+      What you may build and make now, with its price and what is missing; up to four spots near your base.
       Example: can
   build KIND X,Y
       Put a building of your side at X,Y. The building costs sand (and helium) when it starts.
       Example: build hive 10,20
   make BLD KIND [N]
-      Queue N packs (1 to 9) of a unit at building BLD (its number from status, or its kind).
-      A queue holds 3 packs. Example: make hive mote 3
+      Queue N packs (1 to 9) of a unit at building BLD (its number from status, or its kind). A queue holds 3 packs.
+      Example: make hive mote 3
   field BLD X,Y
       A hive or a refinery gathers sand at X,Y: its motes go there. Example: field hive 18,16
   move UNITS X,Y
-      Walk to X,Y. UNITS: numbers (3 or 3,5), a kind (trooper), or all. Example: move 3,5 12,14
+      Walk to X,Y. UNITS: numbers (3 or 3,5), a kind (trooper), or all. A rider moved onto the tile it
+      stands on lays a mine (two in its life). Example: move 3,5 12,14
   attack UNITS X,Y
       Walk to X,Y and shoot whatever is met on the way. Example: attack trooper 20,12
   stop UNITS
@@ -942,10 +998,12 @@ Commands:
       Example: hit 3,4 e5
   fire BLD X,Y
       Fire the big weapon of a building at X,Y, when it is charged. Example: fire glass 20,20
+  close
+      Shut the words of a mission at once (a click does that in the game). Example: close
   wait SECONDS
       Let time pass, 1 to 60 s. It stops early (and says why) when one of your units or buildings is lost or hit, a
-      building is finished, a text is said, or the war ends. It then reports what you could see: losses, hits,
-      finished buildings, enemies coming into sight. Example: wait 30
+      building is finished, or a text is said. It then reports what you could see: losses, hits, kills, finished
+      buildings, enemies coming into sight. The hour of game time is the end: a wait stops there. Example: wait 30
   end
       The result so far: time played, units and buildings made and lost on each side. Example: end
   help
@@ -955,27 +1013,32 @@ Reading the look map:
   . : = _ @ # *   dust, sand, dark sand (helium), rock, boulder, crater rim, ice. ? means never seen.
   , ; - / & % +   the same ground, seen before but not seen now.
   Capitals are yours (C is a core); small letters are theirs.
-  An enemy unit or building is drawn only where you see it now, or where you last saw it (a building you saw stays drawn).
+  An enemy unit is drawn only where you see it now, and never while it is hidden. An enemy building is drawn
+  where you see it now, or where you last saw it (a building you saw stays drawn).
   A row marked ~ is dark now (night: less sight). The dark rows move as the sun moves.
 
 Reading status:
   The number in front of each of your units and buildings is what you type in orders (units 0 to 39, buildings 0 to 23).
   Enemy units are e0 to e39 and enemy buildings eb0 to eb23 (the hit targets). An enemy you do not see is not listed.
+  Wait reports a kill of an enemy unit that was hidden as "at X,Y" only: its kind is not named.
 
 Rules (as the real game has them):
   The same prices, times and rules. Orders are only for things of your side. Motes and haulers go on their own (no orders).
   A unit under the ground or in the air takes no order for now.
-  While the words of a mission are up (12 s after they are said, and at the start), orders are refused with the reason.
+  While the words of a mission are up (12 s after they are said, and at the start), orders are refused with the reason;
+  close shuts them.
   A building needs what it needs (can says what). A hive or refinery gathers sand; a Quorum building needs the Quorum's
   signal (a core, mast or relay near); a Mandate or Remnant building needs one of its own buildings within 6 tiles.
   A mission ends when its win or loss happens (for example helium 200 won, or the clock at zero lost). The war text says
   which, with the mission's words. A free war ends when one side has no buildings left.
+  The mission's places (where a shaft or the pad lies) are named in its words only, not as X,Y: read them on the look map.
 
 Limits:
-  At most one hour of game time (36000 ticks). Mines are not drawn on the look map. Moving dust clouds of units seen
-  in the fog are not drawn. The Danish texts are a first draft.
+  At most one hour of game time (36000 ticks): a wait stops at 60:00 and the game goes no further.
+  Mines are not drawn on the look map. Moving dust clouds of units seen in the fog are not drawn. A hidden enemy
+  unit is not named in any line. The can listing gives up to four spots near the base. The Danish texts are a first draft.
   Orders that the core refuses are saved as refused and do nothing; a game file that does not replay stops the call
-  with an error and is not changed.
+  with an error and is not changed. Each call replays the whole game, so calls get slower as a game grows.
 """
 
 if __name__ == "__main__":
