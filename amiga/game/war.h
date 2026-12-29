@@ -65,6 +65,11 @@ int war_saying(void);
 int war_alarm_look(void);
 /* The map is drawn again on the next picture (after a box was drawn over it). */
 void war_redraw(void);
+#ifdef NOX_SAVE
+/* Restart the rules clock after a modal box or disk operation. */
+void war_resume_clock(void);
+void war_restore_counts(unsigned long made, unsigned long lost);
+#endif
 /* The units made and lost by our side in this war, so far (the end box). */
 void war_counts(unsigned long *made, unsigned long *lost);
 /* The language of the war's words (0 English, 1 Danish). */

@@ -4,6 +4,9 @@
 #include "../disk/loader.h"
 #include "../bench/tell.h"
 #include "disk.h"
+#ifdef NOX_SAVE
+#include "../../core/save.h"
+#endif
 
 #ifndef DATA_BASE
 #define DATA_BASE 0xC10000UL          /* the A500's slow memory above its Kickstart part; make.py passes each machine's place */
@@ -121,21 +124,27 @@ static int matches(const unsigned char *a, const unsigned char *b, unsigned int 
     return 1;
 }
 
-static int read_progress_track(unsigned char *track, unsigned char *got)
+static int read_marked_track(unsigned long number, unsigned char *track, unsigned char *got,
+                             const unsigned char *mark, unsigned int length)
 {
-    static const unsigned char mark[] = SAVE_MARK;
     int r, i, any = 0;
-    r = nox_floppy_save_read(track, got);
+    r = nox_floppy_save_read(number, track, got);
     if (r != SAVE_OK)
         return r;
     for (i = 0; i < NOX_SECTORS; i++)
         any |= got[i];
     if (!any)
         return SAVE_IO;
-    if ((got[SAVE_MARK_FIRST] && matches(track + SAVE_MARK_FIRST * SAVE_SECTOR, mark, sizeof mark)) ||
-        (got[SAVE_MARK_SECOND] && matches(track + SAVE_MARK_SECOND * SAVE_SECTOR, mark, sizeof mark)))
+    if ((got[SAVE_MARK_FIRST] && matches(track + SAVE_MARK_FIRST * SAVE_SECTOR, mark, length)) ||
+        (got[SAVE_MARK_SECOND] && matches(track + SAVE_MARK_SECOND * SAVE_SECTOR, mark, length)))
         return SAVE_OK;
-    return SAVE_WRONG_DISK;
+    return got[SAVE_MARK_FIRST] && got[SAVE_MARK_SECOND] ? SAVE_WRONG_DISK : SAVE_IO;
+}
+
+static int read_progress_track(unsigned char *track, unsigned char *got)
+{
+    static const unsigned char mark[] = SAVE_MARK;
+    return read_marked_track(SAVE_TRACK, track, got, mark, sizeof mark);
 }
 
 static void clean_sector(unsigned char *to)
@@ -231,6 +240,85 @@ int dk_progress_write(const SaveData *progress)
     }
 done:
     progress_done();
+    return r;
+}
+#endif
+
+#ifdef NOX_SAVE
+static unsigned char war_bytes[WAR_SAVE_ROOM] __attribute__((section(".chip.bss")));
+static unsigned short war_size, war_at;
+
+static void put_war(const void *src, nox_u16 n)
+{
+    const unsigned char *p = (const unsigned char *)src;
+    while (n && war_at < WAR_SAVE_ROOM) {
+        war_bytes[war_at++] = *p++;
+        n--;
+    }
+}
+
+static unsigned short fill_war(unsigned char *bytes)
+{
+    (void)bytes;
+    war_at = 0;
+    return nox_save(put_war);
+}
+
+static nox_u16 get_war(void *dst, nox_u16 n)
+{
+    unsigned char *p = (unsigned char *)dst;
+    nox_u16 count = 0;
+    while (count < n && war_at < war_size) {
+        *p++ = war_bytes[war_at++];
+        count++;
+    }
+    return count;
+}
+
+static int open_war_disk(WarSaveDisk *disk)
+{
+    static const unsigned char mark[] = WAR_SAVE_MARK;
+    unsigned char got[NOX_SECTORS];
+    told[TELL_BUSY] = 1;
+    disk->track = nox_load_scratch();
+    disk->read = nox_floppy_war_read;
+    disk->write = nox_floppy_war_write;
+    return read_marked_track(WAR_SAVE_MARK_TRACK, disk->track, got, mark, sizeof mark);
+}
+
+int dk_war_read(int slot, WarSave *info)
+{
+    WarSaveDisk disk;
+    int r = open_war_disk(&disk);
+    war_size = 0;
+    if (r == SAVE_OK)
+        r = war_save_read(&disk, slot, info, war_bytes, &war_size);
+    if (!hold) nox_floppy_idle();
+    told[TELL_BUSY] = 0;
+    return r;
+}
+
+int dk_war_load(const WarSave *info, const nox_u8 *rules)
+{
+    if (war_size < NOX_SAVE_OVERHEAD || war_bytes[8] != info->mission)
+        return SAVE_DAMAGED;
+    nox_save_mission(info->mission ? (nox_u8)(info->mission - 1) : NOX_NONE, rules);
+    war_at = 0;
+    if (nox_load(get_war) != NOX_SAVE_OK || nox_checksum() != info->checksum)
+        return SAVE_DAMAGED;
+    told[TELL_WAR_LOADED] = info->checksum;
+    return SAVE_OK;
+}
+
+int dk_war_write(int slot, const WarSave *info)
+{
+    WarSaveDisk disk;
+    int r = open_war_disk(&disk);
+    if (r == SAVE_OK)
+        r = war_save_write(&disk, slot, info, war_bytes, fill_war);
+    progress_done();
+    if (r == SAVE_OK)
+        told[TELL_WAR_SAVED] = info->checksum;
     return r;
 }
 #endif

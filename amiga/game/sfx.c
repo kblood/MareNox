@@ -110,6 +110,18 @@ void sfx_war_start(void)
     tune(calm[g_side[0]]);
 }
 
+int sfx_battle_left(void)
+{
+    return battle_left;
+}
+
+void sfx_restore_battle(int ticks)
+{
+    battle_left = ticks;
+    if (battle_left)
+        tune(battle[g_side[0]]);
+}
+
 void sfx_tick(void)
 {
     int i, a, b, c, id = -1, priority = 0, fighting = 0;

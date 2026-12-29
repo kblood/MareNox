@@ -46,10 +46,10 @@ import unpack_cases  # noqa: E402  the unpacker's test streams and their referen
 CORE = HERE.parent / "core"
 OUT = HERE / "built"
 # Where the boot block puts each machine's program. The A500's chip memory at 0x40000 is free for AROS; on the A1200 that
-# place is taken (AllocAbs fails there: probe in CI, run 52251136553), 0x100000 is free. One disk holds both programs.
+# place is taken in AROS (run 52251136553). The player disk has a third layout at $50000 for AGA with 1 MB.
 DISK = layout.DISK                 # bytes of a DD disk (880 KB)
-TABLE = 900                        # the boot block's table at its end: four entries of six longs (chip and slow part, A500 and
-                                   # A1200; boot.s has the fields), then the disk offset of the memory message
+TABLE = 856                        # six entries of six longs (chip and CPU parts for OCS, AGA and 1 MB AGA)
+                                   # then the disk offset of the memory message
 MESSAGE = 2048                     # bytes the boot block reads of the memory message (boot/nomem.s)
 E_CLOCK = 709379                   # Hz: the CIA's clock on a PAL machine (the emulator is PAL)
 PARTS = {"fight": (0, 300), "walk": (1, 300), "game": (2, 1500)}   # part number and ticks, as bench.c takes them
@@ -63,18 +63,18 @@ COMPILE_JOBS = min(6, os.cpu_count() or 1)         # C files compiled at a time
 WAR_TICKS = 600                    # the war check: this many ticks, the checksum every 100 of them (game/ref.c)
 WAR_LONG_TICKS = 3000              # the long war (war-long.adf): 3000 ticks, the pointer moves all the time, no clicks
 FREE_LEFT = 12 * 1024              # what the game leaves free in the chip and in the slow part of the A500, for later changes
-MACHINES = {"a500": 0x40000, "a1200": 0x100000}   # the chip part's base (the boot block's AllocAbs)
-DATA_BASE = {"a500": 0xC10000, "a1200": 0x166000}  # the data area: the files read from the disk (game/disk.c)
+MACHINES = {"a500": 0x40000, "a1200": 0x100000, "aga1mb": 0x50000}   # the chip part's base (the boot block's AllocAbs)
+DATA_BASE = {"a500": 0xC10000, "a1200": 0x16C000, "aga1mb": 0xBC000}  # the data area: the files read from the disk (game/disk.c)
 DATA_ROOM = 0x3A000                               # 232 KB: all the files a game can need at once are about 221 000 bytes
-SLOW_BASE = {"a500": 0xC10000 + DATA_ROOM, "a1200": 0x134000}  # the slow part's base: the A500's slow memory above its data area; the A1200's
+SLOW_BASE = {"a500": 0xC10000 + DATA_ROOM, "a1200": 0x138000, "aga1mb": 0x88000}  # the slow part's base: the A500's slow memory above its data area; the A1200's
                                                   # part of its chip memory, above the chip part and below the data area
-CHIP_LEN = {"a500": 0x40000, "a1200": 0x34000}     # room for the chip part (A500: all its 256 KB above $40000)
-SLOW_LEN = {"a500": 0xC80000 - SLOW_BASE["a500"], "a1200": 0x166000 - 0x134000}
+CHIP_LEN = {"a500": 0x40000, "a1200": 0x38000, "aga1mb": 0x38000}     # room for the chip part (A500: all its 256 KB above $40000)
+SLOW_LEN = {"a500": 0xC80000 - SLOW_BASE["a500"], "a1200": 0x34000, "aga1mb": 0x34000}
 # the symbols the custom chips or the disk's DMA read: they go to the chip part (make.py checks the link map; boot/program2.ld
 # places them by name, the sources are compiled with -fdata-sections)
 CHIP_SYMS = ["scr_bits", "copper", "pointer_data", "raw_words", "bld_planes", "unit_planes", "bld_masks", "unit_masks",
              "ground_planes", "ground_dim", "ground_mask", "zero16", "sel_mask", "frame_mask",
-             "frame_dots", "blank_sprite", "snd_wave", "dot_mask", "fx_mask", "fr_mask", "dither_mask", "wreck_mask"]
+             "frame_dots", "blank_sprite", "snd_wave", "war_bytes", "dot_mask", "fx_mask", "fr_mask", "dither_mask", "wreck_mask"]
 LAST_PARTS = {}                                   # the parts of the last game programs, for the memory report
 
 
@@ -177,7 +177,7 @@ def build_boot(entries, message):
         for j, value in enumerate(entry):
             at = TABLE + 24 * i + 4 * j
             block[at:at + 4] = value.to_bytes(4, "big")
-    at = TABLE + 24 * 4
+    at = TABLE + 24 * 6
     block[at:at + 4] = message.to_bytes(4, "big")
     block[4:8] = checksum(bytes(block)).to_bytes(4, "big")
     return bytes(block)
@@ -195,7 +195,9 @@ def compile_sources(work, sources, defines):
     gcc = tool("m68k-amiga-elf-gcc")
     work.mkdir(parents=True, exist_ok=True)
     flags = [*M68K, "-I", HERE / "bench" / "inc", "-I", HERE / "view", "-I", OUT]
-    objects = [work / (src.stem + ("_s" if src.suffix == ".s" else "") + ".o") for src in sources]     # unpack.c and unpack.s: two objects
+    # The core and the disk both have a save.c, and unpack.c and unpack.s share a stem.
+    objects = [work / ("core_save.o" if src == CORE / "save.c" else
+                       src.stem + ("_s" if src.suffix == ".s" else "") + ".o") for src in sources]
 
     def one(src, obj):
         if src.suffix == ".s":
@@ -305,7 +307,7 @@ def build_two_parts(name, sources, defines, machine):
         slow_stage = max((chip_end + 3) // 4 * 4, stage_behind(slow_base, len(slow_data), slow_packed, slow_gap))
     boot_memory = max(chip_memory, chip_stage + sectors(len(chip_packed)) - chip_base,
                       slow_stage + sectors(len(slow_packed)) - chip_base)
-    staging_room = chip_len + slow_len if machine == "a1200" else chip_len
+    staging_room = chip_len + slow_len if machine != "a500" else chip_len
     if boot_memory > staging_room:
         sys.exit("%s: the staged images exceed the chip region by %d bytes" % (name, boot_memory - staging_room))
     chip = (chip_packed, sectors(len(chip_packed)), boot_memory, chip_base, chip_stage, chip_end)
@@ -330,7 +332,7 @@ def check_placement(name, machine, sym, elf):
             sys.exit("%s: %s is at $%X, outside the chip part $%X-$%X" % (name, key, sym[key], chip_base, chip_end))
     if not slow_base <= sym["_start"] < slow_end:
         sys.exit("%s: the program's start is at $%X, outside the slow part" % (name, sym["_start"]))
-    if chip_end > DATA_BASE[machine] and machine == "a1200":
+    if chip_end > DATA_BASE[machine] and machine != "a500":
         sys.exit("%s: the chip part runs into the data area" % name)
     if machine == "a500" and chip_end > 0x80000:
         sys.exit("%s: the chip part ends at $%X, past the A500's 512 KB" % (name, chip_end))
@@ -338,7 +340,7 @@ def check_placement(name, machine, sym, elf):
         sys.exit("%s: the slow part overlaps the data area" % name)
     if machine == "a500" and not (slow_base >= DATA_BASE[machine] + DATA_ROOM and slow_end <= 0xC80000):
         sys.exit("%s: the slow part $%X-$%X is not above the data area and inside the slow memory" % (name, slow_base, slow_end))
-    if machine == "a1200" and not (slow_base >= chip_end and slow_end <= DATA_BASE[machine]):
+    if machine != "a500" and not (slow_base >= chip_end and slow_end <= DATA_BASE[machine]):
         sys.exit("%s: the slow part $%X-$%X is not between the chip part and the data area" % (name, slow_base, slow_end))
 
 
@@ -350,10 +352,9 @@ def build_program_parts(name, sources, defines, machine, two):
     return (data, file_size, memory, MACHINES[machine], MACHINES[machine], 0), None
 
 
-def make_adf(name, sources, defines, files=(), two=False, saving=False):
-    """One disk for both machines: name.adf. The layout is disk/layout.py: the boot block and the directory first, then the
-    parts of the programs (the A500's chip part and slow part, then the A1200's: the boot block's table has one entry for
-    each), then the files (layout.pack_file's tuples), each at a multiple of 512 bytes.
+def make_adf(name, sources, defines, files=(), two=False, saving=False, aga_1mb=False):
+    """One disk for all selected memory layouts: name.adf. The boot block and directory come first, followed by the
+    files and then the program parts for each layout. Each part begins on a 512-byte boundary.
     Returns (adf, the A500's chip part's file size, its memory)."""
     position = layout.BOOT + layout.DIRECTORY
     # the files come first, right after the directory: the title's are then the first tracks the loader reads (the programs
@@ -362,7 +363,8 @@ def make_adf(name, sources, defines, files=(), two=False, saving=False):
     images, entries = [image], []
     position += len(image)
     first = None
-    for machine in MACHINES:
+    machines = ("a500", "a1200", "aga1mb") if aga_1mb else ("a500", "a1200")
+    for machine in machines:
         chip, slow = build_program_parts(name + "-" + machine, sources, defines, machine, two)
         if first is None:
             first = (chip[1], chip[2])
@@ -383,7 +385,7 @@ def make_adf(name, sources, defines, files=(), two=False, saving=False):
         message = position
         images.append(LAST_PARTS[name + "-a500"]["message"].ljust(MESSAGE, b"\0"))
         position += MESSAGE
-    limit = layout.SAVE_TRACK * layout.TRACK if saving else layout.DISK
+    limit = layout.WAR_SAVE_MARK_TRACK * layout.TRACK if saving else layout.DISK
     if position > limit:
         sys.exit("the disk is too full: %d bytes, %d before the reserved area" % (position, limit))
     disk = bytearray(layout.DISK)
@@ -460,7 +462,7 @@ def game_sources(campaign, sound=False):
         return stub + common + loader + [game / "war_check.c", CORE / "mission.c"] + core_sources()
     return (stub + common + loader + [game / "ui.c", game / "scene.c", game / "scene_pic.c",
                                game / "campaign.c", game / "main.c", HERE / "disk" / "save.c",
-                               CORE / "mission.c"] + core_sources())
+                               HERE / "disk" / "war_save.c", CORE / "save.c", CORE / "mission.c"] + core_sources())
 
 
 NOMEM_LINES = [                    # the message on a machine with 512 KB only: (row, text); English, then Danish
@@ -956,6 +958,8 @@ def size_table(packed):
     used = DISK_USED["used"]
     print("boot and directory %d, parts and files %d: %d bytes of %d used (%d bytes free)"
           % (layout.BOOT + layout.DIRECTORY, used - layout.BOOT - layout.DIRECTORY, used, DISK, DISK - used))
+    reserved = (layout.TRACKS - layout.WAR_SAVE_MARK_TRACK) * layout.TRACK
+    print("saves reserve %d bytes (%d bytes still free for parts and files)" % (reserved, DISK - used - reserved))
 
 
 def game():
@@ -1014,22 +1018,22 @@ def game():
     print("war: %s, the A500's chip part %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (war_adf.name, war_size, war_memory, len(values)))
     adf, file_size, memory = make_adf("campaign-test", game_sources(True, sound=True),
-                                      ["-DCAMP_TEST", "-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DNOX_SAVE_WRITE", *sound_flags],
+                                      ["-DCAMP_TEST", "-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DNOX_SAVE_WRITE", "-DNOX_SAVE", *sound_flags],
                                       packed, two=True, saving=True)
     print("campaign test: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     adf, file_size, memory = make_adf("play-test", game_sources(True, sound=True),
-                                      ["-DPLAY_TEST", "-DNOX_MISSIONS", "-DNOX_SAVE_WRITE", *sound_flags], packed, two=True, saving=True)
+                                      ["-DPLAY_TEST", "-DNOX_MISSIONS", "-DNOX_SAVE_WRITE", "-DNOX_SAVE", *sound_flags], packed, two=True, saving=True)
     print("play test: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(True, sound=True),
-                                      ["-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DNOX_SAVE_WRITE", *sound_flags],
-                                      packed, two=True, saving=True)
+                                      ["-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DNOX_SAVE_WRITE", "-DNOX_SAVE", *sound_flags],
+                                      packed, two=True, saving=True, aga_1mb=True)
     print("game: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     memory_report("mare-nox-amiga-a500")
+    size_table(packed)
     make_adf("scene-profile", game_sources(True, sound=True),
-             ["-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DSCENE_PROFILE", "-DNOX_SAVE_WRITE", *sound_flags], packed, two=True,
+             ["-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DSCENE_PROFILE", "-DNOX_SAVE_WRITE", "-DNOX_SAVE", *sound_flags], packed, two=True,
              saving=True)
     (OUT / "scene-profile.orders").write_text(scene_profile_orders())
-    size_table(packed)
 
 
 def allocated_elf_bytes(path):

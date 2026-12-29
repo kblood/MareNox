@@ -3,6 +3,11 @@
 The changelog is for players. Each release has its own section, named by its version (the release workflow takes the
 section as the notes of the GitHub release). See [docs/RELEASE.md](docs/RELEASE.md).
 
+## 0.2.0
+
+- **Amiga war saves.** Save a free war or campaign mission in either of two slots on a writable game disk.
+  Continue from the title after a restart with the same camera, speed, pause and war music.
+
 ## 0.1.0
 
 Mare Nox is a small real-time strategy game about a war for the Moon. You look down on the Moon's ground, build a base

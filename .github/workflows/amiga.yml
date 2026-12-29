@@ -124,6 +124,7 @@ jobs:
           python3 -c "import sys; sys.path.insert(0, '..'); import lz; open('work/u.bin','wb').write(bytes(i*i % 251 for i in range(30000))); open('work/u.pk','wb').write(lz.pack(bytes(i*i % 251 for i in range(30000))))"
           ./work/unpack_test work/u.pk work/u.bin 30000
           python3 unpack_random.py
+          python3 war_save_test.py
 
       - name: Package the verified player disk
         run: python3 -m zipfile -c amiga/built/mare-nox-amiga.zip amiga/built/mare-nox-amiga.adf

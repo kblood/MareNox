@@ -21,6 +21,9 @@ SECTORS = 11
 TRACK = SECTORS * SECTOR           # 5632 bytes of data a track
 TRACKS = 160
 DISK = TRACKS * TRACK              # 901120
+WAR_SAVE_MARK_TRACK = 150         # a read-only mark for the war save format
+WAR_SAVE_MARK = b"MARE NOX WAR 1"
+WAR_SAVE_FIRST_TRACK = 151        # see war_save.h (two slots, two copies of two tracks each)
 SAVE_TRACK = TRACKS - 1            # see save.h
 SAVE_MARK = b"MARE NOX SAVE 1"
 BOOT = 1024
@@ -33,9 +36,10 @@ STORED, PACKED = 0, 1
 
 
 def init_save_track(disk):
-    for sector in (0, 5):
-        at = SAVE_TRACK * TRACK + sector * SECTOR
-        disk[at:at + len(SAVE_MARK)] = SAVE_MARK
+    for track, mark in ((SAVE_TRACK, SAVE_MARK), (WAR_SAVE_MARK_TRACK, WAR_SAVE_MARK)):
+        for sector in (0, 5):
+            at = track * TRACK + sector * SECTOR
+            disk[at:at + len(mark)] = mark
 
 
 def round_up(n):

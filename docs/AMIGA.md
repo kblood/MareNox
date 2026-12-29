@@ -1,7 +1,8 @@
 # The Amiga
 
 The game boots from DF0 on an A500 with 512 KB of chip RAM and 512 KB of slow RAM at `$C00000`, or on an A1200.
-An A500 with 512 KB alone shows the memory requirement in English and Danish. GitHub Actions uses free AROS ROMs for the
+The player disk also has a fallback layout for AGA with 1 MB of chip RAM. An A500 with 512 KB alone shows the memory
+requirement in English and Danish. GitHub Actions uses free AROS ROMs for the
 emulator tests. The disk contains no ROM.
 
 ## Toolchain
@@ -20,10 +21,10 @@ entry gives its disk offset, padded length, RAM size, address, the address its p
 | Machine | Chip data | Code, constants, BSS and stack | File buffers |
 | --- | --- | --- | --- |
 | A500 | `$040000` | `$C4A000` | `$C10000–$C49FFF` |
-| A1200 | `$100000` | `$134000` | `$166000–$19FFFF` |
+| A1200 | `$100000` | `$138000` | `$16C000–$1A5FFF` |
+| AGA with 1 MB | `$050000` | `$088000` | `$0BC000–$0F5FFF` |
 
-Both parts are packed on the disk (`disk/lz.py`, as the files are): 154 KB become 115 KB for each machine, so the start reads
-less. The units' and the buildings' pictures (128 KB, 56 KB packed) are not in the program but in four files, `art-*`
+Both program parts use the same disk packing as the files (`disk/lz.py`) so the start reads less. The units' and the buildings' pictures (128 KB, 56 KB packed) are not in the program but in four files, `art-*`
 (`WAR_ART_FILES`): `war_art()` reads them into their room in chip memory while the briefing stands, or at the first war. With
 them in the program the title came at 26.3 s, past the limit of 26 s. The war's test disks keep them in the program. The boot block reserves the chip region with Exec, reads the packed chip part with trackdisk so that it ends just behind
 its own target, and unpacks it in place. The packed CPU-only part is read behind it, into RAM the game later uses for BSS. After
@@ -44,7 +45,8 @@ One file for both machines, 880 KB, DD. `layout.py` says where everything is; `m
 - **Track 0** has the boot block in bytes 0–1023 and the directory in bytes 1024–5119. The directory begins with `MNX1`
   and a four-byte count. Each of up to 127 file entries holds a 16-byte name, disk offset, packed size, unpacked size and
   method (0 stored, 1 packed).
-- The A500's two parts come first, then the A1200's two parts, then the files. Each starts on a 512-byte boundary.
+- The files follow the directory, then come the A500 and A1200 program parts. The player disk has a third program pair
+  for the AGA fallback. Each part starts on a 512-byte boundary.
   `make.py game` reports the packed disk usage and the free space in each memory region.
 - **Files** (`disk/assets.py`, from `pc/pack_story.py`, so the PC and the Amiga have the same story): `palette` (16 colours as OCS
   words `$0RGB`), `pic-00`..`pic-19` (film and story pictures: 160 x 152 dots of the 16 colours, four planes, a row 20 bytes, two
@@ -205,10 +207,11 @@ orders as the profile disks without reading the timer around each part of the re
 
 Use a writable copy of the player disk in DF0. A mission win saves progress. Language and sound changes save together
 when you leave the title menu for another screen or press Esc. A restart restores these settings and the won missions.
-Continue opens the first unwon mission of the side with the longest run of wins. It skips completed sides and breaks ties
-in campaign order.
+**Continue** opens a saved war or **Continue campaign**. With both slots empty it goes directly to the campaign if
+a mission has been won and another is available. The campaign uses the side with the longest run of wins in order,
+skips completed sides and breaks ties in campaign order.
 
-Track 159 is reserved by the disk builder. Sectors 1 and 7 hold the two records. A format mark in sectors 0 and 5 guards
+Track 159 holds campaign progress and settings. Sectors 1 and 7 hold the two records. A format mark in sectors 0 and 5 guards
 against writing to another disk. The writer reads the track first and checks the mark and the drive's protection signal.
 Each write replaces the invalid or older record. The counter wraps from $FFFFFFFF to 1. The newest valid record wins
 at startup, even when other sectors on the track have a bad MFM checksum.
@@ -219,9 +222,51 @@ The write gate is closed after DMA or timeout. All eleven decoded sectors are th
 check applies cuts at every MFM word in both directions. The check models track lengths and splice offsets. It does not
 establish crash behavior for every physical drive, disk, or power-off timing.
 
-The same English and Danish disk prompt offers another attempt or a way back when saving or loading game files fails.
-A retry rereads the directory, so the player can put the game disk back in DF0. A failed asset read can leave a briefing
-without starting a war that has no pictures.
+### War saves
+
+In a mission or free war, press Esc to open the war menu, choose **Save**, then choose either numbered slot. Esc
+first clears any active selection or placement. The game freezes the rules during the menu and disk operations.
+After a restart, **Continue** opens the same slots. A resumed war restores its camera, speed and pause state, unit
+counts, and calm or battle music. The music starts that tune from the beginning. A resumed mission goes directly
+to the battlefield and still counts toward campaign progress when won.
+
+Tracks 151–158 hold two slots, with two copies of up to two tracks per slot. Each copy stores the core's byte
+stream, war display settings, a generation and a CRC32. Repeated-byte runs usually fit in one track. If the
+stream needs two tracks, the writer verifies the raw tail before writing the header track. The reader selects
+the newest valid generation and falls back to the other copy after damage or an interrupted write. The writer
+touches only the older or invalid copy's tracks. Track 150 has the war format mark in sectors 0 and 5. The writer checks it and the drive's disk change and
+write-protection signals before writing. Asset, boot and campaign tracks are outside the war save area.
+
+A disk error offers **Try again** and a way back in English or Danish. After a failed save, choose **Go on without
+saving** to return to the same war. A retry rereads the disk, so the player can put the game disk back in DF0.
+
+Run `python amiga/disk/test/war_save_test.py` for the host test. It writes and reopens an ADF with a free war and a
+mission, checks their camera, speed and battle state, and compares the rules checksums immediately after loading and
+after another 200 ticks. It also checks the previous generation after each sector cut in both write directions, an
+unreadable sector, a damaged tail, and write protection. It checks that the other slot and campaign track are intact.
+
+### On the machine
+
+1. Build with `python amiga/make.py game`. Boot a writable copy of `amiga/built/mare-nox-amiga.adf` in DF0 on the
+   1 MB A500 and the AGA system. Use a separate writable copy for each machine.
+2. In English, start **Free war**. Make some orders, move the camera away from the starting base, press `=` to
+   raise the speed, then press `P` to pause. Open Esc → **Save** → **Save 1**. Wait for the confirmation.
+   Power off, boot the same disk, and choose **Continue** → **Save 1**. Check the camera, game clock, units,
+   pause and music. Press `P` to resume and check the previous speed. With a hardware monitor, read the
+   16-bit big-endian word at `told + 198` before power-off and at `told + 200` after Continue. The values
+   must match. Find `told` in the matching player ELF with `m68k-amiga-elf-nm`.
+3. Return to the title, switch to Danish, and start an unlocked mission. Move the camera, change speed and
+   save to **Plads 2**. If the music is in its battle section, save then to check that section on reload.
+   Power off, boot, and use **Fortsæt** → **Plads 2**. Check that the briefing is skipped, the objective and
+   speed are right, and the same slot can still be saved. If possible, finish the mission and check its won
+   status after another boot. Confirm that slot 1 still opens the free war.
+4. Use a write-protected copy in DF0 and try to replace either slot during a war in each language.
+   Check the write-protected message and choose to go on without saving. Check that orders and ticks still run.
+   Repeat with DF0 empty so the read fails. Reinsert the game disk before retrying or loading more files.
+5. On an expendable copy, save the same slot twice at visibly different game times. Start a third save to that
+   slot and interrupt the write by cutting power or ejecting the image during the drive's write. After boot,
+   check the selected slot is the last verified war or the complete replacement. Check the other slot and
+   campaign progress too. Repeat when the alternate copy is the next target.
 
 ## The game (step 3): title, campaign, free war (`amiga/game/`, campaign)
 - Three disks from `make.py game`: `war-check.adf` (the war test of the section above, `-DWAR_TEST`), `campaign-test.adf`
@@ -244,8 +289,8 @@ without starting a war that has no pictures.
   lines are on the message area. Esc asks "Leave the war?" (Go on is the first choice). A war ends in a box with Victory or
   Defeat, the time, the units made and lost, the reason (a lost one), and Next, Try again, To missions or Go on. A free war
   gives its tips for two minutes (the first free war only). Shots that hit and blasts flash the tile (at most six at a time).
-  Words come from `pc/words.toml` only. Not yet: the save row of the leave box, the building steps, the won mission's say.
-- **Progress** is saved to the game disk. Continue opens the next mission of the side with the most wins in order.
+  Most words come from `pc/words.toml`. Disk-specific words are in `disk/campaign_files.py`. The building steps and the won mission's say are pending.
+- **Progress and wars** are saved to the game disk. Continue can open either saved war or the next campaign mission.
 - **The story** (`game/scene.c`): pictures, words, waits, the choices and the music call; the parts, faces, stars and effects (see below).
 - **Sound**: `game/sfx.c` has the three calls (tune, effect, frame); the tunes are named at their places
   (`title`, `briefing`, `calm`, `battle`, `victory`, `defeat`).

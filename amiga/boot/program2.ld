@@ -20,6 +20,9 @@ SECTIONS
     *(.rodata.ground_planes) *(.rodata.ground_dim) *(.rodata.ground_mask)
     *(.rodata.zero16) *(.rodata.sel_mask) *(.rodata.frame_mask)
     *(.rodata.dot_mask) *(.rodata.fx_mask) *(.rodata.dither_mask) *(.rodata.wreck_mask)
+    /* The war save codec and its workspace fit in chip RAM on both machines. */
+    *war_save.o(.text .text.* .rodata .rodata.*)
+    *core_save.o(.text .text.* .rodata .rodata.*)
     __sound_chip_start = .;
     *(.chip.sound)
     __sound_chip_end = .;

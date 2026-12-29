@@ -169,6 +169,10 @@ void pnl_place_size(int *w, int *h);
 
 /* The game's speed and pause: the caller ticks the core speed times a frame (0: paused, no ticks). */
 int pnl_speed(void);
+#ifdef NOX_SAVE
+int pnl_running_speed(void);
+void pnl_restore_speed(int running, int paused);
+#endif
 /* The time left in the mission, in ticks (-1: none, nothing shown). The caller sets it each tick. */
 void pnl_time_left(long ticks);
 

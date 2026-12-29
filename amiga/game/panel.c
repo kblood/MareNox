@@ -987,6 +987,16 @@ int pnl_place_ok(int x, int y)
 
 int pnl_speed(void) { return paused_speed ? 0 : speed; }
 
+#ifdef NOX_SAVE
+int pnl_running_speed(void) { return paused_speed ? paused_speed : speed; }
+
+void pnl_restore_speed(int running, int paused)
+{
+    speed = running;
+    paused_speed = paused ? running : 0;
+}
+#endif
+
 void pnl_time_left(long ticks) { left_ticks = ticks; }
 
 int pnl_chosen_count(void) { return n_sel(); }

@@ -1666,6 +1666,20 @@ void war_counts(unsigned long *made, unsigned long *lost)
     *lost = war_lost;
 }
 
+#ifdef NOX_SAVE
+void war_resume_clock(void)
+{
+    last_field = scr_fields();
+    next_tick = war_fields + TICK_FRAMES;
+}
+
+void war_restore_counts(unsigned long made, unsigned long lost)
+{
+    war_made = made;
+    war_lost = lost;
+}
+#endif
+
 int war_get_lang(void)
 {
     return war_lang;
