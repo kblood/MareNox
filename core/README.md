@@ -18,11 +18,11 @@ every machine; `nox_checksum()` tells it. A tick is a tenth of a second. `nox.h`
 | `missions.py` -> `missions.h` | from `missions/*.toml`; it also plays them (`missions/README.md`) |
 | `tables.py` -> `tables.h`, `tables.c` | from `rules/roster.toml` |
 | `maps/*.txt`, `maps/mapgen.py` -> `maps/maps.h` | maps of 16 x 16 letters, a letter is 2 x 2 tiles |
-| `test/run.py` | the whole test, about 45 s: `rules.c` (rule by rule), `bench.c` (cycles, PC against 6502), `game.c` (computer games), `save.c` (saved games), `junk.py` (a million orders for things that do not exist: `junk.c`, PC, sanitizers, WebAssembly) |
+| `test/run.py` | the whole test, about 2.5 minutes (2 min 23 s on 2026-12-29): `rules.c` (rule by rule), `bench.c` (cycles, PC against 6502), `game.c` (computer games), `save.c` (saved games), `junk.py` (a million orders for things that do not exist: `junk.c`, PC, sanitizers, WebAssembly) |
 
 See a game: `core/built/game.exe 0 1 0 1 20000 500` (sides 0 Quorum, 1 Mandate, 2 Remnant; map; seed; most ticks; a line every 500).
 
-Levels: `nox_level(slot, 0..2)` after the start. Easy looks an eighth as often, pays 2 eighths of the sand a load brings home on every side, its Remnant diggers dig at a third of normal's pace (26 ticks a grain, normal 8), and its waves stop growing at 7 fighters (normal and hard 15). Against a human, the first wave waits 6.8 minutes on easy, 3.2 on normal and 2 on hard (`FIRSTT`, 16 ticks a step). Normal pays 7 eighths on the Quorum and 8 on the Mandate and the Remnant, and its computer also sends the first wave with 12 fighters from 3 minutes. Hard pays 8 eighths on every side and starts its waves at 3; it favours seen, weakened buildings. The computer's big weapons fire at seen buildings at every level; normal and hard also send moles and whispers through shafts, and every level lays mines. The table is at the top of `ai.c`, by level and side. `test/levels.c` plays the levels against one another.
+Levels: `nox_level(slot, 0..2)` after the start. Easy looks an eighth as often, pays 2 eighths of the sand a load brings home on every side, its Remnant diggers dig at a third of normal's pace (26 ticks a grain, normal 8), and its waves stop growing at 7 fighters (normal and hard 15). Against a human, the first wave waits 6.8 minutes on easy, 3.2 on normal and 2 on hard (`FIRSTT`, 16 ticks a step). Normal pays 7 eighths on the Quorum, 6 on the Mandate and 8 on the Remnant, and its computer also sends the first wave with 12 fighters from 3 minutes. Hard pays 8 eighths on every side and starts its waves at 3; it favours seen, weakened buildings. The computer's big weapons fire at seen buildings at every level; normal and hard also send moles and whispers through shafts, and every level lays mines. The table is at the top of `ai.c`, by level and side. `test/levels.c` plays the levels against one another.
 
 ## How it stays cheap
 - **Nothing happens, nothing costs.** A unit has a wake time (`u_wake`); the tick only compares a byte. At most 6 units of a side act in one
@@ -36,15 +36,17 @@ Levels: `nox_level(slot, 0..2)` after the start. Easy looks an eighth as often, 
 
 ## Measured on the 6502 (mos-sim, -Os, 32 x 32 tiles)
 
+The figures are `core/test/run.py`'s bench lines on 2026-12-29 (commit 8732b3c). Limits there: 62 000 for the fight and the walk, 20 000 for the game.
+
 | | Cycles a tick, mean | Worst |
 |---|---|---|
-| a computer game, first 2.5 minutes | 18 500 | 53 300 |
-| 80 units in a fight, 40 buildings | 59 700 | 100 100 |
-| 80 units walking | 60 100 | 109 900 |
+| a computer game, first 2.5 minutes (1500 ticks) | 18 100 | 68 400 |
+| 80 units in a fight, 40 buildings | 60 700 | 101 900 |
+| 80 units walking | 58 700 | 112 100 |
 
 A PAL C64 has 98 000 cycles in a tick (5 pictures). The rules may use 45 000 on average; a full fight of 80 is over. The view must
 let a tick last over a picture when it has to: the game then slows down a little, it does not go wrong.
-Memory: about 10 KB of state (way fields 3 KB: half a byte a tile; map 3 KB; the rest units, buildings and fog). Code about 25 KB.
+Memory: about 10 KB of state (way fields 3 KB: half a byte a tile; map 3 KB; the rest units, buildings and fog). The bench program for the game part (`run.py` prints it) has 36 108 bytes of text, with the test's own printf, and 1 897 bytes of rodata.
 What is marked `NOX_LATE` is never called while a war is being set up: the C64 puts it where the start code was.
 
 ## Saved games (`-DNOX_SAVE`)
@@ -70,12 +72,12 @@ rows (`nox_save_mission`); the rows are not in the file. `test/save.c` plays the
   ticks a tile. If the shaft it goes to falls, it comes up at the next one.
 - **The mole** digs 10 ticks a tile, straight, under everything, with up to 2 riders, oxen or throwers who stand beside it and have the same
   order. It comes up after 2 more seconds, 20 damage to all on 3 x 3 tiles.
-- **The hopper** flies when it is sent more than 3 tiles, 3 ticks a tile, with up to 2 troopers in the same way; then it rests 10 looks (faster
-  with a pad) and walks meanwhile.
+- **The hopper** flies when it is sent more than 3 tiles, 3 ticks a tile, with up to 2 troopers in the same way; then it rests 10 looks of 8 ticks, 8 s
+  (a pad: about 3 s) and walks meanwhile.
 - **Hiding:** a Remnant fighter that stood still for 3 seconds is seen from 2 tiles only; its first shot does half as much again. A Quorum
   watcher finds it within 5 tiles.
 - **The whisper** needs 6 looks at a machine below half its hp within 3 tiles; then it is ours, with its hp, and its load is paid in.
-- **Mines:** a rider sent to its own tile lays one, 2 in its life; 30 damage to who walks or drives there and is not of the Remnant.
+- **Mines:** a rider sent to its own tile lays one, 2 in its life; 30 damage to who walks or drives there and is not of the Remnant. A mine on sand or dark ground leaves that ground unbuildable (the ground type is bits 0 to 2 of the ground byte).
 - **Boulders** break after 7 blows of a trooper or 1 of an ox sent there with `NOX_ATTACK`; 30 sand are left.
 - **The Deep Hammer** hits every enemy house once, 120, on 8 tiles straight from one of our shafts through the tile that was named.
 - **Riders** die with the mole or hopper they ride: when the carrier leaves the map, they leave with it, before its number can be given to
@@ -93,8 +95,8 @@ rows (`nox_save_mission`); the rows are not in the file. `test/save.c` plays the
 - **The junk test** (`test/junk.c`, `test/junk.py`): a million calls of every entry point with numbers that do not exist, from a fixed
   seed. A refused call must leave the checksum as it was; the sum is the same on the PC and as WebAssembly; the PC run is also clean under
   the address and undefined-behaviour sanitizers.
-- **C64 cost.** These checks were measured with the C64 build: about 110 bytes of program code (the free bytes go from 212 to 102; the
-  build's limit is 100). Nothing was left out for the C64: its program can send every one of them, and the checks are in every build.
+- **C64 cost.** When these checks were added, the C64 build measured about 110 bytes of program code (the free bytes went from 212 to 102).
+  On 2026-12-29 `c64/game/build.py` prints 1254 bytes free for the program in one piece (the game is 38716 bytes). Nothing was left out for the C64: its program can send every one of them, and the checks are in every build.
   The draw's decision is a plain statement in `nox_tick`: moving it to a helper marked `NOX_LATE` overflowed the `.late` section.
 
 ## Not in the core yet

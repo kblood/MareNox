@@ -5,8 +5,99 @@ section as the notes of the GitHub release). See [docs/RELEASE.md](docs/RELEASE.
 
 ## 0.2.0
 
-- **Amiga war saves.** Save a free war or campaign mission in either of two slots on a writable game disk.
-  Continue from the title after a restart with the same camera, speed, pause and war music.
+The changes from the state that the 0.1.0 section below describes.
+
+### Saves
+- **Amiga war saves.** In a free war or a campaign mission, Esc and then Save writes the war to one of two places on
+  the game disk, which must not be write-protected. Continue on the title lists the saved places. After a restart a
+  resumed war has its camera, speed, pause state and calm or battle music; the tune starts again from its beginning.
+  Selection and control groups are not saved.
+- **Amiga: a save the disk refuses** says so, and offers Try again or Go on without saving. A place whose old copy
+  cannot be read is not written over until you choose Try again.
+- **Windows, Linux and DOS: the game time in a save** no longer wraps after about 109 minutes; a two-hour war showed
+  the wrong time. Saves in the old format are refused.
+- **Windows, Linux and DOS: a war that ends while its words are up** is kept when the window is closed. A won campaign
+  mission counts as won.
+- **Windows, Linux and DOS: a cut or damaged data file** (MARENOX.DAT) is refused with a message, not started with
+  parts of it missing.
+- **Web: Continue** lists every save the browser holds, the newest first. Save and File are off once a war is over, and
+  a save the browser refuses is said in the bar. The language is kept between visits, and a war between one side and
+  itself is refused.
+
+### Keys and screens
+- **The speed keys work on Windows, Linux and DOS.** + and - change the speed of the war, as do = and the keypad's +
+  and -. The keypad's digits are the digit keys.
+- **Amiga: Ctrl with 1 to 9 makes a control group** from the chosen units; 1 to 9 calls it back.
+- **Amiga: the arrow keys move the war's map**, a tile a press, and on while a key is held. Up and Down scroll the
+  panel's list when the pointer is not on the map.
+- **Amiga: speed 2 and speed 4 run at two and four times the normal pace.** They ran at 2.5 and 5 times before.
+- **Amiga: the title's Continue is grey** only when no mission is open to continue and no saved war can be opened.
+- **Amiga: the save places are numbered 1 and 2** in the save box, and a choice of four or more kinds shows at most
+  three rows in the panel, with "+N" for the rest.
+- **Amiga: a machine with 1 MB of memory and no slow RAM** gets the message that it has no slow RAM. The old message
+  said the machine had 512 KB only, which was false for it.
+- **Web: while the How to play pages cover the war, its keys wait**, and Esc does not clear a choice or a placement
+  before the pages close. The minimap centres on the right place on small screens, and the pictures stay sharp at
+  zoom 2 and 3.
+- **PC: a press in the black border or on the full-screen bars is ignored**, and the placement frame is drawn once.
+- **PC: a burning glass or a driver that will not fire** says why: the glass is in the night band, or the driver has
+  sand under it. It used to say "Still charging" every time.
+- **PC: the Made and Lost counts are right** when a new unit takes the number of one that died in the same tick. The
+  new unit no longer takes over the old unit's selection or control groups.
+- **DOS: the mouse pointer and its range are given back** when the program ends.
+
+### Refusals and endings
+- **A war that ends with both sides' last buildings lost in the same tick is a draw.** Each version words it on its
+  end page: "Draw" on Windows, Linux, Amiga and web, "DRAW: nobody holds it." on the C64.
+- **C64: a refusal says why.** Too little He3 says so; a full unit queue says "Queue busy"; a shortage of sand is named
+  only when sand is the cause.
+- **C64: the He3 figure has four digits**, so 1250 is no longer shown as 125.
+- **C64: a free war has no clock words**, and its missions' briefings are not restored from a save.
+
+### The computer players
+- **The computer levels pay and wait differently.** Easy pays 2 eighths of the sand a load brings home (was 3), its
+  Remnant diggers dig slower (26 ticks a grain, was 21), and its first wave waits 6.8 minutes (was 6). Normal's Mandate
+  sand pays 6 eighths (was 8) and its first wave waits 3.2 minutes (was 4). Hard's Quorum sand pays 8 eighths (was 7),
+  and its Remnant diggers dig at normal's pace (was slower).
+- **The computer's shaft and mast aims** go to your main building only after it has been seen. Before that they aim at
+  the middle of the map; they used to aim at a place that mirrored its own base.
+- **The computer's riders** lay their mine only when a mine is really laid.
+
+### Rules
+- **A mine laid on sand or dark ground** no longer makes that ground buildable again.
+- **A landed hopper's rest counts down while it fights**, as well as while it stands or walks.
+- **Riders die with the mole or hopper they ride** when it leaves the map.
+- **A whisper that finds its side full** takes no machine and pays nothing; before, the load was paid and the machine
+  lost.
+
+### Missions
+- **Mandate 1**: the win also needs 100 helium banked. The task names the refinery field and all three targets.
+- **Mandate 2**: the troopers no longer walk to the motes at the start.
+- **Mandate 6**: one mender, not two, and the units gather at a rally place.
+- **Quorum 1**: the clock is 448 seconds (was 800). The hauler stops where the motes can see it, and the shadow words
+  come at 390 seconds.
+- **Quorum 2**: after the barracks falls, three more troopers come at 840 seconds and two at 900 seconds.
+- **Quorum 5**: the glass charges only with power and sun, and no line says it is charged at 180 seconds.
+- **Remnant 1**: half of each south wave comes by the behind road. **Remnant 5**: two troopers come to the ramp at
+  180 seconds. **Remnant 6**: the warning about the bulwarks comes at 240 seconds, not 280.
+- **The task and the words of the missions** name the places, units and goals that the game checks, and promise no
+  guns that a mission does not have. Quorum 3's exit is named, and Remnant 4 needs two of its three field shafts.
+
+### Words and the Danish text
+- **One name per thing** on Windows, Linux, the web and the C64: "Free war" (Danish: Fri krig) on the title menu, "Time
+  left" on the goal line, "Middel" for the middle level, "Begynd" to start, and "Group n stored" when a group is kept.
+- **The Danish text has had a second reading** on the game's texts and the main pages: Kvorum, Mandatet and De
+  Efterladte as the names of the sides, opgave for a mission, tik for a tick, and plainer sentences.
+- **Descriptions of the pad and the hopper** say what the core does.
+
+### Sound
+- **The web: a tune of the same family after a fade to silence is heard.** The end music after a win or a loss plays.
+- **The web: a key that moves a story scene on plays the sounds it passes.**
+- **PC: the story's tunes and sounds are set without a race** with the sound thread.
+
+### Documents
+- **The public site** has the play page, the story and the docs for each version, in English and Danish, with the
+  pictures of the game.
 
 ## 0.1.0
 

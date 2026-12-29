@@ -37,8 +37,8 @@ Mouse
   Minimap       the small map at the top right jumps the view.
 
 Keys
-  Arrows or W A S D   scroll the map. A scrolls left only when nothing
-                      is chosen; S scrolls down while it is held.
+  Arrows or W A S D   scroll the map. A and S scroll only while they are
+                      held and nothing is chosen.
   P                   pause
   + and -             speed of the war
   1 to 9              call a control group; Ctrl with a number sets it
@@ -50,8 +50,8 @@ Keys
   Space               look at the last alarm
   Enter               choose in a menu
   Esc                 let go of a choice first. With nothing chosen it
-                      opens the war menu: go on, the task, give up, save,
-                      load, leave the war
+                      opens the war menu: go on, the task, save, load,
+                      leave the war, give up
   F11 or Alt+Enter    full screen or window
 
 Saving
@@ -122,9 +122,8 @@ Mus
   Minikortet    det lille kort øverst til højre springer til stedet.
 
 Taster
-  Piletaster eller W A S D   flytter kortet. A flytter kun til venstre,
-                             når intet er valgt; S flytter nedad, mens
-                             den holdes.
+  Piletaster eller W A S D   flytter kortet. A og S flytter kun, mens
+                             de holdes, og når intet er valgt.
   P                          pause
   + og -                     krigens fart
   1 til 9                    kalder en gruppe; Ctrl og et tal gemmer den
@@ -137,8 +136,8 @@ Taster
   Mellemrum                  ser på det sidste alarm
   Enter                      vælger i en menu
   Esc                        slipper først et valg. Er intet valgt, åbnes
-                             krigsmenuen: fortsæt, opgaven, giv op, gem,
-                             hent, forlad krigen
+                             krigsmenuen: fortsæt, opgaven, gem, hent,
+                             forlad krigen, giv op
   F11 eller Alt+Enter        fuld skærm eller vindue
 
 Gemme
