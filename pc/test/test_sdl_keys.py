@@ -81,7 +81,7 @@ class CodeOf(unittest.TestCase):
         self.assertEqual(got["MINUS"], ord("-"))
         self.assertEqual(got["KP_MINUS"], ord("-"))
         self.assertEqual(got["EQUALS"], ord("="))
-        self.assertEqual(got["KP_PLUS"], ord("="))
+        self.assertEqual(got["KP_PLUS"], ord("+"))   # sdl.c: the keypad plus is '+', hand.c speeds up on it too
 
     def test_other_keys(self):
         got = self.code_of(["ESCAPE", "SPACE", "TAB"])
