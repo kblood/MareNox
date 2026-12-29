@@ -29,7 +29,7 @@
 <thead><tr><th></th><th>Windows</th><th>Linux</th><th>The web</th></tr></thead>
 <tbody>
 <tr><th>Get it</th><td>A zip file: unzip the folder, start <code>marenox.exe</code>.</td><td>A tar.gz file: unpack it, run <code>./marenox</code>.</td><td>The file <code>mare-nox.html</code> in the web package, or the <a href="../play/">play page</a>.</td></tr>
-<tr><th>Needs</th><td>A 64-bit PC and a mouse.</td><td>A desktop with SDL2; the package has the library.</td><td>A current browser with WebAssembly.</td></tr>
+<tr><th>Needs</th><td>A 64-bit PC and a mouse.</td><td>A desktop with SDL2; the package has the library when it was built with SDL2 on hand.</td><td>A current browser with WebAssembly.</td></tr>
 <tr><th>Saves</th><td>A file in the settings folder, and three places you save to by hand.</td><td>The same, in the settings folder.</td><td>The browser's own storage, or a file you download.</td></tr>
 <tr><th>Touch</th><td>Not in the program.</td><td>Not in the program.</td><td>Yes.</td></tr>
 <tr><th>Recorded tunes</th><td>From the <code>music/full</code> folder beside the program.</td><td>The same.</td><td>From <code>music/full</code> beside the page, when the page is served over http.</td></tr>
@@ -39,7 +39,7 @@
 <thead><tr><th></th><th>Windows</th><th>Linux</th><th>Nettet</th></tr></thead>
 <tbody>
 <tr><th>Hent det</th><td>En zip-fil: pak mappen ud, og start <code>marenox.exe</code>.</td><td>En tar.gz-fil: pak den ud, og kør <code>./marenox</code>.</td><td>Filen <code>mare-nox.html</code> i webpakken, eller <a href="../play/">spilsiden</a>.</td></tr>
-<tr><th>Kræver</th><td>En 64-bit pc og en mus.</td><td>Et skrivebord med SDL2; pakken har biblioteket med.</td><td>En nutidig browser med WebAssembly.</td></tr>
+<tr><th>Kræver</th><td>En 64-bit pc og en mus.</td><td>Et skrivebord med SDL2; pakken har biblioteket med, når den er bygget med SDL2 ved hånden.</td><td>En nutidig browser med WebAssembly.</td></tr>
 <tr><th>Gemte spil</th><td>En fil i indstillingsmappen, og tre pladser du gemmer til selv.</td><td>Det samme, i indstillingsmappen.</td><td>Browserens egen lagring, eller en fil du henter ned.</td></tr>
 <tr><th>Berøring</th><td>Findes ikke i programmet.</td><td>Findes ikke i programmet.</td><td>Ja.</td></tr>
 <tr><th>Melodier</th><td>Fra mappen <code>music/full</code> ved siden af programmet.</td><td>Det samme.</td><td>Fra <code>music/full</code> ved siden af siden, når siden serveres over http.</td></tr>
@@ -51,30 +51,34 @@
 <p lang="da">Windows-pakken er en zip-fil. Pak hele mappen ud, og start <code>marenox.exe</code> i den. Hold mappen samlet: programmet, <code>MARENOX.DAT</code> (billederne, ordene, lydene og historien i én datafil), <code>SDL2.dll</code>, mappen <code>music</code> og licenserne. Programmet er 64-bit og åbner uden et konsolvindue.</p>
 <p lang="en">The program has a manifest that sets UTF-8 as its code page. That needs Windows 10 version 1903 or later. It means the saves, the data file and the tunes open from a folder whose path has letters such as æ, ø or å. Which Windows versions it runs on is not tested yet.</p>
 <p lang="da">Programmet har et manifest, der sætter UTF-8 som kodeside. Det kræver Windows 10 version 1903 eller nyere. Det betyder, at de gemte spil, datafilen og melodierne åbnes fra en mappe, hvis sti har bogstaver som æ, ø eller å. Hvilke Windows-versioner det kører på, er endnu ikke prøvet.</p>
-<figure><img src="../pictures/shot-pc.png" alt="A mission in the PC version: a text box tells the player to go round the rim to the east and hold the exit for 200 seconds. The strip at the top shows sand, helium, power and the clock." data-alt-da="En mission i pc-udgaven: en tekstboks beder spilleren gå rundt om kanten mod øst og holde udgangen i 200 sekunder. Linjen øverst viser sand, helium, strøm og uret." class="px" width="320" height="200" loading="lazy" decoding="async"><figcaption><span lang="en">The PC version, a mission with a clock.</span><span lang="da">Pc-udgaven, en mission med ur.</span></figcaption></figure>
+<figure><img src="../pictures/shot-pc.png" alt="A mission in the PC version: a text box tells the player to go round the rim's end to the east, get the watcher and two out there, and hold the exit for 200 seconds. The top line gives the goal, watcher and two out before the clock is 0, and shows sand, helium, power and the clock at 10:00." data-alt-da="En mission i pc-udgaven: en tekstboks beder spilleren gå rundt om kantens ende mod øst, få Øjet og to andre ud dér og holde udgangen i 200 sekunder. Den øverste linje viser målet, Øjet og to andre, før uret er nul, og sand, helium, strøm og uret på 10:00." class="px" width="320" height="200" loading="lazy" decoding="async"><figcaption><span lang="en">The PC version, a mission with a clock.</span><span lang="da">Pc-udgaven, en mission med ur.</span></figcaption></figure>
 
 <h2 lang="en">Linux</h2><h2 lang="da">Linux</h2>
-<p lang="en">The Linux package is a tar.gz file. Unpack it and run <code>./marenox</code> in its folder. The package holds the SDL2 library, and the program looks for it beside itself first, so you do not need to install SDL2. The folder also has <code>marenox.desktop</code> and <code>marenox.png</code> for a menu entry.</p>
-<p lang="da">Linux-pakken er en tar.gz-fil. Pak den ud, og kør <code>./marenox</code> i mappen. Pakken har SDL2-biblioteket med, og programmet leder efter det ved siden af sig først, så du behøver ikke at installere SDL2. Mappen har også <code>marenox.desktop</code> og <code>marenox.png</code> til en menupost.</p>
+<p lang="en">The Linux package is a tar.gz file. Unpack it and run <code>./marenox</code> in its folder. When the package was made on a machine with SDL2, it holds the SDL2 library, and the program looks for that library beside itself first, so you do not need to install SDL2 then. The folder also has <code>marenox.desktop</code> and <code>marenox.png</code> for a menu entry.</p>
+<p lang="da">Linux-pakken er en tar.gz-fil. Pak den ud, og kør <code>./marenox</code> i mappen. Er pakken lavet på en maskine med SDL2, har den SDL2-biblioteket med, og programmet leder efter det ved siden af sig først. Så behøver du ikke at installere SDL2. Mappen har også <code>marenox.desktop</code> og <code>marenox.png</code> til en menupost.</p>
 
 <h2 lang="en">The window and the picture</h2><h2 lang="da">Vinduet og billedet</h2>
-<p lang="en">The picture is 320 x 200 dots in 256 colours, and the program puts it in a window. The window opens at the largest whole multiple of that size that fits your screen below the title bar, and you can resize it. The picture is always shown in whole multiples and never smoothed, so the space left over is black.</p>
-<p lang="da">Billedet er 320 x 200 prikker med 256 farver, og programmet viser det i et vindue. Vinduet åbner på det største hele multiplum af billedets størrelse, der passer på skærmen under titellinjen, og du kan ændre størrelsen. Billedet vises altid i hele multipla og aldrig udglattet, så det, der er tilovers, er sort.</p>
+<p lang="en">The picture is 320 x 200 dots in 256 colours, and the program puts it in a window. The window opens at the largest whole multiple of that size that fits the usable part of your screen, and you can resize it. The picture is always shown in whole multiples and never smoothed, so the space left over is black.</p>
+<p lang="da">Billedet er 320 x 200 prikker med 256 farver, og programmet viser det i et vindue. Vinduet åbner på det største hele multiplum af billedets størrelse, der passer på skærmens brugbare del, og du kan ændre størrelsen. Billedet vises altid i hele multipla og aldrig udglattet, så det, der er tilovers, er sort.</p>
 <p lang="en">F11 or Alt+Enter turns full screen on and off, and the choice is kept in the settings. The system's mouse pointer is hidden, because the game draws its own.</p>
 <p lang="da">F11 eller Alt+Enter skifter mellem fuld skærm og vindue, og valget gemmes i indstillingerne. Systemets musemarkør er skjult, fordi spillet tegner sin egen.</p>
 
 <h2 lang="en">Keys and mouse</h2><h2 lang="da">Taster og mus</h2>
-<p lang="en">The left button chooses a unit or a building, and a drag draws a box around several. With units chosen, a click on the ground moves them, and a click on an enemy attacks it. To build, pick the building in the panel on the right, then click the ground where it goes. The right button sends the chosen units to the place you click, and cancels a building or an aim that is being placed. The PC program is checked against the same key list as the web page.</p>
-<p lang="da">Venstre knap vælger en enhed eller en bygning, og et træk laver en boks om flere. Når enheder er valgt, flytter et klik på jorden dem derhen, og et klik på en fjende angriber den. Vil du bygge, vælger du bygningen i panelet til højre og klikker så på jorden, hvor den skal stå. Højre knap sender de valgte enheder til stedet, du klikker på, og afbryder en bygning eller et sigte, der er ved at blive sat. Pc-programmet er afprøvet mod den samme tastliste som webudgaven.</p>
+<p lang="en">The left button chooses a unit or a building, and a drag draws a box around several. With units chosen, a click on the ground moves them, and a click on an enemy attacks it. To build, pick the building in the panel on the right, then click the ground where it goes. The right button cancels a building or an aim that is being placed first. Otherwise it sends the chosen units to the place you click, and with no units to send it lets go of the choice.</p>
+<p lang="da">Venstre knap vælger en enhed eller en bygning, og et træk laver en boks om flere. Når enheder er valgt, flytter et klik på jorden dem derhen, og et klik på en fjende angriber den. Vil du bygge, vælger du bygningen i panelet til højre og klikker så på jorden, hvor den skal stå. Højre knap afbryder først en bygning eller et sigte, der er ved at blive sat. Ellers sender den de valgte enheder til stedet, du klikker på, og er der ingen enheder at sende, slipper den valget.</p>
 <div class="table" lang="en"><table>
 <thead><tr><th>Key</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td>Arrows, or W A S D</td><td>Scroll the map. The small map jumps the view.</td></tr>
+<tr><td>Arrows, or W A S D</td><td>Scroll the map. A scrolls left only when nothing is chosen, and S scrolls down while it is held. The small map jumps the view.</td></tr>
 <tr><td>A</td><td>Attack orders on or off. Holding A while you click the ground gives an attack too.</td></tr>
 <tr><td>S</td><td>Stop the chosen units.</td></tr>
 <tr><td>P</td><td>Pause.</td></tr>
 <tr><td>+ and -</td><td>The speed of the war.</td></tr>
 <tr><td>1 to 9</td><td>Call a control group. Ctrl with a number sets it.</td></tr>
+<tr><td>M</td><td>A rider lays a mine under itself.</td></tr>
+<tr><td>T</td><td>The mission's words again.</td></tr>
+<tr><td>Page Up and Page Down</td><td>The panel's list, a page at a time.</td></tr>
+<tr><td>Enter</td><td>Choose in a menu.</td></tr>
 <tr><td>Space</td><td>Look at the last alarm.</td></tr>
 <tr><td>Esc</td><td>Let go of the choice first. With nothing chosen, it opens the war menu.</td></tr>
 <tr><td>F11 or Alt+Enter</td><td>Full screen or window.</td></tr>
@@ -83,12 +87,16 @@
 <div class="table" lang="da"><table>
 <thead><tr><th>Tast</th><th>Hvad den gør</th></tr></thead>
 <tbody>
-<tr><td>Piletaster, eller W A S D</td><td>Flytter kortet. Minikortet springer til stedet.</td></tr>
+<tr><td>Piletaster, eller W A S D</td><td>Flytter kortet. A flytter kun til venstre, når intet er valgt, og S flytter nedad, mens den holdes. Minikortet springer til stedet.</td></tr>
 <tr><td>A</td><td>Angrebsordrer til eller fra. Holder du A nede, mens du klikker på jorden, bliver det også et angreb.</td></tr>
 <tr><td>S</td><td>Stopper de valgte enheder.</td></tr>
 <tr><td>P</td><td>Pause.</td></tr>
 <tr><td>+ og -</td><td>Krigens fart.</td></tr>
 <tr><td>1 til 9</td><td>Kalder en kontrolgruppe. Ctrl og et tal gemmer den.</td></tr>
+<tr><td>M</td><td>En ridder lægger en mine under sig.</td></tr>
+<tr><td>T</td><td>Siger missionens ord igen.</td></tr>
+<tr><td>Page Up og Page Down</td><td>Panelets liste, en side ad gangen.</td></tr>
+<tr><td>Enter</td><td>Vælger i en menu.</td></tr>
 <tr><td>Mellemrum</td><td>Ser på det sidste alarm.</td></tr>
 <tr><td>Esc</td><td>Slipper et valg først. Er intet valgt, åbnes krigsmenuen.</td></tr>
 <tr><td>F11 eller Alt+Enter</td><td>Fuld skærm eller vindue.</td></tr>
@@ -96,18 +104,18 @@
 </table></div>
 
 <h2 lang="en">Saves and settings on PC</h2><h2 lang="da">Gemte spil og indstillinger på pc</h2>
-<p lang="en">The settings (language, sound, advice and the free war's computer level) and the progress of the campaign are kept in <code>MARENOX.SAV</code>, in your settings folder. On Windows that is <code>%APPDATA%\MareNox\MareNox\</code>. On Linux it is <code>~/.local/share/MareNox/MareNox/</code>.</p>
-<p lang="da">Indstillingerne (sprog, lyd, råd og den frie krigs computerniveau) og kampagnens fremskridt gemmes i <code>MARENOX.SAV</code> i din indstillingsmappe. På Windows er den <code>%APPDATA%\MareNox\MareNox\</code>. På Linux er den <code>~/.local/share/MareNox/MareNox/</code>.</p>
-<p lang="en">In a war, Esc opens the war menu, with Save and Load. There are three places you save to by hand. The game also saves by itself every two minutes in a war, and when the window is closed. Load shows each place with its side or mission, the game time and the date.</p>
-<p lang="da">I en krig åbner Esc krigsmenuen med Gem og Hent. Der er tre pladser, du gemmer til selv. Spillet gemmer også af sig selv hvert andet minut i en krig og når vinduet lukkes. Hent viser hver plads med side eller mission, spilletid og dato.</p>
+<p lang="en">The settings (language, sound, advice, full screen or window, and the free war's computer level) and the missions won in the campaign are kept in <code>MARENOX.SAV</code>, in your settings folder. On Windows that is <code>%APPDATA%\MareNox\MareNox\</code>. On Linux it is <code>~/.local/share/MareNox/MareNox/</code>.</p>
+<p lang="da">Indstillingerne (sprog, lyd, råd, fuld skærm eller vindue og den frie krigs computerniveau) og de vundne missioner i kampagnen gemmes i <code>MARENOX.SAV</code> i din indstillingsmappe. På Windows er den <code>%APPDATA%\MareNox\MareNox\</code>. På Linux er den <code>~/.local/share/MareNox/MareNox/</code>.</p>
+<p lang="en">In a war, Esc opens the war menu, with Save and Load. There are three places you save to by hand: <code>NOX1.SAV</code>, <code>NOX2.SAV</code> and <code>NOX3.SAV</code>. The game also saves by itself, in <code>NOXAUTO.SAV</code>, every two minutes in a war, and when the window is closed. Load shows each place with its side or mission, the game time and the date.</p>
+<p lang="da">I en krig åbner Esc krigsmenuen med Gem og Hent. Der er tre pladser, du gemmer til selv: <code>NOX1.SAV</code>, <code>NOX2.SAV</code> og <code>NOX3.SAV</code>. Spillet gemmer også af sig selv i <code>NOXAUTO.SAV</code> hvert andet minut i en krig og når vinduet lukkes. Hent viser hver plads med side eller mission, spilletid og dato.</p>
 <p lang="en">A save is written under a new name first. Then the old one is set aside and the new one takes its name, so the old save is never removed before the new one is in place. If the program stopped half way, the next start finishes the change. A damaged or foreign file is refused with a sentence, and the game goes on.</p>
 <p lang="da">En gemning skrives først under et nyt navn. Så flyttes den gamle til side, og den nye får sit navn, så den gamle aldrig fjernes, før den nye står på plads. Stoppede programmet midt i det, bliver ændringen færdig ved næste start. En beskadiget eller fremmed fil afvises med en sætning, og spillet fortsætter.</p>
 
 <h2 lang="en">Sound and the recorded tunes</h2><h2 lang="da">Lyd og de indspillede melodier</h2>
 <p lang="en">The program plays sound through SDL at 44 100 samples a second, in stereo. The sound effects and the notes are mixed in one callback, and the recorded tunes are decoded in a thread of their own.</p>
 <p lang="da">Programmet spiller lyd gennem SDL med 44 100 prøver i sekundet i stereo. Lydeffekter og noder blandes i ét kald fra lydsystemet, og de indspillede melodier afkodes i en tråd for sig.</p>
-<p lang="en">The recorded tunes are in the <code>music/full</code> folder beside the program: twelve MP3 files and a <code>music.json</code> file, which says where each tune loops. A tune fades into the next in about a second. A tune with no usable file plays from its notes, without a message. The volume has eight steps, and 0 turns the music off.</p>
-<p lang="da">De indspillede melodier ligger i mappen <code>music/full</code> ved siden af programmet: tolv MP3-filer og en fil <code>music.json</code>, der siger, hvor hver melodi går i løkke. En melodi toner over i den næste på omkring et sekund. En melodi uden en brugbar fil spilles fra sine noder, uden nogen besked. Lyden har otte trin, og 0 slår musikken fra.</p>
+<p lang="en">The recorded tunes are in the <code>music/full</code> folder beside the program: twelve MP3 files and a <code>music.json</code> file, which says where each tune loops. A tune fades into the next in about a second. A tune with no usable file plays from its notes, without a message. The volume goes from 0 to 8, and 0 turns the sound off.</p>
+<p lang="da">De indspillede melodier ligger i mappen <code>music/full</code> ved siden af programmet: tolv MP3-filer og en fil <code>music.json</code>, der siger, hvor hver melodi går i løkke. En melodi toner over i den næste på omkring et sekund. En melodi uden en brugbar fil spilles fra sine noder, uden nogen besked. Lydstyrken går fra 0 til 8, og 0 slår lyden fra.</p>
 <p lang="en">AI agents wrote the code, the texts and the music. The recorded tunes were made with an AI sound generator, from our own written descriptions of each tune. The large story pictures were made with an AI picture tool, then cut to size and checked by us.</p>
 <p lang="da">AI-agenter har skrevet koden, teksterne og musikken. De indspillede melodier er lavet med et AI-lydværktøj ud fra vores egne skriftlige beskrivelser af hver melodi. De store billeder til historien er lavet med et AI-billedværktøj og derefter klippet til og kontrolleret af os.</p>
 
@@ -122,8 +130,8 @@
 <p lang="da">Siden fylder browservinduet. Kortet bruger store firkantede prikker, aldrig udglattet. Musehjulet zoomer i trin på et, to eller tre, så en flise er 32, 64 eller 96 prikker. Panelet står til højre, og på en smal skærm flytter det sig under kortet. Layoutet er målt i browseren ved 360 x 640, 390 x 844, 844 x 390, 1280 x 720 og 1920 x 1080. På en telefon er knapperne mindst 44 px, og ordene mindst 13 px.</p>
 
 <h3 lang="en">Touch</h3><h3 lang="da">Berøring</h3>
-<p lang="en">On a touch screen, tap to choose or to give an order, and drag to move the map. Two fingers scroll and zoom. Three buttons, 1, 2 and 3, stand over the map. A tap calls a group, a second tap soon after looks at it, and a hold of half a second stores the chosen units in it. A big weapon is aimed with two taps: the first shows where it hits, and the second, on the same place, fires. The buttons show where the pointer is coarse, so a touch laptop gets them too, and a desktop never does.</p>
-<p lang="da">På en berøringsskærm trykker du for at vælge eller give en ordre, og trækker for at flytte kortet. To fingre scroller og zoomer. Tre knapper, 1, 2 og 3, står over kortet. Et tryk kalder en gruppe, et nyt tryk kort efter ser på den, og et hold på et halvt sekund gemmer de valgte enheder i den. Et stort våben sigtes med to tryk: det første viser, hvor det rammer, og det andet på samme sted skyder. Knapperne vises, hvor pegeren er grov, så en touch-laptop også får dem, og en almindelig pc aldrig.</p>
+<p lang="en">On a touch screen, tap to choose or to give an order, and drag to move the map. Two fingers scroll and zoom. Three buttons, 1, 2 and 3, stand over the map. A tap calls a group, a second tap soon after looks at it, and a hold of half a second stores the chosen units in it. A big weapon is aimed with two taps: the first shows where it hits, and the second, on the same place, fires. The buttons show on a screen that takes touch (the browser reports a coarse pointer), so a touch laptop gets them too, and a desktop with a mouse never does.</p>
+<p lang="da">På en berøringsskærm trykker du for at vælge eller give en ordre, og trækker for at flytte kortet. To fingre scroller og zoomer. Tre knapper, 1, 2 og 3, står over kortet. Et tryk kalder en gruppe, et nyt tryk kort efter ser på den, og et hold på et halvt sekund gemmer de valgte enheder i den. Et stort våben sigtes med to tryk: det første viser, hvor det rammer, og det andet på samme sted skyder. Knapperne vises på en skærm, der kan røres (browseren melder en grov pegeenhed), så også en touch-laptop får dem, og en pc med mus aldrig.</p>
 
 <h3 lang="en">Saves in the browser</h3><h3 lang="da">Gemt i browseren</h3>
 <p lang="en">Progress is kept in the browser's storage for this page: the missions won, the advice setting and the computer level of a trial battle. During a war, Save keeps the war in the browser, and File downloads it as a file. The title menu has Continue, which takes the newest save, and Load a saved game file. The page also saves by itself every two minutes of a war, and when the page is hidden.</p>
@@ -155,13 +163,13 @@
 <ul lang="en">
 <li><code>python web/build.py</code> builds the rules core to WebAssembly. It needs clang with the wasm32 target, or zig.</li>
 <li><code>python web/scenes-build.py</code> makes the story scenes.</li>
-<li><code>python web/bundle.py</code> writes <code>web/built/mare-nox.html</code>. It uses esbuild through npx.</li>
+<li><code>python web/bundle.py</code> writes <code>web/built/mare-nox.html</code>. It uses esbuild 0.25.5 through npx.</li>
 <li><code>node --test web/test/*.test.mjs</code> runs the module tests, and <code>node web/test.mjs</code> checks that the web core gives the same games as the PC build.</li>
 </ul>
 <ul lang="da">
 <li><code>python web/build.py</code> bygger regelkernen til WebAssembly. Det kræver clang med wasm32-målet, eller zig.</li>
 <li><code>python web/scenes-build.py</code> laver historiens scener.</li>
-<li><code>python web/bundle.py</code> skriver <code>web/built/mare-nox.html</code>. Det bruger esbuild gennem npx, i en fast version.</li>
+<li><code>python web/bundle.py</code> skriver <code>web/built/mare-nox.html</code>. Det bruger esbuild 0.25.5 gennem npx.</li>
 <li><code>node --test web/test/*.test.mjs</code> kører modultestene, og <code>node web/test.mjs</code> kontrollerer, at webkernen giver de samme spil som pc-udgaven.</li>
 </ul>
 <p lang="en">The full steps are in the READMEs, <a href="https://github.com/kblood/MareNox/blob/main/pc/README.md">pc/README.md</a> and <a href="https://github.com/kblood/MareNox/blob/main/web/README.md">web/README.md</a>, and in <a href="https://github.com/kblood/MareNox/blob/main/docs/PC.md">docs/PC.md</a> and <a href="https://github.com/kblood/MareNox/blob/main/docs/WEB.md">docs/WEB.md</a>.</p>
@@ -177,21 +185,21 @@
 <li>Which Windows versions the program runs on is not tested yet.</li>
 <li>The web: the browser check runs in headless Chromium only. The frame time in a real browser is not measured. The game has English and Danish only.</li>
 <li>The PC program has no touch.</li>
-<li>The game is not out as a download yet. Version 0.1.0 is being prepared.</li>
+<li>The game is not out as a download yet. The changelog already has a section for version 0.1.0.</li>
 </ul>
 <ul lang="da">
 <li>Windows og Linux: rigtige lydenheder er ikke prøvet. Kontrollerne kørte på virtuelle skærme.</li>
 <li>Hvilke Windows-versioner programmet kører på, er ikke prøvet endnu.</li>
 <li>Nettet: browsertjekket kører kun i Chromium uden skærm. Billedfrekvensen i en rigtig browser er ikke målt. Spillet har kun engelsk og dansk.</li>
 <li>Pc-programmet har ingen berøring.</li>
-<li>Spillet er endnu ikke udgivet som download. Version 0.1.0 er under forberedelse.</li>
+<li>Spillet er endnu ikke udgivet som download. Ændringsloggen har allerede et afsnit for version 0.1.0.</li>
 </ul>
 
-<figure><img src="../pictures/shot-web-menu.png" alt="The title menu of the browser version in English: a room lit by lamps, with two figures from the story, and the menu on the right: Trial battle, Watch two computers, Story, Language: English, Sound: off." data-alt-da="Titelmenuen i browserversionen på dansk: et rum oplyst af lamper med to figurer fra historien, og menuen til højre: Prøvekamp, Se to computere, Historien, Sprog: Dansk, Lyd: fra." class="px" width="960" height="540" loading="lazy" decoding="async"><figcaption><span lang="en">The browser version, the title menu.</span><span lang="da">Browserversionen, titelmenuen.</span></figcaption></figure>
+<figure><img src="../pictures/shot-web-menu.png" alt="The title menu of the browser version in English: a room lit by lamps, with two figures from the story, and the menu on the right: Trial battle, Watch two computers, Story, Language: English, Sound: off." data-alt-da="Titelmenuen i browserversionen på engelsk: et rum oplyst af lamper med to figurer fra historien, og menuen til højre med Trial battle, Watch two computers, Story, Language: English og Sound: off." class="px" width="960" height="540" loading="lazy" decoding="async"><figcaption><span lang="en">The browser version, the title menu.</span><span lang="da">Browserversionen, titelmenuen.</span></figcaption></figure>
 <figure><img src="../pictures/shot-web-battle.png" alt="A battle in the browser version after one minute: most of the map is still black, because nobody has seen it, one unit stands in the light, and the build list is on the right, with some buildings greyed out." data-alt-da="Et slag i browserversionen efter et minut: det meste af kortet er endnu sort, fordi ingen har set det, en enhed står i lyset, og byggelisten er til højre, med nogle bygninger nedtonet." class="px" width="960" height="540" loading="lazy" decoding="async"><figcaption><span lang="en">A battle in the browser version.</span><span lang="da">Et slag i browserversionen.</span></figcaption></figure>
 </main>
 <footer>
-<p lang="en">Mare Nox is a working title. Names, numbers and rules are our own.</p><p lang="da">Mare Nox er en arbejdstitel. Navne, tal og regler er vores egne.</p><p lang="en">Code, texts and pictures are on GitHub, under MIT or Apache-2.0, as you like.</p><p lang="da">Kode, tekster og billeder ligger på GitHub, under MIT eller Apache-2.0, som du vil.</p><p><a href="https://github.com/kblood/MareNox">GitHub</a></p>
+<p lang="en">Mare Nox is a working title. Names, numbers and rules are our own.</p><p lang="da">Mare Nox er en arbejdstitel. Navne, tal og regler er vores egne.</p><p lang="en">The code is on GitHub, under MIT or Apache-2.0, as you like.</p><p lang="da">Koden ligger på GitHub, under MIT eller Apache-2.0, som du vil.</p><p><a href="https://github.com/kblood/MareNox">GitHub</a></p>
 </footer>
 </body>
 </html>
