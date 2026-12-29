@@ -68,14 +68,14 @@ def wrap(text, chars, limit):
 
 def top_bar(lang):
     """The top bar's parts for the widest values: the column ends and starts, and the gaps between them."""
-    word = {k: WORDS[k][lang] for k in ("sand", "power", "time", "speed", "paused")}
+    word = {k: WORDS[k][lang] for k in ("sand", "power", "speed", "paused")}
     step = TOP["TOP_STEP"]
     sand_x, power_x, time_x, edge = TOP["TOP_SAND_X"], TOP["TOP_POWER_X"], TOP["TOP_TIME_X"], TOP["TOP_EDGE"]
     # the widest values: sand 9999, power 999/999, the clock 19:59, the speed 4 (speeds are 1, 2 and 4)
     sand_end = sand_x + step * len(word["sand"]) + 4 + step * len("9999")
     power_start = power_x + step * len(word["power"]) + 4
     power_end = power_start + step * len("999") + 2 + step * len("/999")
-    time_start = time_x + step * len(word["time"]) + 4
+    time_start = time_x                      # the clock has no word before it
     time_end = time_start + step * len("19:59")
     speed_text = word["speed"].replace("%d", "4")
     speed_start = PNL_SCR_W - edge - step * len(speed_text)

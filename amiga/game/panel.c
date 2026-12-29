@@ -1133,7 +1133,8 @@ static void hp_line(pnl_canvas *cv, int x, int hp)
 /* The top bar: four parts, each in its own column, a letter's step apart: sand at TOP_SAND_X, power at TOP_POWER_X, the
    clock at TOP_TIME_X, the speed (or Paused) right aligned. The bar's letters step TOP_STEP dots, not PN_GLYPH_W: the glyphs
    are 5 dots wide, so 7 leaves two dots between letters and the widest values fit: "Sand 9999", "Strøm 120/120" (or
-   "Power 120/120"), "Tid 19:59" (or "Time 19:59"), "Fart 4" (or "Speed 4"); the test is check_top in layout_test.py. */
+   "Power 120/120"), "19:59" (no word: there is no room for one), "Spilfart 4" (or "Game speed 4"); the test is top_bar in
+   layout_test.py. */
 #define TOP_STEP 7
 #define TOP_SAND_X 2
 #define TOP_POWER_X 76
@@ -1205,15 +1206,13 @@ static void draw_top(pnl_canvas *cv)
     if (secs >= 0) {
         int mins = secs / 60, k = 0, tn;
         nox_u8 t[12];
-        g = st.word(AW_TIME, lang, &w);
-        x = g ? top_text(cv, TOP_TIME_X, y, g, w, PC_WHITE) : TOP_TIME_X;
         tn = num_glyphs(t, mins);
         t[tn++] = 26;                               /* ':' */
         k = num_glyphs(t + tn, (secs % 60) / 10);
         tn += k;
         k = num_glyphs(t + tn, (secs % 60) % 10);
         tn += k;
-        top_text(cv, x + 4, y, t, tn, PC_WHITE);
+        top_text(cv, TOP_TIME_X, y, t, tn, PC_WHITE);
     }
     if (speed == 0 || paused_speed) {
         g = st.word(AW_PAUSED, lang, &w);
