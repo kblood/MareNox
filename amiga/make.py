@@ -800,39 +800,29 @@ PLAYER_FREE = 15                   # 15 pictures of 25 s: the free war runs 6 mi
 
 
 def player_orders():
-    """The player's run on mare-nox-amiga.adf (the game, no test keys): from the boot, the title, Danish, the campaign's mission 1
-    of each side (the story, the briefing, four pictures of the war, no clicks yet), Esc out of each, then the free war on easy
-    for 6 minutes. Keys are Amiga codes: Return 44, Esc 45, Up 4C, Down 4D. A picture every 25 s of game time; each picture is
-    named for what it should show, so the run reads without the orders."""
-    def keys(code, times=1):
-        return "".join("key %s\nrun 40\n" % code for _ in range(times))
+    """Take the three first missions from the briefing into war on the player disk, then watch a free war."""
     gap = "run %d\n" % PLAYER_GAP
-    lines = ["# the player: boot, title, Danish, mission 1 of each side (story, briefing, war), then the free war on easy, 6 minutes",
-             wait_state("title", 0), "picture title-en 1",
-             keys("4D", 3) + keys("44") + "run 60\npicture title-da 1",           # Language: Danish
-             keys("4C", 3) + keys("44") + "run 60\npicture sides-da 1",           # Campaign: the three sides
-             keys("44") + "run 60\npicture missions-quorum-da 1"]               # Quorum's six missions
+    lines = [wait_state("title", 0), "picture title-en 1\n",
+             press("4D") * 3 + press("44") + shot("title-da", 1, "title", 1), press("4C") * 3]
     for side, down in (("quorum", 0), ("mandate", 1), ("remnant", 2)):
-        if side != "quorum":
-            lines.append(keys("44") + keys("4D", down) + keys("44") + "run 60\npicture missions-%s-da 1\n" % side)
-        wait = gap * 4 if side == "quorum" else gap           # the intro (about 98 s) comes first, the first time only
-        lines.append(keys("44") + wait + "picture %s-story-1 1\n" % side)     # mission 1
-        lines.append(leave_scene() + "run 60\n" + gap + "picture %s-task-1 1\n" % side)  # the story is left: the task page
-        lines.append(keys("44") + "run 60\n" + gap + "picture %s-goal-1 1\n" % side)      # Return passes the task: the goal page
-        lines.append(wait_state("goal") + f"picture {side}-briefing-end 1\nkey 44\ntold 60 7 500\n"
-                     + f"picture {side}-war-ready 1\n" + gap + f"picture {side}-war-2 1\n")
+        lines.append(press("44") + shot(f"{side}-sides-da", 1, "sides", 1) + press("4D") * down)
+        lines.append(press("44") + shot(f"missions-{side}-da", 1, "missions", 1) + press("44"))
+        if side == "quorum":
+            lines.append(wait_state("intro") + leave_scene())
+        lines.append(shot(f"{side}-story-1", 1, "story") + leave_scene() + shot(f"{side}-task-1", 1, "task"))
+        lines.append(press("44") + shot(f"{side}-briefing-end", 1, "goal"))
+        lines.append("key 44\ntold 60 7 500\n" + f"picture {side}-war-ready 1\n" + gap + f"picture {side}-war-2 1\n")
         lines.append(gap + "picture %s-war-3 1\n" % side)
         lines.append(gap + "picture %s-war-4 1\n" % side)
-        lines.append(keys("45") + keys("4C") + keys("44") + "run 60\npicture %s-after-esc-missions 1\n" % side)   # Esc, Up, Return: Leave
-        lines.append(keys("45", 2) + "run 60\npicture %s-after-esc-title 1\n" % side)  # to the sides, to the title
-    lines.append(keys("4D") + keys("44") + "run 60\npicture free-menu-da 1")          # Free war (row 1)
-    lines.append(keys("4D", 4) + keys("44") + "run 60\npicture free-start-da 1")      # Start (row 4)
+        lines.append(press("45") + "told 88 1 800\n" + press("4C") + press("44")
+                     + shot(f"{side}-after-esc-missions", 1, "missions"))
+        lines.append(press("45") + wait_state("sides") + press("45") + shot(f"{side}-after-esc-title", 1, "title"))
+    lines.append(press("4D") + press("44") + shot("free-menu-da", 1, "free"))
+    lines.append(press("4D") * 4 + press("44") + shot("free-start-da", 1, "freewar"))
     for i in range(PLAYER_FREE):
         lines.append(gap + "picture free-war-%02d 1\n" % (i + 1))
-    lines.append(keys("45") + keys("4C") + keys("44") + "run 60\npicture free-after-esc 1\n")
-    lines.append("picture end 99")
-    text = "".join(line if line.endswith("\n") else line + "\n" for line in lines)
-    return "\n".join(line for line in text.split("\n") if line) + "\n"
+    lines.append(press("45") + press("4C") + press("44") + "run 60\npicture free-after-esc 1\n")
+    return "".join(lines) + "picture end 99\n"
 
 
 SCENE_MOMENTS = [1, 20, 40, 60, 80]     # seconds into the intro (about 98 s long)
