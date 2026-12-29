@@ -1,0 +1,102 @@
+MARE NOX 0.1.0 - Commodore 64
+=============================
+
+ENGLISH
+
+What it is
+  The whole game on one EasyFlash cartridge image, mare-nox.crt: the
+  intro film, the campaign of 18 missions (six for each side, in order),
+  the free war, and saved games. Sides: the Quorum, the Mandate and the
+  Remnant. The map is drawn in letters; each side has its own tunes.
+
+What it needs
+  - a PAL Commodore 64 (not NTSC)
+  - a joystick in port 2
+  - an EasyFlash cartridge, or a machine that runs one: a C64 Ultimate
+    or an Ultimate-II+ opens the .crt file as a cartridge
+  The cartridge carries everything; no ROM or disk is needed.
+
+Start
+  Load mare-nox.crt in the cartridge device, or write it to an EasyFlash
+  cartridge with a programmer. Switch the C64 on. The intro film plays,
+  then the title, then the choice of a side.
+  Not tested on a real cartridge yet. The MiSTer FPGA core did not start
+  the cartridge in our first try, and the save path on a real EasyFlash
+  cartridge is not checked.
+
+Controls (joystick in port 2, one button)
+  Move the pointer with the stick; press fire to use it.
+  Press a unit: choose it. Press it again: all of its kind in sight.
+  Hold fire and pull: choose the fighters in a box.
+  Press the ground or an enemy: the chosen units go there and fight.
+  Nothing chosen: the menu shows what can be built. Press one, then press
+  its place (green: yes, red: no).
+  Press your own building: its menu shows what it makes.
+  Push against the edge of the screen, or press the small map: the view moves.
+
+Saving
+  During a war press Save (Gem), at the right of the line above the menu.
+  Wait for Saved (Gemt). Continue (Fortsæt) on the title menu takes the
+  saved war back. Victories, the language and the free-war level are saved
+  by the game by itself. On a C64 Ultimate, save the cartridge to a file
+  with F5, C64 Machine, Save Cartridge, in a writable folder, and load
+  that .crt next time. This path still needs a test on the device.
+
+Licence
+  Mare Nox is MIT or Apache-2.0, as you like.
+
+The project
+  Mare Nox is open source. Its code, rules, documentation and changelog
+  are in the public repository MareNox on GitHub. The release page you
+  took this file from names its address.
+
+--------------------------------------------------------------------------
+
+DANSK
+
+Hvad det er
+  Hele spillet på ét EasyFlash-kassettebillede, mare-nox.crt: introfilmen,
+  kampagnen med 18 missioner (seks for hver side, i rækkefølge), den frie
+  krig og gemte spil. Siderne: Kvorum, Mandatet og De Efterladte. Kortet
+  tegnes med bogstaver, og hver side har sine egne melodier.
+
+Hvad det kræver
+  - en PAL Commodore 64 (ikke NTSC)
+  - en joystick i port 2
+  - et EasyFlash-kassettebillede, eller en maskine der kan køre det:
+    en C64 Ultimate eller en Ultimate-II+ åbner .crt-filen som kassette
+  Kassetten har alt med; der kræves hverken ROM eller diskette.
+
+Start
+  Indlæs mare-nox.crt i kassetteenheden, eller skriv den til en
+  EasyFlash-kassette med en programmer. Tænd C64'en. Introfilmen spilles.
+  Derefter kommer titlen og valget af side.
+  Ikke testet på en rigtig kassette endnu. MiSTer-FPGA-kernen startede
+  ikke kassetten ved første forsøg, og gemmevejen på en rigtig
+  EasyFlash-kassette er ikke kontrolleret.
+
+Styring (joystick i port 2, én knap)
+  Flyt markøren med joysticket; tryk på fire for at bruge den.
+  Tryk på en enhed: vælg den. Tryk igen: alle af samme slags i syne.
+  Hold fire nede og træk: vælg kæmperne i en boks.
+  Tryk på jorden eller en fjende: de valgte går derhen og kæmper.
+  Intet valgt: menuen viser, hvad der kan bygges. Tryk på én, og tryk så
+  på dens sted (grøn: ja, rød: nej).
+  Tryk på din egen bygning: dens menu viser, hvad den laver.
+  Skub mod skærmens kant, eller tryk på minikortet: billedet flytter sig.
+
+Gemme
+  Under en krig trykkes Gem, til højre for linjen over menuen. Vent på
+  Gemt. Fortsæt i titelmenuen henter den gemte krig igen. Sejre, sproget
+  og niveauet i den frie krig gemmes af spillet selv. På en C64 Ultimate
+  gemmes kassetten til en fil med F5, C64 Machine, Save Cartridge, i en
+  mappe der kan skrives til; næste gang indlæses den .crt-fil. Den vej
+  skal stadig prøves på maskinen.
+
+Licens
+  Mare Nox er MIT eller Apache-2.0, som du vil.
+
+Projektet
+  Mare Nox er open source. Koden, reglerne, dokumentationen og
+  ændringsloggen ligger i det offentlige lager MareNox på GitHub. Siden
+  med udgivelsen, du har hentet denne fil fra, angiver adressen.

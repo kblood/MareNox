@@ -19,11 +19,13 @@ entry gives its disk offset, padded length, RAM size, address, the address its p
 
 | Machine | Chip data | Code, constants, BSS and stack | File buffers |
 | --- | --- | --- | --- |
-| A500 | `$040000` | `$C50000` | `$C10000–$C4FFFF` |
-| A1200 | `$100000` | `$130000` | `$160000–$19FFFF` |
+| A500 | `$040000` | `$C4A000` | `$C10000–$C49FFF` |
+| A1200 | `$100000` | `$134000` | `$166000–$19FFFF` |
 
-Both parts are packed on the disk (`disk/lz.py`, as the files are): 241 KB become 133 KB for each machine, so the start reads
-less. The boot block reserves the chip region with Exec, reads the packed chip part with trackdisk so that it ends just behind
+Both parts are packed on the disk (`disk/lz.py`, as the files are): 154 KB become 115 KB for each machine, so the start reads
+less. The units' and the buildings' pictures (128 KB, 56 KB packed) are not in the program but in four files, `art-*`
+(`WAR_ART_FILES`): `war_art()` reads them into their room in chip memory while the briefing stands, or at the first war. With
+them in the program the title came at 26.3 s, past the limit of 26 s. The war's test disks keep them in the program. The boot block reserves the chip region with Exec, reads the packed chip part with trackdisk so that it ends just behind
 its own target, and unpacks it in place. The packed CPU-only part is read behind it, into RAM the game later uses for BSS. After
 the last ROM call, the boot block switches off interrupts and DMA and unpacks that part to its linked address. `make.py` unpacks
 each part again as it builds, and places each so that no byte is written over before it is read. The game then clears both BSS regions and starts on its own stack.
@@ -46,8 +48,8 @@ One file for both machines, 880 KB, DD. `layout.py` says where everything is; `m
   `make.py game` reports the packed disk usage and the free space in each memory region.
 - **Files** (`disk/assets.py`, from `pc/pack_story.py`, so the PC and the Amiga have the same story): `palette` (16 colours as OCS
   words `$0RGB`), `pic-00`..`pic-19` (film and story pictures: 160 x 152 dots of the 16 colours, four planes, a row 20 bytes, two
-  words of width and height first), `part-NN` (count, width, height, then one byte a dot, 255 transparent), `face-NN` (4 frames of
-  64 x 64), `font` (101 glyphs of 8 rows), `scenes` (the timelines and strings in both languages, as the PC reads them), `m-<name>`
+  words of width and height first), `part-NN` (count, width, height, then each frame as a mask and four planes), `face-NN` (4 frames of
+  64 x 64, each four planes), `font` (101 glyphs of 8 rows), `scenes` (the timelines and strings in both languages, as the PC reads them), `m-<name>`
   (the missions' TOML texts, Danish and English as they are written). The pictures are checked: their planes decode back to the
   story's dots (all 20).
 - **Packing** (`disk/lz.py`, the packer; `disk/unpack.c`, the unpacker): a control byte below 128 gives 1 to 128 literal bytes;
@@ -205,8 +207,8 @@ orders as the profile disks without reading the timer around each part of the re
 - **The files** (`disk/campaign_files.py`, `disk/assets.py`): `words` (the menus' words, English and Danish, in the order of
   `pc/words.toml`; `words_ids.h` gives `AW_*` ids), `mission-00` .. `mission-17` (the rules, the map, the words and the goal of
   each mission, as `core/missions.py` has them), `logo` and `logo-palette`, and the story (`scenes`, `pic-NN`, `palette`, `font`).
-- **The data area** (`game/disk.c`): the files are loaded into slow memory at `$C10000` on the A500 (256 KB room) and into the
-  chip memory at `$160000` on the A1200. The campaign's files are read once and kept.
+- **The data area** (`game/disk.c`): the files are loaded into slow memory at `$C10000` on the A500 (232 KB room) and into the
+  chip memory at `$166000` on the A1200. The campaign's files are read once and kept.
 - **The screen** (`game/screen.c`): one 320 x 256 screen, five planes; the picture (160 x 152, doubled) at the top, the text
   below. **Input** (`game/input.c`): the mouse, the buttons and the keys, read once a picture; the hand takes the pointer from it.
 - **The flow** (`game/main.c`, `game/campaign.c`): the title (picture, logo, Campaign / Free war / How to play / Language), the
@@ -283,3 +285,68 @@ orders as the profile disks without reading the timer around each part of the re
 - **How to play** (`ui.c` `ui_help`, `main.c`): seven pages on the whole screen, 36 glyphs a line, a mark for each page, the
   keys on two lines, Left goes back a page. The title picture is painted again afterwards.
 - `python amiga/game/layout_test.py` checks the top bar's widest values and every page in both languages on the host.
+
+## The scene player (`amiga/game/scene.c`, `scene_pic.c`)
+The story between the missions (the intro, each mission's story, the win, the defeat, the end) is played from the `scenes` file
+of the disk, the same timelines as `pc/story.c` reads. A key or a click finishes a line and the next one goes on; Esc leaves the
+scene (the PC does the same; the emulator's orders leave the scenes with the right button, a click that the PC does too, see below). The key line (`STORY_KEYS`) stands on the first line for six seconds, and not at a choice.
+
+- **Pictures** (`scene_pic.c`): three buffers of 12 KB. The shown picture and the one before it stay; the next one, the next
+  face and the parts are read ahead (`read_ahead` in `scene.c`): once before a scene's clock starts, then while the words stand.
+  A cut, a fade, a wipe, a dissolve and a scan change only what their time moved, a shake or a glitch only the rows that moved.
+  Parts, faces and stars are overlays on a saved ground; when none of them moved and the picture stands, nothing is drawn.
+- **Speed**: everything goes by bytes and words of the planes. The first version set dot by dot: a face took about 0.3 s, the
+  stars 0.15 s a frame, so a scene ran at three frames a second and a short press of a button was lost. Faces and parts are
+  therefore made into planes on the disk, and the disk's reader looks at the mouse and the keys while a track is read
+  (`nox_floppy_poll`).
+- **Colours**: the palette holds the picture's 16 colours (faded for a fade), the text's four, and the stars' three (entries 20 to
+  22, not faded, as the PC draws them after the fade). A shadow is the night palette in a band of lines.
+- **Clock**: 20 ms a field, the PC's time. It runs on while something is read ahead (at most 2 s a frame), and stands while a
+  change has to wait for the disk.
+- **The test on the PC** (`amiga/test-scene/run.py`): the real `pc/story.c` and the real `scene.c`, `scene_pic.c`, `text.c` run
+  on the same fake clock, each with a player that answers a choice and presses Enter at a wait after one second. For all 28
+  scenes in both languages the lengths agree to 0.00 %, the words, pictures, parts and faces come in the same order, and the
+  text's lit dots agree frame by frame. Stand-ins: the screen, the disk (the files of
+  `disk/assets.py`), the keys and the clock. With `SCENE_SHOTS=<file>` it also writes a number for all the points and colours of
+  each frame's picture, so that two versions of the drawing can be compared: the fast one gives the same 86 138 frames as the
+  first one.
+- **The emulator**: `scenes.orders` (`make.py game`) plays the intro (five moments) and the first story of each side (three
+  moments each) on the player's disk, in Danish; `amiga-player.yml` runs it on the A500 with one megabyte. The told word 70
+  (`TELL_SCENE_GAP`) keeps the longest time of a scene's frame with no disk read in it, in fields.
+- **Not done, with the reasons**:
+  - `OP_SCAN` (every other line darker): the story has one scan, in `remnant-3`. Darkening every other line needs a second copper
+    palette per line (152 lines of 16 colour writes, about 10 KB of chip memory). The copper list is fixed in `screen.c`, and
+    this cannot be tested on the PC, so it waits.
+  - More than one shadow band at a time: the story never has two shadows at once (measured on the timelines: one shadow in each
+    of four scenes, never two at once). The player takes the first band that is on.
+  - Esc in the emulator: in the A500 run, Esc at 80 s of the intro did not leave it (the intro went on to a wait for a key),
+    while the host test leaves on Esc at 60 s. The emulator orders leave the scenes with the right button until this is found.
+  - Parts or faces during a fade: none in the story (measured: a fade only meets the stars, in `intro`, two one-second fades).
+
+## The war's picture (amiga-warart): `amiga/game/war.c`, `screen.c`, `panel.c`, `amiga/view/convert.py`
+- **Night**: the band reaches the last screen line (display line 299). The copper's wait takes 8 bits, so the pair before the top
+  wait is `$FFDF,$FFFE` (the end of line 255) when the top is past 255, and a MOVE of BPLCON2 to its own value otherwise. The
+  bottom wait's low byte is the first time after the top, which is right because a band is shorter than 256 lines.
+- **Building steps**: foundation, walls, nearly done, done (4 frames: `BLD_FRAMES` (0, 2, 3, 4) of the PC's eight). The tables
+  hold each kind's own size (1520 words a plane), not 24 x 96. Chip memory: the steps cost 17 664 bytes; the A1200's chip part is
+  16 KB larger for them (`CHIP_LEN`), its slow part 16 KB smaller (`SLOW_BASE`, `SLOW_LEN`); the data area is where it was.
+- **Health bars**: a unit's 14 dots on its top two lines when hurt or chosen; a building's along the top row of its tiles, 4 dots
+  shorter than its width, when hurt or chosen. Words, not blits; the tile is drawn again from the ground when its bar changes.
+- **Fog edge**: a Bayer dither on a tile that a neighbour sees more of (fog 0 edge: half black, fog 1 edge: a quarter). Only
+  in the tile's key: no work for a tile whose fog does not change.
+- **Marks** (`mark_tile`, one byte a tile): burnt ground from a death or a big weapon (a round spot of dark dither, two depths; a
+  building burns its footprint) and the wreck of a unit. `mark_put` forgets the tiles it marks, so they are drawn again. A shot's
+  flash and a death's boom are the short list `fx_add` keeps, in the tile's key.
+- **Fog values**: the core says 3 for a tile that has just been looked at again; to the picture that is 2 (in sight). Before this
+  was known, a unit blinked out for one tick each time its fog was made anew.
+- **The scan** (`redraw`): each tick every tile of the window gets a key (ground, building, unit, fog, marks) and only a tile with
+  another key is drawn. The fog's keys are kept until the fog changes, a walk's step looks at the moving units only, and the
+  functions that run for each tile are compiled for speed (`HOT`); all of the core or all of `war.c` at `-O2` does not fit the
+  slow memory. The dithers and masks are drawn by the blitter, so they must be in chip memory (`CHIP_SYMS`): a mask in slow
+  memory gives a wrong picture on a real A500 with slow RAM.
+- **Speed**, A500 with one megabyte, 600 ticks, the goal is 10 a second: 20 units a side 10.04 silent and 10.03 with sound, 40
+  units a side 9.77 and 9.65 (9.71 and 9.57 before the marks, the bars and the new scan).
+- **Helium** is on the top bar where the clock is, when the mission has no time limit: a swatch in the helium colour and the number.
+  The word does not fit beside "Game speed 4" in English. `amiga/test-panel/run.py` checks the panel.
+- **Not done**: wrecks and scorch from the art (the PC's sheets; the Amiga draws its own), the wall ground, the smoke of a hurt building, the shot's line.
+  The art would need chip memory the A1200 does not have (15.5 KB free after the steps).

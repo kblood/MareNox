@@ -213,6 +213,8 @@ int ui_help(const nox_u8 *s, int n, int page, int pages, const nox_u8 *keys, int
     }
 }
 
+void (*ui_meanwhile)(void);
+
 int ui_page(const nox_u8 *s, int n, int state)
 {
     int start[16], len[16], lines, i;
@@ -222,6 +224,8 @@ int ui_page(const nox_u8 *s, int n, int state)
         txt_draw(16, SCR_TEXT_Y + 4 + PAGE_LINE * i, C_NORMAL, s + start[i], len[i]);
     in_flush();
     told[TELL_STATE] = (nox_u16)state;
+    if (ui_meanwhile)
+        ui_meanwhile();
     for (;;) {
         int k;
         ui_frame();
