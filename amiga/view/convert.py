@@ -25,7 +25,10 @@ GROUNDS = ["dust", "sand", "dark", "rock", "rim", "ice"]
 WEIGHTS = [40, 20, 6, 10, 6, 3]              # the demo map only: how often each ground comes
 MAP_SIZE = 64                                 # tiles, as GAME.md says a map is
 PLANES = 5
-NIGHT = 0.5                                   # brightness of the night colours
+NIGHT = (0.45, 0.45, 0.65)                    # the night's share of each channel: dark and a little blue
+# The panel, the pointer and the health bars lie in the same lines as the night and have the same 32 colours. The colours of
+# their letters, marks and ground stay as they are, so that they can be read; a unit's lamps shine in the dark for the same reason.
+NIGHT_LIT = ("night", "steel3", "white", "cyan2", "amber1", "amber2", "red0", "red1", "green1", "helium1")
 
 
 def palette():
@@ -54,6 +57,11 @@ def nearest(rgb, pal):
 
 
 # The side colours: pc/pack.py TEAM, the four dots of a side's picture (team0..team3, dark to light). The pictures keep
+def night_of(pal):
+    """The 32 colours of the night, from the (name, colour) pairs the screen shows by day."""
+    return [ocs(c if name in NIGHT_LIT else tuple(round(v * k) for v, k in zip(c, NIGHT))) for name, c in pal]
+
+
 # the team dots as palette entries 28..31 (art/palette.json order, 0 based); side_palette() gives each side its own.
 TEAM = {
     "quorum": ("#0c3a4a", "#1f93a8", "#6fe3ea", "#d8fbff"),
@@ -184,7 +192,7 @@ def main(out):
             masks.append(frames_m)
             unit_names.append("%s-%s" % (side, path.stem))
     day = [ocs(c) for _, c in out_pal]
-    night = [ocs(tuple(round(v * NIGHT) for v in c)) for _, c in out_pal]
+    night = night_of(out_pal)
     rng = random.Random(1989)
     pool = [i for i, w in enumerate(WEIGHTS) for _ in range(w)]
     world = [[pool[rng.randrange(len(pool))] for _ in range(MAP_SIZE)] for _ in range(MAP_SIZE)]
@@ -342,7 +350,7 @@ def war(war_out):
         blds_p.append(frames_p)
         blds_m.append(frames_m)
     day = [ocs(c) for _, c in out_pal]
-    night = [ocs(tuple(round(v * NIGHT) for v in c)) for _, c in out_pal]
+    night = night_of(out_pal)
 
     def emit_flat(name, dims_s, data):
         """The array with its braces nested as its dimensions: no partly braced initialiser (-Wmissing-braces)."""

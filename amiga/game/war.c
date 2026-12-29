@@ -1032,10 +1032,10 @@ static void paint_night(void)
 
     if (top < PNL_WIN_Y)                    /* the top bar has no night */
         top = PNL_WIN_Y;
-    if (top > SCR_BAND_MAX)
-        top = SCR_BAND_MAX;
-    if (bottom > SCR_BAND_MAX)
-        bottom = SCR_BAND_MAX;
+    if (top > PNL_MSG_Y)                    /* nor has the message line */
+        top = PNL_MSG_Y;
+    if (bottom > PNL_MSG_Y)
+        bottom = PNL_MSG_Y;
     if (bottom < top)
         bottom = top;
     if (top == night_top && bottom == night_bottom)

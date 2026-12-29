@@ -368,6 +368,9 @@ scene (the PC does the same; the emulator's orders leave the scenes with the rig
   of line 255) when that wait is the first past 255, and a MOVE of BPLCON2 to its own value otherwise. Without the bottom's pair a
   band across line 255 was over after one line: a thin dark line instead of the night. `amiga/test-copper/run.py` reads the list
   of all 32 896 bands on the PC as the copper does.
+  The copper changes whole lines, so the panel and the pointer are in the night too. The night palette (`night_of`, convert.py)
+  keeps the colours of the panel's letters, marks and ground and the pointer's as by day; the map's ground gets dark and a little
+  blue, and a unit's lamps shine. The band ends above the message line.
 - **Building steps**: foundation, walls, nearly done, done (4 frames: `BLD_FRAMES` (0, 2, 3, 4) of the PC's eight). The tables
   hold each kind's own size (1520 words a plane), not 24 x 96. Chip memory: the steps cost 17 664 bytes; the A1200's chip part is
   16 KB larger for them (`CHIP_LEN`), its slow part 16 KB smaller (`SLOW_BASE`, `SLOW_LEN`); the data area is where it was.
