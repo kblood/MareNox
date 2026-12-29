@@ -388,12 +388,86 @@ static void tricks(void)
          nox_fire(a, 15, 10) && (b_kind[b] == NOX_NONE || d - b_hp[b] == 120) && b_hp[c] == hp && !b_chg[a] && sound());
 }
 
+/* the repairs of the review: each rule fails on the core before its repair */
+static void repairs(void)
+{
+    u8 a, b, h, i, o, p, t1, t2;
+    u16 s0;
+    int t;
+
+    /* a site on sand with a mine on it is not a site (the ground type is its own three bits) */
+    fresh(1, 2, 0);
+    nox_put_bld(NOX_B_LANDING, 11, 11);
+    rule("a site on dust is open", nox_can_build(NOX_B_BARRACKS, 15, 15) == 1);
+    for (i = 0; i < 4; i++) m_ground[NOX_TILE(15 + (i & 1), 15 + (i >> 1))] = NOX_G_SAND | NOX_MINE;
+    rule("not on sand, even with a mine laid on it", nox_can_build(NOX_B_BARRACKS, 15, 15) == 0);
+    for (i = 0; i < 4; i++) m_ground[NOX_TILE(15 + (i & 1), 15 + (i >> 1))] = NOX_G_DARK | NOX_MINE;
+    rule("nor on dark sand with a mine", nox_can_build(NOX_B_BARRACKS, 15, 15) == 0);
+
+    /* a rider whose carrier dies is taken with it, even when its number is given to a new unit that same tick */
+    fresh(1, 0, 0);
+    h = nox_put_unit(NOX_U_HOPPER, 5, 5);
+    t1 = nox_put_unit(NOX_U_TROOPER, 4, 4);
+    t2 = nox_put_unit(NOX_U_TROOPER, 5, 4);
+    nox_order(h, NOX_MOVE, 20, 5);
+    nox_order(t1, NOX_MOVE, 20, 5);
+    nox_order(t2, NOX_MOVE, 20, 5);
+    for (t = 0; t < 60 && !(u_job[t1] == JOB_RIDE && u_job[t2] == JOB_RIDE); t++) nox_tick();
+    rule("two troopers ride a hopper", u_job[t1] == JOB_RIDE && u_job[t2] == JOB_RIDE && u_home[t1] == h);
+    hurt(h, 255, NOX_NONE);
+    run(40);
+    rule("the riders die with the hopper, the new crew trooper takes its number only",
+         u_kind[t1] == NOX_NONE && u_kind[t2] == NOX_NONE && u_kind[h] == NOX_U_TROOPER && sound());
+
+    /* a hopper's rest runs down while it fights */
+    fresh(1, 2, 0);
+    h = nox_put_unit(NOX_U_HOPPER, 10, 10);
+    o = nox_put_unit(NOX_U_OX, 13, 10);
+    u_dark[h] = REST;
+    nox_hit(h, o);
+    run(30);
+    rule("a landed hopper that fights still rests down", u_tgt[h] != NOX_NONE && u_dark[h] < REST);
+
+    /* a whisper cannot take a machine when its side has no unit number left */
+    fresh(2, 1, 0);
+    a = nox_put_unit(NOX_U_WHISPER, 10, 10);
+    b = nox_put_unit(NOX_U_HAULER, 11, 10);          /* the enemy's, a machine broken below half */
+    u_hp[b] = 1;
+    for (i = 0; i < NOX_UPS - 1; i++) unit_put(0, NOX_U_HAULER, (u8)(2 + i % 28), (u8)(26 + i / 28));
+    s0 = g_sand[0];
+    run(120);
+    rule("a full side takes no machine, and pays nothing for it", u_kind[b] == NOX_U_HAULER && g_sand[0] == s0 && a != NOX_NONE);
+
+    /* a pack of two with room for one: the unplaced share of the price comes back */
+    fresh(0, 1, 0);                      /* no core here: its sand scraps would count in the test */
+    p = nox_put_bld(NOX_B_FOUNDRY, 12, 12);
+    for (i = 8; i <= 17; i++) for (t = 8; t <= 17; t++) m_ground[NOX_TILE(i, t)] |= SHUT_WALK | SHUT_AIR;
+    m_ground[NOX_TILE(12, 12 + nox_b_h[NOX_B_FOUNDRY])] &= (u8)~(SHUT_WALK | SHUT_AIR);   /* the first tile of its ring */
+    g_sand[0] = 1000;
+    rule("a spark is paid for", nox_make(p, NOX_U_SPARK) == 1 && g_sand[0] < 1000);
+
+    /* the checksum sees the call for help, the alarms and the computer's flags */
+    fresh(1, 0, 0);
+    s0 = (u16)nox_checksum();
+    g_help[0] = 9; g_hx[0] = 4; g_hy[0] = 4;
+    rule("the checksum sees a call for help", nox_checksum() != s0);
+    g_help[0] = 0; g_hx[0] = 0; g_hy[0] = 0;
+    s0 = (u16)nox_checksum();
+    g_alarm[1] = 1;
+    rule("the checksum sees an alarm", nox_checksum() != s0);
+    g_alarm[1] = 0;
+    s0 = (u16)nox_checksum();
+    g_ai[1] = 1;
+    rule("and the computer's flag", nox_checksum() != s0);
+}
+
 int main(void)
 {
     fights();
     ways();
     work();
     tricks();
+    repairs();
     printf("%d wrong\n", bad);
     return bad;
 }
