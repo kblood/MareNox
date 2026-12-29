@@ -33,7 +33,7 @@ roster disagree, the roster is right.
 A main building scrapes together 1 sand every 3.2 seconds, so nobody is ever quite out of the game. Nothing can be built on sand or dark sand.
 
 ## The shadow
-A band of night, 40 % of the map high, moves over the map from south to north, one tile every 8 seconds, and comes in again below. It is one or two horizontal
+A band of night, about 40 % of the map high (12 of the 32 rows), moves over the map from south to north, one tile every 8 seconds, and comes in again below. On the 32-tile map a tile is dark for 96 seconds, then sunny for 256: a loop of 352 seconds (44 rows). It is one or two horizontal
 lines on the screen, so even a C64 can draw it by changing colours at a line. In the shadow:
 - solar power gives nothing (the Remnant's kettle makes 18 in any light);
 - everybody sees 1 tile less, Mandate units 2 less;
@@ -46,7 +46,7 @@ So everybody has hours of strength, sees them coming and plans for them.
 - Low gravity: long units outrange what they can see. They need somebody else's eyes, and cannot hit what is nearer than 2 tiles.
 - Range is a circle: `dx*dx + dy*dy <= r*r + r`. Sight is kept in 16 x 16 cells over the whole map.
 - Moving wheels and legs raise **dust**: groups of six or more moving units are seen on the small map even in the fog.
-- No air: no wings. What flies is a hopper on rockets, which must land after 12 seconds and is a ground unit until it has fuel again (8 s).
+- No air: no wings. What flies is a hopper on rockets: sent more than 3 tiles, it flies over boulders and rims at 3 ticks a tile and lands where it is sent. Then it is a ground unit and rests 8 s (3 s at a pad) before it flies again.
 
 ### Quorum: many and near each other
 - *Signal*: a core reaches 10 tiles, a mast 8, a relay 6. Outside it every Quorum unit, motes too, moves and shoots at two thirds of the pace. Nothing stops for lack of signal.
@@ -75,5 +75,5 @@ One each, dear, seen by the enemy when it is ready. It wounds a base; it does no
 A mission's win is a list of conditions that must all hold (`core/mission.h`: things gone, a unit at a place, a place free of enemies, houses built, helium or sand banked, no houses or no fighters left for a side, a time that passes). Every mission says its goal in one sentence. The shadow is not a win condition.
 
 ## Controls
-Joystick or mouse: point, fire selects, fire on ground or enemy orders. Hold fire and drag: a group. Keys 1-9 call groups. Nothing in the game needs a
+Joystick or mouse: point, fire selects, fire on ground or enemy orders. Hold fire and drag: a group. Keys 1-9 call groups (the keyboard on PC, DOS and web; the web's touch buttons are 1, 2 and 3). Nothing in the game needs a
 second mouse button.

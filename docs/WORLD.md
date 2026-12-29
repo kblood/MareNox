@@ -6,7 +6,7 @@ This page adds to `docs/STORY.md` and never changes it. Section 1 is the table t
 
 Sea time: day 1 starts at 00:00 on the Dark Sand. A row names the hour, the place, what happens, and how each side sees it. Missions with the same number run in the same hours, in different places, and each is that side's view of the same nine days.
 
-The band (section 4) darkens the sea in passes. For any one tile the dark lasts 208 mission seconds, and a whole pass over the sea lasts about 35 to 38 minutes, not 9. Rows name only the passes that matter. The band table below gives, for each of the 18 missions, the second at which the band's front enters the south edge.
+The band (section 4) darkens the sea in passes. For any one tile the dark lasts 96 seconds of the core's clock on the 32-tile map (12 rows of 8 s; section 4). The passes and windows below were written on an older 64-row, 720-second loop and are not yet re-derived from the core's 352-second loop; until they are, read them as the story's clock, not the game's. Rows name only the passes that matter. The band table below gives, for each of the 18 missions, the second at which the band's front enters the south edge.
 
 | When | Where | What happens | Quorum / Mandate / Remnant see it | Mission |
 |---|---|---|---|---|
@@ -57,7 +57,7 @@ Who holds the masts at dawn is not common. Each side's own mission 4 decides its
 Only the winner's version is true for that campaign; the other two show it as their defeat. Missions 5 and 6 of each side start from that side's own result, on top of the six common facts.
 
 ### The band in each mission
-Rule (section 4): the front is on the south edge (row 63) at second S of the mission. S may be negative: -200 means the front entered 200 s before the mission started, so the band is already on the map at second 0. Row r is reached at S + (63 - r) * 8 s; a tile is dark for 208 s from then, and the whole pattern repeats every 720 s. The next entry after S is at S + 720.
+Rule (section 4, as the core plays it): the front is on the south edge (row 31 of the 32-tile map) at second S of the mission. S may be negative: -200 means the front entered 200 s before the mission started, so the band is already on the map at second 0. Row r is reached at S + (31 - r) * 8 s; a tile is dark for 96 s from then (12 rows), and the whole pattern repeats every 352 s (44 rows). The next entry after S is at S + 352. The table below was written for 64 rows and 720 s and has not been re-derived.
 
 Where the missions give row windows or times, the value is the one that fits them; where the papers disagree with each other, the value follows the paper that gives the most exact numbers, or the paper of the same hour and place. `test-results/world_band_check.py` checks these windows.
 
@@ -122,12 +122,12 @@ Open points, for the coordinator:
 - **Helium-3 and cooling.** The new chips give off more heat than any cooling on Earth can carry, except helium-3 cooled near absolute zero. Helium-3 lies in the dark sand, 1 for every 4 sand. The Moon's dust has it; Earth's ground does not. So the sea decides who keeps thinking.
 - **The vote.** A motion needs more than half of the 900 minds. A tie passes nothing, and the Quorum's rules name nobody to break one. A line that Okafor-Lund wrote long ago does (her secret, see persons). The 2058 vote was 451 to 449.
 - **The signal.** A core reaches 10 tiles, a mast 8, a relay 6. Inside it the Quorum's units keep their pace and their motes fly; outside it they slow to two thirds. The masts are the Quorum's one army: whoever breaks a mast breaks a piece of it.
-- **Tunnels.** The old mine shafts are one network, joined since 2049. A unit that goes into one comes out of any other, and the way takes 2 seconds plus 2 ticks a tile: the farther the shaft, the longer the way. A mole digs its own way and closes it behind itself. The Remnant sit under the rim and hear every move on the surface.
+- **Tunnels.** The old mine shafts are one network, joined since 2049. A unit that goes into one comes out of any other, and the way takes 4 seconds plus 2 ticks a tile: the farther the shaft, the longer the way. A mole digs its own way and closes it behind itself. The Remnant sit under the rim and hear every move on the surface.
 - **Air.** The sea has no air. The halls are sealed, and they hold air made from ice by splitting it. Isgraven's ice feeds Minehome. A sealed hall without power is breathable for about a day, which is why the Mandate's bases carry power first.
 - **The shadow.** A moon day lasts about 14 Earth days, but the night over this sea lasts minutes. The reason is the shade: Corvane's black film sail on a low polar orbit, its track set to cross the sea on every pass and moving south to north. The Quorum asked for dark in 2059, because it thinks best in the dark, and Corvane sold the passes to both sides by the minute. The invoice of day 6 is that bill (STORY: in the dark the Quorum thinks best). The Remnant know the passes by heart.
-  - The band is the shade drawn on the sea. Its north-south extent is 26 of the 64 rows, and it moves one row every 8 seconds (80 ticks). Its front enters the south edge at a second given by the mission (the band table in section 1); row r is reached (63 - r) x 8 seconds after that.
-  - A tile is dark for 208 seconds, then sunny for 512. The whole loop is 720 seconds (90 rows x 8 s).
-  - In the night of the masts one mission second is about 10.83 sea seconds, so the loop is 2 h 10 min of sea time, and one tile is dark for about 35 to 38 minutes per pass.
+  - The band is the shade drawn on the sea. Its north-south extent is 12 of the 32 rows (40 % of the height, rounded down), and it moves one row every 8 seconds (80 ticks). Its front enters the south edge at a second given by the mission (the band table in section 1); row r is reached (31 - r) x 8 seconds after that.
+  - A tile is dark for 96 seconds, then sunny for 256. The whole loop is 352 seconds (44 rows x 8 s).
+  - In the night of the masts one mission second is about 10.83 sea seconds, so the loop is 2 h 10 min of sea time, and one tile is dark for about 35 to 38 minutes per pass. These figures come from the old 720-second loop and are not re-derived; the game's dark is 96 s per pass (above).
 
 ## 5. Persons
 
@@ -199,7 +199,7 @@ Signs per line: at most 24 in each language.
 | Bulwark, chosen | Bulwark. Heavy, slow. | Bolværk. Tung, langsom. |
 | Petrel, chosen | Petrel. Long reach, 8. | Stormsvale. Række 8. |
 | Mender, chosen | Mender. Gives health. | Lapper. Giver liv. |
-| Hopper, chosen | Hopper. Up 12 seconds. | Hopper. Op i 12 sek. |
+| Hopper, chosen | Hopper. Flies, then rests on landing. | Hopper. Flyver, hviler efter landing. |
 | Mandate, ordered go | Moving out. | Rykker ud. |
 | Mandate, ordered hold | Holding. | Holder stillingen. |
 | Borer, chosen | Borer. Digs in. | Bor. Graver sig ned. |
