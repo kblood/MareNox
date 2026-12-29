@@ -431,7 +431,7 @@ test('touch groups: a long press with units chosen makes the group from them, wi
   timers.fire();
   env.ui.frame();
   assert.deepEqual([...env.ui.groups[3]].sort(), [a, b, c].sort());
-  assert.ok(msgTexts(env).includes('Group 3 made'), 'the message that exists already: ' + msgTexts(env).join(' | '));
+  assert.ok(msgTexts(env).includes('Group 3 stored'), 'the message that exists already: ' + msgTexts(env).join(' | '));
   assert.equal(g3.children[1].textContent, '3', 'three units live');
   assert.equal(g3.classes.has('mn-gempty'), false, 'a filled group does not look empty');
   // the dead leave the count, at the next tick (the group keeps them, the number does not)

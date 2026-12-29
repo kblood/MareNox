@@ -36,7 +36,7 @@ export const NAMES = [
     { en: 'The dark sand', da: 'Det mørke sand' },
     { en: 'The last pad', da: 'Sidste Plads' },
     { en: 'The masts field', da: 'Mastefeltet' },
-    { en: 'The invoice', da: 'Fakturaen' },
+    { en: 'The invoice', da: 'Regningen' },
     { en: 'The ring', da: 'Ringen' },
   ],
 ];
