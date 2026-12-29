@@ -14,8 +14,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import check_art  # noqa: E402
 
 ROOT = check_art.ROOT
-# folders whose pictures must all be checked (look*.png are the overviews, which are not sheets)
-FOLDERS = ["art/scenes/faces", "art/scenes/faces/source", "art/logo/fine", "art/logo/c64"]
+# folders whose pictures must all be checked (look*.png are the overviews, which are not sheets).
+# art/scenes/faces/c64 is listed although it is empty now: a picture put there later must be checked too, or this fails.
+FOLDERS = ["art/scenes/faces", "art/scenes/faces/source", "art/scenes/faces/c64", "art/logo/fine", "art/logo/c64"]
 
 
 def checked():

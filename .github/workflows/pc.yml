@@ -1,7 +1,8 @@
 # The PC version (docs/PC.md): the Linux and Windows programs (pc/sdl.c), the tests of pc/test/, a script played in the window.
 # Linux job: builds both programs, runs every pc/test/NAME.c (with pc/test/NAME.txt as its script when that is there, else a
 # short default; its pictures go to test-results/pc/), plays a script in the Linux window under Xvfb, then a few seconds of
-# window, and makes the two packages. Windows job: runs the Windows package's program on the dummy video and audio drivers,
+# window, and makes the two packages. The Linux package is then unpacked alone and run the same way (its own SDL2 only).
+# Windows job: runs the Windows package's program on the dummy video and audio drivers,
 # plays the same script and must write the same pictures as Linux.
 name: PC
 
