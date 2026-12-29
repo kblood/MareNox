@@ -246,7 +246,7 @@ reload = 12
 pace = 3
 made_at = "bay"
 needs = "pad"
-special = "carries 2 troopers; 12 s in flight, then 8 s on the ground"
+special = "carries 2 troopers; flies over boulders when sent more than 3 tiles; rests 8 s on the ground (3 s at a pad) after each landing"
 
 # ---- units: Remnant
 [units.borer]
@@ -532,7 +532,7 @@ hp = 130
 power = -8
 sight = 4
 needs = "bay"
-special = "heals a unit on it 5 a second for 1 sand per 5; hoppers refuel in 3 s"
+special = "heals a hurt unit on it or beside it, 5 a second for 1 sand per 4 hp; hoppers rest 3 s at it"
 [buildings.gatekeeper]
 side = "mandate"
 en = "Gatekeeper"

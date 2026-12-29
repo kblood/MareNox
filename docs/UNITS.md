@@ -439,5 +439,4 @@ What the core (`core/*.c`) still does differently from this page, checked agains
 - **Whisper:** the core does not take over a hopper in flight. The page does not say so.
 - **Kettle helium:** the core does not burn helium for the kettle (see Q6).
 - **Boulders in view:** the core does not block the view with boulders yet (see the build table).
-- **Pad at the roster:** the roster's `special` text says the pad heals a unit "on it" at 5 a second for 1 sand per 5 hp. The core heals a hurt unit on it or beside it (`beside()`, `work.c`), 4 hp every 8 ticks for 1 sand: the rate of 5 a second is right, the sand is 1 per 4 hp (section 5). The roster's text is not changed here.
-- **Hopper fuel in the roster:** the roster's `special` text says "12 s in flight, then 8 s on the ground". The core has no flight limit; the 8 s rest is in the core.
+- The roster's `special` texts for the pad and the hopper were brought to the core in the same change (no flight limit; pad on it or beside it, 4 hp for 1 sand). The numbers in the roster itself were already the core's.
