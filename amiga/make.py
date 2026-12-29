@@ -61,12 +61,12 @@ MARK0 = 0x4A7D                     # the first told word of the bench (tell.h: T
 WAR_TICKS = 600                    # the war check: this many ticks, the checksum every 100 of them (game/ref.c)
 WAR_LONG_TICKS = 3000              # the long war (war-long.adf): 3000 ticks, the pointer moves all the time, no clicks
 MACHINES = {"a500": 0x40000, "a1200": 0x100000}   # the chip part's base (the boot block's AllocAbs)
-SLOW_BASE = {"a500": 0xC50000, "a1200": 0x130000}  # the slow part's base: the A500's slow memory above its data area; the A1200's
+DATA_BASE = {"a500": 0xC10000, "a1200": 0x160000}  # the data area: the files read from the disk (game/disk.c)
+DATA_ROOM = 0x3A000                               # 232 KB: all the files a game can need at once are about 221 000 bytes
+SLOW_BASE = {"a500": 0xC10000 + DATA_ROOM, "a1200": 0x130000}  # the slow part's base: the A500's slow memory above its data area; the A1200's
                                                   # part of its chip memory, above the chip part and below the data area
 CHIP_LEN = {"a500": 0x40000, "a1200": 0x30000}     # room for the chip part (A500: all its 256 KB above $40000)
-SLOW_LEN = {"a500": 0xC80000 - 0xC50000, "a1200": 0x30000}
-DATA_BASE = {"a500": 0xC10000, "a1200": 0x160000}  # the data area: the files read from the disk (game/disk.c)
-DATA_ROOM = 0x40000
+SLOW_LEN = {"a500": 0xC80000 - SLOW_BASE["a500"], "a1200": 0x30000}
 # the symbols the custom chips or the disk's DMA read: they go to the chip part (make.py checks the link map; boot/program2.ld
 # places them by name, the sources are compiled with -fdata-sections)
 CHIP_SYMS = ["scr_bits", "copper", "pointer_data", "raw_words", "bld_planes", "unit_planes", "bld_masks", "unit_masks",
@@ -219,7 +219,7 @@ def build_program(name, sources, defines, machine):
     gcc = tool("m68k-amiga-elf-gcc")
     base = MACHINES[machine]
     work = OUT / "obj" / name
-    defines = [*defines, "-DDATA_BASE=0x%XUL" % DATA_BASE[machine]]
+    defines = [*defines, "-DDATA_BASE=0x%XUL" % DATA_BASE[machine], "-DDATA_ROOM=0x%XUL" % DATA_ROOM]
     objects = compile_sources(work, sources, defines)
     script = OUT / ("program-%x.ld" % base)
     script.write_text((HERE / "boot" / "program.ld").read_text().replace("PROGBASE = 0x40000;", "PROGBASE = 0x%X;" % base))
@@ -272,7 +272,7 @@ def build_two_parts(name, sources, defines, machine):
     chip_base, slow_base = MACHINES[machine], SLOW_BASE[machine]
     chip_len, slow_len = CHIP_LEN[machine], SLOW_LEN[machine]
     work = OUT / "obj" / name
-    defines = [*defines, "-DDATA_BASE=0x%XUL" % DATA_BASE[machine]]
+    defines = [*defines, "-DDATA_BASE=0x%XUL" % DATA_BASE[machine], "-DDATA_ROOM=0x%XUL" % DATA_ROOM]
     objects = compile_sources(work, sources, defines)
     script = OUT / ("program2-%s.ld" % machine)
     script.write_text(link_script((HERE / "boot" / "program2.ld").read_text(),
@@ -491,8 +491,8 @@ def memory_report(name_a500):
           % (info["chip_image"], info["chip_packed"], info["slow_image"], info["slow_packed"]))
     rows = [("A500 chip  $040000-$080000", chip_room, info["chip"], "stub, pictures, screen, copper, pointer, disk's raw track"),
             ("A500 slow  $C00000-$C10000", 0x10000, 0, "kept for Kickstart (low part of the slow memory)"),
-            ("A500 slow  $C10000-$C50000", DATA_ROOM, 0, "data area: the words, the story, the missions, the pictures (reserved)"),
-            ("A500 slow  $C50000-$C80000", SLOW_LEN["a500"], slow_used, "program: code, constants, data, bss, stack"),
+            ("A500 slow  $C10000-$%X" % SLOW_BASE["a500"], DATA_ROOM, 0, "data area: the words, the story, the missions, the pictures (reserved)"),
+            ("A500 slow  $%X-$C80000" % SLOW_BASE["a500"], SLOW_LEN["a500"], slow_used, "program: code, constants, data, bss, stack"),
             ("A500 slow  free", slow_room - slow_used, None, "space above the program")]
     print("%-28s %8s %8s %8s  %s" % ("area", "size", "used", "free", "what"))
     for label, size, used, what in rows:
@@ -831,22 +831,21 @@ STORY_MOMENTS = [2, 10, 20]              # seconds into a mission's story
 
 def scenes_orders():
     """The scenes on the player's disk (Danish): the intro's five moments, then the first story of each side with three moments
-    each. A moment is a picture named for its scene and its moment; the keys leave a scene by Esc (Return only finishes its
-    lines), and a page or a menu takes Return or Esc as in the game. Each state is waited for (told word 60)."""
+    each. A moment is a picture named for its scene and its moment; Esc leaves the intro and the right button the others, and a page or a menu takes Return or Esc as in the game. Each state is waited for (told word 60)."""
     def moments(name, state, times):
         text, prev = wait_state(state), 0
         for i, t in enumerate(times):
             text += "run %d\npicture %s-%d 2\n" % ((t - prev) * 50, name, i + 1)
             prev = t
-        return text
+        return text + "word 70 0\n"         # never 0: the answer says the longest time of a frame, in fields
     p = "told 0 %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("title", 0) + "run 1\n"
     p += press("4D") + press("4D") + press("4D") + press("44") + wait_state("title", 1)   # Language: Danish (row 3)
     p += press("4C") + press("4C") + press("4C") + press("44") + wait_state("sides")     # Campaign
     p += press("44") + wait_state("missions")                               # Quorum's missions
     p += press("44") + moments("intro", "intro", SCENE_MOMENTS)             # the intro, the first time
-    p += leave_scene() + moments("quorum-story", "story", STORY_MOMENTS)    # the intro is left; mission 1's story
+    p += press("45") + moments("quorum-story", "story", STORY_MOMENTS)    # the intro is left; mission 1's story
     p += leave_scene() + wait_state("task") + press("44") + wait_state("goal") + press("44") + wait_state("war")
-    p += press("45") + wait_state("missions") + press("45") + wait_state("sides")   # Esc out of the war, then the menus
+    p += press("45") + press("4C") + press("44") + wait_state("missions") + press("45") + wait_state("sides")   # Esc, Up, Return: Leave
     p += press("4D") + press("44") + wait_state("missions") + press("44") + moments("mandate-story", "story", STORY_MOMENTS)
     p += leave_scene() + wait_state("task") + press("45") + wait_state("missions") + press("45") + wait_state("sides")
     p += press("4D") + press("4D") + press("44") + wait_state("missions") + press("44")

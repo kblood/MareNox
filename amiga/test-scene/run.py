@@ -42,8 +42,8 @@ def make_data():
     palette, pictures, parts, faces, font = assets.split_stpic(stpic)
     files = [("palette8", bytes(v for rgb in palette for v in rgb)), ("palette", assets.ocs_palette(palette))]
     files += [("pic-%02d" % i, assets.picture_planes(p)) for i, p in enumerate(pictures)]
-    files += [("part-%02d" % i, p) for i, p in enumerate(parts)]
-    files += [("face-%02d" % i, p) for i, p in enumerate(faces)]
+    files += [("part-%02d" % i, assets.part_planes(p)) for i, p in enumerate(parts)]
+    files += [("face-%02d" % i, assets.face_planes(p)) for i, p in enumerate(faces)]
     files += [("font", font), ("scenes", stscn), ("words", campaign_files.words_file())]
     DISK.mkdir(parents=True, exist_ok=True)
     PCDATA.mkdir(parents=True, exist_ok=True)

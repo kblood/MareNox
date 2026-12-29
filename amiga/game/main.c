@@ -3,6 +3,7 @@
    machine is on. Plain C89. */
 #include "../../core/nox.h"
 #include "../bench/tell.h"
+#include "../disk/floppy_hw.h"
 #include "campaign.h"
 #include "disk.h"
 #include "input.h"
@@ -405,6 +406,7 @@ int main(void)
     scr_start();
     in_start();
     dk_start();
+    nox_floppy_poll = in_poll;
     sfx_start();
     /* while the files load: a stripe for each file that came (stripe n is colour n + 1); a failure stops it there */
     pal[1] = 0x0FFF;

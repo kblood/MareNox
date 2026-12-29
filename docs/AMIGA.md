@@ -19,7 +19,7 @@ entry gives its disk offset, padded length, RAM size, address, the address its p
 
 | Machine | Chip data | Code, constants, BSS and stack | File buffers |
 | --- | --- | --- | --- |
-| A500 | `$040000` | `$C50000` | `$C10000–$C4FFFF` |
+| A500 | `$040000` | `$C4A000` | `$C10000–$C49FFF` |
 | A1200 | `$100000` | `$130000` | `$160000–$19FFFF` |
 
 Both parts are packed on the disk (`disk/lz.py`, as the files are): 241 KB become 133 KB for each machine, so the start reads
@@ -46,8 +46,8 @@ One file for both machines, 880 KB, DD. `layout.py` says where everything is; `m
   `make.py game` reports the packed disk usage and the free space in each memory region.
 - **Files** (`disk/assets.py`, from `pc/pack_story.py`, so the PC and the Amiga have the same story): `palette` (16 colours as OCS
   words `$0RGB`), `pic-00`..`pic-19` (film and story pictures: 160 x 152 dots of the 16 colours, four planes, a row 20 bytes, two
-  words of width and height first), `part-NN` (count, width, height, then one byte a dot, 255 transparent), `face-NN` (4 frames of
-  64 x 64), `font` (101 glyphs of 8 rows), `scenes` (the timelines and strings in both languages, as the PC reads them), `m-<name>`
+  words of width and height first), `part-NN` (count, width, height, then each frame as a mask and four planes), `face-NN` (4 frames of
+  64 x 64, each four planes), `font` (101 glyphs of 8 rows), `scenes` (the timelines and strings in both languages, as the PC reads them), `m-<name>`
   (the missions' TOML texts, Danish and English as they are written). The pictures are checked: their planes decode back to the
   story's dots (all 20).
 - **Packing** (`disk/lz.py`, the packer; `disk/unpack.c`, the unpacker): a control byte below 128 gives 1 to 128 literal bytes;
@@ -205,7 +205,7 @@ orders as the profile disks without reading the timer around each part of the re
 - **The files** (`disk/campaign_files.py`, `disk/assets.py`): `words` (the menus' words, English and Danish, in the order of
   `pc/words.toml`; `words_ids.h` gives `AW_*` ids), `mission-00` .. `mission-17` (the rules, the map, the words and the goal of
   each mission, as `core/missions.py` has them), `logo` and `logo-palette`, and the story (`scenes`, `pic-NN`, `palette`, `font`).
-- **The data area** (`game/disk.c`): the files are loaded into slow memory at `$C10000` on the A500 (256 KB room) and into the
+- **The data area** (`game/disk.c`): the files are loaded into slow memory at `$C10000` on the A500 (232 KB room) and into the
   chip memory at `$160000` on the A1200. The campaign's files are read once and kept.
 - **The screen** (`game/screen.c`): one 320 x 256 screen, five planes; the picture (160 x 152, doubled) at the top, the text
   below. **Input** (`game/input.c`): the mouse, the buttons and the keys, read once a picture; the hand takes the pointer from it.
@@ -289,20 +289,28 @@ The story between the missions (the intro, each mission's story, the win, the de
 of the disk, the same timelines as `pc/story.c` reads. A key or a click finishes a line and the next one goes on; Esc leaves the
 scene (the PC does the same; the emulator's orders leave the scenes with the right button, a click that the PC does too, see below). The key line (`STORY_KEYS`) stands on the first line for six seconds, and not at a choice.
 
-- **Pictures** (`scene_pic.c`): three buffers of 12 KB. The shown picture and the one before it stay; the next one is read ahead
-  while the words stand (`prefetch_next` in `scene.c`). A cut, a fade, a wipe, a dissolve and a scan change only what their time
-  moved. Parts, faces and stars are overlays on a saved ground.
+- **Pictures** (`scene_pic.c`): three buffers of 12 KB. The shown picture and the one before it stay; the next one, the next
+  face and the parts are read ahead (`read_ahead` in `scene.c`): once before a scene's clock starts, then while the words stand.
+  A cut, a fade, a wipe, a dissolve and a scan change only what their time moved, a shake or a glitch only the rows that moved.
+  Parts, faces and stars are overlays on a saved ground; when none of them moved and the picture stands, nothing is drawn.
+- **Speed**: everything goes by bytes and words of the planes. The first version set dot by dot: a face took about 0.3 s, the
+  stars 0.15 s a frame, so a scene ran at three frames a second and a short press of a button was lost. Faces and parts are
+  therefore made into planes on the disk, and the disk's reader looks at the mouse and the keys while a track is read
+  (`nox_floppy_poll`).
 - **Colours**: the palette holds the picture's 16 colours (faded for a fade), the text's four, and the stars' three (entries 20 to
   22, not faded, as the PC draws them after the fade). A shadow is the night palette in a band of lines.
-- **Clock**: 20 ms a field, the PC's time. A frame is at most 100 ms, as the PC's.
+- **Clock**: 20 ms a field, the PC's time. It runs on while something is read ahead (at most 2 s a frame), and stands while a
+  change has to wait for the disk.
 - **The test on the PC** (`amiga/test-scene/run.py`): the real `pc/story.c` and the real `scene.c`, `scene_pic.c`, `text.c` run
   on the same fake clock, each with a player that answers a choice and presses Enter at a wait after one second. For all 28
   scenes in both languages the lengths agree to 0.00 %, the words, pictures, parts and faces come in the same order, and the
-  text's lit dots agree frame by frame. Stand-ins: the screen (bytes as `sp_dot` writes them), the disk (the files of
-  `disk/assets.py`), the keys and the clock.
+  text's lit dots agree frame by frame. Stand-ins: the screen, the disk (the files of
+  `disk/assets.py`), the keys and the clock. With `SCENE_SHOTS=<file>` it also writes a number for all the points and colours of
+  each frame's picture, so that two versions of the drawing can be compared: the fast one gives the same 86 138 frames as the
+  first one.
 - **The emulator**: `scenes.orders` (`make.py game`) plays the intro (five moments) and the first story of each side (three
   moments each) on the player's disk, in Danish; `amiga-player.yml` runs it on the A500 with one megabyte. The told word 70
-  (`TELL_SCENE_GAP`) keeps the longest gap between two frames of a scene, in fields.
+  (`TELL_SCENE_GAP`) keeps the longest time of a scene's frame with no disk read in it, in fields.
 - **Not done, with the reasons**:
   - `OP_SCAN` (every other line darker): the story has one scan, in `remnant-3`. Darkening every other line needs a second copper
     palette per line (152 lines of 16 colour writes, about 10 KB of chip memory). The copper list is fixed in `screen.c`, and

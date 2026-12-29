@@ -38,8 +38,11 @@ struct sp_view {
     const signed char *rowsh;         /* the glitch: words each row is moved by (SP_PH rows), or 0 */
 };
 
-/* Draws the base picture at the view (incrementally when it can). Overlays are drawn after it, by sp_ov_*. */
+/* Draws the base picture at the view (incrementally when it can). Overlays are drawn after it. */
 void sp_show(const struct sp_view *v);
+
+/* 1 when sp_show would draw nothing at this view: the overlays on the screen can stay when they are the same too. */
+int sp_same(const struct sp_view *v);
 
 /* The colour effects, as the palette: fade (the picture's colours times num / dur), flash (white), tints, and the shadow
    band (screen rows a to b, blue mixed in). */
@@ -53,17 +56,26 @@ struct sp_fx {
 };
 void sp_palette(const struct sp_fx *fx);
 
-/* Overlays: restore the last frame's (before the base is drawn), then save and draw each one. */
+/* Overlays: restore the last frame's (before the base is drawn), then the stars, then the parts and the faces. */
 void sp_ov_restore(void);
-int sp_ov_save(int x, int y, int w, int h);   /* saves the rectangle (clipped); 0 when there is no room */
 
-/* One dot of the screen, colour 0 to 31 (its bits are the planes). Not saved: text and overlays use it. */
-void sp_dot(int x, int y, int colour);
+/* An image of planes at screen point x, y (its ground is saved): wb bytes a row, h rows, the planes 0 to 3 one after the
+   other, the mask before them (0: all of it is drawn). It is cut at the picture's edges. */
+void sp_image(int x, int y, int wb, int h, const nox_u8 *mask, const nox_u8 *planes);
 
-/* The colour of a picture dot (0 to 15) of a picture id, or 0 when it is black or not loaded: for the stars. */
-int sp_pic_dot(int id, int x, int y);
+/* The stars of the story (pc/story.c) for a seed: up to three layers. sp_stars draws them at time t, moved by dx, dy, where
+   picture id is black. */
+void sp_stars_make(unsigned long seed, int layers);
+void sp_stars(int id, unsigned long t, int dx, int dy);
 
-/* Loads a picture into memory ahead of its time (the words stand meanwhile). Returns 1 when it is in memory. */
-int sp_prefetch(int id);
+/* One glyph of 8 rows in the text area (its ground is SP_TXT_BG), in a colour. */
+void sp_glyph(int x, int y, const nox_u8 *rows, int colour);
+
+/* Loads a picture into memory ahead of its time (the words stand meanwhile); sp_have says whether it is there. */
+void sp_prefetch(int id);
+int sp_have(int id);
+
+/* 1 when sp_show had to wait for a disk read since the last call. */
+int sp_waited(void);
 
 #endif

@@ -1,5 +1,5 @@
 /* The scene player of the Amiga on the PC (amiga/test-scene/run.py builds it with clang). The real amiga/game/scene.c,
-   scene_pic.c and text.c are used; the screen (five planes, read by bytes as sp_dot writes them), the disk (the files of
+   scene_pic.c and text.c are used; the screen (five planes, by bytes), the disk (the files of
    the built folder), the keys and the clock are stand-ins. A fake clock: 20 ms a frame, the same as the video fields.
    The player is the test's: an answer (key 1) one second after a choice, Enter after a wait for a key, nothing
    else. Each frame the state that is on the screen is written to the trace, so the PC's and the Amiga's can be compared.
@@ -14,6 +14,11 @@
 
 static nox_u16 host_dmacon = 0;       /* the blitter's busy bit, read by scene_pic.c: never busy here */
 #define REG_DMACONR host_dmacon
+static nox_u16 host_word(nox_u16 v)   /* the PC has the low byte of a word first */
+{
+    return (nox_u16)((v >> 8) | (v << 8));
+}
+#define SP_WORD(v) host_word(v)
 #include "../game/scene.c"
 #include "../game/scene_pic.c"
 #include "../game/text.h"
@@ -27,7 +32,15 @@ static int night_top, night_bottom;
 
 static void host_dot(int x, int y, int colour)
 {
-    sp_dot(x, y, colour);
+    int p;
+    unsigned long off = (unsigned long)y * ROW_BYTES + (unsigned long)(x >> 3);
+    nox_u8 m = (nox_u8)(0x80 >> (x & 7));
+    if (x < 0 || x > 319 || y < 0 || y > 255)
+        return;
+    for (p = 0; p < SCR_PLANES; p++) {
+        nox_u8 *b = (nox_u8 *)scr_bits[p] + off;
+        *b = (nox_u8)((colour >> p) & 1 ? *b | m : *b & ~m);
+    }
 }
 
 void scr_fill(int x, int y, int w, int h, int colour)
@@ -67,7 +80,7 @@ void scr_glyph(int x, int y, const nox_u8 *rows, int colour)
                 host_dot(x + c, y + r, colour);
 }
 
-/* the colour of a dot of the screen: the bits of its five planes (sp_dot's byte order) */
+/* the colour of a dot of the screen: the bits of its five planes (the left dot in a byte's top bit) */
 static int dot_colour(int x, int y)
 {
     int p, c = 0;
@@ -154,7 +167,7 @@ void dk_hold(int on)
 
 /* ---- the keys and the clock ---- */
 static int pending_key = -1;
-static int waited;
+static int waited_key;
 
 void in_flush(void)
 {
@@ -191,7 +204,7 @@ int in_y(void)
 /* the frame: the clock goes on, the screen as drawn is written, and the player's key is set for this frame */
 static const char *cur_name;
 static int cur_lang;
-static FILE *trace;
+static FILE *trace, *shots;
 static unsigned long ev_last;
 static int ev_seen;
 
@@ -266,6 +279,16 @@ static void trace_frame(void)
     for (k = 0; k < s.np; k++)
         fprintf(trace, " %d", (int)rd32(s.parts[k] + 8));
     fprintf(trace, "\n");
+    if (shots) {                       /* every point of the picture's rows with its colours: two builds can be compared */
+        unsigned long h = 2166136261UL;
+        for (y = 0; y < SP_PH; y++)
+            for (x = 0; x < SCR_W; x++)
+                h = ((h ^ (unsigned long)dot_colour(x, y)) * 16777619UL) & 0xFFFFFFFFUL;
+        for (k = 0; k < 32; k++)
+            h = ((h ^ pal_day[k] ^ ((unsigned long)(night_bottom > night_top ? pal_night[k] : 0) << 12)) * 16777619UL) & 0xFFFFFFFFUL;
+        h = ((h ^ (unsigned long)(night_top * 256 + night_bottom)) * 16777619UL) & 0xFFFFFFFFUL;
+        fprintf(shots, "%s %d %lu %lu\n", cur_name, cur_lang, T, h);
+    }
     trace_say_choose(&s, T);
 }
 
@@ -275,13 +298,13 @@ void ui_frame(void)
     if (trace)
         trace_frame();
     if (R.paused == 1 || R.paused == 2) {
-        waited++;
-        if (waited == 50) {
+        waited_key++;
+        if (waited_key == 50) {
             pending_key = R.paused == 1 ? KEY_ONE : KEY_RETURN;
-            waited = 0;
+            waited_key = 0;
         }
     } else {
-        waited = 0;
+        waited_key = 0;
     }
 }
 
@@ -309,6 +332,8 @@ int main(int argc, char **argv)
     trace = fopen(argv[2], "w");
     if (!trace)
         return 2;
+    if (getenv("SCENE_SHOTS"))
+        shots = fopen(getenv("SCENE_SHOTS"), "w");
     blob = load_or_die("scenes", &size);
     if (scene_load(blob)) {
         printf("scene_load failed\n");
@@ -331,13 +356,15 @@ int main(int argc, char **argv)
             cur_lang = lang;
             fprintf(trace, "scene %s %d\n", argv[i], lang);
             pending_key = -1;
-            waited = 0;
+            waited_key = 0;
             ev_seen = 0;
             left = scene_play(argv[i], lang, 0);
             fprintf(trace, "end %lu %d %d\n", (unsigned long)R.T, lang, left);
         }
     }
     fclose(trace);
+    if (shots)
+        fclose(shots);
     (void)cur_name;
     (void)cur_lang;
     (void)night_top;

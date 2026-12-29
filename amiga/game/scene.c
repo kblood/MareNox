@@ -21,13 +21,15 @@ enum { OP_MUSIC = 1, OP_PIC, OP_PART, OP_STARS, OP_SAY, OP_WAITKEY, OP_CHOOSE, O
 enum { FX_GLITCH, FX_FLASH, FX_SHAKE, FX_TINT, FX_SHADOW };
 #define EVSZ 24
 #define FIELD_MS 20                   /* one field of the PAL display: the scene's clock */
-#define DT_MAX 100                    /* ms: the most one frame may add (as pc/story.c) */
+#define DT_MAX 2000                   /* ms: the most one frame may add. A read ahead from the disk stops the picture, not the clock */
 #define MAX_PARTS 16
 #define MAX_FX 24
 #define MAX_TXT 40
 #define MAX_PART_FILES 8
 #define FACE_FILES 5
-#define FACE_BYTES 16384UL            /* four frames of 64 x 64 dots */
+#define FACE_BYTES 8192UL             /* four frames of 64 x 64 dots, each four planes (amiga/disk/assets.py) */
+#define FACE_FRAME 2048UL
+#define FACE_BUFS 2                   /* the face that talks and the one after it */
 #define FACE_Y 88
 #define CHOOSE_Y0 168                 /* the two answers, and the clicks that pick them */
 #define CHOOSE_Y1 184
@@ -43,8 +45,9 @@ static const int MOUTH[4] = {0, 1, 2, 1};
 static const nox_u8 *sts;
 static const nox_u8 *part_mem[MAX_PART_FILES];
 static int part_failed[MAX_PART_FILES];
-static nox_u8 *face_mem;
-static int face_id = -1;
+static nox_u8 *face_mem[FACE_BUFS];
+static int face_id[FACE_BUFS], face_now;     /* the faces in memory, and which of them is on the screen */
+static int face_failed[FACE_FILES];
 
 static unsigned long rd32(const nox_u8 *p)
 {
@@ -137,15 +140,28 @@ static const nox_u8 *part_get(unsigned long id)
     return part_mem[id];
 }
 
-/* the face (4 frames) in face_mem; 0 when it cannot be had */
+static int face_have(unsigned long id)
+{
+    int i;
+    for (i = 0; i < FACE_BUFS; i++)
+        if (face_id[i] == (int)id)
+            return i;
+    return -1;
+}
+
+/* the buffer with a face (4 frames), read when it is not in memory, over the one that is not on the screen; -1 when it cannot
+   be had */
 static int face_get(unsigned long id)
 {
     char name[10];
     unsigned long size = 0;
-    if (id >= FACE_FILES || !face_mem)
-        return 0;
-    if ((int)id == face_id)
-        return 1;
+    int i;
+    if (id >= FACE_FILES || face_failed[id])
+        return -1;
+    i = face_have(id);
+    if (i >= 0)
+        return i;
+    i = 1 - face_now;
     name[0] = 'f';
     name[1] = 'a';
     name[2] = 'c';
@@ -154,11 +170,13 @@ static int face_get(unsigned long id)
     name[5] = (char)('0' + (int)id / 10);
     name[6] = (char)('0' + (int)id % 10);
     name[7] = 0;
-    face_id = -1;
-    if (dk_load(name, face_mem, FACE_BYTES, &size) != 0)
-        return 0;
-    face_id = (int)id;
-    return 1;
+    face_id[i] = -1;
+    if (dk_load(name, face_mem[i], FACE_BYTES, &size) != 0) {
+        face_failed[id] = 1;
+        return -1;
+    }
+    face_id[i] = (int)id;
+    return i;
 }
 
 /* ---- the timeline and the clock (the state machine of pc/story.c) ---- */
@@ -404,7 +422,7 @@ static void state_at(unsigned long T, struct scn_state *s)
 struct fx_now {
     int flash, ntint, tint[MAX_FX];
     int shadow_a, shadow_b;
-    int dx, dy, move;
+    int dx, dy, move, torn;               /* torn: some of rowsh is not 0 */
     signed char rowsh[SP_PH];
 };
 
@@ -415,9 +433,7 @@ static void effects(const struct scn_state *s, unsigned long T, struct fx_now *f
     f->ntint = 0;
     f->shadow_a = f->shadow_b = 0;
     f->dx = f->dy = 0;
-    f->move = 0;
-    for (k = 0; k < SP_PH; k++)
-        f->rowsh[k] = 0;
+    f->move = f->torn = 0;
     for (k = 0; k < s->nfx; k++) {
         const nox_u8 *ee = s->fx[k];
         unsigned long et = rd32(ee + 4), ed = rd32(ee + 8), ddt;
@@ -442,6 +458,9 @@ static void effects(const struct scn_state *s, unsigned long T, struct fx_now *f
             f->flash = 1;
         } else if (kind == FX_GLITCH) {
             int n;
+            for (yy = 0; !f->torn && yy < SP_PH; yy++)
+                f->rowsh[yy] = 0;
+            f->torn = 1;
             rng_s = (T / 80UL) + et;
             for (n = 0; n < 5; n++) {
                 int ry = rng_n(SP_PH), rh = 1 + rng_n(6), rdx = rng_n(33) - 16;
@@ -481,17 +500,11 @@ static int centred(int len)
 /* one line of glyphs at x, y in a colour; the text stops at the right edge (as pc/story.c) */
 static void draw_line(int x, int y, const nox_u8 *s, int n, int colour)
 {
-    int k, r, c;
-    for (k = 0; k < n; k++) {
-        int x0 = x + CHAR_W * k;
-        const nox_u8 *rows;
-        if (x0 + CHAR_W > SCR_W)
+    int k;
+    for (k = 0; k < n; k++, x += CHAR_W) {
+        if (x + CHAR_W > SCR_W)
             break;
-        rows = txt_glyph(s[k]);
-        for (r = 0; r < 8; r++)
-            for (c = 0; c < 8; c++)
-                if ((rows[r] >> (7 - c)) & 1)
-                    sp_dot(x0 + c, y + r, colour);
+        sp_glyph(x, y, txt_glyph(s[k]), colour);
     }
 }
 
@@ -537,15 +550,10 @@ static void say_draw(const nox_u8 *e, unsigned long T)
         int show = left > 0 ? (left < (int)len ? left : (int)len) : 0, k;
         int x0 = centred((int)len);
         for (k = txt_shown[i]; k < show; k++) {
-            int x = x0 + CHAR_W * k, r, c;
-            const nox_u8 *rows;
+            int x = x0 + CHAR_W * k;
             if (x + CHAR_W > SCR_W)
                 break;
-            rows = txt_glyph(ln[k]);
-            for (r = 0; r < 8; r++)
-                for (c = 0; c < 8; c++)
-                    if ((rows[r] >> (7 - c)) & 1)
-                        sp_dot(x + c, slot[i] + r, SP_TXT_WHITE);
+            sp_glyph(x, slot[i], txt_glyph(ln[k]), SP_TXT_WHITE);
         }
         if (show > txt_shown[i])
             txt_shown[i] = show;
@@ -602,36 +610,43 @@ static void key_update(int want)
     draw_line(centred((int)n), SCR_TEXT_Y, s, (int)n, SP_TXT_LGREY);
 }
 
-/* ---- the overlays: stars, parts and the face, over the picture (their ground is saved by sp_ov_save) ---- */
+/* ---- the overlays: stars, parts and the face, over the picture (scene_pic.c saves their ground) ----
+   The parts and the face are listed first: when the list and the picture are those of the last frame, nothing is drawn. */
 
-static void draw_stars(const struct scn_state *s, unsigned long T, int dx, int dy)
+struct item {
+    short x, y, wb, h;
+    const nox_u8 *mask, *planes;
+};
+static struct item items[2][MAX_PARTS + 1];      /* this frame's and the last one's */
+static int n_items[2], items_now, items_old_ok;
+
+static int stars_on;                  /* 1 when the last frame has stars */
+static int waited;                    /* 1 when a frame had to wait for a disk read: the scene's clock leaves that out */
+
+static void add_item(int x, int y, int wb, int h, const nox_u8 *mask, const nox_u8 *planes)
 {
-    int nl = s->stars[1], layer, k;
-    unsigned long seed = rd32(s->stars + 8);
-    for (layer = 1; layer <= nl && layer <= 3; layer++) {
-        int count = layer == 1 ? 120 : layer == 2 ? 60 : 30;
-        int colour = SP_STAR_BASE + layer - 1;   /* palette entries 20 to 22: not faded */
-        unsigned long sd = seed + (unsigned long)layer * 7919UL;
-        for (k = 0; k < count; k++) {
-            int sx, sy;
-            sd = lcg(sd);
-            sx = (int)((sd >> 8) % 320UL);
-            sd = lcg(sd);
-            sy = (int)((sd >> 8) % (unsigned long)SP_PH);
-            if (layer == 2 && ((T + 130UL * (unsigned long)k) / 800UL) % 2UL)
-                continue;
-            if (layer == 3) {
-                sx = (sx - (int)(T / 1600UL)) % 320;
-                if (sx < 0)
-                    sx += 320;
-            }
-            if (sp_pic_dot(s->cur, sx >> 1, sy) == 0 && sp_ov_save(sx + dx, sy + dy, 1, 1))
-                sp_dot(sx + dx, sy + dy, colour);
-        }
-    }
+    struct item *t = &items[items_now][n_items[items_now]++];
+    t->x = (short)x;
+    t->y = (short)y;
+    t->wb = (short)wb;
+    t->h = (short)h;
+    t->mask = mask;
+    t->planes = planes;
 }
 
-static void draw_parts(const struct scn_state *s, unsigned long T, int dx, int dy)
+static int items_same(void)
+{
+    const struct item *a = items[0], *b = items[1];
+    int k;
+    if (!items_old_ok || n_items[0] != n_items[1])
+        return 0;
+    for (k = 0; k < n_items[0]; k++, a++, b++)
+        if (a->x != b->x || a->y != b->y || a->planes != b->planes)
+            return 0;
+    return 1;
+}
+
+static void list_parts(const struct scn_state *s, unsigned long T, int dx, int dy)
 {
     int k;
     for (k = 0; k < s->np; k++) {
@@ -639,9 +654,8 @@ static void draw_parts(const struct scn_state *s, unsigned long T, int dx, int d
         unsigned long pdur = rd32(pe + 20), pd = T - rd32(pe + 4), pid = rd32(pe + 8);
         unsigned long p12 = rd32(pe + 12), p16 = rd32(pe + 16);
         unsigned long x0 = p12 & 0xFFFFUL, y0 = p12 >> 16, x1 = p16 & 0xFFFFUL, y1 = p16 >> 16;
-        unsigned long x, y, nf, fw, fh, fr;
-        const nox_u8 *part, *data;
-        int px, py;
+        unsigned long x, y, nf, wb, fh;
+        const nox_u8 *part, *frame;
         if (pdur == 0) {
             x = pd > 0 ? x1 : x0;
             y = pd > 0 ? y1 : y0;
@@ -652,32 +666,25 @@ static void draw_parts(const struct scn_state *s, unsigned long T, int dx, int d
             x = (2UL * (x0 * (pdur - pd) + x1 * pd) + pdur) / (2UL * pdur);
             y = (2UL * (y0 * (pdur - pd) + y1 * pd) + pdur) / (2UL * pdur);
         }
+        if (pid < MAX_PART_FILES && !part_mem[pid] && !part_failed[pid])
+            waited = 1;
         part = part_get(pid);
         if (!part)
             continue;
         nf = rd32(part);
-        fw = rd32(part + 4);
+        wb = rd32(part + 4) >> 3;
         fh = rd32(part + 8);
-        if (!nf || !fw || !fh)
+        if (!nf || !wb || !fh)
             continue;
-        fr = (pd * 6UL / 1000UL) % nf;
-        data = part + 12 + fr * fw * fh;
-        if (!sp_ov_save((int)x + dx, (int)y + dy, (int)fw, (int)fh))
-            continue;
-        for (py = 0; py < (int)fh; py++)
-            for (px = 0; px < (int)fw; px++) {
-                nox_u8 v = data[py * (int)fw + px];
-                int gx = (int)x + px + dx, gy = (int)y + py + dy;
-                if (v != 255 && gx >= 0 && gx < SCR_W && gy >= 0 && gy < SP_PH)
-                    sp_dot(gx, gy, v & 15);
-            }
+        frame = part + 12 + (pd * 6UL / 1000UL) % nf * (5UL * wb * fh);      /* the mask, then the four planes */
+        add_item((int)x + dx, (int)y + dy, (int)wb, (int)fh, frame, frame + wb * fh);
     }
 }
 
-static void draw_face(const struct scn_state *s, unsigned long T, int dx, int dy)
+static void list_face(const struct scn_state *s, unsigned long T, int dx, int dy)
 {
     unsigned long fid = rd32(s->face + 8), idx;
-    int speak = 0, fx0, px, py;
+    int speak = 0, buf;
     if (s->say) {
         unsigned long st = rd32(s->say + 4), en = st + 40UL * rd32(s->say + 20);
         speak = st <= T && T < en;
@@ -686,37 +693,56 @@ static void draw_face(const struct scn_state *s, unsigned long T, int dx, int dy
         idx = (unsigned long)MOUTH[(T / 160UL) % 4UL];
     else
         idx = (T % 3700UL) < 120UL ? 3UL : 0UL;
-    if (!face_get(fid))
+    if (fid < FACE_FILES && face_have(fid) < 0 && !face_failed[fid]) {
+        waited = 1;
+        items_old_ok = 0;             /* the last frame's list may point into the buffer that is read over */
+    }
+    buf = face_get(fid);
+    if (buf < 0)
         return;
-    fx0 = s->face[1] == 0 ? 16 : 240;
-    if (!sp_ov_save(fx0 + dx, FACE_Y + dy, 64, 64))
-        return;
-    for (py = 0; py < 64; py++)
-        for (px = 0; px < 64; px++) {
-            int gx = fx0 + px + dx, gy = FACE_Y + py + dy;
-            if (gx >= 0 && gx < SCR_W && gy >= 0 && gy < SP_PH)
-                sp_dot(gx, gy, face_mem[idx * 4096UL + (unsigned long)py * 64 + (unsigned long)px] & 15);
-        }
+    face_now = buf;
+    add_item((s->face[1] == 0 ? 16 : 240) + dx, FACE_Y + dy, 8, 64, 0, face_mem[buf] + idx * FACE_FRAME);
 }
 
 /* ---- one frame ---- */
 
-/* The next picture is read ahead while the words stand (sp_prefetch): the scene's picture change waits for no disk. */
-static unsigned long pf_at = 0xFFFFFFFFUL;
+/* What comes next is read ahead while the words stand: the next picture, the next face and the parts, one file a call. The
+   scene's changes then wait for no disk. Returns 1 when it read something. */
+static const nox_u8 *pf_tl;           /* the timeline and the event from which all is in memory */
+static unsigned long pf_at;
 
-static void prefetch_next(void)
+static int read_ahead(void)
 {
     unsigned long i;
+    int pic = 0, face = 0;
+    if (pf_tl == R.tl && pf_at == R.ei)
+        return 0;
     for (i = R.ei; i < R.n; i++) {
         const nox_u8 *e = ev_at(i);
-        if (e[0] != OP_PIC)
-            continue;
-        if (i != pf_at) {
-            pf_at = i;
-            sp_prefetch((int)rd32(e + 8));
+        unsigned long id = rd32(e + 8);
+        if (e[0] == OP_PIC && !pic) {
+            pic = 1;
+            if (!sp_have((int)id)) {
+                sp_prefetch((int)id);
+                return 1;
+            }
+        } else if (e[0] == OP_FACE && !face) {
+            face = 1;
+            if (id < FACE_FILES && face_have(id) < 0 && !face_failed[id]) {
+                items_old_ok = 0;
+                face_get(id);
+                return 1;
+            }
+        } else if (e[0] == OP_PART) {
+            if (id < MAX_PART_FILES && !part_mem[id] && !part_failed[id]) {
+                part_get(id);
+                return 1;
+            }
         }
-        return;
     }
+    pf_tl = R.tl;
+    pf_at = R.ei;
+    return 0;
 }
 
 static void draw(void)
@@ -726,10 +752,9 @@ static void draw(void)
     struct sp_view v;
     struct sp_fx pf;
     unsigned long dt;
-    int k;
+    int k, twinkles;
 
     state_at(R.T, &s);
-    sp_ov_restore();
     effects(&s, R.T, &f);
     dt = R.T >= s.pt ? R.T - s.pt : 0;
 
@@ -742,19 +767,28 @@ static void draw(void)
     v.move = f.move;
     v.dy = f.dy;
     v.dxw = f.dx / 16;
-    v.rowsh = 0;
-    for (k = 0; k < SP_PH; k++)
-        if (f.rowsh[k]) {
-            v.rowsh = f.rowsh;
-            break;
-        }
-    sp_show(&v);
+    v.rowsh = f.torn ? f.rowsh : 0;
 
-    if (s.stars && s.stars[1] > 0)
-        draw_stars(&s, R.T, f.dx, f.dy);
-    draw_parts(&s, R.T, f.dx, f.dy);
+    items_now = !items_now;
+    n_items[items_now] = 0;
+    list_parts(&s, R.T, f.dx, f.dy);
     if (s.face)
-        draw_face(&s, R.T, f.dx, f.dy);
+        list_face(&s, R.T, f.dx, f.dy);
+    twinkles = s.stars && s.stars[1] > 0;
+    if (twinkles || stars_on || !items_same() || !sp_same(&v)) {
+        sp_ov_restore();
+        sp_show(&v);
+        if (twinkles) {
+            sp_stars_make(rd32(s.stars + 8), s.stars[1]);
+            sp_stars(s.cur, R.T, f.dx, f.dy);
+        }
+        for (k = 0; k < n_items[items_now]; k++) {
+            const struct item *t = &items[items_now][k];
+            sp_image(t->x, t->y, t->wb, t->h, t->mask, t->planes);
+        }
+        items_old_ok = 1;
+        stars_on = twinkles;
+    }
 
     text_update(&s, R.T);
     key_update(R.T < 6000 && R.paused != 1);
@@ -773,7 +807,6 @@ static void draw(void)
     pf.shadow_a = f.shadow_a;
     pf.shadow_b = f.shadow_b;
     sp_palette(&pf);
-    prefetch_next();
 }
 
 /* ---- the entry points ---- */
@@ -782,6 +815,7 @@ int scene_load(const nox_u8 *blob)
 {
     unsigned long size = 0;
     const nox_u8 *pal;
+    int i;
     if (!blob || blob[0] != 'S' || blob[1] != 'T' || blob[2] != 'S' || blob[3] != '1')
         return 1;
     pal = dk_file("palette8", &size);
@@ -790,16 +824,19 @@ int scene_load(const nox_u8 *blob)
     if (sp_start())
         return 1;
     sp_colours(pal);
-    face_mem = (nox_u8 *)dk_alloc(FACE_BYTES);
-    if (!face_mem)
-        return 1;
+    for (i = 0; i < FACE_BUFS; i++) {
+        face_mem[i] = (nox_u8 *)dk_alloc(FACE_BYTES);
+        face_id[i] = -1;
+        if (!face_mem[i])
+            return 1;
+    }
     sts = blob;
     return 0;
 }
 
 int scene_play(const char *name, int lang, int state)
 {
-    int chooses = 0, left = 0;
+    int chooses = 0, left = 0, read = 0;
     unsigned long last, now, dt, gap;
     const nox_u8 *tbl;
 
@@ -814,7 +851,9 @@ int scene_play(const char *name, int lang, int state)
     txt_pick = 0;
     txt_shown[0] = txt_shown[1] = txt_shown[2] = 0;
     key_shown = 0;
-    pf_at = 0xFFFFFFFFUL;
+    pf_tl = 0;
+    items_old_ok = 0;
+    stars_on = 0;
     scr_fill(0, TXT_TOP, SCR_W, SCR_H - TXT_TOP, SP_TXT_BG);
     R.tbl = tbl;
     R.chooses = chooses;
@@ -830,6 +869,10 @@ int scene_play(const char *name, int lang, int state)
     in_flush();
     go_to(0, 0);
     draw();
+    dk_hold(1);
+    while (read_ahead())                  /* before the clock starts: the next picture, the first faces, the parts */
+        ;
+    dk_hold(0);
     told[TELL_STATE] = (nox_u16)state;
     last = scr_fields();
     for (;;) {
@@ -837,7 +880,7 @@ int scene_play(const char *name, int lang, int state)
         ui_frame();
         now = scr_fields();
         gap = (now - last) & 0xFFFFFFUL;
-        if (gap > told[TELL_SCENE_GAP])
+        if (!read && gap > told[TELL_SCENE_GAP])
             told[TELL_SCENE_GAP] = (nox_u16)(gap > 0xFFFFUL ? 0xFFFFUL : gap);
         dt = gap * FIELD_MS;
         last = now;
@@ -862,9 +905,15 @@ int scene_play(const char *name, int lang, int state)
             break;
         if (in_left_press())
             click(in_x(), in_y());
+        waited = 0;
+        sp_waited();
         draw();
         if (R.done)
             break;
+        read = waited | sp_waited();
+        if (read)
+            last = scr_fields();          /* a change that had to wait for the disk is seen from its start */
+        read |= read_ahead();
     }
     told[TELL_STATE] = 0;
     tune_of(0xFFFFFFFFUL);
