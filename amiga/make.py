@@ -11,6 +11,7 @@
   python amiga/make.py check game <output of the test>
   python amiga/make.py check war-long <output of the test with war-long.orders (3000 ticks, the pointer moving)>
   python amiga/make.py check campaign <output of the test with campaign.orders>
+  python amiga/make.py check warui <output of the test with warui.orders (the war's boxes, English and Danish)>
   python amiga/make.py check input <output of the test with war-input.orders>
   python amiga/make.py check bench <part> <output of the test>
   python amiga/make.py check view <output of the test>
@@ -364,6 +365,10 @@ def make_adf(name, sources, defines, files=(), two=False):
                 entries.append((0, 0, 0, 0, 0, 0))
                 continue
             data, file_size, memory, base, stage, end = part
+            if two:                            # each part begins a track: an older AROS ROM reads a track in 0.7 s, not 0.3 s,
+                gap = -position % layout.TRACK # when the read began within one
+                images.append(b"\0" * gap)
+                position += gap
             entries.append((position, file_size, memory, base, stage, end))
             images.append(data.ljust(file_size, b"\0"))
             position += file_size
@@ -437,7 +442,7 @@ def game_sources(campaign, sound=False):
     stub = [HERE / "boot" / "nomem.s", OUT / "nomem_text.s"]
     common = [HERE / "boot" / "start.s", HERE / "boot" / "rt.c", HERE / "bench" / "tell.c", game / "screen.c",
               game / "input.c", game / "war.c", game / "hand.c", game / "setup.c", game / "panel.c", game / "minimap.c",
-              OUT / "warart.c"]
+              game / "mission_blob.c", game / "box.c", OUT / "warart.c"]
     if sound:
         common += [game / "sfx.c", game / "sfx_irq.s", HERE / "sound" / "music.c", OUT / "sound-bank" / "sound_data.c"]
     loader = [HERE / "disk" / name for name in ("loader.c", "floppy.c", "floppy_hw.c", "unpack.c", "unpack.s")]
@@ -577,8 +582,9 @@ def war_input_orders():
 
 
 TELL_STATE, TELL_LANG, TELL_BUSY = 60, 61, 62     # bench/tell.h
+TELL_LEAVE = 88                       # the leave box: 1 shown, 2 Leave, 3 Go on, 4 Esc (bench/tell.h)
 STATES = {"loading": 1, "title": 2, "sides": 3, "missions": 4, "story": 5, "goal": 6, "war": 7, "won": 8, "lost": 9,
-          "free": 10, "freewar": 11, "help": 12, "nomem": 13, "intro": 14, "task": 15}
+          "free": 10, "freewar": 11, "help": 12, "nomem": 13, "intro": 14, "task": 15, "end": 16}
 WAIT_STATE = 6000                  # pictures a wait may take for a state or a file (2 minutes at 50 a second)
 KEY_RUN = 10                       # pictures run after a key, so the screen can change before the next wait
 SETTLE = 30                        # pictures after a state for a stable capture
@@ -644,11 +650,45 @@ def campaign_orders():
             + leave_scene() + shot("next_task", 2, "task")  # that story is left: the task page
             + press("44") + shot("next_goal", 2, "goal")
             + press("44") + shot("next_war", 1, "war")
-            + press("45") + shot("missions_again", 6, "missions")  # Esc out of the war: the won mark
+            + press("45") + "told %d 1 6000\n" % TELL_LEAVE + press("4C") + press("44")
+            + "told %d 2 6000\n" % TELL_LEAVE + shot("missions_again", 6, "missions")  # Esc, Up, Return: Leave; the won mark
             + press("45") + shot("sides_again", 6, "sides")
             + press("45") + shot("title_again", 10, "title")
             + press("4D") + press("44") + shot("free", 6, "free")   # the free war's menu
             + press("45") + shot("title_end", 10, "title")
+            + "picture time 99\n")
+
+
+def warui_run(tag, lang):
+    """One language of the war's boxes on the campaign test (CAMP_TEST): Quorum 1, then its war. T gives the say box, Esc closes
+    it and asks to leave (the leave box), Return goes on. F1 is the test's loss: the end box, and Return (Try again) plays the same
+    war again. F2 is the test's win: the end box, Down and Return (To missions), the win's scene, then Esc twice to the title.
+    Amiga codes: T 14, Esc 45, Return 44, Down 4D, Up 4C, F1 50, F2 51. Language: tag 'en' or 'da' (in the picture names)."""
+    text = press("4C") * 3 if lang else ""          # from the Lang row (Down three times) back to the Campaign row
+    # the intro plays once, with the first mission of the run: the Danish pass goes from the missions to the story
+    states = ("sides", "missions") + (() if lang else ("intro",)) + ("story", "task", "goal", "war")
+    for state in states:
+        text += press("44") + wait_state(state)
+    text += press("14") + shot("say-" + tag, 2, "war")
+    text += press("45") + shot("leave-" + tag, 2, "war")
+    text += press("44") + "run 50\n"                # Return: Go on
+    text += press("50") + shot("lost-" + tag, 2, "end")
+    text += press("44") + "run 100\n"               # Try again: the same war once more
+    text += press("51") + shot("won-" + tag, 2, "end")
+    text += press("4D") + press("44") + wait_state("won") + press("44") + wait_state("missions")   # To missions
+    return text + press("45") + wait_state("sides") + press("45") + wait_state("title")
+
+
+def warui_orders():
+    """The war's boxes and tips on the campaign test (campaign-test.adf): the say box, the leave box, the end box of a loss and of
+    a win, in English and then Danish (the Lang row of the title, Down three times, Return). Each picture has colours at least as
+    asked (too few is a failure)."""
+    return ("# the war's boxes: each picture is taken when the screen is in its state (told word 60), with no file being read\n"
+            "told 0 %d %d\n" % (MARK0, WAIT_PICTURES)
+            + wait_state("title", 0) + "run 1\n"
+            + warui_run("en", 0)
+            + press("4D") * 3 + press("44") + shot("title-da", 10, "title", 1)
+            + warui_run("da", 1)
             + "picture time 99\n")
 
 
@@ -716,7 +756,7 @@ def gallery_orders():
             p += press("19") + f"told 68 0 {WAIT_STATE}\n"
             p += move_to(pos, 301, 156)
             p += shot(name + ("-da" if language else "-en"), 8, "freewar", language)
-            p += press("45") + wait_state("free")
+            p += press("45") + press("4C") + press("44") + wait_state("free")   # Esc, Up, Return: Leave
             at = 4
         p += press("45") + wait_state("title")
         if not language:
@@ -741,6 +781,7 @@ def mission_win_orders():
     for _ in range(3):
         p += click_at(pos, 259, 156)
     p += shot("gathering", 8, "war")
+    p += "told %d %d %d\n" % (TELL_STATE, STATES["end"], WAIT_PICTURES) + press("44")   # the end box: Next
     p += "told %d %d %d\n" % (TELL_STATE, STATES["won"], WAIT_PICTURES)
     return p + shot("quorum-1-won", 2, "won")
 
@@ -772,13 +813,13 @@ def player_orders():
         lines.append(keys("44") + "run 60\n" + gap + "picture %s-war-2 1\n" % side)
         lines.append(gap + "picture %s-war-3 1\n" % side)
         lines.append(gap + "picture %s-war-4 1\n" % side)
-        lines.append(keys("45") + "run 60\npicture %s-after-esc-missions 1\n" % side)   # Esc: war to missions
+        lines.append(keys("45") + keys("4C") + keys("44") + "run 60\npicture %s-after-esc-missions 1\n" % side)   # Esc, Up, Return: Leave
         lines.append(keys("45", 2) + "run 60\npicture %s-after-esc-title 1\n" % side)  # to the sides, to the title
     lines.append(keys("4D") + keys("44") + "run 60\npicture free-menu-da 1")          # Free war (row 1)
     lines.append(keys("4D", 4) + keys("44") + "run 60\npicture free-start-da 1")      # Start (row 4)
     for i in range(PLAYER_FREE):
         lines.append(gap + "picture free-war-%02d 1\n" % (i + 1))
-    lines.append(keys("45") + "run 60\npicture free-after-esc 1\n")
+    lines.append(keys("45") + keys("4C") + keys("44") + "run 60\npicture free-after-esc 1\n")
     lines.append("picture end 99")
     text = "".join(line if line.endswith("\n") else line + "\n" for line in lines)
     return "\n".join(line for line in text.split("\n") if line) + "\n"
@@ -881,6 +922,7 @@ def game():
     print("long war: %s, %d checksums for the test" % (long_adf.name, len(long_values)))
     (OUT / "war-input.orders").write_text(war_input_orders())
     (OUT / "campaign.orders").write_text(campaign_orders())
+    (OUT / "warui.orders").write_text(warui_orders())
     (OUT / "nomem.orders").write_text(nomem_orders())
     (OUT / "nomem-probe.orders").write_text(
         "run 250\npicture boot_05s 1\nrun 250\npicture boot_10s 1\n"
@@ -934,7 +976,7 @@ def sound():
 
 
 TITLE_GOAL = 25                    # seconds from power on to the title: the goal, reported as met or missed
-TITLE_LIMIT = 50                   # and what fails the test (it took 132 s once, 47 s now): bring it down as the start gets faster
+TITLE_LIMIT = 26                   # and what fails the test (132 s once, 24 s now): bring it down as the start gets faster
 
 
 def title_orders(limit):
@@ -1024,6 +1066,14 @@ def check_campaign(text):
     if float(title.group(1)) > TITLE_LIMIT:
         sys.exit("the title came at %s s, the limit is %d s" % (title.group(1), TITLE_LIMIT))
     print("campaign: title ready at %s s; menus, stories, task, goal, war and a win by the test key passed" % title.group(1))
+
+
+def check_warui(text):
+    """The war's boxes ran in English and Danish: no fault, the end of the test came, and every picture had its colours."""
+    short = [int(n) for n in re.findall(r"too few, at least (\d+) were asked for", text)]
+    if "fault:" in text or "of the Amiga in" not in text or "waited too long" in text or any(n != 99 for n in short):
+        sys.exit("the war's boxes test failed:\n" + text)
+    print("warui: say box, leave box, end boxes (lost and won) in English and Danish passed")
 
 
 def check_pictures(text, pictures):
@@ -1268,6 +1318,8 @@ def main(argv):
         return
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "campaign":
         return check_campaign(Path(argv[3]).read_text(errors="replace"))
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "warui":
+        return check_warui(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 5 and argv[2] == "bench":
         return check_bench(argv[3], Path(argv[4]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "nomem":

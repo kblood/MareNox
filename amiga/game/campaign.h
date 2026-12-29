@@ -9,6 +9,8 @@
 #define CAMP_LOST 0
 #define CAMP_WON 1
 #define CAMP_QUIT 2                  /* Esc in the war: back to the menus, nothing counted */
+#define CAMP_TO 3                    /* a won mission: To missions (back to the list) */
+#define CAMP_AGAIN 4                 /* a lost mission: Try again (the same war once more; campaign.c only) */
 
 /* The missions won, by side (0 Quorum, 1 Mandate, 2 Remnant) and number (0 to 5). Kept while the machine is on. */
 extern nox_u8 won[3][6];
@@ -26,9 +28,12 @@ const nox_u8 *camp_text(const nox_u8 *blob, int i, int lang, int *n);
 /* The number of words of a mission (the goal is the one after them). */
 int camp_count(const nox_u8 *blob);
 
-/* One war of a mission (seed: the rules' start), and one free war (the sides, the map 0 to 7, the computer's level 0 to 2).
-   Both play until the war is won or lost, or Esc (CAMP_QUIT). They start the rules and the picture. */
-int camp_mission_war(const nox_u8 *blob, nox_u16 seed);
+/* One mission: its war (seed: the rules' start), then the end box (Next, Try again, To missions, or Go on). idx: the mission's
+   number (side * 6 + k). Returns CAMP_WON (on to the next one), CAMP_TO, CAMP_LOST, or CAMP_QUIT (Esc, and Leave). */
+int camp_mission_war(const nox_u8 *blob, int idx, nox_u16 seed);
+
+/* One free war (the sides, the map 0 to 7, the computer's level 0 to 2), then its end box (Go on). Returns CAMP_WON, CAMP_LOST,
+   or CAMP_QUIT. */
 int camp_free_war(int side, int foe, int map, int level, nox_u16 seed);
 
 #endif

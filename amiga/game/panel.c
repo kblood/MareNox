@@ -124,6 +124,8 @@ static int hover_item = -1;
 static nox_u8 msg_txt[PN_MSG_N][PN_MSG_LEN];
 static int msg_len[PN_MSG_N];
 static nox_u16 msg_t[PN_MSG_N];
+static nox_u8 goal_txt[PNL_MSG_CHARS];   /* the mission's goal: the line above the messages (pnl_goal) */
+static int goal_len;
 static int msg_n;
 /* the last drawn state of each region: a hash; 0 means not drawn yet */
 static unsigned long sig_top_sand, sig_top_rest, sig_msg, sig_chosen, sig_tabs, sig_cell[PNL_CELLS];
@@ -241,6 +243,7 @@ int pnl_start(const struct pnl_setup *s)
     st.side_n = s->side_n;
     st.slot = s->slot;
     st.lang = s->lang;
+    goal_len = 0;
     if (!st.font) return 2;
     me = s->slot ? 1 : 0;
     lang = s->lang ? 1 : 0;
@@ -406,11 +409,65 @@ static int reason_line(nox_u8 *buf, int cap, int reason, int arg)
 }
 
 void pnl_msg(const nox_u8 *s, int n) { if (ready && s && n > 0) msg_put(s, n); }
+
+/* The goal of the mission (up to 40 letters): the top line of the message area, under the map, until it is set again. n 0:
+   none (a free war). */
+void pnl_goal(const nox_u8 *s, int n)
+{
+    int i;
+    if (n > PNL_MSG_CHARS) n = PNL_MSG_CHARS;
+    if (n < 0) n = 0;
+    for (i = 0; i < n; i++) goal_txt[i] = s[i];
+    goal_len = n;
+    sig_msg = (unsigned long)-1;
+}
 void pnl_msg_word(int id) { if (ready) msg_word(id); }
+
 
 /* ---- the core's state, read ---- */
 static int own_u(int u) { return u >= 0 && u < NOX_UNITS && u_kind[u] != NOX_NONE && NOX_USLOT(u) == me; }
 static int own_b(int b) { return b >= 0 && b < NOX_BLDS && b_kind[b] != NOX_NONE && NOX_BSLOT(b) == me; }
+
+/* ---- a free war's tip (the PC's advice): the first thing not yet done, on the message line; one tip every PN_TIP_GAP ticks
+   for the first PN_TIP_TICKS, and only while the last message is gone ---- */
+#define PN_TIP_TICKS 1200           /* 2 minutes */
+#define PN_TIP_GAP 300              /* 30 seconds */
+static int tip_on;
+static nox_u16 tip_t;
+
+void pnl_tip(int on)
+{
+    tip_on = on;
+    tip_t = nox_ticks();
+}
+
+void pnl_tip_tick(void)
+{
+    nox_u16 now = nox_ticks();
+    int u, k, nn = 0, own_col = 0, own_fight = 0, fight = -1;
+    const nox_u8 *name;
+
+    if (!ready || !tip_on || now >= PN_TIP_TICKS || (nox_u16)(now - tip_t) < PN_TIP_GAP) return;
+    if (msg_n && (nox_u16)(now - msg_t[msg_n - 1]) <= PN_MSG_KEEP) return;
+    tip_t = now;
+    for (u = 0; u < NOX_UNITS; u++) {
+        int r;
+        if (!own_u(u)) continue;
+        r = nox_u_role[u_kind[u]];
+        if (r == NOX_ROLE_COLLECTOR) own_col++;
+        else if (r == NOX_ROLE_FAST || r == NOX_ROLE_HEAVY || r == NOX_ROLE_LONG) own_fight++;
+    }
+    for (k = 0; k < NOX_NUNITS && fight < 0; k++) {
+        int r = nox_u_role[k];
+        if (nox_u_side[k] == g_side[me] && (r == NOX_ROLE_FAST || r == NOX_ROLE_HEAVY || r == NOX_ROLE_LONG)) fight = k;
+    }
+    if (own_col < 2) msg_word(AW_ADV_COLLECT);
+    else if (!g_made[me]) msg_word(AW_ADV_POWER);
+    else if (own_fight < 2 && fight >= 0) {
+        name = name_of(fight, &nn);
+        msg_fmt(AW_ADV_FIGHT, 0, name, nn);
+    }
+}
 static int is_auto(int u) { return u_kind[u] == NOX_U_MOTE || u_kind[u] == NOX_U_HAULER; }
 static int takes_order(int u) { return u_mode[u] != NOX_UNDER && u_mode[u] != NOX_FLY; }
 static int orderable(int u) { return u >= 0 && u < NOX_UNITS && sel[u] && own_u(u) && !is_auto(u) && takes_order(u); }
@@ -1254,6 +1311,11 @@ static void draw_msgs(pnl_canvas *cv)
             words = st.word(id, lang, &n);
         }
     }
+    /* the power that is short shows in red when nothing else is on the line (the PC's band) */
+    if (!words && g_used[me] > g_made[me]) {
+        words = st.word(AW_POWER_SHORT, lang, &n);
+        colour = PC_RED1;
+    }
     if (words && n) {
         sig = (unsigned long)colour;
         for (i = 0; i < n; i++)
@@ -1261,8 +1323,14 @@ static void draw_msgs(pnl_canvas *cv)
     }
     if (!fresh(sig, &sig_msg)) return;
     pnl_fill(cv, 0, PNL_MSG_Y, PNL_SCR_W, 16, PC_BLACK);
-    if (words && n)
+    if (goal_len) {
+        /* the goal stays on the top line of the message area; one line of messages under it */
+        pnl_text(cv, 4, PNL_MSG_Y, goal_txt, goal_len, PC_WHITE);
+        if (words && n)
+            wrap(cv, 4, PNL_MSG_Y + 8, words, n, PNL_MSG_CHARS - 1, 1, colour);
+    } else if (words && n) {
         wrap(cv, 4, PNL_MSG_Y, words, n, PNL_MSG_CHARS - 1, PNL_MSG_LINES, colour);
+    }
 }
 
 static void draw_chosen(pnl_canvas *cv)

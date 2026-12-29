@@ -24,6 +24,10 @@ static nox_u8 mm_over[NOX_TILES];
 #define OVER_MAX 512
 static nox_u16 over_list[OVER_MAX];
 static int over_n, over_full;
+/* the goal's places (mm_places): a dot in green, one for a place to keep in red; drawn while show is on (the blink) */
+#define MM_PLACES 16
+static int pl_n, pl_show;
+static int pl_x[MM_PLACES], pl_y[MM_PLACES], pl_lose[MM_PLACES];
 static unsigned long shadow[MM_DOTS][ROW_LONGS];
 static int next_row;
 
@@ -31,6 +35,15 @@ void mm_reset(void)
 {
     fill_bytes(shadow, 0xFF, sizeof shadow);
     next_row = 0;
+}
+
+void mm_places(int n, const int *x, const int *y, const int *lose, int show)
+{
+    int i;
+    pl_n = n > MM_PLACES ? MM_PLACES : n;
+    for (i = 0; i < pl_n; i++)
+        pl_x[i] = x[i], pl_y[i] = y[i], pl_lose[i] = lose[i];
+    pl_show = show;
 }
 
 void mm_tile_at(int px, int py, int *tx, int *ty)
@@ -93,6 +106,11 @@ static void overlay(int slot)
             }
         }
     }
+    if (pl_show) {
+        for (i = 0; i < pl_n; i++)
+            if (pl_x[i] >= 0 && pl_x[i] < NOX_W && pl_y[i] >= 0 && pl_y[i] < NOX_W)
+                over_put(NOX_TILE(pl_x[i], pl_y[i]), pl_lose[i] ? 6 : 5);
+    }
 }
 
 /* the colour of a dot: the window's frame in white; what stands there; else the ground, dim where it was seen once and
@@ -106,6 +124,8 @@ static int colour_of(int fogv, int tile)
     if (over == 2) return PC_RED1;
     if (over == 3) return PC_WHITE;
     if (over == 4) return PC_RED0;
+    if (over == 5) return PC_GREEN1;
+    if (over == 6) return PC_RED1;
     if (fogv == 1) return PC_DUST0;
     g = m_ground[tile] & 7;
     if (g > 6) g = 0;

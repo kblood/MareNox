@@ -259,6 +259,11 @@ void nox_floppy_idle(void)
     motor_running = 0;
 }
 
+void nox_floppy_spinning(void)
+{
+    motor_running = 1;
+}
+
 /* The reader for the loader: track t (cylinder t / 2, head t % 2) decoded into out. The drive is switched on for the call
    and off after it. Returns 0 when all eleven sectors are good, -1 otherwise. */
 int nox_floppy_track(unsigned long track, unsigned char *out)

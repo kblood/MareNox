@@ -161,9 +161,31 @@ void scr_on(void)
     REG(DMACON) = SCREEN_DMA;
 }
 
+/* n bytes from m get the value's bits (all of them 0, or all 1): by longs, as a byte takes a 68000 as long as a long. */
+static void fill_bytes(nox_u8 *m, int n, unsigned long value)
+{
+    unsigned long *l;
+
+    if (n > 0 && ((unsigned long)m & 1)) {
+        *m++ = (nox_u8)value;
+        n--;
+    }
+    for (l = (unsigned long *)m; n >= 16; n -= 16) {
+        *l++ = value;
+        *l++ = value;
+        *l++ = value;
+        *l++ = value;
+    }
+    for (; n >= 4; n -= 4)
+        *l++ = value;
+    for (m = (nox_u8 *)l; n > 0; n--)
+        *m++ = (nox_u8)value;
+}
+
 void scr_fill(int x, int y, int w, int h, int colour)
 {
-    int p, line, xb0, xb1, b, x1 = x + w - 1, y1 = y + h - 1;
+    int p, line, xb0, xb1, x1 = x + w - 1, y1 = y + h - 1;
+    nox_u8 first, last;
 
     blit_idle();
     if (x < 0)
@@ -178,22 +200,18 @@ void scr_fill(int x, int y, int w, int h, int colour)
         return;
     xb0 = x >> 3;
     xb1 = x1 >> 3;
+    first = (nox_u8)(0xFF >> (x & 7));               /* the dots of the first and the last byte that are filled */
+    last = (nox_u8)(0xFF << (7 - (x1 & 7)));
+    if (xb0 == xb1)
+        first = last = (nox_u8)(first & last);
     for (p = 0; p < SCR_PLANES; p++) {
-        nox_u8 *m = bytes_of(p);
-        int on = (colour >> p) & 1;
-        for (line = y; line <= y1; line++) {
-            nox_u8 *row = m + line * 2 * SCR_ROW_WORDS;
-            for (b = xb0; b <= xb1; b++) {
-                nox_u8 mask = 0xFF;
-                if (b == xb0)
-                    mask &= (nox_u8)(0xFF >> (x & 7));
-                if (b == xb1)
-                    mask &= (nox_u8)(0xFF << (7 - (x1 & 7)));
-                if (on)
-                    row[b] |= mask;
-                else
-                    row[b] &= (nox_u8)~mask;
-            }
+        nox_u8 *row = bytes_of(p) + y * 2 * SCR_ROW_WORDS;
+        nox_u8 on = (nox_u8)((colour >> p) & 1 ? 0xFF : 0);
+        unsigned long value = on ? 0xFFFFFFFFUL : 0;
+        for (line = y; line <= y1; line++, row += 2 * SCR_ROW_WORDS) {
+            row[xb0] = (nox_u8)((row[xb0] & (nox_u8)~first) | (on & first));
+            row[xb1] = (nox_u8)((row[xb1] & (nox_u8)~last) | (on & last));
+            fill_bytes(row + xb0 + 1, xb1 - xb0 - 1, value);
         }
     }
 }

@@ -220,7 +220,7 @@ static void play_from(int side, int k)
         ui_clear_text();
         if (s && ui_page(s, n, ST_GOAL))
             return;
-        r = camp_mission_war(blob, (nox_u16)scr_frames());
+        r = camp_mission_war(blob, side * 6 + k, (nox_u16)scr_frames());
         full_paint = 1;
         menu_screen();
         if (r == CAMP_QUIT)
@@ -234,6 +234,8 @@ static void play_from(int side, int k)
         sfx_tune(VICTORY[side]);
         scene_name(name, "win", SIDE_KEY[side]);
         scene(name, ST_WON);
+        if (r == CAMP_TO)
+            return;
         if (k == 5) {
             scene_name(name, "end", SIDE_KEY[side]);
             scene(name, ST_STORY);
@@ -411,8 +413,7 @@ int main(void)
     pal[4] = 0x000F;
     pal[5] = 0x0FF0;
     pal[6] = 0x0F0F;
-    scr_palette(pal, 0);
-    scr_fill(0, 0, SCR_W, SCR_H, 0);
+    scr_palette(pal, 0);             /* scr_start has cleared the screen */
     scr_on();
     told[TELL_STATE] = ST_LOADING;
     if (!load_all())

@@ -267,7 +267,7 @@ static int menu(const char *head, const char *const *rows, const char *const *ta
 /* the title picture behind the menus: the intro's first picture as the story draws it */
 static void backdrop(void)
 {
-    if (story_still("intro", lang, 0, 2400)) box(0, 0, SCR_W, SCR_H, MN_BACK);
+    if (story_backdrop("intro", lang, 0, 2400)) box(0, 0, SCR_W, SCR_H, MN_BACK);
     memcpy(back, scr, sizeof back);
 }
 

@@ -17,6 +17,9 @@ void mm_reset(void);
    cam_x, cam_y: the map window's corner in tiles (its frame is drawn). Only the dots that changed are written. */
 void mm_frame(pnl_canvas *cv, int slot, int rows, int cam_x, int cam_y);
 
+/* The goal's places (n of them, at most 16: x, y, and 1 for a place to keep, 0 for a goal) drawn as dots while show is 1 (the
+   blink of the war). The caller says the minimap must be renewed when show changes. */
+void mm_places(int n, const int *x, const int *y, const int *lose, int show);
 /* A dot of the minimap (px, py from the minimap's corner) as a tile: a click on the minimap. */
 void mm_tile_at(int px, int py, int *tx, int *ty);
 
