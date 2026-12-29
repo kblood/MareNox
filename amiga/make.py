@@ -1026,7 +1026,8 @@ def game():
                                       packed, two=True, saving=True)
     print("campaign test: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     adf, file_size, memory = make_adf("play-test", game_sources(True, sound=True),
-                                      ["-DPLAY_TEST", "-DNOX_MISSIONS", "-DNOX_SAVE_WRITE", "-DNOX_SAVE", *sound_flags], packed, two=True, saving=True)
+                                      ["-DPLAY_TEST", "-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DNOX_SAVE_WRITE", "-DNOX_SAVE", *sound_flags],
+                                      packed, two=True, saving=True)   # the war's pictures come from the disk, as in the shipped game (about 36 KB of chip memory)
     print("play test: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(True, sound=True),
                                       ["-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DNOX_SAVE_WRITE", "-DNOX_SAVE", *sound_flags],

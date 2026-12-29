@@ -330,10 +330,19 @@ int dk_war_load(const WarSave *info, const nox_u8 *rules)
     return SAVE_OK;
 }
 
+static unsigned long war_writes;     /* the war saves tried so far (dk_war_writes) */
+
+unsigned long dk_war_writes(void)
+{
+    return war_writes;
+}
+
 int dk_war_write(int slot, const WarSave *info, int force)
 {
     WarSaveDisk disk;
-    int r = open_war_disk(&disk);
+    int r;
+    war_writes++;                    /* counted before the write: a save that fails may still have changed the disk */
+    r = open_war_disk(&disk);
     if (r == SAVE_OK)
         r = war_save_write(&disk, slot, info, war_bytes, fill_war, force);
     progress_done();

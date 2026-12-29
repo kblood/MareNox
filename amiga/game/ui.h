@@ -25,6 +25,10 @@ void ui_frame(void);
    Left or Right is pressed on a row; *at is the row then. Returns one of the UI_ codes. */
 int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state);
 
+/* ui_menu, and after it has drawn the rows (before it waits) once: after() (0: none) may read the disk meanwhile. Keys and
+   clicks that come meanwhile are kept. When after() returns 1 it has changed the rows, and they are drawn again. */
+int ui_menu_after(const struct ui_row *rows, int count, int *at, int y, int state, int (*after)(void));
+
 /* Waits until a key or a click, for at least frames pictures (0: no minimum). Returns 1 when one came. */
 int ui_wait(unsigned long frames);
 
