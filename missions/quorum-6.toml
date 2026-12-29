@@ -115,8 +115,8 @@ da = "Kerne A står, når uret er nul."
 en = "Core A is down.|The count closes without us.|Tally has no more to say."
 da = "Kerne A er nede.|Tællingen lukkes uden os.|Optælleren har intet mere at sige."
 [say.start]
-en = "Stand the army in the middle.|We count 450 for, 450 against.|Core A holds the signal. Keep it."
-da = "Vi tæller 450 for, 450 imod.|Kerne A holder signalet. Hold det.|Hæren står midt på marken."
+en = "Army: ten tiles south of Core A.|Power comes from petals by day.|Core A holds the signal. Keep it."
+da = "Hær: ti felter syd for Kerne A.|Strøm kommer fra solblade om dagen.|Kerne A holder signalet. Hold det."
 [say.ridge]
 en = "The Mandate comes up the ridge.|Two bulwarks and four troopers.|They count the core."
 da = "Mandatet kommer op ad ryggen.|To bolværker og fire astronauter.|De tæller kernen."
