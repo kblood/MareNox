@@ -110,7 +110,7 @@ static void place(u8 b, u8 on)
 
 static u8 sig_of(u8 kind)
 {
-    return kind == NOX_B_CORE ? (u8)(10 >> NOX_FS) : kind == NOX_B_MAST ? (u8)(8 >> NOX_FS) : 0;
+    return kind == NOX_B_CORE ? SIG_CELLS(10) : kind == NOX_B_MAST ? SIG_CELLS(8) : 0;
 }
 
 static void done(u8 b)
@@ -123,7 +123,7 @@ static void done(u8 b)
     if (sig_of(k)) {
         sig_disc(NOX_CELL(b_x[b] + 1, b_y[b]), sig_of(k), 1);
     }
-    if (k == NOX_B_HIVE || k == NOX_B_REFINERY || k == NOX_B_MINEHEAD) {
+    if (k == NOX_B_HIVE || k == NOX_B_REFINERY || k == NOX_B_MINEHEAD || k == NOX_B_CORE) {
         x = b_x[b];
         y = b_y[b];
         if (sand_near(x, y, 1, NOX_W / 2, &x, &y)) {
@@ -482,8 +482,9 @@ nox_u8 nox_can_build(nox_u8 kind, nox_u8 x, nox_u8 y)
     t = NOX_TILE(x, y);
     for (j = 0; j < h; j++) {
         for (i = 0; i < w; i++) {
+            /* the ground type is bits 0..2; a mine (bit 3) on sand or dark ground does not make it buildable */
             g = m_ground[t + i];
-            if (m_occ[t + i] || (g & SHUT_WALK) || g == NOX_G_SAND || g == NOX_G_DARK) {
+            if (m_occ[t + i] || (g & SHUT_WALK) || (g & 7) == NOX_G_SAND || (g & 7) == NOX_G_DARK) {
                 return 0;
             }
         }
