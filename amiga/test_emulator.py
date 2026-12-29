@@ -12,7 +12,7 @@ HOME = Path.home()
 sys.path.insert(0, str(HOME / "rust-amiga" / "bare" / "test"))
 import emulate
 from make import MARK0, WAIT_PICTURES, click_at, leave_scene, move_to, press, wait_state
-from layout import SAVE_TRACK, TRACK
+from layout import BOOT, DIRECTORY, DISK, SAVE_TRACK, SECTOR, TRACK, read_directory
 
 BUILT = Path("amiga/built")
 OUT = Path("test-results/amiga")
@@ -149,8 +149,19 @@ def save_orders():
                + "picture continue 1\n" + press("44") + "told 92 2 800\n" + enter_war + "picture continued-war 1\n")
     protected = (settings + "out\nin protected.adf protected\nrun 120\n" + press("45")
                  + "told 60 17 800\nword 91 3\nword 89 0\npicture protected 1\n"
-                 + press("4D") + press("44") + wait_state("title", 1) + "word 89 0\n")
-    for name, orders in (("save-first", first), ("save-restart", restart), ("save-protected", protected)):
+                 + press("4D") + press("44") + wait_state("title", 1) + "word 89 0\ndisk protected-after.adf\n")
+    damaged = (wait_state("title", 1) + "word 90 1\nword 84 6\n" + press("4D") * 5 + "word 63 4\n"
+               + "picture older-copy 1\n")
+    media = (settings + "out\nrun 120\n" + press("45") + "told 60 17 800\nword 91 1\npicture no-disk 1\n"
+             + "in wrong.adf\nrun 120\n" + press("44") + "told 91 2 800\nword 60 17\npicture wrong-disk 1\n"
+             + press("4D") + press("44") + wait_state("title", 1) + "word 89 0\n")
+    art = (wait_state("title", 0) + press("44") + wait_state("sides") + press("44") + wait_state("missions")
+           + press("44") + wait_state("intro") + leave_scene() + wait_state("story") + leave_scene()
+           + "told 60 17 2000\npicture art-error 1\nout\nin clean.adf\nrun 120\n" + press("44")
+           + wait_state("task") + press("44") + wait_state("goal") + press("44") + wait_state("war")
+           + "picture recovered-war 1\n")
+    for name, orders in (("save-first", first), ("save-restart", restart), ("save-protected", protected),
+                         ("save-damaged", damaged), ("save-media", media), ("art-retry", art)):
         (BUILT / f"{name}.orders").write_text(orders)
 
 
@@ -165,7 +176,39 @@ def save_reboot(roms, config):
     if len(changed) != len(original) or changed[:at] != original[:at] or changed == original:
         return f"save-restart-{config}", False, "the exported disk did not change solely on the save track"
     name, ok, second = run(roms, config, "save-restart", "campaign-test", "save-restart", ["save-restart"], image=saved)
-    return name, ok, report + "The export changed only track 159.\n" + second
+    result = report + "The export changed only track 159.\n" + second
+    if ok and config == "a500-1mb":
+        torn = bytearray(changed)
+        torn[at + 7 * SECTOR + 508] ^= 1       # checksum of copy two, written for the win
+        damaged = saved.with_name("damaged-checksum.adf")
+        damaged.write_bytes(torn)
+        _, ok, third = run(roms, config, "save-damaged", "campaign-test", "save-damaged", ["save-damaged"], image=damaged)
+        result += third
+    return name, ok, result
+
+
+def save_protected(roms, config):
+    name, ok, report = run(roms, config, "save-protected", "campaign-test", "save-protected", ["save-protected"])
+    if ok:
+        folder = OUT / name
+        after = folder / "protected-after.adf"
+        if not after.exists() or after.read_bytes() != (folder / "protected.adf").read_bytes():
+            return name, False, "the protected disk changed"
+    return name, ok, report
+
+
+def art_retry(roms):
+    folder = OUT / "art-retry-a500-1mb"
+    folder.mkdir(parents=True, exist_ok=True)
+    clean = folder / "clean.adf"
+    shutil.copyfile(BUILT / "mare-nox-amiga.adf", clean)
+    damaged = bytearray(clean.read_bytes())
+    at, size = next((at, size) for name, at, size, _, _ in read_directory(damaged[BOOT:BOOT + DIRECTORY])
+                    if name == "art-bld_planes")
+    damaged[at:at + size] = b"\xff" * size
+    image = folder / "art-error.adf"
+    image.write_bytes(damaged)
+    return run(roms, "a500-1mb", "art-retry", "mare-nox-amiga", "art-retry", ["art-retry"], image=image)
 
 
 def main():
@@ -176,11 +219,14 @@ def main():
         out = OUT / f"save-protected-{config}"
         out.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(BUILT / "campaign-test.adf", out / "protected.adf")
+    out = OUT / "save-media-a500-1mb"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "wrong.adf").write_bytes(bytes(DISK))
     cases = []
     cases += [(config, "war", "war-check", "war", ["game"]) for config in (*DEFAULT, "a500-1mb")]
     cases += [(config, "input", "war-check", "war-input", ["input"]) for config in DEFAULT]
     cases += [(config, "campaign", "campaign-test", "campaign", ["campaign"]) for config in ("a500-1mb", "aga")]
-    cases += [(config, "save-protected", "campaign-test", "save-protected", ["save-protected"]) for config in ("a500-1mb", "aga")]
+    cases += [("a500-1mb", "save-media", "campaign-test", "save-media", ["save-media"])]
     cases += [("a500-1mb", "warui", "campaign-test", "warui", ["warui"])]
     cases += [("a500-1mb", f"war-profile-{units}", f"war-profile-{units}", f"war-profile-{units}",
                ["profile", str(units)]) for units in (20, 40)]
@@ -218,6 +264,8 @@ def main():
             emulate.mended(rom, roms)
         with ThreadPoolExecutor(max_workers=4) as pool:
             jobs = [pool.submit(save_reboot, roms, config) for config in ("a500-1mb", "aga")]
+            jobs += [pool.submit(save_protected, roms, config) for config in ("a500-1mb", "aga")]
+            jobs.append(pool.submit(art_retry, roms))
             jobs += [pool.submit(run, roms, *case) for case in cases]
             for job in as_completed(jobs):
                 name, passed, report = job.result()

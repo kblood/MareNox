@@ -1355,9 +1355,12 @@ def main(argv):
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "player":
         return check_player(Path(argv[3]).read_text(errors="replace"))
     save_checks = {
+        "art-retry": (["art-error", "recovered-war"], "disk: replacing a damaged art file let the same briefing enter the war"),
         "save-first": (["saved"], "save: settings and a mission win wrote two copies"),
         "save-restart": (["continue", "continued-war"], "save: cold boot restored Danish, sound level 6 and Quorum 2 through Continue"),
         "save-protected": (["protected"], "save: the protected disk was refused and the player went on without saving"),
+        "save-damaged": (["older-copy"], "save: a bad checksum restored the earlier settings without the later mission win"),
+        "save-media": (["no-disk", "wrong-disk"], "save: an empty drive and the wrong disk were refused"),
     }
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] in save_checks:
         pictures, message = save_checks[argv[2]]

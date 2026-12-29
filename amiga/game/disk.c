@@ -21,6 +21,12 @@ int (*dk_retry)(int error);
 void dk_clear_error(void) { file_error = 0; }
 int dk_error(void) { return file_error; }
 
+void dk_retry_disk(void)
+{
+    nox_load_use(nox_floppy_track);
+    dk_clear_error();
+}
+
 static void record_error(int status)
 {
     if (status)

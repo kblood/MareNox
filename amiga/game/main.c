@@ -145,7 +145,10 @@ static int disk_problem(int status, int saving)
     row_word(&rows[0], AW_M_RETRY, 1);
     row_word(&rows[1], saving ? AW_DK_SKIP_SAVE : AW_M_GO_ON, 1);
     told[TELL_DISK_ERROR] = (nox_u16)status;
-    return ui_menu(rows, 2, &at, 196, ST_DISK_ERROR) == UI_CHOSEN && at == 0;
+    if (ui_menu(rows, 2, &at, 196, ST_DISK_ERROR) != UI_CHOSEN || at != 0)
+        return 0;
+    dk_retry_disk();
+    return 1;
 }
 
 static void save_progress(void)

@@ -28,6 +28,8 @@ const nox_u8 *dk_file(const char *name, unsigned long *size);
 /* A group of asset reads uses a sticky error until the caller starts the next group. */
 void dk_clear_error(void);
 int dk_error(void);
+/* A retry may follow a disk swap. Read the directory and track again. */
+void dk_retry_disk(void);
 /* A scene can offer a retry before its reader stores a failed file. */
 extern int (*dk_retry)(int error);
 
