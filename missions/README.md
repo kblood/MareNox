@@ -11,7 +11,7 @@ A mission is good when: nobody who does nothing wins it; its `play` wins it with
 
 ```toml
 foe = "mandate"            # the enemy. third = true: things of the third side may come too, on the enemy's side
-night = 0                  # rows of the night at the start, 0-43; it moves a tile north every 8 s and 13 rows are dark; row y is dark
+night = 0                  # rows of the night at the start, 0-43; it moves a tile north every 8 s and 12 rows are dark; row y is dark
                            # while 0 <= night + y - 32 < 12 (of 44)
 sand = 400                 # ours; also helium, foe_sand, foe_helium. In steps of 10 and 4
 clock = 720                # seconds the player sees count down; 0: none. In steps of 8. It ends nothing: say so in win or lose

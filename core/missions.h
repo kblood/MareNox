@@ -793,7 +793,7 @@ static const nox_u8 msn_map_remnant_6[256] = {
 static const char *const msn_words_remnant_6[] = {
     "Build an army first.|Keep the ring's three places clear.|When the ship is over: one minute.", "Byg en h\303\246r f\303\270rst.|Hold ringens tre pladser fri.|N\303\245r skibet er over: et minut.",
     "The three places are ours.|The names are read.", "De tre pladser er vores.|Navnene er l\303\246st op.",
-    "The Mandate stands on the ring.|Or the minehead has fallen.|The names are not read.", "Mandatet st\303\245r p\303\245 ringen.|Eller minen er faldet.|Navnene bliver ikke l\303\246st.",
+    "The minehead fell, or time ran out.|The names are not read.", "Minen er faldet, eller tiden er ude.|Navnene bliver ikke l\303\246st.",
     "The ship is on the radar.|It is empty, and it is coming.", "Skibet er p\303\245 radaren.|Det er tomt, og det kommer.",
     "Mandate troopers come up here.|We have three places. Hold them.", "Mandatets astronauter kommer op.|Vi har tre pladser. Hold dem.",
     "A stone hits place 2 in 20 seconds.|Move your units off place 2.", "Om 20 sekunder rammer en sten|plads 2. Flyt dine fra den.",

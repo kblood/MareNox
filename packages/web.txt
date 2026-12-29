@@ -5,7 +5,8 @@ ENGLISH
 
 What it needs
   A current browser (Chrome, Edge, Firefox or Safari) with WebAssembly.
-  No install and no server: the game is one page.
+  No install: the game is one page. Only the recorded tunes need a
+  small server (see Start).
   Not tested in your browser. Our tests run the page in headless Chromium
   at set screen sizes.
 
@@ -27,7 +28,7 @@ Keys and mouse
   Right button     send the chosen units there, or let go of the choice
   Mouse wheel      zoom
   Edge of screen, arrows, W A S D, middle drag   scroll the map
-  Ctrl+1 to 9      make a control group; 1 to 9 call it, twice centres it
+  Ctrl+1 to 9      store a control group; 1 to 9 call it, twice centres it
   P                pause
   Esc              let go of a choice. The Menu button leaves the war.
   Space            look at the last alarm
@@ -53,7 +54,8 @@ DANSK
 
 Hvad det kræver
   En nyere browser (Chrome, Edge, Firefox eller Safari) med WebAssembly.
-  Ingen installation og ingen server: spillet er én side.
+  Ingen installation: spillet er én side. Kun de indspillede melodier
+  kræver en lille server (se Start).
   Ikke testet i din browser. Vores tests kører siden i en browser uden
   skærm (Chromium) ved faste skærmstørrelser.
 
@@ -75,7 +77,7 @@ Taster og mus
   Højre knap       send de valgte derhen, eller slip valget
   Musehjulet       zoom
   Skærmkanten, piletaster, W A S D, midterknap-træk   flytter kortet
-  Ctrl+1 til 9     laver en gruppe; 1 til 9 kalder den, to gange centrerer
+  Ctrl+1 til 9     gemmer en gruppe; 1 til 9 kalder den, to gange centrerer
   P                pause
   Esc              slipper et valg. Menu-knappen forlader krigen.
   Mellemrum        ser på det sidste alarm

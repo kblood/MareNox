@@ -210,8 +210,8 @@ en = "The three places are ours.|The names are read."
 da = "De tre pladser er vores.|Navnene er læst op."
 
 [lost]
-en = "The Mandate stands on the ring.|Or the minehead has fallen.|The names are not read."
-da = "Mandatet står på ringen.|Eller minen er faldet.|Navnene bliver ikke læst."
+en = "The minehead fell, or time ran out.|The names are not read."
+da = "Minen er faldet, eller tiden er ude.|Navnene bliver ikke læst."
 
 [say.ship]
 en = "The ship is on the radar.|It is empty, and it is coming."
