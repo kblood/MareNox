@@ -569,8 +569,7 @@ static void place_at(int x, int y)
         effect(SFX_PLACE, 255);
         return;
     }
-    msg_add(reason_text(r, arg));
-    effect(SFX_NO, 255);
+    effect(SFX_NO, 255);                                /* the red line at the bottom says why, as long as the pointer is there */
 }
 
 /* the Deep Hammer's lines: 8 tiles north, east, south or west from one of our finished shafts, as the core counts them */
