@@ -133,8 +133,7 @@ void scr_start(void)
         copper[NIGHT_WORD + 2 * i + 1] = 0;
         copper[LOWER_DAY_WORD + 2 * i + 1] = 0;
     }
-    set_top(SCR_BAND_MAX);
-    set_bottom(SCR_BAND_MAX);
+    scr_night(0, 0);
     copper[END_WAIT] = 0xFFFF;
     copper[END_WAIT + 1] = 0xFFFE;
     REG(BPLCON0) = 0x5200;            /* five planes, colour */
@@ -171,10 +170,12 @@ void scr_night(int top, int bottom)
         top = SCR_BAND_MAX;
     if (bottom > SCR_BAND_MAX)
         bottom = SCR_BAND_MAX;
-    if (bottom < top)
-        bottom = top;
-    set_top(top);
+    if (bottom <= top) {                /* no band: the list ends here. Two waits for one line would show the night's colours */
+        copper[TOP_WAIT] = 0xFFFF;      /* for a line, the time the copper takes to write them and the day's again */
+        return;
+    }
     set_bottom(bottom);
+    set_top(top);
 }
 
 void scr_hide_pointer(void)
