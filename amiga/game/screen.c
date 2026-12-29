@@ -221,30 +221,36 @@ void scr_picture(const nox_u8 *file)
 
 void scr_logo(const nox_u8 *file, int x0, int y0)
 {
-    int i, j, p, w = (file[0] << 8) | file[1], h = (file[2] << 8) | file[3];
+    /* the dots of value v are colour 15 + v: a byte for each of the planes 0 to 3; a dot that is not 0 is set in plane 4 */
+    static const unsigned long bits[6] = {0UL, 0UL, 0x01000000UL, 0x00010000UL, 0x01010000UL, 0x00000100UL};
+    int i, j, k, w = (file[0] << 8) | file[1], h = (file[2] << 8) | file[3];
     const nox_u8 *dots = file + 4;
 
+    if ((w & 7) || (x0 & 7) || x0 < 0 || x0 + w > SCR_W || y0 < 0 || y0 + h > SCR_H)
+        return;
     blit_idle();
     for (i = 0; i < h; i++) {
-        int y = y0 + i;
-        if (y < 0 || y > SCR_H - 1)
-            continue;
-        for (j = 0; j < w; j++) {
-            int x = x0 + j, v;
-            nox_u8 mask;
-            if (x < 0 || x > SCR_W - 1)
-                continue;
-            v = dots[i * w + j];
-            if (!v)
-                continue;
-            mask = (nox_u8)(0x80 >> (x & 7));
-            for (p = 0; p < SCR_PLANES; p++) {
-                nox_u8 *at = bytes_of(p) + y * 2 * SCR_ROW_WORDS + (x >> 3);
-                if (((15 + v) >> p) & 1)
-                    *at |= mask;
-                else
-                    *at &= (nox_u8)~mask;
+        unsigned long at = (unsigned long)(y0 + i) * (2 * SCR_ROW_WORDS) + (x0 >> 3);
+        for (j = 0; j < w; j += 8, at++) {
+            unsigned long planes = 0;
+            nox_u8 mask = 0, keep;
+            for (k = 0; k < 8; k++) {
+                nox_u8 v = *dots++;
+                planes <<= 1;
+                mask <<= 1;
+                if (v) {
+                    planes |= bits[v];
+                    mask |= 1;
+                }
             }
+            if (!mask)
+                continue;
+            keep = (nox_u8)~mask;
+            bytes_of(0)[at] = (nox_u8)((bytes_of(0)[at] & keep) | (nox_u8)(planes >> 24));
+            bytes_of(1)[at] = (nox_u8)((bytes_of(1)[at] & keep) | (nox_u8)(planes >> 16));
+            bytes_of(2)[at] = (nox_u8)((bytes_of(2)[at] & keep) | (nox_u8)(planes >> 8));
+            bytes_of(3)[at] = (nox_u8)((bytes_of(3)[at] & keep) | (nox_u8)planes);
+            bytes_of(4)[at] |= mask;
         }
     }
 }

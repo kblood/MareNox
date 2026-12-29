@@ -618,6 +618,7 @@ def campaign_orders():
     return ("# the campaign: each picture is taken when the screen is in its state (told word 60), in the language (61), with no\n"
             "# file being read (62 = 0); each key waits the same way. Too few colours is a failure, a wait too long is a failure.\n"
             "told 0 %d %d\n" % (MARK0, WAIT_PICTURES)
+            + "told %d %d %d\npicture loading 1\n" % (TELL_STATE, STATES["loading"], WAIT_STATE)
             + wait_state("title", 0) + "run 1\npicture title 10\n"
             + press("4D") + press("4D") + press("44") + shot("help", 4, "help")
             + press("45") + wait_state("title")
@@ -978,6 +979,9 @@ def check_campaign(text):
     title = re.search(r"([\d.]+) s: title,", text)
     if not title:
         sys.exit("the title was not captured:\n" + text)
+    loading = re.search(r"([\d.]+) s: loading,", text)
+    if loading:
+        print("campaign: the program was read, unpacked and running at %s s" % loading.group(1))
     if float(title.group(1)) > TITLE_LIMIT:
         sys.exit("the title came at %s s, the limit is %d s" % (title.group(1), TITLE_LIMIT))
     print("campaign: title ready at %s s; menus, stories, task, goal, war and a win by the test key passed" % title.group(1))
