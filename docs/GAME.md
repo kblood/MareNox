@@ -23,7 +23,7 @@ roster disagree, the roster is right.
 
 ## Sand, helium, power
 - **Sand** pays for buildings and simple units. **Helium** (helium-3, which sits in the dark sand) pays for what thinks: advanced units, the big
-  weapon. **Power** is made and used from second to second; with less than is needed, production goes at half pace and a turret's reload doubles. As built, pad healing, sand scraping at the main building, landing and minehead, and the big weapons' charge stop while it lasts (open: UNITS.md Q31).
+  weapon. **Power** is made and used from second to second; with less than is needed, production goes at half pace and a turret's reload doubles. Pad healing, sand scraping at the main building, landing and minehead, and the big weapons' charge run at half pace while it lasts (UNITS.md Q31).
 - Each side gathers in its own way:
   - **Quorum**: a hive keeps up to four motes. They fly, carry 6, and cannot be ordered one by one: you give the hive a field. Outside the signal they go on at two thirds of the pace, and keep on working.
   - **Mandate**: haulers carry 56, are slow and strong, and drive to a refinery. Each is a loss that hurts.

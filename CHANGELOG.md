@@ -74,6 +74,8 @@ The changes from the state that the 0.1.0 section below describes.
 - **Riders die with the mole or hopper they ride** when it leaves the map.
 - **A whisper that finds its side full** takes no machine and pays nothing; before, the load was paid and the machine
   lost.
+- **Power short: the pads, the sand scraping and the big weapons keep working** at half pace. Before, they stopped while
+  a side used more power than it made.
 
 ### Missions
 - **Mandate 1**: the win also needs 100 helium banked. The task names the refinery field and all three targets.

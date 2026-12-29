@@ -248,8 +248,8 @@ static void bld_act(u8 b)
     if (b_aim[b] && --b_aim[b] == 0) {
         area_hit((u8)(b_ax[b] - 1), (u8)(b_ay[b] - 1), 3, 3, GLASS_DMG);
     }
-    if (g_lack[NOX_BSLOT(b)] && (g_now & 4)) {
-        return;                          /* short of power: half the pace */
+    if (g_lack[NOX_BSLOT(b)] && (g_now & 8)) {
+        return;                          /* short of power: half the pace; the same halving applies to the work below */
     }
     if (b_qn[b]) {
         if (b_ql[b]) {
@@ -267,7 +267,7 @@ static void bld_act(u8 b)
             }
         }
     }
-    if ((g_now & 0x1C) == 4 && (k == NOX_B_CORE || k == NOX_B_LANDING || k == NOX_B_MINEHEAD)) {
+    if ((g_now & (g_lack[NOX_BSLOT(b)] ? 0x3C : 0x1C)) == 4 && (k == NOX_B_CORE || k == NOX_B_LANDING || k == NOX_B_MINEHEAD)) {
         g_sand[NOX_BSLOT(b)]++;          /* scraped together round the main building: never quite out of the game */
     }
     if (g_now & 4) {

@@ -452,12 +452,12 @@ def build():
     out.append(para(
         "Power is made and used from second to second. When a side uses more power than it makes, its unit "
         "production goes at half pace and its turrets reload at half pace. Construction is not slowed. "
-        "While the shortage lasts, the service pads do not heal, the main building, the landing and the minehead "
-        "do not scrape sand together, and the Burning Glass, the Mass Driver and the Deep Hammer do not charge.",
+        "While the shortage lasts, the service pads heal, the main building, the landing and the minehead scrape "
+        "sand together, and the Burning Glass, the Mass Driver and the Deep Hammer charge, all at half pace too.",
         "Strøm bliver lavet og brugt sekund for sekund. Når en side bruger mere strøm, end den laver, går dens "
         "enhedsproduktion i halvt tempo, og dens tårne lader om i halvt tempo. Byggeriet bliver ikke langsommere. "
-        "Mens manglen varer, helbreder servicedækkene ikke, og Kernen, landingen og minen skraber ikke sand sammen. "
-        "Brændglasset, Stenkasteren og Dybhammeren lader heller ikke op."))
+        "Mens manglen varer, helbreder servicedækkene, Kernen, landingen og minen skraber sand sammen, og "
+        "Brændglasset, Stenkasteren og Dybhammeren lader op, alt sammen i halvt tempo."))
 
     sections = [
         ("quorum", "The Quorum", "Kvorum",

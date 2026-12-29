@@ -397,7 +397,7 @@ static void repairs(void)
 {
     u8 a, b, h, i, o, p, t1, t2;
     u16 s0;
-    int t;
+    int t, lo, full, lack;
 
     /* a site on sand with a mine on it is not a site (the ground type is its own three bits) */
     fresh(1, 2, 0);
@@ -463,6 +463,23 @@ static void repairs(void)
     s0 = (u16)nox_checksum();
     g_ai[1] = 1;
     rule("and the computer's flag", nox_checksum() != s0);
+
+    /* a short of power: a glass still charges, at half the pace of a side with power to spare (20 made, 30 used against 40 made) */
+    fresh(0, 1, 0);
+    nox_put_bld(NOX_B_CORE, 3, 3);
+    p = nox_put_bld(NOX_B_GLASS, 20, 20);
+    run(400);
+    lo = b_chg[p];
+    lack = g_lack[0];
+    fresh(0, 1, 0);
+    nox_put_bld(NOX_B_CORE, 3, 3);
+    nox_put_bld(NOX_B_CORE, 9, 3);
+    p = nox_put_bld(NOX_B_GLASS, 20, 20);
+    run(400);
+    full = b_chg[p];
+    printf("     a glass in 400 ticks: %d charges short of power, %d with power\n", lo, full);
+    rule("short of power, a glass charges at half the pace (not never)",
+         lack && !g_lack[0] && lo > 0 && full >= 40 && full <= 60 && lo * 2 >= full - 4 && lo * 2 <= full + 4);
 }
 
 /* the refusals of the review: an order or a hit that is not one, or a goal on the wall, does nothing; a draw is a draw */
