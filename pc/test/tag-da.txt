@@ -33,7 +33,7 @@ wait 3
 ? wait 2
 ? until time 38
 ? until houses 1 12
-? until time 60
+? until time 59
 ? key ESC
 ? wait 2
 ? own 12
