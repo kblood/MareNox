@@ -1154,6 +1154,14 @@ Rules (as the real game has them):
   The mission's places (where a shaft or the pad lies) are named in its words only, not as X,Y. The goal place of a mission
   whose win is "at" is marked X on the look map, and its status line counts the named units there and the hold time.
 
+Sand and power:
+  Helium: motes and haulers that gather dark sand bring helium with the sand to their hive or refinery, 1 for every 4 sand.
+  Nothing can be built on dark sand.
+  Power: the core makes 20 at all times; petals and panels make 24 in sun only; the kettle makes 18 at all times; the other
+  buildings use power. With too little, production and turrets go slower.
+  Petals and panels have no gun. Guns: thorn, nailer and the gatekeeper, and the units. The big weapons (glass, driver,
+  hammer) are fired with fire.
+
 Limits:
   At most one hour of game time (36000 ticks): a wait stops at 60:00 and the game goes no further.
   `playcli help` alone (as the only argument) prints this text; help inside a command list is not understood.
