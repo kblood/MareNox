@@ -450,13 +450,18 @@ static void marks_clear(void)
 /* The dither at the edge of the fog (pc/view.c dither): the dots of the Bayer pattern below thr are black in every plane. */
 static void dither_edge(int tx, int ty, int thr)
 {
+    /* The pattern repeats every 4 dots and 4 lines: 4 dots per line are worked out, then repeated 4 times in the word. */
+    nox_u8 nib[4];
     int r, x, p;
     blit_wait();
+    for (r = 0; r < 4; r++) {
+        nib[r] = 0;
+        for (x = 0; x < 4; x++)
+            if (BAYER16[r * 4 + x] < thr)
+                nib[r] |= (nox_u8)(1U << (3 - x));
+    }
     for (r = 0; r < TILE; r++) {
-        nox_u16 off = 0;
-        for (x = 0; x < TILE; x++)
-            if (BAYER16[(r & 3) * 4 + (x & 3)] < thr)
-                off |= (nox_u16)(1U << (15 - x));
+        nox_u16 off = (nox_u16)(nib[r & 3] * 0x1111U);
         for (p = 0; p < PLANES; p++) {
             nox_u16 *w = cell(p, tx, ty) + r * ROW_WORDS;
             *w = (nox_u16)(*w & ~off);
