@@ -133,7 +133,7 @@ static nox_u16 shown_bar[WIN_W * WIN_H];          /* the health bar of each tile
 #define MK_WRECK 4
 #define MK_SMOKE 0x18                /* bits 3..4: the smoke of a hurt building's tile, its frame 1..3 (0: none) */
 #define MK_SMOKE_SHIFT 3
-#define SMOKE_TICKS 3                /* ticks a smoke frame stays (pc/view.c's puffs, three frames of them here) */
+#define SMOKE_EVERY 8                /* ticks between a hurt building's puffs (pc/view.c SMOKE_EVERY, the same phase per building) */
 #define LN_SLOTS 2                   /* shot lines live at once (a shot line is the tiles it crosses, K_FX) */
 #define LN_TILES 32                  /* window tiles a line keeps */
 #define LN_TICKS 2                   /* ticks a shot line is seen */
@@ -1406,26 +1406,34 @@ static void line_shot(int a, int b)
     ln_n[pick] = n;
 }
 
-/* One tile's smoke: the frame f (1..3), or 0 for none. */
+/* One tile's smoke: the frame f (1..3), or 0 for none; only written when the frame changes. */
 static void smoke_set(int t, int f)
 {
     nox_u8 m = mark_tile[t];
+    if (((m & MK_SMOKE) >> MK_SMOKE_SHIFT) == f)
+        return;
     mark_put(t % NOX_W, t / NOX_W, (nox_u8)((m & ~MK_SMOKE) | (f << MK_SMOKE_SHIFT)));
 }
 
-/* The smoke of the hurt buildings (pc/view.c: a building under half its health): a puff above the middle of its top, its frame
-   changing each SMOKE_TICKS ticks. A building that is not hurt any more (or is gone) has its tile cleared. */
+/* The smoke of the hurt buildings (pc/view.c: a building under half its health puffs every SMOKE_EVERY ticks, the phase of its
+   index). One tile, the top middle of the building, shows the newest puff: frame 1 while it is young, 3 when it is old. The PC
+   keeps the older puffs in the air too (25 ticks); here only the newest one is drawn. A building not hurt any more (or gone)
+   has its tile cleared. */
 static void smoke_tick(void)
 {
-    int b, k, tx, ty, want, f = (int)((nox_ticks() / SMOKE_TICKS) % 3) + 1;
+    int b, k, tx, ty, want, f = 0, age;
+    nox_u16 now = nox_ticks();
     for (b = 0; b < NOX_BLDS; b++) {
         k = b_kind[b];
         want = 0;
         if (k != NOX_NONE && b_hp[b] * 2 < nox_b_hp[k]) {
             tx = b_x[b] + nox_b_w[k] / 2;
-            ty = b_y[b] > 0 ? b_y[b] - 1 : b_y[b];
-            if (tx < NOX_W && ty < NOX_W)
+            ty = b_y[b];
+            if (tx < NOX_W && ty < NOX_W) {
+                age = (int)((now + (nox_u16)b) % SMOKE_EVERY);   /* ticks since this building's newest puff */
+                f = 1 + age * 3 / SMOKE_EVERY;
                 want = ty * NOX_W + tx + 1;
+            }
         }
         if (smk_tile[b] != want && smk_tile[b])
             smoke_set(smk_tile[b] - 1, 0);
