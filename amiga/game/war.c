@@ -569,7 +569,7 @@ static void find_place_state(void)
 
 static void redraw(void)
 {
-    int tx, ty, sel_b = pnl_chosen_building();
+    int tx, ty, sel_b = pnl_chosen_building(), inner = (1 << NOX_FS) - 1;
     unsigned long step = ((scr_frames() / UNIT_STEP) & 1) << 24;
     unsigned long *last = shown;
     nox_u16 *last_bar = shown_bar;
@@ -587,11 +587,18 @@ static void redraw(void)
         for (tx = 0; tx < WIN_W; tx++, t++, last++, last_bar++, last_mark++) {
             unsigned long before = PROFILE_CLOCK();
             int x = cam_x + tx;
-            unsigned long k = want(t, x, y, fog_row, step);
             nox_u8 fog = fog_row[x >> NOX_FS];
+            unsigned long k;
+            nox_u16 bar;
+            nox_u8 mark;
+            /* an unseen, empty tile inside its fog cell that shows nothing now and showed nothing: nothing to do */
+            if (fog == 0 && !m_occ[t] && !mark_tile[t] && !*last && !*last_bar && !*last_mark && (x & inner) != 0
+                && (x & inner) != inner && (y & inner) != 0 && (y & inner) != inner)
+                continue;
+            k = want(t, x, y, fog_row, step);
             /* most tiles have no bar: the call is skipped for the unseen and the empty ones */
-            nox_u16 bar = fog == 0 || !m_occ[t] ? 0 : bar_of(t, x, y, fog, sel_b);
-            nox_u8 mark = mark_tile[t];
+            bar = fog == 0 || !m_occ[t] ? 0 : bar_of(t, x, y, fog, sel_b);
+            mark = mark_tile[t];
             PROFILE_ADD(PROFILE_SCAN, before);
             if (k != *last || bar != *last_bar || mark != *last_mark) {
                 draw(tx, ty, k, bar, mark);
