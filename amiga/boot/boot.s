@@ -24,7 +24,7 @@ ocs:    tst.l   28(%a2)
         jsr     -534(%a6)               | TypeOfMem(a1)
         tst.l   %d0
         beq     nomem
-        move.l  #0xC7F000,%a1
+        move.l  #0xC70000,%a1           | not the last 6 KB: Kickstart 1.3 keeps its own stack there, outside the list
         jsr     -534(%a6)
         tst.l   %d0
         beq     nomem
@@ -44,7 +44,10 @@ allocate:
         tst.l   28(%a2)
         beq.s   go                      | the one-part test programs start in chip RAM
         movem.l 12(%a2),%a0-%a1/%a4     | final address, packed bytes, end
-        bsr.s   unpack
+        move.l  %a6,%d6
+        lea     1f(%pc),%a6
+        bra.s   unpack
+1:      move.l  %d6,%a6
         move.l  40(%a2),%a0             | behind the chip part (over its future BSS), or behind the CPU part's own end
         move.l  28(%a2),%d0
         move.l  24(%a2),%d1
@@ -62,11 +65,13 @@ takeover:
         move.w  #0x7FFF,0xdff096
         move.l  36(%a2),%a3
         movem.l 36(%a2),%a0-%a1/%a4
-        bsr.s   unpack
+        lea     go(%pc),%a6             | no stack from here: Kickstart 1.3 has it in the memory the program is unpacked to
+        bra.s   unpack
 go:     jmp     (%a3)
 
 | Unpack a1 to a0 until a0 reaches a4 (the stream of disk/lz.py; make.py checks that it is whole, and that a stream read
-| to the end of its own target is never overtaken). Uses d0, d1, d3, a0, a1 and a4.
+| to the end of its own target is never overtaken). Uses d0, d1, d3, a0, a1 and a4,
+| and no stack; it goes back to a6.
 unpack: move.l  %a4,%d3
 1:      cmp.l   %a0,%d3
         beq.s   4f
@@ -87,7 +92,7 @@ unpack: move.l  %a4,%d3
 5:      move.b  (%a4)+,(%a0)+
         dbra    %d0,5b
         bra.s   1b
-4:      rts
+4:      jmp     (%a6)
 
 | The 512 KB machine only needs the message code and its screen.
 nomem:  move.l  #13312,%d5

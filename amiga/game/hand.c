@@ -213,6 +213,11 @@ static void edge_scroll(void)
 {
     int dx = 0, dy = 0, bx, by, ax, ay;
 
+#ifdef PLAY_TEST
+    /* the play test's pointer path crosses the edges on the way to the tabs, and the host replay does not move the camera
+       for them: the camera stays where the replay has it, so the test's clicks land where the host's did */
+    return;
+#endif
     if (edge_wait > 0) {
         edge_wait--;
         return;

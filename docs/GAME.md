@@ -72,7 +72,7 @@ One each, dear, seen by the enemy when it is ready. It wounds a base; it does no
 - **Deep Hammer** (Remnant): a quake along a line of 8 tiles from a shaft; 120 to each enemy building on the line, once. Units are not hit.
 
 ## How a mission ends
-Destroy all buildings; or hold a place for a time; or get somebody or something out; or last until the shadow has passed a number of times. Every mission says so in one sentence.
+A mission's win is a list of conditions that must all hold (`core/mission.h`: things gone, a unit at a place, a place free of enemies, houses built, helium or sand banked, no houses or no fighters left for a side, a time that passes). Every mission says its goal in one sentence. The shadow is not a win condition.
 
 ## Controls
 Joystick or mouse: point, fire selects, fire on ground or enemy orders. Hold fire and drag: a group. Keys 1-3 call groups. Nothing in the game needs a

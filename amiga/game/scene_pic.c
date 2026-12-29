@@ -59,6 +59,7 @@ struct star_under {                    /* the ground under a star: its byte in t
 };
 
 static nox_u16 dbl[256];               /* a picture byte to the word of its eight dots, each two points wide */
+static nox_u8 half[512];               /* the same by bytes: the left four dots of byte v at 2 v, the right four after it */
 static nox_u8 *bufs[BUFS];
 static int buf_id[BUFS];
 static int shown_cur = -1, shown_old = -1;
@@ -220,20 +221,16 @@ HOT static void tile_copy(const nox_u8 *src, int tx, int ty)
 {
     int r, p;
     nox_u8 *dst = (nox_u8 *)&scr_bits + ty * 8 * ROW_BYTES + tx;
-    const nox_u8 *from = src ? src + 4 + ty * 160 + (tx >> 1) : 0;
-    for (p = 0; p < 4; p++) {
-        for (r = 0; r < 8; r++, dst += ROW_BYTES) {
-            if (!from) {
+    const nox_u8 *from = src + 4 + ty * 160 + (tx >> 1), *two = half + (tx & 1);
+    if (!src) {
+        for (p = 0; p < 4; p++, dst += ROW_BYTES * (SCR_H - 8))
+            for (r = 0; r < 8; r++, dst += ROW_BYTES)
                 *dst = 0;
-                continue;
-            }
-            *dst = (nox_u8)((tx & 1) ? dbl[*from] : dbl[*from] >> 8);
-            from += 20;
-        }
-        dst += ROW_BYTES * (SCR_H - 8);
-        if (from)
-            from += PLANE_BYTES - 160;
+        return;
     }
+    for (p = 0; p < 4; p++, dst += ROW_BYTES * (SCR_H - 8), from += PLANE_BYTES - 160)
+        for (r = 0; r < 8; r++, dst += ROW_BYTES, from += 20)
+            *dst = two[(short)(*from << 1)];
 }
 
 /* The points of the screen's byte column sb that are set in m, from a picture: a wipe's edge. */
@@ -241,12 +238,18 @@ HOT static void column_copy(const nox_u8 *src, int sb, nox_u8 m)
 {
     int p, y;
     nox_u8 *dst = (nox_u8 *)&scr_bits + sb;
-    const nox_u8 *from = src ? src + 4 + (sb >> 1) : 0;
+    const nox_u8 *from = src ? src + 4 + (sb >> 1) : 0, *two = half + (sb & 1);
     for (p = 0; p < 4; p++) {
+        if (from && m == 0xFF) {
+            for (y = 0; y < SP_PH; y++, dst += ROW_BYTES, from += 20)
+                *dst = two[(short)(*from << 1)];
+            dst += ROW_BYTES * (SCR_H - SP_PH);
+            continue;
+        }
         for (y = 0; y < SP_PH; y++, dst += ROW_BYTES) {
             nox_u8 v = 0;
             if (from) {
-                v = (nox_u8)((sb & 1) ? dbl[*from] : dbl[*from] >> 8);
+                v = two[(short)(*from << 1)];
                 from += 20;
             }
             *dst = (nox_u8)((*dst & (nox_u8)~m) | (v & m));
@@ -316,6 +319,8 @@ int sp_start(void)
             v |= bit << (15 - 2 * b) | bit << (14 - 2 * b);
         }
         dbl[i] = (nox_u16)v;
+        half[2 * i] = (nox_u8)(v >> 8);
+        half[2 * i + 1] = (nox_u8)v;
     }
     for (i = 0; i < BUFS; i++) {
         bufs[i] = (nox_u8 *)dk_alloc(PIC_BYTES);
@@ -461,8 +466,13 @@ void sp_show(const struct sp_view *v)
             incremental(cb, ob, base_trans, base_dt, dt, base_dur);
             base_dt = dt;
         } else {
-            incremental(cb, ob, base_trans, base_dt, base_dur, base_dur);
-            rows_are(v->cur, cb);
+            if (3 * (base_dur - base_dt) > base_dur) {   /* much is left: all rows by words are faster than the rest by tiles */
+                rows_pic = ROWS_UNKNOWN;
+                base_copy(v->cur, cb, 0, 0, 0);
+            } else {
+                incremental(cb, ob, base_trans, base_dt, base_dur, base_dur);
+                rows_are(v->cur, cb);
+            }
             base_mode = MODE_STEADY;
         }
     }

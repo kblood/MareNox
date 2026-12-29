@@ -93,8 +93,15 @@ jobs:
           python3 amiga/make.py title
           python3 amiga/make.py test-rom
 
+      - name: The 68000's 32-bit division and product (boot/rt.c) against the PC's own
+        run: |
+          gcc -std=c89 -O2 -Wall -Wextra -Werror -o /tmp/rt_test amiga/boot/rt_test.c && /tmp/rt_test
+
       - name: Exercise all six panel layouts and record the host input replay
         run: python3 amiga/test-panel/run.py
+
+      - name: Play the free war on the host and record its replay (the play test's steps)
+        run: python3 amiga/test-play/run.py
 
       - name: Run the game, loader, bench and view in vAmiga
         run: python3 amiga/test_emulator.py

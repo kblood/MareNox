@@ -945,8 +945,8 @@ static void paint_night(void)
     int top = PNL_WIN_Y + (NOX_W - (int)g_front - cam_y) * TILE;
     int bottom = top + NOX_SUN_ROWS * TILE;
 
-    if (top < 0)
-        top = 0;
+    if (top < PNL_WIN_Y)                    /* the top bar has no night */
+        top = PNL_WIN_Y;
     if (top > SCR_BAND_MAX)
         top = SCR_BAND_MAX;
     if (bottom > SCR_BAND_MAX)

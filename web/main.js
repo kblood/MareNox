@@ -537,6 +537,7 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
   const ui = createUI({
     root, canvas, core, view, sound, lang, me: 0, picture: pictureOf,
     doc: document, win: window,
+    keepClear: [clockEl],     // the clock sits under the top bar on a phone: the group buttons keep off it
     // the campaign's rules: what the mission allows (absent: all)
     ...(mission ? { mayBuild: (kind) => core.mayBuild(kind), mayMake: (kind) => core.mayMake(kind) } : {}),
     tips: !mission && !(watch || WATCH) && adviceOn,

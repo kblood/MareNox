@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""The play test's replay on the PC: the panel's files (amiga/view/convert.py --panel), the host program (play_test.c, built with
+clang and the sanitizers, PLAY_TEST), and its run. The replay (built/play-replay.txt) is the steps the Amiga's orders take
+(amiga/make.py play_orders, run by amiga/test_emulator.py); the host checks the same told words the Amiga waits for.
+
+  python amiga/test-play/run.py
+
+Output in amiga/test-play/built/ (not in git). Exit 1 when a check fails or the build does."""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+BUILT = HERE / "built"
+REPLAY = BUILT / "play-replay.txt"
+CLANG = os.environ.get("PC_CLANG", "clang")
+CORE = ROOT / "core"
+CORE_SRC = ["nox", "see", "way", "move", "fight", "work", "ai", "tables", "mission"]
+GAME = ROOT / "amiga" / "game"
+FLAGS = ["-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-O1", "-g", "-fno-omit-frame-pointer",
+         "-D_CRT_SECURE_NO_WARNINGS", "-DPLAY_TEST"]
+
+
+def run(args, **kw):
+    print("$ " + " ".join(str(a) for a in args)[:300], flush=True)
+    return subprocess.run([str(a) for a in args], **kw)
+
+
+def main():
+    BUILT.mkdir(exist_ok=True)
+    r = run([sys.executable, ROOT / "amiga" / "view" / "convert.py", "--panel", BUILT])
+    if r.returncode:
+        return 1
+    exe = BUILT / ("play_test.exe" if os.name == "nt" else "play_test")
+    sources = [CORE / (n + ".c") for n in CORE_SRC] + [GAME / "panel.c", GAME / "minimap.c", HERE / "play_test.c"]
+    sanit = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
+    includes = ["-I", ROOT, "-I", BUILT, "-I", HERE]
+    r = run([CLANG, *FLAGS, *sanit, *includes, *sources, "-o", exe])
+    if r.returncode:
+        # the sanitizers may be missing on this PC: then the undefined-behaviour one only
+        print("build with address sanitizer failed; trying undefined only", flush=True)
+        r = run([CLANG, *FLAGS, "-fsanitize=undefined", "-fno-sanitize-recover=all", *includes, *sources, "-o", exe])
+        if r.returncode:
+            return 1
+    r = run([exe, BUILT, REPLAY], text=True, stdout=subprocess.PIPE)
+    print(r.stdout, end="")
+    (BUILT / "play-test.txt").write_text(r.stdout)
+    return 1 if r.returncode else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

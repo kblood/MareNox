@@ -13,6 +13,10 @@
 #include "profile.h"
 #include "minimap.h"
 #include "words_ids.h"
+#ifdef PLAY_TEST
+#include "../bench/tell.h"
+#include "play.h"
+#endif
 
 /* ---- the numbers of the panel ---- */
 #define PN_NAME_Y 66
@@ -441,12 +445,45 @@ void pnl_tip(int on)
     tip_t = nox_ticks();
 }
 
+#ifdef PLAY_TEST
+/* The play test's words (tell.h, 90 to 95), written at each tick of the rules (war.c's tick calls this after the events of the
+   tick, so g_ev holds the tick's events): the tick, the power buildings and the producers standing, the own troopers alive
+   and the ones with the attack order, and 1 once an own unit has fired (kept). Not in the player's build. */
+static void play_tell(void)
+{
+    int b, u, i, power = 0, producer = 0, made = 0, attack = 0;
+    told[TELL_PLAY_TICK] = nox_ticks();
+    for (b = 0; b < NOX_BLDS; b++) {
+        if (!own_b(b) || b_left[b]) continue;
+        if (b_kind[b] == PLAY_POWER) power++;
+        if (b_kind[b] == PLAY_PRODUCER) producer++;
+    }
+    for (u = 0; u < NOX_UNITS; u++) {
+        if (!own_u(u) || u_kind[u] != PLAY_UNIT) continue;
+        made++;
+        if (u_mode[u] == NOX_ATTACK) attack++;
+    }
+    told[TELL_PLAY_POWER] = (nox_u16)power;
+    told[TELL_PLAY_PRODUCER] = (nox_u16)producer;
+    /* the made and the attack counts keep their highest value: a trooper that dies after it is made, or reaches the enemy, does
+       not take the told word back, so the orders' equal-value waits see it */
+    if (made > told[TELL_PLAY_MADE]) told[TELL_PLAY_MADE] = (nox_u16)made;
+    if (attack > told[TELL_PLAY_ATTACK]) told[TELL_PLAY_ATTACK] = (nox_u16)attack;
+    for (i = 0; i < g_nev && i < NOX_EVENTS; i++)
+        if (g_ev[i][0] == NOX_EV_SHOT && !(g_ev[i][1] & NOX_BLD) && own_u(g_ev[i][1]))
+            told[TELL_PLAY_SHOT] = 1;
+}
+#endif
+
 void pnl_tip_tick(void)
 {
     nox_u16 now = nox_ticks();
     int u, k, nn = 0, own_col = 0, own_fight = 0, fight = -1;
     const nox_u8 *name;
 
+#ifdef PLAY_TEST
+    if (ready) play_tell();
+#endif
     if (!ready || !tip_on || now >= PN_TIP_TICKS || (nox_u16)(now - tip_t) < PN_TIP_GAP) return;
     if (msg_n && (nox_u16)(now - msg_t[msg_n - 1]) <= PN_MSG_KEEP) return;
     tip_t = now;
@@ -1341,6 +1378,12 @@ static void draw_msgs(pnl_canvas *cv)
     }
 }
 
+/* The state's words (Ready, Kills 2) end at the panel's right edge, beside the picture and not over it. n letters. */
+static int state_x(int n)
+{
+    return n < 10 ? PNL_X + PNL_W - 8 * n : PNL_X;
+}
+
 static void draw_chosen(pnl_canvas *cv)
 {
     int u, n = 0, first = -1, b = pnl_chosen_building(), k, nn, j;
@@ -1375,9 +1418,9 @@ static void draw_chosen(pnl_canvas *cv)
         {
             int w2 = 0, kn;
             const nox_u8 *g = st.word(AW_KILLS, lang, &w2);
-            if (g) pnl_text(cv, PNL_X + PN_PIC_X, PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
             kn = num_glyphs(buf, u_kills[u]);
-            pnl_text(cv, PNL_X + PN_PIC_X + 8 * (w2 + 1), PNL_Y + PN_STAT_Y, buf, kn, PC_WHITE);
+            if (g) pnl_text(cv, state_x(w2 + 1 + kn), PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
+            pnl_text(cv, state_x(kn), PNL_Y + PN_STAT_Y, buf, kn, PC_WHITE);
         }
     } else if (n > 1) {
         const nox_u8 *g;
@@ -1394,9 +1437,9 @@ static void draw_chosen(pnl_canvas *cv)
         for (j = 0; j < NOX_NUNITS && tot < 4; j++) {
             if (!cnt[j]) continue;
             name = name_of(j, &nn);
-            if (name) pnl_text(cv, PNL_X + PN_PIC_X, PNL_Y + PN_PIC_Y + 8 * tot, name, nn > 6 ? 6 : nn, PC_WHITE);
-            k = num_glyphs(buf, cnt[j]);
-            pnl_text(cv, PNL_X + 56, PNL_Y + PN_PIC_Y + 8 * tot, buf, k, PC_WHITE);
+            k = num_glyphs(buf, cnt[j]);                     /* "2 Trooper": the number first, so that the name has most room */
+            pnl_text(cv, PNL_X, PNL_Y + PN_PIC_Y + 8 * tot, buf, k, PC_WHITE);
+            if (name) pnl_text(cv, PNL_X + 8 * (k + 1), PNL_Y + PN_PIC_Y + 8 * tot, name, nn > 9 - k ? 9 - k : nn, PC_WHITE);
             tot++;
         }
     } else if (b >= 0) {
@@ -1415,17 +1458,17 @@ static void draw_chosen(pnl_canvas *cv)
             const nox_u8 *g;
             total = (nox_b_seconds[bk] * 5) >> 1;
             g = st.word(AW_BUILDING, lang, &w2);
-            if (g) pnl_text(cv, PNL_X + PN_PIC_X, PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
+            if (g) pnl_text(cv, state_x(w2), PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
             bar(cv, PNL_X, PNL_Y + PN_PROG_Y, PNL_W, 3, total - b_left[b], total, PC_CYAN2);
         } else if (b_qn[b]) {
             const nox_u8 *g;
             total = (nox_u_seconds[b_qk[b]] * 5) >> 1;
             g = st.word(AW_MAKING, lang, &w2);
-            if (g) pnl_text(cv, PNL_X + PN_PIC_X, PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
+            if (g) pnl_text(cv, state_x(w2), PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
             bar(cv, PNL_X, PNL_Y + PN_PROG_Y, PNL_W, 3, total - b_ql[b], total, PC_CYAN2);
         } else {
             const nox_u8 *g = st.word(AW_READY, lang, &w2);
-            if (g) pnl_text(cv, PNL_X + PN_PIC_X, PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
+            if (g) pnl_text(cv, state_x(w2), PNL_Y + PN_STAT_Y, g, w2, PC_WHITE);
         }
     } else if (hover_item >= 0 && hover_item < n_items) {
         const pn_item *it = &items[hover_item];

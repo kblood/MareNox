@@ -1,5 +1,6 @@
 # The checks of the story and the mission pages: docs/missions against missions/ and scenes/ (tools/check_missions.py),
-# the scenes (scenes/check.py) and the pictures against docs/ART.md (tools/check_art.py). No secrets, no browser, no sound.
+# the scenes (scenes/check.py) and the pictures against docs/ART.md (tools/check_art.py), and the players' texts of the
+# packages and the changelog section (tools/check_release_texts.py). No secrets, no browser, no sound.
 name: Docs
 
 on:
@@ -10,6 +11,10 @@ on:
       - "scenes/**"
       - "art/**"
       - "tools/**"
+      - "packages/**"
+      - "dos/README.TXT"
+      - "CHANGELOG.md"
+      - "README.md"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -42,3 +47,6 @@ jobs:
 
       - name: Pictures against docs/ART.md
         run: python3 tools/check_art.py
+
+      - name: The players' texts of the packages (English and Danish, widths, encodings, CRLF for DOS) and the changelog section
+        run: python3 tools/check_release_texts.py 0.1.0

@@ -116,6 +116,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ needs.pick.outputs.sha }}   # the CHANGELOG section, the READMEs and the checks come from the picked commit
       - name: The version and its notes from CHANGELOG.md
         run: |
           set -euo pipefail
@@ -132,9 +133,10 @@ jobs:
           gh run download "$C64" -R "$REPO" -n c64-game -D "$S/c64"
           gh run download "$WEB" -R "$REPO" -n web-shots -D "$S/web"
           if [ -n "$AMIGA" ]; then gh run download "$AMIGA" -R "$REPO" -n amiga-bench -D "$S/amiga"; fi
-      - name: Name the files mare-nox-VERSION-PLATFORM and make the web zip from the web page's folder
+      - name: Name the files mare-nox-VERSION-PLATFORM, make the zips with their README (packages/), check the texts
         run: |
           set -euo pipefail
+          python3 tools/check_release_texts.py "$V"
           S="$RUNNER_TEMP/stage"; O="$RUNNER_TEMP/out"; mkdir -p "$O"
           take() {
             local f
@@ -145,24 +147,48 @@ jobs:
           take "$S/pc" mare-nox-windows.zip windows.zip
           take "$S/pc" mare-nox-linux.tar.gz linux.tar.gz
           take "$S/dos" marenox-dos.zip dos.zip
-          take "$S/c64" marenox.crt c64.crt
+          crt=$(find "$S/c64" -type f -name marenox.crt -print -quit)
+          [ -n "$crt" ] || { echo "::error::marenox.crt is not in the artifact of c64.yml"; exit 1; }
+          site=$(find "$S/web" -type f -name mare-nox.html -path '*/site/*' -print -quit)
+          [ -n "$site" ] || { echo "::error::no web/built/site/mare-nox.html in the web artifact"; exit 1; }
+          adf=""
           if [ -n "$AMIGA" ]; then
-            take "$S/amiga" mare-nox-amiga.adf amiga.adf
+            adf=$(find "$S/amiga" -type f -name mare-nox-amiga.adf -print -quit)
+            [ -n "$adf" ] || { echo "::error::mare-nox-amiga.adf is not in the artifact of amiga.yml"; exit 1; }
           else
             echo "No green amiga.yml run at $SHA: no Amiga disk in this release."
           fi
-          site=$(find "$S/web" -type f -name mare-nox.html -path '*/site/*' -print -quit)
-          [ -n "$site" ] || { echo "::error::no web/built/site/mare-nox.html in the web artifact"; exit 1; }
-          python3 - "$(dirname "$site")" "$O/mare-nox-$V-web.zip" <<'PY'
+          python3 - "$O" "$V" "$site" "$crt" "$adf" "$GITHUB_WORKSPACE" <<'PY'
           import os, sys, zipfile
-          src, out = sys.argv[1], sys.argv[2]
-          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+          out, v, site, crt, adf, ws = sys.argv[1:7]
+
+          def text(name):
+              # the player's README, from packages/ (English, then Danish; checked above)
+              with open(os.path.join(ws, "packages", name), "rb") as f:
+                  return f.read()
+
+          def zip_out(name):
+              return zipfile.ZipFile(os.path.join(out, "mare-nox-%s-%s" % (v, name)), "w", zipfile.ZIP_DEFLATED)
+
+          # C64: the cartridge and its README
+          with zip_out("c64.zip") as z:
+              z.write(crt, "mare-nox.crt")
+              z.writestr("README.txt", text("c64.txt"))
+          # Amiga: the one disk and its README (Latin-1, as the Amiga reads it)
+          if adf:
+              with zip_out("amiga.zip") as z:
+                  z.write(adf, "mare-nox-amiga.adf")
+                  z.writestr("README.txt", text("amiga.txt"))
+          # web: the page's folder (the page, music/full beside it) and its README
+          src = os.path.dirname(site)
+          with zip_out("web.zip") as z:
               for root, dirs, files in os.walk(src):
                   for f in sorted(files):
                       p = os.path.join(root, f)
                       z.write(p, os.path.relpath(p, src).replace(os.sep, "/"))
+              z.writestr("README.txt", text("web.txt"))
           PY
-      - name: Check every file (the archives open, the licences and the data are inside, the sizes, the checksums)
+      - name: Check every file (the archives open, the licences, the data, the READMEs and the cartridge are inside, the sizes, the checksums)
         run: |
           set -euo pipefail
           O="$RUNNER_TEMP/out"
@@ -173,11 +199,15 @@ jobs:
           def path(name):
               return os.path.join(out, "mare-nox-%s-%s" % (v, name))
 
+          def zip_of(name):
+              z = zipfile.ZipFile(path(name))
+              bad = z.testzip()
+              if bad is not None:
+                  raise SystemExit("%s: damaged member %s" % (name, bad))
+              return z
+
           def zip_names(name):
-              with zipfile.ZipFile(path(name)) as z:
-                  bad = z.testzip()
-                  if bad is not None:
-                      raise SystemExit("%s: damaged member %s" % (name, bad))
+              with zip_of(name) as z:
                   return z.namelist()
 
           def tar_names(name):
@@ -192,21 +222,31 @@ jobs:
                                            "mare-nox/marenox.png", "mare-nox/music/full/music.json"] + ["mare-nox/" + x for x in licences]),
               "dos.zip": (zip_names, ["MARENOX.EXE", "MARENOX.DAT", "README.TXT",
                                       "licences/OPEN-WATCOM-LICENSE.txt", "licences/DOS32A-LICENSE.txt"]),
-              "web.zip": (zip_names, ["mare-nox.html", "music/full/music.json"]),
+              "web.zip": (zip_names, ["mare-nox.html", "music/full/music.json", "README.txt"]),
+              "c64.zip": (zip_names, ["mare-nox.crt", "README.txt"]),
+              "amiga.zip": (zip_names, ["mare-nox-amiga.adf", "README.txt"]),
           }
           problems = []
           for name, (names_of, wanted) in rules.items():
+              if name == "amiga.zip" and not os.path.exists(path(name)):
+                  continue                      # no Amiga disk in this release (the notes say so)
               have = set(names_of(name))
               for w in wanted:
                   if w not in have:
                       problems.append("%s has no %s" % (name, w))
-          with open(path("c64.crt"), "rb") as f:
-              if f.read(16) != b"C64 CARTRIDGE   ":
-                  problems.append("c64.crt has no C64 CARTRIDGE header")
-          if os.path.exists(path("amiga.adf")) and os.path.getsize(path("amiga.adf")) != 901120:
-              problems.append("amiga.adf is not one 880 KB disk (901120 bytes)")
+          with zip_of("c64.zip") as z:
+              if z.read("mare-nox.crt")[:16] != b"C64 CARTRIDGE   ":
+                  problems.append("c64.zip: mare-nox.crt has no C64 CARTRIDGE header")
+          if os.path.exists(path("amiga.zip")):
+              with zip_of("amiga.zip") as z:
+                  if z.getinfo("mare-nox-amiga.adf").file_size != 901120:
+                      problems.append("amiga.zip: mare-nox-amiga.adf is not one 880 KB disk (901120 bytes)")
+          with zip_of("dos.zip") as z:
+              readme = z.read("README.TXT")
+              if any(b > 127 for b in readme) or readme.count(b"\n") != readme.count(b"\r\n"):
+                  problems.append("dos.zip: README.TXT must be plain ASCII with CRLF line ends")
           for f in sorted(os.listdir(out)):
-              print("%-28s %12d bytes" % (f, os.path.getsize(os.path.join(out, f))))
+              print("%-30s %12d bytes" % (f, os.path.getsize(os.path.join(out, f))))
           if problems:
               raise SystemExit("\n".join(problems))
           PY
@@ -223,7 +263,7 @@ jobs:
             echo ""
             echo "---"
             echo ""
-            echo "Built from commit \`$SHA\` of main. Runs: pc.yml $PC, dos.yml $DOS, c64.yml $C64, web.yml $WEB, amiga.yml ${AMIGA:-none (no Amiga disk)}."
+            echo "Built from commit \`$SHA\` of main: the files, the player READMEs in them and these notes all come from that commit. Runs: pc.yml $PC, dos.yml $DOS, c64.yml $C64, web.yml $WEB, amiga.yml ${AMIGA:-none (no Amiga disk)}."
             echo ""
             echo "SHA256SUMS.txt lists the checksum of every file."
           } > "$O/RELEASE_NOTES.md"

@@ -30,10 +30,18 @@
 #define TELL_SOUND_EFFECT 86
 #define TELL_SOUND_DMA 87
 #define TELL_LEAVE 88               /* the leave box: 1 shown, then 2 Leave, 3 Go on, 4 Esc (the test waits for these) */
-#define TELL_SAVE_COUNT 89
-#define TELL_SAVE_RESTORED 90
-#define TELL_DISK_ERROR 91
-#define TELL_MISSION 92              /* mission index plus one */
+/* the play test (PLAY_TEST, amiga/game/panel.c play_tell): written at each tick of the rules */
+#define TELL_PLAY_TICK 90           /* the rules' tick count: the orders wait for the tick of each step */
+#define TELL_PLAY_POWER 91          /* own power buildings standing (built) */
+#define TELL_PLAY_PRODUCER 92       /* own producer buildings standing (built) */
+#define TELL_PLAY_MADE 93           /* own troopers alive: two once two were made */
+#define TELL_PLAY_ATTACK 94         /* own troopers with the attack order */
+#define TELL_PLAY_SHOT 95           /* 1 once an own unit has fired at a target (kept) */
+
+#define TELL_SAVE_COUNT 96
+#define TELL_SAVE_RESTORED 97
+#define TELL_DISK_ERROR 98
+#define TELL_MISSION 99              /* mission index plus one */
 
 enum {
     ST_LOADING = 1, ST_TITLE, ST_SIDES, ST_MISSIONS, ST_STORY, ST_GOAL, ST_WAR,

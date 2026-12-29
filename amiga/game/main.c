@@ -4,6 +4,9 @@
 #include "../bench/tell.h"
 #include "../disk/floppy_hw.h"
 #include "campaign.h"
+#ifdef PLAY_TEST
+#include "play.h"
+#endif
 #include "disk.h"
 #include "input.h"
 #include "scene.h"
@@ -154,6 +157,7 @@ static int disk_problem(int status, int saving)
     return 1;
 }
 
+#ifdef NOX_SAVE_WRITE
 static void save_progress(void)
 {
     SaveData progress;
@@ -192,6 +196,10 @@ static void restore_progress(void)
         }
     } while (disk_problem(r, 0));
 }
+#else
+#define save_progress() ((void)0)
+#define restore_progress() ((void)0)
+#endif
 
 static int retry_scene(int status)
 {
@@ -427,7 +435,11 @@ static void free_menu(void)
         if (r == UI_CHOSEN && at == 4) {
             if (read_art() < 0)
                 continue;
+#ifdef PLAY_TEST
+            camp_free_war(free_side, free_foe, free_map, free_level, PLAY_SEED);   /* the same war as the host's replay */
+#else
             camp_free_war(free_side, free_foe, free_map, free_level, (nox_u16)scr_frames());
+#endif
             full_paint = 1;
             menu_screen();
         } else if (r == UI_CHOSEN || r == UI_LEFT || r == UI_RIGHT) {

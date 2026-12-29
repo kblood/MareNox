@@ -11,7 +11,7 @@ import tempfile
 HOME = Path.home()
 sys.path.insert(0, str(HOME / "rust-amiga" / "bare" / "test"))
 import emulate
-from make import MARK0, WAIT_PICTURES, click_at, leave_scene, move_to, press, wait_state
+from make import MARK0, WAIT_PICTURES, click_at, leave_scene, move_to, play_orders, press, wait_state
 from layout import BOOT, DIRECTORY, DISK, SAVE_TRACK, SECTOR, TRACK, read_directory
 
 BUILT = Path("amiga/built")
@@ -142,20 +142,20 @@ def save_orders():
     settings = wait_state("title", 0) + press("4D") * 3 + press("44") + wait_state("title", 1)
     enter_war = (wait_state("intro", 1) + leave_scene() + wait_state("story", 1) + leave_scene()
                  + wait_state("task") + press("44") + wait_state("goal") + press("44") + wait_state("war"))
-    first = (settings + press("4D") + press("4E") + "told 84 6 600\nword 89 0\n"
-             + press("45") + "told 89 1 800\n" + press("4C") * 4 + press("44")
+    first = (settings + press("4D") + press("4E") + "told 84 6 600\nword 96 0\n"
+             + press("45") + "told 96 1 800\n" + press("4C") * 4 + press("44")
              + wait_state("sides") + press("44") + wait_state("missions") + press("44") + enter_war
-             + press("5F") + "told 89 2 800\n" + wait_state("won", 1) + "picture saved 1\ndisk saved.adf\n")
-    restart = (wait_state("title", 1) + "word 90 1\nword 84 6\n" + press("4D") * 5 + "word 63 5\n"
-               + "picture continue 1\n" + press("44") + "told 92 2 800\n" + enter_war + "picture continued-war 1\n")
+             + press("5F") + "told 96 2 800\n" + wait_state("won", 1) + "picture saved 1\ndisk saved.adf\n")
+    restart = (wait_state("title", 1) + "word 97 1\nword 84 6\n" + press("4D") * 5 + "word 63 5\n"
+               + "picture continue 1\n" + press("44") + "told 99 2 800\n" + enter_war + "picture continued-war 1\n")
     protected = (settings + "out\nin protected.adf protected\nrun 120\n" + press("45")
-                 + "told 60 17 800\nword 91 3\nword 89 0\npicture protected 1\n"
-                 + press("4D") + press("44") + wait_state("title", 1) + "word 89 0\ndisk protected-after.adf\n")
-    damaged = (wait_state("title", 1) + "word 90 1\nword 84 6\n" + press("4D") * 5 + "word 63 4\n"
+                 + "told 60 17 800\nword 98 3\nword 96 0\npicture protected 1\n"
+                 + press("4D") + press("44") + wait_state("title", 1) + "word 96 0\ndisk protected-after.adf\n")
+    damaged = (wait_state("title", 1) + "word 97 1\nword 84 6\n" + press("4D") * 5 + "word 63 4\n"
                + "picture older-copy 1\n")
-    media = (settings + "out\nrun 120\n" + press("45") + "told 60 17 800\nword 91 1\npicture no-disk 1\n"
-             + "in wrong.adf\nrun 120\n" + press("44") + "told 91 2 800\ntold 60 17 800\npicture wrong-disk 1\n"
-             + press("4D") + press("44") + wait_state("title", 1) + "word 89 0\n")
+    media = (settings + "out\nrun 120\n" + press("45") + "told 60 17 800\nword 98 1\npicture no-disk 1\n"
+             + "in wrong.adf\nrun 120\n" + press("44") + "told 98 2 800\ntold 60 17 800\npicture wrong-disk 1\n"
+             + press("4D") + press("44") + wait_state("title", 1) + "word 96 0\n")
     for name, orders in (("save-first", first), ("save-restart", restart), ("save-protected", protected),
                          ("save-damaged", damaged), ("save-media", media)):
         (BUILT / f"{name}.orders").write_text(orders)
@@ -227,6 +227,8 @@ def main():
     out = OUT / "save-media-a500-1mb"
     out.mkdir(parents=True, exist_ok=True)
     (out / "wrong.adf").write_bytes(bytes(DISK))
+    # the play test: the host's replay (amiga/test-play/run.py) is the steps of the orders
+    (BUILT / "play.orders").write_text(play_orders(Path("amiga/test-play/built/play-replay.txt").read_text()))
     cases = []
     cases += [(config, "war", "war-check", "war", ["game"]) for config in (*DEFAULT, "a500-1mb")]
     cases += [(config, "input", "war-check", "war-input", ["input"]) for config in DEFAULT]
@@ -246,6 +248,7 @@ def main():
         ("a500-1mb", "panel-gallery", "mare-nox-amiga", "panel-gallery", ["gallery"]),
         ("a500-1mb", "mission-win", "mare-nox-amiga", "mission-win", ["mission-win"]),
         ("a500-1mb", "sound-menu", "mare-nox-amiga", "sound-menu", ["sound-menu"]),
+        ("a500-1mb", "play", "play-test", "play", ["play"]),
         ("a500-512kb", "nomem", "mare-nox-amiga", "nomem", ["nomem"]),
         ("a500-512kb-aros", "nomem-probe", "mare-nox-amiga", "nomem-probe", []),
         ("a500-512kb-new-rom", "nomem-probe", "mare-nox-amiga", "nomem-probe", []),
