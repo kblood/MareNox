@@ -5,13 +5,13 @@ music briefing
 picture palms fade
 face ines right
 part phone 230 110 to 230 110 in 12.0
-say da "Fru Ortiz gemte sig i et krater.|Hun har regnskabet. Kvorum leder.|Vi henter hende. Intet andet."
+say da "Fru Ortiz gemte sig i et krater.|Hun har hovedbogen. Kvorum jager.|Vi henter hende. Intet andet."
 say en "Ms. Ortiz hid in a crater.|She holds the ledger. Quorum hunts.|We bring her out. Nothing else."
 wait 2.6
 say da "Ingen base. Intet sand her.|4 astronauter, bolværk, 2 hoppere.|Hoppere flyver over randen."
 say en "No base. No sand here.|4 troopers, a bulwark, 2 hoppers.|Hoppers fly over the rim."
 wait 2.6
-say da "Kvorum har to gnister og en vagt.|De står uden for ringen.|Randen stopper ben og hjul."
+say da "Kvorum har to gnister og et Øje.|De står uden for ringen.|Randen stopper ben og hjul."
 say en "The Quorum: two sparks, a watcher.|They stand outside the ring.|The rim stops legs and wheels."
 wait 2.6
 say da "Ryttere og stylter kommer ad vejen.|Stenen falder i vejgabet.|Porten i sydvest åbner sig senere."

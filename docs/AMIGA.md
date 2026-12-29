@@ -15,21 +15,23 @@ emulator tests. The disk contains no ROM.
 ## Boot and memory
 
 `amiga/boot/boot.s` is the 1024-byte boot block. It uses DENISEID (`$DFF07C`) to pick the A500 or A1200 entries. Each part's
-entry gives its disk offset, padded length, RAM size and address.
+entry gives its disk offset, padded length, RAM size, address, the address its packed bytes are read to, and its unpacked end.
 
 | Machine | Chip data | Code, constants, BSS and stack | File buffers |
 | --- | --- | --- | --- |
 | A500 | `$040000` | `$C50000` | `$C10000–$C4FFFF` |
 | A1200 | `$100000` | `$130000` | `$160000–$19FFFF` |
 
-The boot block reserves the chip region with Exec and reads both parts there using trackdisk. The CPU-only image sits after
-the chip image, in RAM the game can reuse for chip BSS. After the last ROM call, the boot block switches off interrupts and
-DMA and copies the CPU-only image to its linked address. The game then clears both BSS regions and starts on its own stack.
+Both parts are packed on the disk (`disk/lz.py`, as the files are): 241 KB become 133 KB for each machine, so the start reads
+less. The boot block reserves the chip region with Exec, reads the packed chip part with trackdisk so that it ends just behind
+its own target, and unpacks it in place. The packed CPU-only part is read behind it, into RAM the game later uses for BSS. After
+the last ROM call, the boot block switches off interrupts and DMA and unpacks that part to its linked address. `make.py` unpacks
+each part again as it builds, and places each so that no byte is written over before it is read. The game then clears both BSS regions and starts on its own stack.
 The planes, copper, pointer, blitter art and raw track buffer live in chip RAM. The build checks both linked regions and
 the temporary space needed for the two disk reads.
 
 The A500 checks the expansion with Exec's memory map. With 512 KB, the boot block allocates a small chip buffer and reads
-the four sectors that contain the message program and its text. The message draws on its own plane and uses a copper list
+the four sectors that contain the message program and its text (a copy that is not packed). The message draws on its own plane and uses a copper list
 to reload the plane pointer each frame.
 
 The bench, view and loader test disks use the single-part linker script. The war and campaign test disks use the same
@@ -254,3 +256,14 @@ orders as the profile disks without reading the timer around each part of the re
   Its pictures had 38 (day), 16 (night) and 40 (held) colours.
 - A frame needs 22.6 ms of work on the A500 and 15.4 ms on the A1200, both more than or near one field (20 ms), so the view does not
   hold 50 frames a second. Most of the work is the 80 units: a restore and a redraw of five blits each, every frame.
+
+## Side colours, the top bar and How to play (amiga-look)
+- **Side colours** (`amiga/view/convert.py`, `side_palette`): the team dots of each side's pictures (units, buildings, panel
+  icons) take the side's four colours from `pc/pack.py` TEAM: the nearest palette colour within 60 in RGB, else a free team
+  entry (palette 28..31). Mandate: amber, amber, amber and a free light orange; Remnant: green, a free mid green, green1 and a
+  free light green; Quorum: cyan0, cyan1, cyan2, white. The ground sheets do not change.
+- **Top bar** (`panel.c`): sand, power, the clock and the speed each have a column (2, 76, 180, right edge); the bar's letters
+  step 7 dots (the glyphs are 5 dots wide), so the widest values keep a letter of space.
+- **How to play** (`ui.c` `ui_help`, `main.c`): seven pages on the whole screen, 36 glyphs a line, a mark for each page, the
+  keys on two lines, Left goes back a page. The title picture is painted again afterwards.
+- `python amiga/game/layout_test.py` checks the top bar's widest values and every page in both languages on the host.

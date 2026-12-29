@@ -27,6 +27,23 @@ static const struct {
     {"remnant-3", 0, 0, 16000}            /* 200 */
 };
 
+/* the key line: the rows under the picture, as text (# for a lit dot), for a look at the words in both languages */
+static int key_line_rows(void)
+{
+    int x, y, n = 0;
+    for (y = PH; y < PH + 8; y++) for (x = 0; x < 320; x++) if (scr[y * 320 + x] != BASE) n++;
+    return n;
+}
+
+static void key_line_print(void)
+{
+    int x, y;
+    for (y = PH; y < PH + 8; y++) {
+        for (x = 0; x < 320; x++) putchar(scr[y * 320 + x] != BASE ? '#' : ' ');
+        putchar('\n');
+    }
+}
+
 int main(int argc, char **argv)
 {
     int i, bad = 0;
@@ -43,7 +60,29 @@ int main(int argc, char **argv)
         if (r) bad++;
         plat_frame();
     }
+    /* the key line: under the picture for the first six seconds, not after; not at a choose */
+    for (i = 0; i < 2; i++) {
+        lang = i;
+        story_still("intro", lang, 0, 2400);
+        printf("key line en/da %d at 2400 ms: %d lit dots\n", i, key_line_rows());
+        if (!key_line_rows()) bad++;
+        key_line_print();
+        story_still("intro", lang, 0, 6000);
+        printf("key line en/da %d at 6000 ms: %d lit dots\n", i, key_line_rows());
+        if (key_line_rows()) bad++;
+    }
     printf("moments: %d of %d drawn\n", (int)(sizeof MOMENT / sizeof *MOMENT) - bad, (int)(sizeof MOMENT / sizeof *MOMENT));
+    /* Enter runs advance(): from the start of intro it goes on to the next stop, the key line says "next" */
+    lang = 0;
+    memset(&R, 0, sizeof R);
+    R.tbl = find_scene("intro", &R.chooses);
+    R.lang = 0;
+    choose_timeline(0);
+    go_to(0, 0);
+    i = (int)R.T;
+    advance();
+    printf("enter: from %d ms to %u ms\n", i, (unsigned)R.T);
+    if (!(R.T > (u32)i) || R.done) bad++;
     /* playback: the script's keys answer the choose of end-quorum (Danish), then Esc leaves intro (English) */
     lang = 1;
     i = story_play("end-quorum");

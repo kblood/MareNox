@@ -47,6 +47,8 @@ static u8 over;
 static u8 quiet;                          /* ticks until the next cry of alarm */
 extern u8 g_alarm[2];                     /* core/nox_int.h: a building was hit */
 extern u8 g_alx[2], g_aly[2];             /* core/nox_int.h: by whom (the unit's place) */
+extern u16 g_tick;                        /* core/nox_int.h */
+u8 tips;                                  /* how many of a free war's four tips have been said */
 static u8 night_named, night_said, pow_was, hive_here, ours_was;   /* the night's name once a war; its word of power each night; a hive of ours */
 static u8 chosen_kinds(void);
 
@@ -483,19 +485,18 @@ static void box(u8 x0, u8 y0, u8 x1, u8 y1)   /* in letters of the map */
 
 extern u8 m_head[], g_tag[];              /* core/mission.c: the mission's lines, the things it names */
 static u8 goal_tags;                      /* which of them the task wants gone; 0: its place is fixed, or it has none */
+static u8 goal_n, goal_i, goal_px[3], goal_py[3];     /* the fixed places: the three of the ring are shown by turns */
 
 /* Where the task is: nox_goal (core/mission.c) in two halves. The first runs at the start of a war or of a saved one. */
 COLD2 void goal_start(void)
 {
     const u8 *c;
-    goal_on = goal_tags = 0;
+    goal_on = goal_tags = goal_n = goal_i = 0;
     for (c = m_head + m_head[16]; *c; c += 6) {
-        if (c[0] == NOX_MC_AT) {
-            goal_x = c[3];
-            goal_y = c[4];
+        if (goal_n < 3 && (c[0] == NOX_MC_AT || c[0] == NOX_MC_FREE || c[0] == NOX_MC_STAND)) {
+            goal_px[goal_n] = goal_x = c[3];       /* a pad to stand on and to keep free is named twice: no harm */
+            goal_py[goal_n++] = goal_y = c[4];
             goal_on = 1;
-            goal_tags = 0;
-            break;
         }
         if (c[0] == NOX_MC_GONE) {
             goal_tags |= c[1];
@@ -504,12 +505,19 @@ COLD2 void goal_start(void)
     view_goal();
 }
 
-/* The second: the first of the things to be gone that we have ever seen. No mission has more than one such line. */
+/* The second, each 2 seconds: the next of the places, or the first of the things to be gone that we have ever seen. No mission has
+ * more than one such line, nor more than three places. */
 static void goal_look(void)
 {
     u8 i, t, x, y, m = goal_tags;
     if (m) {
         goal_on = 0;
+    } else if (goal_n) {
+        goal_x = goal_px[goal_i];
+        goal_y = goal_py[goal_i];
+        if (++goal_i == goal_n) {
+            goal_i = 0;
+        }
     }
     for (i = 0; m; i++, m >>= 1) {
         t = g_tag[i];
@@ -694,6 +702,9 @@ void hand_tick(void)
             }
             pow_was = g_made[ME];
         }
+        if (!g_mission && tips < 4 && g_tick >> 8 >= tips && news[NEWS_HINT] == NO_TEXT) {   /* one in 25 seconds */
+            news[NEWS_HINT] = (u8)(T_TIP_GOAL_QUORUM + 3 * tips++ + g_side[ME]);
+        }
         goal_look();
     }
     if (!msg_time && !demo) {             /* the news takes the line in turn: red for the first two kinds */
@@ -784,6 +795,7 @@ COLD void hand_start(void)
     for (u = 0; u < NEWS_N; u++) {
         news[u] = NO_TEXT;
     }
+    tips = 0;
     night_named = night_said = pow_was = hive_here = ours_was = 0;
     dot_on = goal_on = goal_tags = 0;
     dragging = 0;

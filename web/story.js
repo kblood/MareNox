@@ -213,8 +213,11 @@ export function createStory({ canvas, lang = 'da', sound = null } = {}) {
     // where the scene is: its time, the pause (choose, waitkey or null), the answers so far (for tests and the menu)
     get state() {
       if (!run) return null;
+      // shown: a line of text is on the screen; typing: that line is still being written (the picture waits for it)
+      const say = stateAt(run.tl.events, run.T).say;
       return { name: run.name, lang: run.lang, T: run.T, duration: run.tl.duration, paused: run.paused ? run.paused.op : null,
-               options: run.paused && run.paused.op === 'choose' ? run.paused.options : null, picks: run.picks.slice(), done: run.done };
+               options: run.paused && run.paused.op === 'choose' ? run.paused.options : null, picks: run.picks.slice(), done: run.done,
+               shown: !!say, typing: !!say && run.T < say.end - 1e-9 };
     },
     get lang() { return curLang; },
     set lang(l) { curLang = l === 'en' ? 'en' : 'da'; },   // takes effect at the next play()

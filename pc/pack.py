@@ -24,6 +24,9 @@ AE_LOWER = (".##.##.", "...#..#", ".######", "#..#...", ".##.###")
 # the PC's small p: the shared one has its bowl in rows 2 to 4 and stops at row 6, so it reads as a capital P ("Pauser"). Rows 2 to 7
 # like the q beside it: bowl in rows 2 to 5, the stem down to the descender in row 7. Only this program's font.
 P_LOWER = ("####.", "#...#", "#...#", "####.", "#....", "#....")
+# the PC's capital O-slash: the shared one is a 0 with a stroke inside its oval, so it reads as a 0 ("Øje 100" read as "0je 100").
+# Here the stroke runs out of the oval at both ends (a dot above on the right, a dot below on the left); 8 rows, columns as the shared font.
+O_SLASH = (".###.#", "#...#", "#...#", "#..##", "#.#.#", "##..#", ".###.", "#....")
 # the advance of each letter in dots, in GLYPH_ORDER; the others are 6 (base.c's txt, txt_w)
 ADVANCE = {"æ": 8}
 DEFAULT_ADVANCE = 6
@@ -45,6 +48,11 @@ def base():
         for x, c in enumerate(row):
             pp[2 + y, 1 + x] = c == "#"
     FONT["p"] = pp
+    oz = np.zeros((8, 8), dtype=bool)
+    for y, row in enumerate(O_SLASH):
+        for x, c in enumerate(row):
+            oz[y, x] = c == "#"
+    FONT["Ø"] = oz
     rgb = lambda t: tuple(bytes.fromhex(t[1:]))
     day = list(json.loads((ROOT / "art" / "palette.json").read_text())["colours"].values())
     night = [NIGHT_COLOURS.get(c, c) for c in day]

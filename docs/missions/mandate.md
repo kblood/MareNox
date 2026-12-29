@@ -126,21 +126,21 @@ motes = [8, 10]
 
 Task:
 
-- Task en: "Build the refinery by the dark sand.|Haulers bring helium home.|Destroy Core B and what it builds."
-- Task da: "Byg raffinaderi ved mørkt sand.|Høstere henter helium hjem.|Ødelæg Kerne B og det, den bygger."
+- Task en: "Build the refinery by the dark sand.|Haulers bring helium home.|Destroy Core B. Not before 3 min."
+- Task da: "Byg raffinaderi ved mørkt sand.|Høstere henter helium hjem.|Ødelæg Kerne B. Ikke før 3 min."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-1.scene`):
 
-- Screen 0 (the side, first in the scene) en: "You lead the Mandate.|We are few and costly.|The switch goes back to Earth."
-- Screen 0 da: "Du leder Mandatet.|Vi er få og dyre.|Kontakten skal tilbage."
-- Screen 1 en: "Haab is down on rock. Good.|We have 400 sand and no helium.|Helium lies in the dark sand."
-- Screen 1 da: "Haab står på sten. Godt.|Vi har 400 sand og ingen helium.|Helium ligger i det mørke sand."
-- Screen 2 en: "A freight landed south of the sand.|Its core is lit. It counts us.|Destroy it."
-- Screen 2 da: "Et fragtskib landede syd for sandet.|Kernen lyser. Den tæller os.|Ødelæg den."
-- Screen 3 en: "The refinery stands within six tiles|of the landing. Haulers bring 56.|A load of dark sand gives 14 helium."
-- Screen 3 da: "Raffinaderiet står højst seks felter|fra landingen. Høstere bærer 56.|Et læs mørkt sand giver 14 helium."
-- Screen 4 en: "Three troopers and two haulers.|Keep them together. No barracks.|Nobody else will come for us."
-- Screen 4 da: "Tre astronauter og to høstere.|Hold dem samlet. Ingen kaserne.|Ingen andre kommer for os."
+- Screen 1 (the side, first in the scene) en: "You lead the Mandate.|We are few and costly.|The switch goes back to Earth."
+- Screen 1 da: "Du leder Mandatet.|Vi er få og dyre.|Kontakten skal tilbage."
+- Screen 2 en: "Lander Haab is on rock. Good.|We have 400 sand and no helium.|Helium lies in the dark sand."
+- Screen 2 da: "Lander Haab står på sten. Godt.|Vi har 400 sand og ingen helium.|Helium ligger i det mørke sand."
+- Screen 3 en: "A freight landed south of the sand.|Its core is lit. It counts us.|Destroy it."
+- Screen 3 da: "Et fragtskib landede syd for sandet.|Kernen lyser. Den tæller os.|Ødelæg den."
+- Screen 4 en: "The refinery stands within six tiles|of the landing. Haulers bring 56.|A load of dark sand gives 14 helium."
+- Screen 4 da: "Raffinaderiet står højst seks felter|fra landingen. Høstere bærer 56.|Et læs mørkt sand giver 14 helium."
+- Screen 5 en: "Three troopers and two haulers.|Keep them together. No barracks.|Nobody else will come for us."
+- Screen 5 da: "Tre astronauter og to høstere.|Hold dem samlet. Ingen kaserne.|Ingen andre kommer for os."
 
 Timetable, in words (seconds from the start):
 
@@ -397,7 +397,7 @@ mid = [12, 13]
 
 Task:
 
-- Task en: "Build an army first:|eight fighters. Øje comes up|on the rim in four minutes."
+- Task en: "Build an army first:|eight fighters. The watcher comes|up on the rim in four minutes."
 - Task da: "Byg først en hær:|otte kæmper. Øje kommer op|på randen om fire minutter."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-3.scene`):
@@ -405,7 +405,7 @@ Briefing, Commander Ines Okafor-Lund (`scenes/mandate-3.scene`):
 - Screen 1 en: "We are at the rim. It stops wheels|and legs. The gap is our way.|Boulders stop everything."
 - Screen 1 da: "Vi er ved randen. Den stopper hjul|og ben. Åbningen er vores vej.|Sten stopper alt."
 - Screen 2 en: "Øje is a watcher on a hover frame.|It comes up on the rim in four|minutes. It sees us and calls waves."
-- Screen 2 da: "Øje er en vagt på et svævende stel.|Den kommer op på randen om fire|minutter. Den ser og kalder bølger."
+- Screen 2 da: "Øje er et svævende øje.|Det ser og kalder bølger.|Om fire minutter er det på randen."
 - Screen 3 en: "Build an army first: eight fighters.|Two riders test the base first.|Keep the bulwark whole."
 - Screen 3 da: "Byg først en hær: otte kæmper.|To ryttere prøver basen først.|Hold bolværket helt."
 - Screen 4 en: "A vehicle bay can be built now.|Bulwarks, menders and haulers|come from it."
@@ -421,7 +421,7 @@ Timetable, in words (seconds from the start):
 
 Won and lost:
 
-- Won en: "Øje is down.|We count it."
+- Won en: "The watcher is down.|We count it."
 - Won da: "Øje er nede.|Vi tæller det."
 - Lost en: "The landing fell.|No fighter is left.|We count again."
 - Lost da: "Landingen faldt.|Ingen kæmper er tilbage.|Vi tæller igen."
@@ -432,7 +432,7 @@ Say lines:
 - Say riders da: "To ryttere kommer mod basen|fra skaftet. De skyder fra|to felter. Hold bolværket helt."
 - Say north en: "A stilt and two sparks come|from the mast, to the base."
 - Say north da: "En stylte og to gnister kommer|fra masten, mod basen."
-- Say eye en: "Øje is on the rim, north-east.|Eight sparks, six stilts, a lance.|It sees our base. It calls waves."
+- Say eye en: "A watcher is on the rim, north-east.|Eight sparks, six stilts, a lance.|It sees our base. It calls waves."
 - Say eye da: "Øje er på randen i nordøst.|8 gnister, 6 stylter og en lanse.|Den ser basen. Den kalder bølger."
 - Say wave en: "The first wave is on its way|to the base: one spark. Then two|more, and one more every 90 s."
 - Say wave da: "Første bølge er på vej mod basen:|en gnist. Så to mere, og en|mere hvert 90. sekund."
@@ -548,11 +548,11 @@ Briefing, Commander Ines Okafor-Lund (`scenes/mandate-4.scene`):
 
 - Screen 1 en: "Four masts stand in the field.|A lattice goes up beside one mast.|A lance comes from the foundry."
 - Screen 1 da: "Fire master står i feltet.|Ved en af dem rejses et gitter.|En lanse kommer fra støberiet."
-- Screen 2 en: "The driver is ours: 90 damage|for 100 sand, once a minute.|It charges a minute first."
+- Screen 2 en: "The Mass Driver is ours: 90 damage|for 100 sand, once a minute.|It charges a minute first."
 - Screen 2 da: "Stenkasteren er vores: 90 skade|for 100 sand, et skud i minuttet.|Den lader op et minut først."
 - Screen 3 en: "In the shadow the Quorum shoots|faster, and we see two tiles less.|Solar panels give nothing in it."
 - Screen 3 da: "I skyggen skyder Kvorum hurtigere,|og vi ser to felter mindre.|Solpanelerne giver intet i den."
-- Screen 4 en: "Pads can be built now. With a pad,|the bay makes petrels and hoppers.|A pad mends what stands beside it."
+- Screen 4 en: "Service Pads can be built now.|Vehicle Bay: petrels and hoppers.|A Service Pad mends its neighbours."
 - Screen 4 da: "Servicedæk kan nu bygges. Med det|laver værkstedet stormsvaler|og hoppere. Det lapper naboer."
 
 Timetable, in words (seconds from the start):
@@ -581,7 +581,7 @@ Say lines:
 - Say road en: "Two riders and an ox are out.|Riders come out on the road.|Keep the refinery road clear."
 - Say road da: "To ryttere og en okse er ude.|Ryttere kommer ud på vejen.|Hold vejen til raffinaderiet fri."
 - Say second en: "Wave two: lance, watcher, sparks.|Hold the road."
-- Say second da: "Bølge to: lanse, vagt, gnister.|Hold vejen."
+- Say second da: "Bølge to: lanse, Øje, gnister.|Hold vejen."
 - Say dark en: "The dark comes again. Hold the road."
 - Say dark da: "Skyggen kommer igen. Hold vejen."
 - Say morning en: "Wave three at the landing.|The dark comes again.|Morning is near."
@@ -683,11 +683,11 @@ Task:
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-5.scene`):
 
 - Screen 1 en: "Ms. Ortiz hid in a crater.|She holds the ledger. Quorum hunts.|We bring her out. Nothing else."
-- Screen 1 da: "Fru Ortiz gemte sig i et krater.|Hun har regnskabet. Kvorum leder.|Vi henter hende. Intet andet."
+- Screen 1 da: "Fru Ortiz gemte sig i et krater.|Hun har hovedbogen. Kvorum jager.|Vi henter hende. Intet andet."
 - Screen 2 en: "No base. No sand here.|4 troopers, a bulwark, 2 hoppers.|Hoppers fly over the rim."
 - Screen 2 da: "Ingen base. Intet sand her.|4 astronauter, bolværk, 2 hoppere.|Hoppere flyver over randen."
 - Screen 3 en: "The Quorum: two sparks, a watcher.|They stand outside the ring.|The rim stops legs and wheels."
-- Screen 3 da: "Kvorum har to gnister og en vagt.|De står uden for ringen.|Randen stopper ben og hjul."
+- Screen 3 da: "Kvorum har to gnister og et Øje.|De står uden for ringen.|Randen stopper ben og hjul."
 - Screen 4 en: "Riders and stilts come by the road.|A stone falls in the road gap.|The south-west gate opens later."
 - Screen 4 da: "Ryttere og stylter kommer ad vejen.|Stenen falder i vejgabet.|Porten i sydvest åbner sig senere."
 
@@ -820,8 +820,8 @@ northW = [2, 2]
 
 Task:
 
-- Task en: "Bulwarks to the gallery first.|Stand twelve seconds on the switch.|Before the clock is at 0."
-- Task da: "Bolværkerne til galleriet først.|Stå tolv sekunder på afbryderen.|Før uret er nul."
+- Task en: "Bulwarks to the gallery first.|Once it wakes, stand 12 s on it.|Before the clock is at 0."
+- Task da: "Bolværkerne til galleriet først.|Når den vågner: stå 12 s på den.|Før uret er nul."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-6.scene`):
 
@@ -829,10 +829,10 @@ Briefing, Commander Ines Okafor-Lund (`scenes/mandate-6.scene`):
 - Screen 1 da: "Jeg skrev en del af Kvorums kode,|da jeg var ung. Ingen her ved det.|En linje, jeg aldrig har læst højt."
 - Screen 2 en: "The switch is in Core A's gallery.|A trooper who stands twelve seconds|on it takes it. The count stops."
 - Screen 2 da: "Afbryderen står i Kerne A's galleri.|Står en astronaut tolv sekunder der,|tager hun den. Tællingen stopper."
-- Screen 3 en: "A rock falls toward the bay.|The shadow comes over the gallery.|The bay must not be lost."
+- Screen 3 en: "A stone falls on the Vehicle Bay.|The shadow comes over the gallery.|The Vehicle Bay must not be lost."
 - Screen 3 da: "En sten falder mod værkstedet.|Skyggen kommer over galleriet.|Værkstedet må ikke gå tabt."
-- Screen 4 en: "Tally counts 450 for, 450 against.|We can stop the count.|Twelve seconds. Not for the dead."
-- Screen 4 da: "Tally tæller 450 for, 450 imod.|Vi kan stoppe den. Tolv sekunder.|Stands ikke for de faldne."
+- Screen 4 en: "Tally counts 450 for, 450 against.|We can stop the count.|Twelve seconds. Leave the dead."
+- Screen 4 da: "Tally tæller 450 for, 450 imod.|Vi kan stoppe den. Tolv sekunder.|Lad de døde ligge."
 
 Timetable, in words (seconds from the start):
 
@@ -849,10 +849,10 @@ Timetable, in words (seconds from the start):
 
 Won and lost:
 
-- Won en: "Nine hundred votes. Say it again.|The count stops."
-- Won da: "Ni hundrede stemmer. Sig det igen.|Tællingen stopper."
-- Lost en: "Troops gone, or the vote fell.|The count stands."
-- Lost da: "Troppen er væk, eller stemmen faldt.|Tællingen står."
+- Won en: "The switch is ours.|450 for, 450 against. Say it again.|The count stops."
+- Won da: "Afbryderen er vores.|450 for, 450 imod. Sig det igen.|Tællingen stopper."
+- Lost en: "No fighters left. The vote fell.|The count stands."
+- Lost da: "Ingen kæmper. Stemmen faldt.|Tællingen står."
 
 Say lines:
 
@@ -860,7 +860,7 @@ Say lines:
 - Say tally da: "Tally: 450 for, 450 imod."
 - Say shadow en: "Shadow on the gallery now."
 - Say shadow da: "Skyggen over galleriet nu."
-- Say stone en: "A stone falls on the bay.|The bay will live, barely."
+- Say stone en: "A stone falls on the Vehicle Bay.|It will live, barely."
 - Say stone da: "En sten falder på værkstedet.|Værkstedet lever, knap."
 - Say soon en: "The switch wakes soon.|Gather the troopers at the gallery."
 - Say soon da: "Afbryderen vågner snart.|Saml astronauterne i galleriet."

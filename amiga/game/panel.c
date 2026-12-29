@@ -1130,10 +1130,33 @@ static void hp_line(pnl_canvas *cv, int x, int hp)
     pnl_text(cv, x + 8, PNL_Y + PN_PIC_Y, num, nn, PC_WHITE);
 }
 
+/* The top bar: four parts, each in its own column, a letter's step apart: sand at TOP_SAND_X, power at TOP_POWER_X, the
+   clock at TOP_TIME_X, the speed (or Paused) right aligned. The bar's letters step TOP_STEP dots, not PN_GLYPH_W: the glyphs
+   are 5 dots wide, so 7 leaves two dots between letters and the widest values fit: "Sand 9999", "Strøm 120/120" (or
+   "Power 120/120"), "19:59" (no word: there is no room for one), "Spilfart 4" (or "Game speed 4"); the test is top_bar in
+   layout_test.py. */
+#define TOP_STEP 7
+#define TOP_SAND_X 2
+#define TOP_POWER_X 76
+#define TOP_TIME_X 180
+#define TOP_EDGE 2
+
 /* The bar's sand (the word and the number) is the only part that changes most pictures of a war (the mining): when only it
    has changed, only its place of the bar is cleared and drawn again (dots 0 to TOP_SAND_W - 1, where nothing else of the bar
    is). The rest of the bar is drawn in full when anything else has changed, or when the sand would reach past its place. */
-#define TOP_SAND_W 96
+#define TOP_SAND_W TOP_POWER_X
+
+/* the bar's text: a letter every TOP_STEP dots; returns the dot after the last letter */
+static int top_text(pnl_canvas *cv, int x, int y, const nox_u8 *s, int n, int colour)
+{
+    int i;
+    for (i = 0; i < n; i++) {
+        pnl_glyph(cv, x, y, s[i], colour);
+        pnl_tick(cv);
+        x += TOP_STEP;
+    }
+    return x;
+}
 
 static int sand_fits(void)
 {
@@ -1142,17 +1165,17 @@ static int sand_fits(void)
     int n;
     st.word(AW_SAND, lang, &w);
     n = num_glyphs(buf, (int)g_sand[me]);
-    return 2 + PN_GLYPH_W * w + 4 + PN_GLYPH_W * n <= TOP_SAND_W;
+    return TOP_SAND_X + TOP_STEP * w + 4 + TOP_STEP * n <= TOP_SAND_W - 2;
 }
 
 static void top_sand(pnl_canvas *cv)
 {
     nox_u8 buf[40];
-    int n, x = PN_TOP_TEXT_Y, w = 0;
+    int n, x = TOP_SAND_X, w = 0;
     const nox_u8 *g = st.word(AW_SAND, lang, &w);
-    x = g ? pnl_text(cv, 2, PN_TOP_TEXT_Y, g, w, PC_WHITE) : 2;
+    x = g ? top_text(cv, TOP_SAND_X, PN_TOP_TEXT_Y, g, w, PC_WHITE) : TOP_SAND_X;
     n = num_glyphs(buf, (int)g_sand[me]);
-    pnl_text(cv, x + 4, PN_TOP_TEXT_Y, buf, n, PC_AMBER2);
+    top_text(cv, x + 4, PN_TOP_TEXT_Y, buf, n, PC_AMBER2);
 }
 
 static void draw_top(pnl_canvas *cv)
@@ -1174,33 +1197,31 @@ static void draw_top(pnl_canvas *cv)
     pnl_fill(cv, 0, 0, PNL_SCR_W, PNL_TOP_H, PC_NIGHT);
     top_sand(cv);
     g = st.word(AW_POWER, lang, &w);
-    x = g ? pnl_text(cv, 96, y, g, w, PC_WHITE) : 96;
+    x = g ? top_text(cv, TOP_POWER_X, y, g, w, PC_WHITE) : TOP_POWER_X;
     n = num_glyphs(buf, g_made[me]);
-    x = pnl_text(cv, x + 4, y, buf, n, PC_GREEN1);
+    x = top_text(cv, x + 4, y, buf, n, PC_GREEN1);
     buf[0] = G_SLASH_;
     n = num_glyphs(buf + 1, g_used[me]);
-    pnl_text(cv, x + 2, y, buf, n + 1, g_used[me] > g_made[me] ? PC_RED1 : PC_WHITE);
+    top_text(cv, x + 2, y, buf, n + 1, g_used[me] > g_made[me] ? PC_RED1 : PC_WHITE);
     if (secs >= 0) {
         int mins = secs / 60, k = 0, tn;
         nox_u8 t[12];
-        g = st.word(AW_TIME, lang, &w);
-        x = g ? pnl_text(cv, 176, y, g, w, PC_WHITE) : 176;
         tn = num_glyphs(t, mins);
         t[tn++] = 26;                               /* ':' */
         k = num_glyphs(t + tn, (secs % 60) / 10);
         tn += k;
         k = num_glyphs(t + tn, (secs % 60) % 10);
         tn += k;
-        pnl_text(cv, x + 4, y, t, tn, PC_WHITE);
+        top_text(cv, TOP_TIME_X, y, t, tn, PC_WHITE);
     }
     if (speed == 0 || paused_speed) {
         g = st.word(AW_PAUSED, lang, &w);
-        if (g) pnl_text(cv, PNL_SCR_W - PN_GLYPH_W * w, y, g, w, PC_RED1);
+        if (g) top_text(cv, PNL_SCR_W - TOP_EDGE - TOP_STEP * w, y, g, w, PC_RED1);
     } else {
         const nox_u8 *sp = st.word(AW_SPEED, lang, &w);
         if (sp) {
             n = fmt(buf, 40, sp, w, speed, 0, 0);
-            pnl_text(cv, PNL_SCR_W - PN_GLYPH_W * n, y, buf, n, PC_WHITE);
+            top_text(cv, PNL_SCR_W - TOP_EDGE - TOP_STEP * n, y, buf, n, PC_WHITE);
         }
     }
     sig_top_sand = sig_s;

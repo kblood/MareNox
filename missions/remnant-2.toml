@@ -99,7 +99,7 @@ behind = [4, 8]
 en = "No Mandate base before the clock is at 0"
 da = "Intet Mandat før uret er nul"
 [task]
-en = "Build a yard first.|Its oxen break gatekeepers.|Then raze all Mandate houses."
+en = "Build a Scrapyard first.|Its oxen break gatekeepers.|Then raze all Mandate houses."
 da = "Byg skrotplads først.|Okser bryder portvagterne.|Så ødelæg Mandatets huse."
 [won]
 en = "No Mandate house is left.|The helium comes home."
@@ -114,7 +114,7 @@ da = "Høstere på Mørksandet.|Vores borere er under dem."
 en = "The barracks makes a trooper.|It comes out beside it."
 da = "Kasernen laver en astronaut.|Den kommer ud ved siden af den."
 [say.yard]
-en = "The yard makes oxen.|An ox hits a building hard."
+en = "The Scrapyard makes oxen.|An ox hits a building hard."
 da = "Skrotpladsen laver okser.|En okse slår et hus hårdt."
 [say.bulwark]
 en = "A bulwark leaves the barracks.|It goes for the dark sand."
@@ -123,5 +123,5 @@ da = "Et bolværk forlader kasernen.|Det går mod Mørksandet."
 en = "Two troopers come up|behind the minehead. Turn round."
 da = "To astronauter kommer op|bag minen. Vend dig om."
 [say.haulers2]
-en = "The refinery gets little sand now.|Watch the haulers."
-da = "Raffinaderiet får kun lidt sand.|Hold øje med høsterne."
+en = "Two troopers leave the barracks.|They march on the minehead.|Be ready."
+da = "To astronauter forlader kasernen.|De går mod minen.|Vær klar."

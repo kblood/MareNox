@@ -4,8 +4,8 @@ scene quorum-3
 music briefing
 picture brief-quorum fade
 face tally left
-say da "Øje har set en skakt i randen.|En astronaut stod stille. Flere kom.|Her er ingen base. Intet kan bygges."
-say en "Øje has seen a shaft in the rim.|A trooper stood still. Others came.|No base here. Nothing can be built."
+say da "Øje, vores udkig, har set en skakt.|En astronaut stod stille. Flere kom.|Her er ingen base. Intet kan bygges."
+say en "Øje, our watcher, has seen a shaft.|A trooper stood still. Others came.|No base here. Nothing can be built."
 wait 3.0
 say da "De Efterladte hører hver bevægelse.|To skakter står i randen.|Gå langsomt. Ryttere kommer fra dem."
 say en "The Remnant hear every move here.|Two shafts stand in the rim.|Walk slowly. Riders come from them."

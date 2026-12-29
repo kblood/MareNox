@@ -26,7 +26,7 @@
 #define HAND_LIST_Y 116             /* the list: two columns, rows of 42 dots, two rows shown (the last row ends on the last line) */
 #define HAND_CELL0 241              /* x of the first column; the second starts HAND_COLW dots on */
 #define HAND_COLW 40
-#define HAND_CELL 38                /* a cell is this wide: the name (when it fits, 36 dots), the picture 24 high, then the price */
+#define HAND_CELL 38                /* a cell is this wide: the name (at most CELL_NAME_DOTS dots, a short one when the full is wider), the picture 24 high, then the price */
 #define HAND_ROW 42                 /* a row: the name 7 high, 1 gap, the picture at 8..31, the price at 33..40 */
 #define HAND_NAME_Y 0
 #define HAND_ICON_Y 8
@@ -34,10 +34,21 @@
 #define HAND_ROWS 2
 #define HAND_BAND_Y 191             /* the hint line, over the bottom of the map */
 #define HAND_ADVICE_Y 182           /* the advice line, just above it */
-#define HAND_ADVICE_TICKS 1200      /* 2 minutes: the advice of a first free war */
-#define HAND_SAND_HINT 1000         /* sand in the bank above this, and nothing made for HAND_SAND_IDLE: a quiet hint */
+#define HAND_TIP_TICKS 100          /* 10 s: a tip of a first free war stays this long */
+#define HAND_TIP_GAP 200            /* 20 s: no two tips start nearer than this */
+#define HAND_TIP_GOAL 50            /* 5 s: the goal */
+#define HAND_TIP_COLLECT 200        /* 20 s: the first collector */
+#define HAND_TIP_FIGHT 1000         /* 100 s: the first fighter */
+#define HAND_TIP_SCOUT 3000         /* 5 minutes: an enemy building to be found */
+#define HAND_SAND_TIP 400           /* sand in the bank above this, and nothing made or built for HAND_SAND_IDLE: a tip */
 #define HAND_SAND_IDLE 300          /* 30 s */
-#define HAND_SAND_GAP 1800          /* 3 minutes between two such hints */
+#define HAND_DARK_R 4               /* the collectors' field: the tiles this near the field (the core's sand_near reach) */
+#define HAND_LINES_TICKS 60         /* 6 s: the goal line goes off the map until the pointer moves or T is pressed */
+#define HAND_ARROW_X 313            /* the list's two arrow buttons: x of their left edge, up at the top of the list, down under it */
+#define HAND_UP_Y 77
+#define HAND_DOWN_Y 112
+#define HAND_POWER_X0 138           /* the top bar's power: the pointer there names it in full */
+#define HAND_POWER_X1 200
 #define HAND_HAMMER_CHG 150         /* the core's HAMMER_CHG: charge in steps of 8 ticks */
 #define HAND_BTN_X 268              /* the rider's button "Lay mine" in the panel, under the hit bar */
 #define HAND_BTN_Y 101
@@ -74,8 +85,15 @@ static u8 group[10][NOX_UNITS];
 static u32 click_ms, group_ms;
 static int click_x = -1, click_y = -1, group_n = -1;
 static int attack_on, list_top, paused_speed;
-static nox_u16 sand_idle_t, sand_hint_t;  /* the tick the sand hint last found nothing made; the last hint */
-static int sand_hint_on, night_said;      /* a sand hint is out this war; the night has touched our houses this war */
+static nox_u16 sand_idle_t;               /* the tick the sand was last found quiet: no sand over the tip's line, or something made or built */
+static int night_said;                    /* the night has touched our houses this war: one line for the war */
+static nox_u16 war_t0;                    /* the tick the war began */
+static int tip_now = -1, tip_done[8];     /* the tip on the line (-1: none); the tips shown this war */
+static nox_u16 tip_t0, tip_last;          /* the tick the tip on the line began, and the last one began */
+static int tip_has_last;
+static int enemy_seen, borer_sent;        /* an enemy building has been seen this war; a borer has been sent somewhere */
+static nox_u16 lines_t;                   /* the tick the goal line was last shown (the pointer moving or T brings it back) */
+static int lines_px = -1, lines_py = -1;  /* the pointer where the lines were last looked at */
 static int press_on, press_moved, press_x, press_y;
 static int pan_on, pan_x, pan_y;
 static int say_on;
@@ -448,6 +466,16 @@ static int list_index(int sx, int sy)
     return idx < n_items ? idx : -1;
 }
 
+/* the list's two arrow buttons: 1 for up when the list can go up, 2 for down when it can go down, else 0 */
+static int list_arrow(int sx, int sy)
+{
+    int top = (n_items + 1) / 2 - HAND_ROWS;
+    if (sx < HAND_ARROW_X || sx >= HAND_ARROW_X + 5) return 0;
+    if (sy >= HAND_UP_Y && sy < HAND_UP_Y + 3 && list_top > 0) return 1;
+    if (sy >= HAND_DOWN_Y && sy < HAND_DOWN_Y + 3 && list_top < top) return 2;
+    return 0;
+}
+
 static void list_clamp(void)
 {
     int top = (n_items + 1) / 2 - HAND_ROWS;
@@ -479,6 +507,7 @@ static void order_ground(int x, int y)
     int u, mode = order_mode(), m, boulder = boulder_at(x, y);
     for (u = 0; u < NOX_UNITS; u++) {
         if (!orderable(u)) continue;
+        if (u_kind[u] == NOX_U_BORER) borer_sent = 1;
         m = boulder && (u_kind[u] == NOX_U_TROOPER || u_kind[u] == NOX_U_OX) ? NOX_ATTACK : mode;
         nox_order((nox_u8)u, (nox_u8)m, (nox_u8)x, (nox_u8)y);
     }
@@ -984,9 +1013,7 @@ static void chosen_block(void)
     }
 }
 
-/* ---- the list: pictures two beside each other, price below ---- */
-static const char *item_name(const Item *it) { return it->act == ACT_MAKE ? NAME_UNIT(it->kind) : NAME_BLD(it->kind); }
-
+/* ---- the list: pictures two beside each other, price below; the name on top of each cell ---- */
 static void list_draw(void)
 {
     int idx, row, col, x, y, sand, he, isb;
@@ -1002,58 +1029,15 @@ static void list_draw(void)
         if (idx == hover_item) frame(x - 1, y - 1, HAND_CELL + 2, HAND_ROW - 1, COL(P_WHITE));
         if (it->act == ACT_PLACE && it->kind == placing) frame(x - 1, y - 1, HAND_CELL + 2, HAND_ROW - 1, COL(P_GREEN1));
         view_icon(isb, it->kind, x + 7, y + HAND_ICON_Y, 24, 24, it->reason != RS_NONE);
-        name = item_name(it);
-        if (it->act != ACT_AIM && txt_w(name) <= HAND_CELL - 2)          /* a name that fits is in its cell; the rest is in item_tag */
-            txt(x + (HAND_CELL - txt_w(name)) / 2 - 1, y + HAND_NAME_Y, name, COL(P_WHITE));
+        name = cell_name(isb, it->kind);                 /* every cell has a name: the full one, or the short one when it is too wide */
+        txt(x + (HAND_CELL - txt_w(name)) / 2 - 1, y + HAND_NAME_Y, name, COL(P_WHITE));
         if (it->act == ACT_AIM) continue;
         sand = it->act == ACT_MAKE ? nox_u_sand[it->kind] : nox_b_sand[it->kind];
         he = it->act == ACT_MAKE ? nox_u_helium[it->kind] : nox_b_helium[it->kind];
-        box(x - 1, y + HAND_PRICE_Y, HAND_CELL - 3, 9, COL(P_BLACK));
+        box(x - 1, y + HAND_PRICE_Y, HAND_COLW - 1, 9, COL(P_BLACK));   /* the bar holds both prices: 3 + 3 digits fit a column's 39 dots */
         x = num(x + 1, y + HAND_PRICE_Y + 1, sand, it->reason != RS_NONE ? COL(P_WHITE) : COL(P_AMBER2));
-        if (he) num(x + 4, y + HAND_PRICE_Y + 1, he, it->reason != RS_NONE ? COL(P_WHITE) : COL(P_HELIUM1));
+        if (he) num(x + 2, y + HAND_PRICE_Y + 1, he, it->reason != RS_NONE ? COL(P_WHITE) : COL(P_HELIUM1));
     }
-}
-
-/* the name and the price of the cell under the pointer, in a line by the pointer, when its name does not fit the cell: at once, no click */
-static void item_tag(void)
-{
-    const Item *it;
-    const char *name;
-    char t[120];
-    int w, x, y;
-    if (hover_item < 0 || hover_item >= n_items) return;
-    it = &items[hover_item];
-    name = item_name(it);
-    if (hints_off) return;
-    if (it->act != ACT_AIM && txt_w(name) <= HAND_CELL - 2) return;
-    if (it->reason != RS_NONE && in.x >= PANEL_X) {
-        /* in the panel a line this long runs over the map's edge: the name and the reason, one under the other, at the panel's edge */
-        int w1, w2;
-        char r[120];
-        sprintf(t, "%s:", name);
-        sprintf(r, "%s", reason_text(it->reason, it->arg));
-        w1 = txt_w(t) + 4, w2 = txt_w(r) + 4;
-        w = w1 > w2 ? w1 : w2;
-        x = PANEL_X + 2;
-        if (x + w + 2 > SCR_W) x = SCR_W - w - 2;     /* the longest reason ends at the screen's edge, not past it */
-        y = in.y + 10;
-        if (y + 19 > SCR_H) y = SCR_H - 19;
-        box(x - 1, y - 1, w + 2, 20, COL(P_BLACK));
-        txt(x + 1, y, t, COL(P_WHITE));
-        txt(x + 1, y + 9, r, COL(P_RED1));
-        return;
-    }
-    if (it->reason != RS_NONE) sprintf(t, "%s: %s", name, reason_text(it->reason, it->arg));
-    else sprintf(t, "%s", item_text(it));
-    w = txt_w(t) + 4;
-    x = in.x + 6;
-    if (x + w > SCR_W) x = in.x - w - 4;
-    if (x < 0) x = 0;
-    y = in.y - 10;
-    if (y < 0) y = in.y + 8;
-    if (y + 10 > HAND_BAND_Y && x < MAP_WW) y = HAND_BAND_Y - 11;   /* over the map, the tag stays above the hint line */
-    box(x - 1, y - 1, w + 2, 10, COL(P_BLACK));
-    txt(x + 1, y, t, it->reason != RS_NONE ? COL(P_RED1) : COL(P_WHITE));
 }
 
 /* ---- the hints: what the pointer is on, what the chosen units can do with it ---- */
@@ -1090,7 +1074,12 @@ static void hint_band(void)
     const char *s = 0;
     int red = 0, tx, ty, arg = 0, r, on_map = tile_at(in.x, in.y, &tx, &ty);
     if (hints_off) return;
-    if (hover_item >= 0) {
+    if (in.y < MAP_Y && in.x >= HAND_POWER_X0 && in.x < HAND_POWER_X1) {
+        static char power_line[48];                     /* the top bar's power, named in full */
+        sprintf(power_line, word(W_POWER_MADE), g_made[me], g_used[me]);
+        s = power_line;
+        red = g_used[me] > g_made[me];
+    } else if (hover_item >= 0) {
         s = item_text(&items[hover_item]);
         red = items[hover_item].reason != RS_NONE;
     } else if (placing >= 0) {
@@ -1103,8 +1092,8 @@ static void hint_band(void)
         }
     } else if (aiming >= 0) {
         s = word(W_HINT_AIM);
-    } else if (sel_bld >= 0 && own_b(sel_bld) && is_host(sel_bld)) {
-        s = word(W_HINT_FIELD);
+    } else if (sel_bld >= 0 && own_b(sel_bld) && is_host(sel_bld) && !b_left[sel_bld] && field_x[sel_bld] < 0) {
+        s = word(W_HINT_FIELD);                         /* only when it stands and no field is set yet */
     } else if (n_orderable() && shaft_under() >= 0 && remnant_sel()) {
         s = word(W_HINT_SHAFT);
     } else if (n_orderable() && on_map && boulder_at(tx, ty) && boulder_sel()) {
@@ -1127,42 +1116,136 @@ static void hint_band(void)
     }
 }
 
-/* ---- advice: in a first free war, the first thing not yet done, for two minutes; the menu switches it off ---- */
+/* ---- tips: in a first free war, one line at a time over the bottom of the map. Each tip is shown once a war, at least 20 s
+ * after the last one began, never while an alarm line is up, and only while its fact holds. The menu's Advice switches all off. ---- */
+enum { TIP_GOAL, TIP_COLLECT, TIP_FIELD, TIP_POWER, TIP_FIGHT, TIP_SAND, TIP_DARK, TIP_SCOUT, TIP_N };
 static int advice_wanted;
 void hand_advice(int on) { advice_wanted = on; }
 
-static const char *advice_text(void)
+/* the host of a side: the building that gathers sand into it (a hive or a refinery); 0 for the Remnant, whose borers dig */
+static int host_kind(void) { return g_side[me] == NOX_SIDE_QUORUM ? NOX_B_HIVE : g_side[me] == NOX_SIDE_MANDATE ? NOX_B_REFINERY : -1; }
+
+/* one of our units of a role (NOX_ROLE_*) is alive */
+static int own_role(int role)
 {
-    static char buf[96];
-    int u, own_col = 0, own_fight = 0, k, fight = -1;
-    for (u = 0; u < NOX_UNITS; u++) {
-        int r;
-        if (!own_u(u)) continue;
-        r = nox_u_role[u_kind[u]];
-        if (r == NOX_ROLE_COLLECTOR) own_col++;
-        else if (r == NOX_ROLE_FAST || r == NOX_ROLE_HEAVY || r == NOX_ROLE_LONG) own_fight++;
-    }
-    for (k = 0; k < NOX_NUNITS && fight < 0; k++) {
-        int r = nox_u_role[k];
-        if (nox_u_side[k] == g_side[me] && (r == NOX_ROLE_FAST || r == NOX_ROLE_HEAVY || r == NOX_ROLE_LONG)) fight = k;
-    }
-    if (own_col < 2) return word(W_ADV_COLLECT);
-    if (!g_made[me]) return word(W_ADV_POWER);
-    if (own_fight < 2 && fight >= 0) {
-        sprintf(buf, word(W_ADV_FIGHT), NAME_UNIT(fight));
-        return buf;
+    int u;
+    for (u = 0; u < NOX_UNITS; u++) if (own_u(u) && nox_u_role[u_kind[u]] == role) return 1;
+    return 0;
+}
+
+static int field_set(void)
+{
+    int b, host = host_kind();
+    if (host < 0) return borer_sent;
+    for (b = (int)me * NOX_BPS; b < (int)me * NOX_BPS + NOX_BPS; b++) {
+        if (own_b(b) && b_kind[b] == host && field_x[b] >= 0) return 1;
     }
     return 0;
 }
 
+/* dark sand with something in it, within the collectors' reach of the host's field (or of the host, when no field is set) */
+static int dark_near_field(void)
+{
+    int b, host = host_kind(), x, y, tx, ty;
+    for (b = (int)me * NOX_BPS; b < (int)me * NOX_BPS + NOX_BPS; b++) {
+        if (!own_b(b) || b_kind[b] != host || b_left[b]) continue;
+        x = field_x[b] >= 0 ? field_x[b] : b_x[b];
+        y = field_x[b] >= 0 ? field_y[b] : b_y[b];
+        for (ty = y - HAND_DARK_R; ty <= y + HAND_DARK_R; ty++) {
+            for (tx = x - HAND_DARK_R; tx <= x + HAND_DARK_R; tx++) {
+                if (tx < 0 || ty < 0 || tx >= NOX_W || ty >= NOX_W) continue;
+                if ((m_ground[NOX_TILE(tx, ty)] & 7) == NOX_G_DARK && m_amt[NOX_TILE(tx, ty)]) return 1;
+            }
+        }
+        return 0;                       /* the first host that stands is the one that counts */
+    }
+    return 0;
+}
+
+/* a host of ours stands and makes helium out of dark sand (the Quorum's hive, the Mandate's refinery) */
+static int host_stands(void)
+{
+    int b, host = host_kind();
+    for (b = (int)me * NOX_BPS; b < (int)me * NOX_BPS + NOX_BPS; b++) if (own_b(b) && b_kind[b] == host && !b_left[b]) return 1;
+    return 0;
+}
+
+/* the words of a tip, for our side */
+static const char *tip_text(int k)
+{
+    int side = g_side[me];
+    switch (k) {
+    case TIP_GOAL: return word(W_TIP_GOAL);
+    case TIP_COLLECT: return word(side == NOX_SIDE_QUORUM ? W_TIP_COL_Q : side == NOX_SIDE_MANDATE ? W_TIP_COL_M : W_TIP_COL_R);
+    case TIP_FIELD: return word(side == NOX_SIDE_QUORUM ? W_TIP_FIELD_Q : side == NOX_SIDE_MANDATE ? W_TIP_FIELD_M : W_TIP_FIELD_R);
+    case TIP_POWER: return word(W_ADV_POWER);
+    case TIP_FIGHT: return word(side == NOX_SIDE_QUORUM ? W_TIP_FIGHT_Q : side == NOX_SIDE_MANDATE ? W_TIP_FIGHT_M : W_TIP_FIGHT_R);
+    case TIP_SAND: return word(W_TIP_SAND);
+    case TIP_DARK: return word(W_TIP_DARK);
+    default: return word(W_TIP_SCOUT);
+    }
+}
+
+/* the fact of a tip holds now. The timed ones (goal, collector, fighter, scout) are judged once, at their time; the rest wait
+ * until their fact holds, so they can come later in the war */
+static int tip_fact(int k)
+{
+    switch (k) {
+    case TIP_GOAL: return 1;
+    case TIP_COLLECT: return !own_role(NOX_ROLE_COLLECTOR);
+    case TIP_FIELD: return own_role(NOX_ROLE_COLLECTOR) && !field_set();
+    case TIP_POWER: return g_made[me] > 0 && g_used[me] + 4 >= g_made[me];
+    case TIP_FIGHT: return !own_role(NOX_ROLE_FAST) && !own_role(NOX_ROLE_HEAVY) && !own_role(NOX_ROLE_LONG);
+    case TIP_SAND: return g_sand[me] > HAND_SAND_TIP && (nox_u16)(nox_ticks() - sand_idle_t) >= HAND_SAND_IDLE;
+    case TIP_DARK: return host_stands() && host_kind() >= 0 && !dark_near_field();
+    default: return !enemy_seen;
+    }
+}
+
+/* the tick a tip's time is, from the war's start; the persistent tips have none */
+static nox_u16 tip_due(int k)
+{
+    switch (k) {
+    case TIP_GOAL: return HAND_TIP_GOAL;
+    case TIP_COLLECT: return HAND_TIP_COLLECT;
+    case TIP_FIGHT: return HAND_TIP_FIGHT;
+    case TIP_SCOUT: return HAND_TIP_SCOUT;
+    default: return 0;
+    }
+}
+
+static int tip_timed(int k) { return tip_due(k) != 0; }
+
+
+
+static void tip_tick(void)
+{
+    nox_u16 now = nox_ticks(), el = (nox_u16)(now - war_t0);
+    int k;
+    if (tip_now >= 0 && (nox_u16)(now - tip_t0) >= HAND_TIP_TICKS) tip_now = -1;
+    if (!advice_wanted || hints_off || tip_now >= 0 || el < HAND_TIP_GOAL) return;     /* the goal's 5 s come first */
+    if ((nox_u16)(now - attack_t) < HAND_MSG_TICKS) return;             /* an alarm line is up: no tip over it */
+    if (tip_has_last && (nox_u16)(now - tip_last) < HAND_TIP_GAP) return;
+    for (k = 0; k < TIP_N; k++) {
+        int fact;
+        if (tip_done[k] || el < tip_due(k)) continue;
+        fact = tip_fact(k);
+        if (!fact && tip_timed(k)) { tip_done[k] = 1; continue; }     /* its time has come and its fact does not hold: not needed */
+        if (!fact) continue;
+        tip_done[k] = 1;
+        tip_now = k;
+        tip_t0 = now;
+        tip_last = now;
+        tip_has_last = 1;
+        return;
+    }
+}
+
 static void advice_band(void)
 {
-    const char *s;
-    if (!advice_wanted || nox_ticks() >= HAND_ADVICE_TICKS) return;
-    s = advice_text();
-    if (!s || txt_w(s) > MAP_WW - 4) return;     /* a line that would run into the panel is not shown */
+    if (!advice_wanted || tip_now < 0) return;
     box(0, HAND_ADVICE_Y, MAP_WW, 9, COL(P_BLACK));
-    txt(2, HAND_ADVICE_Y + 1, s, COL(P_AMBER2));
+    txt(0, HAND_ADVICE_Y + 1, tip_text(tip_now), COL(P_AMBER2));     /* from the map's edge: 40 letters are 239 dots, inside the map */
 }
 
 /* ---- what a thing is for: a line over the hint line, for the cell the pointer rests on or the building chosen to place ---- */
@@ -1244,16 +1327,23 @@ static void overlay(void)
 static const char *goal_text;            /* the goal of the mission in our language; 0 in a free war */
 void hand_goal(const char *utf8) { goal_text = utf8; }
 
+/* the goal line and the messages are not over the map's top rows for ever: the goal line goes after 6 s, and comes back when the
+ * pointer moves or T is pressed */
+static int goal_shown(void)
+{
+    return goal_text && (nox_u16)(nox_ticks() - lines_t) < HAND_LINES_TICKS;
+}
+
 static void goal_line(void)
 {
-    if (!goal_text) return;
+    if (!goal_shown()) return;
     box(0, MAP_Y, MAP_WW, 9, 0);
     txt(2, MAP_Y + 1, goal_text, COL(P_WHITE));
 }
 
 static void messages(void)
 {
-    int i, y = MAP_Y + 2 + (goal_text ? 9 : 0), w;
+    int i, y = MAP_Y + 2 + (goal_shown() ? 9 : 0), w;
     for (i = 0; i < msg_n; i++) {
         if ((nox_u16)(nox_ticks() - msg_t[i]) >= HAND_MSG_TICKS) continue;
         w = txt_w(msg_text[i]);
@@ -1370,8 +1460,15 @@ void hand_start(void)
     memset(group, 0, sizeof group);
     for (b = 0; b < NOX_BLDS; b++) field_x[b] = field_y[b] = -1;
     sand_idle_t = nox_ticks();
-    sand_hint_on = 0;
     night_said = 0;
+    war_t0 = nox_ticks();
+    tip_now = -1;
+    for (b = 0; b < TIP_N; b++) tip_done[b] = 0;
+    tip_has_last = 0;
+    enemy_seen = 0;
+    borer_sent = 0;
+    lines_t = nox_ticks();
+    lines_px = in.x, lines_py = in.y;
     attack_t = (nox_u16)(nox_ticks() - HAND_ALARM_GAP - 1);
     panel_look();
 }
@@ -1384,7 +1481,7 @@ static void keys(void)
         if (c == K_ESC) clear_all();
         else if (c == K_SPACE) { if (alarm_on) view_look(alarm_x, alarm_y); }
         else if (c == 'p') pause_toggle();
-        else if (c == 't') say_start();
+        else if (c == 't') { lines_t = nox_ticks(); say_start(); }
         else if (c == 'a' && !down(K_CTRL)) attack_on = !attack_on;
         else if (c == 's') order_stop();
         else if (c == 'm') lay_mines();
@@ -1395,20 +1492,18 @@ static void keys(void)
         }
         else if (c == '+' || c == '=') speed_up();
         else if (c == '-') speed_down();
-        else if (c == K_UP && in.x >= PANEL_X) list_top--;
-        else if (c == K_DOWN && in.x >= PANEL_X) list_top++;
+        else if (c == K_PGUP) list_top -= HAND_ROWS;             /* the arrows always move the map; the list goes by pages and the wheel */
+        else if (c == K_PGDN) list_top += HAND_ROWS;
     }
 }
 
 static void scroll(void)
 {
     int dx = 0, dy = 0, panel = in.x >= PANEL_X;
-    if (!panel) {
-        if (down(K_LEFT)) dx--;
-        if (down(K_RIGHT)) dx++;
-        if (down(K_UP)) dy--;
-        if (down(K_DOWN)) dy++;
-    }
+    if (down(K_LEFT)) dx--;
+    if (down(K_RIGHT)) dx++;
+    if (down(K_UP)) dy--;
+    if (down(K_DOWN)) dy++;
     if (down('a') && !n_sel()) dx--;
     if (down('d')) dx++;
     if (down('w')) dy--;
@@ -1449,6 +1544,9 @@ static void pointer(int eat)
             if (sy < MAP_Y) say_start();
             else if (sx >= HAND_BTN_X && sx < HAND_BTN_X + HAND_BTN_W && sy >= HAND_BTN_Y && sy < HAND_BTN_Y + 10 && n_sel() == 1 && rider_sel()) {
                 lay_mines();
+            } else if (list_arrow(sx, sy)) {
+                list_top += list_arrow(sx, sy) == 1 ? -1 : 1;
+                list_clamp();
             } else {
                 idx = list_index(sx, sy);
                 if (idx >= 0) item_click(&items[idx]);
@@ -1494,6 +1592,10 @@ static void pointer(int eat)
             map_left(tx, ty, shift, dbl);
         }
     }
+    if (in.x != lines_px || in.y != lines_py) {          /* the pointer moved: the goal line comes back */
+        lines_t = nox_ticks();
+        lines_px = in.x, lines_py = in.y;
+    }
     if (!eat && in.wheel && sx >= PANEL_X) {
         list_top -= in.wheel;
         list_clamp();
@@ -1527,18 +1629,14 @@ static int making_any(void)
     return 0;
 }
 
-/* the quiet hints of a war: sand in the bank with nothing made for 30 s (one in 3 minutes), and the first time the night
- * stands over one of our houses (one line for the war) */
+/* the quiet hints of a war: the first time the night stands over one of our houses (one line for the war). The tips are tip_tick's. */
 static void hints_tick(void)
 {
     nox_u16 now = nox_ticks();
-    int b, y, k;
-    if (making_any() || g_sand[me] <= HAND_SAND_HINT) sand_idle_t = now;
-    else if ((nox_u16)(now - sand_idle_t) >= HAND_SAND_IDLE && (!sand_hint_on || (nox_u16)(now - sand_hint_t) >= HAND_SAND_GAP)) {
-        msg_plain(W_HINT_SAND);
-        sand_hint_on = 1;
-        sand_hint_t = now;
-        sand_idle_t = now;
+    int b, y, k, lo = (1 - (int)me) * NOX_BPS;
+    if (making_any() || g_sand[me] <= HAND_SAND_TIP) sand_idle_t = now;
+    for (b = lo; b < lo + NOX_BPS && !enemy_seen; b++) {
+        if (b_kind[b] != NOX_NONE && s_fog[me][NOX_CELL(b_x[b], b_y[b])] >= 1) enemy_seen = 1;
     }
     if (!night_said) {
         for (b = (int)me * NOX_BPS; b < (int)me * NOX_BPS + NOX_BPS && !night_said; b++) {
@@ -1611,9 +1709,21 @@ void hand_tick(void)
     if (sel_bld >= 0 && !own_b(sel_bld)) sel_bld = -1;
     if (aiming >= 0 && !own_b(aiming)) aiming = -1;
     hints_tick();
+    tip_tick();
 }
 
 /* the strip, the panel and the marks on the map: everything but the words, the messages, the hints and the pointer */
+static const char *const ARROW_UP[3] = {"..w..", ".www.", "wwwww"};
+static const char *const ARROW_DOWN[3] = {"wwwww", ".www.", "..w.."};
+
+/* the list's arrow buttons: drawn only where the list can move that way */
+static void list_arrows(void)
+{
+    int top = (n_items + 1) / 2 - HAND_ROWS;
+    if (list_top > 0) sprite(HAND_ARROW_X, HAND_UP_Y, ARROW_UP, 3, 5);
+    if (list_top < top) sprite(HAND_ARROW_X, HAND_DOWN_Y, ARROW_DOWN, 3, 5);
+}
+
 static void draw_base(void)
 {
     list_build();
@@ -1624,6 +1734,7 @@ static void draw_base(void)
     view_small();
     chosen_block();
     list_draw();
+    list_arrows();
     overlay();
     goal_line();
 }
@@ -1633,7 +1744,7 @@ void hand_draw(void)
     draw_base();
     if (hints_off) {
         /* the war is over: the lines over the map (messages, hint band) are cleared, nothing new is written in them */
-        int i, y = MAP_Y + 2 + (goal_text ? 9 : 0);
+        int i, y = MAP_Y + 2 + (goal_shown() ? 9 : 0);
         for (i = 0; i < msg_n; i++, y += 9) box(0, y - 1, txt_w(msg_text[i]) + 4, 9, 0);
         box(0, HAND_BAND_Y, MAP_WW, 8, 0);
         say_draw();
@@ -1644,7 +1755,6 @@ void hand_draw(void)
     hint_band();
     advice_band();
     what_band();
-    item_tag();
     draw_pointer();
 }
 

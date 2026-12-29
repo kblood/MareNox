@@ -27,6 +27,9 @@ SRC = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tab
 CORE_GAME = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables mission save".split()]
 PARTS = {0: 300, 1: 300, 2: 1500}  # ticks, as in core/test/run.py
 
+# the licence texts in the DOS zip, in dos/licences/: Open Watcom (OW public licence) and the DOS/32A extender (its BSD-style licence)
+LICENCE_FILES = ["OPEN-WATCOM-LICENSE.txt", "DOS32A-LICENSE.txt"]
+
 # Watcom flags: flat 32-bit code for 486 and later, DOS/32A extender (BSD licence, see docs/DOS.md)
 WATCOM_FLAGS = ["-bt=dos", "-l=dos32a", "-4r", "-ox", "-zq", "-w3", "-wcd=202", "-za"]  # 202: maps.h keeps unused maps
 
@@ -114,10 +117,17 @@ def build_game(root):
         raise SystemExit("Watcom reported an error for MARENOX.EXE")
     readme = os.path.join(HERE, "README.TXT")
     zip_path = os.path.join(OUT, "marenox-dos.zip")
+    # the licence texts of the tools in the program (docs/DOS.md): the zip must not go out without them
+    licences = [os.path.join(HERE, "licences", n) for n in LICENCE_FILES]
+    for path in licences:
+        if not os.path.isfile(path):
+            raise SystemExit("missing licence text for the zip: " + path)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(exe, "MARENOX.EXE")
         z.write(os.path.join(OUT, "MARENOX.DAT"), "MARENOX.DAT")
         z.write(readme, "README.TXT")
+        for n, path in zip(LICENCE_FILES, licences):
+            z.write(path, "licences/" + n)
     # the map file (-fm) lists the segments: the program's code and static data, for docs/DOS.md (memory)
     print("built: MARENOX.EXE %d bytes, MARENOX.DAT %d bytes, %s" % (
         os.path.getsize(exe), os.path.getsize(os.path.join(OUT, "MARENOX.DAT")), os.path.basename(zip_path)))

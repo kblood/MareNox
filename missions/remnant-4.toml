@@ -142,8 +142,8 @@ da = "Et Øje ser feltet.|Hold skakterne oppe."
 en = "A relay carries the signal|over the rim."
 da = "Et relæ bærer signalet|over randen."
 [say.stone]
-en = "A Mandate stone is coming.|Mast 3 falls for it."
-da = "En sten fra Mandatet kommer.|Mast 3 falder for den."
+en = "A Mandate stone is coming.|Mast 3 will fall to it."
+da = "En sten fra Mandatet kommer.|Mast 3 falder under den."
 [say.wave]
 en = "Spark and lance come through.|Hold the shafts."
 da = "Gnist og lanse kommer igennem.|Hold skakterne."

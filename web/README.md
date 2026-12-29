@@ -18,11 +18,17 @@ campaign's pictures too (the menu, a side's missions, the briefing, the first th
 and a lost end). It runs
 only on GitHub Actions (`.github/workflows/web.yml`): the pictures and the bundle go to the branch `web-shots`.
 Any error in the page or the console fails the run.
-The layout is measured in the page too (`web/layout.mjs`): six screens (title, sides, briefing, a war with a chosen
-building, a war at night, a victory) at 390 x 844, 360 x 640, 844 x 390, 1280 x 720 and 1920 x 1080, the numbers in
-`layout.txt` beside the pictures. A phone's buttons are 44 css px, the words 13 px or more, the top line of a war is one row,
-the bars above and below the map take at most 45 % of a phone held up, nothing is wider than the window, and on a desktop the
-menus and the briefing use 60 % of the width (50 % at 1920).
+The layout is measured in the page too (`web/layout.mjs`): seven screens (title, sides, missions of a side, briefing, a war
+with a chosen building, a war at night, a victory) at 390 x 844, 360 x 640, 844 x 390, 1280 x 720 and 1920 x 1080, the numbers
+in `layout.txt` beside the pictures. The page is only measured there; the rules are judged in node by `judgeLayout`, and
+`node --test web/test/layout.test.mjs` breaks each rule with made-up numbers. The rules: a phone's buttons are 44 css px (the
+title and the sides on a phone on its side too); every menu button is wholly in the window and the menu does not scroll; the
+words 13 px or more; the menu's buttons as wide as the title's on a phone held up; the top line of a war is one row; the
+bars above and below the map take at most 45 % of a phone held up; a build row is whole when it is inside the panel and the
+window, and a war shows at least one whole row (two at 390 x 844) without scrolling; on a phone the rows that can be bought come
+first; a row says a thing once; the small map is 120 px held up and 100 px on a phone on its side; the victory box is over the
+map only (not over the panel or the top bar); nothing is wider than the window; on a desktop the menus and the briefing use
+60 % of the width (50 % at 1920).
 
 ## How to play (en)
 
@@ -39,6 +45,8 @@ seed, *Missions* goes back to the list. Progress is kept in the browser; when th
 a private window, for example), it lives for this visit only. *open all* at the foot of the campaign menu opens every
 mission (for looking; it does not count as won). The hidden ending comes when the sixth mission of all three sides is won.
 What a mission lets you build and make is the mission's own; the rest is not on the build and make lists.
+
+**Tips.** A free war shows its tips one at a time in the message line of the panel, the same words as the PC: the goal at 5 s, the first collector, the power, the first fighter, sand piling up, dark sand, a scout. Each shows once in a war, 20 s apart, never over an alarm. *Advice: off* on the title switches them off; the choice is kept in the browser. *How to play* is on the title and in a war (beside Attack and Pause, the war stands still while its seven pages are open).
 
 **Saved games.** In a war, *Save* keeps it in the browser and *File* downloads it as a file. The title has *Continue* (the newest save,
 with its side, mission or free war, map, game time and date) and *Load a saved game file*. The page also saves by itself every two

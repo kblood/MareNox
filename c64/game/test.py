@@ -639,6 +639,30 @@ def part_news():
     check("af" in p.text(0, 26, 14), f"the power's figures read used of made: {p.text(0, 26, 14)!r}")
 
 
+def part_tips():
+    """A free war says four things in its first two minutes, for the side that plays; a mission says none of them."""
+    want = {0: ("Ødelæg deres bygninger", "Bistaden laver støvfnug", "Solblade giver strøm", "Støberiet laver gnister"),
+            1: ("Ødelæg deres bygninger", "Værkstedet: høstere", "Solpaneler giver strøm", "Kasernen: astronauter"),
+            2: ("Ødelæg deres bygninger", "Minen laver bor", "Kedler giver strøm", "Hulen laver ryttere")}
+    for side, words in want.items():
+        p = start(side)
+        said = []
+        for _ in range(280):
+            p.m.frames(25)
+            for w in words:
+                if w in p.text(1) and w not in said:
+                    said.append(w)
+        check(said == list(words), f"side {side}: {said}")
+        if side == 1:
+            p.snap("tips")
+    p = Player(side=0, war=0)
+    said = set()
+    for _ in range(120):
+        p.m.frames(25)
+        said.add(p.text(1))
+    check(not any(w in t for t in said for w in want[0]), "a mission says none")
+
+
 def frame(p):
     """Sprite 6, the frame round the goal: its middle in dots of the map's window, or None when it is off."""
     x, y, hi, on = (p.m.read(0xD000 + r) for r in (12, 13, 16, 21))
@@ -698,6 +722,22 @@ def part_goal():
                 said.add(p.text(1))
             check(len(said) > 1, f"the line says a unit's numbers and what it is for by turns: {sorted(said)}")
             p.snap("goal-line")
+    for side, war, places in ((1, 5, 1), (2, 5, 3)):      # Mandate 6: the switch to stand on; Remnant 6: the ring's three places to keep clear
+        p = Player(side=side, war=war)
+        p.m.frames(100)
+        check((p.at("g_side"), p.at("war"), p.at("g_mission")) == (side, war, 1), f"war {war + 1} of side {side} has begun")
+        seen = set()
+        for _ in range(60):
+            p.m.frames(20)
+            if p.at("goal_on"):
+                seen.add((p.at("goal_x"), p.at("goal_y")))
+        head = p.sym["m_head"]
+        c, want = head + p.m.read(head + 16), set()
+        while p.m.read(c):
+            if p.m.read(c) in (5, 8, 9):  # NOX_MC_AT, FREE, STAND
+                want.add((p.m.read(c + 3), p.m.read(c + 4)))
+            c += 6
+        check(seen == want and len(want) == places, f"the frame goes to each place of the task: {sorted(seen)}, wanted {sorted(want)}")
 
 
 def main():

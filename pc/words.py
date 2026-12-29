@@ -16,12 +16,15 @@ def main():
     rows += [(f"BLD{i}", b) for i, b in enumerate(roster["buildings"].values())]
     rows += [(f"WHAT_U{i}", words[f"what_{k}"]) for i, k in enumerate(roster["units"])]    # what each one is for, 40 letters
     rows += [(f"WHAT_B{i}", words[f"what_{k}"]) for i, k in enumerate(roster["buildings"])]
-    rows += [(k.upper(), w) for k, w in words.items() if not k.startswith("what_")]
+    rows += [(f"SHORT_U{i}", words[f"short_{k}"]) for i, k in enumerate(roster["units"])]    # the name in a war panel cell when the full one does not fit
+    rows += [(f"SHORT_B{i}", words[f"short_{k}"]) for i, k in enumerate(roster["buildings"])]
+    rows += [(k.upper(), w) for k, w in words.items() if not k.startswith(("what_", "short_"))]
     for k, w in rows:
         for t in (w["en"], w["da"]):
             assert set(t) <= known, f"{k}: a letter the font has not in {t!r}"
             assert len(t) <= 40 or not k.startswith("WHAT_"), f"{k}: more than 40 letters in {t!r}"
             assert len(t) <= 38 or k not in ("HINT_SAND", "HINT_NIGHT"), f"{k}: more than 38 letters in {t!r} (a message is 240 dots wide)"
+            assert len(t) <= 40 or not k.startswith("TIP_"), f"{k}: more than 40 letters in {t!r}"
     def piece(t):                                   # one C string: non-ASCII bytes as octal escapes
         return '"' + "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\' else "\\" + ch if ord(ch) < 127
                              else "".join(f"\\{b:03o}" for b in ch.encode()) for ch in t) + '"'

@@ -7,7 +7,7 @@ picture masts fade
 effect flash
 part mote 10 30 to 300 20 in 10.0
 wait 1.0
-say da "Tallet står for os.|Vi tæller det igen."
-say en "The count stands for us.|We count it again."
+say da "Tallet er vores.|Vi tæller det igen."
+say en "The count is ours.|We count it again."
 wait 6.9
 end

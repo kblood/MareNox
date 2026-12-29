@@ -31,6 +31,7 @@
 #define CIAB_DDRB (*(volatile unsigned char *)0xBFD300UL)
 #define CUSTOM(off) (*(volatile unsigned short *)(0xDFF000UL + (off)))
 
+#define REG_VHPOSR 0x006
 #define REG_DMACON 0x096
 #define REG_INTREQ 0x09C
 #define REG_INTREQR 0x01E
@@ -70,14 +71,17 @@ unsigned long nox_time[NOX_T_COUNT];
 /* What the last read did, for the tests: the stage of each part (see the D_ names) and the raw words after the first sync. */
 unsigned short nox_diag[NOX_DIAG];
 
-/* A delay of about ms milliseconds: the loop is slow on every Amiga, so this is at least that long. */
+/* A delay of at least ms milliseconds, counted in the beam's lines (64 us each), so it is as long on every Amiga. (It was a
+   loop of 1200 turns a millisecond, which took 13 ms on a 68000: a spin-up of 4 s, and 0.1 s a step of the head.) */
 static void delay_ms(unsigned long ms)
 {
-    volatile unsigned long i;
     unsigned long n;
-    for (n = 0; n < ms; n++)
-        for (i = 0; i < 1200UL; i++)
+    unsigned short line;
+    for (n = 16 * ms + 1; n > 0; n--) {
+        line = CUSTOM(REG_VHPOSR) & 0xFF00;
+        while ((CUSTOM(REG_VHPOSR) & 0xFF00) == line)
             ;
+    }
 }
 
 static void port(unsigned char v)
@@ -89,7 +93,7 @@ static void port(unsigned char v)
 static int ready(void)
 {
     unsigned long wait;
-    for (wait = 0; wait < 2000; wait++) {
+    for (wait = 0; wait < 1000; wait++) {
         if ((CIAA_PRA & PRA_RDY) == 0)
             return 1;
         delay_ms(1);
@@ -100,9 +104,17 @@ static int ready(void)
 static void step(void)
 {
     port(prb & (unsigned char)~PRB_STEP);
-    delay_ms(4);
     port(prb | PRB_STEP);
-    delay_ms(4);
+    delay_ms(4);                                              /* 3 ms from step to step is the drive's least */
+}
+
+/* The way the next steps go: PRB_DIR for outwards, towards track 0, else 0. A head that turns needs 18 ms. */
+static void direction(unsigned char dir)
+{
+    if ((prb & PRB_DIR) != dir) {
+        port((unsigned char)((prb & ~PRB_DIR) | dir));
+        delay_ms(20);
+    }
 }
 
 /* Moves the head to cylinder cyl. The head's place is unknown at first: then it goes back to track 0 (and must find it).
@@ -113,7 +125,7 @@ static int seek(unsigned long cyl)
     if (head_cyl == cyl)
         return 0;
     if (head_cyl == 0xFFFFUL) {
-        port(prb | PRB_DIR);                                  /* outwards, towards track 0 */
+        direction(PRB_DIR);
         for (n = 0; n < MAX_CYL + 5; n++) {
             if ((CIAA_PRA & PRA_TRACK0) == 0)
                 break;
@@ -124,11 +136,11 @@ static int seek(unsigned long cyl)
         head_cyl = 0;
     }
     if (head_cyl > cyl) {
-        port(prb | PRB_DIR);                                  /* outwards */
+        direction(PRB_DIR);
         for (n = cyl; n < head_cyl; n++)
             step();
     } else {
-        port(prb & (unsigned char)~PRB_DIR);                  /* inwards */
+        direction(0);
         for (n = head_cyl; n < cyl; n++)
             step();
     }
@@ -151,7 +163,7 @@ static int dma_read(void)
     CUSTOM(REG_DSKLEN) = 0x4000;                              /* read, not started */
     CUSTOM(REG_DSKLEN) = 0x8000 | TRACK_WORDS;                /* start: written twice */
     CUSTOM(REG_DSKLEN) = 0x8000 | TRACK_WORDS;
-    for (n = 0; n < 1000; n++) {                              /* about 400 ms at most (a track is 200 ms) */
+    for (n = 0; n < 500; n++) {                               /* a turn of the disk is 200 ms, a read a little more */
         if (CUSTOM(REG_INTREQR) & INT_DSKBLK)
             break;
         delay_ms(1);
@@ -196,10 +208,13 @@ static unsigned long dec(const unsigned char *odd, const unsigned char *even)
 
 void nox_floppy_look(unsigned long *out)
 {
-    unsigned long first = nox_diag[D_FIRST], i, sum = 0, label = 0, value;
-    const unsigned char *p = raw + 2 * first + 4;
+    unsigned long first, i, sum = 0, label = 0, value;
+    const unsigned char *p;
     int k;
 
+    look_at_syncs();
+    first = nox_diag[D_FIRST];
+    p = raw + 2 * first + 4;
     for (k = 0; k < NOX_LOOK; k++)
         out[k] = 0;
     if (first + 300 >= NOX_RAW_BYTES / 2)
@@ -269,7 +284,7 @@ int nox_floppy_track(unsigned long track, unsigned char *out)
     }
     if (!motor_running) {
         t0 = tell_clock();
-        delay_ms(300);                                        /* the motor is at speed */
+        delay_ms(500);                                        /* at speed, also in a drive that always says it is ready */
         nox_time[NOX_T_SPIN] += tell_clock() - t0;
         motor_running = 1;
     }
@@ -290,7 +305,6 @@ int nox_floppy_track(unsigned long track, unsigned char *out)
         t0 = tell_clock();
         nox_diag[D_DSKBLK] = (unsigned short)(dma_read() == 0);
         nox_time[NOX_T_DMA] += tell_clock() - t0;
-        look_at_syncs();
         if (nox_diag[D_DSKBLK]) {
             t0 = tell_clock();
             good = nox_floppy_decode(raw, track, out, got);

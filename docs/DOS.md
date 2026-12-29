@@ -15,6 +15,8 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
   Not checked by a lawyer: read its section 3 before a sale.
 - The DOS/32A stub: BSD-style licence (Narech K., `binw/license.d32`). Keep its notice, print "This product uses DOS/32 Advanced DOS Extender technology.",
   and do not call a product "DOS/32A".
+- The texts of both are in `dos/licences/` (`OPEN-WATCOM-LICENSE.txt`, `DOS32A-LICENSE.txt`). `dos/build.py` puts them in the zip's
+  `licences/` folder and stops without them; the release check (`release.yml`) fails when the zip has no licences.
 
 ## Build and run
 - `WATCOM_ROOT=<snapshot folder> python dos/build.py bench`: DOS programs `dos/built/bench0.exe` (PART 0, fight), `bench1.exe` (walk), `bench2.exe` (game),

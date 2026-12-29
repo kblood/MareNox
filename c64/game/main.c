@@ -268,6 +268,7 @@ COLD2 static u8 resume_game(void)
     }
     REG(0xD011) = 0x0B;
     demo = all_seen = ended = 0;
+    tips = 4;                              /* a war that goes on has had them */
     war = saved.war;
     mission_bank(saved.side);
     vx = saved.x;

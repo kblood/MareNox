@@ -3,7 +3,7 @@
  *   move X Y          the pointer jumps there
  *   down | up         the left button        rdown | rup   the right one
  *   click X Y         move, down, 2 pictures, up, 2 pictures            rclick X Y
- *   key NAME          pressed and let go: a letter, a digit, ESC, ENTER, SPACE, LEFT, RIGHT, UP, DOWN, TAB, CTRL, SHIFT
+ *   key NAME          pressed and let go: a letter, a digit, ESC, ENTER, SPACE, LEFT, RIGHT, UP, DOWN, TAB, CTRL, SHIFT, PGUP, PGDN
  *   hold NAME | free NAME
  *   shot FILE.png     the picture as it stands
  *   sound FILE.wav N  the next N pictures' sound (22050 Hz) goes to the file
@@ -95,7 +95,8 @@ static void wav_head(u32 n)
 static int key_of(const char *s)
 {
     static const struct { const char *name; int k; } NAMES[] = {{"ESC", K_ESC}, {"ENTER", K_ENTER}, {"SPACE", K_SPACE}, {"LEFT", K_LEFT},
-        {"RIGHT", K_RIGHT}, {"UP", K_UP}, {"DOWN", K_DOWN}, {"CTRL", K_CTRL}, {"SHIFT", K_SHIFT}, {"TAB", K_TAB}};
+        {"RIGHT", K_RIGHT}, {"UP", K_UP}, {"DOWN", K_DOWN}, {"CTRL", K_CTRL}, {"SHIFT", K_SHIFT}, {"TAB", K_TAB},
+        {"PGUP", K_PGUP}, {"PGDN", K_PGDN}};
     unsigned i;
     for (i = 0; i < sizeof NAMES / sizeof *NAMES; i++) if (!strcmp(NAMES[i].name, s)) return NAMES[i].k;
     if (s[0] && !s[1]) return s[0];

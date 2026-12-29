@@ -37,6 +37,8 @@ extern Input in;
 #define K_CTRL 5
 #define K_SHIFT 6
 #define K_TAB 9
+#define K_PGUP 7                    /* Page Up, Page Down: the panel's list by a page */
+#define K_PGDN 8
 
 int plat_start(int argc, char **argv);    /* 0 when all is well */
 void plat_end(void);
@@ -78,6 +80,10 @@ extern u8 lang;                           /* 0 English, 1 Danish */
 const char *word(int w);                  /* W_* in the language */
 #define NAME_UNIT(k) word(W_UNIT0 + (k))
 #define NAME_BLD(k) word(W_BLD0 + (k))
+#define SHORT_UNIT(k) word(W_SHORT_U0 + (k))     /* the short names of pc/words.toml (short_KIND), for a cell too narrow for the full one */
+#define SHORT_BLD(k) word(W_SHORT_B0 + (k))
+#define CELL_NAME_DOTS 36                       /* the name in a war panel cell: at most this many dots wide */
+const char *cell_name(int bld, int k);          /* the name a cell shows: the full name when it fits, else the short one */
 
 /* ---- where things stand on the screen ---- */
 #define MAP_X 0

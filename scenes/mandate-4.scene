@@ -9,13 +9,13 @@ say en "Four masts stand in the field.|A lattice goes up beside one mast.|A lanc
 wait 2.9
 effect shake 0.6
 say da "Stenkasteren er vores: 90 skade|for 100 sand, et skud i minuttet.|Den lader op et minut først."
-say en "The driver is ours: 90 damage|for 100 sand, once a minute.|It charges a minute first."
+say en "The Mass Driver is ours: 90 damage|for 100 sand, once a minute.|It charges a minute first."
 wait 2.9
 say da "I skyggen skyder Kvorum hurtigere,|og vi ser to felter mindre.|Solpanelerne giver intet i den."
 say en "In the shadow the Quorum shoots|faster, and we see two tiles less.|Solar panels give nothing in it."
 wait 2.9
 say da "Servicedæk kan nu bygges. Med det|laver værkstedet stormsvaler|og hoppere. Det lapper naboer."
-say en "Pads can be built now. With a pad,|the bay makes petrels and hoppers.|A pad mends what stands beside it."
+say en "Service Pads can be built now.|Vehicle Bay: petrels and hoppers.|A Service Pad mends its neighbours."
 wait 2.9
 clear
 end

@@ -29,7 +29,7 @@ const browser = await chromium.launch({
   args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-sandbox', '--disable-gpu-sandbox'],
 });
 
-async function openPage(viewport, query, mobile = false, init = null) {
+async function openPage(viewport, query, mobile = false, init = null, live = false) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
   if (init) await context.addInitScript(init);          // e.g. the campaign's progress, before the page's first script
   const page = await context.newPage();
@@ -37,8 +37,19 @@ async function openPage(viewport, query, mobile = false, init = null) {
   page.on('pageerror', (e) => errors.push(`page error (${query}): ${e.message}`));
   page.on('requestfailed', (r) => errors.push(`request failed (${query}): ${r.url()}`));
   await page.goto(pathToFileURL(bundle).href + '?' + query, { waitUntil: 'load' });
-  await page.waitForFunction(() => document.title === 'ready', undefined, { timeout: 120000 });
+  // a picture (ticks) says 'ready' when it is drawn; a live war (no ticks) is ready when its battle exists
+  if (live) await page.waitForFunction(() => !!(window.nox && window.nox.battle), undefined, { timeout: 120000 });
+  else await page.waitForFunction(() => document.title === 'ready', undefined, { timeout: 120000 });
   return { context, page };
+}
+
+// the briefing's words: a line is on the screen and fully written (not while a line is being typed), after 10 s of the scene
+async function wordsDone(page) {
+  await page.waitForFunction(() => {
+    const s = window.nox && window.nox.story && window.nox.story();
+    const st = s && s.state;
+    return !!st && st.shown && !st.typing && st.T > 10;
+  }, undefined, { timeout: 90000 });
 }
 
 async function shot(page, name) {
@@ -86,12 +97,17 @@ async function layoutPictures() {
           await page.getByRole('button', { name: lang === 'da' ? 'Kampagne' : 'Campaign', exact: true }).click();
           await page.waitForTimeout(300);
           await measure(page, 'cmp', 'sides');
+          if (lang === 'en') {       // the six missions of the first side (the Quorum)
+            await page.getByRole('button', { name: 'The Quorum', exact: false }).click();
+            await page.waitForTimeout(300);
+            await measure(page, 'missions', 'missions');
+          }
           await context.close();
         }
         // a briefing (the scene of the first mission of the Quorum)
         {
           const { context, page } = await openPage(viewport, `test=1&story=quorum-1&lang=${lang}`, mobile);
-          await page.waitForTimeout(12000);
+          await wordsDone(page);
           await measure(page, 'story', 'briefing');
           await context.close();
         }
@@ -356,7 +372,7 @@ async function campaignPictures() {
       check(await page.getByRole('button', { name: '2. The dark sand' }).isDisabled(), 'mission 2 is locked before mission 1 is won');
       // the briefing of mission 1 (the intro is seen already: the progress says so)
       await page.getByRole('button', { name: '1. The core lands' }).click();
-      await page.waitForTimeout(14000);
+      await wordsDone(page);
       await shot(page, 'campaign-briefing-quorum-1-1280x720.png');
     } catch (e) {
       errors.push('campaign menu: ' + (e && e.message ? e.message.split('\n')[0] : e));
@@ -419,6 +435,130 @@ async function campaignPictures() {
   }
 }
 await campaignPictures();
+
+// ---- the tips of the free war, the signal's red line, How to play, and the advice switch: 390 x 844 and 1280 x 720, both
+// languages; each picture is named for what it shows, and the check before it reads the words on the page ----
+const TIP_WORDS = {
+  en: { goal: 'Goal: destroy', collect: 'the hive makes motes', signal: 'No signal here: too far from the core or a mast.', howto: 'How to play' },
+  da: { goal: 'Mål: ødelæg', collect: 'bistaden laver fnug', signal: 'Intet signal her: for langt fra kernen eller en mast.', howto: 'Sådan spiller du' },
+};
+async function tipPictures() {
+  const msgsOf = (page) => page.evaluate(() => [...document.querySelectorAll('.mn-msg')].map((e) => e.textContent).join(' | '));
+  for (const [vw, vh] of [[390, 844], [1280, 720]]) {
+    const viewport = { width: vw, height: vh };
+    const mobile = vw === 390;
+    for (const lang of ['en', 'da']) {
+      const w = TIP_WORDS[lang];
+      const tag = `${vw}x${vh}-${lang}`;
+      try {
+        // the goal at 5 s (tick 70: shown); the collector tip at 25 s (tick 260: no collector out yet, shown)
+        for (const [ticks, word, name] of [[70, w.goal, 'tip-goal'], [260, w.collect, 'tip-collect']]) {
+          const { context, page } = await openPage(viewport, `test=1&lang=${lang}&a=0&b=1&map=0&seed=1&ticks=${ticks}`, mobile);
+          const said = await msgsOf(page);
+          check(said.includes(word), `${name} ${tag}: the line says "${word}" (${said})`);
+          // the line is on the screen (the panel scrolls: a line under the build list is out of sight)
+          const onScreen = await page.evaluate((w) => {
+            const m = [...document.querySelectorAll('.mn-msg')].find((e) => e.textContent === w);
+            if (!m) return false;
+            const r = m.getBoundingClientRect();
+            return r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth;
+          }, word);
+          check(onScreen, `${name} ${tag}: the line is on the screen, not below the fold`);
+          await shot(page, `${name}-${tag}.png`);
+          await context.close();
+        }
+        // the signal's red line: a building placed on ground with no signal, the hint in red with its reason
+        {
+          const { context, page } = await openPage(viewport, `test=1&lang=${lang}&a=0&b=1&map=0&seed=1&ticks=0`, mobile);
+          await page.locator('.mn-build .mn-item:not(.mn-off)', { hasText: lang === 'da' ? 'Bistade' : 'Hive' }).first().click();
+          await page.waitForFunction(() => window.nox.ui.placing !== null, undefined, { timeout: 10000 });
+          const far = await page.evaluate(() => {
+            const { core } = window.nox;
+            for (let y = 1; y < core.W - 2; y++) {
+              for (let x = 1; x < core.W - 2; x++) {
+                let ok = core.s_sig[core.cell(x, y)] === 0;
+                for (let j = 0; j < 2 && ok; j++) {
+                  for (let i = 0; i < 2 && ok; i++) {
+                    const t = (y + j) * core.W + x + i;
+                    const g = core.m_ground[t];
+                    ok = (g & 7) === 0 && !(g & 0xf8) && !core.m_occ[t];   // dust, no mine, no blow, nothing on it
+                  }
+                }
+                if (ok) return { x, y };
+              }
+            }
+            return null;
+          });
+          check(far !== null, `a place with no signal ${tag}`);
+          // a picture-only war (ticks) draws no frames: the hint is made by the frame, as the war's own loop would make it
+          await page.evaluate((p) => { window.nox.ui.hover = { x: p.x, y: p.y }; window.nox.ui.frame(); }, far);
+          await page.waitForTimeout(200);
+          const hint = await page.evaluate(() => {
+            const h = document.querySelector('.mn-hint');
+            return { text: h.textContent, red: h.classList.contains('mn-red') };
+          });
+          check(hint.text === w.signal && hint.red, `signal line ${tag}: "${hint.text}" in red`);
+          await shot(page, `signal-line-${tag}.png`);
+          await context.close();
+        }
+        // How to play from the title: page 1, then page 6 (the tips), by the buttons and by the keys
+        {
+          const { context, page } = await openPage(viewport, `test=1&lang=${lang}`, mobile);
+          await page.getByRole('button', { name: w.howto, exact: true }).click();
+          await page.waitForTimeout(200);
+          const first = await page.evaluate(() => document.querySelector('.howto-title').textContent);
+          check(first.length > 0, `how to play ${tag}: page 1 "${first}"`);
+          await shot(page, `howto-1-${tag}.png`);
+          for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+          await page.waitForTimeout(200);
+          const at = await page.evaluate(() => document.querySelector('.howto-count').textContent);
+          check(/6/.test(at), `how to play ${tag}: page 6 "${at}"`);
+          await shot(page, `howto-6-${tag}.png`);
+          const r = await measureLayout(page, 'howto', vw, vh);
+          for (const p of r.problems) errors.push(`layout howto ${tag}: ${p}`);
+          layoutLog.push(`howto ${tag}: ${JSON.stringify(r.facts)} ${r.problems.length ? 'BROKEN' : 'ok'}`);
+          await context.close();
+        }
+      } catch (e) {
+        errors.push(`tips ${tag}: ${e && e.message ? e.message.split('\n')[0] : e}`);
+      }
+    }
+  }
+  // English on the desktop: the war stands still while How to play is open, the advice switch is kept
+  try {
+    // a mission without ticks: the war runs in real time (a trial with ticks stands still, a picture only)
+    const { context, page } = await openPage(DESK, 'test=1&lang=en&mission=quorum-1&seed=1', false, PROGRESS_INTRO_SEEN, true);
+    await page.getByRole('button', { name: 'How to play', exact: true }).click();
+    await page.waitForFunction(() => !!document.querySelector('.howto-over'), undefined, { timeout: 10000 });
+    const before = await page.evaluate(() => window.nox.core.ticks());
+    await page.waitForTimeout(700);
+    const during = await page.evaluate(() => window.nox.core.ticks());
+    check(during === before, `the war stands still while How to play is open (${before} -> ${during})`);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.howto-over'), undefined, { timeout: 10000 });
+    await page.waitForTimeout(700);
+    const after = await page.evaluate(() => window.nox.core.ticks());
+    check(after > during, `the war goes on after Esc (${during} -> ${after})`);
+    await page.locator('.mn-pow').click();
+    await page.waitForTimeout(150);
+    const said = await msgsOf(page);
+    check(said.includes('Made:'), `a tap on the power words says what made and used are (${said})`);
+    await context.close();
+  } catch (e) {
+    errors.push('in-war how to play: ' + (e && e.message ? e.message.split('\n')[0] : e));
+  }
+  try {
+    const { context, page } = await openPage(DESK, 'test=1&lang=en');
+    await page.getByRole('button', { name: 'Advice: on', exact: true }).click();
+    await page.waitForTimeout(150);
+    const stored = await page.evaluate(() => localStorage.getItem('mare-nox.advice.v1'));
+    check(stored === '0' && (await page.getByRole('button', { name: 'Advice: off', exact: true }).count()) === 1, 'Advice: off is kept');
+    await context.close();
+  } catch (e) {
+    errors.push('advice switch: ' + (e && e.message ? e.message.split('\n')[0] : e));
+  }
+}
+await tipPictures();
 
 // three whole battles, one per side against the computer, a picture every 30 s of game time (battle-shots.mjs)
 try {
