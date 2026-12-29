@@ -31,16 +31,22 @@ build petals 4,1
 until houses 2 petals
 build foundry 13,1
 until houses 1 foundry
-make 6 spark
-make 4 stilt
+make 2 spark
+make 2 spark
+make 2 spark
+make 2 stilt
+make 2 stilt
 wait 250
 army attack @guard
-make 6 spark
-make 4 stilt
+make 2 spark
+make 2 spark
+make 2 spark
+make 2 stilt
+make 2 stilt
 wait 330
 army attack @guard
 """, """
-wait 420
+wait 385
 fire glass @landing
 """]
 timetable = """
