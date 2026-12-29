@@ -20,9 +20,9 @@ entry gives its disk offset, padded length, RAM size, address, the address its p
 
 | Machine | Chip data | Code, constants, BSS and stack | File buffers |
 | --- | --- | --- | --- |
-| A500 | `$040000` | `$C4A000` | `$C10000–$C49FFF` |
-| A1200 | `$100000` | `$138000` | `$170000–$1A9FFF` |
-| AGA with 1 MB | `$050000` | `$088000` | `$0BC000–$0F5FFF` |
+| A500 | `$040000` | `$C48000` | `$C10000–$C47FFF` |
+| A1200 | `$100000` | `$138000` | `$170000–$1A7FFF` |
+| AGA with 1 MB | `$050000` | `$088000` | `$0BC000–$0F3FFF` |
 
 Both program parts use the same disk packing as the files (`disk/lz.py`) so the start reads less. The units' and the buildings' pictures (128 KB, 56 KB packed) are not in the program but in four files, `art-*`
 (`WAR_ART_FILES`): `war_art()` reads them into their room in chip memory while the briefing stands, or at the first war. With
@@ -315,7 +315,7 @@ be the same checksum. The emulator case was not run on this PC (the emulator is 
 - **The files** (`disk/campaign_files.py`, `disk/assets.py`): `words` (the menus' words, English and Danish, in the order of
   `pc/words.toml`; `words_ids.h` gives `AW_*` ids), `mission-00` .. `mission-17` (the rules, the map, the words and the goal of
   each mission, as `core/missions.py` has them), `logo` and `logo-palette`, and the story (`scenes`, `pic-NN`, `palette`, `font`).
-- **The data area** (`game/disk.c`): the files are loaded into slow memory at `$C10000` on the A500 (232 KB room) and into the
+- **The data area** (`game/disk.c`): the files are loaded into slow memory at `$C10000` on the A500 (224 KB room; `make.py` adds up all that the game can hold at once: 204 KB) and into the
   chip memory at `$170000` on the A1200. The campaign's files are read once and kept.
 - **The screen** (`game/screen.c`): one 320 x 256 screen, five planes; the picture (160 x 152, doubled) at the top, the text
   below. **Input** (`game/input.c`): the mouse, the buttons and the keys, read once a picture; the hand takes the pointer from it.

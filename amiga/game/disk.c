@@ -12,7 +12,7 @@
 #define DATA_BASE 0xC10000UL          /* the A500's slow memory above its Kickstart part; make.py passes each machine's place */
 #endif
 #ifndef DATA_ROOM
-#define DATA_ROOM 0x3A000UL           /* the data: the words, the story, the missions, the pictures; make.py passes its size */
+#define DATA_ROOM 0x38000UL           /* the data: the words, the story, the missions, the pictures; make.py passes its size */
 #endif
 
 static nox_u8 *data_next;

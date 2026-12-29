@@ -66,7 +66,7 @@ FREE_LEFT = 12 * 1024              # what the game leaves free in the chip and i
 MACHINES = {"a500": 0x40000, "a1200": 0x100000, "aga1mb": 0x50000}   # the chip part's base (the boot block's AllocAbs)
 DATA_BASE = {"a500": 0xC10000, "a1200": 0x170000, "aga1mb": 0xBC000}  # the data area: the files read from the disk (game/disk.c); the
                                                   # A1200's is above its slow part, with room for the computer's code to grow
-DATA_ROOM = 0x3A000                               # 232 KB: all the files a game can need at once are about 221 000 bytes
+DATA_ROOM = 0x38000                               # 224 KB; check_data_room() adds up all that a game can hold at once
 SLOW_BASE = {"a500": 0xC10000 + DATA_ROOM, "a1200": 0x138000, "aga1mb": 0x88000}  # the slow part's base: the A500's slow memory above its data area; the A1200's
                                                   # part of its chip memory, above the chip part and below the data area
 CHIP_LEN = {"a500": 0x40000, "a1200": 0x38000, "aga1mb": 0x38000}     # room for the chip part (A500: all its 256 KB above $40000)
@@ -966,6 +966,19 @@ def size_table(packed):
     print("saves reserve %d bytes (%d bytes still free for parts and files)" % (reserved, DISK - used - reserved))
 
 
+def check_data_room(pieces):
+    """The data area holds every file the game ever keeps (game/disk.c never gives one back) and the scenes' own buffers, with 8 KB over."""
+    keep = sum((len(data) + 1) & ~1 for name, data in pieces
+               if not name.startswith(("face-", "art-")) and (name == "pic-00" or not name.startswith("pic-")))
+    picture = max(len(data) for name, data in pieces if name.startswith("pic-"))
+    face = max(len(data) for name, data in pieces if name.startswith("face-"))
+    # scene_pic.c: three pictures, the ground under the pieces, its tables (row_key, tile_hv, stars: under 6 KB); scene.c: two faces
+    need = keep + 3 * picture + 2 * face + 8192 + 6144
+    print("data area: %d of %d bytes at most (files kept %d)" % (need, DATA_ROOM, keep))
+    if need + 8192 > DATA_ROOM:
+        sys.exit("the data area is too small: %d bytes needed at most, %d there, 8192 must be over" % (need, DATA_ROOM))
+
+
 def game():
     """Three disks of the game: war-check.adf (the CI's war, timed), campaign-test.adf (the campaign with a test win: Help),
     and mare-nox-amiga.adf (the game). All have the same files; the words_ids.h of the words and the no-memory message are
@@ -980,6 +993,7 @@ def game():
     art = [(name, (OUT / (name + ".bin")).read_bytes()) for name in WAR_ART]
     pieces = title_first(assets.files() + campaign_files.files() + panel + art)
     (OUT / "nomem_text.s").write_text(nomem_text_source(dict(pieces)["font"]))
+    check_data_room(pieces)
     packed = [layout.pack_file(name, data) for name, data in pieces]
     sound_bank = OUT / "sound-bank"
     run(sys.executable, HERE / "sound" / "convert.py", sound_bank)

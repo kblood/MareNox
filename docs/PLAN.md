@@ -84,6 +84,4 @@ describes. 0.1.0 has not been published.
 - The computer still sees more than a player at every level: `army()` reads the enemy's whole building list (hard marches
   at the first building when none is seen), and `aim_place()` aims a turret at the enemy's main building, seen or not.
   Both are written as exceptions in the header of `core/ai.c`. Do they stay?
-- The Amiga's make.py keeps 12 KB free in the chip part and in the slow part (`FREE_LEFT`), and the slow part had 15 828
-  bytes free in the build of commit 76ee038 (its message). Does the floor stay where it is?
 - Should the public play page change with this version, and when?
