@@ -743,6 +743,10 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
             if (ended) {                                       /* the war is over and its words are up: the result is kept, as the end keeps it */
                 in_war = 0;
                 war_kept(idx, res, watch);
+                if (idx < 0 && !watch && !free_done) {         /* a first free war counts as played to its end, as on the normal path below */
+                    free_done = 1;
+                    save_game();
+                }
                 return WAR_QUIT;
             }
             if (!watch && in.closed) {                         /* the window's close: a question first */
