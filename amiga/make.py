@@ -899,7 +899,7 @@ def sound():
 
 
 TITLE_GOAL = 25                    # seconds from power on to the title: the goal, reported as met or missed
-TITLE_LIMIT = 36                   # and what fails the test (132 s once; 28 to 34 s now, by where the ROM finds the program on the disk): bring it down
+TITLE_LIMIT = 26                   # and what fails the test (132 s once, 24 s now): bring it down as the start gets faster
 
 
 def title_orders(limit):

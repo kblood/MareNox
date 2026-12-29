@@ -217,11 +217,12 @@ orders as the profile disks without reading the timer around each part of the re
 - **The story** (`game/scene.c`): pictures, words, waits, the choices and the music call; the parts, faces and effects are not drawn.
 - **Sound**: `game/sfx.c` has the three calls (tune, effect, frame); the tunes are named at their places
   (`title`, `briefing`, `calm`, `battle`, `victory`, `defeat`).
-- **The start** (runs 52415219414 and 52415886736, from power on): the title stands at 27.9 s and 34.3 s on the A500 with 1 MB,
-  and at 17.2 s on the A1200 (47.7 s and 26.7 s before the disk reader waited by the beam and a track was whole after one read).
-  The program is read, unpacked and running at 22.6 s and 29.0 s (A500), 12.9 s (A1200). The two builds differ by some 500 bytes:
-  the reads by the ROM (AROS in the emulator) take a different time on the A500 by where the parts lie on the disk.
-  `TITLE_LIMIT` in `make.py` fails a slower start.
+- **The start** (run 52422668554, from power on): the program is read, unpacked and running at 20.6 s on the A500 with 1 MB and
+  11.2 s on the A1200; the title stands at 23.8 s and 13.7 s. The goal is 25 s; `TITLE_LIMIT` in `make.py` fails a slower start.
+  The first read of the disk comes at 10.2 s on that A500 (its older AROS ROM), 5.9 s with the newer AROS and 3.0 s on the
+  A1200: that part is the ROM's. What made it slow before: a delay loop that was 13 times too long, tracks read twice, the
+  screen cleared twice by bytes, half a second for a motor that ran already, and a part that began within a track: the older
+  AROS then takes 0.7 s for each track of the read, not 0.32 s, so `make_adf` lets each part begin a track.
 - **Loading** shows stripes as the title files arrive. The first mission loads the scene table, and the scene player
   reads pictures as it needs them.
 - **CI** writes the screen state to told word 60, the language to 61 and the disk busy flag to 62. The campaign test waits
