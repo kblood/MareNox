@@ -213,6 +213,8 @@ static void play_from(int side, int k)
         if (!blob)
             return;
         sfx_tune("briefing");
+        scr_palette(pal, 0);                     /* a scene left early may have faded its colours to black, or be in a shadow */
+        scr_night(0, 0);
         s = camp_text(blob, 0, lang, &n);        /* the task: word 0 */
         ui_clear_text();
         if (s && n && ui_page(s, n, ST_TASK))

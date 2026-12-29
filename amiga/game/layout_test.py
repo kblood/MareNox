@@ -90,13 +90,15 @@ def top_bar(lang):
 
 
 def top_glyphs():
-    """The letter step against the font: the glyph ink must leave two dots between letters at the bar's step."""
+    """The letter step against the font: the ink of the letters the bar shows (its words in both languages, the digits and
+    their marks) must leave two dots between letters at the bar's step. The wide letters (ae, O-slash) are not on it."""
     sys.path.insert(0, str(ROOT / "pc"))
     sys.path.insert(0, str(ROOT / "amiga" / "disk"))
     import pack_story
     data = pack_story.font_bytes()
+    shown = set("0123456789/:") | {c for k in ("sand", "power", "speed", "paused") for lang in LANGS for c in WORDS[k][lang]}
     cols = [0] * 8
-    for g in range(len(data) // 8):
+    for g in sorted(pack_story.glyph(c) for c in shown):
         for row in data[8 * g:8 * g + 8]:
             for x in range(8):
                 if row & (0x80 >> x):

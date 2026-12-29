@@ -31,6 +31,7 @@ import shutil
 import struct
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -58,15 +59,16 @@ M68K = ["-m68000", "-Os", "-ffreestanding", "-fno-builtin", "-fno-common", "-fda
 VIEW_FRAMES = 600                  # the view's FRAMES_TO_HOLD in view.h
 WAIT_PICTURES = 60000              # the test waits this many pictures (50 a second, 20 minutes) for a bench to end
 MARK0 = 0x4A7D                     # the first told word of the bench (tell.h: TELL_MARK(0)); it proves the table is there
+COMPILE_JOBS = min(6, os.cpu_count() or 1)         # C files compiled at a time
 WAR_TICKS = 600                    # the war check: this many ticks, the checksum every 100 of them (game/ref.c)
 WAR_LONG_TICKS = 3000              # the long war (war-long.adf): 3000 ticks, the pointer moves all the time, no clicks
 MACHINES = {"a500": 0x40000, "a1200": 0x100000}   # the chip part's base (the boot block's AllocAbs)
-DATA_BASE = {"a500": 0xC10000, "a1200": 0x160000}  # the data area: the files read from the disk (game/disk.c)
+DATA_BASE = {"a500": 0xC10000, "a1200": 0x166000}  # the data area: the files read from the disk (game/disk.c)
 DATA_ROOM = 0x3A000                               # 232 KB: all the files a game can need at once are about 221 000 bytes
 SLOW_BASE = {"a500": 0xC10000 + DATA_ROOM, "a1200": 0x134000}  # the slow part's base: the A500's slow memory above its data area; the A1200's
                                                   # part of its chip memory, above the chip part and below the data area
 CHIP_LEN = {"a500": 0x40000, "a1200": 0x34000}     # room for the chip part (A500: all its 256 KB above $40000)
-SLOW_LEN = {"a500": 0xC80000 - SLOW_BASE["a500"], "a1200": 0x2C000}
+SLOW_LEN = {"a500": 0xC80000 - SLOW_BASE["a500"], "a1200": 0x166000 - 0x134000}
 # the symbols the custom chips or the disk's DMA read: they go to the chip part (make.py checks the link map; boot/program2.ld
 # places them by name, the sources are compiled with -fdata-sections)
 CHIP_SYMS = ["scr_bits", "copper", "pointer_data", "raw_words", "bld_planes", "unit_planes", "bld_masks", "unit_masks",
@@ -192,14 +194,17 @@ def compile_sources(work, sources, defines):
     gcc = tool("m68k-amiga-elf-gcc")
     work.mkdir(parents=True, exist_ok=True)
     flags = [*M68K, "-I", HERE / "bench" / "inc", "-I", HERE / "view", "-I", OUT]
-    objects = []
-    for src in sources:
-        obj = work / (src.stem + ("_s" if src.suffix == ".s" else "") + ".o")     # unpack.c and unpack.s: two objects
+    objects = [work / (src.stem + ("_s" if src.suffix == ".s" else "") + ".o") for src in sources]     # unpack.c and unpack.s: two objects
+
+    def one(src, obj):
         if src.suffix == ".s":
             run(gcc, "-m68000", "-c", src, "-o", obj)
         else:
             run(gcc, *WARNINGS, *flags, *defines, "-c", src, "-o", obj)
-        objects.append(obj)
+
+    with ThreadPoolExecutor(COMPILE_JOBS) as pool:       # the files do not depend on each other
+        for job in [pool.submit(one, src, obj) for src, obj in zip(sources, objects)]:
+            job.result()                                 # a failed one ends make.py, as run does
     return objects
 
 

@@ -20,7 +20,7 @@ entry gives its disk offset, padded length, RAM size, address, the address its p
 | Machine | Chip data | Code, constants, BSS and stack | File buffers |
 | --- | --- | --- | --- |
 | A500 | `$040000` | `$C4A000` | `$C10000–$C49FFF` |
-| A1200 | `$100000` | `$134000` | `$160000–$19FFFF` |
+| A1200 | `$100000` | `$134000` | `$166000–$19FFFF` |
 
 Both parts are packed on the disk (`disk/lz.py`, as the files are): 241 KB become 133 KB for each machine, so the start reads
 less. The boot block reserves the chip region with Exec, reads the packed chip part with trackdisk so that it ends just behind
@@ -206,7 +206,7 @@ orders as the profile disks without reading the timer around each part of the re
   `pc/words.toml`; `words_ids.h` gives `AW_*` ids), `mission-00` .. `mission-17` (the rules, the map, the words and the goal of
   each mission, as `core/missions.py` has them), `logo` and `logo-palette`, and the story (`scenes`, `pic-NN`, `palette`, `font`).
 - **The data area** (`game/disk.c`): the files are loaded into slow memory at `$C10000` on the A500 (232 KB room) and into the
-  chip memory at `$160000` on the A1200. The campaign's files are read once and kept.
+  chip memory at `$166000` on the A1200. The campaign's files are read once and kept.
 - **The screen** (`game/screen.c`): one 320 x 256 screen, five planes; the picture (160 x 152, doubled) at the top, the text
   below. **Input** (`game/input.c`): the mouse, the buttons and the keys, read once a picture; the hand takes the pointer from it.
 - **The flow** (`game/main.c`, `game/campaign.c`): the title (picture, logo, Campaign / Free war / How to play / Language), the
