@@ -1549,7 +1549,7 @@ void war_frame(void)
     spd = panel_on ? pnl_speed() : 1;
     told[TELL_SPEED] = (nox_u16)spd;
     if (spd == 0) {
-        next_tick = war_fields * PACE_Q + TICK_FRAMES * PACE_Q;
+        next_tick = pace_after(war_fields, TICK_FRAMES * PACE_Q);
     } else if ((!limit || ticks < limit) && pace_due(war_fields * PACE_Q, &next_tick, TICK_FRAMES * PACE_Q, spd, CATCH_UP)) {
         tick();
     }
@@ -1675,7 +1675,7 @@ void war_counts(unsigned long *made, unsigned long *lost)
 void war_resume_clock(void)
 {
     last_field = scr_fields();
-    next_tick = war_fields + TICK_FRAMES;
+    next_tick = pace_after(war_fields, TICK_FRAMES * PACE_Q);
 }
 
 void war_restore_counts(unsigned long made, unsigned long lost)

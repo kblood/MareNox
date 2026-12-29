@@ -24,8 +24,27 @@ int main(void)
         if (ticks != want[i])
             bad++;
     }
+    /* A resume (war_resume_clock) or a pause sets the clock with pace_after: the first tick comes one interval (5 fields)
+       after the field, and the next 12 pictures give 2 ticks. Set in fields instead of quarter fields, the clock was behind
+       and gave 7 in those 12 pictures (a burst of ticks after each resume). */
+    {
+        static const unsigned long at[2] = {100UL, 600UL};
+        int k;
+        for (k = 0; k < 2; k++) {
+            unsigned long f, next = pace_after(at[k], TICK_FRAMES_Q), ticks = 0, first = 0;
+            for (f = 1; f <= 12; f++)
+                if (pace_due((at[k] + f) * PACE_Q, &next, TICK_FRAMES_Q, 1, CATCH_UP)) {
+                    ticks++;
+                    if (!first) first = f;
+                }
+            printf("resume at field %lu: first tick at picture %lu, %lu ticks in 12 pictures (want 5 and 2)\n",
+                   at[k], first, ticks);
+            if (first != 5UL || ticks != 2UL)
+                bad++;
+        }
+    }
     if (bad) {
-        printf("pace: %d speeds wrong\n", bad);
+        printf("pace: %d checks wrong\n", bad);
         return 1;
     }
     printf("pace: the ticks match the speed labels\n");
