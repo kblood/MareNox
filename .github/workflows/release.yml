@@ -258,7 +258,7 @@ jobs:
               "linux.tar.gz": (tar_names, ["mare-nox/marenox", "mare-nox/libSDL2-2.0.so.0", "mare-nox/MARENOX.DAT", "mare-nox/README.txt",
                                            "mare-nox/marenox.png", "mare-nox/music/full/music.json"] + ["mare-nox/" + x for x in licences]),
               "dos.zip": (zip_names, ["MARENOX.EXE", "MARENOX.DAT", "README.TXT",
-                                      "licences/OPEN-WATCOM-LICENSE.txt", "licences/DOS32A-LICENSE.txt"] + own),
+                                      "licences/WATCOM.TXT", "licences/DOS32A.TXT", "licences/MIT.TXT", "licences/APACHE.TXT"]),
               "web.zip": (zip_names, ["mare-nox.html", "music/full/music.json", "README.txt"] + own),
               "c64.zip": (zip_names, ["mare-nox.crt", "README.txt"] + own),
               "amiga.zip": (zip_names, ["mare-nox-amiga.adf", "README.txt"] + own),

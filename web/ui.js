@@ -6,6 +6,7 @@ import { TEXT_RULES } from './texts-rules.js';
 import { UI_CSS } from './ui-css.js';
 import { createTipper, tipState } from './tips.js';
 import { groupBarLayout } from './gbar.mjs';
+import { pointerDot } from './screen.mjs';
 
 const WORDS = { ...TEXT, ...TEXT_RULES };
 const AUTO = ['mote', 'hauler'];           // driven by a hive's or a refinery's field: never ordered one by one
@@ -372,7 +373,8 @@ export function createUI(opt) {
   function geom() {
     const a = view.toTile(0, 0), bb = view.toTile(100, 100);
     const s = 100 / (bb.x - a.x);
-    const cw = canvas.clientWidth || canvas.width, ch = canvas.clientHeight || canvas.height;
+    // the canvas's dots (web/screen.mjs: the canvas has the box's device pixels), so the view's sizes are in dots
+    const cw = canvas.width || canvas.clientWidth, ch = canvas.height || canvas.clientHeight;
     return { s, ax: a.x, ay: a.y, cw, ch, vw: cw / s, vh: ch / s };
   }
   function clampCam() {
@@ -405,8 +407,8 @@ export function createUI(opt) {
     if (mouse && !press && !pan) {
       const g = geom();
       if (mouse.x >= 0 && mouse.x < g.cw && mouse.y >= 0 && mouse.y < g.ch) {
-        if (mouse.x < EDGE) dx -= 1; else if (mouse.x > g.cw - EDGE) dx += 1;
-        if (mouse.y < EDGE) dy -= 1; else if (mouse.y > g.ch - EDGE) dy += 1;
+        if (mouse.x < dotsOf(EDGE)) dx -= 1; else if (mouse.x > g.cw - dotsOf(EDGE)) dx += 1;
+        if (mouse.y < dotsOf(EDGE)) dy -= 1; else if (mouse.y > g.ch - dotsOf(EDGE)) dy += 1;
       }
     }
     if (dx || dy) camBy(dx * SCROLL * dt, dy * SCROLL * dt);
@@ -584,9 +586,12 @@ export function createUI(opt) {
   }
 
   // ---- input: mouse, touch, keys ----
-  const local = (x, y) => {
-    const r = canvas.getBoundingClientRect();
-    return { x: x - r.left, y: y - r.top };
+  // a page point to the canvas's dots: the picture is drawn in dots, the box on the page may be another size
+  const local = (x, y) => pointerDot(x, y, canvas.getBoundingClientRect(), canvas.width, canvas.height);
+  // n page pixels (EDGE, DRAG) as dots of the canvas: the same distance on the page at any device ratio
+  const dotsOf = (n) => {
+    const w = canvas.getBoundingClientRect().width;
+    return w ? (n * canvas.width) / w : n;
   };
   const on = (target, type, fn) => { target.addEventListener(type, fn); listeners.push([target, type, fn]); };
   const pinchOf = (ts) => {
@@ -622,7 +627,7 @@ export function createUI(opt) {
     ui.hover = inMap(tileAt(p)) ? tileAt(p) : null;
     if (pan) { camBy((pan.x - p.x) / geom().s, (pan.y - p.y) / geom().s); pan = p; return; }
     if (press && press.button === 0) {
-      if (!press.moved && Math.hypot(p.x - press.x, p.y - press.y) > DRAG) press.moved = true;
+      if (!press.moved && Math.hypot(p.x - press.x, p.y - press.y) > dotsOf(DRAG)) press.moved = true;
       if (press.moved && ui.placing == null && ui.aim == null) {
         const a = tileAt(press), bb = tileAt(p);
         ui.box = { x0: Math.min(a.x, bb.x), y0: Math.min(a.y, bb.y), x1: Math.max(a.x, bb.x), y1: Math.max(a.y, bb.y) };
@@ -660,7 +665,7 @@ export function createUI(opt) {
     if (press && ts.length === 1) {
       const p = local(ts[0].clientX, ts[0].clientY);
       mouse = p;
-      if (!press.moved && Math.hypot(p.x - press.x, p.y - press.y) > DRAG) press.moved = true;
+      if (!press.moved && Math.hypot(p.x - press.x, p.y - press.y) > dotsOf(DRAG)) press.moved = true;
       if (press.moved && ui.placing == null && ui.aim == null) {
         const a = tileAt(press), bb = tileAt(p);
         ui.box = { x0: Math.min(a.x, bb.x), y0: Math.min(a.y, bb.y), x1: Math.max(a.x, bb.x), y1: Math.max(a.y, bb.y) };

@@ -126,6 +126,23 @@ export function getSave(storage, key) {
   }
 }
 
+// The autosave is one slot for all the tabs of the browser. A tab writes it when the slot holds its own war (the record's
+// `session` is the tab's), when the slot holds no record, or when the record is older than STALE_MS (its tab has not saved
+// for a while: closed, or idle). Another open tab's war is kept, and the page says so (web/main.js).
+// A record without a session (the page before this rule) counts as another tab's, until it is stale.
+export const STALE_MS = AUTO_MS * 2.5;
+
+export function mayAutosave(text, session, now) {
+  if (!text) return true;
+  let rec = null;
+  try { rec = JSON.parse(text); } catch (e) { return true; }     // not a record: nothing of a war to keep
+  if (!rec || typeof rec !== 'object') return true;
+  if (rec.session === session) return true;
+  const when = Date.parse(rec.when);
+  if (!(when > 0)) return true;
+  return now - when > STALE_MS;
+}
+
 // the newest of the saves that are there: [{key, text, when}], newest first
 export function newestSaves(storage, keys = [KEY_MANUAL, KEY_AUTO]) {
   const out = [];

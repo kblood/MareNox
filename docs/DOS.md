@@ -16,7 +16,8 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
 - The DOS/32A stub: BSD-style licence (Narech K., `binw/license.d32`). Keep its notice, print "This product uses DOS/32 Advanced DOS Extender technology.",
   and do not call a product "DOS/32A".
 - The texts of both are in `dos/licences/` (`OPEN-WATCOM-LICENSE.txt`, `DOS32A-LICENSE.txt`). `dos/build.py` puts them in the zip's
-  `licences/` folder and stops without them; the release check (`release.yml`) fails when the zip has no licences.
+  `licences/` folder, under 8.3 names (`WATCOM.TXT`, `DOS32A.TXT`, and the repository's `MIT.TXT` and `APACHE.TXT`), and stops without
+  them; the release check (`release.yml`) fails when the zip has no licences.
 
 ## Build and run
 - `WATCOM_ROOT=<snapshot folder> python dos/build.py bench`: DOS programs `dos/built/bench0.exe` (PART 0, fight), `bench1.exe` (walk), `bench2.exe` (game),
@@ -78,9 +79,9 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
   Artifacts: the EXE, the zip, the map, the TXT logs, the pictures.
 
 ## MiSTer ao486: the zip
-`dos/built/marenox-dos.zip` holds `MARENOX.EXE`, `MARENOX.DAT` and `README.TXT` (8.3 names), and four licence texts in `licences/`:
-`OPEN-WATCOM-LICENSE.txt`, `DOS32A-LICENSE.txt`, `LICENSE-MIT`, `LICENSE-APACHE`. Those four names are longer than 8.3: a DOS unzip cannot store them as they are,
-so on a DOS machine they may be skipped or renamed; the texts are the repository's own licences and those of Open Watcom and DOS/32A (see Licences above). A zip is enough (no image is made):
+`dos/built/marenox-dos.zip` holds `MARENOX.EXE`, `MARENOX.DAT` and `README.TXT` (8.3 names), and four licence texts in `licences/`,
+all with 8.3 names: `WATCOM.TXT` (Open Watcom), `DOS32A.TXT` (DOS/32A), `MIT.TXT` and `APACHE.TXT` (the repository's own). The texts are
+the same as the long-named files (see Licences above); `dos/README.TXT` names the four. A zip is enough (no image is made):
 1. Unzip it into a folder of the MiSTer's SD card that the ao486 core can use as a hard disk image: copy the files into a FAT image of 64 MB or more
    (`mkfs.fat`, `mcopy -i image.img MARENOX.* ::`), or into a DOS boot disk made with FreeDOS, whichever the core's manual names.
 2. Boot the core, `cd` to the folder, run `MARENOX`. Use `MARENOX -bench 300` to time a picture on the real 486 (see below).

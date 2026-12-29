@@ -193,6 +193,7 @@ export const TEXT = {
   'save.sizes': { en: 'This saved game is for another build of the game.', da: 'Det gemte spil hører til en anden udgave af spillet.' },
   'save.other': { en: 'This saved game belongs to another mission, and cannot be used here.', da: 'Det gemte spil hører til en anden mission og kan ikke bruges her.' },
   'save.failed': { en: 'The game could not be saved in this browser. Save as a file instead.', da: 'Spillet kunne ikke gemmes i denne browser. Gem som fil i stedet.' },
+  'save.kept': { en: 'Autosave: another open tab keeps its war. Save this one by hand or as a file.', da: 'Autogem: en anden åben fane gemmer sin krig. Gem denne selv eller som fil.' },
   // the tips of the free war (web/tips.js), the same words as pc/words.toml; one line of at most 40 letters each
   'tip.goal': { en: "Goal: destroy the enemy's buildings.", da: 'Mål: ødelæg fjendens bygninger.' },
   'tip.collect.quorum': { en: 'Tip: the hive makes motes; they collect.', da: 'Tip: bistaden laver fnug, der samler.' },

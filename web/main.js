@@ -21,7 +21,9 @@ import { TUNES } from './built/tunes.js';
 import { UI_CSS } from './ui-css.js';
 import { createHowTo, HOWTO_CSS } from './howto.js';
 import { readAdvice, writeAdvice } from './tips.js';
-import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, KEY_LANG, AUTO_MS } from './save.js';
+import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, mayAutosave, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, KEY_LANG, AUTO_MS } from './save.js';
+import { paceFrame } from './pace.mjs';
+import { pictureScale, backingSize, pointerDot, dotToPage, tileCentrePage } from './screen.mjs';
 import LOGO from '../art/logo/fine/logo.png';
 
 const MAPS = 8;                  // core.trial(): 0 open, 1 crater, 2 strait, 3 islands, 4 rims, 5 plain, 6 boulders, 7 poor
@@ -468,16 +470,14 @@ function pictureOf(id) {
 
 // the page position of the middle of a tile (for tests and the mouse)
 function pageAt(x, y) {
-  const r = battle.canvas.getBoundingClientRect();
-  const step = 1 / (battle.view.toTile(1, 0).x - battle.view.toTile(0, 0).x);
-  const cam = battle.view.camera;
-  return { x: r.left + (x + 0.5 - cam.x) * step, y: r.top + (y + 0.5 - cam.y) * step };
+  const c = battle.canvas;
+  return tileCentrePage(x, y, battle.view.camera, battle.view.tileDots(), c.getBoundingClientRect(), c.width, c.height);
 }
 
 function centre(x, y) {
   const cam = battle.view.camera;
-  const t = 1 / (battle.view.toTile(1, 0).x - battle.view.toTile(0, 0).x);   // the tile's size on the screen, in pixels
-  const vw = battle.canvas.clientWidth / t, vh = battle.canvas.clientHeight / t;   // the view, in tiles
+  const t = battle.view.tileDots();   // the tile's size on the canvas, in its dots
+  const vw = battle.canvas.width / t, vh = battle.canvas.height / t;   // the view, in tiles
   const n = core.W;
   cam.x = Math.max(0, Math.min(n - vw, x + 0.5 - vw / 2));
   cam.y = Math.max(0, Math.min(n - vh, y + 0.5 - vh / 2));
@@ -635,10 +635,13 @@ function setSpeed(s) {
   battle.speedBtns.forEach((x, i) => x.classList.toggle('on', SPEEDS[i] === s));
 }
 
+// the canvas has the box's device pixels (web/screen.mjs), and the art's dots are whole device pixels
 function sizeView() {
   const c = battle.canvas;
-  const w = c.clientWidth || c.width, h = c.clientHeight || c.height;
-  if (c.width !== w || c.height !== h) battle.view.resize(w, h);
+  const dpr = window.devicePixelRatio || 1;
+  const size = backingSize(c.clientWidth || c.width, c.clientHeight || c.height, dpr);
+  const scale = pictureScale(dpr);
+  if (c.width !== size.w || c.height !== size.h || battle.view.scale !== scale) battle.view.resize(size.w, size.h, scale);
 }
 
 // the music of the side: calm, battle (from the first shot at ours until 12 s without one), victory or defeat
@@ -755,17 +758,14 @@ function endBattle(winner) {
   battle.endBox = box;
 }
 
+// one frame: the ticks it owes (web/pace.mjs: none while paused or over, at most a quarter second after a hidden tab)
 function frame(now) {
   if (!battle || !battle.running) return;
-  const dt = Math.min(0.25, Math.max(0, (now - battle.last) / 1000));
-  battle.last = now;
-  if (!battle.ui.paused && !battle.over) {
-    battle.acc += dt * 10 * battle.speed;
-    const n = Math.floor(battle.acc);
-    battle.acc -= n;
-    doTicks(Math.min(n, 40));
-  }
-  drawFrame(battle.acc);
+  const step = paceFrame({ acc: battle.acc, last: battle.last, now, speed: battle.speed, paused: battle.ui.paused || battle.over });
+  battle.acc = step.acc;
+  battle.last = step.last;
+  doTicks(step.ticks);
+  drawFrame(step.alpha);
   battle.raf = requestAnimationFrame(frame);
 }
 
@@ -816,7 +816,7 @@ function currentRecord() {
   const war = core.save(battle.mission ? missionIndex(battle.mission.side, battle.mission.k) : null);
   if (!war) return null;
   return encodeRecord({
-    when: Date.now(), kind: battle.mission ? 'mission' : 'free', mission: battle.mission ? { ...battle.mission } : null,
+    when: Date.now(), session: TAB, kind: battle.mission ? 'mission' : 'free', mission: battle.mission ? { ...battle.mission } : null,
     side: battle.side, seed: battle.seed, a: battle.a, b: battle.b, map: battle.map, watch: !!battle.watch,
     lang, level: battle.level, speed: battle.speed, made: battle.made, taskLeft: battle.taskLeft,
     battleUntil: battle.battleUntil, ticks: core.ticks(),
@@ -871,19 +871,42 @@ function pickFile() {
   inp.click();
 }
 
-// by itself: every two minutes of a war, and when the page is hidden (a free or a campaign war, not the watch)
+// one id per tab (kept by the tab's session, so a reload is the same tab): the autosave names the tab that wrote it
+const TAB = (() => {
+  try {
+    let id = window.sessionStorage.getItem('mare-nox.tab.v1');
+    if (!id) {
+      id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      window.sessionStorage.setItem('mare-nox.tab.v1', id);
+    }
+    return id;
+  } catch (e) {
+    return Math.random().toString(36).slice(2) + Date.now().toString(36);
+  }
+})();
+
+// a note in the bar for a few seconds (the words of the page's own notes)
+function barNote(key, ms) {
+  if (!battle) return;
+  const bar = battle.root.querySelector('.game-bar');
+  if (!bar) return;
+  const note = el('span', 'game-save-note', t(key));
+  bar.appendChild(note);
+  setTimeout(() => note.remove(), ms);
+}
+
+// by itself: every two minutes of a war, and when the page is hidden (a free or a campaign war, not the watch).
+// One autosave slot serves every tab: a tab does not write over another open tab's war, and says so in its bar.
 function autosave() {
   if (!battle || battle.over || battle.watch) return;
   const text = currentRecord();
-  // a write the browser refuses (full storage) is said in the bar, as the Save button does
-  if (text && !putSave(store, KEY_AUTO, text) && battle) {
-    const bar = battle.root.querySelector('.game-bar');
-    if (bar) {
-      const note = el('span', 'game-save-note', t('save.failed'));
-      bar.appendChild(note);
-      setTimeout(() => note.remove(), 2000);
-    }
+  if (!text) return;
+  if (!mayAutosave(getSave(store, KEY_AUTO), TAB, Date.now())) {
+    barNote('save.kept', 6000);
+    return;
   }
+  // a write the browser refuses (full storage) is said in the bar, as the Save button does
+  if (!putSave(store, KEY_AUTO, text)) barNote('save.failed', 2000);
 }
 setInterval(autosave, AUTO_MS);
 document.addEventListener('visibilitychange', () => { if (document.hidden) autosave(); });
