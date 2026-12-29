@@ -45,8 +45,8 @@ ALT = {
              "Kernen: en mørk blomst af metalblade med et cyanfarvet lys i midten."),
     "mast": ("Mast: a thin tower with cyan lights.",
              "Masten: et tyndt tårn med cyanfarvede lys."),
-    "petals": ("Petals: a flat, star-shaped solar building in cyan and white, with a purple light in the middle.",
-               "Solblade: en flad, stjerneformet solbygning i cyan og hvidt, med et lilla lys i midten."),
+    "petals": ("Petals: a flat, star-shaped solar building in cyan and dark grey, with a purple light in the middle.",
+               "Solblade: en flad, stjerneformet solbygning i cyan og mørkegrå, med et lilla lys i midten."),
     "hive": ("Hive: four round pods around a purple light.",
              "Bistaden: fire runde kapsler om et lilla lys."),
     "foundry": ("Foundry: a long, sharp-edged building with cyan blades and a purple light.",
@@ -61,8 +61,8 @@ ALT = {
                 "Landingen: en grå bygning med landingslamper i hjørnerne."),
     "panels": ("Panels: a grid of cyan solar panels on a grey frame.",
                "Solpanelerne: et net af cyanfarvede solpaneler på en grå ramme."),
-    "refinery": ("Refinery: three grey tanks and a striped tower on the ground.",
-                 "Raffinaderiet: tre grå tanke og et stribet tårn på jorden."),
+    "refinery": ("Refinery: two grey tanks with purple bands, and a striped tower on the ground.",
+                 "Raffinaderiet: to grå tanke med lilla bånd og et stribet tårn på jorden."),
     "barracks": ("Barracks: a round grey building with a purple window and a hazard stripe.",
                  "Kasernen: en rund grå bygning med et lilla vindue og en advarselsstribe."),
     "bay": ("Vehicle Bay: a long grey hall with a purple roof bar and a hazard stripe.",
@@ -93,13 +93,13 @@ ALT = {
 
 # Short notes on what the numbers do not show: (English, Danish).
 NOTES = {
-    "core": ("The main building. Units outside every signal move and shoot at two thirds of their pace. "
+    "core": ("The main building. Quorum units outside every signal move and shoot at two thirds of their pace. "
              "It scrapes together 1 sand every 3.2 seconds, so nobody is ever quite out of the game.",
-             "Hovedbygningen. Enheder uden for alle signaler bevæger sig og skyder i to tredjedele af deres tempo. "
+             "Hovedbygningen. Kvorums enheder uden for alle signaler bevæger sig og skyder i to tredjedele af deres tempo. "
              "Den skraber 1 sand sammen hvert 3,2 sekund, så ingen er helt ude af spillet."),
-    "mast": ("A mast carries the signal. Other Quorum buildings may be placed inside it. "
+    "mast": ("A mast carries the signal. Other Quorum buildings may be placed inside its signal. "
              "Whoever breaks a mast breaks a piece of the army.",
-             "En mast bærer signalet. Andre kvorum-bygninger kan sættes inden for det. "
+             "En mast bærer signalet. Andre kvorum-bygninger kan sættes inden for signalet. "
              "Den, der bryder en mast, bryder et stykke af hæren."),
     "petals": ("Solar. It gives power in the day, and none in the shadow band.",
                "Solbygning. Den giver strøm om dagen og ingen i skyggebåndet."),
@@ -115,24 +115,24 @@ NOTES = {
               "Et tårn. Det skyder på fjender inden for sin rækkevidde."),
     "glass": ("One of the big weapons. The sun must lie on both the glass and its target for it to fire.",
               "Et af de store våben. Solen skal ligge på både glasset og målet, før det kan skyde."),
-    "landing": ("The Mandate's main building. Mandate buildings may be placed within 6 tiles of any building of their own.",
-                "Mandatets hovedbygning. Mandatets bygninger kan sættes inden for 6 felter fra en af deres egne bygninger."),
+    "landing": ("The Mandate's main building. Mandate buildings may be placed within 6 tiles of any building of their own. It scrapes together 1 sand every 3.2 seconds, like the core. Crews of lost vehicles brought to it give back half of the vehicle's sand.",
+                "Mandatets hovedbygning. Mandatets bygninger kan sættes inden for 6 felter fra en af deres egne bygninger. Den skraber 1 sand sammen hvert 3,2 sekund, ligesom kernen. Besætninger fra tabte køretøjer, der bringes hertil, giver halvdelen af køretøjets sand tilbage."),
     "panels": ("Solar. It gives power in the day, and none in the shadow band.",
                "Solbygning. Den giver strøm om dagen og ingen i skyggebåndet."),
     "refinery": ("Haulers unload here, and one hauler comes with it.",
                  "Høstere losser her, og en høster kommer med den."),
     "barracks": ("Troopers are made here.",
                  "Astronauter laves her."),
-    "bay": ("Vehicles are made here. Crews of lost vehicles brought here give back half of the vehicle's sand.",
-            "Køretøjerne laves her. Besætninger fra tabte køretøjer, der bringes hertil, giver halvdelen af køretøjets sand tilbage."),
-    "pad": ("It heals a unit that stands on it, for sand, and hoppers refuel here.",
-            "Den helbreder en enhed, der står på den, for sand, og hopperne fylder brændstof her."),
+    "bay": ("Vehicles are made here. Crews of lost vehicles brought to a bay or a landing give back half of the vehicle's sand.",
+            "Køretøjerne laves her. Besætninger fra tabte køretøjer, der bringes til et værksted eller en landing, giver halvdelen af køretøjets sand tilbage."),
+    "pad": ("It heals a hurt unit on it or right beside it, for sand, and hoppers refuel here.",
+            "Den helbreder en skadet enhed, der står på den eller lige ved siden af, for sand, og hopperne tanker her."),
     "gatekeeper": ("A turret. It fires at enemies in its range.",
                    "Et tårn. Det skyder på fjender inden for sin rækkevidde."),
-    "driver": ("One of the big weapons. Every throw costs sand that is not built with, and it can land anywhere on the map.",
-               "Et af de store våben. Hvert kast koster sand, som ikke bruges til at bygge, og det kan lande hvor som helst på kortet."),
-    "minehead": ("The Remnant's main building. It is also a shaft, so units in the tunnels can come up here.",
-                 "De Efterladtes hovedbygning. Den er også en skakt, så enheder i tunnelerne kan komme op her."),
+    "driver": ("One of the big weapons. Every throw costs 100 sand that cannot go into building, and it can land anywhere on the map.",
+               "Et af de store våben. Hvert kast koster 100 sand, som så ikke kan bruges til at bygge, og det kan lande hvor som helst på kortet."),
+    "minehead": ("The Remnant's main building. It is also a shaft, so units in the tunnels can come up here. It scrapes together 1 sand every 3.2 seconds, like the core.",
+                 "De Efterladtes hovedbygning. Den er også en skakt, så enheder i tunnelerne kan komme op her. Den skraber 1 sand sammen hvert 3,2 sekund, ligesom kernen."),
     "shaft": ("A tunnel mouth. All shafts are joined: a unit that goes into one comes out at any other, "
               "and a far shaft takes longer than a near one.",
               "En tunnelmunding. Alle skakter er forbundet: en enhed, der går ind i én, kommer ud ved en hvilken som helst anden, "
@@ -424,7 +424,7 @@ def build():
 
     out.append("<h2 lang=\"en\">How a building is built</h2><h2 lang=\"da\">Sådan bygges en bygning</h2>")
     out.append(para(
-        "The building of a building is part of the picture. The Quorum's unfold and grow from one point, like ice. "
+        "How a building is built is part of the picture. The Quorum's unfold and grow from one point, like ice. "
         "The Mandate's are bolted together from crates by a crane. The Remnant's are pushed up from below, out of a hole. "
         "Every building is seen in eight pictures, in this order:",
         "Opbygningen af en bygning er en del af billedet. Kvorums bygninger folder sig ud og vokser fra ét punkt som is. "
@@ -443,10 +443,10 @@ def build():
     out.append(para(
         "A building takes its build time from the roster. While it is unfinished it makes nothing and uses no power. "
         "Quorum buildings other than the core stand inside a signal. Mandate and Remnant buildings are placed "
-        "within 6 tiles of their own buildings.",
+        "within 6 tiles of their own buildings, shafts too. The roster gives a shaft 5 tiles, but the game code uses 6 for it as well.",
         "En bygning bruger sin byggetid fra rostret. Mens den er ufærdig, laver den intet og bruger ingen strøm. "
         "Kvorums bygninger, undtagen kernen, står inde i et signal. Mandatets og De Efterladtes bygninger sættes "
-        "inden for 6 felter fra deres egne bygninger."))
+        "inden for 6 felter fra deres egne bygninger, også skakter. Rostret giver en skakt 5 felter, men spillets kode bruger 6 for den også."))
 
     out.append("<h2 lang=\"en\">Power</h2><h2 lang=\"da\">Strøm</h2>")
     out.append(para(
@@ -459,15 +459,15 @@ def build():
 
     sections = [
         ("quorum", "The Quorum", "Kvorum",
-         "The Quorum builds inside its signal. A core reaches 10 tiles, a mast 8 and a relay 6. Its buildings grow "
+         "The Quorum builds inside its signal, apart from the core. A core reaches 10 tiles, a mast 8 and a relay 6. Its buildings grow "
          "from one point, like ice, and the masts are its weak spot.",
-         "Kvorum bygger inden for sit signal. En kerne rækker 10 felter, en mast 8 og et relæ 6. Dets bygninger "
+         "Kvorum bygger inden for sit signal, undtagen kernen. En kerne rækker 10 felter, en mast 8 og et relæ 6. Dets bygninger "
          "vokser ud fra ét punkt som is, og masterne er dets svage punkt."),
         ("mandate", "The Mandate", "Mandatet",
          "The Mandate builds close to its own buildings, bolted together from crates by a crane. Its vehicles are few "
-         "and strong, so every loss is dear.",
+         "and worth keeping, so every loss is dear.",
          "Mandatet bygger tæt på sine egne bygninger, skruet sammen af kasser med en kran. Dets køretøjer er få og "
-         "stærke, så hvert tab er dyrt."),
+         "værd at beholde, så hvert tab er dyrt."),
         ("remnant", "The Remnant", "De Efterladte",
          "The Remnant builds near its shafts. Its buildings are pushed up from below, out of a hole, and its units "
          "move from shaft to shaft under the ground.",
@@ -499,10 +499,10 @@ def build():
     out.append("<h2 lang=\"en\">Where the numbers come from</h2><h2 lang=\"da\">Hvor tallene kommer fra</h2>")
     out.append(para(
         "The numbers are in rules/roster.toml on GitHub. The page is made from that file by site/make_buildings.py, "
-        "and the words are in that script too. Where this page and the roster disagree, the roster is right. "
+        "and the words are in that script too. The page follows the roster. Where the roster and the game code differ, the page says what the code does; that is the case for a shaft's placing distance above. "
         "The rules are in the game design notes, and the units are on the units page.",
         "Tallene står i rules/roster.toml på GitHub. Siden er lavet ud fra den fil af site/make_buildings.py, og "
-        "ordene står også i scriptet. Hvis siden og rostret er uenige, har rostret ret. Reglerne står i "
+        "ordene står også i scriptet. Hvor rostret og spillets kode er uenige, siger siden, hvad koden gør; det gælder skaktens afstand ovenfor. Reglerne står i "
         "designnoterne, og enhederne står på enhedssiden."))
     out.append(
         f'<p>{pair("Read more:", "Læs mere:")} '
@@ -510,8 +510,8 @@ def build():
         f'<a href="{GITHUB}rules/roster.toml">rules/roster.toml</a>, '
         f'<a href="{GITHUB}docs/GAME.md">{pair("the game notes", "spillenoterne")}</a>.</p>')
     out.append(para(
-        "AI agents wrote the code and the texts, and the pictures were made with an AI picture tool, then cut and checked by us.",
-        "AI-agenter har skrevet koden og teksterne, og billederne er lavet med et AI-billedværktøj, derefter klippet til og kontrolleret af os."))
+        "AI agents wrote the code and the texts. The building pictures are drawn by small programs, pixel for pixel. The large story pictures were made with an AI image generator, then cut and checked by us.",
+        "AI-agenter har skrevet koden og teksterne. Bygningsbillederne er tegnet af små programmer, pixel for pixel. De store historiebilleder er lavet med en AI-billedgenerator, derefter klippet til og kontrolleret af os."))
     out.append(FOOT)
     text = "".join(out)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
