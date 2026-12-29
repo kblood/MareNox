@@ -304,18 +304,18 @@ static const char *const msn_words_mandate_1[] = {
 /* the goal of mandate-1: English, Danish */
 static const char *const msn_goal_mandate_1[] = {
     "Foe houses gone before the clock is at 0", "Fjendens huse væk, før uret er nul", 0};
-static const nox_u8 msn_rules_mandate_2[242] = {
+static const nox_u8 msn_rules_mandate_2[248] = {
     1, 0, 0, 0, 40, 0, 0, 0, 83, 1, 0, 78, 0, 128, 0, 0, 24, 43, 56, 0, 3, 0, 0, 0,
     1, 152, 2, 0, 0, 0, 10, 10, 1, 0, 0, 0, 10, 8, 1, 0, 0, 0, 0, 4, 2, 1, 0, 0,
     0, 4, 1, 1, 0, 0, 0, 0, 0, 2, 8, 0, 2, 28, 0, 2, 10, 1, 8, 24, 0, 2, 9, 255,
-    6, 30, 0, 1, 7, 255, 8, 24, 0, 1, 7, 255, 8, 24, 0, 1, 6, 255, 8, 24, 0, 2, 3, 2,
-    10, 6, 0, 2, 1, 3, 16, 2, 0, 1, 0, 255, 12, 4, 0, 1, 0, 255, 12, 4, 0, 4, 1, 0,
-    12, 4, 60, 1, 0, 255, 10, 6, 0, 1, 0, 255, 10, 6, 0, 4, 1, 0, 12, 4, 30, 3, 4, 4,
-    18, 6, 0, 6, 3, 0, 0, 0, 10, 1, 1, 255, 22, 4, 0, 1, 1, 255, 22, 4, 0, 1, 2, 255,
-    22, 4, 0, 4, 2, 0, 8, 24, 0, 6, 4, 0, 0, 0, 140, 6, 7, 0, 0, 0, 60, 10, 0, 0,
-    8, 18, 0, 6, 5, 0, 0, 0, 80, 1, 2, 255, 18, 6, 0, 1, 2, 255, 18, 6, 0, 1, 1, 255,
-    22, 4, 0, 1, 1, 255, 22, 4, 0, 4, 2, 0, 8, 24, 0, 6, 6, 0, 0, 0, 0, 0, 0, 0,
-    0, 0,
+    6, 30, 0, 1, 7, 255, 8, 24, 0, 1, 7, 255, 8, 24, 0, 1, 6, 255, 8, 24, 0, 4, 1, 0,
+    16, 22, 0, 2, 3, 2, 10, 6, 0, 2, 1, 3, 16, 2, 0, 1, 0, 255, 12, 4, 0, 1, 0, 255,
+    12, 4, 0, 4, 1, 0, 12, 4, 60, 1, 0, 255, 10, 6, 0, 1, 0, 255, 10, 6, 0, 4, 1, 0,
+    12, 4, 30, 3, 4, 4, 18, 6, 0, 6, 3, 0, 0, 0, 10, 1, 1, 255, 22, 4, 0, 1, 1, 255,
+    22, 4, 0, 1, 2, 255, 22, 4, 0, 4, 2, 0, 8, 24, 0, 6, 4, 0, 0, 0, 140, 6, 7, 0,
+    0, 0, 60, 10, 0, 0, 8, 18, 0, 6, 5, 0, 0, 0, 80, 1, 2, 255, 18, 6, 0, 1, 2, 255,
+    18, 6, 0, 1, 1, 255, 22, 4, 0, 1, 1, 255, 22, 4, 0, 4, 2, 0, 8, 24, 0, 6, 6, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_mandate_2[256] = {
     46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 46, 98, 98, 46, 46, 46, 98,
@@ -337,9 +337,9 @@ static const char *const msn_words_mandate_2[] = {
     "The refinery or the landing fell.|We count again.", "Raffinaderiet eller landingen faldt.|Vi t\303\246ller igen.",
     "A foundry goes up in their reach.", "Et st\303\270beri rejses i deres r\303\246kke.",
     "Sparks and a stilt from north-east.|Gatekeepers!", "Gnister og en stylte fra nord\303\270st.|Portvagter, nu.",
-    "Tiles by the refinery run empty.|Find the next field: the west edge.|Choose quickly.", "Felterne ved raffinaderiet t\303\270mmes.|Find n\303\246ste felt: den vestlige kant.|V\303\246lg hurtigt.",
+    "A patch by the refinery turns dust.|The field is still rich.|Keep the haulers coming.", "Et felt ved raffinaderiet blev st\303\270v.|Feltet er stadig rigt.|Hold h\303\270stere i gang.",
     "Wave two: two stilts and two sparks.", "B\303\270lge to: to stylter og to gnister.",
-    "Soon the refinery's tiles run out.|Look west for the next field.", "Snart er felterne tomme.|Se mod vest efter felt.",
+    "Wave one is close, north-east.|Gatekeepers stop sparks.", "B\303\270lge et er t\303\246t p\303\245, nord\303\270st.|Portvagter stopper gnister.",
     0};
 /* the goal of mandate-2: English, Danish */
 static const char *const msn_goal_mandate_2[] = {

@@ -178,7 +178,7 @@ Say lines:
 - Quorum start: the hive and the mast (named hive and mast) stand, with 0 sand and 0 helium; 2 motes are at the north place.
 - Allowed units: `trooper`.
 - Allowed buildings: `barracks`, `gatekeeper`, `refinery`, `panels`.
-- Places: `landing` (2, 28), `refinery` (8, 24), `panels` (6, 30), `barracks` (6, 26), `hive` (10, 6), `mast` (16, 2), `foundry` (18, 6), `north` (12, 4), `ne` (22, 4).
+- Places: `landing` (2, 28), `refinery` (8, 24), `panels` (6, 30), `barracks` (6, 26), `hive` (10, 6), `mast` (16, 2), `foundry` (18, 6), `north` (12, 4), `ne` (22, 4), `guard` (16, 22).
 - Win: `time 664`, `houses 1 refinery`, `houses 1 landing`: at 664 s the refinery and the landing both stand.
 - Lose: `gone 1 refinery`, `gone 1 landing`: the refinery or the landing is destroyed.
 - Units at the start: 3 Mandate and 2 Quorum; at most 40 a side.
@@ -215,6 +215,7 @@ timetable = """
 0   house panels @panels
 0   unit 2 trooper @refinery
 0   unit 1 hauler @refinery
+0   move @guard
 0   house hive @hive as hive
 0   house mast @mast as mast
 0   unit 2 mote @north
@@ -245,6 +246,7 @@ mast = [16, 2]
 foundry = [18, 6]
 north = [12, 4]
 ne = [22, 4]
+guard = [16, 22]
 ```
 
 Task:
@@ -265,7 +267,7 @@ Briefing, Commander Ines Okafor-Lund (`scenes/mandate-2.scene`):
 
 Timetable, in words (seconds from the start):
 
-- 0: the hive and the mast stand; 2 motes at the north place.
+- 0: the hive and the mast stand; the 2 troopers and the hauler stand at the guard place (16, 22); 2 motes at the north place. The play's first order sends the troopers to kill the hive (10, 6), as the old timetable did by accident.
 - 60: 2 more motes come from the hive and go north.
 - 90: the Quorum raises a foundry at its place; `say foundry`.
 - 100: 2 sparks and a stilt from the north-east place attack the refinery; `say sparks`.
@@ -286,12 +288,12 @@ Say lines:
 - Say foundry da: "Et støberi rejses i deres række."
 - Say sparks en: "Sparks and a stilt from north-east.|Gatekeepers!"
 - Say sparks da: "Gnister og en stylte fra nordøst.|Portvagter, nu."
-- Say tiles en: "Tiles by the refinery run empty.|Find the next field: the west edge.|Choose quickly."
-- Say tiles da: "Felterne ved raffinaderiet tømmes.|Find næste felt: den vestlige kant.|Vælg hurtigt."
+- Say tiles en: "A patch by the refinery turns dust.|The field is still rich.|Keep the haulers coming."
+- Say tiles da: "Et felt ved raffinaderiet blev støv.|Feltet er stadig rigt.|Hold høstere i gang."
 - Say wave en: "Wave two: two stilts and two sparks."
 - Say wave da: "Bølge to: to stylter og to gnister."
-- Say soon en: "Soon the refinery's tiles run out.|Look west for the next field."
-- Say soon da: "Snart er felterne tomme.|Se mod vest efter felt."
+- Say soon en: "Wave one is close, north-east.|Gatekeepers stop sparks."
+- Say soon da: "Bølge et er tæt på, nordøst.|Portvagter stopper gnister."
 
 ## M3 Øjet i randen / The Eye on the Rim
 
@@ -887,6 +889,7 @@ These are for the lanes that own the scenes and the missions. The page follows t
 - `scenes/mandate-2.scene` line 18: "Two haulers are here". The file has one hauler at the refinery (`missions/mandate-2.toml` line 48).
 - `scenes/mandate-6.scene` lines 11-12 and 14-15: the gallery lines now say the switch is in the north dark field, and the shadow falls on the north field. The switch is at tile (15,7), 5 tiles south of the core at (14,2) (`missions/mandate-6.toml`, [places]). The map has no gallery. WORLD.md and docs/missions/quorum.md still name the Core A gallery; they are not changed here.
 - `scenes/mandate-4.scene` lines 17-18: "A pad mends what stands on it". The core heals units beside a pad (core/README.md, rules as built).
+- M2 third wave (540 s: `unit 2 stilt @foundry`, `attack @refinery`, `say third`) is not in the file. With it the play won in 0 to 3 of 5 seeds in the variants tried (6 to 12 troopers, an extra panel, two more gatekeepers, a guard order at 500 to 530 s): two stilts beat the troopers at the refinery. Not added, and `say.third` is not written.
 - `scenes/mandate-2.scene` lines 11-12 ("eight tiles"), `scenes/mandate-3.scene` lines 11-12 ("9 tiles", "5 tiles"), `scenes/mandate-4.scene` lines 11-12 ("90 damage for 100 sand, once a minute"): roster numbers, not checked here.
 - `missions/mandate-5.toml`: the layout is the lead's new one (a crater ring, a road gap, a south-west gate). WORLD still puts the freight on the dark sand's south edge; M5 no longer does. WORLD is not changed here.
 - `missions/mandate-6.toml`, won line: "Nine hundred votes", while the tally says 450 for and 450 against. Both are kept from the file.
