@@ -103,10 +103,10 @@ TRICKS = {
         'En reparationsbil med en lang arm og en lampe. Den giver 4 liv til en nabo hvert 10. tik. Den lapper enheder, '
         'ikke bygninger.'),
     'hopper': (
-        'A landing frame on rockets that carries two troopers in and out of a fight, over boulders and rims. It flies for '
-        '12 s, then stands for 8 s on the ground. At a service pad it refuels.',
-        'En landingsramme på raketter, der tager to astronauter med ind og ud af kampen, over klipper og kanter. Den flyver '
-        'i 12 s og står derefter 8 s på jorden. På et servicedæk bliver den tanket op.'),
+        'A landing frame on rockets that carries two troopers in and out of a fight, over boulders and rims. It flies when it is sent, with no fuel limit. Then it '
+        'stands for 8 s on the ground, less while its side holds a service pad.',
+        'En landingsramme på raketter, der tager to astronauter med ind og ud af kampen, over klipper og kanter, når den sendes, uden brændstofgrænse. Så står den '
+        '8 s på jorden, kortere mens dens side har et servicedæk.'),
     'borer': (
         'A drill on wheels that digs in under a field and sends the sand home through the ground. Dug in, it gives 1 sand '
         'every 8 ticks from the tiles within 2.',
@@ -133,9 +133,9 @@ TRICKS = {
         'Når den dukker op, gør den 20 skade på enheder og bygninger ved siden af sig.'),
     'whisper': (
         'A thin walker with a ring of lamps that talks into machines until they turn. It takes over a machine below half '
-        'its health in 4 s, and the machine keeps its health and its load. It does not take over troopers.',
+        'its health in 4 s, and the machine keeps its health. Any load it carries is paid into the Remnant bank at once. It does not take over troopers.',
         'En tynd gående enhed med en ring af lamper, der taler ind i maskiner, indtil de skifter side. Den overtager en maskine under '
-        'halvdelen af sit liv på 4 s, og maskinen beholder sit liv og sin last. Astronauter overtager den ikke.'),
+        'halvdelen af sit liv på 4 s, og maskinen beholder sit liv. Den last, maskinen bærer, betales straks ind i De Efterladtes kasse. Astronauter overtager den ikke.'),
 }
 
 PROSE_NOTE = 'Pictures: each unit is shown facing east, in its first move frame.'

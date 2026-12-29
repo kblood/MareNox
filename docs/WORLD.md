@@ -6,7 +6,7 @@ This page adds to `docs/STORY.md` and never changes it. Section 1 is the table t
 
 Sea time: day 1 starts at 00:00 on the Dark Sand. A row names the hour, the place, what happens, and how each side sees it. Missions with the same number run in the same hours, in different places, and each is that side's view of the same nine days.
 
-The band (section 4) darkens the sea in passes. For any one tile the dark lasts 96 seconds of the core's clock on the 32-tile map (12 rows of 8 s; section 4). The passes and windows below were written on an older 64-row, 720-second loop and are not yet re-derived from the core's 352-second loop; until they are, read them as the story's clock, not the game's. Rows name only the passes that matter. The band table below gives, for each of the 18 missions, the second at which the band's front enters the south edge.
+The band (section 4) darkens the sea in passes. For any one tile the dark lasts 96 seconds of the core's clock on the 32-tile map (12 rows of 8 s), and the pattern repeats every 352 seconds (44 rows). The band table in "The band in each mission" (below) was worked out again on 29 December 2026 from `core/nox.c` and each mission's `night`. The passes and times of this table are the story's clock: they are not converted to the core's clock (open point 5). Rows name only the passes that matter. The band table gives, for each of the 18 missions, the second at which the band's front enters the south edge.
 
 | When | Where | What happens | Quorum / Mandate / Remnant see it | Mission |
 |---|---|---|---|---|
@@ -22,7 +22,7 @@ The band (section 4) darkens the sea in passes. For any one tile the dark lasts 
 | D4 06:00 | Open radio, all channels | Signe's voice goes out on every open channel: "We are the people under the rim." | Q: Tally records it; 449 asks who it is / M: Okafor-Lund orders the rim searched / R: the names are read again, longer | Q3, M3, R3 end (at D4 12:00) |
 | D4 20:00 | Glass Terrace | Quorum's Burning Glass stands, ready for the sun | Q: ready / M: seen from the ridge, logged / R: a glint from the rim | none |
 | D5 08:00 | Landing Ridge, Minehome | Mandate Mass Driver and Remnant Deep Hammer are both ready | Q: counts driver and hammer / M: sees hammer marks, not the den / R: Old Bo counts the driver | none |
-| D5 22:40 | Masts Field | First dark pass: the band enters the sea from the south and each tile is dark for about 35 minutes. The Burning Glass sits idle | Q: units shoot 25 % faster / M: sight 2 tiles less / R: at home in the dark | Q4, M4, R4 start (to D6 03:10) |
+| D5 22:40 | Masts Field | First dark pass: the band enters the sea from the south and each tile is dark for 96 core seconds. The Burning Glass sits idle | Q: units reload 25 % faster / M: sight 2 tiles less / R: at home in the dark | Q4, M4, R4 start (to D6 03:10) |
 | D5 23:05 | Under Mast 2 | Mole comes up under Mast 2 (20 damage to neighbours) and closes its way behind it | Q: Mast 2 hit from below / M: ground opens, a trooper lost / R: the way is open | R4 |
 | D6 00:20 | Mast 3, Masts Field | Mass Driver throws one stone (90 damage): Mast 3 falls | Q: signal 8 tiles lost / M: throw in the log from the ridge / R: dust, then quiet | M4 (the throw is in every version) |
 | D6 00:50 | Masts Field | Second dark pass | Q: the rest of the masts hold / M: the ridge road holds / R: shafts still open | Q4, M4, R4 go on |
@@ -38,7 +38,7 @@ The band (section 4) darkens the sea in passes. For any one tile the dark lasts 
 After Q6, M6 and R6 are all done, the hidden end (STORY) follows; it has no hour of its own.
 
 ### The night of the masts (Q4, M4, R4): what is true whoever wins
-Mission second 0 is sea time D5 22:40. One mission second is about 10.83 sea seconds in this night, so the passes enter at mission seconds 0, 720 and 1440 (22:40, 00:50, 03:00), and the night ends at about 1500 s (03:10).
+Mission second 0 is sea time D5 22:40. The sea times 00:50 and 03:00 are the story's. In the core the three missions of this night start with `night` 0, so the front reaches the south edge at 8 s and the passes of one tile come 352 core seconds apart (open point 1). The old mapping of 10.83 sea seconds to one mission second, with passes at mission seconds 720 and 1440, is not in the code.
 
 Common facts, in every version:
 1. Dark passes at D5 22:40, D6 00:50 and D6 03:00. The glass is idle all night: no sun.
@@ -57,36 +57,39 @@ Who holds the masts at dawn is not common. Each side's own mission 4 decides its
 Only the winner's version is true for that campaign; the other two show it as their defeat. Missions 5 and 6 of each side start from that side's own result, on top of the six common facts.
 
 ### The band in each mission
-Rule (section 4, as the core plays it): the front is on the south edge (row 31 of the 32-tile map) at second S of the mission. S may be negative: -200 means the front entered 200 s before the mission started, so the band is already on the map at second 0. Row r is reached at S + (31 - r) * 8 s; a tile is dark for 96 s from then (12 rows), and the whole pattern repeats every 352 s (44 rows). The next entry after S is at S + 352. The table below was written for 64 rows and 720 s and has not been re-derived.
+Rule (section 4, as the core plays it): the front is on the south edge (row 31 of the 32-tile map) at second S of the mission. The core starts a mission with `night` rows of the band already on the map (missions/*.toml; `g_front` in `core/nox.c`). The front reaches row 31 at 8 x ((1 - night) mod 44) seconds after the start. S is the entry nearest to second 0, so it lies between -176 and 176: -72 means the front entered 72 s before the mission started, 8 means it enters 8 s after. Row r is reached at S + (31 - r) * 8 s; a tile is dark for 96 s from then (12 rows), and the whole pattern repeats every 352 s (44 rows). The next entry after S is at S + 352. Row r is dark while 0 <= night + r - 32 < 12 (`NOX_DARK` in `core/nox.h`).
 
-Where the missions give row windows or times, the value is the one that fits them; where the papers disagree with each other, the value follows the paper that gives the most exact numbers, or the paper of the same hour and place. `test-results/world_band_check.py` checks these windows.
+The windows below are the ones the core gives for each mission's `night` and clock. The windows that the papers name for rows of the old 64-row map are not on the 32-row map and are not used.
 
-| Mission | Sea start | Front enters the south edge at (s) | Basis |
-|---|---|---|---|
-| Q1 | D1 05:00 | 420 | Q1: "the band enters from the south edge" at 420 s; row 52 is reached at 508 s |
-| M1 | D1 06:30 | -200 | M1 windows: row 26 dark 96-304 and 816-1024; row 44 dark until 160 s. The paper's "enters at 0" is the cut at the start |
-| R1 | D1 12:00 | 0 | R1 conventions: enters at 0 s; the gate (row 25) is dark 304-512, the paper's "300 to 500" |
-| Q2 | D2 06:00 | 600 | Q2: "600 s: the band enters from the south" |
-| M2 | D2 12:00 | -200 | M2 windows agree: row 30 dark 64-272, row 18 dark 160-368, row 44 until 160 s |
-| R2 | D2 12:00 | -200 | Same place and hour as M2, so the same phase; R2's "400 to 600" cannot be kept |
-| Q3 | D3 12:00 | -200 | Same hour and place as M3; Q3's "490 s, the band reaches the rim" cannot be kept (the rim, row 12, is dark from 208 s) |
-| M3 | D3 12:00 | -200 | M3 windows agree: row 12 dark 208-416, row 10 dark 224-432 |
-| R3 | D3 18:00 | 312 | R3: the shade is over the rim (rows 24 and 25) at 616 s; row 25 is reached at 312 + 38 x 8 = 616, so the front enters at 312 |
-| Q4 | D5 22:40 | 0 | Night of the masts: the passes enter at 0, 720 and 1440 |
-| M4 | D5 22:40 | 0 | The same night |
-| R4 | D5 22:40 | 0 | The same night |
-| Q5 | D7 14:00 | -200 | Same day and place as M5; Q5's "no shadow" cannot be kept, since every tile is dark 208 s in each 720 |
-| M5 | D7 14:00 | -200 | M5 windows agree: freight (row 14) dark 192-400; exit (row 54) dark until 80 s |
-| R5 | D7 14:00 | -200 | Same day and place as M5; R5's "300 to 500 s" cannot be kept |
-| Q6 | D9 16:00 | -200 | Same hour and place as M6; Q6's "540 s" cannot be kept |
-| M6 | D9 16:00 | -200 | M6 windows agree: gallery (row 4) dark 272-480 and 992-1200; glass (row 8) dark 240-448 |
-| R6 | D9 16:00 | -200 | Same hour and place as M6; the ring (row 53) is dark from 600 s, the paper's "600 to 700" |
+The windows in the table are the core's, not the papers': where a paper gives a row window or a time that the core does not give, the core's value is used here and the paper's is open. `test-results/world_band_check.py` in the MareNox repo still models the old 64-row, 720-second loop and is not updated by this page.
+
+| Mission | Sea start | Night at start (rows) | Front enters the south edge at (s) | Row 31, south edge: dark (s) | Row 0, north edge: dark (s) |
+|---|---|---|---|---|---|
+| Q1 | D1 05:00 | 0 | 8 | 8-104, 360-448 | 256-352 |
+| Q2 | D2 06:00 | 0 | 8 | 8-104, 360-456 | 256-352, 608-704 |
+| Q3 | D3 12:00 | 0 | 8 | 8-104, 360-456 | 256-352 |
+| Q4 | D5 22:40 | 0 | 8 | 8-104, 360-456 | 256-352, 608-704 |
+| Q5 | D7 14:00 | 10 | -72 | 0-24, 280-376 | 176-272, 528-624 |
+| Q6 | D9 16:00 | 0 | 8 | 8-104, 360-456 | 256-352, 608-704 |
+| M1 | D1 06:30 | 0 | 8 | 8-104, 360-456 | 256-352, 608-704 |
+| M2 | D2 12:00 | 0 | 8 | 8-104, 360-456 | 256-352, 608-664 |
+| M3 | D3 12:00 | 0 | 8 | 8-104, 360-456 | 256-352, 608-704 |
+| M4 | D5 22:40 | 0 | 8 | 8-104, 360-456 | 256-352 |
+| M5 | D7 14:00 | 0 | 8 | 8-104, 360-456 | 256-352, 608-704 |
+| M6 | D9 16:00 | 0 | 8 | 8-104, 360-456 | 256-352, 608-704 |
+| R1 | D1 12:00 | 0 | 8 | 8-104, 360-456 | 256-352 |
+| R2 | D2 12:00 | 0 | 8 | 8-104, 360-456 | 256-352, 608-704 |
+| R3 | D3 18:00 | 37 | 64 | 64-160, 416-512 | 0-56, 312-408 |
+| R4 | D5 22:40 | 0 | 8 | 8-104, 360-456 | 256-352, 608-704 |
+| R5 | D7 14:00 | 0 | 8 | 8-104, 360-456 | 256-352, 608-704 |
+| R6 | D9 16:00 | 0 | 8 | 8-104, 360-456 | 256-352, 608-704 |
 
 Open points, for the coordinator:
-1. The night's end (1500 s, 03:10) follows the coordinator's rule. The row arithmetic does not: the Masts Field lies at rows 4 to 16, so a tile there goes dark 376 to 472 s after each entry, and the third pass would not end at 1500 s. The masts' own windows in M4 and R4 need one decision.
+1. The night's end (1500 s, 03:10) and the passes at 0, 720 and 1440 s follow the story's rule, not the core. In the core a tile of the Masts Field goes dark 120 to 216 s after the front's entry in row 16, and 216 to 312 s after it in row 4; the pattern then repeats every 352 s. Q4, M4 and R4 start with `night` 0, so the front is at the south edge at 8 s. The masts' own windows in M4 and R4 need one decision.
 2. The sea-time phase is not one schedule across the missions: each mission gives its own S, and missions at different hours do not share a phase except by the rule above.
 3. Q3, M3 and R3 end "at D4 12:00" in the table, while R3 starts at D3 18:00 with 1200 s. The end time is not changed here.
 4. Q5 and M5 start at D7 14:00 now (were 06:00), with the Lagune landing at the start. Q5's landing time (06:04) and M5's start must follow.
+5. The sea times are not the core's clock. The core has only the mission's `clock` (seconds the player sees count down) and the 352-second loop of the band. No sea time is converted.
 
 ## 2. The places
 
@@ -127,7 +130,7 @@ Open points, for the coordinator:
 - **The shadow.** A moon day lasts about 14 Earth days, but the night over this sea lasts minutes. The reason is the shade: Corvane's black film sail on a low polar orbit, its track set to cross the sea on every pass and moving south to north. The Quorum asked for dark in 2059, because it thinks best in the dark, and Corvane sold the passes to both sides by the minute. The invoice of day 6 is that bill (STORY: in the dark the Quorum thinks best). The Remnant know the passes by heart.
   - The band is the shade drawn on the sea. Its north-south extent is 12 of the 32 rows (40 % of the height, rounded down), and it moves one row every 8 seconds (80 ticks). Its front enters the south edge at a second given by the mission (the band table in section 1); row r is reached (31 - r) x 8 seconds after that.
   - A tile is dark for 96 seconds, then sunny for 256. The whole loop is 352 seconds (44 rows x 8 s).
-  - In the night of the masts one mission second is about 10.83 sea seconds, so the loop is 2 h 10 min of sea time, and one tile is dark for about 35 to 38 minutes per pass. These figures come from the old 720-second loop and are not re-derived; the game's dark is 96 s per pass (above).
+  - The old figures of a 720-second loop (about 35 to 38 minutes of dark per tile, a loop of 2 h 10 min of sea time) are not in the core and are dropped. The game's dark is 96 s per pass (above).
 
 ## 5. Persons
 

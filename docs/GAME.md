@@ -6,9 +6,9 @@ roster disagree, the roster is right.
 
 ## Time and space
 - The rules count in **ticks**, 10 a second. Whole numbers only (8 and 16 bits), so that a C64 and a PC reach the same state.
-- A map is 32 x 32 tiles in the campaign and in the default build (`NOX_WS` 5); the core can be built for 64 x 64 (`NOX_WS` 6). A unit stands on one tile; no two ground units share one. A unit moves from tile to tile
+- A map is 32 x 32 tiles in the campaign and in the default build (`NOX_WS` 5); the core can be built for 64 x 64 (`NOX_WS` 6). A unit stands on one tile; no two units share one, hover units included. A unit moves from tile to tile
   and is drawn between them.
-- Limits on a C64 game: 40 units and 24 buildings a side, 2 sides. Big machines: 120 units, 60 buildings, on maps of their own. The roster has three sides; the core plays two of them at a time.
+- Limits on a C64 game: 40 units and 24 buildings a side, 2 sides. Big machines: the core's arrays hold at most 126 units and 126 buildings (`core/nox.h`, NOX_UNITS and NOX_BLDS). The figure of 120 units and 60 buildings is not in the core; which is meant is open. The roster has three sides; the core plays two of them at a time.
 
 ## Ground
 | Ground | Meaning |
@@ -23,7 +23,7 @@ roster disagree, the roster is right.
 
 ## Sand, helium, power
 - **Sand** pays for buildings and simple units. **Helium** (helium-3, which sits in the dark sand) pays for what thinks: advanced units, the big
-  weapon. **Power** is made and used from second to second; with less than is needed, production and turrets go at half pace.
+  weapon. **Power** is made and used from second to second; with less than is needed, production, turrets and the big weapons' charge go at half pace. In the core pad healing and the core's sand scraping halve too (open: UNITS.md Q31).
 - Each side gathers in its own way:
   - **Quorum**: a hive keeps up to four motes. They fly, carry 6, and cannot be ordered one by one: you give the hive a field. Outside the signal they go on at two thirds of the pace, and keep on working.
   - **Mandate**: haulers carry 56, are slow and strong, and drive to a refinery. Each is a loss that hurts.
@@ -46,7 +46,7 @@ So everybody has hours of strength, sees them coming and plans for them.
 - Low gravity: long units outrange what they can see. They need somebody else's eyes, and cannot hit what is nearer than 2 tiles.
 - Range is a circle: `dx*dx + dy*dy <= r*r + r`. Sight is kept in 16 x 16 cells over the whole map.
 - Moving wheels and legs raise **dust**: groups of six or more moving units are seen on the small map even in the fog.
-- No air: no wings. What flies is a hopper on rockets: sent more than 3 tiles, it flies over boulders and rims at 3 ticks a tile and lands where it is sent. Then it is a ground unit and rests 8 s (3 s at a pad) before it flies again.
+- No air: no wings. What flies is a hopper on rockets: sent more than 3 tiles, it flies over boulders and rims at 3 ticks a tile and lands where it is sent. Then it is a ground unit and rests 8 s before it flies again; while its side holds a pad the rest is shorter (the roster says 3 s at a pad; open: UNITS.md Q8).
 
 ### Quorum: many and near each other
 - *Signal*: a core reaches 10 tiles, a mast 8, a relay 6. Outside it every Quorum unit, motes too, moves and shoots at two thirds of the pace. Nothing stops for lack of signal.
@@ -62,12 +62,12 @@ So everybody has hours of strength, sees them coming and plans for them.
   closes behind them.
 - *Ambush*: a unit that has stood still for 3 seconds is hard to see (from 2 tiles only) and its first shot does +50 %.
 - *Mines*: a rider lays up to 2, on the tile it stands on. The first unit of another side that walks or drives onto one takes 30; hovering units do not set them off.
-- *Whispers* take over a machine that has less than half its health, from 3 tiles, in 4 seconds. Not troopers.
+- *Whispers* take over a machine that has less than half its health, from 3 tiles, after 4 seconds of standing still (six looks, 8 ticks apart). Not troopers, not buildings. The machine keeps its health; any load it carries is paid into the Remnant bank at once.
 - Weak spot: in the open and on the move they are the weakest of all.
 
 ## The big weapon
 One each, dear, seen by the enemy when it is ready. It wounds a base; it does not end the game.
-- **Burning glass** (Quorum): sunlight on 3 x 3 tiles for 4 seconds. Glass and target must both lie in the sun. The aim shows for those 4 seconds.
+- **Burning glass** (Quorum): the aim shows for 4 seconds, then 160 hits the 3 x 3 tiles round the target at once. Glass and target must both lie in the sun. The roster says 160 over 4 seconds; which is meant is open (UNITS.md Q29).
 - **Mass driver** (Mandate): throws rock across the whole map; every throw costs 100 sand that is not built with. It strikes at once, with no aim shown.
 - **Deep Hammer** (Remnant): a quake along a line of 8 tiles from a shaft; 120 to each enemy building on the line, once. Units are not hit. It strikes at once, with no aim shown.
 
@@ -81,7 +81,7 @@ not seen: an open decision (docs/BALANCE.md, Round 7). The computer's turret hou
 main building whether it is in sight or not. At every level a big weapon waits for an enemy building to come into sight.
 
 ## How a mission ends
-A mission's win is a list of conditions that must all hold (`core/mission.h`: things gone, a unit at a place, a place free of enemies, houses built, helium or sand banked, no houses or no fighters left for a side, a time that passes). Every mission says its goal in one sentence. The shadow is not a win condition.
+A mission's win is a list of conditions that must all hold (`core/mission.h`: things gone, a unit at a place, a place free of enemies, houses built, helium or sand banked, no houses or no fighters left for a side, a unit of ours that shoots within reach of a place (stand), a number of units of one kind (units), a time that passes). Every mission says its goal in one sentence. The shadow is not a win condition.
 
 ## Controls
 Joystick or mouse: point, fire selects, fire on ground or enemy orders. Hold fire and drag: a group. Keys 1-9 call groups (the keyboard on PC, DOS and web; the web's touch buttons are 1, 2 and 3). Nothing in the game needs a
