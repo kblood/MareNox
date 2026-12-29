@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { encodeTune, renderFrames, toPcm16, machine } from '../sid.js';
 import { createSound, makeLimiter, isTestAddress } from '../sound.js';
 import { workletSource } from '../worklet.js';
-import { EFFECT_NAMES, EFFECTS, effectText, renderEffect } from '../sound-effects.js';
+import { EFFECT_NAMES, EFFECTS, SCENE_CUES, effectText, renderEffect } from '../sound-effects.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const TUNES = ['briefing', 'defeat', 'mandate-battle', 'mandate-calm', 'mandate-victory', 'quorum-battle', 'quorum-calm',
@@ -266,4 +266,14 @@ test('a same-family tune right after a fade to silence brings the music back up'
   sound.music('quorum-calm', { fade: 0.5 });
   assert.ok(target > 0, 'the bus ramps back up, to ' + target);
   sound.close();
+});
+
+test('every sound word of a scene plays an effect that exists (tools/scene.py SOUNDS)', () => {
+  const src = readFileSync(fileURLToPath(new URL('../../tools/scene.py', import.meta.url)), 'utf8');
+  const words = src.match(/^SOUNDS = \((.*)\)$/m)[1].match(/"([a-z]+)"/g).map((w) => w.slice(1, -1));
+  assert.ok(words.length >= 6, 'the scene words are read from tools/scene.py');
+  for (const w of words) {
+    const name = SCENE_CUES[w] || w;
+    assert.ok(EFFECT_NAMES.includes(name), 'scene sound ' + w + ' plays ' + name + ', which is not an effect');
+  }
 });
