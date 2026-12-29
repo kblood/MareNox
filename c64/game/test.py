@@ -852,6 +852,54 @@ def part_mouse():
     check(p.late == 0, "no colour is written while its line is shown")
 
 
+def part_together():
+    """Stick and keys at once, keys that overlap, a mouse that is plugged in or pulled out while the game goes."""
+    p = Player()
+    m = p.m
+
+    def go(stick, keys, pictures=6):
+        at = p.at("hand_x"), p.at("hand_y")
+        m.key(keys)
+        fired = 0
+        for _ in range(pictures):
+            p.joy(stick, 1)
+            fired |= p.at("hand_fire")
+        d = p.at("hand_x") - at[0], p.at("hand_y") - at[1]
+        m.key("", 2)
+        p.joy(0, 6)
+        return d, fired
+    for stick, key, way in ((RIGHT, "7", (1, 0)), (UP, "f1", (0, -1)), (DOWN, "3", (0, 1)), (LEFT, "5", (-1, 0)), (UP, "down", (0, -1))):
+        p.to(80, 80)
+        d, fired = go(stick, key)
+        check(((d[0] > 0) - (d[0] < 0), (d[1] > 0) - (d[1] < 0)) == way and not fired,
+              f"stick {way} with the key {key}: the pointer moves by {d}, no press")
+    check(p.at("free_war") == 0, "and no menu place was taken")
+    m.key("5", 5)
+    check(p.at("free_war") == 1, "5 pressed")
+    m.key("5 6", 5)
+    level = p.text(3, 29, 10)
+    m.key("5", 20)
+    check(p.at("free_war") == 1 and level == LEVELS[1], "6 over it changes the level; 6 let go does not press 5 again")
+    m.key("", 5)
+    for what, pots in (("plugged in", None), ("pulled out", 255), ("plugged in again", None)):
+        p.to(80, 80)
+        at = p.at("hand_x"), p.at("hand_y")
+        if pots:
+            m._pot[0].value = m._pot[1].value = pots
+        else:
+            m.mouse()
+        m.frames(10)
+        check((p.at("hand_x"), p.at("hand_y")) == at, f"a mouse {what}: the pointer stays")
+        if pots:
+            m.port1(RIGHT, 6)
+            m.port1(0, 2)
+            check(p.at("hand_x") > at[0], "and a joystick in port 1 moves it")
+        else:
+            m.mouse(10, 10)
+            m.frames(3)
+            check(p.at("hand_x") > at[0] and p.at("hand_y") > at[1], "and moving it moves the pointer")
+
+
 def part_drift():
     """A mouse whose lowest bit is noise comes back to where it was, however it was moved."""
     p = Player()

@@ -5,7 +5,7 @@ The game itself: an EasyFlash cartridge (`built/marenox.crt`) for a PAL C64, pla
     python c64/game/build.py       # needs llvm-mos: MOS_BIN is its bin folder; 3 seconds
     python c64/game/test.py        # plays it by joystick, mouse and keys on c64/test's small C64; about a minute, eight parts at a time
     python c64/game/save_test.py   # saves and continues with all three sides, including power cuts
-    python c64/game/vice_test.py   # the same in VICE, on Linux; the CI does it (c64.yml)
+    python c64/game/vice_test.py   # by joystick in VICE, on Linux; the CI does it (c64.yml)
 
 ## How it is played
 The intro comes first (`c64/film`). Two computers fight in the background until a side is chosen; then come its six wars, each with a story before it and a task of its own
@@ -32,7 +32,8 @@ The hand is a joystick in port 2, a 1351 mouse in port 1, or the keyboard, all a
 | F1, F7 | the task again, save |
 | X, RUN/STOP | let go: what is chosen, or a building that has no place yet |
 
-A joystick in port 1 works too, until a mouse has moved; its up and the mouse's right button are the same line. In the films Space and the left button are the
+A joystick in port 1 works too, until a mouse has moved; its up and the mouse's right button are the same line. A key that shares a wire with
+the direction in which port 2's stick is pushed is not read until the stick is back (up: F1, F7, the cursor keys, Return; down: 3, 4, W, A, S; left: 5, 6, D, X; right: 7, 8). In the films Space and the left button are the
 button, and the keys 1 and 2 or the mouse make a choice.
 
 White in the menu: it can be had; red: too little sand or helium; purple: another building must stand first. A unit the hive does not
@@ -66,7 +67,7 @@ On the **C64 Ultimate or Ultimate-II+**, EasyFlash writes live in the device's m
 |---|---|
 | $0022-$00DE, $00E0-$00FC | the program's zero page, the music's |
 | $0200-$02FF, $0344-$03FF | tables of the picture |
-| $0300-$0310 | the bytes of `hand.s` |
+| $0300-$0312, $0320-$0327 | the bytes of `hand.s` |
 | $0334-$033F | what the cartridge starts next (`wish.h`) |
 | $0400-$04FF, $0600-$07FF | music, interrupt variables, and selected game arrays |
 | $0500-$05FF | the colour of each of the map's letters (`slot_col` in `view.c`) |
@@ -96,7 +97,7 @@ saved (**Gemt**), ended and continued with its map, sand and clock. Not tried th
 - A USB mouse is a 1351 when the core's menu has Hardware, Pot 1/2 at Mouse (bits 26 and 27 of its settings at 1).
 - What the load file (MGL) needs: the core as `_Computer/C64`, and the cartridge as `type="f" index="1"`. Our first tries, on
   28 December, used index 0 and ended at BASIC's READY; that was the load file and not the cartridge.
-- The game reads port 2. The first pad of the MiSTer is in port 1 until the core's option that swaps the joysticks is on.
+- The first pad of the MiSTer is in port 1. There it plays until a mouse has moved; the core's option that swaps the joysticks puts it in port 2.
 
 ## What was learnt
 - A tick is five pictures. With up to 20 units in play about three quarters of the time is used, the small map (drawn in what is left) included. The largest fights

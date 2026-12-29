@@ -375,11 +375,19 @@ static void part_new(void)
 }
 
 /* ---------------------------------------------------------------- time */
+/* The lines that nothing pulls, of both ports. A push of port 2's stick joins a column of the keyboard to ground, and its keys look
+ * like port 1: then port 2 counts alone. */
+static u8 lines(void)
+{
+    u8 a = REG(0xDC00);
+    return (a & 15) == 15 ? a & REG(0xDC01) : a;
+}
+
 /* The button: of the joystick in port 2, or in port 1 that of a joystick or a mouse; and Space, which lies in the one column of
  * the keyboard that is chosen all the time (main: $DC00 is $7F, only bit 7 is an output). */
 static void buttons(u8 d)
 {
-    if (REG(0xDC00) & REG(0xDC01) & 0x10) {
+    if (lines() & 0x10) {
         pressed |= was_down == 1 && !quit;
         was_down = 0;
     } else if (!was_down) {
@@ -683,7 +691,7 @@ static void choose(void)
         }
         take(1);
         waited++;
-        j = (u8)~(REG(0xDC00) & REG(0xDC01));      /* port 1 too: a joystick, or the keys 1 and 2, which lie on its up and right */
+        j = (u8)~lines();                         /* port 1 too: a joystick, or the keys 1 and 2, which lie on its up and right */
         i = (u8)(REG(0xD41A) - my) & 0x7F;         /* a mouse: up or down by 8 steps or more */
         if (i >= 16 && i < 112) {
             my = REG(0xD41A);

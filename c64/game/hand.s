@@ -7,20 +7,25 @@
 ; A mouse counts as one when it has moved once. Until then port 1 is a second joystick: its lines are the same ones
 ; (left button = fire, right button = up).
 ; Keys do what a press on a place of the panel does: they are written as one, down and up, for hand.c.
+; The joystick of port 2 lies on the keyboard's columns: a push joins one of them to ground, and its keys look like port 1. So
+; while port 2 is in use and port 1 shows anything, port 1 and the keys are left alone for that picture.
 
 .globl hand_rom
 
-; $0300 to $0313: the KERNAL's vectors, which nobody uses here (link.ld keeps .two below)
+; $0300 to $0313 and $031a to $0333: the KERNAL's vectors, which nobody uses here (link.ld keeps .two below)
 h_mx = $0300                    ; the mouse's last counts
 h_my = $0301
 h_dwell = $0302                 ; pictures the mouse's pointer has stood at an edge
-h_key = $0303                   ; the act of the key that is held, 0: none
+h_key = $0303                   ; the act that waits to be done, 0: none
 h_fx = $0304                    ; the odd dot of the mouse's x
 h_p1 = $0305                    ; the lines of port 1
 h_t = $0306
 h_want = $0307                  ; the map's keys
 h_moved = $0308                 ; 1: somebody did something in this picture
 h_rows = $0309                  ; the keyboard's 8 columns, a bit a key that is down
+h_none = $0311                  ; not 0: no mouse, or its counts are not known yet
+h_right = $0312                 ; the mouse's right button, as it was
+h_was = $0320                   ; the 8 columns as they were
 
 ; hand_mode
 SET_UP = $80
@@ -41,25 +46,43 @@ hand_rom:
 	eor #$ff
 	and #$1f
 	sta joy
-	lda $dc01               ; port 1: no column is chosen, so no key is in it
+	lda $dc01               ; port 1: no column is chosen, so no key is in it, but for the columns of port 2's lines
 	eor #$ff
-	and #$1f
 	sta h_p1
 	lda #0
 	sta h_moved
 	sta h_want
 	bit hand_mode
 	bmi 1f
-	stx h_mx
-	sty h_my
 	sta h_key
 	sta h_fx
 	sta h_dwell
+	sta h_right
+	stx h_t
+	jsr no_keys
+	ldx h_t
 	lda #SET_UP
 	sta hand_mode
+	sta h_none
 1:
 ; ---- the mouse
-	tya
+	cpx #$ff                ; nothing there: both converters run to their end, which a mouse never does
+	bne 1f
+	cpy #$ff
+	bne 1f
+	sty h_none
+	lda #SET_UP
+	sta hand_mode
+	bne to_mouse_done
+1:	lda h_none
+	beq 1f
+	stx h_mx
+	sty h_my
+	lda #0
+	sta h_none
+to_mouse_done:
+	jmp mouse_done
+1:	tya
 	pha
 	txa
 	ldx #0
@@ -122,6 +145,13 @@ mouse_y:
 mouse_done:
 
 ; ---- port 1: a mouse's buttons, or a joystick; then the keys, when nothing pulls port 1's lines
+	lda h_p1
+	beq 1f
+	lda joy
+	bne keys_done
+1:	lda h_p1
+	and #$1f
+	sta h_p1
 	lda hand_mode
 	and #IS_MOUSE
 	beq 1f
@@ -131,15 +161,20 @@ mouse_done:
 	sta joy
 	lda h_p1
 	and #1
+	tay
+	eor h_right
 	beq 2f
-	ldx #ACT_LET_GO
-	jsr act
-	jmp keys_done
+	sty h_right
+	tya
+	beq 2f
+	lda #ACT_LET_GO
+	sta h_key
+	bne keys_done
 1:	lda h_p1
 	ora joy
 	sta joy
 2:	lda h_p1
-	bne no_key
+	bne keys_done
 	sta $dc00               ; all columns at once: is a key down?
 	lda $dc01
 	cmp #$ff
@@ -147,11 +182,11 @@ mouse_done:
 	jsr keys
 	jmp keys_done
 no_key:
-	lda #0
-	sta h_key
+	jsr no_keys
 keys_done:
 	lda #$7f
 	sta $dc00
+	jsr act
 
 ; ---- the joystick's way: slow at first
 	lda #0
@@ -274,7 +309,6 @@ edge_done:
 ; ---- how long nobody has touched anything
 1:	lda joy
 	ora h_moved
-	ora h_key
 	ora h_want
 	beq 1f
 	lda #0
@@ -377,8 +411,17 @@ counts:
 	rts
 
 ; ---- the keyboard
+no_keys:
+	lda #0
+	ldx #7
+1:	sta h_was,x
+	dex
+	bpl 1b
+	rts
+
 keys:
 	ldx #7
+	stx h_moved
 	lda #$7f
 	sec
 1:	sta $dc00
@@ -427,28 +470,34 @@ keys:
 	lsr
 2:	ora joy
 	sta joy
-1:	ldy #ACTS               ; keys that are pressed
+1:	ldy #ACTS               ; keys that are pressed now and were not in the last picture
 1:	ldx act_col-1,y
-	lda h_rows,x
+	lda h_was,x
+	eor #$ff
+	and h_rows,x
 	and act_row-1,y
-	bne 2f
-	dey
+	beq 2f
+	lda act_nr-1,y
+	sta h_key
+2:	dey
 	bne 1b
-	sty h_key
+	ldx #7
+1:	lda h_rows,x
+	sta h_was,x
+	dex
+	bpl 1b
 	rts
-2:	ldx act_nr-1,y
-	; into act
 
-; X: the act of the key that is down. It is done once; it waits for the button to be up and for hand.c to have read the last one.
+; The act that waits: it is done when the button is up and hand.c has read the last one.
 act:
-	cpx h_key
+	ldx h_key
 	beq 9f
 	lda joy
 	and #$10
 	ora hand_fire
 	ora hand_ev
 	bne 9f
-	stx h_key
+	sta h_key
 	cpx #ACT_LET_GO
 	bne 1f
 	lda #4
