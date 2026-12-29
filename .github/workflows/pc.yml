@@ -133,7 +133,7 @@ jobs:
           cp pc/test/menu-languages.txt dist/menu-languages.txt
           test "$(ls dist/menus | wc -l)" -eq "$(grep -c "^shot" pc/test/menu-languages.txt)"
       - name: Packages
-        run: python3 pc/package.py
+        run: python3 pc/package.py windows linux
       - name: Gather what the Windows job and the artifact need
         run: |
           set -eu

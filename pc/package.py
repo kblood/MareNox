@@ -25,7 +25,8 @@ sys.path.insert(0, str(HERE))
 import build                              # the SDL2 package and the icon, as build.py makes them
 
 LICENCES = [(ROOT / "LICENSE-MIT", "LICENSE-MIT"), (ROOT / "LICENSE-APACHE", "LICENSE-APACHE"),
-            (HERE / "music" / "LICENSE-dr_mp3.txt", "dr_mp3-LICENSE.txt")]
+            (HERE / "music" / "LICENSE-dr_mp3.txt", "dr_mp3-LICENSE.txt"),
+            (HERE / "SDL2-LICENSE.txt", "SDL2-LICENSE.txt")]      # a copy of SDL 2.32.10's LICENSE.txt: no SDK download for a licence text
 TUNES = ROOT / "music" / "full"           # the recorded tunes: the MP3s and music.json (their folder is music/full beside the program)
 DESKTOP = """[Desktop Entry]
 Type=Application
@@ -48,7 +49,6 @@ def need(path, how):
 
 def licence_files():
     yield from LICENCES
-    yield build.sdl_files("VC") / "LICENSE.txt", "SDL2-LICENSE.txt"
 
 
 def tunes():

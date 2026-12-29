@@ -536,6 +536,8 @@ static void after_tick(Fight *f)
             effect(a & NOX_BLD ? SFX_BIGBOOM : SFX_BOOM, view_near(b, c));
             break;
         case NOX_EV_BORN:
+            /* a new unit that takes the number of one that died in this tick (ours_gone runs after the loop): that one is lost */
+            if (a < NOX_UPS && !view_came_up(a) && ours[a]) ours[a] = 0, f->lost++;
             if (a < NOX_UPS && !ours[a]) ours[a] = 1, f->made++;      /* up from under is not a new unit */
             break;
         case NOX_EV_BLOW:                                    /* a blow on a boulder: a dull knock, quieter when far */

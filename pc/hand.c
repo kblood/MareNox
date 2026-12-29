@@ -673,6 +673,14 @@ static void box_choose(int sx0, int sy0, int sx1, int sy1, int add)
     if (found) effect(SFX_CHOOSE, 255);
 }
 
+/* a unit number that is not ours any more, or that a new unit takes: no selection and no recall group keeps it */
+static void forget_unit(int u)
+{
+    int d;
+    sel[u] = 0;
+    for (d = 0; d < 10; d++) group[d][u] = 0;
+}
+
 static void make_group(int d)
 {
     int u;
@@ -1680,7 +1688,7 @@ static void hints_tick(void)
 
 void hand_tick(void)
 {
-    int i, u, d, k, a, b, c, t, mine, tx = 0, ty = 0;
+    int i, u, k, a, b, c, t, mine, tx = 0, ty = 0;
     nox_u16 now = nox_ticks();
     for (i = 0; i < g_nev && i < NOX_EVENTS; i++) {
         a = g_ev[i][1];
@@ -1688,6 +1696,7 @@ void hand_tick(void)
         c = g_ev[i][3];
         if (g_ev[i][0] == NOX_EV_BORN) {
             if (own_u(a) && !view_came_up(a)) msg_name(W_MADE, NAME_UNIT(u_kind[a]));   /* up from under is not made */
+            if (a < NOX_UNITS && !view_came_up(a)) forget_unit(a);                      /* a new unit: no old choice or group keeps its number */
         } else if (g_ev[i][0] == NOX_EV_DIE) {
             if (a & NOX_BLD) {
                 k = a & 0x7F;
@@ -1730,11 +1739,7 @@ void hand_tick(void)
             }
         }
     }
-    for (u = 0; u < NOX_UNITS; u++) {
-        if (own_u(u)) continue;
-        sel[u] = 0;
-        for (d = 0; d < 10; d++) group[d][u] = 0;       /* a dead unit's number may go to a new unit: it does not join the group */
-    }
+    for (u = 0; u < NOX_UNITS; u++) if (!own_u(u)) forget_unit(u);     /* a dead unit's number may go to a new unit: see BORN above */
     if (sel_bld >= 0 && !own_b(sel_bld)) sel_bld = -1;
     if (aiming >= 0 && !own_b(aiming)) aiming = -1;
     hints_tick();

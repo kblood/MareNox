@@ -10,7 +10,7 @@ Python 3 is needed for the build and the data file.
     python pc/build.py sdl             pc/built/marenox(.exe): the program with a window
     python pc/build.py win64           pc/built/win64/marenox.exe: the Windows program, cross-built with mingw-w64
     python pc/build.py head            pc/built/head(.exe): the game without a window, used by the tests
-    python pc/package.py               the zip packages for Windows and Linux
+    python pc/package.py               the package for this system (the zip on Windows, the tar.gz elsewhere); `python pc/package.py windows linux` for both
 
 Linux needs `libsdl2-dev` (SDL2 from pkg-config). Windows downloads the SDL2 development package once (checked by sha256) into the build cache, never into the repository. The Windows program carries a manifest with UTF-8 as its code page (Windows 10 version 1903 or later), so the saves, the data file and the tunes open from a folder whose path has letters such as æ, ø or å (the user's name, where the program lies).
 
