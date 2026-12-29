@@ -542,6 +542,11 @@ int plat_start(int argc, char **argv)
     return 0;
 }
 
+void plat_alert(const char *text)     /* the DOS program has a console: the message is printed */
+{
+    printf("%s\n", text);
+}
+
 void plat_end(void)
 {
     union REGS r;
