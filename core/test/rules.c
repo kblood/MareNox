@@ -428,7 +428,7 @@ static void repairs(void)
 {
     u8 a, b, c, h, h1, h2, i, o, p, t1, t2;
     u16 s0;
-    int t, lo, full, lack;
+    int t, lo, full, lack, placed;
 
     /* a site on sand with a mine on it is not a site (the ground type is its own three bits) */
     fresh(1, 2, 0);
@@ -543,6 +543,17 @@ static void repairs(void)
     printf("     a glass in 400 ticks: %d charges short of power, %d with power\n", lo, full);
     rule("short of power, a glass charges at half the pace (not never)",
          lack && !g_lack[0] && lo > 0 && full >= 40 && full <= 60 && lo * 2 >= full - 4 && lo * 2 <= full + 4);
+
+    /* nine burning glasses use 270 power against 20 made: a shortage, though 270 does not fit in 8 bits (the count stops at 255) */
+    fresh(0, 1, 0);
+    nox_put_bld(NOX_B_CORE, 3, 3);
+    placed = 0;
+    for (i = 0; i < 9; i++) {
+        if (nox_put_bld(NOX_B_GLASS, (u8)(6 + 4 * (i % 6)), (u8)(8 + 12 * (i / 6))) != NOX_NONE) placed++;
+    }
+    run(400);                      /* the power is counted when the sun moves */
+    rule("a use above 255 is still a shortage, and the stored use stops at 255",
+         placed == 9 && g_lack[0] && g_used[0] == 255 && g_made[0] == 20);
 }
 
 /* the refusals of the review: an order or a hit that is not one, or a goal on the wall, does nothing; a draw is a draw */

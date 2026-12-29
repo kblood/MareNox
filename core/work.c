@@ -198,9 +198,10 @@ void bld_gone(u8 b)
 void power_count(void)
 {
     u8 b, k, s;
+    u16 made[2], used[2];          /* exact sums: 24 buildings of up to 127 each fit */
     signed char p;
     g_power = 0;
-    g_made[0] = g_made[1] = g_used[0] = g_used[1] = 0;
+    made[0] = made[1] = used[0] = used[1] = 0;
     for (b = 0; b < NOX_BLDS; b++) {
         k = b_kind[b];
         if (k == NOX_NONE || b_left[b]) {
@@ -209,13 +210,17 @@ void power_count(void)
         s = NOX_BSLOT(b);
         p = nox_b_power[k];
         if (p < 0) {
-            g_used[s] = (u8)(g_used[s] - p);
+            used[s] = (u16)(used[s] - p);
         } else if (!(nox_b_solar[k] && NOX_DARK(b_y[b]))) {
-            g_made[s] = (u8)(g_made[s] + p);
+            made[s] = (u16)(made[s] + p);
         }
     }
-    g_lack[0] = g_used[0] > g_made[0];
-    g_lack[1] = g_used[1] > g_made[1];
+    for (s = 0; s < 2; s++) {
+        /* the shortage is decided on the exact sums; the stored counts stop at 255 (they no longer wrap) */
+        g_made[s] = (u8)(made[s] > 255 ? 255 : made[s]);
+        g_used[s] = (u8)(used[s] > 255 ? 255 : used[s]);
+        g_lack[s] = used[s] > made[s];
+    }
 }
 
 /* ---- the buildings' work: every fourth tick, a quarter of them a tick ---- */
