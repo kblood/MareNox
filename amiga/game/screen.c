@@ -18,6 +18,7 @@
 #define BPLCON0 0x100
 #define BPLCON1 0x102
 #define BPLCON2 0x104
+#define SPRITES_FRONT 0x24             /* BPLCON2: the pointer (sprite 0) before the picture; with 0 it shows only where that is black */
 #define BPL1MOD 0x108
 #define BPL2MOD 0x10A
 #define BPL1PTH 0x0E0
@@ -69,7 +70,7 @@ static nox_u16 vpos(void)
 
 /* The top of the night band at screen line top. A display line past 255 is not in the copper's 8 bits, so the pair before
    the top wait waits for the end of line 255 (the well-known $FFDF,$FFFE), and the top wait counts from there. Below 256 the
-   pair is a MOVE of BPLCON2 to the value it has (0): nothing changes. */
+   pair is a MOVE of BPLCON2 to the value it has: nothing changes. */
 static void set_top(int top)
 {
     int line = SCR_FIRST_LINE + top;
@@ -79,7 +80,7 @@ static void set_top(int top)
         line -= DISPLAY_WRAP;
     } else {
         copper[SLOT_WORD] = BPLCON2;
-        copper[SLOT_WORD + 1] = 0;
+        copper[SLOT_WORD + 1] = SPRITES_FRONT;
     }
     copper[TOP_WAIT] = (nox_u16)((line << 8) | 1);
     copper[TOP_WAIT + 1] = 0xFFFE;
@@ -138,7 +139,7 @@ void scr_start(void)
     copper[END_WAIT + 1] = 0xFFFE;
     REG(BPLCON0) = 0x5200;            /* five planes, colour */
     REG(BPLCON1) = 0;
-    REG(BPLCON2) = 0;
+    REG(BPLCON2) = SPRITES_FRONT;
     REG(BPL1MOD) = 0;
     REG(BPL2MOD) = 0;
     REG(DIWSTRT) = 0x2C81;
