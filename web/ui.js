@@ -691,7 +691,8 @@ export function createUI(opt) {
   pauseBtn.addEventListener('click', togglePause);
   tools.appendChild(attackBtn);
   tools.appendChild(pauseBtn);
-  [mini, stock, hint, whatEl, sel, cmd, bld, msgEl, tools].forEach((e) => panel.appendChild(e));
+  // the messages (the tips too) sit under the hint: the build list is longer than a screen and the panel scrolls
+  [mini, stock, hint, msgEl, whatEl, sel, cmd, bld, tools].forEach((e) => panel.appendChild(e));
   // a click on the minimap centres the view there
   mini.addEventListener('mousedown', (e) => {
     const r = mini.getBoundingClientRect();

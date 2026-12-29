@@ -681,14 +681,16 @@ timetable = """
 200  unit 3 trooper @p5
 200  attack @p1
 200  say hop
+280  say walls
 300  unit 2 bulwark @p5
 300  attack @p4
+380  say petrel
 400  unit 2 petrel @p5
 400  attack @p4
-400  say petrel
 430  say warn
 450  stone 90 @p2
 450  say stone
+480  say troop
 500  unit 4 trooper @p5
 500  attack @p4
 540  say soon
@@ -758,12 +760,16 @@ mid = [17, 12]
   - 60 s, en: "The ship is on the radar.|It is empty, and it is coming."
   - 200 s, da: "Mandatets astronauter kommer op.|Vi har tre pladser. Hold dem."
   - 200 s, en: "Mandate troopers come up here.|We have three places. Hold them."
-  - 400 s, da: "To stormsvaler står på syd-siden.|De skyder fra otte felter."
-  - 400 s, en: "Two petrels stand on the south side.|They shoot from eight tiles."
+  - 280 s, da: "To bolværker kommer til minen.|Hold okserne ved den."
+  - 280 s, en: "Two bulwarks come to the minehead.|Keep the oxen by it."
+  - 380 s, da: "To stormsvaler står på syd-siden.|De skyder fra otte felter."
+  - 380 s, en: "Two petrels stand on the south side.|They shoot from eight tiles."
   - 430 s, da: "Om 20 sekunder rammer en sten|plads 2. Flyt dine fra den."
   - 430 s, en: "A stone hits place 2 in 20 seconds.|Move your units off place 2."
   - 450 s, da: "En sten fra Mandatet rammer plads 2.|Vi holder de to andre pladser."
   - 450 s, en: "A Mandate stone hits place 2.|We hold the other two places."
+  - 480 s, da: "Fire astronauter kommer til minen.|Hold hæren ved den."
+  - 480 s, en: "Four troopers come to the minehead.|Keep the army by it."
   - 540 s, da: "Skibet er over ringen om et minut.|Stil hæren ved pladserne."
   - 540 s, en: "The ship will be over the ring|in one minute. Get the army ready."
   - 600 s, da: "Skibet er over ringen.|Hold alle tre pladser fri.|I et minut."

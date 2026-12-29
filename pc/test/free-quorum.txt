@@ -27,18 +27,16 @@ shot test-results/pc/free-quorum-01m00s-economy.png
 click 300 128
 click 136 144
 wait 1992
-move 300 150
-key DOWN
+click 315 113
 wait 2
 click 260 164
 click 200 112
-wait 988
+wait 986
 shot test-results/pc/free-quorum-02m00s-foundry-site.png
 wait 1500
 click 216 112
 wait 3
-move 300 150
-key UP
+click 315 78
 wait 2
 click 260 128
 wait 60
@@ -46,7 +44,7 @@ click 260 128
 wait 3
 key ESC
 key ENTER
-wait 1416
+wait 1414
 shot test-results/pc/free-quorum-03m00s-army.png
 wait 1500
 shot test-results/pc/free-quorum-03m30s-army.png
