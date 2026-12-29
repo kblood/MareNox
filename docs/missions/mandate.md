@@ -677,8 +677,8 @@ behind = [28, 22]
 ```
 Task:
 
-- Task en: "Clear the Quorum south of the ring.|Ortiz waits in the crater.|Then take her to the exit."
-- Task da: "Ryd Kvorum syd for ringen.|Ortiz venter i krateret.|Før hende ud ad udgangen."
+- Task en: "Clear the sparks south of the ring.|Ortiz is the mender in the crater.|Then take her to the exit."
+- Task da: "Ryd gnisterne syd for ringen.|Ortiz er reparatøren i krateret.|Før hende til udgangen."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-5.scene`):
 

@@ -94,8 +94,8 @@ behind = [28, 22]
 en = "Goal: Ortiz out before the clock is at 0"
 da = "Mål: Ortiz ud før uret er nul"
 [task]
-en = "Clear the Quorum south of the ring.|Ortiz waits in the crater.|Then take her to the exit."
-da = "Ryd Kvorum syd for ringen.|Ortiz venter i krateret.|Før hende ud ad udgangen."
+en = "Clear the sparks south of the ring.|Ortiz is the mender in the crater.|Then take her to the exit."
+da = "Ryd gnisterne syd for ringen.|Ortiz er reparatøren i krateret.|Før hende til udgangen."
 [won]
 en = "Ortiz is out. The ledger is ours.|We count it."
 da = "Ortiz er ude. Hovedbogen er vores.|Vi tæller det."

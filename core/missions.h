@@ -479,7 +479,7 @@ static const nox_u8 msn_map_mandate_5[256] = {
 };
 /* words of mandate-5: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_mandate_5[] = {
-    "Clear the Quorum south of the ring.|Ortiz waits in the crater.|Then take her to the exit.", "Ryd Kvorum syd for ringen.|Ortiz venter i krateret.|F\303\270r hende ud ad udgangen.",
+    "Clear the sparks south of the ring.|Ortiz is the mender in the crater.|Then take her to the exit.", "Ryd gnisterne syd for ringen.|Ortiz er reparat\303\270ren i krateret.|F\303\270r hende til udgangen.",
     "Ortiz is out. The ledger is ours.|We count it.", "Ortiz er ude. Hovedbogen er vores.|Vi t\303\246ller det.",
     "Ortiz is gone, or the time ran out.|We count again.", "Ortiz er v\303\246k, eller tiden l\303\270b ud.|Vi t\303\246ller igen.",
     "Ortiz is cutting the lock.|Clear the Quorum away.", "Ortiz sk\303\246rer l\303\245sen op.|Ryd Kvorum v\303\246k.",
