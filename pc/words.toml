@@ -559,8 +559,8 @@ da = "Laver astronauter, de eneste mennesker."
 en = "Makes trucks, guns and hoppers."
 da = "Laver lastbiler, kanoner og hoppere."
 [what_pad]
-en = "Heals units on it or beside it; hoppers rest faster while the side has one."
-da = "Heler enheder på den og ved siden af den; hoppere hviler hurtigere, mens siden har et."
+en = "Heals units by it; hoppers rest faster."
+da = "Heler ved den; hoppere hviler hurtigere."
 [what_gatekeeper]
 en = "Turret: range 5, hits hard."
 da = "Tårn: række 5, hårde slag."

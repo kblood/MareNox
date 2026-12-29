@@ -76,7 +76,7 @@ export const TEXT = {
   'what.refinery': { en: 'Unloads sand; dark sand gives helium.', da: 'Losser sand; mørkt sand giver helium.' },
   'what.barracks': { en: 'Makes troopers, the only people.', da: 'Laver astronauter, de eneste mennesker.' },
   'what.bay': { en: 'Makes trucks, guns and hoppers.', da: 'Laver lastbiler, kanoner og hoppere.' },
-  'what.pad': { en: 'Heals units on it or beside it; hoppers rest faster while the side has one.', da: 'Heler enheder på den og ved siden af den; hoppere hviler hurtigere, mens siden har et.' },
+  'what.pad': { en: 'Heals units by it; hoppers rest faster.', da: 'Heler ved den; hoppere hviler hurtigere.' },
   'what.gatekeeper': { en: 'Turret: range 5, hits hard.', da: 'Tårn: række 5, hårde slag.' },
   'what.driver': { en: 'Mass driver: 90 damage, any place.', da: 'Stenkaster: 90 skade, hvor som helst.' },
   'what.minehead': { en: 'Main building and shaft: makes borers.', da: 'Hovedbygning og skakt: laver bor.' },
