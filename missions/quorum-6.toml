@@ -124,8 +124,8 @@ da = "Mandatet kommer op ad ryggen.|To bolværker og fire astronauter.|De tælle
 en = "A hopper flies in from the ridge.|Two troopers come with it.|Stand the army between."
 da = "En hopper flyver ind fra ryggen.|To astronauter kommer med den.|Stil hæren imellem."
 [say.shadow]
-en = "The shadow lies over Core A now.|Quorum shoots faster in it.|Hold the army by the core."
-da = "Skyggen ligger nu over Kerne A.|Kvorum skyder hurtigere i den.|Hold hæren ved kernen."
+en = "The shadow lies over Core A now.|Petals give nothing in it.|Hold the army by the core."
+da = "Skyggen ligger nu over Kerne A.|Solblade giver intet i den.|Hold hæren ved kernen."
 [say.shaft]
 en = "Four riders come up at the shaft.|They come out of the ground there.|Hold the army by the core."
 da = "Fire ryttere kommer op ved skakten.|De kommer op af jorden der.|Hold hæren ved kernen."
