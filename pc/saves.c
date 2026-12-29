@@ -3,8 +3,9 @@
  * the map, the level, the speed, the camera, the counts, the words still on the map, the game time and the date.
  *
  * The head, in order; a number wider than a byte is low byte first:
- *   "MNSV"; the version (1); kind (0 free war, 1 mission); the mission's index (0 in a free war); side; map; level; speed;
- *   camera x and y (2 bytes each); made and lost (2 each); the game time in ticks (2); the time saved in seconds since 1970 (4);
+ *   "MNSV"; the version (2); kind (0 free war, 1 mission); the mission's index (0 in a free war); side; map; level; speed;
+ *   camera x and y (2 bytes each); made and lost (2 each); the game time in ticks (4: the war's own 32-bit clock, see game.c;
+ *   the core's counter wraps every 109 minutes); the time saved in seconds since 1970 (4);
  *   the length of the words on the map (2), then the words; the check, 2 bytes, low one first: over all bytes before it, Fletcher
  *   style as in core/save.c (the first sum starts at 1 and adds every byte, the second adds the first after every byte).
  * Then the core's bytes to the end of the file, and nothing after them.
@@ -23,8 +24,8 @@
 #include "../core/save.h"
 
 #define PC_MAGIC "MNSV"
-#define PC_VERSION 1
-#define PC_FIXED 27                       /* the head before the words on the map */
+#define PC_VERSION 2                      /* 2: the game time is 4 bytes (version 1 saves are refused) */
+#define PC_FIXED 29                       /* the head before the words on the map */
 #define CORE_VERSION 1                    /* core/save.c */
 #define CORE_HEAD 9
 #define CORE_PIECE 256
@@ -79,9 +80,9 @@ static int head_bytes(const SaveInfo *in, u8 *buf)
     put_le16(buf + 13, (unsigned)in->cam_y);
     put_le16(buf + 15, (unsigned)in->made);
     put_le16(buf + 17, (unsigned)in->lost);
-    put_le16(buf + 19, in->ticks);
-    put_le32(buf + 21, in->when);
-    put_le16(buf + 25, (unsigned)in->say_n);
+    put_le32(buf + 19, in->ticks);
+    put_le32(buf + 23, in->when);
+    put_le16(buf + 27, (unsigned)in->say_n);
     n = PC_FIXED;
     memcpy(buf + n, in->say, (size_t)in->say_n);
     n += in->say_n;
@@ -121,9 +122,9 @@ static int check_path(const char *path, SaveInfo *in)
         in->cam_y = (int)get_le16(h + 13);
         in->made = (int)get_le16(h + 15);
         in->lost = (int)get_le16(h + 17);
-        in->ticks = get_le16(h + 19);
-        in->when = get_le32(h + 21);
-        in->say_n = (int)get_le16(h + 25);
+        in->ticks = get_le32(h + 19);
+        in->when = get_le32(h + 23);
+        in->say_n = (int)get_le16(h + 27);
         if (in->kind > 1 || in->side > 2 || in->map > 7 || in->level > 2) ok = 0;
         if (in->kind == 1 && in->idx >= SAVE_MISSIONS) ok = 0;
         if (in->speed != 0 && in->speed != 1 && in->speed != 2 && in->speed != 4) ok = 0;
@@ -244,7 +245,7 @@ int save_load(int place, const SaveInfo *in, const u8 *row)
     return r == NOX_SAVE_OK ? 0 : 1;
 }
 
-/* The war as it stands, into this place. in is the head's part; the time is set here. row: the mission's row when a mission is on.
+/* The war as it stands, into this place. in is the head's part, its ticks are the war's clock (game.c). row: the mission's row when a mission is on.
  * 0 when all is well, SAVE_FAIL when the file could not be written (the old save is then still there). */
 int save_write(int place, SaveInfo *in, const u8 *row)
 {
@@ -255,7 +256,6 @@ int save_write(int place, SaveInfo *in, const u8 *row)
     nox_u16 n;
     if (place < 0 || place >= SAVE_PLACES) return SAVE_FAIL;
     in->when = (u32)time(0);
-    in->ticks = nox_ticks();
     hl = head_bytes(in, hb);
     strcpy(tmp, plat_save_file(PLACE_NEW[place]));     /* plat_save_file gives back one buffer: copy each name before the next call */
     strcpy(old, plat_save_file(PLACE_OLD[place]));
@@ -272,7 +272,12 @@ int save_write(int place, SaveInfo *in, const u8 *row)
     io_bad = 0;
     n = nox_save(put_core);
     io = 0;
-    if (!n || io_bad || fclose(f) != 0) {
+    if (!n || io_bad) {
+        fclose(f);                              /* closed first: a file still open cannot be removed (Windows) */
+        remove(tmp);
+        return SAVE_FAIL;
+    }
+    if (fclose(f) != 0) {
         remove(tmp);
         return SAVE_FAIL;
     }

@@ -208,6 +208,13 @@ int plat_start(int argc, char **argv)
     return 0;
 }
 
+/* a message for the player: a box over the window, and the console too when there is one */
+void plat_alert(const char *text)
+{
+    printf("%s\n", text);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Mare Nox", text, win);
+}
+
 void plat_end(void)
 {
     snd_music = 0;
@@ -294,7 +301,8 @@ static void pace(void)
 }
 
 /* ---- the input: the window's dots, the keys ---- */
-static void pointer(int wx, int wy)
+/* the pointer's place in the picture: clamped to the picture for the hover; 1 when the window's dot is in the picture itself */
+static int pointer(int wx, int wy)
 {
     int w = 0, h = 0, s, ox, oy, x, y;
     SDL_GetRendererOutputSize(ren, &w, &h);
@@ -304,6 +312,7 @@ static void pointer(int wx, int wy)
     x = wx >= ox ? (wx - ox) / s : 0, y = wy >= oy ? (wy - oy) / s : 0;
     in.x = x > SCR_W - 1 ? SCR_W - 1 : x;
     in.y = y > SCR_H - 1 ? SCR_H - 1 : y;
+    return wx >= ox && wy >= oy && wx < ox + SCR_W * s && wy < oy + SCR_H * s;
 }
 
 static void button(Uint8 b, int down)
@@ -334,8 +343,19 @@ static int code_of(SDL_Keycode k)
     case SDLK_TAB: return K_TAB;
     case SDLK_PAGEUP: return K_PGUP;
     case SDLK_PAGEDOWN: return K_PGDN;
-    case SDLK_MINUS: case SDLK_KP_MINUS: return '-';         /* the war speed (hand.c) */
-    case SDLK_EQUALS: case SDLK_KP_PLUS: return '=';
+    case SDLK_PLUS: case SDLK_KP_PLUS: return '+';          /* the speed keys: + and - (also on the keypad), = as well */
+    case SDLK_MINUS: case SDLK_KP_MINUS: return '-';
+    case SDLK_EQUALS: return '=';
+    case SDLK_KP_0: return '0';                              /* the keypad's digits are the digit keys */
+    case SDLK_KP_1: return '1';
+    case SDLK_KP_2: return '2';
+    case SDLK_KP_3: return '3';
+    case SDLK_KP_4: return '4';
+    case SDLK_KP_5: return '5';
+    case SDLK_KP_6: return '6';
+    case SDLK_KP_7: return '7';
+    case SDLK_KP_8: return '8';
+    case SDLK_KP_9: return '9';
     default: break;
     }
     if (k >= 'a' && k <= 'z') return (int)k - 32;
@@ -379,8 +399,9 @@ static void pump(void)
             if (scripted) break;
             if (e.type == SDL_MOUSEMOTION) pointer(e.motion.x, e.motion.y);
             else if (e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEBUTTONUP) {
-                pointer(e.button.x, e.button.y);
-                button(e.button.button, e.type == SDL_MOUSEBUTTONDOWN);
+                /* a press in the black border (or the bars of a full screen) is nothing; a release always counts, so a drag ends */
+                if (pointer(e.button.x, e.button.y) || e.type == SDL_MOUSEBUTTONUP)
+                    button(e.button.button, e.type == SDL_MOUSEBUTTONDOWN);
             } else if (e.type == SDL_MOUSEWHEEL) {
                 in.wheel += e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -e.wheel.y : e.wheel.y;
             } else if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) {

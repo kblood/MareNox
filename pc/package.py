@@ -6,7 +6,8 @@
                          MARENOX.DAT, music/full/, marenox.desktop, marenox.png, README.txt, licences/
 The tunes are music/full from the repository (the MP3s and music.json); their licence is ours. dr_mp3 (the MP3 decoder,
 public domain or MIT-0) has its licence text in licences/.
-Usage: python pc/package.py [windows] [linux]     (both by default; the sizes are printed)
+Usage: python pc/package.py [windows] [linux]     (the host's package by default: windows on Windows, linux elsewhere; give
+both names for both; the sizes are printed. An archive is written under a .part name and renamed only when it is whole.)
 Needs MARENOX.DAT (python pc/pack.py), the Windows program from python pc/build.py win64, the Linux one from python pc/build.py sdl."""
 import os
 import shutil
@@ -24,7 +25,8 @@ sys.path.insert(0, str(HERE))
 import build                              # the SDL2 package and the icon, as build.py makes them
 
 LICENCES = [(ROOT / "LICENSE-MIT", "LICENSE-MIT"), (ROOT / "LICENSE-APACHE", "LICENSE-APACHE"),
-            (HERE / "music" / "LICENSE-dr_mp3.txt", "dr_mp3-LICENSE.txt")]
+            (HERE / "music" / "LICENSE-dr_mp3.txt", "dr_mp3-LICENSE.txt"),
+            (HERE / "SDL2-LICENSE.txt", "SDL2-LICENSE.txt")]      # a copy of SDL 2.32.10's LICENSE.txt: no SDK download for a licence text
 TUNES = ROOT / "music" / "full"           # the recorded tunes: the MP3s and music.json (their folder is music/full beside the program)
 DESKTOP = """[Desktop Entry]
 Type=Application
@@ -47,7 +49,6 @@ def need(path, how):
 
 def licence_files():
     yield from LICENCES
-    yield build.sdl_files("VC") / "LICENSE.txt", "SDL2-LICENSE.txt"
 
 
 def tunes():
@@ -56,19 +57,26 @@ def tunes():
         yield f, "music/full/" + f.name
 
 
+def part_path(path):
+    return path.with_name(path.name + ".part")
+
+
 def windows():
     exe = need(OUT / "win64" / "marenox.exe", "python pc/build.py win64")
     dll = need(OUT / "win64" / "SDL2.dll", "python pc/build.py win64")
     dat = need(OUT / "MARENOX.DAT", "python pc/pack.py")
+    licences = [(src.read_bytes(), name) for src, name in licence_files()]    # every input is read before the archive is opened
     path = OUT / "mare-nox-windows.zip"
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+    tmp = part_path(path)
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
         for src, name in [(exe, "marenox.exe"), (dll, "SDL2.dll"), (dat, "MARENOX.DAT")]:
             z.write(src, "mare-nox/" + name)
         for src, name in tunes():
             z.write(src, "mare-nox/" + name)
         z.write(README, "mare-nox/README.txt")
-        for src, name in licence_files():
-            z.write(src, "mare-nox/licences/" + name)
+        for data, name in licences:
+            z.writestr("mare-nox/licences/" + name, data)
+    os.replace(tmp, path)
     print(path.relative_to(ROOT).as_posix(), f"{path.stat().st_size / 1048576:.2f} MB")
 
 
@@ -94,9 +102,11 @@ def add(tar, name, data, mode=0o644):
 def linux():
     exe = need(OUT / "marenox", "python pc/build.py sdl (on Linux)")
     dat = need(OUT / "MARENOX.DAT", "python pc/pack.py")
+    licences = [(src.read_bytes(), name) for src, name in licence_files()]    # every input is read before the archive is opened
     icon = build.icons(OUT)
     path = OUT / "mare-nox-linux.tar.gz"
-    with tarfile.open(path, "w:gz") as t:
+    tmp = part_path(path)
+    with tarfile.open(tmp, "w:gz") as t:
         add(t, "marenox", exe.read_bytes(), 0o755)
         add(t, "MARENOX.DAT", dat.read_bytes())
         for src, name in tunes():
@@ -109,13 +119,14 @@ def linux():
         add(t, "marenox.desktop", DESKTOP.encode("ascii"))
         add(t, "marenox.png", icon.read_bytes())
         add(t, "README.txt", README.read_bytes())
-        for src, name in licence_files():
-            add(t, "licences/" + name, src.read_bytes())
+        for data, name in licences:
+            add(t, "licences/" + name, data)
+    os.replace(tmp, path)
     print(path.relative_to(ROOT).as_posix(), f"{path.stat().st_size / 1048576:.2f} MB")
 
 
 def main(argv):
-    want = argv or ["windows", "linux"]
+    want = argv or ["windows" if os.name == "nt" else "linux"]
     if any(w not in ("windows", "linux") for w in want):
         sys.exit(__doc__)
     if "windows" in want:
