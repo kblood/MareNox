@@ -175,17 +175,23 @@ static int leave_box(void)
    a lost mission (Try again, To missions), a free war (Go on). Esc gives the last choice. Returns the code for the campaign. */
 static int war_end(int res, const nox_u8 *blob, int idx)
 {
-    static nox_u8 head[24], t_time[40], t_made[40], t_lost[40], why[160], goal[48], t_row[3][32];
+    static nox_u8 head[24], drawn[48], t_time[40], t_made[40], t_lost[40], why[160], goal[48], t_row[3][32];
     struct box_text lines[8];
     struct box_row rows[3];
     int codes[3], nums[2], nl = 0, nr = 0, pick, has_next = 0, k, len, p = 0, parts = 1, keep, why_id = -1, nw = 0, gn;
+    int draw = idx < 0 && res != CAMP_WON && nox_winner() == NOX_DRAW;   /* a free war both sides lost in one tick; a mission's draw is a defeat */
     const nox_u8 *rules = 0, *map = 0, *say = 0;
     unsigned long made = 0, lost = 0, secs = nox_ticks() / 10;
 
     war_counts(&made, &lost);
     lines[nl].s = head;
-    lines[nl].n = word_plain(head, sizeof head, res == CAMP_WON ? AW_M_VICTORY : AW_M_DEFEAT);
+    lines[nl].n = word_plain(head, sizeof head, res == CAMP_WON ? AW_M_VICTORY : draw ? AW_M_DRAW : AW_M_DEFEAT);
     lines[nl++].colour = PC_CYAN2;
+    if (draw) {
+        lines[nl].s = drawn;
+        lines[nl].n = word_plain(drawn, sizeof drawn, AW_M_DRAW_LINE);
+        lines[nl++].colour = PC_WHITE;
+    }
     nums[0] = (int)(secs / 60);
     nums[1] = (int)(secs % 60);
     lines[nl].s = t_time;
