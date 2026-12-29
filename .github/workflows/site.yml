@@ -1,0 +1,43 @@
+# The pages beside the game (site/): the checker, then a picture of every page in both languages, on a desk and a phone.
+# No browser is started on the owner's PC; the pictures are the artifact site-shots.
+name: Site
+
+on:
+  push:
+    paths:
+      - "site/**"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python site/check.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pictures
+        run: |
+          npm install --no-save --no-package-lock playwright@1.52.0
+          npx playwright install --with-deps chromium
+          node tools/site-shots.mjs site site-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: site-shots
+          path: site-shots

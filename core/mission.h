@@ -8,7 +8,8 @@
  *     8 the clock the view shows, in 8 seconds; 0: none
  *     9 for how many looks (one each 0.8 s) the goal must hold before the war is won
  *     10-12 houses we may build, one bit a kind, 13-15 units we may make
- *     16 offset of the ways to win, 17 of the ways to lose, 18-19 of the timetable, 20-23 0
+ *     16 offset of the ways to win, 17 of the ways to lose, 18-19 of the timetable,
+ *     20 the enemy's houses that the timetable still brings (made by missions.py), 21-23 0
  *   conditions, 6 bytes each: NOX_MC_*, a, b, c, d, 0; the list ends with 0. To win all must be true, to lose one.
  *   timetable, 6 bytes each: seconds since the line before, NOX_MO_*, a, b, c, d; ends with NOX_MO_END.
  * Offsets below 256 lie in the first 256 bytes: head and conditions together at most 128 bytes.

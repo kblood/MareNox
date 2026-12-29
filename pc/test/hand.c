@@ -159,6 +159,48 @@ static void summary(int frames)
     printf("chosen %d building %d placing %d aiming %d speed %d\n", chosen, sel_bld, placing, aiming, speed);
 }
 
+/* The aim's reasons (aim_reason, fire_word) against the core's own refusals (nox_fire): a glass with a full charge in the night
+ * band, a driver with too little sand. Set up by hand in slot 0 (the buildings are written straight into the arrays; no
+ * shot is fired that the core would take, so nothing else moves). Prints a line a check; returns the failures. */
+#define AIM_EXPECT(cond, what) do { if (!(cond)) { printf("FAIL %s\n", what); bad++; } } while (0)
+static int aim_check(void)
+{
+    int b, y, dark = -1, light = -1, bad = 0, sand = (int)g_sand[0];
+    nox_u8 front = g_front;
+    for (b = 0; b < NOX_BPS && b_kind[b] != NOX_NONE; b++) {}
+    if (b == NOX_BPS) { printf("FAIL no free building in slot 0\n"); return 1; }
+    g_front = (nox_u8)(NOX_W - 10);             /* the night has entered from the south: its rows start at y = 10 */
+    for (y = 1; y < NOX_W - 1; y++) {
+        if (dark < 0 && NOX_DARK(y)) dark = y;
+        if (light < 0 && !NOX_DARK(y)) light = y;
+    }
+    if (dark < 0 || light < 0) { printf("FAIL the map has no night and no day row\n"); return 1; }
+    b_kind[b] = NOX_B_GLASS, b_x[b] = 10, b_y[b] = (nox_u8)light, b_chg[b] = HAND_GLASS_CHG;
+    AIM_EXPECT(aim_reason(b) == RS_NONE, "glass, full charge, day: no reason");
+    b_y[b] = (nox_u8)dark;
+    AIM_EXPECT(aim_reason(b) == RS_NIGHT, "glass standing in the night: night reason");
+    AIM_EXPECT(fire_word(b, light) == W_R_NIGHT, "glass in the night: the night message");
+    b_y[b] = (nox_u8)light;
+    AIM_EXPECT(fire_word(b, dark) == W_R_NIGHT, "glass aimed into the night: the night message");
+    AIM_EXPECT(nox_fire((nox_u8)b, 10, (nox_u8)dark) == 0, "glass aimed into the night: the core refuses");
+    AIM_EXPECT(b_chg[b] == HAND_GLASS_CHG, "a refused shot keeps the charge");
+    b_chg[b] = 0;
+    AIM_EXPECT(aim_reason(b) == RS_CHARGING, "glass not charged: charging reason");
+    AIM_EXPECT(fire_word(b, light) == W_R_CHARGING, "glass not charged: charging message");
+    b_kind[b] = NOX_B_DRIVER, b_chg[b] = HAND_DRIVER_CHG;
+    g_sand[0] = HAND_DRIVER_SAND - 1;
+    AIM_EXPECT(aim_reason(b) == RS_SAND, "driver, full charge, too little sand: sand reason");
+    AIM_EXPECT(fire_word(b, light) == W_R_SAND, "driver, too little sand: the sand message");
+    AIM_EXPECT(nox_fire((nox_u8)b, 10, 10) == 0, "driver with too little sand: the core refuses");
+    AIM_EXPECT(b_chg[b] == HAND_DRIVER_CHG, "a refused driver shot keeps the charge");
+    g_sand[0] = HAND_DRIVER_SAND;
+    AIM_EXPECT(aim_reason(b) == RS_NONE, "driver with enough sand: no reason");
+    b_kind[b] = NOX_NONE, b_chg[b] = 0;
+    g_sand[0] = (nox_u16)sand;
+    g_front = front;
+    return bad;
+}
+
 int main(int argc, char **argv)
 {
     int acc = 0, frames = 0;
@@ -170,6 +212,12 @@ int main(int argc, char **argv)
     if (nox_mission(nox_msn_rules[0], nox_msn_map[0], 77)) { printf("the mission does not start\n"); return 1; }
     hand_start();
     hand_say(nox_msn_words[0][lang ? 1 : 0]);
+    if (getenv("NOX_AIM_CHECK")) {          /* the aim's reasons only: no words are checked, nothing else runs */
+        int bad = aim_check();
+        printf("aim checks: %s\n", bad ? "FAILED" : "all passed");
+        plat_end();
+        return bad ? 1 : 0;
+    }
     check_words();
     while (!in.quit) {
         plat_frame();

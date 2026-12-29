@@ -36,7 +36,7 @@ export const NAMES = [
     { en: 'The dark sand', da: 'Det mørke sand' },
     { en: 'The last pad', da: 'Sidste Plads' },
     { en: 'The masts field', da: 'Mastefeltet' },
-    { en: 'The invoice', da: 'Fakturaen' },
+    { en: 'The invoice', da: 'Regningen' },
     { en: 'The ring', da: 'Ringen' },
   ],
 ];
@@ -92,6 +92,7 @@ export function createProgress(storage = null, key = KEY) {
         for (const name of Object.keys(d.won)) data.won[name] = data.won[name] || !!d.won[name];
       }
       if (d.intro) data.intro = true;
+      if (d.openAll) data.openAll = true;     // "open all" in another tab stays
     } catch (e) {
       // a damaged entry is written over
     }
@@ -142,7 +143,7 @@ export function createProgress(storage = null, key = KEY) {
   };
 }
 
-// The words of a war, one at a time: each line stays for a while (its length: about 15 characters a second, 5 to 14 seconds),
+// The words of a war, one at a time: each line stays for a while (its length: about 6.7 characters a second, 5 to 14 seconds),
 // and the next one waits. tick(n) moves on n ticks of the core (a tenth of a second each).
 export function holdTicks(text) {
   const len = String(text || '').length;

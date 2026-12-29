@@ -223,3 +223,15 @@ test('a tampered record: the trial sides, the map, the level and the seed must b
   delete noMap.map;
   assert.equal(decodeRecord(JSON.stringify(noMap), sizesOf(c)).error, 'damaged', 'a free record needs its map');
 });
+
+// the same side in both rows: the core refuses the start (its code, not 0) and no war begins
+test('a trial between one side and itself is refused: no war starts', async () => {
+  const c = await loadCore();
+  const code = c.trial({ a: 0, b: 0, map: MAP, front: 0, seed: 7 });
+  assert.equal(typeof code, 'number', 'the core answers');
+  assert.notEqual(code, 0, 'refused');
+  assert.equal(c.ticks(), 0, 'no tick ran');
+  assert.equal(c.trial({ a: 0, b: 1, map: MAP, front: 0, seed: 7 }), 0, 'two different sides start after it');
+  for (let i = 0; i < 50; i++) c.tick();
+  assert.equal(c.ticks(), 50);
+});

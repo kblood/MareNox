@@ -465,12 +465,12 @@ def game_sources(campaign, sound=False):
                                HERE / "disk" / "war_save.c", CORE / "save.c", CORE / "mission.c"] + core_sources())
 
 
-NOMEM_LINES = [                    # the message on a machine with 512 KB only: (row, text); English, then Danish
+NOMEM_LINES = [                    # the message on a machine with no slow RAM: (row, text); English, then Danish
     (80, "MARE NOX NEEDS 1 MB OF MEMORY"),
-    (96, "THIS AMIGA HAS 512 KB ONLY"),
+    (96, "THIS AMIGA HAS NO SLOW RAM"),
     (112, "ADD 512 KB SLOW RAM AND RESET"),
     (144, "MARE NOX KRÆVER 1 MB HUKOMMELSE"),
-    (160, "DENNE AMIGA HAR KUN 512 KB"),
+    (160, "DENNE AMIGA HAR INGEN LANGSOM RAM"),
     (176, "TILFØJ 512 KB LANGSOM RAM OG START IGEN"),
 ]
 GLYPH_ORDER = "".join(chr(c) for c in range(32, 127)) + "æøåÆØÅ"   # pc/scene.py's order: the story's font, 101 glyphs

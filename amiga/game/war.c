@@ -23,6 +23,7 @@
 #include "disk.h"
 #include "input.h"
 #include "minimap.h"
+#include "pace.h"
 #include "panel.h"
 #include "profile.h"
 #include "screen.h"
@@ -1530,7 +1531,7 @@ static void say_draw(void);
 void war_frame(void)
 {
     int spd, nx, ny, dirty, x, y, drawn, blink, blink_changed;
-    unsigned long field, interval;
+    unsigned long field;
     unsigned long before = PROFILE_CLOCK();
     scr_frame();
     PROFILE_ADD(PROFILE_VBLANK, before);
@@ -1548,13 +1549,9 @@ void war_frame(void)
     spd = panel_on ? pnl_speed() : 1;
     told[TELL_SPEED] = (nox_u16)spd;
     if (spd == 0) {
-        next_tick = war_fields + TICK_FRAMES;
-    } else if ((!limit || ticks < limit) && war_fields >= next_tick) {
-        interval = TICK_FRAMES / (unsigned long)spd;
+        next_tick = war_fields * PACE_Q + TICK_FRAMES * PACE_Q;
+    } else if ((!limit || ticks < limit) && pace_due(war_fields * PACE_Q, &next_tick, TICK_FRAMES * PACE_Q, spd, CATCH_UP)) {
         tick();
-        next_tick += interval;
-        if (war_fields > next_tick + CATCH_UP * interval)
-            next_tick = war_fields - CATCH_UP * interval;
     }
     if (say_on && (nox_u16)(nox_ticks() - say_t0) >= SAY_TICKS)
         war_say_close();

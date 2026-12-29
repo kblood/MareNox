@@ -18,6 +18,8 @@ SHOTS = OUT / "shots"
 UP, DOWN, LEFT, RIGHT, FIRE = 1, 2, 4, 8, 16
 NONE = 0xFF
 NOX_B_HAMMER = 23                      # core/tables.h
+NOX_B_LATTICE = 5                      # core/tables.h
+DO_BUILD, DO_MAKE = 1, 2               # c64/game/hand.c: what a menu place does
 
 
 class Player:
@@ -192,6 +194,9 @@ def part_play():
     had = p.units()
     for i in (1, 1, 1):
         p.menu(i)
+    p.menu(1)                              # a fourth: the queue holds three, and says that it is full
+    m = p.text(1, 9, 15)
+    check(m in ("Køen er optaget", "Queue busy"), f"a fourth unit is refused by the queue, not the sand ('{m}')")
     check(p.wait(lambda: len(p.units()) >= len(had) + 2, 60), "units come out of it")
     p.snap("play-3")
     fast = {u: k for u, k in p.units().items() if u not in had}
@@ -212,6 +217,39 @@ def part_play():
     p.joy(0, 15)
     check(p.at("n_sel") >= 2, f"a drag chooses {p.at('n_sel')} units")
     p.snap("play-6")
+
+
+def part_refuse():
+    """A refusal says why. Short of He3 says so; a full queue says that; the sand is named only when the sand is short."""
+    p = start(0)
+    lattice = [i for i in range(24) if p.at("item_do", i) == DO_BUILD and p.at("item_arg", i) == NOX_B_LATTICE]
+    check(len(lattice) == 1, "the menu offers a lattice")
+    if lattice:
+        p.menu(lattice[0])
+        m = p.text(1, 9, 14)               # the message's words, not what the line holds after them
+        print(f"     lattice with no He3: '{m}'")
+        check(m in ("For lidt He3", "Too little He3"), f"a lattice short of He3 says so, not the sand ('{m}')")
+    p.snap("refuse-he3")
+
+
+def part_figures():
+    """The He3 figure in the top bar has four places: 1000 is not drawn as 100."""
+    p = start(0)
+    a = p.sym["g_he4"]                     # He3 is kept in quarters
+    for v, want in ((4000, "1000"), (4996, "1249"), (396, "99")):
+        p.ram[a], p.ram[a + 1] = v & 255, v >> 8
+        p.m.frames(10)
+        got = p.text(0, 22, 4)
+        check(got == want, f"He3 {v // 4} is drawn '{want}' ('{got}')")
+    p.snap("figures-he3")
+
+
+def part_clock():
+    """In a free war the clock has no task to tell: a press on it gives no words."""
+    p = start(0)
+    p.press(8, 196)
+    check(p.at("radio_time") == 0, f"a free war's clock says nothing (radio_time {p.at('radio_time')})")
+    check(p.at("g_mission") == 0, "a free war has no task")
 
 
 def part_words():
@@ -573,7 +611,7 @@ def part_air():
     check(at(row) == top and at(row - 1) != top and p.at("v_lift", 0) == 0, "and landed it is drawn where it stands, with no letters left above")
 
 
-LEVELS = ("Let", "Normal", "Svær")     # the menu's words for the computer's level, in Danish (the default language)
+LEVELS = ("Let", "Middel", "Svær")     # the menu's words for the computer's level, in Danish (the default language)
 
 
 def part_levels():

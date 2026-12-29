@@ -34,6 +34,8 @@ export function createUI(opt) {
   const me = opt.me || 0;
   const picture = opt.picture || (() => null);
   const sound = opt.sound || null;
+  // true while the How to play pages cover the war: the war's keys wait until they close
+  const covered = opt.covered || (() => false);
   const RO = core.roster, UN = RO.units, BD = RO.buildings;
   const W = core.W, UPS = core.UPS, BPS = core.BPS;
   const kindU = {}, kindB = {};
@@ -443,6 +445,7 @@ export function createUI(opt) {
     const k = ui.placing;
     const r = placeReason(k, tt.x, tt.y);
     if (!r && core.canBuild(k, tt.x, tt.y) && core.build(k, tt.x, tt.y) != null) {
+      view.groundChanged();      // a paused war does not tick: the pad under the building is painted now
       msg(t('ui.started'));
       ui.placing = null;
       return;
@@ -676,6 +679,7 @@ export function createUI(opt) {
   });
   const GROUP_KEYS = /^[1-9]$/;
   on(win, 'keydown', (e) => {
+    if (covered()) return;      // the pages over the war have their own keys (Esc closes them)
     const k = e.key;
     if (k === 'Escape') { clearAll(); return; }
     if ((k === 'm' || k === 'M') && !e.ctrlKey && !e.metaKey) { layMines(); return; }
@@ -777,7 +781,8 @@ export function createUI(opt) {
   // a click on the minimap centres the view there
   mini.addEventListener('mousedown', (e) => {
     const r = mini.getBoundingClientRect();
-    centreOn(Math.floor(((e.clientX - r.left) / MINI) * W), Math.floor(((e.clientY - r.top) / MINI) * W));
+    // the displayed size: 160 px, or 120 and 100 px on a phone (ui.css)
+    centreOn(Math.floor(((e.clientX - r.left) / r.width) * W), Math.floor(((e.clientY - r.top) / r.height) * W));
   });
 
   const overlay = el('canvas', 'mn-overlay');

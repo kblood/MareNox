@@ -8,11 +8,11 @@ say da "Jeg skrev en del af Kvorums kode,|da jeg var ung. Ingen her ved det.|En 
 say en "I wrote part of the Quorum's code,|when I was young. Nobody here knows.|An old line I never read aloud."
 wait 2.6
 part lamp 150 80 to 150 80 in 10.0
-say da "Afbryderen står i Kerne A's galleri.|Står en astronaut tolv sekunder der,|tager hun den. Tællingen stopper."
-say en "The switch is in Core A's gallery.|A trooper who stands twelve seconds|on it takes it. The count stops."
+say da "Afbryderen i nordfeltets mørke sand.|Står en astronaut tolv sekunder der,|tager hun den. Tællingen stopper."
+say en "The switch: in the north dark field.|A trooper who stands twelve seconds|on it takes it. The count stops."
 wait 2.6
-say da "En sten falder mod værkstedet.|Skyggen kommer over galleriet.|Værkstedet må ikke gå tabt."
-say en "A stone falls on the Vehicle Bay.|The shadow comes over the gallery.|The Vehicle Bay must not be lost."
+say da "En sten falder mod værkstedet.|Skyggen kommer over nordfeltet.|Værkstedet må ikke gå tabt."
+say en "A stone falls on the Vehicle Bay.|The shadow falls on the north field.|The Vehicle Bay must not be lost."
 wait 2.6
 say da "Tally tæller 450 for, 450 imod.|Vi kan stoppe den. Tolv sekunder.|Lad de døde ligge."
 say en "Tally counts 450 for, 450 against.|We can stop the count.|Twelve seconds. Leave the dead."

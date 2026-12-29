@@ -297,6 +297,7 @@ class Sound {
     }
     if (this.playing !== null && family(this.playing) === family(name)) {
       this._changeTune(data);          // the same side: it changes at the end of the pattern playing now
+      if (this._busTo === 0) this._fadeMusic(1, fade / 2);     // a fade to silence (music(null)) is still going: the bus comes back up
       this.playing = name;
       return true;
     }
@@ -368,6 +369,7 @@ class Sound {
     const now = this.ctx.currentTime;
     const g = this.musicBus.gain;
     const target = to === 0 ? 0 : this._volume.music;
+    this._busTo = to;                // where the bus is heading: a same-family tune after a fade to silence needs it
     if (g.cancelScheduledValues) g.cancelScheduledValues(now);
     if (g.setValueAtTime) g.setValueAtTime(g.value, now);
     if (g.linearRampToValueAtTime) g.linearRampToValueAtTime(target, now + Math.max(0.01, secs));

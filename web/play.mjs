@@ -320,7 +320,7 @@ if (await throughStory(120000, 'remnant')) {
 await page.getByRole('button', { name: 'Back', exact: true }).first().click();    // the list to the campaign
 await page.getByRole('button', { name: 'Back', exact: true }).first().click();    // the campaign to the menu
 await page.waitForTimeout(300);
-await page.getByRole('button', { name: 'Trial battle', exact: true }).click();
+await page.getByRole('button', { name: 'Free war', exact: true }).click();
 await page.locator('.setup-row').nth(0).getByRole('button', { name: SIDE_NAMES[2], exact: true }).click();
 await page.locator('.setup-row').nth(1).getByRole('button', { name: SIDE_NAMES[1], exact: true }).click();
 await page.getByRole('button', { name: 'Start', exact: true }).click();

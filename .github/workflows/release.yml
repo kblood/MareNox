@@ -1,7 +1,7 @@
 # The release, started by hand (docs/RELEASE.md). It takes the files of the newest commit on main that has green runs of
 # pc, dos, c64 and web (or of the commit given), the Amiga disk when its run is green on that commit, checks every file,
-# and keeps them as one artifact mare-nox-VERSION. With publish = yes it also makes the GitHub release v<version> on that
-# commit. It builds nothing: the other workflows build and test the files; this one only collects and checks them.
+# and keeps them as one artifact mare-nox-VERSION. With publish = yes (the commit and the reviewed run given) it also makes
+# the GitHub release v<version> on that commit, from the files of the reviewed run. It builds nothing: the other workflows build and test the files; this one only collects and checks them.
 name: Release
 
 on:
@@ -19,7 +19,12 @@ on:
         type: choice
         options: ["no", "yes"]
       commit:
-        description: "Optional full commit id on main to take the runs from. Empty: the newest commit with green runs of pc, dos, c64 and web."
+        description: "Full commit id on main to take the runs from. Empty: the newest commit with green runs of pc, dos, c64, web and docs. Required with publish = yes: the commit the reviewed run was made from."
+        required: false
+        default: ""
+        type: string
+      reviewed:
+        description: "Required with publish = yes: the id of the publish = no run whose artifact was checked (the number in its URL). The files published are that run's; its commit must be the commit given."
         required: false
         default: ""
         type: string
@@ -39,6 +44,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       sha: ${{ steps.pick.outputs.sha }}
+      reviewed: ${{ steps.pick.outputs.reviewed }}
       pc: ${{ steps.pick.outputs.pc }}
       dos: ${{ steps.pick.outputs.dos }}
       c64: ${{ steps.pick.outputs.c64 }}
@@ -50,19 +56,25 @@ jobs:
           persist-credentials: false
           ref: main                  # the release is of main, from whatever branch it is started
           fetch-depth: 300
-      - name: The commit and its runs (pc, dos, c64 and web must be green on it; amiga is taken when it is green there)
+      - name: The commit and its runs (pc, dos, c64, web and docs must be green on it; amiga is taken when it is green there)
         id: pick
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           WANT: ${{ inputs.commit }}
+          PUBLISH: ${{ inputs.publish }}
+          REVIEWED: ${{ inputs.reviewed }}
         run: |
           set -euo pipefail
-          for w in pc dos c64 web amiga; do
+          for w in pc dos c64 web amiga docs; do
             gh api --paginate "repos/$REPO/actions/workflows/$w.yml/runs?branch=main&status=success&per_page=100" \
               --jq '.workflow_runs[] | "\(.head_sha) \(.id)"' > "$RUNNER_TEMP/$w.runs"
           done
           run_of() { awk -v s="$1" '$1 == s { print $2; exit }' "$RUNNER_TEMP/$2.runs"; }
+          if [ "$PUBLISH" = yes ]; then
+            [ -n "$WANT" ] || { echo "::error::publish = yes needs the commit input: the commit the reviewed run was made from"; exit 1; }
+            [ -n "$REVIEWED" ] || { echo "::error::publish = yes needs the reviewed run: the id of the publish = no run whose files were checked"; exit 1; }
+          fi
           if [ -n "$WANT" ]; then
             sha=$(git rev-parse --verify -q "$WANT^{commit}") || { echo "::error::$WANT is not a commit of main's last 300"; exit 1; }
             git merge-base --is-ancestor "$sha" HEAD || { echo "::error::$WANT is not on main"; exit 1; }
@@ -70,7 +82,7 @@ jobs:
             sha=""
             for c in $(git rev-list --first-parent -n 300 HEAD); do
               ok=1
-              for w in pc dos c64 web; do
+              for w in pc dos c64 web docs; do
                 if [ -z "$(run_of "$c" "$w")" ]; then ok=0; break; fi
               done
               if [ "$ok" = 1 ]; then sha=$c; break; fi
@@ -83,11 +95,19 @@ jobs:
               exit 1
             fi
           fi
-          for w in pc dos c64 web; do
+          for w in docs pc dos c64 web; do
             id=$(run_of "$sha" "$w")
             [ -n "$id" ] || { echo "::error::no green run of $w.yml at $sha"; exit 1; }
-            echo "$w=$id" >> "$GITHUB_OUTPUT"
+            [ "$w" = docs ] || echo "$w=$id" >> "$GITHUB_OUTPUT"
           done
+          if [ "$PUBLISH" = yes ]; then
+            # the files published are those of the reviewed run, which must be a green publish = no Release run of this commit
+            rhead=$(gh api "repos/$REPO/actions/runs/$REVIEWED" --jq .head_sha) || { echo "::error::run $REVIEWED is not a run of $REPO"; exit 1; }
+            rname=$(gh api "repos/$REPO/actions/runs/$REVIEWED" --jq '.name + " " + .conclusion')
+            [ "$rhead" = "$sha" ] || { echo "::error::run $REVIEWED was made from $rhead, not from the commit given, $sha"; exit 1; }
+            [ "$rname" = "Release success" ] || { echo "::error::run $REVIEWED is not a green Release run ($rname)"; exit 1; }
+            echo "reviewed=$REVIEWED" >> "$GITHUB_OUTPUT"
+          fi
           echo "amiga=$(run_of "$sha" amiga)" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           {
@@ -101,6 +121,7 @@ jobs:
             echo "| dos.yml | $(run_of "$sha" dos) |"
             echo "| c64.yml | $(run_of "$sha" c64) |"
             echo "| web.yml | $(run_of "$sha" web) |"
+            echo "| docs.yml (checks of the pictures, the scenes, the missions, the tunes and the texts) | $(run_of "$sha" docs) |"
             echo "| amiga.yml (optional) | $(run_of "$sha" amiga || true) |"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -306,11 +327,12 @@ jobs:
       REPO: ${{ github.repository }}
       V: ${{ inputs.version }}
       SHA: ${{ needs.pick.outputs.sha }}
+      REVIEWED: ${{ needs.pick.outputs.reviewed }}
     steps:
-      - name: The files of this run's artifact
+      - name: The files of the reviewed run's artifact (the ones checked)
         run: |
           set -euo pipefail
-          gh run download "$GITHUB_RUN_ID" -R "$REPO" -n "mare-nox-$V" -D "$RUNNER_TEMP/rel"
+          gh run download "$REVIEWED" -R "$REPO" -n "mare-nox-$V" -D "$RUNNER_TEMP/rel"
           ls -l "$RUNNER_TEMP/rel"
       - name: No release and no tag of this version yet
         run: |

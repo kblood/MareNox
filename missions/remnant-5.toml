@@ -52,6 +52,9 @@ timetable = """
 0    unit 1 trooper @north
 0    attack @north
 60   say ortiz
+180  unit 2 trooper @south
+180  attack @ramp
+180  say ramp
 300  say soon
 390  dust 8,14
 390  say gap
@@ -62,6 +65,7 @@ base = [4, 2]
 burrowat = [8, 2]
 sand = [10, 6]
 ramp = [10, 18]
+south = [10, 22]
 s1 = [8, 10]
 s2 = [24, 10]
 north = [12, 10]
@@ -69,20 +73,23 @@ north = [12, 10]
 en = "Ledger in shaft before the clock is at 0"
 da = "Hovedbogen i skakt før uret er nul"
 [task]
-en = "Clear the trooper north of the rim.|The rim gap will open. Wait for it.|Then the ledger goes into shaft 1."
-da = "Ryd astronauten nord for randen.|Randåbningen åbner. Vent på den.|Så går hovedbogen ind i skakt 1."
+en = "Wait for the rim gap to open.|Then the ledger ox goes to shaft 1.|Clear the trooper north of the rim."
+da = "Vent på, at randåbningen åbner.|Så går hovedbog-oksen til skakt 1.|Ryd astronauten nord for randen."
 [won]
 en = "The ledger is in the shaft.|The Lagune goes without it."
 da = "Hovedbogen er i skakten.|Lagunen går uden den."
 [lost]
-en = "The ledger is lost.|It stays with Corvane."
-da = "Hovedbogen er tabt.|Den bliver hos Corvane."
+en = "The ledger is lost.|Or the time is up.|It stays with Corvane."
+da = "Hovedbogen er tabt.|Eller tiden er ude.|Den bliver hos Corvane."
 [say.ortiz]
 en = "Ortiz: As per our agreement,|the sea is billed."
 da = "Ortiz: I henhold til aftalen|faktureres havet."
 [say.soon]
 en = "The rim gap will open soon.|Keep the ledger on the ramp."
 da = "Randåbningen åbner snart.|Hold hovedbogen på rampen."
+[say.ramp]
+en = "Two troopers go to the ramp.|Keep the ledger back."
+da = "To astronauter går til rampen.|Hold hovedbogen tilbage."
 [say.gap]
 en = "The rim gap is open.|Take the ledger north now."
 da = "Randåbningen er åben.|Før hovedbogen nordpå nu."

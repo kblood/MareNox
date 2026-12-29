@@ -58,7 +58,7 @@ export async function loadCore() {
   // ---- deeds ----
   c.trial = ({ a = 0, b = 1, map: m = 0, front: f = 0, seed = 1, watch = false }) => {
     if (typeof m === 'number') e.web_take_map(m); else for (let i = 0; i < 256; i++) map[i] = m.charCodeAt(i);
-    e.web_trial(a, b, f, seed, watch ? 1 : 0);
+    return e.web_trial(a, b, f, seed, watch ? 1 : 0);      // 0 when the war starts; else the core's refusal (the same side twice)
   };
   c.start = (letters, a, b, f, seed) => { for (let i = 0; i < 256; i++) map[i] = letters.charCodeAt(i); e.nox_start(e.web_map.value, a, b, f, seed); };
   c.tick = () => e.nox_tick();

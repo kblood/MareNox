@@ -150,10 +150,11 @@ timetable = """
 60   say ship
 60   unit 2 trooper @p5
 60   attack @p2
+120  say whisper
 200  unit 3 trooper @p5
 200  attack @p1
 200  say hop
-280  say walls
+240  say walls
 300  unit 2 bulwark @p5
 300  attack @p4
 380  say petrel
@@ -202,23 +203,23 @@ en = "Rock ring clear before the clock is 0"
 da = "Klippe-ringen fri før uret er nul"
 
 [task]
-en = "Build an army first.|Keep the ring's three places clear.|When the ship is over: one minute."
-da = "Byg en hær først.|Hold ringens tre pladser fri.|Når skibet er over: et minut."
+en = "Build an army first.|Keep the ring's three places clear:|west, middle, east, north wall."
+da = "Byg en hær først.|Hold ringens tre pladser fri:|vest, midt og øst, på nordmuren."
 
 [won]
 en = "The three places are ours.|The names are read."
 da = "De tre pladser er vores.|Navnene er læst op."
 
 [lost]
-en = "The Mandate stands on the ring.|The names are not read."
-da = "Mandatet står på ringen.|Navnene bliver ikke læst."
+en = "The minehead fell, or time ran out.|The names are not read."
+da = "Minen er faldet, eller tiden er ude.|Navnene bliver ikke læst."
 
 [say.ship]
 en = "The ship is on the radar.|It is empty, and it is coming."
 da = "Skibet er på radaren.|Det er tomt, og det kommer."
 
 [say.hop]
-en = "Mandate troopers come up here.|We have three places. Hold them."
+en = "Mandate troopers come up here.|Hold the three places: west,|middle and east, on the north wall."
 da = "Mandatets astronauter kommer op.|Vi har tre pladser. Hold dem."
 
 [say.warn]
@@ -243,6 +244,9 @@ da = "To stormsvaler står på syd-siden.|De skyder fra otte felter."
 [say.walls]
 en = "Two bulwarks come to the minehead.|Keep the oxen by it."
 da = "To bolværker kommer til minen.|Hold okserne ved den."
+[say.whisper]
+en = "The whisper takes over a machine.|A machine under half health|falls to it in 4 s, within 3 tiles."
+da = "Hvisker overtager en maskine.|En maskine under halvt liv|tages på 4 s, inden for 3 felter."
 [say.troop]
 en = "Four troopers come to the minehead.|Keep the army by it."
 da = "Fire astronauter kommer til minen.|Hold hæren ved den."

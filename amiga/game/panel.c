@@ -36,6 +36,8 @@
 #define PN_CELL_H 32
 #define PN_CELL_STEP_X 42
 #define PN_CHOSEN_H 45              /* the chosen block: y 66 .. 110 */
+#define PN_CHOSEN_ROWS 3            /* kind rows of a choice of several kinds: at most three, the last one "+N" when more */
+#define PN_PLUS 11                  /* the glyph of '+' (the font's order is ASCII from 32) */
 #define PN_MINI 64
 #define PN_TOP_TEXT_Y 4
 #define PN_MSG_KEEP 60              /* ticks a message stays on the line */
@@ -1414,13 +1416,16 @@ static int state_x(int n)
     return n < 10 ? PNL_X + PNL_W - 8 * n : PNL_X;
 }
 
+/* the kind rows must stay inside the chosen block (it ends above the tabs at PN_TAB_Y) */
+typedef char pn_chosen_rows_fit[(PN_PIC_Y + 8 * PN_CHOSEN_ROWS <= PN_NAME_Y + PN_CHOSEN_H && PN_PIC_Y + 8 * PN_CHOSEN_ROWS <= PN_TAB_Y) ? 1 : -1];
+
 static void draw_chosen(pnl_canvas *cv)
 {
     int u, n = 0, first = -1, b = pnl_chosen_building(), k, nn, j;
     const nox_u8 *name;
     unsigned long sig = mix(mix(0, (unsigned long)(b + 1)), (unsigned long)(hover_item + 1));
     nox_u8 buf[40];
-    int cnt[NOX_NUNITS], tot;
+    int cnt[NOX_NUNITS], tot, kinds, shown, rest;
     for (j = 0; j < NOX_UNITS; j++) {
         if (sel[j] && own_u(j)) {
             n++;
@@ -1463,14 +1468,25 @@ static void draw_chosen(pnl_canvas *cv)
             int l2 = fmt(t2, 40, g, w2, n, 0, 0);
             pnl_text(cv, PNL_X + PN_PIC_X, PNL_Y + PN_NAME_Y, t2, l2, PC_WHITE);
         }
+        /* with more kinds than rows, the last row is "+N": N units of the kinds not named */
+        kinds = 0;
+        for (j = 0; j < NOX_NUNITS; j++) if (cnt[j]) kinds++;
+        shown = kinds > PN_CHOSEN_ROWS ? PN_CHOSEN_ROWS - 1 : kinds;
         tot = 0;
-        for (j = 0; j < NOX_NUNITS && tot < 4; j++) {
+        for (j = 0; j < NOX_NUNITS && tot < shown; j++) {
             if (!cnt[j]) continue;
             name = name_of(j, &nn);
             k = num_glyphs(buf, cnt[j]);                     /* "2 Trooper": the number first, so that the name has most room */
             pnl_text(cv, PNL_X, PNL_Y + PN_PIC_Y + 8 * tot, buf, k, PC_WHITE);
             if (name) pnl_text(cv, PNL_X + 8 * (k + 1), PNL_Y + PN_PIC_Y + 8 * tot, name, nn > 9 - k ? 9 - k : nn, PC_WHITE);
             tot++;
+        }
+        if (shown < kinds) {
+            nox_u8 more[12];
+            for (rest = 0; j < NOX_NUNITS; j++) rest += cnt[j];
+            more[0] = PN_PLUS;
+            k = num_glyphs(more + 1, rest);
+            pnl_text(cv, PNL_X, PNL_Y + PN_PIC_Y + 8 * tot, more, k + 1, PC_WHITE);
         }
     } else if (b >= 0) {
         int bk = b_kind[b], total, w2 = 0;

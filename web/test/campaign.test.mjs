@@ -125,7 +125,7 @@ test('the words of a mission: the task in the language, the timetable in order',
   const c = await loadCore();
   const en = c.words(0, wordSlot(WORDS.TASK, 'en'));
   const da = c.words(0, wordSlot(WORDS.TASK, 'da'));
-  assert.match(en, /Raise a hive/);
+  assert.match(en, /hive on dust/);
   assert.notEqual(en, da);
   assert.ok(c.words(0, wordSlot(WORDS.WON, 'en')).length > 0);
   assert.equal(c.words(0, 999), null, 'past the last word');
@@ -318,4 +318,14 @@ test('a mission cannot be started when it is not there', async () => {
   assert.equal(c.mission(99, 1), false);
   assert.ok(c.mission(0, 1));
   assert.equal(c.winner(), null, 'the war goes on: no winner yet');
+});
+
+test('progress: "open all" set in one tab stays when the other tab wins a mission', () => {
+  const s = memoryStorage();
+  const tabA = createProgress(s);
+  const tabB = createProgress(s);            // read before B opened everything
+  tabB.setOpenAll(true);
+  tabA.markWon(0, 0);                        // A saves: its own openAll is still false
+  assert.equal(createProgress(s).openAll, true, '"open all" is kept');
+  assert.equal(createProgress(s).won(0, 0), true, 'and the win too');
 });

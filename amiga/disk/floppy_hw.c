@@ -58,7 +58,7 @@
 #define DMA_EN 0x0200
 #define DSK_EN 0x0010
 #define ADK_SET 0x8000
-#define ADK_MFMPREC 0x0100
+#define ADK_FAST 0x0100             /* ADKCON bit 8: the fast disk clock (the 2 us bit cell); MFM precomp is bit 12 */
 #define ADK_WORDSYNC 0x0400
 #define TRACK_WORDS 0x1900          /* 6400 words: one raw track */
 #define MAX_CYL 85
@@ -171,7 +171,7 @@ static int dma_read(void)
 {
     unsigned long n, pointer = (unsigned long)(size_t)raw;
     CUSTOM(REG_DMACON) = DSK_EN;                              /* the disk DMA off (bit 15 clear) */
-    CUSTOM(REG_ADKCON) = ADK_SET | ADK_MFMPREC | ADK_WORDSYNC;
+    CUSTOM(REG_ADKCON) = ADK_SET | ADK_FAST | ADK_WORDSYNC;
     CUSTOM(REG_DSKSYNC) = 0x4489;
     CUSTOM(REG_DSKPTH) = (unsigned short)(pointer >> 16);
     CUSTOM(REG_DSKPTL) = (unsigned short)pointer;

@@ -110,7 +110,7 @@ static void place(u8 b, u8 on)
 
 static u8 sig_of(u8 kind)
 {
-    return kind == NOX_B_CORE ? (u8)(10 >> NOX_FS) : kind == NOX_B_MAST ? (u8)(8 >> NOX_FS) : 0;
+    return kind == NOX_B_CORE ? SIG_CELLS(10) : kind == NOX_B_MAST ? SIG_CELLS(8) : 0;
 }
 
 static void done(u8 b)
@@ -322,7 +322,7 @@ static void walk(u8 u, u8 x, u8 y, u8 job)
     u_wake[u] = (u8)(g_now + 1);
 }
 
-/* The borer: digs itself in and sends sand home under the ground, from the tiles within 2. */
+/* The borer: loads sand from its own tile or one within 2, and sends it home. It stays where it stands; it does not dig in. */
 static void borer(u8 u)
 {
     u8 x = u_x[u], y = u_y[u], slot = NOX_USLOT(u);
@@ -482,8 +482,9 @@ nox_u8 nox_can_build(nox_u8 kind, nox_u8 x, nox_u8 y)
     t = NOX_TILE(x, y);
     for (j = 0; j < h; j++) {
         for (i = 0; i < w; i++) {
+            /* the ground type is bits 0..2; a mine (bit 3) on sand or dark ground does not make it buildable */
             g = m_ground[t + i];
-            if (m_occ[t + i] || (g & SHUT_WALK) || g == NOX_G_SAND || g == NOX_G_DARK) {
+            if (m_occ[t + i] || (g & SHUT_WALK) || (g & 7) == NOX_G_SAND || (g & 7) == NOX_G_DARK) {
                 return 0;
             }
         }

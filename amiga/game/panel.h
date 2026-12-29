@@ -167,7 +167,7 @@ int pnl_placing(void);                /* the kind being placed, or -1 */
 int pnl_place_ok(int x, int y);
 void pnl_place_size(int *w, int *h);
 
-/* The game's speed and pause: the caller ticks the core speed times a frame (0: paused, no ticks). */
+/* The game's speed and pause: 1, 2 or 4 times the normal tick rate (1x, 2x, 4x; war.c paces the ticks). 0: paused, no ticks. */
 int pnl_speed(void);
 #ifdef NOX_SAVE
 int pnl_running_speed(void);
