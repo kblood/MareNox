@@ -195,13 +195,15 @@ void bld_gone(u8 b)
 }
 
 /* ---- power ---- */
-void power_count(void)
+/* The shortage is decided on the exact balance; the counts for the panel stop at 255. */
+NOX_HIGH void power_count(void)
 {
-    u8 b, k, s;
-    u16 made[2], used[2];          /* exact sums: 24 buildings of up to 127 each fit */
+    u8 b, k, s, n;
+    u16 left[2];                   /* made less used, below 0 with bit 15: 24 buildings of up to 127 each fit */
     signed char p;
     g_power = 0;
-    made[0] = made[1] = used[0] = used[1] = 0;
+    left[0] = left[1] = 0;
+    g_made[0] = g_made[1] = g_used[0] = g_used[1] = 0;
     for (b = 0; b < NOX_BLDS; b++) {
         k = b_kind[b];
         if (k == NOX_NONE || b_left[b]) {
@@ -210,17 +212,18 @@ void power_count(void)
         s = NOX_BSLOT(b);
         p = nox_b_power[k];
         if (p < 0) {
-            used[s] = (u16)(used[s] - p);
+            n = (u8)(g_used[s] - p);
+            g_used[s] = n < g_used[s] ? 255 : n;
         } else if (!(nox_b_solar[k] && NOX_DARK(b_y[b]))) {
-            made[s] = (u16)(made[s] + p);
+            n = (u8)(g_made[s] + p);
+            g_made[s] = n < g_made[s] ? 255 : n;
+        } else {
+            continue;
         }
+        left[s] = (u16)(left[s] + p);
     }
-    for (s = 0; s < 2; s++) {
-        /* the shortage is decided on the exact sums; the stored counts stop at 255 (they no longer wrap) */
-        g_made[s] = (u8)(made[s] > 255 ? 255 : made[s]);
-        g_used[s] = (u8)(used[s] > 255 ? 255 : used[s]);
-        g_lack[s] = used[s] > made[s];
-    }
+    g_lack[0] = (u8)(left[0] >> 15);
+    g_lack[1] = (u8)(left[1] >> 15);
 }
 
 /* ---- the buildings' work: every fourth tick, a quarter of them a tick ---- */
@@ -603,19 +606,14 @@ u8 bld_put(u8 kind, u8 x, u8 y, u8 left)
 nox_u8 nox_put_bld(nox_u8 kind, nox_u8 x, nox_u8 y) { return bld_put(kind, x, y, 0); }
 
 /* A side with every unit number in use can take no unit: the order is refused before anything is paid. */
-static u8 side_room(u8 kind)
+static u8 side_room(u8 slot)
 {
-    u8 slot = slot_of(nox_u_side[kind]), u, end;
-    if (slot == NOX_NONE) {
-        return 0;
-    }
-    u = slot ? NOX_UPS : 0;
-    end = (u8)(u + NOX_UPS);
-    for (; u != end; u++) {
-        if (u_kind[u] == NOX_NONE) {
+    u8 u = slot ? NOX_UPS : 0, n = NOX_UPS;
+    do {
+        if (u_kind[u++] == NOX_NONE) {
             return 1;
         }
-    }
+    } while (--n);
     return 0;
 }
 
@@ -623,7 +621,7 @@ static nox_u8 make_at(nox_u8 bld, nox_u8 kind)
 {
     u8 need;
     if (bld >= NOX_BLDS || kind >= NOX_NUNITS || b_kind[bld] == NOX_NONE || b_left[bld] ||
-        nox_u_made_at[kind] != b_kind[bld] || !side_room(kind)) {
+        nox_u_made_at[kind] != b_kind[bld] || !side_room(NOX_BSLOT(bld))) {
         return 0;
     }
 #ifdef NOX_MISSIONS

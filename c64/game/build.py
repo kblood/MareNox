@@ -291,12 +291,15 @@ def main():
                           "-Oz", "-Wl,-mllvm,-inline-threshold=0",      # 2 KB less and as fast
                           "-I", HERE, *include, "-I", PACK, "-I", ROOT / "core", "-DNOX_MISSIONS", "-DNOX_MISSION_FAR", "-DNOX_SAVE_FIELDS",
                           "-DNOX_COLD=__attribute__((noinline,section(\".cold\")))", "-DNOX_LATE=__attribute__((noinline,section(\".late\")))",
+                          "-DNOX_HIGH=__attribute__((noinline,section(\".high_code\")))",
                           "-DNOX_COLD_DATA=__attribute__((section(\".colddata\")))", "-DNOX_AI_ROM",
                           "-Wl,--no-check-sections,--emit-relocs")
         film = pool.submit(program, "film", entries, FILM / "link.ld", [FILM / "film.c", FILM / "low.s"], "-I", FILM, *include)
         (image, sym), (film_image, film_sym) = war.result(), film.result()
     run(tool("llvm-objcopy"), "-O", "binary", "-j", ".cold", "-j", ".resume", OUT / "marenox.bin.elf", OUT / "cold.bin")
     cold = (OUT / "cold.bin").read_bytes()
+    # the state the AI reads lies inside the image (link.ld, .ai_ram): the copy at the start must bring zeros
+    assert not any(image[sym["__ai_ram_start"] - 0x800:sym["__ai_ram_end"] - 0x800]), "the AI's state is not zero in the image"
     run(tool("llvm-objcopy"), "-O", "binary", "-j", ".late", OUT / "marenox.bin.elf", OUT / "late.bin")
     late = (OUT / "late.bin").read_bytes()
     assert sym["f_dir"] == 0xE000 and sym["s_fog"] == 0xF800, "link.ld: the ways to $EC00, then the late code"

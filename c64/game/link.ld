@@ -49,14 +49,19 @@ SECTIONS {
     INCLUDE text.ld
     INCLUDE rodata.ld
     INCLUDE data.ld
-    .bss (NOLOAD) : {
-        __bss_start = .;
-        /* State read directly by the AI must precede the ROMH window. */
+    /* State read directly by the AI must precede the ROMH window. It lies in the middle of the image, so the image holds its
+       zeros (build.py checks), as the start clears only .bss. */
+    .ai_ram (NOLOAD) : {
+        __ai_ram_start = .;
         *(.bss.a_* .bss.plan_next.have .bss.g_tick .bss.g_side .bss.g_ai .bss.g_alarm .bss.g_alx .bss.g_aly)
         *(.bss.g_btop .bss.g_utop .bss.g_nb .bss.g_sand .bss.g_he4 .bss.c_unit .bss.c_bld)
         *(.bss.g_help .bss.g_hx .bss.g_hy .bss.g_used)
         *(.bss.b_chg)
         __ai_ram_end = .;
+    } > ram
+    .high_code : { *(.high_code) } > ram       /* NOX_HIGH: rules the AI never calls directly, in the RAM under the window */
+    .bss (NOLOAD) : {
+        __bss_start = .;
         *(.bss .bss.* BSS COMMON)
         __bss_end = .;
     } > ram

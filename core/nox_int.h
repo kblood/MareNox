@@ -22,6 +22,11 @@ extern void nox_mark(nox_u8 part);
 #ifndef NOX_LATE
 #define NOX_LATE
 #endif
+/* NOX_HIGH: code the computer player's decisions never call directly. The C64 puts it above $A000, where those decisions,
+ * which run from the cartridge, cannot see it: what they read must lie below. */
+#ifndef NOX_HIGH
+#define NOX_HIGH
+#endif
 
 #define SHUT_AIR 0x40
 #define SHUT_WALK 0x80

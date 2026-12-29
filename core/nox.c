@@ -253,7 +253,7 @@ NOX_COLD nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u
     return 0;
 }
 
-static void units_of(u8 slot)
+NOX_HIGH static void units_of(u8 slot)
 {
     u8 u = slot ? NOX_UPS : 0, end = g_utop[slot], now = g_now;
     u8 left = ACTS;

@@ -510,7 +510,7 @@ NOX_LATE void house_hit(u8 j, u8 end, u8 x, u8 y, u8 w, u8 h, u8 dmg)
 }
 
 /* The big weapons: everything in a rectangle, whoever it belongs to. */
-NOX_LATE void area_hit(u8 x, u8 y, u8 w, u8 h, u8 dmg)
+NOX_HIGH void area_hit(u8 x, u8 y, u8 w, u8 h, u8 dmg)
 {
     u8 j;
     for (j = 0; j < NOX_UNITS; j++) {
