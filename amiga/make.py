@@ -578,6 +578,7 @@ def war_input_orders():
 
 
 TELL_STATE, TELL_LANG, TELL_BUSY = 60, 61, 62     # bench/tell.h
+TELL_LEAVE = 88                       # the leave box: 1 shown, 2 Leave, 3 Go on, 4 Esc (bench/tell.h)
 STATES = {"loading": 1, "title": 2, "sides": 3, "missions": 4, "story": 5, "goal": 6, "war": 7, "won": 8, "lost": 9,
           "free": 10, "freewar": 11, "help": 12, "nomem": 13, "intro": 14, "task": 15, "end": 16}
 WAIT_STATE = 6000                  # pictures a wait may take for a state or a file (2 minutes at 50 a second)
@@ -636,7 +637,8 @@ def campaign_orders():
             + press("44") + shot("next_task", 2, "task")
             + press("44") + shot("next_goal", 2, "goal")
             + press("44") + shot("next_war", 1, "war")
-            + press("45") + press("4C") + press("44") + shot("missions_again", 6, "missions")  # Esc, Up, Return: Leave; the won mark
+            + press("45") + "told %d 1 6000\n" % TELL_LEAVE + press("4C") + press("44")
+            + "told %d 2 6000\n" % TELL_LEAVE + shot("missions_again", 6, "missions")  # Esc, Up, Return: Leave; the won mark
             + press("45") + shot("sides_again", 6, "sides")
             + press("45") + shot("title_again", 10, "title")
             + press("4D") + press("44") + shot("free", 6, "free")   # the free war's menu
@@ -650,7 +652,9 @@ def warui_run(tag, lang):
     war again. F2 is the test's win: the end box, Down and Return (To missions), the win's scene, then Esc twice to the title.
     Amiga codes: T 14, Esc 45, Return 44, Down 4D, Up 4C, F1 50, F2 51. Language: tag 'en' or 'da' (in the picture names)."""
     text = press("4C") * 3 if lang else ""          # from the Lang row (Down three times) back to the Campaign row
-    for state in ("sides", "missions", "intro", "story", "task", "goal", "war"):
+    # the intro plays once, with the first mission of the run: the Danish pass goes from the missions to the story
+    states = ("sides", "missions") + (() if lang else ("intro",)) + ("story", "task", "goal", "war")
+    for state in states:
         text += press("44") + wait_state(state)
     text += press("14") + shot("say-" + tag, 2, "war")
     text += press("45") + shot("leave-" + tag, 2, "war")

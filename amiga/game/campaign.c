@@ -143,6 +143,7 @@ static int leave_box(void)
     static nox_u8 head[40], leave[40], go[32];
     struct box_text lines[1];
     struct box_row rows[2];
+    int pick;
     lines[0].s = head;
     lines[0].n = word_plain(head, sizeof head, AW_LEAVE_HEAD);
     lines[0].colour = PC_CYAN2;
@@ -152,7 +153,10 @@ static int leave_box(void)
     rows[1].s = go;
     rows[1].n = word_plain(go, sizeof go, AW_M_GO_ON);
     rows[1].ok = 1;
-    return box_show(lines, 1, rows, 2, 1) == 0;
+    told[TELL_LEAVE] = 1;
+    pick = box_show(lines, 1, rows, 2, 1);
+    told[TELL_LEAVE] = pick == 0 ? 2 : pick == 1 ? 3 : 4;
+    return pick == 0;
 }
 
 /* The end of a war, in a box over the map: Victory or Defeat, the time used, the units made and lost; a lost war gives the
