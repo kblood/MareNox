@@ -546,9 +546,13 @@ int plat_start(int argc, char **argv)
     return 0;
 }
 
-void plat_alert(const char *text)     /* the DOS program has a console: the message is printed */
+void plat_alert(const char *text)     /* a message at the start: text mode, the message, and a key to go on */
 {
+    union REGS r;
+    if (inited) plat_end();           /* graphics mode and the handlers go first, so the message is not wiped */
     printf("%s\n", text);
+    r.x.eax = 0;                       /* the BIOS keyboard: wait for a key (the handler is back by now) */
+    int386(0x16, &r, &r);
 }
 
 void plat_end(void)
