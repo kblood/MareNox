@@ -581,11 +581,28 @@ u8 bld_put(u8 kind, u8 x, u8 y, u8 left)
 
 nox_u8 nox_put_bld(nox_u8 kind, nox_u8 x, nox_u8 y) { return bld_put(kind, x, y, 0); }
 
+/* A side with every unit number in use can take no unit: the order is refused before anything is paid. */
+static u8 side_room(u8 kind)
+{
+    u8 slot = slot_of(nox_u_side[kind]), u, end;
+    if (slot == NOX_NONE) {
+        return 0;
+    }
+    u = slot ? NOX_UPS : 0;
+    end = (u8)(u + NOX_UPS);
+    for (; u != end; u++) {
+        if (u_kind[u] == NOX_NONE) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static nox_u8 make_at(nox_u8 bld, nox_u8 kind)
 {
     u8 need;
     if (bld >= NOX_BLDS || kind >= NOX_NUNITS || b_kind[bld] == NOX_NONE || b_left[bld] ||
-        nox_u_made_at[kind] != b_kind[bld]) {
+        nox_u_made_at[kind] != b_kind[bld] || !side_room(kind)) {
         return 0;
     }
 #ifdef NOX_MISSIONS

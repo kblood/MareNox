@@ -472,6 +472,14 @@ static void repairs(void)
     rule("and comes out when there is room, without a second price", c_unit[NOX_U_SPARK] == 2 && b_qn[p] == 0 &&
          g_sand[0] == 1000 - nox_u_sand[NOX_U_SPARK]);
 
+    /* a side with every unit number in use takes no order, and no sand is paid */
+    fresh(0, 1, 0);
+    p = nox_put_bld(NOX_B_FOUNDRY, 12, 12);
+    for (i = 0; i < NOX_UPS; i++) unit_put(0, NOX_U_HAULER, (u8)(2 + i % 28), (u8)(26 + i / 28));
+    g_sand[0] = 1000;
+    rule("a side with no unit number left takes no order and no sand",
+         nox_make(p, NOX_U_SPARK) == 0 && g_sand[0] == 1000 && b_qn[p] == 0);
+
     /* the checksum sees the call for help, the alarms and the computer's flags */
     fresh(1, 0, 0);
     s0 = (u16)nox_checksum();
