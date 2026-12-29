@@ -9,6 +9,9 @@
   - at least 9 of 10 computer games on the PC have a winner within 33 minutes, and each side wins a fifth or more against each other;
   - attack orders (attack.c): every unit that hits buildings shoots within a minute at each enemy building, from eight sides;
   - the goal for a view (goal.c): an "at" goal named at once, a "gone" goal only where it was seen;
+  - orders for things that do not exist (junk.py, junk.c): a million calls; the refused ones (an order above the last, a goal on the
+    wall, a level or a kind or a target that does not exist) change no checksum, the same on the PC and as WebAssembly, no fault
+    under the sanitizers;
   - saved games (save.c, -DNOX_SAVE): every round trip gives the same checksums, every damaged file is refused, on the PC (also with
     the address and undefined-behaviour sanitizers, when clang has them, and with a file read by a second process) and on the 6502.
 
@@ -111,22 +114,33 @@ def missions(_):
     return ok, "missions: %d, checksums %s, words %s" % (a.count(" ends "), "same" if same else "DIFFER\n%s\n%s" % (a[-300:], b[-300:]), "ok" if words else "FAIL")
 
 
+def junk(_):
+    """A million orders for things that do not exist (junk.py): no fault, nothing changed by a refused call, the same on the PC and as WebAssembly."""
+    code, out = sh([sys.executable, os.path.join(HERE, "junk.py")], limit=900)
+    text = re.sub(r"^(ok|FAIL)\s+", "", out.strip())
+    return code == 0, text or "junk orders: FAILED"
+
+
 def games(exe, seeds):
     jobs = [(a, b, m, s) for a in range(3) for b in range(3) if a != b for m in range(8) for s in range(1, seeds + 1)]
     with ThreadPoolExecutor(8) as pool:
         res = list(pool.map(lambda j: sh([exe, *map(str, j), "20000"])[1].strip().splitlines()[-1], jobs))
-    wins, open_, length = {}, 0, []
+    wins, open_, draws, length = {}, 0, 0, []
     for (a, b, _, _), line in zip(jobs, res):
         w = re.search(r": (\w+) at (\d+)", line)
         if w.group(1) == "none":
             open_ += 1
             continue
+        if w.group(1) == "draw":
+            draws += 1
+            length.append(int(w.group(2)))
+            continue
         length.append(int(w.group(2)))
         win = a if w.group(1) == "first" else b
         key = tuple(sorted((a, b)))
         wins.setdefault(key, {a: 0, b: 0})[win] += 1
-    text = "computer games: %d, without a winner: %d, minutes: %.1f to %.1f" % (
-        len(jobs), open_, min(length or [0]) / 600, max(length or [0]) / 600)
+    text = "computer games: %d, without a winner: %d, draws: %d, minutes: %.1f to %.1f" % (
+        len(jobs), open_, draws, min(length or [0]) / 600, max(length or [0]) / 600)
     for (a, b), w in sorted(wins.items()):
         text += "\n     %s %d - %d %s" % (SIDES[a], w[a], w[b], SIDES[b])
     fair = all(min(w.values()) * 5 >= sum(w.values()) for w in wins.values()) and len(wins) == 3
@@ -215,6 +229,7 @@ def main():
         jobs.append(pool.submit(attacks, 0))
         jobs.append(pool.submit(goal, 0))
         jobs.append(pool.submit(saves, 0))
+        jobs.append(pool.submit(junk, 0))
         res = [j.result() for j in jobs]
     for ok, text in res:
         print("ok  " if ok else "FAIL", text)

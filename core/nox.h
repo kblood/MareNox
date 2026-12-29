@@ -35,7 +35,8 @@
 #define NOX_QUEUE 3                       /* packs a building can have waiting */
 #define NOX_EVENTS 48                     /* events kept for the view, a tick */
 
-#define NOX_NONE 0xFF
+#define NOX_NONE 0xFF                     /* no winner yet; no unit, building or side */
+#define NOX_DRAW 0xFE                     /* the winner of a war both sides lost its last building in, the same tick: a draw. In a mission a draw is a loss */
 #define NOX_BLD 0x80                      /* a target or an occupant with this bit is a building */
 
 /* ---- orders ---- */
@@ -67,7 +68,7 @@ nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u8 front, 
 void nox_tick(void);                      /* a tenth of a second */
 nox_u16 nox_ticks(void);
 nox_u16 nox_checksum(void);
-nox_u8 nox_winner(void);                  /* a side, or NOX_NONE while the war goes on */
+nox_u8 nox_winner(void);                  /* a side, NOX_DRAW for a draw, or NOX_NONE while the war goes on */
 nox_u8 nox_goal(nox_u8 *x, nox_u8 *y);     /* a mission's goal for a view: its tile in *x, *y and the radius 2 (0: none, nothing set) */
 
 /* ---- set up a mission: free and at once ---- */
@@ -75,19 +76,21 @@ nox_u8 nox_put_unit(nox_u8 kind, nox_u8 x, nox_u8 y);
 nox_u8 nox_put_bld(nox_u8 kind, nox_u8 x, nox_u8 y);
 
 /* ---- what a player does ---- */
+/* Refused (nothing happens): an unit that is not there or is under or flying, an order above NOX_ATTACK, a goal off the inner tiles
+ * (the wall, the outermost ring, is never a goal; NOX_STOP needs none). */
 void nox_order(nox_u8 unit, nox_u8 order, nox_u8 x, nox_u8 y);
-void nox_hit(nox_u8 unit, nox_u8 target);                          /* attack this one, wherever it goes */
+void nox_hit(nox_u8 unit, nox_u8 target);                          /* attack this one, wherever it goes; refused for a target that does not exist */
 /* Orders with more in them. Remnant units sent to a shaft of their own go in at the nearest one and come up there, when that is
  * quicker. A mole digs straight there under everything; a hopper sent more than 3 tiles flies when it is rested; both take
  * along up to 2 who stand beside them with the same order (a mole riders, oxen, throwers, a hopper troopers). A rider sent to
  * the tile it stands on lays a mine, 2 in its life. Troopers and oxen sent with NOX_ATTACK to a boulder break it. */
-nox_u8 nox_can_build(nox_u8 kind, nox_u8 x, nox_u8 y);             /* ground, reach and what it needs; not the price */
+nox_u8 nox_can_build(nox_u8 kind, nox_u8 x, nox_u8 y);             /* ground, reach and what it needs; not the price; 0 for a kind that does not exist */
 nox_u8 nox_build(nox_u8 kind, nox_u8 x, nox_u8 y);                 /* the building's number or NOX_NONE */
 nox_u8 nox_make(nox_u8 bld, nox_u8 kind);                          /* 1 when queued and paid */
 void nox_field(nox_u8 bld, nox_u8 x, nox_u8 y);                    /* where a hive or refinery gathers */
 nox_u8 nox_fire(nox_u8 bld, nox_u8 x, nox_u8 y);                   /* the big weapon; 1 when it is on its way */
 void nox_computer(nox_u8 slot);                                    /* the computer plays this slot */
-void nox_level(nox_u8 slot, nox_u8 level);                         /* how well: 0 easy, 1 normal (after every start), 2 hard; ai.c has the numbers */
+void nox_level(nox_u8 slot, nox_u8 level);                         /* how well: 0 easy, 1 normal (after every start), 2 hard; ai.c has the numbers; another level is refused */
 #ifdef NOX_TUNE
 void nox_tune(nox_u8 i, nox_u16 v);                            /* test build: one number of the levels' table, see ai.c */
 #endif

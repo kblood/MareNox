@@ -653,9 +653,10 @@ static int end_screen(Fight *f, int res, int watch, int idx, int give)
     u8 ok[8];
     u32 secs = war_ticks / 10;
     int n = 0, r, m, k, out = res != WAR_WON && !watch && idx >= 0;
+    int draw = !watch && idx < 0 && nox_winner() == NOX_DRAW;     /* a free war that both sides lost in one tick; a mission's draw is a defeat */
     if (res == WAR_WON) tune_now(side_tune(f->side, "victory"));
     else tune_now("defeat");
-    head = watch ? word(W_M_OVER) : res == WAR_WON ? word(W_M_VICTORY) : word(W_M_DEFEAT);
+    head = watch ? word(W_M_OVER) : res == WAR_WON ? word(W_M_VICTORY) : draw ? word(W_M_DRAW) : word(W_M_DEFEAT);
     sprintf(t_time, word(W_M_TIME), (int)(secs / 60), (int)(secs % 60));
     sprintf(t_made, word(W_M_MADE), f->made);
     sprintf(t_lost, word(W_M_LOST), f->lost);
@@ -666,6 +667,7 @@ static int end_screen(Fight *f, int res, int watch, int idx, int give)
         sprintf(t_next, word(W_M_NEXT_MISSION), idx % 6 + 2);
         rows[n] = t_next, ok[n++] = 2;
     }
+    if (draw) rows[n] = word(W_M_DRAW_LINE), ok[n++] = 2;
     if (res != WAR_WON && !watch) {                  /* a lost free war gives its reason too (the words of a mission have none) */
         m = lost_reasons(f->side, idx, give, t_why, why);   /* the one reason that happened */
         for (k = 0; k < m; k++) rows[n] = why[k], ok[n++] = 2;
