@@ -298,6 +298,13 @@ def war(war_out):
         grounds.append(planes_of(rows, 1))            # planes and mask: boulder's mask is the overlay's
         dimmed = [[(v, dim[i] if v else 0) for v, i in row] for row in rows]
         dims.append(planes_of(dimmed, 1)[0])          # the fog's picture of the ground (boulder: of its overlay)
+    # the wall under a building (pc/view.c's S_WALL): 16 frames by the neighbours that hold the same building, 4 a row of 32 x 32
+    # cells of the sheet. No dim picture for the fog: the chip memory of the A1200 has no room for it (war.c draws it in sight).
+    walls = []
+    wall_sheet = Image.open(ART / "ground" / "fine" / "wall.png").convert("RGBA")
+    for f in range(16):
+        rows = cell_rect(wall_sheet, (f % 4) * 32, (f // 4) * 32, 16, 16, pal, report, "wall")
+        walls.append(planes_of(rows, 1))
     units_p, units_m = [], []
     for name in UNIT_ORDER:
         side = side_of_unit(UNIT_ORDER.index(name))
@@ -361,6 +368,11 @@ def war(war_out):
     lines.append(emit_flat("ground_planes", "[7][5][16]", [v for g in gp for pl in g for v in pl]))
     lines.append(emit_flat("ground_mask", "[7][16]", [v for m in gm for v in m]))
     lines.append(emit_flat("ground_dim", "[7][5][16]", [v for d in dims for pl in d for v in pl]))
+    wp = [w[0] for w in walls]
+    wm = [w[1] for w in walls]
+    lines.append("/* walls: 16 frames by the neighbours (war.c wall_frame): planes [frame][plane][16], mask [frame][16] */")
+    lines.append(emit_flat("wall_planes", "[16][5][16]", [v for w in wp for pl in w for v in pl]))
+    lines.append(emit_flat("wall_mask", "[16][16]", [v for m in wm for v in m]))
     lines.append("/* units: [kind][direction][move a or b] (planes: five of 16 words; mask: 16 words) */")
     lines.append(emit_file("unit_planes", "[%d][8][2][5][16]" % len(units_p),
                            [v for u in units_p for d in u for f in d for pl in f for v in pl]))
