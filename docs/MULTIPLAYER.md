@@ -207,6 +207,21 @@ program is held at 150 MB by its service file. The relay cannot see whether byte
 **The relay keeps nothing about people.** No names, no accounts, no chat in the first version. It writes only: a room was made, a war began, ended, and why. Addresses are in memory
 for the limits and are forgotten after an hour. Apache writes its usual log with addresses and times, as for every page there; the room code is never in it.
 
+### A second kind of room, for Salt & Glow
+
+Our other war game, Salt & Glow (RtsBevy), plans its own multiplayer (`docs/MULTIPLAYER.md` there) and can use the same relay. It works in another way: one of the players is the host, puts all
+orders in one row and can send the whole war to somebody who comes back. So it needs less from the relay, and nothing above changes for Mare Nox:
+
+- The `hello` gets one more number at its end: which game it is (Mare Nox 0, also when it is missing). One game cannot join the other's room.
+- A room of this kind has one host and up to three guests. When the host leaves, it ends.
+- One more message each way, `pass` (message 8 to the relay, 136 from it): a seat (1 byte), then bytes. A guest's go to the host whatever seat it names; the host's go to the seat named, or to all.
+  There is no `start`, no `bundle`, no journal and no closing of seats; the relay keeps nothing of what it passes on.
+- Its own limits in place of those for messages and bytes above: 16 KB a message, all of it counted, and the game cuts what is bigger; 16 KB a second for a guest; for the host 64 KB a second, and
+  256 KB at once now and then, because a whole war is 13 to 67 KB packed (*measured*). What a slow receiver has not taken yet is memory of ours: above 256 KB its line is closed, and all lines
+  together get 60 MB. With the 40 MB of Mare Nox's orders that stays under the 150 MB.
+
+Built first for whichever of the two games comes first; the room codes, the limits for an address, the service file and Apache's two lines are the same work for both.
+
 If the relay is started again, also for a new version, the rooms are gone and the games say so. That is all right for now; it is started again only when nobody plays, or in an emergency.
 
 ## What changes in the core
@@ -334,7 +349,7 @@ start at once. G waits until D and E work.
 ## For the owner to decide
 
 1. **Shall it be built**, after 0.2 is finished?
-2. **The relay on the web server:** a small program that runs all the time, and two lines in Apache's setup.
+2. **The relay on the web server:** a small program that runs all the time, and two lines in Apache's setup. Salt & Glow would use the same one.
 3. **Fog that can be cheated:** all right between friends? The other way is a server that runs the war and hides things: far more work, and DOS, Amiga and cables fall out.
 4. **Which first,** if not both at once: one against one, or two against the computer?
 5. **The C64:** is two at one machine worth the memory it takes from something else?
