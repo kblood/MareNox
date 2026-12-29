@@ -22,7 +22,7 @@ every machine; `nox_checksum()` tells it. A tick is a tenth of a second. `nox.h`
 
 See a game: `core/built/game.exe 0 1 0 1 20000 500` (sides 0 Quorum, 1 Mandate, 2 Remnant; map; seed; most ticks; a line every 500).
 
-Levels: `nox_level(slot, 0..2)` after the start. Easy looks an eighth as often, pays 3 eighths of the sand a load brings home (and its Remnant diggers dig at a third of normal's pace), and its waves stop growing at 7 fighters (normal 15). Normal pays 7 eighths on the Quorum and 8 on the Mandate and the Remnant, and its first wave waits 4 minutes (easy 6 minutes, hard 2: `FIRSTT`, 16 ticks a step). Hard starts its waves at 3, its big weapon takes the first building on its list, and it pays what normal pays (its diggers keep normal's pace). The table is at the top of `ai.c`, by level and side. `test/levels.c` plays them.
+Levels: `nox_level(slot, 0..2)` after the start. Easy looks an eighth as often, pays 2 eighths of the sand a load brings home on every side, its Remnant diggers dig at a third of normal's pace (26 ticks a grain, normal 8), and its waves stop growing at 7 fighters (normal and hard 15). Against a human, the first wave waits 6.8 minutes on easy, 3.2 on normal and 2 on hard (`FIRSTT`, 16 ticks a step). Normal pays 7 eighths on the Quorum and 8 on the Mandate and the Remnant, and its computer also sends the first wave with 12 fighters from 3 minutes. Hard pays 8 eighths on every side and starts its waves at 3; it favours seen, weakened buildings. The computer's big weapons fire at seen buildings at every level; normal and hard also send moles and whispers through shafts, and every level lays mines. The table is at the top of `ai.c`, by level and side. `test/levels.c` plays the levels against one another.
 
 ## How it stays cheap
 - **Nothing happens, nothing costs.** A unit has a wake time (`u_wake`); the tick only compares a byte. At most 6 units of a side act in one
@@ -98,5 +98,4 @@ rows (`nox_save_mission`); the rows are not in the file. `test/save.c` plays the
   The draw's decision is a plain statement in `nox_tick`: moving it to a helper marked `NOX_LATE` overflowed the `.late` section.
 
 ## Not in the core yet
-Boulders that block the view, the kettle's use of helium, a watcher that shows mines. The computer player does not dig, tunnel or
-fire the hammer on purpose; it lays mines.
+Boulders that block the view, the kettle's use of helium, a watcher that shows mines.

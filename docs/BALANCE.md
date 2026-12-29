@@ -981,3 +981,117 @@ The goal of remnant-6 (35 to 70 %) is older than the lane's 60 % or more; at 81 
 - `python c64/game/build.py`: "64 of 64 banks", exit 0. `python c64/game/test.py rules mission`: "all well", exit 0.
 - Pictures: the won box of both changed missions was looked at (the words above). The pictures do not show the number of troopers;
   the counts are proven by the simulator only.
+
+## Round 10 (2026-12-29, lane levels): easy and normal, measured on the made-up people
+
+### The premise did not reproduce
+
+The brief said an ordinary person wins 73 % against Normal. It does not, on any seed set we measured. The table as it stood before this
+round (same games, `core/test/person.py`, 3 x 3 x 6 x 8 games per seed) gave:
+
+| seeds | ordinary vs normal | beginner vs easy | ordinary vs hard |
+|---|---|---|---|
+| 1-4 (4 seeds) | 65.6 % | 80.7 % | |
+| 301-304 (4 seeds) | 54.2 % | 67.7 % | |
+| 401-416 (16 seeds) | 57.2 % | 78.5 % | 19.4 % |
+| 601-616 (16 seeds) | 56.9 % | 80.6 % | 21.9 % |
+| 701-716 (16 seeds) | 61.6 % | | |
+
+The table was not forced to 73 %. The target used instead is the brief's band: an ordinary person 45 to 65 % overall against Normal.
+
+The computer against itself (normal against normal, 8 maps, 768 games a set), the largest share of one side in a pair, limit 62 %:
+601: 61.5; 701: 61.5; 801: 65.1 (over the limit); 901: 62.0.
+
+### What changed
+
+| number | before | after | in minutes (10 ticks a second) |
+|---|---|---|---|
+| PAY easy, Q M R | 3 3 3 | 2 2 2 | |
+| DIG easy | 21 | 26 | |
+| FIRSTT easy | 225 | 255 | 6.0 to 6.8 |
+| PAY normal, Q M R | 7 7 8 | 7 6 8 | |
+| FIRSTT normal | 150 | 120 | 4.0 to 3.2 |
+
+Not changed: PAY hard, DIG normal and hard, MAXW, FIRSTW, FIRSTT hard. `core/ai.c` (header comment and table) and `core/README.md` carry the new
+numbers. `core/test/person.py` and `balance/levels_sweep.py` had docstrings that still named an `inc=` tune format; `person.c` reads only `t=`.
+The docstrings now say `t=` and the order of the 21 numbers (PAY easy Q M R, PAY normal, PAY hard, DIG E N H, MAXW E N H, FIRSTW E N H,
+FIRSTT E N H).
+
+### Easy: one lever at a time, beginner against easy, seeds 401-416
+
+| change (from the table as built) | beginner vs easy |
+|---|---|
+| as built | 78.5 % |
+| PAY easy 2 | 81.4 % |
+| FIRSTT easy 255 | 77.6 % |
+| MAXW easy 5 | 78.6 % |
+| DIG easy 26 | 82.3 % |
+| PAY easy 2, DIG easy 26, FIRSTT easy 255 (kept) | 84.6 % |
+
+MAXW easy was not kept: it did not help, and the table keeps its value of 7. The easy changes do not touch Normal or Hard (checked: the
+normal and hard cells on 601-616 are the same as before).
+
+### Normal: the levers, and why the table is where it is
+
+- Quorum's PAY at 6 and at 7 give identical games. A Quorum load is about 5 to 6 sand, so a PAY of 6 or 7 pays the same. PAY 8 for
+  Quorum overshoots: Quorum against Remnant gives 75.8 % for Quorum (over the 62 % limit) on seeds 901-916.
+- DIG normal 9 instead of 8 overshoots: Quorum against Remnant 64.3 % for Quorum (over the limit, with PAY 7 6 8).
+- MAXW normal (11 or 20 as tried) and FIRSTW normal (3 or 8 as tried) had no useful effect on the people or the computer.
+- FIRSTT normal changes only the games against a person. Against the computer it does nothing: with PAY 7 6 8, FIRSTT 120 and 150 give the
+  same computer-against-computer games. FIRSTT 150 with PAY 7 6 8 gives ordinary against normal 64.2 %, with Remnant as the person's side
+  against Mandate at 86.7 % (over the 80 % limit). FIRSTT 120 brings that to 60.9 %. FIRSTT 100 gives 50.4 % (34 to 70 by pair).
+- Chosen: PAY normal 7 6 8 and FIRSTT normal 120. On seeds 901-916 the ordinary person against normal was 55.5 % (39 to 71 by pair): QM 71.1,
+  QR 49.2, MQ 39.1, MR 52.3, RQ 60.2, RM 60.9.
+
+### Final figures, seeds 1001-1016 (16 seeds, 128 games a pair, 768 games a cell)
+
+These seeds were not used for tuning. The table is the committed one (the tune string was empty). Pairs are person's side first.
+
+| matchup | result | brief or repo target | |
+|---|---|---|---|
+| beginner vs easy | 82.3 % (632 of 768); pairs QM 88.3, QR 85.2, MQ 66.4, MR 55.5, RQ 100, RM 98.4 | newcomer at least 75 % | met |
+| ordinary vs easy | 97.8 % (751 of 768) | 90 to 100 % | met |
+| ordinary vs normal | 53.0 % (407 of 768); pairs QM 73.4, QR 43.0, MQ 33.6, MR 64.1, RQ 43.8, RM 60.2 | 45 to 65 % overall, each pair 30 to 80 % | met |
+| ordinary vs hard | 16.9 % (130 of 768) | hard clearly harder than normal | met (normal 53.0 % against hard 16.9 %) |
+| good vs normal | 66.4 % (510 of 768) | 65 to 100 % | met |
+| good vs hard | 29.4 % (226 of 768) | 40 to 70 % | not met, unchanged from before (27 to 36 % as built on the sets measured) |
+| beginner vs normal | 25.9 % (199 of 768) | | |
+| beginner vs hard | 9.4 % (72 of 768) | | |
+
+No winner: 248 of 6912 person games (3.6 %), 13 of 768 computer-against-computer games.
+
+Computer against computer, normal against normal, seeds 1001-1016: Quorum against Mandate 51.2 / 48.8; Quorum against Remnant 56.5 / 43.5;
+Mandate against Remnant 43.1 / 56.9. Largest share 56.9 %, limit 62 %. Median game 8.3 minutes. The same table on other sets: 601: 59.7;
+801: 61.4; 901: 60.8.
+
+Spread between seed sets, the same table: beginner against easy 82.3 (1001-1016) and 84.6 (401-416, the combination above); ordinary
+against normal 53.0 (1001-1016) and 55.5 (901-916). With 128 games a pair, expect a few points of movement between sets.
+
+### Checks (2026-12-29, lane levels)
+
+- `python core/test/run.py` (through a 3-process gate, see below): exit 0. "ok   rules on the PC: 46 hold"; "ok   rules on the 6502: 46 hold";
+  fight checksums same, mean 61806 cycles a tick (limit 62000); walk mean 61594 (limit 62000); game mean 18042 cycles a tick (limit 20000,
+  worst 68262); "ok   missions: 18, checksums same, words ok"; "ok   computer games: 144, without a winner: 5, minutes: 3.8 to 32.5";
+  "ok   levels, 384 games each: hard beats normal in 83 of 100 (at least 60); normal beats easy in 98 of 100 (at least 75)";
+  "ok   attack orders: 12261 runs, 12261 hit"; "ok   goal: 10 ok"; "ok   computer choices: 20 hold, 20 with the cartridge's calls";
+  "ok   saved games": PC 42 cases, 0 wrong; 6502 8 cases, 0 wrong.
+- `python core/missions.py test` (through the gate): exit 0, 18 of 18 `ok`; each played mission won in all five seeds except quorum-5
+  (4 of 5, the seed that lost at 472 s). The first run crashed in a child process on a Windows DLL rename (`os.replace` into `core/built`):
+  the library's name is a hash of the core sources and a comment edit to `core/ai.c` changed it during that run. Run again on the final
+  source, it passed. No mission has `computer = true` (`mission.c` calls `nox_computer(1)` only with that flag), so the level table does not
+  reach the missions.
+- `python c64/game/build.py`: "64 of 64 banks", exit 0.
+- `python c64/game/save_test.py`: "all well", exit 0.
+- `python c64/game/test.py`: exit 1. 25 parts; 24 end "all well". The one FAIL is the rich part at normal: "FAIL normal: at most 36 units, 0 more than the 36 at the start; never under 8.5 ticks a second of 10". The check wants normal to grow its armies by 30 beyond the 36 it starts with; here they fall to 18 units by 100 s, and the run stops between 100 and 190 s (the tick counter drops) before they grow. The pace part passes (8.5 against 8). The same part run on a copy of HEAD (`git archive HEAD`, the table as it was: PAY normal 7 7 8, FIRSTT normal 150) prints the same line, the same numbers (18 units, 7 buildings at 100 s) and the same one fault. So this failure predates the round and the new table does not change it. It is not fixed here and the test is not weakened (see open items).
+
+### Open items
+
+- Good against hard is 29.4 % against the repo target of 40 to 70 %. It was 27 to 36 % as built and is not part of this round's brief.
+- Computer against computer on 801 gives 61.4 % for the leading side. That is inside 62 % but the margin is 0.6.
+- Beginner against easy, pair Mandate against Remnant: 55.5 %, the lowest pair of the easy cells.
+- `core/test/run.py` starts up to about 20 processes, `c64/game/test.py` and `c64/game/build.py` also start several, and `core/missions.py test`
+  uses 8. Those were run through a 3-process gate. `balance/levels_sweep.py` and `core/test/person.py` each use 8 workers and were not changed
+  here (only their docstrings); the sweeps for this round used a 3-worker copy kept outside the repo.
+- FIRSTT is a byte table, so 255 (6.8 minutes) is the longest easy wait possible without widening the type.
+- `python c64/game/test.py`, rich part, normal: the growth check (30 units beyond the start) fails on HEAD as well as on this round's table.
+  Left as it is: it needs a decision on the rich check or on the normal army in the two-computer demo, not a change to the level table.

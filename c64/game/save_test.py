@@ -3,7 +3,7 @@
 import struct
 import zlib
 
-from test import FIRE, GUARD, NONE, OUT, PICTURE, Player, check, FAULTS, poke
+from test import FIRE, GUARD, NONE, OUT, PICTURE, Player, check, FAULTS, poke, seed_armies
 
 SIDE = ("Quorum", "Mandate", "Remnant")
 PAL_HZ = 50 * PICTURE
@@ -264,6 +264,7 @@ def rich_war():
     p.menu(1)
     p.m.frames(50)
     poke(p, "g_ai", 0, 1)
+    seed_armies(p)
     for _ in range(90):
         for i in (0, 1):
             for name, value in (("g_sand", 3000), ("g_he4", 2000)):

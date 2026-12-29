@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Made-up people against the computer: python core/test/person.py [--seeds N] [--tune "inc=3,8,14"]
+"""Made-up people against the computer: python core/test/person.py [--seeds N] [--tune "t=21 numbers, in the order of the table in core/ai.c"]
 
 core/test/person.c plays slot 0 through the core's orders and fog (beginner, ordinary, good); the computer plays slot 1 at easy,
 normal and hard. Each game has its own person, drawn from its seed (looks, fighters it gathers, chances: see person.c, persona). Every kind against every level, all six pairs of sides, eight maps, N seeds (default 2): 3 x 3 x 6 x 8 x 2 = 864 games

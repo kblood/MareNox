@@ -67,9 +67,18 @@ So everybody has hours of strength, sees them coming and plans for them.
 
 ## The big weapon
 One each, dear, seen by the enemy when it is ready. It wounds a base; it does not end the game.
-- **Burning glass** (Quorum): sunlight on 3 x 3 tiles for 4 seconds. Glass and target must both lie in the sun.
-- **Mass driver** (Mandate): throws rock across the whole map; every throw costs 100 sand that is not built with.
-- **Deep Hammer** (Remnant): a quake along a line of 8 tiles from a shaft; 120 to each enemy building on the line, once. Units are not hit.
+- **Burning glass** (Quorum): sunlight on 3 x 3 tiles for 4 seconds. Glass and target must both lie in the sun. The aim shows for those 4 seconds.
+- **Mass driver** (Mandate): throws rock across the whole map; every throw costs 100 sand that is not built with. It strikes at once, with no aim shown.
+- **Deep Hammer** (Remnant): a quake along a line of 8 tiles from a shaft; 120 to each enemy building on the line, once. Units are not hit. It strikes at once, with no aim shown.
+
+## The computer player
+
+Easy gathers sand slowly and waits longer to send smaller waves. Normal and Hard send reserves to help collectors under fire.
+Quorum keeps its waves together and sends relays behind them. Mandate uses rested hoppers to carry nearby troopers and orders
+troopers to clear boulders on the march. Remnant uses forward shafts, moles, mines and whispers. Hard attacks sooner and favours
+visible, damaged buildings without guns. When none is in sight, a wave on any level may still go at an enemy building the computer has
+not seen: an open decision (docs/BALANCE.md, Round 7). The computer's turret houses, on every level, are placed towards the enemy's
+main building whether it is in sight or not. At every level a big weapon waits for an enemy building to come into sight.
 
 ## How a mission ends
 A mission's win is a list of conditions that must all hold (`core/mission.h`: things gone, a unit at a place, a place free of enemies, houses built, helium or sand banked, no houses or no fighters left for a side, a time that passes). Every mission says its goal in one sentence. The shadow is not a win condition.

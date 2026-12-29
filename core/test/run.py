@@ -7,6 +7,7 @@
   - cycles a tick on the 6502 stay under the limits below;
   - the hard computer beats the normal one in 60 of 100 games or more, the normal one the easy one in 75;
   - at least 9 of 10 computer games on the PC have a winner within 33 minutes, and each side wins a fifth or more against each other;
+  - the computer's choices (ai.c, test/ai.c) hold on the PC, and built as the cartridge builds them (-DNOX_AI_ROM, test/ai_rom_host.c);
   - attack orders (attack.c): every unit that hits buildings shoots within a minute at each enemy building, from eight sides;
   - the goal for a view (goal.c): an "at" goal named at once, a "gone" goal only where it was seen;
   - orders for things that do not exist (junk.py, junk.c): a million calls; the refused ones (an order above the last, a goal on the
@@ -103,6 +104,19 @@ def goal(_):
     return ok, "goal: " + ("10 ok" if ok else "FAILED\n" + out[-400:])
 
 
+def computer(_):
+    """The computer's choices (test/ai.c) on the PC, and built as the cartridge builds it (-DNOX_AI_ROM, the calls of test/ai_rom_host.c)."""
+    code, out = sh([pc("ai.c", "ai")])
+    rom = os.path.join(OUT, "ai-rom.exe")
+    b, berr = sh([PC, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-O2", "-DNOX_AI_ROM",
+                  "-I", os.path.join(os.path.dirname(CORE), "c64", "game"), "-I", CORE, os.path.join(HERE, "ai.c"),
+                  os.path.join(HERE, "ai_rom_host.c"), *SRC, "-o", rom])
+    r, rout = sh([rom]) if b == 0 else (1, berr)
+    ok = code == 0 and b == 0 and r == 0
+    return ok, "computer choices: %d hold, %d with the cartridge's calls%s" % (
+        out.count("ok  "), rout.count("ok  "), "" if ok else "\n" + out + berr + rout)
+
+
 def missions(_):
     """The missions of missions/: the same on both machines; that they can be won is core/missions.py test."""
     opts = ["-DNOX_MISSIONS", "-DTICKS=600", os.path.join(CORE, "mission.c")]
@@ -192,7 +206,8 @@ def saves(_):
         ok = ok and got is not None and r.returncode == 0
         lines.append("PC with address and undefined sanitizers: " + (got or "FAILED\n" + (r.stdout + r.stderr)[-400:]))
     sim = os.path.join(OUT, "save-small.sim")
-    code, text = sh([MOS + "/clang.exe", "--config=mos-sim.cfg", "-Os", "-DSMALL", "-DNOX_UPS=20", "-DNOX_BPS=12", "-DNOX_SAVE",
+    code, text = sh([MOS + "/clang.exe", "--config=mos-sim.cfg", "-Oz", "-Wl,-mllvm,-inline-threshold=0",
+                     "-DSMALL", "-DNOX_UPS=20", "-DNOX_BPS=12", "-DNOX_SAVE",
                      "-DNOX_MISSIONS", os.path.join(HERE, "save.c"), *SRC, *SAVE_SRC, "-o", sim])
     if code:
         raise SystemExit("6502 build of save.c failed:\n%s" % text)
@@ -228,6 +243,7 @@ def main():
         jobs += [pool.submit(bench, p) for p in PARTS] + [pool.submit(missions, 0), pool.submit(games, exe, seeds), pool.submit(levels, lev)]
         jobs.append(pool.submit(attacks, 0))
         jobs.append(pool.submit(goal, 0))
+        jobs.append(pool.submit(computer, 0))
         jobs.append(pool.submit(saves, 0))
         jobs.append(pool.submit(junk, 0))
         res = [j.result() for j in jobs]
