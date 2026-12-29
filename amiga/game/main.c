@@ -326,17 +326,35 @@ static void free_menu(void)
     }
 }
 
+#define HOW_PAGES 7                           /* the pages of How to play (words AW_HOW_1 .. AW_HOW_7, as on the PC) */
+
+/* the pages of How to play: the help page clears the whole screen, so the title's picture is painted again after it */
+static void how_pages(void)
+{
+    int page = 0, n, kn, r;
+    const nox_u8 *s, *keys;
+
+    for (;;) {
+        s = txt_word(AW_HOW_1 + page, lang, &n);
+        keys = txt_word(AW_HOW_KEYS, lang, &kn);
+        r = ui_help(s, n, page, HOW_PAGES, keys, kn, ST_HELP);
+        if (r == 0)
+            return;
+        if (r < 0) {
+            if (page > 0)
+                page--;
+        } else if (page == HOW_PAGES - 1) {
+            return;
+        } else {
+            page++;
+        }
+    }
+}
+
 static void how_to(void)
 {
-    int i, n;
-    const nox_u8 *s;
-
-    for (i = 0; i <= 7; i++) {
-        s = txt_word(i < 7 ? AW_HOW_1 + i : AW_HOW_KEYS, lang, &n);
-        ui_clear_text();
-        if (ui_page(s, n, ST_HELP))
-            return;
-    }
+    how_pages();
+    full_paint = 1;
 }
 
 static void title_menu(void)
