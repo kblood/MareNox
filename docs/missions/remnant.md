@@ -241,8 +241,8 @@ behind = [4, 8]
   - screen 4, da: "Kvorums støvfnug er ved nordkanten.|De bærer sand og rører ikke ved os.|Lad dem være."
   - screen 4, en: "Quorum motes are at the north edge.|They carry sand and leave us alone.|Leave them be."
 - Text when won
-  - da: "Intet Mandat-hus står tilbage.|Helium kommer hjem."
-  - en: "No Mandate house is left.|The helium comes home."
+  - da: "Intet Mandat-hus står tilbage.|Mørksandet er vores nu."
+  - en: "No Mandate house is left.|The dark sand is ours now."
 - Text when lost
   - da: "Minen er faldet.|Mandatet holder Mørksandet."
   - en: "The minehead has fallen.|The Mandate holds the dark sand."
@@ -251,8 +251,8 @@ behind = [4, 8]
 - Play (shows that it can be won): build a yard at `yardat`, make 6 oxen, send them at the refinery and the barracks; the riders attack at the gate.
 - Enemy (Mandate): one trooper stands at `barracks` at 150 s, and a bulwark leaves `barracks` at 300 s for `refinery`. At 600 s a hopper and two troopers are set down at `behind` and march to `base`. At 900 s two troopers march from `barracks` to `base`. The timetable sets the hopper down; its flight is not played.
 - Events (the words said, from the timetable)
-  - 60 s, da: "Høstere på Mørksandet.|Vores borere er under dem."
-  - 60 s, en: "Haulers on the dark sand.|Our borers are under them."
+  - 60 s, da: "Høstere på Mørksandet.|Vores borere arbejder ved dem."
+  - 60 s, en: "Haulers on the dark sand.|Our borers work beside them."
   - 150 s, da: "Kasernen laver en astronaut.|Den kommer ud ved siden af den."
   - 150 s, en: "The barracks makes a trooper.|It comes out beside it."
   - 240 s, da: "Skrotpladsen laver okser.|En okse slår et hus hårdt."

@@ -537,16 +537,16 @@ static const char *const msn_words_mandate_6[] = {
 static const char *const msn_goal_mandate_6[] = {
     "Goal: stand 12 seconds on the switch", "Mål: stå 12 sekunder på afbryderen", 0};
 static const nox_u8 msn_rules_remnant_1[248] = {
-    2, 1, 0, 0, 40, 0, 0, 0, 75, 1, 0, 0, 15, 0, 48, 0, 24, 37, 50, 0, 0, 0, 0, 0,
+    2, 1, 0, 0, 40, 0, 0, 0, 75, 1, 0, 0, 31, 0, 112, 0, 24, 37, 50, 0, 0, 0, 0, 0,
     1, 88, 2, 0, 0, 0, 10, 16, 1, 0, 0, 0, 0, 4, 1, 1, 0, 0, 0, 1, 96, 2, 0, 0,
     0, 0, 0, 2, 16, 0, 12, 4, 0, 2, 19, 1, 16, 4, 0, 1, 12, 255, 5, 5, 0, 1, 12, 255,
     5, 5, 0, 1, 13, 255, 13, 12, 0, 1, 13, 255, 13, 12, 60, 1, 7, 255, 15, 28, 0, 1, 7, 255,
-    15, 28, 0, 12, 2, 0, 12, 4, 0, 6, 3, 0, 0, 0, 90, 1, 7, 255, 15, 28, 0, 1, 7, 255,
-    15, 28, 0, 12, 2, 0, 12, 4, 0, 6, 4, 0, 0, 0, 90, 1, 7, 255, 15, 28, 0, 1, 7, 255,
-    15, 28, 0, 12, 2, 0, 12, 4, 0, 6, 5, 0, 0, 0, 60, 1, 11, 2, 9, 9, 0, 1, 7, 255,
+    9, 9, 0, 12, 2, 0, 12, 4, 0, 6, 3, 0, 0, 0, 90, 1, 7, 255, 15, 28, 0, 1, 7, 255,
+    9, 9, 0, 12, 2, 0, 12, 4, 0, 6, 4, 0, 0, 0, 90, 1, 7, 255, 15, 28, 0, 1, 7, 255,
+    9, 9, 0, 12, 2, 0, 12, 4, 0, 6, 5, 0, 0, 0, 60, 1, 11, 2, 9, 9, 0, 1, 7, 255,
     9, 9, 0, 1, 7, 255, 9, 9, 0, 12, 2, 0, 12, 4, 0, 6, 6, 0, 0, 0, 90, 1, 7, 255,
-    15, 28, 0, 1, 7, 255, 15, 28, 0, 12, 2, 0, 12, 4, 0, 6, 7, 0, 0, 0, 90, 1, 7, 255,
-    15, 28, 0, 1, 7, 255, 15, 28, 0, 1, 7, 255, 15, 28, 0, 12, 2, 0, 12, 4, 0, 6, 8, 0,
+    15, 28, 0, 1, 7, 255, 9, 9, 0, 12, 2, 0, 12, 4, 0, 6, 7, 0, 0, 0, 90, 1, 7, 255,
+    15, 28, 0, 1, 7, 255, 15, 28, 0, 1, 7, 255, 9, 9, 0, 12, 2, 0, 12, 4, 0, 6, 8, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
 };
 static const nox_u8 msn_map_remnant_1[256] = {
@@ -570,9 +570,9 @@ static const char *const msn_words_remnant_1[] = {
     "Troopers at the gate.|Count them.", "Astronauter ved porten.|T\303\246l dem.",
     "Two more troopers come up the road.|Riders, to the gate.", "To astronauter mere kommer op.|Rytterne til porten.",
     "More troopers come up the road.|The gate is not the only way.", "Flere astronauter kommer op.|Porten er ikke den eneste vej.",
-    "Two troopers come up behind the rim.|The gate is not the only way.", "To astronauter kommer op bag randen.|Porten er ikke den eneste vej.",
+    "A hopper and two troopers come|up behind the rim. The gate is|not the only way.", "En hopper og to astronauter|kommer op bag randen.|Porten er ikke den eneste vej.",
     "The south road is full again.|Riders, to the gate.", "Syd-vejen er fuld igen.|Rytterne til porten.",
-    "Three troopers at the gate.|Keep the borers under.", "Tre astronauter ved porten.|Hold borerne i jorden.",
+    "Three troopers at the gate.|Keep the riders on the gate.", "Tre astronauter ved porten.|Hold ryttere ved porten.",
     0};
 /* the goal of remnant-1: English, Danish */
 static const char *const msn_goal_remnant_1[] = {
@@ -607,9 +607,9 @@ static const nox_u8 msn_map_remnant_2[256] = {
 /* words of remnant-2: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_2[] = {
     "Build a Scrapyard first.|Its oxen break gatekeepers.|Then raze all Mandate houses.", "Byg skrotplads f\303\270rst.|Okser bryder portvagterne.|S\303\245 \303\270del\303\246g Mandatets huse.",
-    "No Mandate house is left.|The helium comes home.", "Intet Mandat-hus st\303\245r tilbage.|Helium kommer hjem.",
+    "No Mandate house is left.|The dark sand is ours now.", "Intet Mandat-hus st\303\245r tilbage.|M\303\270rksandet er vores nu.",
     "The minehead has fallen.|The Mandate holds the dark sand.", "Minen er faldet.|Mandatet holder M\303\270rksandet.",
-    "Haulers on the dark sand.|Our borers are under them.", "H\303\270stere p\303\245 M\303\270rksandet.|Vores borere er under dem.",
+    "Haulers on the dark sand.|Our borers work beside them.", "H\303\270stere p\303\245 M\303\270rksandet.|Vores borere arbejder ved dem.",
     "The barracks makes a trooper.|It comes out beside it.", "Kasernen laver en astronaut.|Den kommer ud ved siden af den.",
     "The Scrapyard makes oxen.|An ox hits a building hard.", "Skrotpladsen laver okser.|En okse sl\303\245r et hus h\303\245rdt.",
     "A bulwark leaves the barracks.|It goes for the dark sand.", "Et bolv\303\246rk forlader kasernen.|Det g\303\245r mod M\303\270rksandet.",
@@ -647,7 +647,7 @@ static const nox_u8 msn_map_remnant_3[256] = {
 };
 /* words of remnant-3: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_3[] = {
-    "Mole and riders dig to Hide.|Hide is in the south-west corner.|Clear the pad, south-east corner.", "Muldvarp og ryttere til Skjul.|Skjul er i sydvest-hj\303\270rnet.|Ryd pladsen i syd\303\270st.",
+    "Signe (the mole) digs to the pad.|The pad is in the south-east corner.|Clear it, and hold it one minute.", "Muldvarpen Signe graver mod pladsen.|Pladsen er i syd\303\270st-hj\303\270rnet.|Ryd den, og hold den et minut.",
     "Signe is on the Last Pad.|She is alive, and the names go on.", "Signe st\303\245r p\303\245 Sidste Plads.|Hun lever, og navnene forts\303\246tter.",
     "The mole is lost, and Signe with it.|The names are not read.", "Muldvarpen er tabt, og Signe med.|Navnene bliver ikke l\303\246st.",
     "Troopers and a bulwark hold the pad.|A Quorum watcher sees from north.", "Astronauter og bolv\303\246rk har pladsen.|Et \303\230je fra Kvorum ser fra nord.",
@@ -760,8 +760,8 @@ static const nox_u8 msn_rules_remnant_6[572] = {
     14, 18, 0, 1, 12, 255, 8, 18, 0, 1, 12, 255, 8, 18, 0, 1, 15, 255, 14, 18, 0, 1, 16, 255,
     14, 18, 0, 1, 17, 255, 14, 18, 0, 4, 1, 0, 14, 18, 60, 6, 3, 0, 0, 0, 0, 1, 7, 255,
     22, 26, 0, 1, 7, 255, 22, 26, 0, 4, 2, 0, 16, 9, 140, 1, 7, 255, 22, 26, 0, 1, 7, 255,
-    22, 26, 0, 1, 7, 255, 22, 26, 0, 4, 2, 0, 12, 7, 0, 6, 4, 0, 0, 0, 80, 6, 10, 0,
-    0, 0, 20, 1, 8, 255, 22, 26, 0, 1, 8, 255, 22, 26, 0, 4, 2, 0, 14, 18, 80, 6, 9, 0,
+    22, 26, 0, 1, 7, 255, 22, 26, 0, 4, 2, 0, 12, 7, 0, 6, 4, 0, 0, 0, 40, 6, 10, 0,
+    0, 0, 60, 1, 8, 255, 22, 26, 0, 1, 8, 255, 22, 26, 0, 4, 2, 0, 14, 18, 80, 6, 9, 0,
     0, 0, 20, 1, 9, 255, 22, 26, 0, 1, 9, 255, 22, 26, 0, 4, 2, 0, 14, 18, 30, 6, 5, 0,
     0, 0, 20, 8, 90, 0, 16, 9, 0, 6, 6, 0, 0, 0, 30, 6, 11, 0, 0, 0, 20, 1, 7, 255,
     22, 26, 0, 1, 7, 255, 22, 26, 0, 1, 7, 255, 22, 26, 0, 1, 7, 255, 22, 26, 0, 4, 2, 0,
@@ -791,11 +791,11 @@ static const nox_u8 msn_map_remnant_6[256] = {
 };
 /* words of remnant-6: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_remnant_6[] = {
-    "Build an army first.|Keep the ring's three places clear.|When the ship is over: one minute.", "Byg en h\303\246r f\303\270rst.|Hold ringens tre pladser fri.|N\303\245r skibet er over: et minut.",
+    "Build an army first.|Keep the ring's three places clear:|west, middle, east, north wall.", "Byg en h\303\246r f\303\270rst.|Hold ringens tre pladser fri:|vest, midt og \303\270st, p\303\245 nordmuren.",
     "The three places are ours.|The names are read.", "De tre pladser er vores.|Navnene er l\303\246st op.",
     "The Mandate stands on the ring.|The names are not read.", "Mandatet st\303\245r p\303\245 ringen.|Navnene bliver ikke l\303\246st.",
     "The ship is on the radar.|It is empty, and it is coming.", "Skibet er p\303\245 radaren.|Det er tomt, og det kommer.",
-    "Mandate troopers come up here.|We have three places. Hold them.", "Mandatets astronauter kommer op.|Vi har tre pladser. Hold dem.",
+    "Mandate troopers come up here.|Hold the three places: west,|middle and east, on the north wall.", "Mandatets astronauter kommer op.|Vi har tre pladser. Hold dem.",
     "A stone hits place 2 in 20 seconds.|Move your units off place 2.", "Om 20 sekunder rammer en sten|plads 2. Flyt dine fra den.",
     "A Mandate stone hits place 2.|We hold the other two places.", "En sten fra Mandatet rammer plads 2.|Vi holder de to andre pladser.",
     "The ship will be over the ring|in one minute. Get the army ready.", "Skibet er over ringen om et minut.|Stil h\303\246ren ved pladserne.",
