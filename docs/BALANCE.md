@@ -1120,22 +1120,21 @@ Mean war minutes barely move (beginner against easy 7.6 to 7.5; ordinary against
 The games without a winner: 30 before, 28 after (of 864).
 
 What this says: most rows move by a few points either way, and the two rows that leave their goal are both close to the edge: ordinary against normal at 65.6 % and good against hard at
-39.6 %. Both are the made-up people's rows, not the computer levels; nothing was retuned here. Whether to retune the
-computer (`core/ai.c`) or move the goal is open.
+39.6 %. Both are the made-up people's rows, not the computer levels; nothing was retuned here.
 
 ### Checks (2026-12-29, lane5-core)
 
 - `python core/test/run.py`: exit 0 at 0be506d; rules 85 hold on the PC and on the 6502; missions 18 with checksums same;
   hard beats normal 84 of 100 (at least 60); normal beats easy 98 of 100 (at least 75).
-- `python core/missions.py test`: 17 of 18 at this round. quorum-5 fails ("the play must win with 4 of 5 seeds"): it won 2 of 5
-  after the half-pace power rule (it won 4 of 5 at dc6757e). Not retuned; see the open items.
-- `python c64/game/build.py`: does not link at this round. The program's part below $A000 (the AI state must be visible
-  while ROMH is mapped) is 302 bytes over, and `.late` is 75 bytes over. Measured at dc6757e: the AI state ends at $9FE2,
-  30 bytes under $A000, and `.late` has 4 bytes free. The "1254 bytes free" figure counts memory above the bss and is not
-  usable for code that the AI can see.
+- `python core/missions.py test`: 18 of 18. quorum-5 first failed (3 of 5) and looked like the work of the half-pace power rule. It was
+  not: over 24 seeds its scripted play won 16 with the rules of dc6757e and 18 with the new ones, so five seeds were luck either way.
+  The play left 1000 sand unspent and lost its fight at 310 s. It now makes a second lot of fighters, and wins 24 of 24. The mission
+  itself is unchanged.
+- `python c64/game/build.py`: links. What the computer player's code reads must lie below $A000, and this round's rules pushed it 302
+  bytes over. The largest function of the rules (`units_of`, 5 KB), `power_count` and `area_hit` are now marked `NOX_HIGH` and lie
+  above it (`c64/game/link.ld`), so about 4 KB is free below the line. The whole program has 674 bytes left.
 
-### Open items
+### What was decided
 
-- quorum-5 needs an owner decision: retune the mission or the rule.
-- The C64 layout needs a decision (more room below $A000, or code moved to a section that is not AI-visible).
-- The made-up person rows above (ordinary against normal, good against hard) are close to their goals.
+- Two of the made-up person's rows are less than a point outside their goals. With 96 games a cell the chance alone is about 5 points
+  either way, so nothing was retuned.

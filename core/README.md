@@ -47,7 +47,8 @@ The figures are `core/test/run.py`'s bench lines on 2026-12-29 (commit 8732b3c).
 A PAL C64 has 98 000 cycles in a tick (5 pictures). The rules may use 45 000 on average; a full fight of 80 is over. The view must
 let a tick last over a picture when it has to: the game then slows down a little, it does not go wrong.
 Memory: about 10 KB of state (way fields 3 KB: half a byte a tile; map 3 KB; the rest units, buildings and fog). The bench program for the game part (`run.py` prints it) has 36 108 bytes of text, with the test's own printf, and 1 897 bytes of rodata.
-What is marked `NOX_LATE` is never called while a war is being set up: the C64 puts it where the start code was.
+What is marked `NOX_LATE` is never called while a war is being set up: the C64 puts it where the start code was. What is
+marked `NOX_HIGH` is never called directly by the computer player: the C64 puts it above $A000, out of sight of that code.
 
 ## Saved games (`-DNOX_SAVE`)
 `save.h` has the API. A save is a head (the letters `MNOX`, a version, the sizes of the war, the mission's number), every variable of

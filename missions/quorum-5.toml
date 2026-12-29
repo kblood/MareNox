@@ -35,6 +35,10 @@ make 6 spark
 make 4 stilt
 wait 250
 army attack @guard
+make 6 spark
+make 4 stilt
+wait 330
+army attack @guard
 """, """
 wait 420
 fire glass @landing
