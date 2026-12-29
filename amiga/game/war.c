@@ -34,7 +34,6 @@
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
 #define DMACONR 0x002
 #define PLANES SCR_PLANES
-#define LAST_BAND_LINE 211           /* the copper waits are 8 bits: lines past 255 cannot change colour */
 #define CATCH_UP 3                   /* how much time a slow draw may leave to catch up */
 #define TICK_FRAMES 5                /* 10 ticks a second at 50 pictures */
 #define UNIT_STEP 8                  /* pictures between two steps of a unit's walk */
@@ -42,7 +41,7 @@
 #define MM_ROWS 8                    /* the small map renews this many rows a picture (64 rows: 8 pictures) */
 #define SHOWN_NONE 0xFFFFFFFFUL      /* a key no tile has: the tile is drawn */
 #define K_FOG 0x3UL                  /* 0 never seen (black), 1 seen before (darker ground), 2 seen now */
-#define K_BLD 0x20UL                 /* a building: its kind in bits 6..10, its piece in bits 11..13 */
+#define K_BLD 0x20UL                 /* a building: its kind in bits 6..10, its piece in bits 11..14 */
 #define K_UNIT 0x8000UL              /* a unit: its kind in bits 16..20, direction 21..23, step 24 */
 #define K_SEL 0x4000000UL            /* one of ours that is chosen: the corners of the selection */
 #define K_PLACE 0x8000000UL          /* a building is being placed and the pointer is on this tile: the square */
@@ -51,6 +50,13 @@
 #define K_LOSE 0x40000000UL          /* that frame is the red one, of a place to keep */
 #define K_ALARM 0x80000000UL         /* the alarm dot on this tile (it blinks with the frames) */
 #define K_FX 0x2000000UL             /* an effect (a shot that hit, a blast) on this tile: a flash in its middle */
+#define K_STEP 0x1000000UL           /* the step of a unit's walk */
+/* Two bits' places are shared: a tile has a building or a unit, and only a tile not in sight now (no unit drawn) is an edge. */
+#define K_STAGE_SHIFT 16             /* a building's step, an index of the art's steps (bits 16..17) */
+#define K_EDGE 0x40000UL             /* the tile is at the edge of the fog (a neighbour is more in sight): a dither (pc/view.c) */
+#define BLD_STEPS 4                  /* the steps in the art: convert.py BLD_FRAMES: foundation, walls, nearly done, done */
+#define BLD_WORDS 1520               /* the buildings' words a plane, all kinds together (convert.py checks it) */
+#define BAR_INK 1                    /* the palette: ink, the back of a health bar */
 
 #ifdef WAR_TEST
 #define WAR_TICK amiga_tick          /* timed by the CIA (tell.c) */
@@ -73,6 +79,7 @@
 #define BLTDMOD 0x066
 
 #define ROW_WORDS SCR_ROW_WORDS                 /* a line of one plane: 40 bytes */
+#define PLANE_WORDS (SCR_ROW_WORDS * SCR_H)     /* from a word of a plane to the same word of the next */
 #define ROW_GAP 38                   /* bytes a blit skips after one word to reach the next line of the screen */
 
 /* what the picture shows of a tile, in one long (see want()) */
@@ -84,13 +91,33 @@ extern const nox_u16 ground_mask[7][16];
 extern const nox_u16 ground_dim[7][5][16];
 extern const nox_u16 unit_planes[NOX_NUNITS][8][2][5][16];
 extern const nox_u16 unit_masks[NOX_NUNITS][8][2][16];
-extern const nox_u16 bld_planes[NOX_NBLDS][2][5][96];
-extern const nox_u16 bld_masks[NOX_NBLDS][2][96];
+extern const nox_u16 bld_planes[BLD_STEPS][5][BLD_WORDS];
+extern const nox_u16 bld_masks[BLD_STEPS][BLD_WORDS];
+extern const nox_u16 bld_off[NOX_NBLDS];          /* a kind's first word in the two tables above */
 extern const nox_u16 palette_day[32];
 extern const nox_u16 palette_night[32];
 
 static const nox_u16 zero16[16] = {0};            /* the black of a tile that no one has seen */
+/* The dithers (pc/view.c dither, BAYER): the dots of the 4 x 4 pattern below 3, 4, 6 and 8, for the blitter. */
+#define D4(a, b, c, d) a, b, c, d, a, b, c, d, a, b, c, d, a, b, c, d
+static const nox_u16 dither_mask[4][16] = {
+    {0x02A0, 0, 0x2220, 0, 0x2AAA, 0, 0x2222, 0, 0xAAAA, 0, 0x2222, 0, 0x2AAA, 0, 0x0220, 0},
+    {D4(0xAAAA, 0, 0xAAAA, 0)},
+    {0x02A0, 0x0440, 0x2AA8, 0x1110, 0x2AAA, 0x4444, 0xAAAA, 0x1111, 0xAAAA, 0x4444, 0xAAAA, 0x1110, 0x2AAA, 0x0444, 0x0AA8, 0x0100},
+    {D4(0xAAAA, 0x5555, 0xAAAA, 0x5555)}
+};
+#define DITHER_BURNT 0               /* burnt ground, a round spot: below 3, and 6 for the deeper one (index 0 and 2) */
+#define DITHER_EDGE 1                /* seen before, beside what is in sight now: below 4 */
+#define DITHER_UNSEEN 3              /* never seen, beside what is: below 8 */
+/* a wreck: a broken hull and its splinters */
+static const nox_u16 wreck_mask[16] = {0, 0, 0, 0x0040, 0x0180, 0x03C4, 0x07D8, 0x0EF0, 0x1BF0, 0x0F68, 0x23E0, 0x0184, 0x1020, 0, 0, 0};
 static unsigned long shown[WIN_W * WIN_H];        /* the key of each tile as it was drawn */
+static nox_u16 shown_bar[WIN_W * WIN_H];          /* the health bar of each tile as it was drawn (bar_of), 0 none */
+/* The marks of the events (pc/view.c's scorch and wrecks, as dots): per tile, bits 0..1 the burnt ground (1..2), bit 2 a wreck.
+   They are not in a tile's key: mark_put() forgets the tile it marks, so it is drawn again. */
+#define MK_BURNT 3
+#define MK_WRECK 4
+static nox_u8 mark_tile[NOX_TILES];
 int cam_x, cam_y;                 /* war.h: the panel's window (pnl_cam) */
 static int war_lang;
 static int panel_on;
@@ -110,7 +137,6 @@ static const nox_u16 sel_mask[16] = {
     0xFFFF, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001,
     0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0x8001, 0xFFFF
 };
-static const nox_u16 sel_zero[16] = {0};
 
 /* The PC's goal frames and dots, the alarm and the say box (hand.c and view.c there). */
 #define PL_MAX 16                    /* goal and lose places together */
@@ -130,6 +156,7 @@ static int alarm_on, alarm_x, alarm_y;
 static nox_u16 alarm_t, attack_t;
 static int night_said;
 static unsigned long war_made, war_lost;   /* the units made and lost by slot 0 in this war */
+static nox_u8 ours[NOX_UPS];               /* which of its unit numbers live (a death's event names the kind, not whose it was) */
 static const nox_u8 *mission_blob;          /* the mission's words (camp_text); 0 in a free war */
 static const nox_u8 *say_s;                 /* the say box: its text (glyphs), its length, the ticks it began at */
 static int say_n, say_on, say_new;
@@ -147,6 +174,13 @@ static const char *const SIDE_NAME[3] = {"panel-quorum", "panel-mandate", "panel
 /* the war's keys that the panel did not take (for the caller: the campaign's Help and Esc) */
 #define KEYQ 8
 static int keyq[KEYQ], keyq_n;
+
+/* What runs for every tile is made for speed; the rest of the program is made for size (make.py). */
+#ifdef __GNUC__
+#define HOT __attribute__((optimize("O2", "no-tree-loop-distribute-patterns")))   /* no call of memset: there is no C library */
+#else
+#define HOT
+#endif
 
 static void set_pointer(int reg, const void *p)
 {
@@ -168,9 +202,12 @@ static void blit_wait(void)
     PROFILE_ADD(PROFILE_BLITTER, before);
 }
 
-/* One word wide and sixteen lines high, from memory to the screen: a plane of a tile. */
-static void blit_copy(const nox_u16 *src, nox_u16 *dst)
+/* The blits of a tile: one word wide and sixteen lines high, the five planes one after the other. What does not change from
+   plane to plane is set once, so a plane costs its pointers. at: the tile's first word in plane 0; stride: words from a plane
+   of the picture to the next (0: the same words for all). */
+HOT static void tile_copy(const nox_u16 *src, int stride, nox_u16 *at)
 {
+    int p;
     blit_wait();
     REG(BLTCON0) = 0x09F0;         /* A to D, minterm A */
     REG(BLTCON1) = 0;
@@ -178,14 +215,17 @@ static void blit_copy(const nox_u16 *src, nox_u16 *dst)
     REG(BLTALWM) = 0xFFFF;
     REG(BLTAMOD) = 0;
     REG(BLTDMOD) = ROW_GAP;
-    set_pointer(BLTAPTH, src);
-    set_pointer(BLTDPTH, dst);
-    REG(BLTSIZE) = (16 << 6) | 1;
+    for (p = 0; p < PLANES; p++) {
+        blit_wait();
+        set_pointer(BLTAPTH, src);
+        set_pointer(BLTDPTH, at);
+        REG(BLTSIZE) = (16 << 6) | 1;
+        src += stride;
+        at += PLANE_WORDS;
+    }
 }
 
-/* The cookie cut: where the mask has a dot, the sprite's dot; elsewhere what is on the screen. mod: the bytes a sprite
-   skips after one word a line (a sprite of more words than one has the rest of its row in between). */
-static void blit_cookie(const nox_u16 *mask, const nox_u16 *dots, nox_u16 *dst, int mod)
+static void cookie_begin(int mod)
 {
     blit_wait();
     REG(BLTCON0) = 0x0FCA;         /* A, B, C to D; minterm $CA */
@@ -196,11 +236,40 @@ static void blit_cookie(const nox_u16 *mask, const nox_u16 *dots, nox_u16 *dst, 
     REG(BLTBMOD) = (nox_u16)mod;
     REG(BLTCMOD) = ROW_GAP;
     REG(BLTDMOD) = ROW_GAP;
+}
+
+HOT static void cookie_plane(const nox_u16 *mask, const nox_u16 *dots, nox_u16 *at)
+{
+    blit_wait();
     set_pointer(BLTAPTH, mask);
     set_pointer(BLTBPTH, dots);
-    set_pointer(BLTCPTH, dst);
-    set_pointer(BLTDPTH, dst);
+    set_pointer(BLTCPTH, at);
+    set_pointer(BLTDPTH, at);
     REG(BLTSIZE) = (16 << 6) | 1;
+}
+
+/* The cookie cut: where the mask has a dot, the sprite's dot; elsewhere what is on the screen. mod: the bytes a sprite
+   skips after one word a line (a sprite of more words than one has the rest of its row in between). */
+HOT static void tile_cookie(const nox_u16 *mask, const nox_u16 *dots, int stride, nox_u16 *at, int mod)
+{
+    int p;
+    cookie_begin(mod);
+    for (p = 0; p < PLANES; p++) {
+        cookie_plane(mask, dots, at);
+        dots += stride;
+        at += PLANE_WORDS;
+    }
+}
+
+/* The mask's dots in one colour. The mask lies in chip memory (make.py CHIP_SYMS), or the blitter reads something else. */
+HOT static void tile_stamp(const nox_u16 *mask, int colour, nox_u16 *at)
+{
+    int p;
+    cookie_begin(0);
+    for (p = 0; p < PLANES; p++) {
+        cookie_plane(mask, ((colour >> p) & 1) ? mask : zero16, at);
+        at += PLANE_WORDS;
+    }
 }
 
 /* The screen's words of a tile: the window is at (0, PNL_WIN_Y) on the screen. */
@@ -209,11 +278,94 @@ static nox_u16 *cell(int plane, int tx, int ty)
     return &scr_bits[plane][(PNL_WIN_Y + ty * TILE) * ROW_WORDS + tx];
 }
 
+/* A building's step, as pc/view.c picks its frame: the build's quarter of its time (0 to 3), then done. The art's steps are
+   foundation (0), walls (1), nearly done (2) and done (3): the quarters 1 and 2 share the walls. */
+static const nox_u8 STAGE_STEP[4] = {0, 1, 1, 2};
+static nox_u8 bld_stage(nox_u8 b)
+{
+    nox_u16 total, left = b_left[b];
+    if (!left)
+        return 3;
+    total = (nox_u16)((nox_u16)nox_b_seconds[b_kind[b]] * 5 / 2);
+    if (total <= left)
+        return 0;
+    left = (nox_u16)((nox_u16)((total - left) * 4) / total);
+    return STAGE_STEP[left > 3 ? 3 : left];
+}
+
+/* The health bar of a tile, as pc/view.c bar() draws it, in the tile's own dots (the tile's top two lines). A unit's bar is 14
+   dots from its second dot, shown when it is hurt or chosen. A building's bar runs along the top row of its tiles, 4 dots
+   shorter than its width, shown when it is hurt or chosen. Code 0: none; else the colour (bits 14..15: 1 green, 2 amber,
+   3 red), the first dot (10..13), the end (5..9) and the lit dots' end (0..4), all in the tile.
+   The numbers are bytes, so a bar of f lit dots is a 16-bit division (the 68000 has no longer one). */
+static nox_u16 bar_colour(nox_u16 f, nox_u16 full)
+{
+    return (nox_u16)(f * 2 > full ? 1 << 14 : f * 4 > full ? 2 << 14 : 3 << 14);
+}
+
+/* The bar of building b on the tile dx tiles into its top row. */
+static nox_u16 bld_bar(nox_u8 b, int dx, int sel_b)
+{
+    nox_u8 kind = b_kind[b];
+    nox_u16 hp = b_hp[b], max = nox_b_hp[kind], full, f;
+    int lo, hi, lit;
+    if (!max || (hp >= max && b != sel_b))
+        return 0;
+    if (hp > max)
+        hp = max;
+    full = (nox_u16)(nox_b_w[kind] * TILE - 4);
+    f = (nox_u16)((nox_u16)(full * hp) / max);
+    dx = 2 - dx * TILE;
+    lo = dx < 0 ? 0 : dx;
+    hi = dx + full > TILE ? TILE : dx + full;
+    lit = dx + f < 0 ? 0 : dx + f > TILE ? TILE : dx + f;
+    if (lo >= hi)
+        return 0;
+    return (nox_u16)(bar_colour(f, full) | (lo << 10) | (hi << 5) | lit);
+}
+
+/* The bar of a hurt unit, kept for each unit until its health or its kind changes. */
+static nox_u16 unit_was[NOX_UNITS], unit_code[NOX_UNITS];
+static nox_u16 unit_bar(nox_u8 u, int chosen)
+{
+    nox_u16 hp = u_hp[u], max = nox_u_hp[u_kind[u]], was, f;
+    if (hp >= max) {
+        if (!chosen || !max)
+            return 0;
+        hp = max;
+    }
+    was = (nox_u16)(((nox_u16)(u_kind[u] + 1) << 8) | hp);
+    if (unit_was[u] != was) {
+        unit_was[u] = was;
+        f = (nox_u16)((nox_u16)(14 * hp) / max);
+        unit_code[u] = (nox_u16)(bar_colour(f, 14) | (1 << 10) | (15 << 5) | (1 + f));
+    }
+    return unit_code[u];
+}
+
+/* The bar of a tile, by whole words: two lines, each plane's word changed where the bar is (the ink, or the colour). The
+   tile's own words are what is under the bar: a tile is drawn again from the ground when its bar goes, so nothing is left. */
+static void draw_bar(nox_u16 *at, nox_u16 code)
+{
+    nox_u16 c = (nox_u16)(code >> 14), from = (nox_u16)(0xFFFFU >> ((code >> 10) & 15));
+    nox_u16 mask = (nox_u16)(from & ~(0xFFFFUL >> ((code >> 5) & 31))), fill = (nox_u16)(from & ~(0xFFFFUL >> (code & 31)));
+    int colour = c == 1 ? PC_GREEN1 : c == 2 ? PC_AMBER2 : PC_RED1, p;
+    blit_wait();
+    for (p = 0; p < PLANES; p++) {
+        nox_u16 on = ((BAR_INK >> p) & 1) ? (nox_u16)(mask & ~fill) : 0;
+        if ((colour >> p) & 1)
+            on |= fill;
+        at[0] = (nox_u16)((at[0] & ~mask) | on);
+        at[ROW_WORDS] = (nox_u16)((at[ROW_WORDS] & ~mask) | on);
+        at += PLANE_WORDS;
+    }
+}
+
 /* The goal's frame on a tile: the outer edges of the square of each place that the tile lies on (radius r round the place).
    colour: the red one of a place to keep, else green. The edges are worked out here, so a key only needs the frame's bit. */
-static void frame_draw(int tx, int ty, int ax, int ay, int lose)
+static void frame_draw(nox_u16 *at, int ax, int ay, int lose)
 {
-    int i, line, top = 0, bottom = 0, left = 0, right = 0, p;
+    int i, line, top = 0, bottom = 0, left = 0, right = 0;
     for (i = 0; i < pl_n; i++) {
         int dx = ax - pl_x[i], dy = ay - pl_y[i], r = pl_r[i];
         if (pl_lose[i] != lose || dx < -r || dx > r || dy < -r || dy > r)
@@ -223,6 +375,7 @@ static void frame_draw(int tx, int ty, int ax, int ay, int lose)
         if (dx == -r) left = 1;
         if (dx == r) right = 1;
     }
+    blit_wait();                         /* the last frame's blits read the mask that is written here */
     for (line = 0; line < TILE; line++) {
         nox_u16 m = 0;
         if (line == 0 && top) m |= 0xFFFF;
@@ -231,18 +384,7 @@ static void frame_draw(int tx, int ty, int ax, int ay, int lose)
         if (right) m |= 0x0001;
         fr_mask[line] = m;
     }
-    for (p = 0; p < PLANES; p++) {
-        int bit = lose ? PC_RED1 : PC_GREEN1;
-        blit_cookie(fr_mask, ((bit >> p) & 1) ? fr_mask : zero16, cell(p, tx, ty), 0);
-    }
-}
-
-/* The alarm: a red dot at the middle of the tile. */
-static void alarm_draw(int tx, int ty)
-{
-    int p;
-    for (p = 0; p < PLANES; p++)
-        blit_cookie(dot_mask, ((PC_RED1 >> p) & 1) ? dot_mask : zero16, cell(p, tx, ty), 0);
+    tile_stamp(fr_mask, lose ? PC_RED1 : PC_GREEN1, at);
 }
 
 /* Effects: a flash in the middle of a tile for a shot that hit it and for a blast. At most FX_SLOTS at a time (the oldest is
@@ -289,14 +431,6 @@ static void fx_count(void)
 }
 
 
-/* the flash: an 8 x 8 square of amber in the tile's middle, by the blitter */
-static void fx_draw(int tx, int ty)
-{
-    int p;
-    for (p = 0; p < PLANES; p++)
-        blit_cookie(fx_mask, ((PC_AMBER1 >> p) & 1) ? fx_mask : zero16, cell(p, tx, ty), 0);
-}
-
 /* The blink's marks of one window row, set by frame_row() for each redraw: a goal frame's edge, the red edge, the alarm dot. */
 #define FR_FRAME 1
 #define FR_LOSE 2
@@ -305,9 +439,9 @@ static void fx_draw(int tx, int ty)
 static nox_u8 row_fr[WIN_W];
 static int row_dirty;                /* row_fr has marks from the last row (so it is cleared before the next) */
 
-/* The frames of the places and the alarm on the window row y (only while the blink is on); 1 when the row can have marks. A place's square of radius r: its
-   top and bottom edges are whole rows, its sides are two tiles on each other row. */
-static int frame_row(int y)
+/* The frames of the places and the alarm on the window row y (only while the blink is on); 1 when the row can have marks.
+   A place's square of radius r: its top and bottom edges are whole rows, its sides are two tiles on each other row. */
+HOT static int frame_row(int y)
 {
     int i, wx;
 
@@ -373,89 +507,166 @@ static unsigned long add_marks(unsigned long k, nox_u8 fr)
     return k;
 }
 
-/* The key of a tile of the window: what it shows now. Equal keys show the same picture. */
-static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsigned long step)
-{
-    nox_u8 fog = fog_row[x >> NOX_FS];
-    nox_u8 occ;
-    unsigned long k;
+/* The fog of the window's tiles, as the first bits of their keys: 0 never seen, 1 seen before, 2 seen now (the core's 3 is a
+   cell looked at again a moment ago: it is 2 here, or the picture would change each time it fades), and K_EDGE where a
+   neighbour is more in sight. Worked out again only when a cell the window needs has changed, or the window has moved. */
+static nox_u8 fog_is[256];
+static unsigned long fog_key[WIN_W * WIN_H];
+static int fog_x = -1, fog_y = -1;
 
-    if (fog == 0)
-        return 0;
-    k = (unsigned long)fog | ((unsigned long)(m_ground[t] & 7) << K_GROUND_SHIFT);
-    occ = m_occ[t];
-    if (occ & NOX_BLD) {
-        nox_u8 b = (nox_u8)(occ & 0x7F);
-        int piece = (y - b_y[b]) * 3 + (x - b_x[b]);
-        k |= K_BLD | ((unsigned long)b_kind[b] << 6) | ((unsigned long)piece << 11);
-    } else if (occ) {
-        nox_u8 u = (nox_u8)(occ - 1);
-        if (u < NOX_UPS || (fog == 2 && !NOX_HIDDEN(u))) {
-            k |= K_UNIT | ((unsigned long)u_kind[u] << 16) | ((unsigned long)(u_dir[u] & 7) << 21) | step;
-            if (u < NOX_UPS && pnl_chosen_unit(u))
-                k |= K_SEL;
+HOT static void fog_look(void)
+{
+    int x0 = cam_x >> NOX_FS, x1 = (cam_x + WIN_W - 1) >> NOX_FS, y0 = cam_y >> NOX_FS, y1 = (cam_y + WIN_H - 1) >> NOX_FS;
+    int inner = (1 << NOX_FS) - 1, changed = fog_x != cam_x || fog_y != cam_y, tx, ty, y, n;
+    unsigned long *to = fog_key;
+
+    if (x0 > 0) x0--;
+    if (y0 > 0) y0--;
+    if (x1 < 15) x1++;
+    if (y1 < 15) y1++;
+    for (y = y0; y <= y1; y++) {
+        const nox_u8 *s = &s_fog[0][(y << 4) + x0];
+        nox_u8 *d = &fog_is[(y << 4) + x0], v;
+        for (n = x1 - x0; n >= 0; n--) {
+            v = *s++;
+            if (v > 2)
+                v = 2;
+            if (*d != v) {
+                *d = v;
+                changed = 1;
+            }
+            d++;
         }
     }
-    if (place_state) {
-        int dx = x - ptile_x, dy = y - ptile_y;
-        if (dx >= 0 && dy >= 0 && dx < place_w && dy < place_h) {
-            k |= K_PLACE;
-            if (place_state == 1)
-                k |= K_PLACE_OK;
+    if (!changed)
+        return;
+    fog_x = cam_x;
+    fog_y = cam_y;
+    for (ty = 0; ty < WIN_H; ty++) {
+        const nox_u8 *row, *up, *down;
+        int x = cam_x;
+        y = cam_y + ty;
+        row = &fog_is[(y >> NOX_FS) << 4];
+        up = (y & inner) == 0 && y > 0 ? row - 16 : row;
+        down = (y & inner) == inner && y < NOX_W - 1 ? row + 16 : row;
+        for (tx = 0; tx < WIN_W; tx++, x++) {
+            int c = x >> NOX_FS;
+            nox_u8 v = row[c];
+            unsigned long k = v;
+            if (v < 2 && (up[c] > v || down[c] > v || ((x & inner) == 0 && x > 0 && row[c - 1] > v)
+                          || ((x & inner) == inner && x < NOX_W - 1 && row[c + 1] > v)))
+                k |= K_EDGE;
+            *to++ = k;
         }
+    }
+}
+
+/* The key of a tile with something on it (o: its m_occ), from the key of its ground; tile_bar gets its health bar. */
+static nox_u16 tile_bar;
+HOT static unsigned long tile_on(unsigned long k, nox_u8 o, int x, int y, unsigned long step, int sel_b)
+{
+    if (o & NOX_BLD) {
+        nox_u8 b = (nox_u8)(o & 0x7F);
+        nox_u16 dx = (nox_u16)(x - b_x[b]), dy = (nox_u16)(y - b_y[b]);
+        k |= (nox_u16)(K_BLD | ((nox_u16)b_kind[b] << 6) | ((nox_u16)(dy * 3 + dx) << 11));
+        k |= (unsigned long)bld_stage(b) << K_STAGE_SHIFT;
+        if (dy == 0)
+            tile_bar = bld_bar(b, dx, sel_b);
+    } else {
+        nox_u8 u = (nox_u8)(o - 1), chosen = 0;
+        if (u < NOX_UPS) {
+            chosen = pnl_chosen_unit(u);
+            k = (k & ~(K_FOG | K_EDGE)) | 2;                 /* one of ours sees the tile it is on */
+        } else if ((k & K_FOG) != 2 || NOX_HIDDEN(u)) {
+            return k;
+        }
+        k |= K_UNIT | step | ((unsigned long)(nox_u16)(u_kind[u] | ((u_dir[u] & 7) << 5)) << 16);
+        if (chosen)
+            k |= K_SEL;
+        tile_bar = unit_bar(u, chosen);
     }
     return k;
 }
 
-static void draw(int tx, int ty, unsigned long k)
+/* A mark on tile (x, y): when it is new and in the window, the tile is drawn again. */
+static void mark_put(int x, int y, nox_u8 mark)
 {
-    int p, g = (int)((k >> K_GROUND_SHIFT) & 7), fog = (int)(k & K_FOG);
+    nox_u8 *m;
+    if (x < 0 || y < 0 || x >= NOX_W || y >= NOX_W)
+        return;
+    m = &mark_tile[y * NOX_W + x];
+    if (*m == mark)
+        return;
+    *m = mark;
+    x -= cam_x;
+    y -= cam_y;
+    if (x >= 0 && y >= 0 && x < WIN_W && y < WIN_H)
+        shown[y * WIN_W + x] = SHOWN_NONE;
+}
+
+/* The burnt ground of a blast, w x h tiles at (x, y): the deeper level stays. */
+static void mark_scorch(int x, int y, int w, int h, int level)
+{
+    int i, j;
+    for (j = y; j < y + h; j++)
+        for (i = x; i < x + w; i++)
+            if (i >= 0 && j >= 0 && i < NOX_W && j < NOX_W && (mark_tile[j * NOX_W + i] & MK_BURNT) < level)
+                mark_put(i, j, (nox_u8)((mark_tile[j * NOX_W + i] & ~MK_BURNT) | level));
+}
+
+/* A new war: no burnt ground, no wrecks. */
+static void marks_clear(void)
+{
+    int i;
+    for (i = 0; i < NOX_TILES; i++)
+        mark_tile[i] = 0;
+}
+
+static void draw(int tx, int ty, unsigned long k, nox_u16 bar)
+{
+    int g = (int)((k >> K_GROUND_SHIFT) & 7), fog = (int)(k & K_FOG), edge = fog < 2 && (k & K_EDGE) != 0;
     int base = g == NOX_G_BOULDER ? NOX_G_DUST : g;
+    nox_u8 mark = mark_tile[NOX_TILE(cam_x + tx, cam_y + ty)];
+    nox_u16 *at = cell(0, tx, ty);
     unsigned long before = PROFILE_CLOCK();
 
-    for (p = 0; p < PLANES; p++) {
-        const nox_u16 *src;
-        if (fog == 0)
-            src = zero16;
-        else if (fog == 1)
-            src = ground_dim[base][p];
-        else
-            src = ground_planes[base][p];
-        blit_copy(src, cell(p, tx, ty));
-    }
+    if (fog == 0 && !edge)
+        tile_copy(zero16, 0, at);
+    else
+        tile_copy(fog == 1 && !edge ? ground_dim[base][0] : ground_planes[base][0], TILE, at);
     if (fog && g == NOX_G_BOULDER)
-        for (p = 0; p < PLANES; p++)
-            blit_cookie(ground_mask[g], fog == 1 ? ground_dim[g][p] : ground_planes[g][p], cell(p, tx, ty), 0);
+        tile_cookie(ground_mask[g], fog == 1 ? ground_dim[g][0] : ground_planes[g][0], TILE, at, 0);
     PROFILE_ADD(PROFILE_TERRAIN, before);
     before = PROFILE_CLOCK();
     if (fog && (k & K_BLD)) {
-        int kind = (int)((k >> 6) & 31), piece = (int)((k >> 11) & 15);
+        int kind = (int)((k >> 6) & 31), piece = (int)((k >> 11) & 15), stage = (int)((k >> K_STAGE_SHIFT) & 3);
         int wide = nox_b_w[kind], px = piece % 3, py = piece / 3;
-        int off = py * TILE * wide + px;
-        for (p = 0; p < PLANES; p++)
-            blit_cookie(bld_masks[kind][0] + off, bld_planes[kind][0][p] + off, cell(p, tx, ty), (wide - 1) * 2);
+        int off = py * TILE * wide + px + bld_off[kind];
+        tile_cookie(bld_masks[stage] + off, bld_planes[stage][0] + off, BLD_WORDS, at, (wide - 1) * 2);
     }
-    if (fog == 2 && (k & K_UNIT)) {
-        int kind = (int)((k >> 16) & 31), dir = (int)((k >> 21) & 7), step = (int)((k >> 24) & 1);
-        for (p = 0; p < PLANES; p++)
-            blit_cookie(unit_masks[kind][dir][step], unit_planes[kind][dir][step][p], cell(p, tx, ty), 0);
+    if (fog && (mark & MK_BURNT))
+        tile_stamp(dither_mask[DITHER_BURNT + ((mark & MK_BURNT) > 1 ? 2 : 0)], 0, at);
+    if (fog && (mark & MK_WRECK))
+        tile_stamp(wreck_mask, PC_STEEL3, at);
+    if (edge)
+        tile_stamp(dither_mask[fog == 0 ? DITHER_UNSEEN : DITHER_EDGE], 0, at);
+    if (k & K_UNIT) {
+        int kind = (int)((k >> 16) & 31), dir = (int)((k >> 21) & 7), step = (k & K_STEP) != 0;
+        tile_cookie(unit_masks[kind][dir][step], unit_planes[kind][dir][step][0], TILE, at, 0);
+        if (k & K_SEL)
+            tile_stamp(sel_mask, 15, at);
     }
-    if (fog == 2 && (k & K_SEL)) {
-        for (p = 0; p < PLANES; p++)
-            blit_cookie(sel_mask, p < 4 ? sel_mask : sel_zero, cell(p, tx, ty), 0);
-    }
-    if (fog && (k & K_PLACE)) {
-        int ok = (k & K_PLACE_OK) != 0;
-        for (p = 0; p < PLANES; p++)
-            blit_cookie(frame_mask, frame_dots[ok ? 0 : 1][p], cell(p, tx, ty), 0);
-    }
+    if (fog && (k & K_PLACE))
+        tile_cookie(frame_mask, frame_dots[(k & K_PLACE_OK) ? 0 : 1][0], TILE, at, 0);
     if (fog && (k & K_FRAME))
-        frame_draw(tx, ty, cam_x + tx, cam_y + ty, (k & K_LOSE) != 0);
+        frame_draw(at, cam_x + tx, cam_y + ty, (k & K_LOSE) != 0);
     if (fog && (k & K_ALARM))
-        alarm_draw(tx, ty);
+        tile_stamp(dot_mask, PC_RED1, at);
     if (fog && (k & K_FX))
-        fx_draw(tx, ty);
+        tile_stamp(fx_mask, PC_AMBER1, at);
     PROFILE_ADD(PROFILE_UNITS, before);
+    if (bar)
+        draw_bar(at, bar);
 }
 
 /* Something a tile's key depends on has changed since the last scan: a tick (fog, ground, buildings, units), a click (the
@@ -492,35 +703,88 @@ static void find_place_state(void)
     place_state = pnl_place_ok(ptile_x, ptile_y) ? 1 : 2;
 }
 
-static int redraw(void)
+/* Only the units' walk has turned: the tiles with a unit are drawn with their other step. */
+HOT static int redraw_steps(unsigned long step)
 {
-    int tx, ty, any = 0;
-    unsigned long step = ((scr_frames() / UNIT_STEP) & 1) << 24;
-    unsigned long *last = shown;
-    if (!need_draw && step == drawn_step && blink_on == blink_mm_drawn)
-        return 0;
-    need_draw = 0;
-    drawn_step = step;
-    blink_mm_drawn = blink_on;
-    find_place_state();
-    fx_count();
+    int tx, ty, any = 0, i = 0;
     for (ty = 0; ty < WIN_H; ty++) {
-        int y = cam_y + ty;
-        nox_u16 t = NOX_TILE(cam_x, y);
-        const nox_u8 *fog_row = &s_fog[0][NOX_CELL(0, y)];
-        int marks = frame_row(y);
-        for (tx = 0; tx < WIN_W; tx++, t++, last++) {
-            unsigned long before = PROFILE_CLOCK();
-            unsigned long k = want(t, cam_x + tx, y, fog_row, step);
-            if (marks && k && row_fr[tx])
-                k = add_marks(k, row_fr[tx]);
-            PROFILE_ADD(PROFILE_SCAN, before);
-            if (k != *last) {
-                draw(tx, ty, k);
-                *last = k;
+        for (tx = 0; tx < WIN_W; tx++, i++) {
+            unsigned long k = shown[i];
+            if ((k & K_UNIT) && (k & K_STEP) != step) {
+                k ^= K_STEP;
+                draw(tx, ty, k, shown_bar[i]);
+                shown[i] = k;
                 any = 1;
             }
         }
+        in_poll();
+    }
+    return any;
+}
+
+/* Draws the tiles whose picture has changed; 1 when there were any. */
+HOT static int redraw(void)
+{
+    int tx, ty, any = 0, sel_b;
+    unsigned long step = ((scr_frames() / UNIT_STEP) & 1) ? K_STEP : 0, before;
+    unsigned long *last = shown;
+    const unsigned long *fk = fog_key;
+    nox_u16 *last_bar = shown_bar;
+
+    if (!need_draw && blink_on == blink_mm_drawn) {
+        if (step == drawn_step)
+            return 0;
+        drawn_step = step;
+        return redraw_steps(step);
+    }
+    need_draw = 0;
+    drawn_step = step;
+    blink_mm_drawn = blink_on;
+    sel_b = pnl_chosen_building();
+    find_place_state();
+    fx_count();
+    before = PROFILE_CLOCK();
+    fog_look();
+    PROFILE_ADD(PROFILE_SCAN, before);
+    for (ty = 0; ty < WIN_H; ty++) {
+        int y = cam_y + ty;
+        const nox_u8 *occ = &m_occ[NOX_TILE(cam_x, y)], *ground = &m_ground[NOX_TILE(cam_x, y)];
+        int marks = frame_row(y), place = place_state && y >= ptile_y && y < ptile_y + place_h;
+        before = PROFILE_CLOCK();
+        for (tx = 0; tx < WIN_W; tx++) {
+            unsigned long k = *fk++;
+            nox_u8 o = *occ++, g = *ground++;
+            if (k) {
+                k |= (nox_u16)((nox_u16)(g & 7) << K_GROUND_SHIFT);
+                if (k & K_FOG) {
+                    if (o) {
+                        tile_bar = 0;
+                        k = tile_on(k, o, cam_x + tx, y, step, sel_b);
+                    }
+                    if (place && cam_x + tx >= ptile_x && cam_x + tx < ptile_x + place_w)
+                        k |= place_state == 1 ? K_PLACE | K_PLACE_OK : K_PLACE;
+                } else {
+                    o = 0;
+                }
+                if (marks && row_fr[tx])
+                    k = add_marks(k, row_fr[tx]);
+            } else {
+                o = 0;
+            }
+            /* a tile with nothing on it has no bar, and one that had it had another key */
+            if (k != *last || (o && tile_bar != *last_bar)) {
+                nox_u16 bar = o ? tile_bar : 0;
+                PROFILE_ADD(PROFILE_SCAN, before);
+                draw(tx, ty, k, bar);
+                *last = k;
+                *last_bar = bar;
+                any = 1;
+                before = PROFILE_CLOCK();
+            }
+            last++;
+            last_bar++;
+        }
+        PROFILE_ADD(PROFILE_SCAN, before);
         in_poll();
     }
     return any;
@@ -578,6 +842,8 @@ static void move_window(int nx, int ny)
             x = dx < 0 ? WIN_W - 1 - col : col;
             shown[y * WIN_W + x] = (x + dx < 0 || x + dx >= WIN_W || y + dy < 0 || y + dy >= WIN_H)
                 ? SHOWN_NONE : shown[(y + dy) * WIN_W + x + dx];
+            shown_bar[y * WIN_W + x] = (x + dx < 0 || x + dx >= WIN_W || y + dy < 0 || y + dy >= WIN_H)
+                ? 0 : shown_bar[(y + dy) * WIN_W + x + dx];
         }
     }
     need_draw = 1;
@@ -676,10 +942,10 @@ static void paint_night(void)
 
     if (top < 0)
         top = 0;
-    if (top > LAST_BAND_LINE)
-        top = LAST_BAND_LINE;
-    if (bottom > LAST_BAND_LINE)
-        bottom = LAST_BAND_LINE;
+    if (top > SCR_BAND_MAX)
+        top = SCR_BAND_MAX;
+    if (bottom > SCR_BAND_MAX)
+        bottom = SCR_BAND_MAX;
     if (bottom < top)
         bottom = top;
     if (top == night_top && bottom == night_bottom)
@@ -771,8 +1037,8 @@ void war_set_lang(int lang)
 
 void war_begin(unsigned long tick_limit)
 {
-#ifdef WAR_PROFILE
     int i;
+#ifdef WAR_PROFILE
     for (i = 0; i < PROFILE_COUNT; i++)
         war_profile[i] = 0;
     war_profile_overhead = 0;
@@ -782,6 +1048,7 @@ void war_begin(unsigned long tick_limit)
     }
     war_profile_overhead /= 64;
 #endif
+    marks_clear();
     forget_all();
     night_top = night_bottom = -1;
     next_tick = war_fields = 0;
@@ -797,6 +1064,8 @@ void war_begin(unsigned long tick_limit)
     say_s = 0;
     mission_blob = 0;
     war_made = war_lost = 0;
+    for (i = 0; i < NOX_UPS; i++)
+        ours[i] = u_kind[i] != NOX_NONE;
     attack_t = (nox_u16)(nox_ticks() - ATTACK_GAP - 1);
     mm_places(0, pl_x, pl_y, pl_lose, 0);
     keyq_n = 0;
@@ -952,22 +1221,31 @@ static void fx_hit(int code)
 
 static void events(void)
 {
-    int i, a, b;
+    int i, a, b, died = 0;
     for (i = 0; i < g_nev && i < NOX_EVENTS; i++) {
         a = g_ev[i][1];
         b = g_ev[i][2];
         switch (g_ev[i][0]) {
         case NOX_EV_BORN:
-            if (mine_code(a))
+            if (a < NOX_UPS && !ours[a]) {           /* one that comes up from under lives already */
+                ours[a] = 1;
                 war_made++;
+            }
             break;
         case NOX_EV_DIE:
-            if (mine_code(a))
-                war_lost++;
+            died = 1;
             fx_add(b, g_ev[i][3]);
+            if (a & NOX_BLD) {                       /* a: the kind that died */
+                mark_scorch(b, g_ev[i][3], nox_b_w[a & 0x7F], nox_b_h[a & 0x7F], 2);
+            } else {
+                mark_scorch(b, g_ev[i][3], 1, 1, 1);
+                if (b < NOX_W && g_ev[i][3] < NOX_W)
+                    mark_put(b, g_ev[i][3], (nox_u8)(mark_tile[g_ev[i][3] * NOX_W + b] | MK_WRECK));
+            }
             break;
         case NOX_EV_BIG:
             fx_add(b, g_ev[i][3]);
+            mark_scorch(b, g_ev[i][3], 2, 2, 2);
             break;
         case NOX_EV_SAY:
             say_mission(a);
@@ -982,6 +1260,12 @@ static void events(void)
             break;
         }
     }
+    if (died)
+        for (i = 0; i < NOX_UPS; i++)
+            if (ours[i] && u_kind[i] == NOX_NONE) {
+                ours[i] = 0;
+                war_lost++;
+            }
     if (!night_said) {
         int k, y;
         for (k = 0; k < NOX_BPS && !night_said; k++) {

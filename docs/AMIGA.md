@@ -20,7 +20,7 @@ entry gives its disk offset, padded length, RAM size, address, the address its p
 | Machine | Chip data | Code, constants, BSS and stack | File buffers |
 | --- | --- | --- | --- |
 | A500 | `$040000` | `$C4A000` | `$C10000–$C49FFF` |
-| A1200 | `$100000` | `$130000` | `$160000–$19FFFF` |
+| A1200 | `$100000` | `$134000` | `$160000–$19FFFF` |
 
 Both parts are packed on the disk (`disk/lz.py`, as the files are): 241 KB become 133 KB for each machine, so the start reads
 less. The boot block reserves the chip region with Exec, reads the packed chip part with trackdisk so that it ends just behind
@@ -320,3 +320,31 @@ scene (the PC does the same; the emulator's orders leave the scenes with the rig
   - Esc in the emulator: in the A500 run, Esc at 80 s of the intro did not leave it (the intro went on to a wait for a key),
     while the host test leaves on Esc at 60 s. The emulator orders leave the scenes with the right button until this is found.
   - Parts or faces during a fade: none in the story (measured: a fade only meets the stars, in `intro`, two one-second fades).
+
+## The war's picture (amiga-warart): `amiga/game/war.c`, `screen.c`, `panel.c`, `amiga/view/convert.py`
+- **Night**: the band reaches the last screen line (display line 299). The copper's wait takes 8 bits, so the pair before the top
+  wait is `$FFDF,$FFFE` (the end of line 255) when the top is past 255, and a MOVE of BPLCON2 to its own value otherwise. The
+  bottom wait's low byte is the first time after the top, which is right because a band is shorter than 256 lines.
+- **Building steps**: foundation, walls, nearly done, done (4 frames: `BLD_FRAMES` (0, 2, 3, 4) of the PC's eight). The tables
+  hold each kind's own size (1520 words a plane), not 24 x 96. Chip memory: the steps cost 17 664 bytes; the A1200's chip part is
+  16 KB larger for them (`CHIP_LEN`), its slow part 16 KB smaller (`SLOW_BASE`, `SLOW_LEN`); the data area is where it was.
+- **Health bars**: a unit's 14 dots on its top two lines when hurt or chosen; a building's along the top row of its tiles, 4 dots
+  shorter than its width, when hurt or chosen. Words, not blits; the tile is drawn again from the ground when its bar changes.
+- **Fog edge**: a Bayer dither on a tile that a neighbour sees more of (fog 0 edge: half black, fog 1 edge: a quarter). Only
+  in the tile's key: no work for a tile whose fog does not change.
+- **Marks** (`mark_tile`, one byte a tile): burnt ground from a death or a big weapon (a round spot of dark dither, two depths; a
+  building burns its footprint) and the wreck of a unit. `mark_put` forgets the tiles it marks, so they are drawn again. A shot's
+  flash and a death's boom are the short list `fx_add` keeps, in the tile's key.
+- **Fog values**: the core says 3 for a tile that has just been looked at again; to the picture that is 2 (in sight). Before this
+  was known, a unit blinked out for one tick each time its fog was made anew.
+- **The scan** (`redraw`): each tick every tile of the window gets a key (ground, building, unit, fog, marks) and only a tile with
+  another key is drawn. The fog's keys are kept until the fog changes, a walk's step looks at the moving units only, and the
+  functions that run for each tile are compiled for speed (`HOT`); all of the core or all of `war.c` at `-O2` does not fit the
+  slow memory. The dithers and masks are drawn by the blitter, so they must be in chip memory (`CHIP_SYMS`): a mask in slow
+  memory gives a wrong picture on a real A500 with slow RAM.
+- **Speed**, A500 with one megabyte, 600 ticks, the goal is 10 a second: 20 units a side 10.04 silent and 10.03 with sound, 40
+  units a side 9.77 and 9.65 (9.71 and 9.57 before the marks, the bars and the new scan).
+- **Helium** is on the top bar where the clock is, when the mission has no time limit: a swatch in the helium colour and the number.
+  The word does not fit beside "Game speed 4" in English. `amiga/test-panel/run.py` checks the panel.
+- **Not done**: wrecks and scorch from the art (the PC's sheets; the Amiga draws its own), the wall ground, the smoke of a hurt building, the shot's line.
+  The art would need chip memory the A1200 does not have (15.5 KB free after the steps).

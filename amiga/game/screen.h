@@ -16,6 +16,7 @@
 #define SCR_TEXT_Y 152                /* the text area: lines 152 to 255 */
 #define SCR_COLOURS 32
 #define SCR_POINTER_H 16
+#define SCR_BAND_MAX (SCR_H - 1)      /* the night band may reach the last line (display line 299, past the copper's 255) */
 
 /* The screen's bits: plane p, word w of the screen (line y is words y * 20 .. y * 20 + 19). The war draws into it too. */
 extern nox_u16 scr_bits[SCR_PLANES][SCR_ROW_WORDS * SCR_H];
@@ -30,7 +31,7 @@ void scr_start(void);
 /* The colours: day and night, 32 OCS words each ($0RGB); night may be 0 (then the day colours are used at night too). */
 void scr_palette(const nox_u16 *day, const nox_u16 *night);
 
-/* The night band: copper lines from top to bottom (screen lines); 0 and 0 for none. */
+/* The night band: copper lines from top to bottom (screen lines 0 to SCR_BAND_MAX); 0 and 0 for none. */
 void scr_night(int top, int bottom);
 
 /* DMA on (bitplanes, copper, blitter, sprite: the pointer). Call after scr_start, and again after the system is off. */
