@@ -15,16 +15,9 @@ TEAM = {0: ("#0c3a4a", "#1f93a8", "#6fe3ea", "#d8fbff"), 1: ("#7a3b10", "#d07a1a
 SEEN = 0.5                                # how much is left of a colour where nobody looks now
 
 
-# the PC's capital A-ring: the shared font's one is a plain A with a one-dot ring (Aben slette read as Aben). Only this program's font.
-RING_A = ("..##....", ".#..#...", "..##....", ".#..#...", ".####...", ".#..#...", ".#..#...", "........")
-# the PC's small ae: the shared one reads as an e (a stroke missing). Rows 2 to 6 of the 8 x 8 cell, 7 dots wide (columns 1 to 7),
-# and its own advance of 8 dots (ADVANCE below); the other letters draw 6 dots a letter. Only this program's font.
-# Rows as given: the two dots left of the shared middle column are the a, the rest is the e.
-AE_LOWER = (".##.##.", "...#..#", ".######", "#..#...", ".##.###")
-# the PC's capital O-slash: the shared one is a 0 with a stroke inside its oval, so it reads as a 0 ("Øje 100" read as "0je 100").
-# Here the stroke runs out of the oval at both ends (a dot above on the right, a dot below on the left); 8 rows, columns as the shared font.
+# the PC's capital O-slash is the shared one (tools/scene.py) a column to the left: a letter is only 6 dots here, and it is 6 wide.
 O_SLASH = (".###.#", "#...#", "#...#", "#..##", "#.#.#", "##..#", ".###.", "#....")
-# the advance of each letter in dots, in GLYPH_ORDER; the others are 6 (base.c's txt, txt_w)
+# the advance of each letter in dots, in GLYPH_ORDER; the others are 6 (base.c's txt, txt_w); the small ae is 7 dots wide
 ADVANCE = {"æ": 8}
 DEFAULT_ADVANCE = 6
 
@@ -34,12 +27,6 @@ def base():
     from board import NIGHT_COLOURS
     from scene import FONT, GLYPH_ORDER
     FONT = dict(FONT)
-    FONT["Å"] = np.array([[c == "#" for c in row] for row in RING_A], dtype=bool)
-    ae = np.zeros((8, 8), dtype=bool)
-    for y, row in enumerate(AE_LOWER):
-        for x, c in enumerate(row):
-            ae[2 + y, 1 + x] = c == "#"
-    FONT["æ"] = ae
     oz = np.zeros((8, 8), dtype=bool)
     for y, row in enumerate(O_SLASH):
         for x, c in enumerate(row):
