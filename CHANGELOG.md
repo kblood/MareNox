@@ -26,7 +26,7 @@ The changes from the state that the 0.1.0 section below describes.
 
 ### Keys and screens
 - **The speed keys work on Windows, Linux and DOS.** + and - change the speed of the war, as do = and the keypad's +
-  and -. The keypad's digits are the digit keys.
+  and -. On Windows and Linux the keypad's digits are the digit keys.
 - **Amiga: Ctrl with 1 to 9 makes a control group** from the chosen units; 1 to 9 calls it back.
 - **Amiga: the arrow keys move the war's map**, a tile a press, and on while a key is held. Up and Down scroll the
   panel's list when the pointer is not on the map.
