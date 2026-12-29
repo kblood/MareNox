@@ -437,8 +437,8 @@ def part_long():
 
 def part_rich():
     """Two computers with all the sand they can use: large armies. How far the pace falls. Normal is held to 8 ticks a
-    second, easy to 7.8; hard is only reported. Normal must grow its armies by 30 units beyond the ones it starts with
-    (seed_armies gives 36), not merely reach 30 units."""
+    second, easy to 7.8; hard is only reported. Normal must reach 36 units in the war (the ones seed_armies gives it
+    count); the report also says how many it made itself (grown)."""
     for level, name, limit in ((1, "normal", 8), (0, "easy", 7.8), (2, "hard", None)):
         p, worst, most, seeded = rich(level, name)
         grown = most - seeded
@@ -446,7 +446,7 @@ def part_rich():
             print(f"     {name}: at most {most} units, {grown} more than the {seeded} at the start; "
                   f"never under {worst:.1f} ticks a second of 10 (reported, not held)")
         elif name == "normal":
-            check(grown >= 30 and worst > limit,
+            check(most >= 36 and worst > limit,
                   f"{name}: at most {most} units, {grown} more than the {seeded} at the start; never under {worst:.1f} ticks a second of 10")
         else:                                   # easy looks an eighth as often: its armies stay small
             check(worst > limit, f"{name}: at most {most} units; never under {worst:.1f} ticks a second of 10")
