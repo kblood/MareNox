@@ -484,8 +484,8 @@ yardat = [22, 2]
 - Lose: `gone 2 sh4 sh5 sh6`, `time 1160`: two of the three field shafts are destroyed, or the clock ends first. The win at 1152 s comes before time 1160, so that part is not reached.
 - Day and hour: D5 22:40 to D6 03:00, the Masts Field on the north side. Night 0. The enemy is the Quorum; the Mandate stone is the third side (`third = true`). The clock is 1152 s here, so dawn is 1152 s on the mission clock.
 - Task
-  - da: "Hold mindst to skakter under feltet|til uret er nul.|Randen ved marken åbner sig."
-  - en: "Keep at least two field shafts|standing until the clock is at 0.|The rim by the field opens."
+  - da: "Hold to af de tre feltskakter|oppe, til uret er nul.|Randen ved marken åbner sig."
+  - en: "Keep two of the three field shafts|standing until the clock is at 0.|The rim by the field opens."
 - Briefing (Old Bo)
   - screen 1, da: "Denne her tæller navnene.|I natten ser alle et felt mindre."
   - screen 1, en: "This one counts the names.|At night everybody sees|one tile less."
@@ -496,11 +496,11 @@ yardat = [22, 2]
   - screen 4, da: "Skakterne står i en række.|Hold mindst to af dem.|Det er nok."
   - screen 4, en: "The shafts stand in a row.|Keep at least two of them.|That is enough."
 - Text when won
-  - da: "Daggry. To skakter står.|Navnene fortsætter."
-  - en: "Dawn. Two shafts stand.|The names go on."
+  - da: "Daggry. To feltskakter står.|Navnene fortsætter."
+  - en: "Dawn. Two field shafts stand.|The names go on."
 - Text when lost
-  - da: "Færre end to skakter står.|Navnene bliver ikke talt."
-  - en: "Fewer than two shafts stand.|The names are not counted."
+  - da: "Færre end to feltskakter står.|Navnene bliver ikke talt."
+  - en: "Fewer than two field shafts stand.|The names are not counted."
 - What the places are: `p1`, `p2` and `p3` are the Quorum's mast sites; `p4`, `p5` and `p6` are our field shafts, standing at the start; `p7` is the Quorum's road in the south, with its mast and the lattice `lat`; `p8` is the relay place, south of the rim; `field` is where our army gathers; `sandat` is where the borers are put; `mh`, `burrowat` and `yardat` are the minehead, the burrow and the yard.
 - Start, Quorum, at 0 s: `mast` at `p1`, `p2`, `p3` and `p7`; `lattice` at `lat`; `spark` 4 and `stilt` 3 at `p7`, attacking.
 - Enemy (Quorum): the timetable above gives the times. At 139 s the rim gap by the field becomes dust (a scripted mole). The stone at 554 s falls on the mast at `p3`. The second wave comes up at 800 s; stilts come at 1000 s and again at 1100 s.
