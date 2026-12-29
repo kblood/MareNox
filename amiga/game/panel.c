@@ -132,7 +132,7 @@ static nox_u8 goal_txt[PNL_MSG_CHARS];   /* the mission's goal: the line above t
 static int goal_len;
 static int msg_n;
 /* the last drawn state of each region: a hash; 0 means not drawn yet */
-static unsigned long sig_top_sand, sig_top_rest, sig_msg, sig_chosen, sig_tabs, sig_cell[PNL_CELLS];
+static unsigned long sig_top, sig_msg, sig_chosen, sig_tabs, sig_cell[PNL_CELLS];
 
 /* ---- the canvas ---- */
 /* the dots x0 .. x0 + n - 1 of screen line y, in colour: each word touched in each plane is one write */
@@ -289,7 +289,7 @@ int pnl_start(const struct pnl_setup *s)
     zero_bytes(sel, sizeof sel);
     zero_bytes(group, sizeof group);
     msg_n = 0;
-    sig_top_sand = sig_top_rest = sig_msg = sig_chosen = sig_tabs = 0;
+    sig_top = sig_msg = sig_chosen = sig_tabs = 0;
     for (i = 0; i < PNL_CELLS; i++) sig_cell[i] = 0;
     cam_x = cam_y = 0;
     return 0;
@@ -1235,99 +1235,119 @@ static void hp_line(pnl_canvas *cv, int x, int hp)
 #define TOP_TIME_X 180
 #define TOP_EDGE 2
 
-/* The bar's sand (the word and the number) is the only part that changes most pictures of a war (the mining): when only it
-   has changed, only its place of the bar is cleared and drawn again (dots 0 to TOP_SAND_W - 1, where nothing else of the bar
-   is). The rest of the bar is drawn in full when anything else has changed, or when the sand would reach past its place. */
-#define TOP_SAND_W TOP_POWER_X
+/* The bar's letters, by their places: each part has places of its own in the table, so a longer number moves nothing of another
+   part. Only the letters that are not as they were are cleared and drawn: the clock changes each second and the sand most
+   pictures, and a bar cleared whole and written again, a letter at a time, is seen to flicker. */
+#define TOP_SAND 0                              /* the first place of each part */
+#define TOP_POWER 16
+#define TOP_TIME 36
+#define TOP_SPEED 44
+#define TOP_PLACES 64
+#define TOP_NO 0xFF                             /* no letter in the place (no glyph has the number) */
 
-/* the bar's text: a letter every TOP_STEP dots; returns the dot after the last letter */
-static int top_text(pnl_canvas *cv, int x, int y, const nox_u8 *s, int n, int colour)
+struct top_letter {
+    short x;
+    nox_u8 glyph, colour;
+};
+static struct top_letter top_was[TOP_PLACES], top_now[TOP_PLACES];
+static int top_helium;                          /* 1 when the helium's swatch stands in the clock's place */
+
+/* n letters into the places from at (up to end), the first at x; returns the dot after the last letter */
+static int top_text(int at, int end, int x, const nox_u8 *s, int n, int colour)
 {
     int i;
+    while (at < end && top_now[at].glyph != TOP_NO)
+        at++;
     for (i = 0; i < n; i++) {
-        pnl_glyph(cv, x, y, s[i], colour);
-        pnl_tick(cv);
+        if (at < end) {
+            top_now[at].x = (short)x;
+            top_now[at].glyph = s[i];
+            top_now[at++].colour = (nox_u8)colour;
+        }
         x += TOP_STEP;
     }
     return x;
 }
 
-static int sand_fits(void)
-{
-    int w = 0;
-    nox_u8 buf[40];
-    int n;
-    st.word(AW_SAND, lang, &w);
-    n = num_glyphs(buf, (int)g_sand[me]);
-    return TOP_SAND_X + TOP_STEP * w + 4 + TOP_STEP * n <= TOP_SAND_W - 2;
-}
-
-static void top_sand(pnl_canvas *cv)
-{
-    nox_u8 buf[40];
-    int n, x = TOP_SAND_X, w = 0;
-    const nox_u8 *g = st.word(AW_SAND, lang, &w);
-    x = g ? top_text(cv, TOP_SAND_X, PN_TOP_TEXT_Y, g, w, PC_WHITE) : TOP_SAND_X;
-    n = num_glyphs(buf, (int)g_sand[me]);
-    top_text(cv, x + 4, PN_TOP_TEXT_Y, buf, n, PC_AMBER2);
-}
-
 static void draw_top(pnl_canvas *cv)
 {
     nox_u8 buf[40];
-    int n = 0, x, y = PN_TOP_TEXT_Y, w = 0;
+    int n = 0, x, y = PN_TOP_TEXT_Y, w = 0, i, helium = 0;
     const nox_u8 *g;
     int secs = left_ticks < 0 ? -1 : (int)(left_ticks / 10);
-    unsigned long sig_s = mix(0, g_sand[me]);
-    unsigned long sig_r = mix(mix(mix(0, g_made[me] * 256UL + g_used[me]), (unsigned long)(secs + 1)), (unsigned long)speed);
-    sig_r = mix(sig_r, (unsigned long)paused_speed);
-    sig_r = mix(sig_r, (unsigned long)(g_he4[me] / 4));
-    if (sig_s == sig_top_sand && sig_r == sig_top_rest) return;
-    if (sig_r == sig_top_rest && sand_fits()) {
-        pnl_fill(cv, 0, 0, TOP_SAND_W, PNL_TOP_H, PC_NIGHT);
-        top_sand(cv);
-        sig_top_sand = sig_s;
-        return;
+    unsigned long sig = mix(0, g_sand[me]);
+    sig = mix(mix(mix(sig, g_made[me] * 256UL + g_used[me]), (unsigned long)(secs + 1)), (unsigned long)speed);
+    sig = mix(sig, (unsigned long)paused_speed);
+    sig = mix(sig, (unsigned long)(g_he4[me] / 4));
+    if (sig == sig_top) return;
+    for (i = 0; i < TOP_PLACES; i++)
+        top_now[i].glyph = TOP_NO;
+    if (!sig_top) {                             /* nothing of the bar stands yet */
+        pnl_fill(cv, 0, 0, PNL_SCR_W, PNL_TOP_H, PC_NIGHT);
+        for (i = 0; i < TOP_PLACES; i++)
+            top_was[i].glyph = TOP_NO;
+        top_helium = 0;
     }
-    pnl_fill(cv, 0, 0, PNL_SCR_W, PNL_TOP_H, PC_NIGHT);
-    top_sand(cv);
+    g = st.word(AW_SAND, lang, &w);
+    x = g ? top_text(TOP_SAND, TOP_POWER, TOP_SAND_X, g, w, PC_WHITE) : TOP_SAND_X;
+    n = num_glyphs(buf, (int)g_sand[me]);
+    top_text(TOP_SAND, TOP_POWER, x + 4, buf, n, PC_AMBER2);
     g = st.word(AW_POWER, lang, &w);
-    x = g ? top_text(cv, TOP_POWER_X, y, g, w, PC_WHITE) : TOP_POWER_X;
+    x = g ? top_text(TOP_POWER, TOP_TIME, TOP_POWER_X, g, w, PC_WHITE) : TOP_POWER_X;
     n = num_glyphs(buf, g_made[me]);
-    x = top_text(cv, x + 4, y, buf, n, PC_GREEN1);
+    x = top_text(TOP_POWER, TOP_TIME, x + 4, buf, n, PC_GREEN1);
     buf[0] = G_SLASH_;
     n = num_glyphs(buf + 1, g_used[me]);
-    top_text(cv, x + 2, y, buf, n + 1, g_used[me] > g_made[me] ? PC_RED1 : PC_WHITE);
+    top_text(TOP_POWER, TOP_TIME, x + 2, buf, n + 1, g_used[me] > g_made[me] ? PC_RED1 : PC_WHITE);
     if (secs >= 0) {
-        int mins = secs / 60, k = 0, tn;
+        int mins = secs / 60, tn;
         nox_u8 t[12];
         tn = num_glyphs(t, mins);
         t[tn++] = 26;                               /* ':' */
-        k = num_glyphs(t + tn, (secs % 60) / 10);
-        tn += k;
-        k = num_glyphs(t + tn, (secs % 60) % 10);
-        tn += k;
-        top_text(cv, TOP_TIME_X, y, t, tn, PC_WHITE);
+        tn += num_glyphs(t + tn, (secs % 60) / 10);
+        tn += num_glyphs(t + tn, (secs % 60) % 10);
+        top_text(TOP_TIME, TOP_SPEED, TOP_TIME_X, t, tn, PC_WHITE);
     } else {
         /* no time limit: the clock's place is helium, a swatch in its colour (as the cells mark it) and the number. The word
            does not fit beside "Game speed 4" in English. */
         nox_u8 hb[12];
         int hn = num_glyphs(hb, (int)(g_he4[me] / 4));
-        pnl_fill(cv, TOP_TIME_X, y, 8, 8, PC_HELIUM1);
-        top_text(cv, TOP_TIME_X + 10, y, hb, hn, PC_WHITE);
+        helium = 1;
+        top_text(TOP_TIME, TOP_SPEED, TOP_TIME_X + 10, hb, hn, PC_WHITE);
     }
     if (speed == 0 || paused_speed) {
         g = st.word(AW_PAUSED, lang, &w);
-        if (g) top_text(cv, PNL_SCR_W - TOP_EDGE - TOP_STEP * w, y, g, w, PC_RED1);
+        if (g) top_text(TOP_SPEED, TOP_PLACES, PNL_SCR_W - TOP_EDGE - TOP_STEP * w, g, w, PC_RED1);
     } else {
         const nox_u8 *sp = st.word(AW_SPEED, lang, &w);
         if (sp) {
             n = fmt(buf, 40, sp, w, speed, 0, 0);
-            top_text(cv, PNL_SCR_W - TOP_EDGE - TOP_STEP * n, y, buf, n, PC_WHITE);
+            top_text(TOP_SPEED, TOP_PLACES, PNL_SCR_W - TOP_EDGE - TOP_STEP * n, buf, n, PC_WHITE);
         }
     }
-    sig_top_sand = sig_s;
-    sig_top_rest = sig_r;
+    /* what goes is cleared first: an old letter may lie over the place of a new one when its part has moved */
+    for (i = 0; i < TOP_PLACES; i++) {
+        struct top_letter *o = &top_was[i], *t = &top_now[i];
+        if (o->glyph == t->glyph && o->x == t->x && o->colour == t->colour)
+            t->glyph = TOP_NO;                  /* it stands */
+        else if (o->glyph != TOP_NO) {
+            if (t->glyph == TOP_NO || o->x != t->x)
+                pnl_fill(cv, o->x, y, TOP_STEP, 8, PC_NIGHT);
+            o->glyph = TOP_NO;
+        }
+    }
+    if (helium != top_helium)
+        pnl_fill(cv, TOP_TIME_X, y, 8, 8, helium ? PC_HELIUM1 : PC_NIGHT);
+    top_helium = helium;
+    for (i = 0; i < TOP_PLACES; i++) {
+        if (top_now[i].glyph == TOP_NO)
+            continue;
+        pnl_fill(cv, top_now[i].x, y, TOP_STEP, 8, PC_NIGHT);
+        pnl_glyph(cv, top_now[i].x, y, top_now[i].glyph, top_now[i].colour);
+        pnl_tick(cv);
+        top_was[i] = top_now[i];
+    }
+    sig_top = sig;
 }
 
 static void draw_msgs(pnl_canvas *cv)

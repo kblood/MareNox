@@ -378,6 +378,52 @@ static int play(int side, int lang, const struct pnl_setup *s)
     return 1;
 }
 
+/* The top bar draws only the letters that changed: after each step it must be what a panel started anew draws for the same
+   numbers. The numbers grow and shrink, so a part's letters move and go. */
+static void top_bar(int lang, const struct pnl_setup *s)
+{
+    static const struct { int sand, made, used, he4; long left; } STEP[] = {
+        {502, 20, 0, 0, 7950}, {503, 20, 0, 0, 7950}, {503, 20, 0, 0, 7940}, {9999, 120, 8, 0, 6000}, {7, 20, 44, 0, 5990},
+        {7, 100, 120, 0, 90}, {1000, 8, 8, 400, -1}, {1000, 8, 12, 36, -1}, {88, 120, 120, 4, 11990}, {88, 120, 119, 4, 11990}};
+    enum { STEPS = sizeof STEP / sizeof STEP[0], TOP_WORDS = PNL_TOP_H * PNL_ROW_WORDS };
+    static nox_u16 seen[STEPS][PNL_PLANES][PNL_TOP_H * PNL_ROW_WORDS];
+    struct pnl_setup setup = *s;
+    int pass, i, p, same = 1;
+    unsigned long before, most = 0;
+
+    setup.lang = lang;
+    new_war(0);
+    memset(&cv, 0, sizeof cv);
+    cv.row = PNL_ROW_WORDS;
+    for (p = 0; p < PNL_PLANES; p++)
+        cv.bits[p] = planes[p];
+    for (pass = 0; pass < 2; pass++)
+        for (i = 0; i < STEPS; i++) {
+            if (i == 0 || pass) {
+                pnl_start(&setup);
+                for (p = 0; p < PNL_PLANES; p++)
+                    memset(planes[p], 0xA5, sizeof planes[p]);
+            }
+            g_sand[0] = (nox_u16)STEP[i].sand;
+            g_made[0] = (nox_u8)STEP[i].made;
+            g_used[0] = (nox_u8)STEP[i].used;
+            g_he4[0] = (nox_u16)STEP[i].he4;
+            pnl_time_left(STEP[i].left);
+            before = cv.writes;
+            pnl_draw(&cv);
+            if (!pass && i && i < 3 && cv.writes - before > most)
+                most = cv.writes - before;
+            for (p = 0; p < PNL_PLANES; p++) {
+                if (!pass)
+                    memcpy(seen[i][p], planes[p], TOP_WORDS * sizeof(nox_u16));
+                else if (memcmp(seen[i][p], planes[p], TOP_WORDS * sizeof(nox_u16)))
+                    same = 0;
+            }
+        }
+    printf("top bar: a changed digit writes at most %lu words, the rest of the panel with it\n", most);
+    check(same, "the top bar drawn by its changed letters is the bar drawn anew");
+}
+
 static void replay_click(int x, int y, int buttons)
 {
     printf("replay %s %d %d\n", buttons == PNL_LEFT ? "left" : "right", x, y);
@@ -458,6 +504,8 @@ int main(int argc, char **argv)
             setup.slot = 0;
             setup.lang = lang;
             printf("--- %s, %s\n", SIDE_NAME[side_i], lang ? "Danish" : "English");
+            if (side_i == 0)
+                top_bar(lang, &setup);
             rc = play(side_i, lang, &setup);
             check(rc, "the panel's flow ran to its end");
         }
