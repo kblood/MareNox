@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" data-l="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-da="Mare Nox på Windows, Linux og nettet">Mare Nox on Windows, Linux and the web</title>
+<meta name="description" content="Mare Nox on Windows, Linux and in the browser." data-da="Mare Nox på Windows, Linux og i browseren.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="da">Spring til indholdet</span></a>
+<header class="top">
+<a class="home" href="../">Mare Nox</a>
+<nav class="main" aria-label="Main"><a href="../play/"><span lang="en">Play</span><span lang="da">Spil</span></a><a href="../story/"><span lang="en">Story</span><span lang="da">Historie</span></a><a href="../docs/" aria-current="page"><span lang="en">Docs</span><span lang="da">Dokumentation</span></a><a href="https://github.com/kblood/MareNox"><span lang="en">GitHub</span><span lang="da">GitHub</span></a></nav>
+<div class="lang" role="group" aria-label="Language / Sprog"><button type="button" data-set="en" aria-pressed="true">English</button><button type="button" data-set="da" aria-pressed="false">Dansk</button></div>
+</header>
+<div class="rule" aria-hidden="true"></div>
+<main id="main">
+<nav class="docnav" aria-label="Docs pages"><a href="index.html"><span lang="en">Overview</span><span lang="da">Oversigt</span></a><a href="play.html"><span lang="en">How to play</span><span lang="da">Sådan spiller du</span></a><a href="factions.html"><span lang="en">The sides</span><span lang="da">Siderne</span></a><a href="units.html"><span lang="en">Units</span><span lang="da">Enheder</span></a><a href="buildings.html"><span lang="en">Buildings</span><span lang="da">Bygninger</span></a><a href="campaign.html"><span lang="en">Campaign</span><span lang="da">Kampagnen</span></a><a href="c64.html"><span lang="en">Commodore 64</span><span lang="da">Commodore 64</span></a><a href="amiga.html"><span lang="en">Amiga</span><span lang="da">Amiga</span></a><a href="dos.html"><span lang="en">DOS</span><span lang="da">DOS</span></a><a href="pc-web.html" aria-current="page"><span lang="en">PC and web</span><span lang="da">Pc og web</span></a><a href="core.html"><span lang="en">Rules core</span><span lang="da">Regelkernen</span></a><a href="music.html"><span lang="en">Music</span><span lang="da">Musik</span></a><a href="art.html"><span lang="en">Pictures</span><span lang="da">Billeder</span></a><a href="changes.html"><span lang="en">Changes</span><span lang="da">Ændringer</span></a></nav>
+
+<h1 lang="en">PC and web</h1><h1 lang="da">Pc og web</h1>
+<h2 lang="en">Windows</h2><h2 lang="da">Windows</h2>
+<p lang="en">A 64-bit Windows PC and a mouse. The package is a zip file: unzip the folder and start marenox.exe. It has the whole game: the campaign, the free war, the watch, saves, the recorded tunes and both languages. Which Windows versions it runs on is not tested yet.</p><p lang="da">En 64-bit Windows-pc og en mus. Pakken er en zip-fil: pak mappen ud og start marenox.exe. Den har hele spillet: kampagnen, den frie krig, se-funktionen, gemte spil, de indspillede melodier og begge sprog. Hvilke Windows-versioner det kører på, er endnu ikke prøvet.</p>
+<figure><img src="../pictures/shot-pc.png" alt="A first mission in the Windows and Linux version: a box of text tells the player what to do, and the sand and helium counts stand at the top." data-alt-da="En første mission i Windows- og Linux-udgaven: en tekstboks fortæller spilleren, hvad der skal gøres, og tallene for sand og helium står øverst." class="px" width="320" height="200" loading="lazy" decoding="async"><figcaption><span lang="en">The PC version, a first mission.</span><span lang="da">Pc-udgaven, en første mission.</span></figcaption></figure>
+<h2 lang="en">Linux</h2><h2 lang="da">Linux</h2>
+<p lang="en">A desktop with SDL2. The tar.gz package holds the SDL2 library: unpack it and run ./marenox. Like Windows, it is checked in CI on virtual screens, without sound.</p><p lang="da">Et skrivebord med SDL2. Pakken tar.gz indeholder SDL2-biblioteket: pak den ud og kør ./marenox. Ligesom Windows er den afprøvet i CI på virtuelle skærme, uden lyd.</p>
+<h2 lang="en">The web</h2><h2 lang="da">Nettet</h2>
+<p lang="en">A current browser. The whole game runs on one page, and it is the same C rules core as the other versions. The page is online on the play page; the web package has mare-nox.html, which you can open on your own machine. The watch of two computers is there, and saves are kept in the browser's storage. The recorded tunes need the page served over http. Checked in headless Chromium.</p><p lang="da">En nutidig browser. Hele spillet kører på én side, og det er det samme C-regelkerne som de andre udgaver. Siden er online på spilsiden; webpakken har mare-nox.html, som du kan åbne på din egen maskine. Se-funktionen med to computere findes, og gemte spil ligger i browserens lagring. De indspillede melodier kræver, at siden serveres over http. Afprøvet i Chromium uden skærm.</p>
+<p><span lang="en"><a href="../play/">Play in the browser</a></span><span lang="da"><a href="../play/">Spil i browseren</a></span></p>
+<figure><img src="../pictures/shot-web-menu.png" alt="The title menu of the browser version: a picture of a room with lamps, and the menu on the right in English." data-alt-da="Titelmenuen i browserversionen: et billede af et rum med lamper, og menuen til højre på engelsk." class="px" width="960" height="540" loading="lazy" decoding="async"><figcaption><span lang="en">The browser version, the title menu.</span><span lang="da">Browserversionen, titelmenuen.</span></figcaption></figure>
+<figure><img src="../pictures/shot-web-battle.png" alt="A battle in the browser version: the map with the units, and the build panel on the right." data-alt-da="Et slag i browserversionen: kortet med enhederne, og byggepanelet til højre." class="px" width="960" height="540" loading="lazy" decoding="async"><figcaption><span lang="en">A battle in the browser version.</span><span lang="da">Et slag i browserversionen.</span></figcaption></figure>
+</main>
+<footer>
+<p lang="en">Mare Nox is a working title. Names, numbers and rules are our own.</p><p lang="da">Mare Nox er en arbejdstitel. Navne, tal og regler er vores egne.</p><p lang="en">Code, texts and pictures are on GitHub, under MIT or Apache-2.0, as you like.</p><p lang="da">Kode, tekster og billeder ligger på GitHub, under MIT eller Apache-2.0, som du vil.</p><p><a href="https://github.com/kblood/MareNox">GitHub</a></p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" data-l="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-da="Regelkernet i Mare Nox">The rules core of Mare Nox</title>
+<meta name="description" content="The one rules core of Mare Nox, written in C and shared by every version." data-da="Regelkernet i Mare Nox, skrevet i C og delt af alle udgaver.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="da">Spring til indholdet</span></a>
+<header class="top">
+<a class="home" href="../">Mare Nox</a>
+<nav class="main" aria-label="Main"><a href="../play/"><span lang="en">Play</span><span lang="da">Spil</span></a><a href="../story/"><span lang="en">Story</span><span lang="da">Historie</span></a><a href="../docs/" aria-current="page"><span lang="en">Docs</span><span lang="da">Dokumentation</span></a><a href="https://github.com/kblood/MareNox"><span lang="en">GitHub</span><span lang="da">GitHub</span></a></nav>
+<div class="lang" role="group" aria-label="Language / Sprog"><button type="button" data-set="en" aria-pressed="true">English</button><button type="button" data-set="da" aria-pressed="false">Dansk</button></div>
+</header>
+<div class="rule" aria-hidden="true"></div>
+<main id="main">
+<nav class="docnav" aria-label="Docs pages"><a href="index.html"><span lang="en">Overview</span><span lang="da">Oversigt</span></a><a href="play.html"><span lang="en">How to play</span><span lang="da">Sådan spiller du</span></a><a href="factions.html"><span lang="en">The sides</span><span lang="da">Siderne</span></a><a href="units.html"><span lang="en">Units</span><span lang="da">Enheder</span></a><a href="buildings.html"><span lang="en">Buildings</span><span lang="da">Bygninger</span></a><a href="campaign.html"><span lang="en">Campaign</span><span lang="da">Kampagnen</span></a><a href="c64.html"><span lang="en">Commodore 64</span><span lang="da">Commodore 64</span></a><a href="amiga.html"><span lang="en">Amiga</span><span lang="da">Amiga</span></a><a href="dos.html"><span lang="en">DOS</span><span lang="da">DOS</span></a><a href="pc-web.html"><span lang="en">PC and web</span><span lang="da">Pc og web</span></a><a href="core.html" aria-current="page"><span lang="en">Rules core</span><span lang="da">Regelkernen</span></a><a href="music.html"><span lang="en">Music</span><span lang="da">Musik</span></a><a href="art.html"><span lang="en">Pictures</span><span lang="da">Billeder</span></a><a href="changes.html"><span lang="en">Changes</span><span lang="da">Ændringer</span></a></nav>
+
+<h1 lang="en">The rules core</h1><h1 lang="da">Regelkernet</h1>
+<p lang="en">All versions of Mare Nox share one rules core, written in C89 in the core folder of the repository. It is the same program on every machine. It uses whole numbers only, so that the states match.</p><p lang="da">Alle udgaver af Mare Nox deler ét regelkerne, skrevet i C89 i mappen core i arkivet. Det er det samme program på hver maskine. Det bruger kun hele tal, så tilstandene passer sammen.</p>
+<h2 lang="en">What it promises</h2><h2 lang="da">Hvad det lover</h2>
+<ul><li lang="en">Time is counted in ticks, 10 a second. The numbers fit in 8 and 16 bits.</li><li lang="da">Tiden tælles i tick, 10 i sekundet. Tallene passer i 8 og 16 bit.</li><li lang="en">After every tick, a checksum of the state is the same on every machine.</li><li lang="da">Efter hvert tick er en kontrolsum af tilstanden den samme på alle maskiner.</li><li lang="en">A map is 32 x 32 tiles in the campaign and in the default build. The core can be built for 64 x 64.</li><li lang="da">Et kort er 32 x 32 flise i kampagnen og i standardbygningen. Kernen kan bygges til 64 x 64.</li><li lang="en">It uses no library.</li><li lang="da">Den bruger intet bibliotek.</li></ul>
+<h2 lang="en">Compilers</h2><h2 lang="da">Oversættere</h2>
+<p lang="en">llvm-mos builds it for the Commodore 64, clang for DOS, the web and the PC, and GCC for the Amiga.</p><p lang="da">llvm-mos bygger den til Commodore 64, clang til DOS, nettet og pc'en, og GCC til Amiga.</p>
+<h2 lang="en">Limits</h2><h2 lang="da">Grænser</h2>
+<p lang="en">A C64 game has up to 40 units and 24 buildings a side, and two sides at a time. Bigger machines: 120 units and 60 buildings, on maps of their own. The roster has three sides; the core plays two at a time.</p><p lang="da">Et C64-spil har op til 40 enheder og 24 bygninger pr. side og to sider ad gangen. Større maskiner: 120 enheder og 60 bygninger, på kort af deres egen. Listen har tre sider; kernen spiller to ad gangen.</p>
+<p><span lang="en">The rules are in <a href="https://github.com/kblood/MareNox/blob/main/docs/GAME.md">docs/GAME.md</a>, the numbers in <a href="https://github.com/kblood/MareNox/blob/main/rules/roster.toml">rules/roster.toml</a>.</span><span lang="da">Reglerne står i <a href="https://github.com/kblood/MareNox/blob/main/docs/GAME.md">docs/GAME.md</a>, tallene i <a href="https://github.com/kblood/MareNox/blob/main/rules/roster.toml">rules/roster.toml</a>.</span></p>
+</main>
+<footer>
+<p lang="en">Mare Nox is a working title. Names, numbers and rules are our own.</p><p lang="da">Mare Nox er en arbejdstitel. Navne, tal og regler er vores egne.</p><p lang="en">Code, texts and pictures are on GitHub, under MIT or Apache-2.0, as you like.</p><p lang="da">Kode, tekster og billeder ligger på GitHub, under MIT eller Apache-2.0, som du vil.</p><p><a href="https://github.com/kblood/MareNox">GitHub</a></p>
+</footer>
+</body>
+</html>

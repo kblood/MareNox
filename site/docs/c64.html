@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" data-l="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-da="Mare Nox på Commodore 64">Mare Nox on the Commodore 64</title>
+<meta name="description" content="Mare Nox on the Commodore 64: the cartridge, what it needs and what it has." data-da="Mare Nox på Commodore 64: cartridgen, hvad den kræver, og hvad den har.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="da">Spring til indholdet</span></a>
+<header class="top">
+<a class="home" href="../">Mare Nox</a>
+<nav class="main" aria-label="Main"><a href="../play/"><span lang="en">Play</span><span lang="da">Spil</span></a><a href="../story/"><span lang="en">Story</span><span lang="da">Historie</span></a><a href="../docs/" aria-current="page"><span lang="en">Docs</span><span lang="da">Dokumentation</span></a><a href="https://github.com/kblood/MareNox"><span lang="en">GitHub</span><span lang="da">GitHub</span></a></nav>
+<div class="lang" role="group" aria-label="Language / Sprog"><button type="button" data-set="en" aria-pressed="true">English</button><button type="button" data-set="da" aria-pressed="false">Dansk</button></div>
+</header>
+<div class="rule" aria-hidden="true"></div>
+<main id="main">
+<nav class="docnav" aria-label="Docs pages"><a href="index.html"><span lang="en">Overview</span><span lang="da">Oversigt</span></a><a href="play.html"><span lang="en">How to play</span><span lang="da">Sådan spiller du</span></a><a href="factions.html"><span lang="en">The sides</span><span lang="da">Siderne</span></a><a href="units.html"><span lang="en">Units</span><span lang="da">Enheder</span></a><a href="buildings.html"><span lang="en">Buildings</span><span lang="da">Bygninger</span></a><a href="campaign.html"><span lang="en">Campaign</span><span lang="da">Kampagnen</span></a><a href="c64.html" aria-current="page"><span lang="en">Commodore 64</span><span lang="da">Commodore 64</span></a><a href="amiga.html"><span lang="en">Amiga</span><span lang="da">Amiga</span></a><a href="dos.html"><span lang="en">DOS</span><span lang="da">DOS</span></a><a href="pc-web.html"><span lang="en">PC and web</span><span lang="da">Pc og web</span></a><a href="core.html"><span lang="en">Rules core</span><span lang="da">Regelkernen</span></a><a href="music.html"><span lang="en">Music</span><span lang="da">Musik</span></a><a href="art.html"><span lang="en">Pictures</span><span lang="da">Billeder</span></a><a href="changes.html"><span lang="en">Changes</span><span lang="da">Ændringer</span></a></nav>
+
+<h1 lang="en">Commodore 64</h1><h1 lang="da">Commodore 64</h1>
+<p lang="en">Mare Nox runs on a PAL Commodore 64 from an EasyFlash cartridge, or on a C64 Ultimate. It has the intro film, the campaign, a free war without a task, and saved wars on the cartridge.</p><p lang="da">Mare Nox kører på en PAL-Commodore 64 fra en EasyFlash-cartridge, eller på en C64 Ultimate. Der er introfilmen, kampagnen, en fri krig uden opgave og gemte krige på cartridgen.</p>
+<h2 lang="en">What it needs</h2><h2 lang="da">Hvad den kræver</h2>
+<ul><li lang="en">A PAL C64.</li><li lang="da">En PAL-C64.</li><li lang="en">A joystick in port 2. A 1351 mouse in port 1, or the keyboard alone.</li><li lang="da">En joystick i port 2. En 1351-mus i port 1, eller kun tastaturet.</li><li lang="en">An EasyFlash cartridge, or a C64 Ultimate.</li><li lang="da">En EasyFlash-cartridge, eller en C64 Ultimate.</li></ul>
+<h2 lang="en">Limits</h2><h2 lang="da">Grænser</h2>
+<p lang="en">On a C64 a game has up to 40 units and 24 buildings a side, and two sides at a time.</p><p lang="da">På en C64 har et spil højst 40 enheder og 24 bygninger pr. side, og to sider ad gangen.</p>
+<figure><img src="../pictures/shot-c64-map.png" alt="A map on the C64 core of a MiSTer: a grey ground with units, and a few lines of text with the side names in Danish." data-alt-da="Et kort på C64-kernen i en MiSTer: en grå jord med enheder, og nogle få tekstlinjer med sidernes navne på dansk." class="px" width="382" height="270" loading="lazy" decoding="async"><figcaption><span lang="en">The C64 core of a MiSTer, the map of a war.</span><span lang="da">C64-kernen i en MiSTer, kortet over en krig.</span></figcaption></figure>
+<figure><img src="../pictures/shot-c64-intro.png" alt="The intro on the C64 core of a MiSTer: the Earth in a dark sky, and a line of text below." data-alt-da="Introen på C64-kernen i en MiSTer: Jorden på en mørk himmel, og en tekstlinje nedenunder." class="px" width="382" height="270" loading="lazy" decoding="async"><figcaption><span lang="en">The intro film: the Earth, and a line of text.</span><span lang="da">Introfilmen: Jorden og en tekstlinje.</span></figcaption></figure>
+<h2 lang="en">How it was checked</h2><h2 lang="da">Sådan er den afprøvet</h2>
+<p lang="en">Checked in VICE, and in our Python model of the C64, which is a model and not a machine. Run on the C64 core of a MiSTer, with joystick, mouse and keys: the intro, the menus, the start of a mission, and Save and Continue. Not yet run on a real cartridge or a real C64. The save path on a C64 Ultimate has not been tried yet.</p><p lang="da">Afprøvet i VICE og i vores Python-model af C64, som er en model og ikke en maskine. Kørt på C64-kernen i en MiSTer, med joystick, mus og taster: introen, menuerne, starten af en mission, og Gem og Fortsæt. Ikke endnu kørt på en rigtig cartridge eller en rigtig C64. Gemme-stien på en C64 Ultimate er ikke prøvet endnu.</p>
+<p><span lang="en">The C64 notes in the repository: <a href="https://github.com/kblood/MareNox/blob/main/docs/C64.md">docs/C64.md</a>.</span><span lang="da">C64-noterne i arkivet: <a href="https://github.com/kblood/MareNox/blob/main/docs/C64.md">docs/C64.md</a>.</span></p>
+</main>
+<footer>
+<p lang="en">Mare Nox is a working title. Names, numbers and rules are our own.</p><p lang="da">Mare Nox er en arbejdstitel. Navne, tal og regler er vores egne.</p><p lang="en">Code, texts and pictures are on GitHub, under MIT or Apache-2.0, as you like.</p><p lang="da">Kode, tekster og billeder ligger på GitHub, under MIT eller Apache-2.0, som du vil.</p><p><a href="https://github.com/kblood/MareNox">GitHub</a></p>
+</footer>
+</body>
+</html>
