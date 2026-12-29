@@ -214,7 +214,16 @@ guess wrong 10 times a minute. The link `…/play/#room=K7M2QX` opens the game a
 room where nobody is left 5 minutes; a war at most 3 hours; the orders of a room at most 1 MB, in memory only. Who goes over is closed with a plain sentence, never quietly
 cut. A room that comes to its end this way ends without a result, and says why. An hour of two busy people is 100 to 250 KB (*estimate*: 60 to 150 orders a minute each, 8 to 10
 bytes and as much again for the head). So 40 rooms full to the brim are 40 MB. The server has one processor, 549 MB of memory with about 290 free and 6 GB of disk left: enough, and the
-program is held at 150 MB by its service file. The relay cannot see whether bytes are orders, so two people could use a room to send each other something else: slowly, and not worth it.
+program is held at 200 MB by its service file (*corrected*: the plan said 150 MB, but Node alone takes about 57 MB, the queues 40 MB and the orders 40 MB, so 137 MB is the sum and 150 MB left no room). The relay cannot see whether bytes are orders, so two people could use a room to send each other something else: slowly, and not worth it.
+
+*Added when the relay was attacked on paper* (`relay/test/attack.test.js`; each test failed first). Our own numbers, all in `relay/limits.js`:
+
+- A kept piece (an order, a queued frame) counts its bytes **and 128 more**: measured, a one-byte order took about 100 bytes of memory beyond its bytes, so 1 MB of them was 8.8 MB. The queues of all lines together are **40 MB** (was 60 MB, see above).
+- A connection that has not upgraded yet: at most 40 at a time, cut after the hello time (5 s). Before this a crowd of silent connections was not counted at all.
+- Addresses for the limits: an IPv6 address counts as its /64 network. The table of addresses holds 10 000 at most; a new address is refused with "The relay is full" when it is full.
+- Wrong codes: 10 a minute per address (per /64), and **300 a minute from all addresses together**.
+- A room of two people that does not start its war within 30 minutes ends (new reason 7). A Salt and Glow room ends after three hours, as a war does.
+- Refusal 5 reads "Too many wrong codes" (the number is unchanged; the words no longer say "from this place", since the limit may be the global one).
 
 **The relay keeps nothing about people.** No names, no accounts, no chat in the first version. It writes only: a room was made, a war began, ended, and why. Addresses are in memory
 for the limits and are forgotten after an hour. Apache writes its usual log with addresses and times, as for every page there; the room code is never in it.
@@ -230,7 +239,7 @@ orders in one row and can send the whole war to somebody who comes back. So it n
   There is no `start`, no `bundle`, no journal and no closing of seats; the relay keeps nothing of what it passes on.
 - Its own limits in place of those for messages and bytes above: 16 KB a message, all of it counted, and the game cuts what is bigger; 16 KB a second for a guest; for the host 64 KB a second, and
   256 KB at once now and then, because a whole war is 13 to 67 KB packed (*measured*). What a slow receiver has not taken yet is memory of ours: above 256 KB its line is closed, and all lines
-  together get 60 MB. With the 40 MB of Mare Nox's orders that stays under the 150 MB.
+  together get 40 MB (*corrected* from 60 MB, see above). With the 40 MB of Mare Nox's orders that is 80 MB, and with Node's 57 MB about 137 MB, under the 200 MB of the service file.
 
 Built first for whichever of the two games comes first; the room codes, the limits for an address, the service file and Apache's two lines are the same work for both.
 

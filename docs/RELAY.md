@@ -10,7 +10,14 @@ Nothing. Rooms, orders and the journal live in memory only and are gone when a r
 
 ## Limits
 
-Every limit is in `relay/limits.js`: rooms, people, connections per address, message sizes, speeds, idle times and memory. Change them there and run the tests.
+Every limit is in `relay/limits.js`: rooms, people, connections per address, message sizes, speeds, idle times and memory. Change them there and run the tests. The numbers marked "ours" there are not in the plan.
+
+The main ones, so that the service file can be set to match:
+
+- A connection that has not upgraded to WebSocket yet: at most 40 (`PENDING_MAX`), and it is cut after 5 s of silence.
+- Addresses: an IPv6 address counts as its /64 network, so one customer cannot take a new allowance with each address. Wrong codes: 10 a minute per address, and 300 a minute from all of them together. The table of addresses holds 10 000 at most.
+- A room with two people that does not start its war within 30 minutes ends. A Salt and Glow room ends after three hours, as a war does.
+- Memory: each kept piece counts its bytes and 128 more, since a small piece takes about 100 bytes of memory beyond its bytes. The queues of all lines together are 40 MB at most, and the orders of all rooms together 40 MB at most. Node itself takes about 57 MB, so the total is about 137 MB and the service file allows 200 MB.
 
 ## Run it on Linux behind Apache
 
@@ -49,7 +56,7 @@ Environment=RELAY_ORIGINS=https://games.example.org
 KillSignal=SIGTERM
 TimeoutStopSec=10
 Restart=on-failure
-MemoryMax=150M
+MemoryMax=200M
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
