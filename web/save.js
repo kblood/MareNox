@@ -3,7 +3,7 @@
 // on the map, the level, the speed, the counts) and the time. No rules here.
 //
 //   const text = encodeRecord(fields, war);        war: Uint8Array from core.save(); fields: see below
-//   const r = decodeRecord(text, sizes);           {rec, war} or {error: 'short' | 'not' | 'version' | 'sizes' | 'damaged' | 'empty'}
+//   const r = decodeRecord(text, sizes);           {rec, war} or {error: 'short' | 'not' | 'version' | 'sizes' | 'damaged' | 'other'}
 //   putSave(storage, KEY_MANUAL, text); getSave(storage, KEY_MANUAL)
 //
 // The check is the core's own (core/save.c): the head, then the two sums over all bytes before the last two. It is made
@@ -13,6 +13,7 @@ export const VERSION = 1;
 export const KEY_MANUAL = 'mare-nox.save.v1';
 export const KEY_AUTO = 'mare-nox.save.auto.v1';
 export const KEY_LEVEL = 'mare-nox.level.v1';
+export const KEY_LANG = 'mare-nox.lang.v1';      // 'en' or 'da': the words of the page, kept between visits
 export const AUTO_MS = 120000;        // a save by itself every two minutes, and when the page is hidden
 
 const HEAD = 9;

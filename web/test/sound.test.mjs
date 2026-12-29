@@ -252,3 +252,18 @@ test('without AudioWorklet the tune is rendered ahead in pieces, and stops', asy
   assert.equal(sound.playing, null);
   sound.close();
 });
+
+// music(null) fades the bus to 0; a tune of the same family asked at once must bring the bus back up (the scene's win -> end)
+test('a same-family tune right after a fade to silence brings the music back up', async () => {
+  const ctx = fakeCtx();
+  const tunes = { 'quorum-victory': tuneText('quorum-victory'), 'quorum-calm': tuneText('quorum-calm') };
+  const sound = await createSound({ ctx, search: '', tunes });
+  sound.music('quorum-victory', { fade: 0.2 });
+  let target = null;
+  sound.musicBus.gain.linearRampToValueAtTime = (v) => { target = v; };
+  sound.music(null, { fade: 0.5 });
+  assert.equal(target, 0, 'the fade to silence starts');
+  sound.music('quorum-calm', { fade: 0.5 });
+  assert.ok(target > 0, 'the bus ramps back up, to ' + target);
+  sound.close();
+});

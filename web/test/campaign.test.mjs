@@ -319,3 +319,13 @@ test('a mission cannot be started when it is not there', async () => {
   assert.ok(c.mission(0, 1));
   assert.equal(c.winner(), null, 'the war goes on: no winner yet');
 });
+
+test('progress: "open all" set in one tab stays when the other tab wins a mission', () => {
+  const s = memoryStorage();
+  const tabA = createProgress(s);
+  const tabB = createProgress(s);            // read before B opened everything
+  tabB.setOpenAll(true);
+  tabA.markWon(0, 0);                        // A saves: its own openAll is still false
+  assert.equal(createProgress(s).openAll, true, '"open all" is kept');
+  assert.equal(createProgress(s).won(0, 0), true, 'and the win too');
+});

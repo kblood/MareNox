@@ -77,8 +77,9 @@ export function createStory({ canvas, lang = 'da', sound = null } = {}) {
       return;                                      // at an answer: only 1, 2 or a click on it
     }
     const st = stateAt(run.tl.events, run.T);
-    if (st.say && run.T < st.say.end - 1e-9) goTo(st.say.end, true);
-    else goTo(nextStop(), true);
+    // a key moves the scene on as if the time ran out: the sound cues it passes are played (only a pick or a resume skips them)
+    if (st.say && run.T < st.say.end - 1e-9) goTo(st.say.end, false);
+    else goTo(nextStop(), false);
     after();
   }
 
