@@ -5,10 +5,12 @@
    band. Writing the colours changes the next picture. */
 #include "screen.h"
 
+#ifndef REG                           /* the copper's test on the PC (amiga/test-copper) has its own registers */
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
 #define CIA_TOD_LO (*(volatile nox_u8 *)0xBFE801UL)
 #define CIA_TOD_MID (*(volatile nox_u8 *)0xBFE901UL)
 #define CIA_TOD_HI (*(volatile nox_u8 *)0xBFEA01UL)
+#endif
 #define VPOSR 0x004
 #define VHPOSR 0x006
 #define DMACONR 0x002
@@ -32,10 +34,11 @@
 #define SCR_FIRST_LINE 44             /* the first line of the screen (DIWSTRT $2C81): screen line y is display line 44 + y */
 #define DISPLAY_WRAP 256              /* the copper's wait takes 8 bits of the line: the lines past 255 need the wait below */
 #define DAY_WORD (4 * (SCR_PLANES + 8))
-#define SLOT_WORD (DAY_WORD + 64)     /* a copper word pair before the top wait: a no-op, or the wait for the end of line 255 */
+#define SLOT_WORD (DAY_WORD + 64)     /* a copper word pair before each wait: a no-op, or the wait for the end of line 255 */
 #define TOP_WAIT (SLOT_WORD + 2)
 #define NIGHT_WORD (TOP_WAIT + 2)
-#define BOTTOM_WAIT (NIGHT_WORD + 64)
+#define BOTTOM_SLOT (NIGHT_WORD + 64)
+#define BOTTOM_WAIT (BOTTOM_SLOT + 2)
 #define LOWER_DAY_WORD (BOTTOM_WAIT + 2)
 #define END_WAIT (LOWER_DAY_WORD + 64)
 #define COPPER_WORDS (END_WAIT + 2)
@@ -68,30 +71,28 @@ static nox_u16 vpos(void)
     return (nox_u16)(((REG(VPOSR) & 1) << 8) | ((REG(VHPOSR) >> 8) & 0xFF));
 }
 
-/* The top of the night band at screen line top. A display line past 255 is not in the copper's 8 bits, so the pair before
-   the top wait waits for the end of line 255 (the well-known $FFDF,$FFFE), and the top wait counts from there. Below 256 the
-   pair is a MOVE of BPLCON2 to the value it has: nothing changes. */
-static void set_top(int top)
+/* The pair before a wait. A display line past 255 is not in the copper's 8 bits, and a wait is over as soon as the beam's low
+   byte is the wait's or more: at line 188 a wait for line 288 (its low byte is 32) is over at once. So the pair waits for the
+   end of line 255 first (the well-known $FFDF,$FFFE) when past is true. Otherwise it is a MOVE of BPLCON2 to the value it has:
+   nothing changes. */
+static void set_slot(int at, int past)
 {
-    int line = SCR_FIRST_LINE + top;
-    if (line >= DISPLAY_WRAP) {
-        copper[SLOT_WORD] = 0xFFDF;
-        copper[SLOT_WORD + 1] = 0xFFFE;
-        line -= DISPLAY_WRAP;
-    } else {
-        copper[SLOT_WORD] = BPLCON2;
-        copper[SLOT_WORD + 1] = SPRITES_FRONT;
-    }
-    copper[TOP_WAIT] = (nox_u16)((line << 8) | 1);
-    copper[TOP_WAIT + 1] = 0xFFFE;
+    copper[at] = past ? 0xFFDF : BPLCON2;
+    copper[at + 1] = past ? 0xFFFE : SPRITES_FRONT;
 }
 
-/* The bottom of the band: the wait's low 8 bits are the line. The first time the beam has that low byte after the top is the
-   right line, also past 255, since the band is shorter than 256 lines. */
-static void set_bottom(int bottom)
+/* The band's top and bottom at these screen lines. The end of line 255 comes once a picture: the top's pair waits for it, or
+   the bottom's, or neither. */
+static void set_band(int top, int bottom)
 {
-    copper[BOTTOM_WAIT] = (nox_u16)((((SCR_FIRST_LINE + bottom) % DISPLAY_WRAP) << 8) | 1);
+    top += SCR_FIRST_LINE;
+    bottom += SCR_FIRST_LINE;
+    set_slot(BOTTOM_SLOT, top < DISPLAY_WRAP && bottom >= DISPLAY_WRAP);
+    copper[BOTTOM_WAIT] = (nox_u16)((bottom % DISPLAY_WRAP) << 8 | 1);
     copper[BOTTOM_WAIT + 1] = 0xFFFE;
+    set_slot(SLOT_WORD, top >= DISPLAY_WRAP);
+    copper[TOP_WAIT] = (nox_u16)((top % DISPLAY_WRAP) << 8 | 1);
+    copper[TOP_WAIT + 1] = 0xFFFE;
 }
 
 void scr_start(void)
@@ -172,10 +173,10 @@ void scr_night(int top, int bottom)
         bottom = SCR_BAND_MAX;
     if (bottom <= top) {                /* no band: the list ends here. Two waits for one line would show the night's colours */
         copper[TOP_WAIT] = 0xFFFF;      /* for a line, the time the copper takes to write them and the day's again */
+        copper[TOP_WAIT + 1] = 0xFFFE;
         return;
     }
-    set_bottom(bottom);
-    set_top(top);
+    set_band(top, bottom);
 }
 
 void scr_hide_pointer(void)

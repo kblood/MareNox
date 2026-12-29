@@ -363,9 +363,11 @@ scene (the PC does the same; the emulator's orders leave the scenes with the rig
   - Parts or faces during a fade: none in the story (measured: a fade only meets the stars, in `intro`, two one-second fades).
 
 ## The war's picture (amiga-warart): `amiga/game/war.c`, `screen.c`, `panel.c`, `amiga/view/convert.py`
-- **Night**: the band reaches the last screen line (display line 299). The copper's wait takes 8 bits, so the pair before the top
-  wait is `$FFDF,$FFFE` (the end of line 255) when the top is past 255, and a MOVE of BPLCON2 to its own value otherwise. The
-  bottom wait's low byte is the first time after the top, which is right because a band is shorter than 256 lines.
+- **Night**: the band reaches the last screen line (display line 299). The copper's wait takes 8 bits of the line and is over as
+  soon as the beam's low byte is the wait's **or more**. So a pair before each of the band's two waits is `$FFDF,$FFFE` (the end
+  of line 255) when that wait is the first past 255, and a MOVE of BPLCON2 to its own value otherwise. Without the bottom's pair a
+  band across line 255 was over after one line: a thin dark line instead of the night. `amiga/test-copper/run.py` reads the list
+  of all 32 896 bands on the PC as the copper does.
 - **Building steps**: foundation, walls, nearly done, done (4 frames: `BLD_FRAMES` (0, 2, 3, 4) of the PC's eight). The tables
   hold each kind's own size (1520 words a plane), not 24 x 96. Chip memory: the steps cost 17 664 bytes; the A1200's chip part is
   16 KB larger for them (`CHIP_LEN`), its slow part 16 KB smaller (`SLOW_BASE`, `SLOW_LEN`); the data area is where it was.
