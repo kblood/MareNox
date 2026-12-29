@@ -29,7 +29,7 @@ VERSUS_COLS = ['fast', 'heavy', 'long', 'support', 'collector', 'building']
 ROLE_NAME = {
     'fast': ('Fast', 'Hurtig'),
     'heavy': ('Heavy', 'Tung'),
-    'long': ('Long range', 'Langrækkende'),
+    'long': ('Long range', 'Langtrækkende'),
     'support': ('Support', 'Støtte'),
     'collector': ('Collector', 'Samler'),
     'building': ('Building', 'Bygning'),
@@ -48,7 +48,7 @@ TRICKS = {
     'mote': (
         'A cloud drone of cold metal. It carries {carries} sand a trip from a field to the hive. It has no weapon, '
         'so it is the first thing that dies in a fight.',
-        'En skydrone af koldt metal. Den bærer {carries} sand pr. tur fra et felt til Bistadet. Den har intet våben, '
+        'En skydrone af koldt metal. Den bærer {carries} sand pr. tur fra et felt til bistaden. Den har intet våben, '
         'så den er det første, der dør i et slag.'),
     'spark': (
         'A light drone of wire and glass that flies ahead of the lines. It is quick and short-ranged: {damage} damage '
@@ -75,7 +75,7 @@ TRICKS = {
     'relay': (
         'A tall mast on legs that carries the signal to where the cores and masts cannot reach. Its signal reaches 6 '
         'tiles around it.',
-        'En høj mast på ben, der bærer signalet dertil, hvor kernerne og masterne ikke når. Dets signal rækker 6 felter rundt om '
+        'En høj mast på ben, der bærer signalet dertil, hvor Kernen og masterne ikke når. Dets signal rækker 6 felter rundt om '
         'den.'),
     'hauler': (
         'A slow truck that carries dark sand to the refinery, {carries} sand a load. It has no weapon, and it is the '
@@ -86,7 +86,7 @@ TRICKS = {
         'A man in a suit and a helmet, with a rifle. The only unit that is a person. Quick and cheap to make. It breaks '
         'boulders at double pace, and it can ride in a hopper.',
         'En soldat i dragt og hjelm med gevær. Den eneste enhed, der er et menneske. Hurtig og billig at lave. Den knuser '
-        'klipper i dobbelt fart og kan flyve med i en Hopper.'),
+        'klipper i dobbelt fart og kan flyve med i en hopper.'),
     'bulwark': (
         'A square armoured truck with a turret, the Mandate\'s line. It beats fast units. In a duel only the Remnant\'s '
         'ox beats it, and the haulers stay behind it.',
@@ -100,7 +100,7 @@ TRICKS = {
     'mender': (
         'A repair truck with a long arm and a lamp. It gives 4 health to a neighbour every 10 ticks. It mends units only, '
         'not buildings.',
-        'En reparationsbil med en lang arm og en lampe. Den giver 4 liv til en nabo hver 10 tik. Den lapper enheder, '
+        'En reparationsbil med en lang arm og en lampe. Den giver 4 liv til en nabo hvert 10. tik. Den lapper enheder, '
         'ikke bygninger.'),
     'hopper': (
         'A landing frame on rockets that carries two troopers in and out of a fight, over boulders and rims. It flies for '
@@ -111,7 +111,7 @@ TRICKS = {
         'A drill on wheels that digs in under a field and sends the sand home through the ground. Dug in, it gives 1 sand '
         'every 8 ticks from the tiles within 2.',
         'En bor på hjul, der graver sig ned under et felt og sender sandet hjem gennem jorden. Når den er gravet ned, giver '
-        'den 1 sand hver 8 tik fra felterne inden for 2.'),
+        'den 1 sand hvert 8. tik fra felterne inden for 2.'),
     'rider': (
         'A fast raider on a light frame. It leaves up to 2 mines behind it, and a mine does 30 damage to the first unit of '
         'another side that steps on it. Hovering units do not set them off.',
@@ -224,7 +224,7 @@ def card(uid, u, buildings):
         row('Reach', 'Rækkevidde', 'none', 'ingen')
     if u.get('damage'):
         row('Damage', 'Skade', f"{u['damage']} every {u['reload']} ticks",
-            f"{u['damage']} hver {u['reload']} tik")
+            f"{u['damage']} hvert {u['reload']}. tik")
     else:
         row('Damage', 'Skade', 'none', 'ingen')
     row('Speed', 'Fart', speed(u), speed(u, da=True))

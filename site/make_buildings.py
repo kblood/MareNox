@@ -48,7 +48,7 @@ ALT = {
     "petals": ("Petals: a flat, star-shaped solar building in cyan and dark grey, with a purple light in the middle.",
                "Solblade: en flad, stjerneformet solbygning i cyan og mørkegrå, med et lilla lys i midten."),
     "hive": ("Hive: four round pods around a purple light.",
-             "Bistadet: fire runde kapsler om et lilla lys."),
+             "Bistaden: fire runde kapsler om et lilla lys."),
     "foundry": ("Foundry: a long, sharp-edged building with cyan blades and a purple light.",
                 "Støberiet: en lang, skarpkantet bygning med cyanfarvede blade og et lilla lys."),
     "lattice": ("Lattice: eight cyan diamonds around a purple light.",
@@ -106,7 +106,7 @@ NOTES = {
     "hive": ("It comes with two motes and keeps up to four. Motes fly and carry the sand; "
              "you do not order them one by one, you give the hive a field.",
              "Det kommer med to støvfnug og holder højst fire. Støvfnugene flyver og bærer sandet; "
-             "man giver ikke ordre til dem enkeltvis, men giver Bistadet et felt."),
+             "man giver ikke ordre til dem enkeltvis, men giver bistaden et felt."),
     "foundry": ("Its lances and relays wait for a lattice to stand.",
                 "Dets lanser og relæer venter på, at et gitter står."),
     "lattice": ("Lances and relays need it, and so does the Burning Glass.",
@@ -270,7 +270,7 @@ def card(key, b, units, buildings):
         facts.append(f"<li>{pair('Makes', 'Laver')}: {pair(', '.join(ens), ', '.join(das))}</li>")
     if "range" in b:
         shot_en = "range %d, damage %d, every %d ticks" % (b["range"], b["damage"], b["reload"])
-        shot_da = "rækkevidde %d, skade %d, hver %d tik" % (b["range"], b["damage"], b["reload"])
+        shot_da = "rækkevidde %d, skade %d, hvert %d. tik" % (b["range"], b["damage"], b["reload"])
         facts.append(f"<li>{pair('Shot', 'Skud')}: {pair(shot_en, shot_da)}</li>")
     note_en, note_da = NOTES[key]
     return (
