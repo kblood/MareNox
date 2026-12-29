@@ -162,7 +162,7 @@ def test_refusal_and_goal(work):
     p = str(work / "refuse_q1.json")
     cli("new", p, "mission", "quorum-1", "seed", "1")
     r = cli(p, "build hive 10,20; status")
-    check("the words are up, 12 s to go: \"Raise a hive on dust, by the field." in r.stdout and "close shuts them at once" in r.stdout,
+    check("the words are up, 12 s to go: \"A hive on dust by the dark sand." in r.stdout and "close shuts them at once" in r.stdout,
           "a refused order says the words that are up, on the hint's line", r.stdout + r.stderr)
     check("Stopped at the refusal: the rest of the list is not done." in r.stdout and "Your units:" not in r.stdout,
           "a refused order ends the list", r.stdout + r.stderr)

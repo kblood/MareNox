@@ -38,6 +38,7 @@ timetable = """
 0   house core @core as core
 40 say start
 100 say signal
+130 say power
 180 say field
 240 unit 1 hauler @road
 240 move 21,23
@@ -59,8 +60,8 @@ road = [24, 29]
 en = "200 helium before the clock is at 0"
 da = "200 helium før uret er nul"
 [task]
-en = "Raise a hive on dust, by the field.|Motes work it: bank 200 helium|before the clock is at 0."
-da = "Rejs en bistade på støv ved marken.|Støvfnuggene arbejder: 200 helium|før uret er nul."
+en = "A hive on dust by the dark sand.|Motes bank helium: 200 before|the clock is at 0."
+da = "En bistade på støv ved mørkt sand.|Støvfnuggene banker 200 helium|før uret er nul."
 [won]
 en = "Two hundred helium in the bank.|We count it."
 da = "200 helium i banken.|Vi tæller det."
@@ -76,6 +77,9 @@ da = "Uden signal går støvfnug langsomt.|Tre støvfnug: hvert bærer 6 sand.|P
 [say.field]
 en = "Field: 12 x 8 tiles of dark sand.|Keep the motes on it.|Helium is what we bank."
 da = "Marken: 12 x 8 felter mørk sand.|Hold støvfnuggene på den.|Helium er det, banken tæller."
+[say.power]
+en = "The core makes 20 power.|A hive uses 8. Petals make 24.|Petals give nothing in the shadow."
+da = "Kernen laver 20 strøm.|Bistaden bruger 8. Solblade 24.|Solblade giver intet i skyggen."
 [say.north]
 en = "The hauler still stands on the edge.|Count the north half, and fast."
 da = "Høsteren står stadig ved kanten.|Tæl den nordlige halvdel, hurtigt."

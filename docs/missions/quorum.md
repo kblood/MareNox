@@ -94,7 +94,7 @@ What happens (the timetable above):
 
 ### Words
 
-- Task. EN: "Raise a hive on dust, by the field.|Motes work it: bank 200 helium|before the clock is at 0." DA: "Rejs en bistade på støv ved marken.|Støvfnuggene arbejder: 200 helium|før uret er nul."
+- Task. EN: "A hive on dust by the dark sand.|Motes bank helium: 200 before|the clock is at 0." DA: "En bistade på støv ved mørkt sand.|Støvfnuggene banker 200 helium|før uret er nul."
 - Side line, first in scenes/quorum-1.scene. EN: "You lead the Quorum.|We count, and we think." DA: "Du leder Kvorum.|Vi tæller, og vi tænker."
 - Briefing 1 (scenes/quorum-1.scene). EN: "You lead the Quorum.|We count, and we think." DA: "Du leder Kvorum.|Vi tæller, og vi tænker."
 - Briefing 2 (scenes/quorum-1.scene). EN: "Core B is down on the south edge.|We count it, and it counts us.|All of it starts from one core." DA: "Kerne B står på sydkanten.|Vi tæller den, og den tæller os.|Alt begynder med en kerne."
@@ -103,6 +103,7 @@ What happens (the timetable above):
 - Briefing 5 (scenes/quorum-1.scene). EN: "A Mandate ship counts us from orbit.|A hauler comes up the south edge.|Let it. We have the field first." DA: "Mandatskibet tæller os oppefra.|En høster kommer op ad sydkanten.|Lad den. Vi har marken først."
 - At 40 s, say `start`. EN: "Hive inside the core's signal.|Field beyond it, on dark sand.|The hive makes three motes." DA: "Bistaden inden for kernens signal.|Marken uden for, på mørk sand.|Bistaden laver tre støvfnug."
 - At 100 s, say `signal`. EN: "Beyond the signal, motes are slow.|Three motes: each carries 6 sand.|Each 4 sand is 1 helium." DA: "Uden signal går støvfnug langsomt.|Tre støvfnug: hvert bærer 6 sand.|Pr. 4 sand er der 1 helium."
+- At 130 s, say `power`. EN: "The core makes 20 power.|A hive uses 8. Petals make 24.|Petals give nothing in the shadow." DA: "Kernen laver 20 strøm.|Bistaden bruger 8. Solblade 24.|Solblade giver intet i skyggen."
 - At 180 s, say `field`. EN: "Field: 12 x 8 tiles of dark sand.|Keep the motes on it.|Helium is what we bank." DA: "Marken: 12 x 8 felter mørk sand.|Hold støvfnuggene på den.|Helium er det, banken tæller."
 - At 240 s, say `hauler`. EN: "A Mandate hauler comes up south.|It takes sand at the field's edge.|Nothing here can stop it yet." DA: "En høster fra Mandatet kommer op.|Den tager sand ved marken.|Intet her kan stoppe den endnu."
 - At 300 s, say `south`. EN: "The south rows are dust now.|The hauler has taken them.|Work the north half." DA: "De sydligste rækker er støv nu.|Høsteren har taget dem.|Arbejd på den nordlige halvdel."
