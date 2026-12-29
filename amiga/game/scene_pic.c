@@ -9,7 +9,9 @@
 #include "screen.h"
 #include "scene_pic.h"
 
+#ifndef REG_DMACONR                    /* the PC test (amiga/test-scene) puts a variable here */
 #define REG_DMACONR (*(volatile nox_u16 *)0xDFF002UL)
+#endif
 #define BLIT_BUSY 0x4000
 #define ROW_BYTES 40                   /* a line of one plane of the screen */
 #define ROW_WORDS 20                   /* the same in words */
@@ -443,9 +445,36 @@ static int same_fx(const struct sp_fx *a, const struct sp_fx *b)
     return 1;
 }
 
+/* the day and the night colour of one entry: r0 is its colour (faded already, for a picture colour; full, for a star) with the
+   tints, the flash and (at night) the blue of a shadow, as pc/story.c mixes them */
+static void palette_entry(const int *r0, const struct sp_fx *fx, nox_u16 *day, nox_u16 *night)
+{
+    int a[3], b[3], k, q, n;
+    for (q = 0; q < 3; q++)
+        a[q] = r0[q];
+    for (k = 0; k < fx->ntint; k++)
+        mix(a, c64[fx->tint[k]], 6, 4, 10);
+    if (fx->flash)
+        for (q = 0; q < 3; q++)
+            a[q] = c64[WHITE][q];
+    n = nearest(a);
+    *day = ocs_of(c64[n]);
+    for (q = 0; q < 3; q++)
+        b[q] = r0[q];
+    mix(b, c64[6], 45, 55, 100);
+    for (k = 0; k < fx->ntint; k++)
+        mix(b, c64[fx->tint[k]], 6, 4, 10);
+    if (fx->flash)
+        for (q = 0; q < 3; q++)
+            b[q] = c64[WHITE][q];
+    n = nearest(b);
+    *night = ocs_of(c64[n]);
+}
+
 void sp_palette(const struct sp_fx *fx)
 {
-    static const int blue = 6, black = 0, lgrey = 15, cyan = 3;
+    static const int black = 0, lgrey = 15, cyan = 3;
+    static const int star[3] = {11, 15, 1};          /* dark grey, light grey, white: the stars of pc/story.c */
     nox_u16 day[32], night[32];
     int c, q, k;
     if (last_fx_valid && same_fx(fx, &last_fx))
@@ -461,37 +490,25 @@ void sp_palette(const struct sp_fx *fx)
         last_fx.tint[c] = fx->tint[c];
     last_fx_valid = 1;
     for (c = 0; c < 16; c++) {
-        int r[3], a[3], b[3], n;
+        int r[3];
         for (q = 0; q < 3; q++) {
             r[q] = c64[c][q];
             if (fx->fade)
                 r[q] = (int)((unsigned long)c64[c][q] * fx->fade_num / fx->fade_dur);
         }
+        palette_entry(r, fx, &day[c], &night[c]);
+    }
+    for (k = 0; k < 3; k++) {          /* the stars are drawn after the fade in pc/story.c: their colours are not faded */
+        int r[3];
         for (q = 0; q < 3; q++)
-            a[q] = r[q];
-        for (k = 0; k < fx->ntint; k++)
-            mix(a, c64[fx->tint[k]], 6, 4, 10);
-        if (fx->flash)
-            for (q = 0; q < 3; q++)
-                a[q] = c64[WHITE][q];
-        n = nearest(a);
-        day[c] = ocs_of(c64[n]);
-        for (q = 0; q < 3; q++)
-            b[q] = r[q];
-        mix(b, c64[blue], 45, 55, 100);
-        for (k = 0; k < fx->ntint; k++)
-            mix(b, c64[fx->tint[k]], 6, 4, 10);
-        if (fx->flash)
-            for (q = 0; q < 3; q++)
-                b[q] = c64[WHITE][q];
-        n = nearest(b);
-        night[c] = ocs_of(c64[n]);
+            r[q] = c64[star[k]][q];
+        palette_entry(r, fx, &day[SP_STAR_BASE + k], &night[SP_STAR_BASE + k]);
     }
     day[SP_TXT_WHITE] = night[SP_TXT_WHITE] = ocs_of(c64[WHITE]);
     day[SP_TXT_CYAN] = night[SP_TXT_CYAN] = ocs_of(c64[cyan]);
     day[SP_TXT_LGREY] = night[SP_TXT_LGREY] = ocs_of(c64[lgrey]);
     day[SP_TXT_BG] = night[SP_TXT_BG] = ocs_of(c64[black]);
-    for (k = 20; k < 32; k++)
+    for (k = SP_STAR_BASE + 3; k < 32; k++)
         day[k] = night[k] = 0;
     scr_palette(day, night);
     if (fx->shadow_b > fx->shadow_a)

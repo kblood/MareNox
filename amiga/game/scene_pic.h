@@ -12,6 +12,7 @@
 #define SP_TXT_WHITE 16               /* palette entries of the words: white, cyan, light grey */
 #define SP_TXT_CYAN 17
 #define SP_TXT_LGREY 18
+#define SP_STAR_BASE 20              /* palette entries 20 to 22: the stars' dark grey, light grey and white, not faded (as pc/story.c) */
 
 /* transitions, as pc/story.c's TR_ and pc/pack_story.py's TRANS */
 enum { SP_TR_CUT, SP_TR_FADE, SP_TR_WIPE, SP_TR_DISSOLVE, SP_TR_SCAN };

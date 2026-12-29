@@ -15,6 +15,7 @@
 #include "sfx.h"
 #include "text.h"
 #include "ui.h"
+#include "words_ids.h"
 
 enum { OP_MUSIC = 1, OP_PIC, OP_PART, OP_STARS, OP_SAY, OP_WAITKEY, OP_CHOOSE, OP_FACE, OP_EFFECT, OP_SCAN, OP_SOUND, OP_CLEAR };
 enum { FX_GLITCH, FX_FLASH, FX_SHAKE, FX_TINT, FX_SHADOW };
@@ -469,6 +470,7 @@ static const nox_u8 *txt_ev;          /* the say or the choice on the text area 
 static int txt_kind;                  /* 0 none, 1 a say, 2 a choice */
 static unsigned long txt_pick;
 static int txt_shown[3];              /* the letters of each line drawn so far */
+static int key_shown;                 /* the key line (its words) is on the text area's first line */
 
 static int centred(int len)
 {
@@ -570,11 +572,34 @@ static void text_update(const struct scn_state *s, unsigned long T)
         txt_ev = ev;
         txt_pick = pick;
         txt_shown[0] = txt_shown[1] = txt_shown[2] = 0;
+        key_shown = 0;
         if (kind == 2)
             choose_draw(ev, pick);
     }
     if (kind == 1)
         say_draw(ev, T);
+}
+
+/* The key line (pc/story.c's key_line): how to go on, on the text area's first line for the first six seconds, and not at a
+   choice (there Enter does nothing). Its line is cleared when it goes off; the words below it are on other lines. */
+static void key_update(int want)
+{
+    unsigned long n = 0;
+    int len;
+    const nox_u8 *s;
+    if (want == key_shown)
+        return;
+    if (!want) {
+        scr_fill(0, TXT_TOP, SCR_W, ROW_H / 2, SP_TXT_BG);
+        key_shown = 0;
+        return;
+    }
+    s = txt_word(AW_STORY_KEYS, R.lang, &len);
+    n = (unsigned long)len;
+    if (!s || n == 0)
+        return;
+    key_shown = 1;
+    draw_line(centred((int)n), SCR_TEXT_Y, s, (int)n, SP_TXT_LGREY);
 }
 
 /* ---- the overlays: stars, parts and the face, over the picture (their ground is saved by sp_ov_save) ---- */
@@ -585,7 +610,7 @@ static void draw_stars(const struct scn_state *s, unsigned long T, int dx, int d
     unsigned long seed = rd32(s->stars + 8);
     for (layer = 1; layer <= nl && layer <= 3; layer++) {
         int count = layer == 1 ? 120 : layer == 2 ? 60 : 30;
-        int colour = layer == 1 ? 11 : layer == 2 ? 15 : 1;
+        int colour = SP_STAR_BASE + layer - 1;   /* palette entries 20 to 22: not faded */
         unsigned long sd = seed + (unsigned long)layer * 7919UL;
         for (k = 0; k < count; k++) {
             int sx, sy;
@@ -676,6 +701,24 @@ static void draw_face(const struct scn_state *s, unsigned long T, int dx, int dy
 
 /* ---- one frame ---- */
 
+/* The next picture is read ahead while the words stand (sp_prefetch): the scene's picture change waits for no disk. */
+static unsigned long pf_at = 0xFFFFFFFFUL;
+
+static void prefetch_next(void)
+{
+    unsigned long i;
+    for (i = R.ei; i < R.n; i++) {
+        const nox_u8 *e = ev_at(i);
+        if (e[0] != OP_PIC)
+            continue;
+        if (i != pf_at) {
+            pf_at = i;
+            sp_prefetch((int)rd32(e + 8));
+        }
+        return;
+    }
+}
+
 static void draw(void)
 {
     struct scn_state s;
@@ -714,6 +757,7 @@ static void draw(void)
         draw_face(&s, R.T, f.dx, f.dy);
 
     text_update(&s, R.T);
+    key_update(R.T < 6000 && R.paused != 1);
 
     pf.fade = 0;
     pf.fade_num = pf.fade_dur = 0;
@@ -729,6 +773,7 @@ static void draw(void)
     pf.shadow_a = f.shadow_a;
     pf.shadow_b = f.shadow_b;
     sp_palette(&pf);
+    prefetch_next();
 }
 
 /* ---- the entry points ---- */
@@ -755,7 +800,7 @@ int scene_load(const nox_u8 *blob)
 int scene_play(const char *name, int lang, int state)
 {
     int chooses = 0, left = 0;
-    unsigned long last, now, dt;
+    unsigned long last, now, dt, gap;
     const nox_u8 *tbl;
 
     if (!sts)
@@ -768,6 +813,8 @@ int scene_play(const char *name, int lang, int state)
     txt_ev = 0;
     txt_pick = 0;
     txt_shown[0] = txt_shown[1] = txt_shown[2] = 0;
+    key_shown = 0;
+    pf_at = 0xFFFFFFFFUL;
     scr_fill(0, TXT_TOP, SCR_W, SCR_H - TXT_TOP, SP_TXT_BG);
     R.tbl = tbl;
     R.chooses = chooses;
@@ -779,6 +826,7 @@ int scene_play(const char *name, int lang, int state)
     R.T = 0;
     choose_timeline(0);
     told[TELL_STATE] = 0;
+    told[TELL_SCENE_GAP] = 0;
     in_flush();
     go_to(0, 0);
     draw();
@@ -788,7 +836,10 @@ int scene_play(const char *name, int lang, int state)
         int k;
         ui_frame();
         now = scr_fields();
-        dt = ((now - last) & 0xFFFFFFUL) * FIELD_MS;
+        gap = (now - last) & 0xFFFFFFUL;
+        if (gap > told[TELL_SCENE_GAP])
+            told[TELL_SCENE_GAP] = (nox_u16)(gap > 0xFFFFUL ? 0xFFFFUL : gap);
+        dt = gap * FIELD_MS;
         last = now;
         if (dt > DT_MAX)
             dt = DT_MAX;

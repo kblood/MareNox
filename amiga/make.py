@@ -613,7 +613,8 @@ def campaign_orders():
     (told word 60), the language (61) and for no file to be read (62 = 0): a picture is taken of the screen it is named for.
     The title (English and Danish), the help page, the sides, a mission (its story, the goal page, the war), a win by Help,
     the next mission's story, goal and war, Esc out of the war and the menus, a free war's menu, and the title again.
-    Return passes a page and skips a scene; in a war Return does nothing; Esc leaves a war or a page. Amiga codes: Up 4C,
+    Return passes a page and finishes a line of a scene; in a war Return does nothing; Esc leaves a scene, a war or a page (as
+    on the PC). The orders leave each scene by Esc. Amiga codes: Up 4C,
     Down 4D, Return 44, Esc 45, Help 5F. Each picture has colours at least as asked (too few is a failure)."""
     return ("# the campaign: each picture is taken when the screen is in its state (told word 60), in the language (61), with no\n"
             "# file being read (62 = 0); each key waits the same way. Too few colours is a failure, a wait too long is a failure.\n"
@@ -627,13 +628,13 @@ def campaign_orders():
             + press("4C") + press("4C") + press("4C") + press("44") + shot("sides", 6, "sides")
             + press("4D") + press("44") + shot("missions", 6, "missions")
             + press("44") + shot("intro", 2, "intro")
-            + press("44") + shot("story", 2, "story")
-            + press("44") + shot("task", 2, "task")
+            + press("45") + shot("story", 2, "story")       # Esc leaves the intro
+            + press("45") + shot("task", 2, "task")         # Esc leaves the story: the task page
             + press("44") + shot("goal", 2, "goal")
             + press("44") + shot("war", 1, "war")
             + press("5F") + shot("won", 2, "won")            # Help wins the war (the test's key)
-            + press("44") + shot("next_story", 2, "story")  # the win's scene skipped: the next mission's story
-            + press("44") + shot("next_task", 2, "task")
+            + press("45") + shot("next_story", 2, "story")  # Esc leaves the win's scene: the next mission's story
+            + press("45") + shot("next_task", 2, "task")    # Esc leaves that story: the task page
             + press("44") + shot("next_goal", 2, "goal")
             + press("44") + shot("next_war", 1, "war")
             + press("45") + shot("missions_again", 6, "missions")  # Esc out of the war: the won mark
@@ -719,8 +720,10 @@ def gallery_orders():
 def mission_win_orders():
     """Win Quorum 1 on the player disk by building a hive and gathering helium."""
     p = "told 0 %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("title", 0)
+    before = "title"
     for state in ("sides", "missions", "intro", "story", "task", "goal", "war"):
-        p += press("44") + wait_state(state)
+        p += press("45" if before in ("intro", "story") else "44") + wait_state(state)   # Esc leaves a scene, Return a menu
+        before = state
     pos = [160, 128]
     p += "word 65 1\n"
     p += press("0C") + f"told 68 2 {WAIT_STATE}\n"
@@ -757,9 +760,10 @@ def player_orders():
     for side, down in (("quorum", 0), ("mandate", 1), ("remnant", 2)):
         if side != "quorum":
             lines.append(keys("44") + keys("4D", down) + keys("44") + "run 60\npicture missions-%s-da 1\n" % side)
-        lines.append(keys("44") + gap + "picture %s-story-1 1\n" % side)       # mission 1 (the first time: the intro first)
-        lines.append(keys("44") + "run 60\n" + gap + "picture %s-story-2 1\n" % side)
-        lines.append(keys("44") + "run 60\n" + gap + "picture %s-briefing-or-war-1 1\n" % side)
+        wait = gap * 4 if side == "quorum" else gap           # the intro (about 98 s) comes first, the first time only
+        lines.append(keys("44") + wait + "picture %s-story-1 1\n" % side)     # mission 1
+        lines.append(keys("45") + "run 60\n" + gap + "picture %s-task-1 1\n" % side)      # Esc leaves the story: the task page
+        lines.append(keys("44") + "run 60\n" + gap + "picture %s-goal-1 1\n" % side)      # Return passes the task: the goal page
         lines.append(keys("44") + "run 60\n" + gap + "picture %s-war-2 1\n" % side)
         lines.append(gap + "picture %s-war-3 1\n" % side)
         lines.append(gap + "picture %s-war-4 1\n" % side)
@@ -773,6 +777,35 @@ def player_orders():
     lines.append("picture end 99")
     text = "".join(line if line.endswith("\n") else line + "\n" for line in lines)
     return "\n".join(line for line in text.split("\n") if line) + "\n"
+
+
+SCENE_MOMENTS = [1, 20, 40, 60, 80]     # seconds into the intro (about 98 s long)
+STORY_MOMENTS = [2, 10, 20]              # seconds into a mission's story
+
+
+def scenes_orders():
+    """The scenes on the player's disk (Danish): the intro's five moments, then the first story of each side with three moments
+    each. A moment is a picture named for its scene and its moment; the keys leave a scene by Esc (Return only finishes its
+    lines), and a page or a menu takes Return or Esc as in the game. Each state is waited for (told word 60)."""
+    def moments(name, state, times):
+        text, prev = wait_state(state), 0
+        for i, t in enumerate(times):
+            text += "run %d\npicture %s-%d 2\n" % ((t - prev) * 50, name, i + 1)
+            prev = t
+        return text
+    p = "told 0 %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("title", 0) + "run 1\n"
+    p += press("4D") + press("4D") + press("4D") + press("44") + wait_state("title", 1)   # Language: Danish (row 3)
+    p += press("4C") + press("4C") + press("4C") + press("44") + wait_state("sides")     # Campaign
+    p += press("44") + wait_state("missions")                               # Quorum's missions
+    p += press("44") + moments("intro", "intro", SCENE_MOMENTS)             # the intro, the first time
+    p += press("45") + moments("quorum-story", "story", STORY_MOMENTS)      # Esc leaves the intro; mission 1's story
+    p += press("45") + wait_state("task") + press("44") + wait_state("goal") + press("44") + wait_state("war")
+    p += press("45") + wait_state("missions") + press("45") + wait_state("sides")   # Esc out of the war, then the menus
+    p += press("4D") + press("44") + wait_state("missions") + press("44") + moments("mandate-story", "story", STORY_MOMENTS)
+    p += press("45") + wait_state("task") + press("45") + wait_state("missions") + press("45") + wait_state("sides")
+    p += press("4D") + press("4D") + press("44") + wait_state("missions") + press("44")
+    p += moments("remnant-story", "story", STORY_MOMENTS)
+    return p + "picture end 99\n"
 
 
 def diag_orders():
@@ -848,6 +881,7 @@ def game():
         "run 250\npicture boot_05s 1\nrun 250\npicture boot_10s 1\n"
         "run 700\npicture boot_24s 1\ntasks\n")
     (OUT / "player.orders").write_text(player_orders())
+    (OUT / "scenes.orders").write_text(scenes_orders())
     (OUT / "panel-gallery.orders").write_text(gallery_orders())
     (OUT / "mission-win.orders").write_text(mission_win_orders())
     (OUT / "diag.orders").write_text(diag_orders())

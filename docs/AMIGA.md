@@ -267,3 +267,30 @@ orders as the profile disks without reading the timer around each part of the re
 - **How to play** (`ui.c` `ui_help`, `main.c`): seven pages on the whole screen, 36 glyphs a line, a mark for each page, the
   keys on two lines, Left goes back a page. The title picture is painted again afterwards.
 - `python amiga/game/layout_test.py` checks the top bar's widest values and every page in both languages on the host.
+
+## The scene player (`amiga/game/scene.c`, `scene_pic.c`)
+The story between the missions (the intro, each mission's story, the win, the defeat, the end) is played from the `scenes` file
+of the disk, the same timelines as `pc/story.c` reads. A key or a click finishes a line and the next one goes on; Esc leaves the
+scene (the PC does the same). The key line (`STORY_KEYS`) stands on the first line for six seconds, and not at a choice.
+
+- **Pictures** (`scene_pic.c`): three buffers of 12 KB. The shown picture and the one before it stay; the next one is read ahead
+  while the words stand (`prefetch_next` in `scene.c`). A cut, a fade, a wipe, a dissolve and a scan change only what their time
+  moved. Parts, faces and stars are overlays on a saved ground.
+- **Colours**: the palette holds the picture's 16 colours (faded for a fade), the text's four, and the stars' three (entries 20 to
+  22, not faded, as the PC draws them after the fade). A shadow is the night palette in a band of lines.
+- **Clock**: 20 ms a field, the PC's time. A frame is at most 100 ms, as the PC's.
+- **The test on the PC** (`amiga/test-scene/run.py`): the real `pc/story.c` and the real `scene.c`, `scene_pic.c`, `text.c` run
+  on the same fake clock, each with a player that answers a choice and presses Enter at a wait after one second. For all 28
+  scenes in both languages the lengths agree to 0.00 %, the words, pictures, parts and faces come in the same order, and the
+  text's lit dots agree frame by frame. Stand-ins: the screen (bytes as `sp_dot` writes them), the disk (the files of
+  `disk/assets.py`), the keys and the clock.
+- **The emulator**: `scenes.orders` (`make.py game`) plays the intro (five moments) and the first story of each side (three
+  moments each) on the player's disk, in Danish; `amiga-player.yml` runs it on the A500 with one megabyte. The told word 70
+  (`TELL_SCENE_GAP`) keeps the longest gap between two frames of a scene, in fields.
+- **Not done, with the reasons**:
+  - `OP_SCAN` (every other line darker): the story has one scan, in `remnant-3`. Darkening every other line needs a second copper
+    palette per line (152 lines of 16 colour writes, about 10 KB of chip memory). The copper list is fixed in `screen.c`, and
+    this cannot be tested on the PC, so it waits.
+  - More than one shadow band at a time: the story never has two shadows at once (measured on the timelines: one shadow in each
+    of four scenes, never two at once). The player takes the first band that is on.
+  - Parts or faces during a fade: none in the story (measured: a fade only meets the stars, in `intro`, two one-second fades).
