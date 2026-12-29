@@ -66,6 +66,10 @@ static void keys_table(void)
     key_of[0x01] = K_ESC;
     for (i = 0; i < 9; i++) key_of[0x02 + i] = (u8)('1' + i);
     key_of[0x0B] = '0';
+    key_of[0x0C] = '-';                     /* the war speed (hand.c): minus and equals, and the keypad's minus and plus */
+    key_of[0x0D] = '=';
+    key_of[0x4A] = '-';
+    key_of[0x4E] = '=';
     key_of[0x0F] = K_TAB;
     key_of[0x1C] = K_ENTER;
     key_of[0x1D] = K_CTRL;
@@ -553,6 +557,19 @@ void plat_end(void)
     if (timer_on) timer_stop(), timer_on = 0;
     r.x.eax = 3;                           /* text mode again */
     int386(0x10, &r, &r);
+    if (mouse_ok) {                        /* mouse_start hid the pointer and set the 320 x 200 ranges: undo both */
+        r.x.eax = 1;                       /* show (one hide, one show) */
+        int386(0x33, &r, &r);
+        r.x.eax = 7;                       /* the text mode's range, as the driver has it at start-up */
+        r.x.ecx = 0;
+        r.x.edx = 639;
+        int386(0x33, &r, &r);
+        r.x.eax = 8;
+        r.x.ecx = 0;
+        r.x.edx = 199;
+        int386(0x33, &r, &r);
+        mouse_ok = 0;
+    }
     if (bench_on) {
         ms = bench_t1 - bench_t0;
         printf("dos bench pictures %lu ms %lu a picture %lu.%lu ms\n", bench_frames, ms,

@@ -334,6 +334,8 @@ static int code_of(SDL_Keycode k)
     case SDLK_TAB: return K_TAB;
     case SDLK_PAGEUP: return K_PGUP;
     case SDLK_PAGEDOWN: return K_PGDN;
+    case SDLK_MINUS: case SDLK_KP_MINUS: return '-';         /* the war speed (hand.c) */
+    case SDLK_EQUALS: case SDLK_KP_PLUS: return '=';
     default: break;
     }
     if (k >= 'a' && k <= 'z') return (int)k - 32;

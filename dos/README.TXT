@@ -60,7 +60,8 @@ Sound
   Without a card, or with -mute, nothing is played.
 
 Packages and checks
-  The pictures are checked against the Windows and Linux programs; the
+  The pictures are checked against a headless build of the same PC sources
+  (pc/build.py head), not against the Windows or Linux programs; the
   repository has the details (docs/DOS.md).
 
 The project
@@ -129,7 +130,8 @@ Lyd
   Uden kort, eller med -mute, spilles intet.
 
 Pakker og kontroller
-  Billederne er kontrolleret mod Windows- og Linux-programmerne; lageret
+  Billederne er kontrolleret mod et build uden vindue af de samme pc-kildefiler
+  (pc/build.py head), ikke mod Windows- eller Linux-programmerne; lageret
   har detaljerne (docs/DOS.md).
 
 Projektet
