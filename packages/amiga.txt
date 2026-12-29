@@ -56,7 +56,7 @@ Saving
     restored: choose the units again.
   - If the disk is protected, missing or the wrong one, the game says so.
     You can try again, or choose Go on without saving. If the old save in
-    a place cannot be read, Try again writes over it.
+    a place cannot be read, Try again may write over it.
   - Do not switch the machine off while the drive's light is on. Two
     copies are kept, so the one before should survive, but this has not
     been tested on a real drive.
@@ -120,13 +120,13 @@ Gemte spil
   - En vunden mission gemmes med det samme. Sprog og lydstyrke gemmes,
     når du forlader titelmenuen. Fortsæt på titlen åbner din næste
     mission.
-  - I en krig skriver Esc og derefter Gem krigen til en af to pladser.
+  - I en krig skriver Esc og derefter Gem til en af to pladser.
     Fortsæt på titlen viser de gemte pladser, og Fortsæt felttog går i
     stedet videre fra din næste mission. Valgte enheder og kontrolgrupper
     gemmes ikke: vælg dem igen.
   - Er disketten beskyttet, væk eller den forkerte, siger spillet det. Du
     kan prøve igen eller vælge Fortsæt uden at gemme. Hvis den gamle
-    gemning på en plads ikke kan læses, skriver Prøv igen over den.
+    gemning på en plads ikke kan læses, kan Prøv igen skrive over den.
   - Sluk ikke maskinen, mens drevets lampe lyser. Der ligger to kopier,
     så den forrige burde overleve, men det er ikke testet på et rigtigt
     drev.

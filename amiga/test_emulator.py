@@ -228,7 +228,7 @@ def war_restart_orders(expected):
 
 
 def war_checksum(image):
-    """The checksum of the newest war save of slot 1 on an exported disk: the copy's head (war_save.c) starts MNW1, the generation
+    """The checksum of the newest war save of slot 0 (Save 1) on an exported disk: the copy's head (war_save.c) starts MNW1, the generation
     is little-endian in bytes 4 to 7, and the core checksum is little-endian in bytes 25 and 26. None when no copy is there."""
     data = image.read_bytes()
     best = None

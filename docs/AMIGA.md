@@ -223,7 +223,7 @@ against writing to another disk. The writer reads the track first and checks the
 Each write replaces the invalid or older record. The counter wraps from $FFFFFFFF to 1. The newest valid record wins
 at startup, even when other sectors on the track have a bad MFM checksum.
 
-A record sector that does not read is not written over at the first attempt. The writer reads the track again up to three times (`PROGRESS_TRIES`). If a record sector still does not read, the save stops with a disk error and writes nothing. Only the player's **Try again** writes over it, and then the record that can still be read is kept. A record that reads but fails its check is replaced as before.
+A record sector that does not read is not written over at the first attempt. The writer reads the track again up to three times (`PROGRESS_TRIES`). If a record sector still does not read, the save stops with a disk error and writes nothing. Only the player's **Try again** may write over it, and then the record that can still be read is kept. The track is written as a whole, so when both records do not read, the forced write replaces the second record too, and both records can be lost. A record that reads but fails its check is replaced as before.
 
 The 68000 writes a revolution of MFM with 140 ns precompensation. The writer starts at the index gap for the first copy
 or at the gap before sector 5 for the second copy. It reaches the replacement before it reaches the previous good copy.
@@ -246,15 +246,15 @@ the newest valid generation and falls back to the other copy after damage or an 
 touches only the older or invalid copy's tracks. Track 150 has the war format mark in sectors 0 and 5. The writer checks it and the drive's disk change and
 write-protection signals before writing. Asset, boot and campaign tracks are outside the war save area.
 
-A copy that does not read on the first attempt is not written over either. The writer reads it up to three times (`WAR_SAVE_TRIES`). If it still does not read, the save returns a disk error and writes nothing. Only the player's **Try again** writes over it. The writer then keeps the copy that can still be read and writes the other one.
+A copy that does not read on the first attempt is not written over either. The writer reads it up to three times (`WAR_SAVE_TRIES`). If it still does not read, the save returns a disk error and writes nothing. Only the player's **Try again** may write over it. The writer then keeps the copy that can still be read and writes the other one; when neither copy reads, it writes copy 0, and copy 1 is left as it was.
 
-The serialized war (`war_bytes`, 11,232 bytes) stays in chip memory. In the A500's slow memory it would leave 1,104 bytes above the program, below make.py's 12 KB floor, so `make.py game` would stop. With it in chip memory, `make.py game` reports 38,188 bytes of chip and 12,336 bytes of slow memory free above the program.
+The serialized war (`war_bytes`, 11,232 bytes) stays in chip memory. In the A500's slow memory it would leave 1,104 bytes above the program, below make.py's 12 KB floor, so `make.py game` would stop. With it in chip memory, the arrow keys and the Continue rule took the slow part below the 12 KB floor (by 556 bytes), so the loader's directory (`dir_data`, 4,096 bytes, read only by the CPU) is in chip memory too (`amiga/boot/program2.ld`). `make.py game` then reports 34,092 bytes of chip and 15,828 bytes of slow memory free above the program.
 
 A disk error offers **Try again** and a way back in English or Danish. After a failed save, choose **Go on without
 saving** to return to the same war. A retry rereads the disk, so the player can put the game disk back in DF0.
 
 When the place's old copy does not read, the box says so under "Could not save the war.": "The old save in this place could
-not be read. Try again writes over it." (`campaign_files.py`, `war_old_read`; the Danish line is in the same table). The old
+not be read. Try again may write over it." (`campaign_files.py`, `war_old_read`; the Danish line is in the same table). The old
 text, "Could not read the saved war.", stays for a read in **Continue**.
 
 Selection and control groups are not restored. The save holds the war's state (the core's world, and the camera, speed and

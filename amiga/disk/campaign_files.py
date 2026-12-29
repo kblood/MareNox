@@ -54,8 +54,8 @@ DISK_WORDS = {
     "war_read": {"en": "Could not read the saved war.", "da": "Den gemte krig kunne ikke læses."},
     "war_write": {"en": "Could not save the war.", "da": "Krigen kunne ikke gemmes."},
     "dk_skip_save": {"en": "Go on without saving", "da": "Fortsæt uden at gemme"},
-    "war_old_read": {"en": "The old save in this place could not be read. Try again writes over it.",
-                     "da": "Det gamle gemte spil på pladsen kunne ikke læses. Prøv igen skriver over det."},
+    "war_old_read": {"en": "The old save in this place could not be read. Try again may write over it.",
+                     "da": "Det gamle gemte spil på pladsen kunne ikke læses. Prøv igen kan skrive over det."},
 }
 
 
