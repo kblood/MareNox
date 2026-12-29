@@ -84,8 +84,8 @@ da = "Øje og to andre er ude.|Mod øst, forbi randen."
 en = "The watcher is lost.|Or the clock runs out first."
 da = "Øje er tabt.|Eller uret løber ud først."
 [say.start]
-en = "The watcher sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Go east round the end of the rim."
-da = "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Gå øst om enden af randen."
+en = "The watcher sees 9 tiles round it.|Hover crosses the rim; legs cannot.|Exit: east of the rim, south part."
+da = "Øjet ser 9 felter om sig.|Svæv over randen. Ben kan ikke.|Udgang: øst for randen, syd."
 [say.riders]
 en = "A rider comes up out of shaft 3.|It is fast, and goes for the exit.|Let the sparks meet it there."
 da = "En rytter kommer op af skakt 3.|Den er hurtig, mod udgangen.|Lad gnisterne møde den der."
