@@ -328,17 +328,35 @@ static void free_menu(void)
     }
 }
 
+#define HOW_PAGES 7                           /* the pages of How to play (words AW_HOW_1 .. AW_HOW_7, as on the PC) */
+
+/* the pages of How to play: the help page clears the whole screen, so the title's picture is painted again after it */
+static void how_pages(void)
+{
+    int page = 0, n, kn, r;
+    const nox_u8 *s, *keys;
+
+    for (;;) {
+        s = txt_word(AW_HOW_1 + page, lang, &n);
+        keys = txt_word(AW_HOW_KEYS, lang, &kn);
+        r = ui_help(s, n, page, HOW_PAGES, keys, kn, ST_HELP);
+        if (r == 0)
+            return;
+        if (r < 0) {
+            if (page > 0)
+                page--;
+        } else if (page == HOW_PAGES - 1) {
+            return;
+        } else {
+            page++;
+        }
+    }
+}
+
 static void how_to(void)
 {
-    int i, n;
-    const nox_u8 *s;
-
-    for (i = 0; i <= 7; i++) {
-        s = txt_word(i < 7 ? AW_HOW_1 + i : AW_HOW_KEYS, lang, &n);
-        ui_clear_text();
-        if (ui_page(s, n, ST_HELP))
-            return;
-    }
+    how_pages();
+    full_paint = 1;
 }
 
 static void title_menu(void)
@@ -395,8 +413,7 @@ int main(void)
     pal[4] = 0x000F;
     pal[5] = 0x0FF0;
     pal[6] = 0x0F0F;
-    scr_palette(pal, 0);
-    scr_fill(0, 0, SCR_W, SCR_H, 0);
+    scr_palette(pal, 0);             /* scr_start has cleared the screen */
     scr_on();
     told[TELL_STATE] = ST_LOADING;
     if (!load_all())

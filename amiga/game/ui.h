@@ -32,6 +32,11 @@ int ui_wait(unsigned long frames);
    Space, a click) or Back (Esc) ends it. Returns 1 for Back, 0 for Next. */
 int ui_page(const nox_u8 *s, int n, int state);
 
+/* A page of How to play on the whole screen: the title (the first paragraph, centred), the text wrapped to 36 glyphs with a gap
+   at each paragraph, the keys at the foot (two lines at most) and a mark for each of the pages (the page bright). Returns 1 for
+   the next page (Enter, Space, Right, a click), -1 for the one before (Left) and 0 to leave (Esc). */
+int ui_help(const nox_u8 *s, int n, int page, int pages, const nox_u8 *keys, int nkeys, int state);
+
 /* Draws a line of centred text in the text area (lines 152 to 255), at line y. */
 void ui_centre(int y, int colour, const nox_u8 *s, int n);
 

@@ -22,6 +22,10 @@ extern int nox_motor_each_read;
 /* Turns the drive's motor off (after a load: the reads leave it on, so that they do not each wait for a spin-up). */
 void nox_floppy_idle(void);
 
+/* Says that the drive's motor runs already (the boot block's reads by the ROM leave it on): the first read then waits for the
+   drive to be ready, not half a second more. A read that comes too early fails its checksums and is tried again. */
+void nox_floppy_spinning(void);
+
 /* Reads track t (cylinder t / 2, head t % 2) into out (NOX_TRACK_BYTES). Returns 0 when all eleven sectors are good. */
 int nox_floppy_track(unsigned long track, unsigned char *out);
 

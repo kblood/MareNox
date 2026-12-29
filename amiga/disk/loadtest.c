@@ -35,11 +35,11 @@ int main(void)
             sum += dest[i];
         tell_file(k, r, size, sum);
     }
+    nox_floppy_look(regs);
     for (k = 0; k < NOX_DIAG; k++)                             /* the reader's stages, told from word 30 */
         told[30 + k] = nox_diag[k];
     told[TELL_DONE] = 1;
     /* the first sector's parts (floppy_hw.c, nox_floppy_look) in D0 to D7 and A0 to A6: the order "picture" prints the registers */
-    nox_floppy_look(regs);
     {
         register unsigned long *p __asm__("a0") = regs;
         __asm__ volatile("movem.l (%0),%%d0-%%d7/%%a0-%%a6" : : "a"(p) : "memory",

@@ -53,6 +53,56 @@ def nearest(rgb, pal):
     return best, best_d
 
 
+# The side colours: pc/pack.py TEAM, the four dots of a side's picture (team0..team3, dark to light). The pictures keep
+# the team dots as palette entries 28..31 (art/palette.json order, 0 based); side_palette() gives each side its own.
+TEAM = {
+    "quorum": ("#0c3a4a", "#1f93a8", "#6fe3ea", "#d8fbff"),
+    "mandate": ("#7a3b10", "#d07a1a", "#ffc648", "#ffedb0"),
+    "remnant": ("#14452a", "#2f8a45", "#5cc45a", "#c8f5b0"),
+}
+TEAM_FIRST = 28
+NEAR = 60                                     # RGB distance: a side colour this near a palette colour takes that colour
+
+
+def side_palette(pal):
+    """Returns (out, maps): out is the palette the screen shows (the 28 colours of the palette, and the team entries
+    that a side could not get from them, set to that side's colour); maps[side] is a list of 32 indexes: the team
+    entries point at the side's colours, every other index stays. A side's colour takes the nearest of the 28 other
+    colours when it is within NEAR and no colour of the same side has taken it; else the next free team entry. The
+    team entries are free: no picture keeps a team dot (the pictures are made with maps)."""
+    free = list(range(TEAM_FIRST, TEAM_FIRST + 4))
+    out = list(pal)
+    maps = {}
+    for side in SIDES:
+        table = list(range(32))
+        used = set()
+        for j, hexcode in enumerate(TEAM[side]):
+            target = tuple(int(hexcode[i:i + 2], 16) for i in (1, 3, 5))
+            best = min((i for i in range(TEAM_FIRST)), key=lambda i: sum((a - b) ** 2 for a, b in zip(target, pal[i][1])))
+            dist = sum((a - b) ** 2 for a, b in zip(target, pal[best][1])) ** 0.5
+            if dist <= NEAR and best not in used:
+                index = best
+            else:
+                if not free:
+                    sys.exit("the sides need more than four free palette entries")
+                index = free.pop(0)
+                out[index] = ("side-%s-%d" % (side, j), target)
+            used.add(index)
+            table[TEAM_FIRST + j] = index
+        maps[side] = table
+    return out, maps
+
+
+def side_rows(rows, table):
+    """The cells of a side's picture with its team dots taken to the side's colours (table from side_palette)."""
+    return [[(v, table[i]) for v, i in row] for row in rows]
+
+
+def side_dots(dots, table):
+    """The same for the panel's dots (a byte each; 255 is transparent, left as it is)."""
+    return [[table[i] if i < 32 else i for i in row] for row in dots]
+
+
 def halve(path, pal, report):
     """Returns a list of 16 rows, each a list of 16 (alpha-visible, palette index) pairs."""
     img = Image.open(path).convert("RGBA")
@@ -120,20 +170,21 @@ def main(out):
     grounds = []
     for g in GROUNDS:
         grounds.append(plane_words(halve(ART / "ground" / "fine" / (g + ".png"), pal, report)))
+    out_pal, maps = side_palette(pal)
     units, masks, unit_names = [], [], []
     for side in SIDES:
         for path in sorted((ART / side / "fine" / "units").glob("*.png")):
             sheet = Image.open(path).convert("RGBA")
             frames_p, frames_m = [], []
             for frame_row in (0, 1):                  # move a, move b; column 0 is north
-                rows = cell(sheet, 0, frame_row * 32, pal, report, path.name)
+                rows = side_rows(cell(sheet, 0, frame_row * 32, pal, report, path.name), maps[side])
                 frames_p.append(plane_words(rows))
                 frames_m.append(mask_words(rows))
             units.append(frames_p)
             masks.append(frames_m)
             unit_names.append("%s-%s" % (side, path.stem))
-    day = [ocs(c) for _, c in pal]
-    night = [ocs(tuple(round(v * NIGHT) for v in c)) for _, c in pal]
+    day = [ocs(c) for _, c in out_pal]
+    night = [ocs(tuple(round(v * NIGHT) for v in c)) for _, c in out_pal]
     rng = random.Random(1989)
     pool = [i for i, w in enumerate(WEIGHTS) for _ in range(w)]
     world = [[pool[rng.randrange(len(pool))] for _ in range(MAP_SIZE)] for _ in range(MAP_SIZE)]
@@ -229,8 +280,9 @@ def dim_index(pal):
 
 def war(war_out):
     pal = palette()
+    out_pal, maps = side_palette(pal)
     report = {"mixed": 0, "off_palette": 0}
-    dim = dim_index(pal)
+    dim = dim_index(out_pal)
     lines = ['/* Made by amiga/view/convert.py for the war from art/ and art/palette.json. Do not edit. */',
              '#include "../../core/nox_types.h"', "",
              "/* grounds 0..6 as NOX_G_*: planes of the tile; ground_dim: the same darker for the fog; boulder is an overlay */"]
@@ -250,7 +302,7 @@ def war(war_out):
             _, col, flip = DIRS[d]
             frames_p, frames_m = [], []
             for row_i in (0, 1):                   # move a, move b
-                rows = cell_rect(sheet, col * 32, row_i * 32, 16, 16, pal, report, name)
+                rows = side_rows(cell_rect(sheet, col * 32, row_i * 32, 16, 16, pal, report, name), maps[side])
                 if flip:
                     rows = mirror(rows)
                 p, m = planes_of(rows, 1)
@@ -271,14 +323,14 @@ def war(war_out):
             sys.exit("%s: the sheet is %s, not %d x %d tiles of 8 pictures" % (name, sheet.size, wide, high))
         frames_p, frames_m = [], []
         for f in BLD_FRAMES:
-            rows = cell_rect(sheet, f * wide * 32, 0, wide * 16, high * 16, pal, report, name)
+            rows = side_rows(cell_rect(sheet, f * wide * 32, 0, wide * 16, high * 16, pal, report, name), maps[side])
             p, m = planes_of(rows, wide)
             frames_p.append(p)
             frames_m.append(m)
         blds_p.append(frames_p)
         blds_m.append(frames_m)
-    day = [ocs(c) for _, c in pal]
-    night = [ocs(tuple(round(v * NIGHT) for v in c)) for _, c in pal]
+    day = [ocs(c) for _, c in out_pal]
+    night = [ocs(tuple(round(v * NIGHT) for v in c)) for _, c in out_pal]
 
     def emit_flat(name, dims_s, data):
         """The array with its braces nested as its dimensions: no partly braced initialiser (-Wmissing-braces)."""
@@ -471,16 +523,18 @@ def panel(out):
     out.mkdir(parents=True, exist_ok=True)
     roster = tomllib.loads((ROOT / "rules" / "roster.toml").read_text(encoding="utf-8"))
     pal = palette()
+    _, maps = side_palette(pal)
     report = {"mixed": 0, "off_palette": 0}
     for side in SIDES:
         recs = []
         for name in PANEL_SIDE_UNITS[side]:
             kind = UNIT_ORDER.index(name)
-            recs.append((kind, unit_dots(ART / side / "fine" / "units" / (name + ".png"), pal, report), roster["units"][name]))
+            dots = side_dots(unit_dots(ART / side / "fine" / "units" / (name + ".png"), pal, report), maps[side])
+            recs.append((kind, dots, roster["units"][name]))
         for name in PANEL_SIDE_BLDS[side]:
             kind = NOX_NUNITS + BLD_ORDER.index(name)
-            recs.append((kind, building_dots(ART / side / "fine" / "buildings" / (name + ".png"), pal),
-                         roster["buildings"][name]))
+            dots = side_dots(building_dots(ART / side / "fine" / "buildings" / (name + ".png"), pal), maps[side])
+            recs.append((kind, dots, roster["buildings"][name]))
         for i, icon in enumerate(ORDER_ICONS):
             recs.append((PANEL_ICON_BASE + i, icon_dots(icon), None))
         data = bytearray([len(recs)])

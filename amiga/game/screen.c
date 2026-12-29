@@ -161,9 +161,31 @@ void scr_on(void)
     REG(DMACON) = SCREEN_DMA;
 }
 
+/* n bytes from m get the value's bits (all of them 0, or all 1): by longs, as a byte takes a 68000 as long as a long. */
+static void fill_bytes(nox_u8 *m, int n, unsigned long value)
+{
+    unsigned long *l;
+
+    if (n > 0 && ((unsigned long)m & 1)) {
+        *m++ = (nox_u8)value;
+        n--;
+    }
+    for (l = (unsigned long *)m; n >= 16; n -= 16) {
+        *l++ = value;
+        *l++ = value;
+        *l++ = value;
+        *l++ = value;
+    }
+    for (; n >= 4; n -= 4)
+        *l++ = value;
+    for (m = (nox_u8 *)l; n > 0; n--)
+        *m++ = (nox_u8)value;
+}
+
 void scr_fill(int x, int y, int w, int h, int colour)
 {
-    int p, line, xb0, xb1, b, x1 = x + w - 1, y1 = y + h - 1;
+    int p, line, xb0, xb1, x1 = x + w - 1, y1 = y + h - 1;
+    nox_u8 first, last;
 
     blit_idle();
     if (x < 0)
@@ -178,22 +200,18 @@ void scr_fill(int x, int y, int w, int h, int colour)
         return;
     xb0 = x >> 3;
     xb1 = x1 >> 3;
+    first = (nox_u8)(0xFF >> (x & 7));               /* the dots of the first and the last byte that are filled */
+    last = (nox_u8)(0xFF << (7 - (x1 & 7)));
+    if (xb0 == xb1)
+        first = last = (nox_u8)(first & last);
     for (p = 0; p < SCR_PLANES; p++) {
-        nox_u8 *m = bytes_of(p);
-        int on = (colour >> p) & 1;
-        for (line = y; line <= y1; line++) {
-            nox_u8 *row = m + line * 2 * SCR_ROW_WORDS;
-            for (b = xb0; b <= xb1; b++) {
-                nox_u8 mask = 0xFF;
-                if (b == xb0)
-                    mask &= (nox_u8)(0xFF >> (x & 7));
-                if (b == xb1)
-                    mask &= (nox_u8)(0xFF << (7 - (x1 & 7)));
-                if (on)
-                    row[b] |= mask;
-                else
-                    row[b] &= (nox_u8)~mask;
-            }
+        nox_u8 *row = bytes_of(p) + y * 2 * SCR_ROW_WORDS;
+        nox_u8 on = (nox_u8)((colour >> p) & 1 ? 0xFF : 0);
+        unsigned long value = on ? 0xFFFFFFFFUL : 0;
+        for (line = y; line <= y1; line++, row += 2 * SCR_ROW_WORDS) {
+            row[xb0] = (nox_u8)((row[xb0] & (nox_u8)~first) | (on & first));
+            row[xb1] = (nox_u8)((row[xb1] & (nox_u8)~last) | (on & last));
+            fill_bytes(row + xb0 + 1, xb1 - xb0 - 1, value);
         }
     }
 }
@@ -221,30 +239,36 @@ void scr_picture(const nox_u8 *file)
 
 void scr_logo(const nox_u8 *file, int x0, int y0)
 {
-    int i, j, p, w = (file[0] << 8) | file[1], h = (file[2] << 8) | file[3];
+    /* the dots of value v are colour 15 + v: a byte for each of the planes 0 to 3; a dot that is not 0 is set in plane 4 */
+    static const unsigned long bits[6] = {0UL, 0UL, 0x01000000UL, 0x00010000UL, 0x01010000UL, 0x00000100UL};
+    int i, j, k, w = (file[0] << 8) | file[1], h = (file[2] << 8) | file[3];
     const nox_u8 *dots = file + 4;
 
+    if ((w & 7) || (x0 & 7) || x0 < 0 || x0 + w > SCR_W || y0 < 0 || y0 + h > SCR_H)
+        return;
     blit_idle();
     for (i = 0; i < h; i++) {
-        int y = y0 + i;
-        if (y < 0 || y > SCR_H - 1)
-            continue;
-        for (j = 0; j < w; j++) {
-            int x = x0 + j, v;
-            nox_u8 mask;
-            if (x < 0 || x > SCR_W - 1)
-                continue;
-            v = dots[i * w + j];
-            if (!v)
-                continue;
-            mask = (nox_u8)(0x80 >> (x & 7));
-            for (p = 0; p < SCR_PLANES; p++) {
-                nox_u8 *at = bytes_of(p) + y * 2 * SCR_ROW_WORDS + (x >> 3);
-                if (((15 + v) >> p) & 1)
-                    *at |= mask;
-                else
-                    *at &= (nox_u8)~mask;
+        unsigned long at = (unsigned long)(y0 + i) * (2 * SCR_ROW_WORDS) + (x0 >> 3);
+        for (j = 0; j < w; j += 8, at++) {
+            unsigned long planes = 0;
+            nox_u8 mask = 0, keep;
+            for (k = 0; k < 8; k++) {
+                nox_u8 v = *dots++;
+                planes <<= 1;
+                mask <<= 1;
+                if (v) {
+                    planes |= bits[v];
+                    mask |= 1;
+                }
             }
+            if (!mask)
+                continue;
+            keep = (nox_u8)~mask;
+            bytes_of(0)[at] = (nox_u8)((bytes_of(0)[at] & keep) | (nox_u8)(planes >> 24));
+            bytes_of(1)[at] = (nox_u8)((bytes_of(1)[at] & keep) | (nox_u8)(planes >> 16));
+            bytes_of(2)[at] = (nox_u8)((bytes_of(2)[at] & keep) | (nox_u8)(planes >> 8));
+            bytes_of(3)[at] = (nox_u8)((bytes_of(3)[at] & keep) | (nox_u8)planes);
+            bytes_of(4)[at] |= mask;
         }
     }
 }

@@ -29,7 +29,7 @@ const browser = await chromium.launch({
   args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-sandbox', '--disable-gpu-sandbox'],
 });
 
-async function openPage(viewport, query, mobile = false, init = null) {
+async function openPage(viewport, query, mobile = false, init = null, live = false) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
   if (init) await context.addInitScript(init);          // e.g. the campaign's progress, before the page's first script
   const page = await context.newPage();
@@ -37,7 +37,9 @@ async function openPage(viewport, query, mobile = false, init = null) {
   page.on('pageerror', (e) => errors.push(`page error (${query}): ${e.message}`));
   page.on('requestfailed', (r) => errors.push(`request failed (${query}): ${r.url()}`));
   await page.goto(pathToFileURL(bundle).href + '?' + query, { waitUntil: 'load' });
-  await page.waitForFunction(() => document.title === 'ready', undefined, { timeout: 120000 });
+  // a picture (ticks) says 'ready' when it is drawn; a live war (no ticks) is ready when its battle exists
+  if (live) await page.waitForFunction(() => !!(window.nox && window.nox.battle), undefined, { timeout: 120000 });
+  else await page.waitForFunction(() => document.title === 'ready', undefined, { timeout: 120000 });
   return { context, page };
 }
 
@@ -454,7 +456,21 @@ async function tipPictures() {
           const { context, page } = await openPage(viewport, `test=1&lang=${lang}&a=0&b=1&map=0&seed=1&ticks=${ticks}`, mobile);
           const said = await msgsOf(page);
           check(said.includes(word), `${name} ${tag}: the line says "${word}" (${said})`);
+          // the line is on the screen (the panel scrolls: a line under the build list is out of sight)
+          const where = await page.evaluate((w) => {
+            const m = [...document.querySelectorAll('.mn-msg')].find((e) => e.textContent.includes(w));
+            const r = m ? m.getBoundingClientRect() : null;
+            const panel = m && m.closest('.mn-panel');
+            return {
+              found: !!m, top: r && Math.round(r.top), bottom: r && Math.round(r.bottom), left: r && Math.round(r.left),
+              right: r && Math.round(r.right), h: window.innerHeight, w: window.innerWidth,
+              scrollTop: panel ? panel.scrollTop : null, lines: [...document.querySelectorAll('.mn-msg')].map((e) => e.textContent),
+            };
+          }, word);
           await shot(page, `${name}-${tag}.png`);
+          const on = where.found && where.top >= 0 && where.left >= 0 && where.bottom <= where.h && where.right <= where.w;
+          // not a stop: the picture and the other checks go on; the numbers say where the line is
+          if (!on) errors.push(`${name} ${tag}: the line is not on the screen: ${JSON.stringify(where)}`);
           await context.close();
         }
         // the signal's red line: a building placed on ground with no signal, the hint in red with its reason
@@ -480,7 +496,8 @@ async function tipPictures() {
             return null;
           });
           check(far !== null, `a place with no signal ${tag}`);
-          await page.evaluate((p) => { window.nox.ui.hover = { x: p.x, y: p.y }; }, far);
+          // a picture-only war (ticks) draws no frames: the hint is made by the frame, as the war's own loop would make it
+          await page.evaluate((p) => { window.nox.ui.hover = { x: p.x, y: p.y }; window.nox.ui.frame(); }, far);
           await page.waitForTimeout(200);
           const hint = await page.evaluate(() => {
             const h = document.querySelector('.mn-hint');
@@ -515,7 +532,8 @@ async function tipPictures() {
   }
   // English on the desktop: the war stands still while How to play is open, the advice switch is kept
   try {
-    const { context, page } = await openPage(DESK, 'test=1&lang=en&a=0&b=1&map=0&seed=1&ticks=0');
+    // a mission without ticks: the war runs in real time (a trial with ticks stands still, a picture only)
+    const { context, page } = await openPage(DESK, 'test=1&lang=en&mission=quorum-1&seed=1', false, PROGRESS_INTRO_SEEN, true);
     await page.getByRole('button', { name: 'How to play', exact: true }).click();
     await page.waitForFunction(() => !!document.querySelector('.howto-over'), undefined, { timeout: 10000 });
     const before = await page.evaluate(() => window.nox.core.ticks());

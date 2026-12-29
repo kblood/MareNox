@@ -365,6 +365,10 @@ def make_adf(name, sources, defines, files=(), two=False):
                 entries.append((0, 0, 0, 0, 0, 0))
                 continue
             data, file_size, memory, base, stage, end = part
+            if two:                            # each part begins a track: an older AROS ROM reads a track in 0.7 s, not 0.3 s,
+                gap = -position % layout.TRACK # when the read began within one
+                images.append(b"\0" * gap)
+                position += gap
             entries.append((position, file_size, memory, base, stage, end))
             images.append(data.ljust(file_size, b"\0"))
             position += file_size
@@ -620,6 +624,7 @@ def campaign_orders():
     return ("# the campaign: each picture is taken when the screen is in its state (told word 60), in the language (61), with no\n"
             "# file being read (62 = 0); each key waits the same way. Too few colours is a failure, a wait too long is a failure.\n"
             "told 0 %d %d\n" % (MARK0, WAIT_PICTURES)
+            + "told %d %d %d\npicture loading 1\n" % (TELL_STATE, STATES["loading"], WAIT_STATE)
             + wait_state("title", 0) + "run 1\npicture title 10\n"
             + press("4D") + press("4D") + press("44") + shot("help", 4, "help")
             + press("45") + wait_state("title")
@@ -932,7 +937,7 @@ def sound():
 
 
 TITLE_GOAL = 25                    # seconds from power on to the title: the goal, reported as met or missed
-TITLE_LIMIT = 50                   # and what fails the test (it took 132 s once, 47 s now): bring it down as the start gets faster
+TITLE_LIMIT = 26                   # and what fails the test (132 s once, 24 s now): bring it down as the start gets faster
 
 
 def title_orders(limit):
@@ -1016,6 +1021,9 @@ def check_campaign(text):
     title = re.search(r"([\d.]+) s: title,", text)
     if not title:
         sys.exit("the title was not captured:\n" + text)
+    loading = re.search(r"([\d.]+) s: loading,", text)
+    if loading:
+        print("campaign: the program was read, unpacked and running at %s s" % loading.group(1))
     if float(title.group(1)) > TITLE_LIMIT:
         sys.exit("the title came at %s s, the limit is %d s" % (title.group(1), TITLE_LIMIT))
     print("campaign: title ready at %s s; menus, stories, task, goal, war and a win by the test key passed" % title.group(1))

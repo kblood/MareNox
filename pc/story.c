@@ -730,8 +730,8 @@ int story_play(const char *name)
     return R.last;
 }
 
-/* one frame of a scene at a time, as story_play would draw it; combo as in timeline() */
-int story_still(const char *name, int l, u32 combo, u32 t)
+/* one frame of a scene at a time, as story_play would draw it; combo as in timeline(). keys: the key line is drawn too */
+static int still_frame(const char *name, int l, u32 combo, u32 t, int keys)
 {
     int chooses = 0;
     const u8 *tbl;
@@ -739,6 +739,17 @@ int story_still(const char *name, int l, u32 combo, u32 t)
     tbl = find_scene(name, &chooses);
     if (!tbl || combo >= (1u << chooses)) return 1;
     set_palette();
-    draw_at(timeline(tbl, chooses, l, combo), t, 0);
+    draw_at(timeline(tbl, chooses, l, combo), t, keys ? 0 : 1);
     return 0;
+}
+
+int story_still(const char *name, int l, u32 combo, u32 t)
+{
+    return still_frame(name, l, combo, t, 1);
+}
+
+/* the title's and the setups' backdrop: no key line, which would stay on the menus */
+int story_backdrop(const char *name, int l, u32 combo, u32 t)
+{
+    return still_frame(name, l, combo, t, 0);
 }

@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 OUT = Path("test-results/pc")                    # the pictures the scripts write (test-results/ is ignored by git)
 TILES_W, TILES_H = 32, 32
 VIEW_W, VIEW_H = 15, 12                          # tiles on the map window
+LIST_UP, LIST_DOWN = (315, 78), (315, 113)       # the panel's list: its two arrow buttons (pc/hand.c list_arrow), a row a click
 
 
 class Script:
@@ -117,18 +118,16 @@ class Script:
         self.click(x, y)
 
     def item(self, index):
-        """the panel's list: item 0 is the first cell; the list scrolls with the keys DOWN and UP over the panel"""
+        """the panel's list: item 0 is the first cell; the list scrolls a row for each click on its arrows"""
         row = index // 2
         if row - self.list_top >= 2:
-            self.move(300, 150)
             while row - self.list_top >= 2:
-                self.key("DOWN")
+                self.click(*LIST_DOWN)
                 self.list_top += 1
                 self.wait(2)
         if row < self.list_top:
-            self.move(300, 150)
             while row < self.list_top:
-                self.key("UP")
+                self.click(*LIST_UP)
                 self.list_top -= 1
                 self.wait(2)
         col = index % 2
@@ -654,7 +653,7 @@ def menus_both_languages():
 def keys_test():
     """every key of docs/WEB.md that the PC has: choose and box, Ctrl+1 group, 1 call, twice to centre, Esc lets go, space to the
     last alarm, p pauses, + and - change the speed, t says the words again, a attacks, s stops, the arrows and WASD scroll,
-    the panel's list is scrolled with the keys over it. Free war: hive, two watchers (orderable), then the keys."""
+    Page Up and Page Down turn the panel's list. Free war: hive, two watchers (orderable), then the keys."""
     s = free_war("keys", 0)
     s.item(3)
     s.map_click(6, 6)
@@ -708,8 +707,10 @@ def keys_test():
     s.key("a")
     s.key("SPACE")                               # the last alarm: none yet, nothing happens
     s.move(300, 150)
-    s.key("DOWN")                                # the list over the panel scrolls
+    s.key("DOWN")                                # over the panel too: the arrows move the map
     s.key("UP")
+    s.key("PGDN")                                # the list goes by pages
+    s.key("PGUP")
     s.wait(3)
     s.shot("keys-done")
     s.key("ESC")
@@ -1083,13 +1084,12 @@ class Emitter:
         if self.list_top > top_max:
             self.list_top = top_max
         if row - self.list_top >= 2 or row < self.list_top:
-            self.raw("move 300 150")
             while row - self.list_top >= 2:
-                self.raw("key DOWN")
+                self.raw("click %d %d" % LIST_DOWN)
                 self.list_top += 1
                 self.raw("wait 2")
             while row < self.list_top:
-                self.raw("key UP")
+                self.raw("click %d %d" % LIST_UP)
                 self.list_top -= 1
                 self.raw("wait 2")
         self.raw(f"click {260 + 40 * col} {132 + 42 * (row - self.list_top)}")
