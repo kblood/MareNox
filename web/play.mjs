@@ -419,6 +419,121 @@ await shot('15-trial-mine');
 await page.waitForTimeout(1500);
 await shot('16-trial-after-mine');
 
+// ---- 4. the same war with a touch screen: taps, a hold, a box and a second finger, the Cancel button; then a phone's sizes ----
+// Chrome's touch emulation (CDP) sends real touch events to the page: a tap is touchStart and touchEnd, a hold waits between them.
+const touch = await context.newCDPSession(page);
+await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+if (coarse) ok('touch: the page sees a touch screen (pointer coarse)'); else miss('touch: the page does not see a touch screen');
+const tTouch = (type, points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+async function tapXY(x, y) {
+  await tTouch('touchStart', [{ x, y }]);
+  await tTouch('touchEnd', []);
+  await page.waitForTimeout(250);
+}
+async function holdXY(x, y, ms) {
+  await tTouch('touchStart', [{ x, y }]);
+  await page.waitForTimeout(ms);
+  await tTouch('touchEnd', []);
+  await page.waitForTimeout(250);
+}
+async function tapEl(loc) {
+  const b = await loc.boundingBox();
+  if (!b) return false;
+  await tapXY(b.x + b.width / 2, b.y + b.height / 2);
+  return true;
+}
+// a tile's place on the screen, the camera brought there first (no tap)
+async function tapXYOf(x, y) {
+  await page.evaluate(({ x, y }) => nox.centre(x, y), { x, y });
+  return page.evaluate(({ x, y }) => nox.pageAt(x, y), { x, y });
+}
+// a tile's place on the screen (the camera is brought there first), then a tap on it
+async function tapTile(x, y) {
+  await page.evaluate(({ x, y }) => nox.centre(x, y), { x, y });
+  const at = await page.evaluate(({ x, y }) => nox.pageAt(x, y), { x, y });
+  await tapXY(at.x, at.y);
+  return at;
+}
+const uiState = () => page.evaluate(() => ({ sel: [...nox.ui.selected], box: !!nox.ui.box, placing: nox.ui.placing, aim: nox.ui.aim, aimTap: nox.ui.aimTap }));
+const rowShown = () => page.locator('.mn-orders').evaluate((e) => getComputedStyle(e).display !== 'none');
+
+// a rider of ours: a tap chooses it, and the row Attack, Stop, Clear shows
+const touchRider = (await ownUnitsOf('rider'))[0];
+if (!touchRider) {
+  miss('touch: no rider of ours to tap');
+} else {
+  await tapTile(touchRider.x, touchRider.y);
+  const st = await uiState();
+  if (st.sel.length === 1 && (await rowShown())) ok('touch: a tap chooses a unit; the row Attack, Stop, Clear shows');
+  else miss('touch: a tap did not choose the rider or the row did not show (' + JSON.stringify(st) + ')');
+  await shot('17-touch-rider-chosen');
+  // Stop by a tap: the unit's order is ORDER.STOP (0)
+  if (await tapEl(page.locator('.mn-order-stop'))) {
+    const mode = await page.evaluate((u) => nox.core.u_mode[u], st.sel[0]);
+    if (mode === 0) ok('touch: Stop by a tap sets the unit to stop');
+    else miss('touch: Stop by a tap left the unit in mode ' + mode);
+  }
+  // a hold of group 2 stores the chosen rider; Clear empties the choice; a tap on group 2 calls it back
+  const g2 = page.locator('.mn-group').nth(1);
+  if (await g2.isVisible()) {
+    const gb = await g2.boundingBox();
+    await holdXY(gb.x + gb.width / 2, gb.y + gb.height / 2, 700);
+    await tapEl(page.locator('.mn-order-clear'));
+    const cleared = (await uiState()).sel.length === 0;
+    await tapEl(g2);
+    const called = (await uiState()).sel.length;
+    if (cleared && called === 1) ok('touch: a hold stored group 2; Clear emptied the choice; a tap called the group back');
+    else miss('touch: groups: cleared ' + cleared + ', called back ' + called + ' units');
+    await shot('18-touch-group-called');
+  } else {
+    miss('touch: the group buttons are not shown on a touch screen with room');
+  }
+  // a box by one finger, then a second finger: the box goes (the picture shows the box before the second finger)
+  await tapEl(page.locator('.mn-order-clear'));
+  const a = await tapXYOf(touchRider.x - 2, touchRider.y - 2), b = await tapXYOf(touchRider.x + 2, touchRider.y + 2);
+  await tTouch('touchStart', [{ x: a.x, y: a.y }]);
+  for (let i = 1; i <= 6; i++) {
+    await tTouch('touchMove', [{ x: a.x + ((b.x - a.x) * i) / 6, y: a.y + ((b.y - a.y) * i) / 6 }]);
+    await page.waitForTimeout(40);
+  }
+  const boxed = (await uiState()).box;
+  await shot('19-touch-box-one-finger');
+  await tTouch('touchStart', [{ x: b.x, y: b.y }, { x: a.x, y: a.y }]);
+  await page.waitForTimeout(200);
+  const after = await uiState();
+  await tTouch('touchEnd', []);
+  await page.waitForTimeout(250);
+  if (boxed && !after.box) ok('touch: a second finger takes the box away'); else miss('touch: box ' + boxed + ' before the second finger, ' + after.box + ' after');
+  await shot('20-touch-box-gone');
+}
+
+// Cancel: a building placed by a tap on the list is let go by the Cancel button over the map
+await tapEl(page.locator('.mn-build .mn-item:not(.mn-off)').first());
+const placingNow = (await uiState()).placing;
+const hintText = await page.locator('.mn-hint').innerText().catch(() => '');
+if (placingNow != null && /green square/.test(hintText)) ok('touch: a tap on a building chooses it to place; the line says to tap a green square');
+else miss('touch: placing did not start (placing ' + placingNow + ', line: ' + hintText + ')');
+await page.waitForTimeout(300);
+await shot('21-touch-placing-cancel');
+if (await tapEl(page.locator('.mn-cancel'))) {
+  await page.waitForTimeout(200);
+  const left = (await uiState()).placing;
+  if (left == null) ok('touch: Cancel lets go of the building to place'); else miss('touch: Cancel did not let go (placing ' + left + ')');
+}
+
+// the panel at the side (844 x 390): the groups row shows; a phone held up (390 x 844, 360 x 640) leaves it out
+await page.setViewportSize({ width: 844, height: 390 });
+await page.waitForTimeout(500);
+await shot('22-touch-side-844x390');
+const g2Side = await page.locator('.mn-group').nth(1).isVisible().catch(() => false);
+if (g2Side) ok('touch: the groups row shows at 844 x 390'); else miss('touch: the groups row is not shown at 844 x 390');
+await page.setViewportSize({ width: 390, height: 844 });
+await page.waitForTimeout(500);
+await shot('23-touch-phone-390x844');
+const g2Held = await page.locator('.mn-group').nth(1).isVisible().catch(() => false);
+if (!g2Held) ok('touch: the groups row is left out at 390 x 844'); else miss('touch: the groups row shows at 390 x 844');
+
 await page.close();
 await context.close();
 await browser.close();

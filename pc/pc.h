@@ -145,7 +145,8 @@ extern int vol_tune, vol_effect;          /* 0..8 */
 
 /* ---- story.c ---- */
 int story_play(const char *name);         /* plays scenes/<name>.scene to its end; returns the last answer (1, 2) or 0 */
-int story_still(const char *name, int l, u32 combo, u32 t);   /* one frame of a scene as story_play draws it at that time (tests, the title) */
+int story_still(const char *name, int l, u32 combo, u32 t);   /* one frame of a scene as story_play draws it at that time, key line included (tests) */
+int story_backdrop(const char *name, int l, u32 combo, u32 t); /* the same frame without the key line: the title and the setups stand on it */
 
 /* ---- saves.c: saved games: three places by hand, and one the game writes by itself (SAVE_AUTO) ---- */
 #define SAVE_PLACES 4

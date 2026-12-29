@@ -23,6 +23,9 @@ function makeCtx() {
   for (const m of ['clearRect', 'fillRect', 'strokeRect']) {
     ctx[m] = (...a) => ctx.log.push([m, ctx.fillStyle, ctx.strokeStyle, ...a]);
   }
+  ctx.beginPath = () => {};
+  ctx.arc = (...a) => ctx.log.push(['arc', ctx.strokeStyle, ...a]);
+  ctx.stroke = () => ctx.log.push(['stroke', ctx.strokeStyle]);
   return ctx;
 }
 class El {
@@ -229,6 +232,164 @@ test('one look per side, and the style goes in once', () => {
   assert.equal(style.textContent, UI_CSS);
   setup(core, { me: 1 });
   assert.equal(findAll(a.doc.head, (e) => e.id === 'mn-ui-style').length, 1);
+});
+
+// ---- touch: a big weapon, Cancel, Stop and Clear, the groups, a second finger ----
+// a tap on a tile with one finger (touchstart and touchend, as the page gets them), then one picture
+function tap(env, x, y) {
+  const [px, py] = at(x, y);
+  env.canvas.dispatch('touchstart', { touches: [{ clientX: 100 + px, clientY: 50 + py }] });
+  env.canvas.dispatch('touchend', { touches: [], changedTouches: [{ clientX: 100 + px, clientY: 50 + py }] });
+  env.ui.frame();
+}
+// the window's timers, held until the test runs them (a hold is 0.5 s)
+function heldTimers(env) {
+  const list = [];
+  env.win.setTimeout = (fn) => { const h = { fn, off: false }; list.push(h); return h; };
+  env.win.clearTimeout = (h) => { if (h) h.off = true; };
+  return {
+    fire() { for (const h of list.splice(0)) if (!h.off) h.fn(); },
+    count: () => list.filter((h) => !h.off).length,
+  };
+}
+
+test('a touch on a big weapon: the first tap shows the ring, a second tap on the same place fires; another place moves the ring', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const g = core.putBld(0, BK('glass'), 10, 10);
+  press(env, 10, 10);
+  core.b_chg[g] = core.GLASS_CHG;
+  env.ui.frame();
+  itemsWith(env.panel, 'Big weapon')[0].dispatch('click');
+  assert.equal(env.ui.aim, g);
+  tap(env, 20, 20);
+  assert.deepEqual(env.ui.aimTap, { x: 20, y: 20 });
+  assert.equal(core.calls.filter((c) => c[0] === 'fire').length, 0, 'the first tap does not fire');
+  assert.match(hintText(env), /again to fire/, 'a touch says what the next tap does');
+  const arcs = env.overlay.getContext().log.filter((r) => r[0] === 'arc');
+  assert.ok(arcs.length > 0, 'a ring is drawn at the tap');
+  tap(env, 22, 22);
+  assert.deepEqual(env.ui.aimTap, { x: 22, y: 22 });
+  assert.equal(core.calls.filter((c) => c[0] === 'fire').length, 0, 'a tap elsewhere moves the ring, no shot');
+  tap(env, 22, 22);
+  assert.deepEqual(core.calls.at(-1), ['fire', g, 22, 22]);
+  assert.equal(env.ui.aim, null);
+  assert.equal(env.ui.aimTap, null);
+});
+
+test('a mouse click on a big weapon fires at once; Cancel lets go of an aim or a placing', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const g = core.putBld(0, BK('glass'), 10, 10);
+  press(env, 10, 10);
+  core.b_chg[g] = core.GLASS_CHG;
+  env.ui.frame();
+  itemsWith(env.panel, 'Big weapon')[0].dispatch('click');
+  press(env, 20, 20);
+  assert.deepEqual(core.calls.at(-1), ['fire', g, 20, 20], 'one click fires');
+  // Cancel over the map: shown while aiming, gone after
+  core.b_chg[g] = core.GLASS_CHG;
+  env.ui.frame();
+  itemsWith(env.panel, 'Big weapon')[0].dispatch('click');
+  const cancel = byClass(env.root, 'mn-cancel');
+  assert.ok(cancel, 'a Cancel button is over the map');
+  env.ui.frame();
+  assert.equal(cancel.style.display, '');
+  assert.equal(cancel.textContent, 'Cancel');
+  cancel.dispatch('click');
+  assert.equal(env.ui.aim, null);
+  env.ui.frame();
+  assert.equal(cancel.style.display, 'none');
+  // a house being placed: Cancel lets go of it
+  itemsWith(env.panel, 'Hive')[0].dispatch('click');
+  assert.equal(env.ui.placing, BK('hive'));
+  env.ui.frame();
+  assert.equal(cancel.style.display, '');
+  assert.match(hintText(env), /green square/, 'the line says a tap builds');
+  cancel.dispatch('click');
+  assert.equal(env.ui.placing, null);
+});
+
+test('Stop and Clear: the row shows with units chosen; Stop sends ORDER.STOP to them, Clear empties the choice; S does Stop', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const a = core.putUnit(0, UK('spark'), 10, 10);
+  const b = core.putUnit(0, UK('spark'), 11, 10);
+  press(env, 10, 10);
+  env.ui.selected = new Set([a, b]);
+  env.ui.frame();
+  const row = byClass(env.panel, 'mn-orders');
+  assert.equal(row.style.display, '');
+  assert.deepEqual([...row.children].map((x) => x.textContent), ['Attack', 'Stop', 'Clear']);
+  assert.ok([...row.children].every((x) => x.classes.has('mn-btn')), 'the buttons are panel buttons (44 px on a phone)');
+  byClass(env.panel, 'mn-order-stop').dispatch('click');
+  assert.deepEqual(core.calls.slice(-2), [['order', a, ORDER.STOP, 0, 0], ['order', b, ORDER.STOP, 0, 0]]);
+  // S does the same
+  env.win.dispatch('keydown', { key: 's' });
+  env.win.dispatch('keyup', { key: 's' });
+  assert.deepEqual(core.calls.slice(-2), [['order', a, ORDER.STOP, 0, 0], ['order', b, ORDER.STOP, 0, 0]]);
+  byClass(env.panel, 'mn-order-clear').dispatch('click');
+  assert.equal(env.ui.selected.size, 0);
+  env.ui.frame();
+  assert.equal(row.style.display, 'none');
+  // the attack button of the row is the same switch as the one below
+  env.ui.selected = new Set([a]);
+  env.ui.frame();
+  byClass(env.panel, 'mn-order-attack').dispatch('click');
+  assert.equal(env.ui.attackOn, true);
+  env.ui.frame();
+  assert.ok(byClass(env.panel, 'mn-order-attack').classes.has('on'));
+});
+
+test('groups on a touch screen: a tap calls the group, a hold of half a second stores the chosen units; a hold with none chosen says so', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  const a = core.putUnit(0, UK('spark'), 10, 10);
+  const timers = heldTimers(env);
+  const g2 = findAll(env.panel, (e) => e.classes.has('mn-group'))[1];
+  assert.equal(g2.textContent, '2');
+  press(env, 10, 10);
+  assert.deepEqual([...env.ui.selected], [a]);
+  // a hold: stored when the timer runs, and the click after it calls nothing
+  g2.dispatch('pointerdown');
+  assert.equal(timers.count(), 1);
+  timers.fire();
+  assert.deepEqual([...env.ui.groups[2]], [a]);
+  env.ui.selected = new Set();
+  g2.dispatch('click');
+  assert.equal(env.ui.selected.size, 0, 'the click after a hold does not call');
+  // a tap: the group is chosen
+  g2.dispatch('pointerdown');
+  g2.dispatch('pointerup');
+  g2.dispatch('click');
+  assert.deepEqual([...env.ui.selected], [a]);
+  // a hold with nothing chosen says so, and makes no group
+  env.ui.selected = new Set();
+  const g3 = findAll(env.panel, (e) => e.classes.has('mn-group'))[2];
+  g3.dispatch('pointerdown');
+  timers.fire();
+  env.ui.frame();
+  assert.equal(env.ui.groups[3], undefined);
+  assert.ok(msgTexts(env).includes('Choose units first'));
+});
+
+test('a second finger while a box is drawn removes the box', () => {
+  const core = fakeCore();
+  const env = setup(core);
+  core.putUnit(0, UK('spark'), 10, 10);
+  const [x0, y0] = at(10, 10), [x1, y1] = at(13, 13);
+  env.canvas.dispatch('touchstart', { touches: [{ clientX: 100 + x0, clientY: 50 + y0 }] });
+  env.canvas.dispatch('touchmove', { touches: [{ clientX: 100 + x1, clientY: 50 + y1 }] });
+  assert.ok(env.ui.box, 'the box is drawn by one finger');
+  env.canvas.dispatch('touchstart', { touches: [{ clientX: 100 + x0, clientY: 50 + y0 }, { clientX: 100 + x1, clientY: 50 + y0 }] });
+  assert.equal(env.ui.box, null, 'the second finger takes the box away');
+  env.canvas.dispatch('touchend', { touches: [], changedTouches: [] });
+  assert.equal(env.ui.selected.size, 0, 'and the lift selects nothing');
+});
+
+test('the groups row is shown only on a touch screen with the panel at the side (not a phone held up, 390 x 844 or 360 x 640)', () => {
+  assert.match(cssText, /@media \(pointer: coarse\) and \(min-width: 721px\) \{\s*\.mn-groups \{ display: flex; \}/);
+  assert.match(cssText, /\.mn-groups \{ display: none; \}/);
 });
 
 // ---- the hand, on the stand-in core ----
