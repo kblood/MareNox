@@ -85,6 +85,8 @@ jobs:
           code, said = emulate.look(str(Path.home() / "tools" / "look"), "a500", Path.home() / "tools" / "roms",
                                     "amiga/built/mare-nox-amiga.adf", "amiga/built/diag.orders",
                                     Path("test-results/amiga-player/diag-a500-1mb"), rom="aros-svn55696", fast=0)
+          if code != 0:
+              sys.exit(f"the emulator run ended with code {code}")
           Path("test-results/amiga-player/diag-a500-1mb.txt").write_text(said)
           print(said)
           PYEOF
@@ -101,6 +103,8 @@ jobs:
           code, said = emulate.look(str(Path.home() / "tools" / "look"), "a500", Path.home() / "tools" / "roms",
                                     "amiga/built/mare-nox-amiga.adf", "amiga/built/player.orders",
                                     Path("test-results/amiga-player/a500-1mb"), rom="aros-svn55696", fast=0)
+          if code != 0:
+              sys.exit(f"the emulator run ended with code {code}")
           Path("test-results/amiga-player/a500-1mb.txt").write_text(said)
           print(said)
           PYEOF
@@ -118,6 +122,8 @@ jobs:
           code, said = emulate.look(str(Path.home() / "tools" / "look"), "a500", Path.home() / "tools" / "roms",
                                     "amiga/built/mare-nox-amiga.adf", "amiga/built/scenes.orders",
                                     Path("test-results/amiga-player/scenes-a500-1mb"), rom="aros-svn55696", fast=0)
+          if code != 0:
+              sys.exit(f"the emulator run ended with code {code}")
           Path("test-results/amiga-player/scenes-a500-1mb.txt").write_text(said)
           print(said)
           PYEOF
@@ -133,6 +139,8 @@ jobs:
           code, said = emulate.look(str(Path.home() / "tools" / "look"), "a500", Path.home() / "tools" / "roms",
                                     "amiga/built/scene-profile.adf", "amiga/built/scene-profile.orders",
                                     Path("test-results/amiga-player/scene-profile-a500-1mb"), rom="aros-svn55696", fast=0)
+          if code != 0:
+              sys.exit(f"the emulator run ended with code {code}")
           Path("test-results/amiga-player/scene-profile-a500-1mb.txt").write_text(said)
           print(said)
           PYEOF
@@ -193,14 +201,15 @@ jobs:
           mkdir -p test-results/amiga-player
           python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms aga \
             amiga/built/mare-nox-amiga.adf amiga/built/diag.orders test-results/amiga-player/diag-a1200 \
-            > test-results/amiga-player/diag-a1200.txt 2>&1 || true
+            > test-results/amiga-player/diag-a1200.txt 2>&1
 
       - name: Play the game in vAmiga, A1200 (AGA)
         run: |
           mkdir -p test-results/amiga-player
           python3 ~/rust-amiga/bare/test/emulate.py ~/tools/look ~/tools/roms aga \
             amiga/built/mare-nox-amiga.adf amiga/built/player.orders test-results/amiga-player/a1200 \
-            > test-results/amiga-player/a1200.txt 2>&1 || true
+            > test-results/amiga-player/a1200.txt 2>&1
+          python3 amiga/make.py check player test-results/amiga-player/a1200.txt
           tail -n 5 test-results/amiga-player/a1200.txt
 
       - if: always()

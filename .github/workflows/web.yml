@@ -118,8 +118,8 @@ jobs:
             web/built/site/
           if-no-files-found: warn
 
-      - name: Push the pictures to the branch web-shots (this branch only)
-        if: always()
+      - name: Push the pictures to the branch web-shots (this branch only; only from a green run, every picture and the bundle must be there)
+        if: success()
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -128,11 +128,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/shots-branch"
           cd "$RUNNER_TEMP/shots-branch"
           git init -q
-          cp "$GITHUB_WORKSPACE"/test-results/shots/* . 2>/dev/null || true
-          cp "$GITHUB_WORKSPACE/web/built/mare-nox.html" . 2>/dev/null || true
+          cp -r "$GITHUB_WORKSPACE/test-results/shots/." .
+          cp "$GITHUB_WORKSPACE/web/built/mare-nox.html" .
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q --allow-empty -m "web pictures from run $GITHUB_RUN_ID"
+            commit -q -m "web pictures from run $GITHUB_RUN_ID"
           AUTH=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" \
             push --force "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/web-shots

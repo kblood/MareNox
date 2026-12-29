@@ -26,8 +26,8 @@ commit picked (below), and `tools/check_release_texts.py` runs on them first.
 
 ## The commit
 - Without a commit given, the workflow takes the newest commit on main (of the last 300) that has a **green** run of
-  pc.yml, dos.yml, c64.yml and web.yml. All of the files come from that commit, and the notes say which commit it is.
-- A commit given (the `commit` input, a full id on main) is used as it is; its four runs must be green.
+  pc.yml, dos.yml, c64.yml, web.yml and docs.yml. All of the files come from that commit, and the notes say which commit it is.
+- A commit given (the `commit` input, a full id on main) is used as it is; its five runs must be green.
 - amiga.yml is optional. Its run must be green on the same commit; if it is not, the release has no Amiga disk and
   the notes say so.
 - The code workflows start only when their own files change, so the newest commit on main may lack some of the runs. Then
@@ -41,14 +41,18 @@ commit picked (below), and `tools/check_release_texts.py` runs on them first.
 2. Actions, Release, Run workflow. Enter the version (like `0.1.0`), and `publish` = **no**.
 3. The run checks every file and uploads one artifact, `mare-nox-VERSION`, with the files, `SHA256SUMS.txt` and the notes.
    Download it and check it by hand: sizes, that the zips open, that `sha256sum -c SHA256SUMS.txt` is OK.
-4. Only when that is right: run it again with `publish` = **yes**. It makes the tag `vVERSION` on the picked commit and
-   the GitHub release with the files, the checksums and the notes. It stops if the tag or the release exists already.
+4. Only when that is right: run it again with `publish` = **yes**, with the `commit` input set to the commit the checked
+   artifact's notes name (the `## The commit` line of the run summary) and the `reviewed` input set to the id of the
+   publish = **no** run you checked (the number in its URL). The workflow stops unless that run is a green Release run of
+   that commit. It then makes the tag `vVERSION` on that commit and the GitHub release with the files of the reviewed run,
+   the checksums and the notes, so what you checked is what is published. It stops if the tag or the release exists already.
 
 Publishing is the owner's step. A release with `publish` = yes is public at once: check the artifact first.
 
 ## What the checks look at
 - The version is `N.N.N`, and CHANGELOG.md has its section; the texts pass `tools/check_release_texts.py`.
-- The four required runs and the optional Amiga run are green on the same commit; their artifacts are there.
+- The five required runs (pc, dos, c64, web and docs) and the optional Amiga run are green on the same commit; their artifacts are there.
+- With publish = yes, the reviewed run is the one published: the commit given is its commit, and the files are its files.
 - Each zip and tar opens without a damaged member.
 - The Windows package holds the program, `SDL2.dll`, the data file, the tunes, the README and the licences (SDL2, dr_mp3,
   the repository's two licences). The Linux package holds the same, with the SDL2 library and the desktop entry.

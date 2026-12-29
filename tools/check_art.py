@@ -28,8 +28,8 @@ def colours(a):
     return {tuple(int(v) for v in c) for c in np.unique(seen, axis=0)} if len(seen) else set()
 
 
-def look(path, size, cell, c64, filled=0.0, grid=False):
-    """Faults of one sheet: its size, its alpha, its colours, cells that are empty."""
+def look(path, size, cell, c64, filled=0.0, grid=False, shared=()):
+    """Faults of one sheet: its size, its alpha, its colours, cells that are empty. shared: colours every cell may have besides its free one."""
     if not path.exists():
         return ["missing"]
     a, is_size = pixels(path)
@@ -41,7 +41,8 @@ def look(path, size, cell, c64, filled=0.0, grid=False):
     if c64:
         if wrong := colours(a) - set(C64.values()):
             bad.append(f"colours a C64 cell cannot have here: {sorted(wrong)[:4]}")
-        clash = [(x, y) for y in range(0, size[1], 8) for x in range(0, size[0], 4) if len(colours(a[y : y + 8, x : x + 4]) & FREE) > 1]
+        free = FREE - set(shared)
+        clash = [(x, y) for y in range(0, size[1], 8) for x in range(0, size[0], 4) if len(colours(a[y : y + 8, x : x + 4]) & free) > 1]
         if clash:
             bad.append(f"{len(clash)} cells of 4 x 8 with more than one free colour, first at {clash[:4]}")
     elif wrong := colours(a) - FINE:
@@ -67,11 +68,28 @@ def all_sheets():
         for name, (w, h) in sheets.items():
             yield f"art/{kind}/fine/{name}.png", (w * 32, h * 32), (32, 32), False, least
             yield f"art/{kind}/c64/{name}.png", (w * 8, h * 16), (8, 16), True, least
+    yield "art/logo/fine/logo.png", (256, 40), (256, 40), False
+    # the logo is a multicolour screen: blue and grey (logo.py, shared_colours 6 and 15) are in every cell and are not its free colour
+    yield "art/logo/c64/logo.png", (128, 40), (4, 8), True, 0.0, False, (C64["blue"],)
 
 
 def sheets_in(folder):
     """Pictures of a folder without the overviews (look*.png)."""
     return [p for p in sorted((ROOT / folder).glob("*.png")) if not p.name.startswith("look")]
+
+
+def face_frames(p, size, frame):
+    """A speaker's sheet: four frames of frame x 64 in a row; only the mouth or the eyes differ from the first."""
+    a, is_size = pixels(p)
+    if is_size != size:
+        return [f"is {is_size}, must be {size[0]} x {size[1]}"]
+    bad = []
+    still = a[:, :frame].astype(int)
+    for i in range(1, size[0] // frame):
+        part = (np.abs(a[:, frame * i : frame * i + frame].astype(int) - still).max(axis=2) > 8).mean()
+        if not 0.002 < part < 0.15:
+            bad.append(f"frame {i} differs from the first in {part:.1%} of its dots; only mouth or eyes may")
+    return bad
 
 
 def pictures():
@@ -82,15 +100,11 @@ def pictures():
             bad.append("the lowest 48 rows are not black")
         yield p, bad
     for p in sheets_in("art/scenes/faces"):
+        yield p, face_frames(p, (256, 64), 64)
+    for p in sheets_in("art/scenes/faces/source"):
+        # the originals the faces are made from: one 64 x 64 still each, RGB
         a, size = pixels(p)
-        bad = [] if size == (256, 64) else [f"is {size}, must be 256 x 64"]
-        if not bad:
-            still = a[:, :64].astype(int)
-            for i in 1, 2, 3:
-                part = (np.abs(a[:, 64 * i : 64 * i + 64].astype(int) - still).max(axis=2) > 8).mean()
-                if not 0.002 < part < 0.15:
-                    bad.append(f"frame {i} differs from the first in {part:.1%} of its dots; only mouth or eyes may")
-        yield p, bad
+        yield p, [] if size == (64, 64) else [f"is {size}, must be 64 x 64"]
     for p in sheets_in("art/scenes/parts"):
         a, (w, h) = pixels(p)
         bad = [] if w % 24 == 0 and h % 21 == 0 else [f"is {w} x {h}: not made of 24 x 21"]
@@ -111,4 +125,5 @@ def main():
     sys.exit(bool(wrong))
 
 
-main()
+if __name__ == "__main__":
+    main()

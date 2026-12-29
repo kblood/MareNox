@@ -45,6 +45,5 @@ Letters at 25 a second (`|` not counted), a picture change 0.5 s, `wait` as writ
 be meant to last longer than the scene. A `choose` is timed per branch; each branch must end with `end`.
 
 ## Open points
-- Music files and picture files do not exist yet; the check reads the names from the docs only.
 - One face at a time; the player's format for two faces is not decided. Wish for the scene player: say what `face` does when two come.
 - `effect flash` and `effect shake` take an optional time; the player must choose its default.

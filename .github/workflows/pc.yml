@@ -1,7 +1,8 @@
 # The PC version (docs/PC.md): the Linux and Windows programs (pc/sdl.c), the tests of pc/test/, a script played in the window.
 # Linux job: builds both programs, runs every pc/test/NAME.c (with pc/test/NAME.txt as its script when that is there, else a
 # short default; its pictures go to test-results/pc/), plays a script in the Linux window under Xvfb, then a few seconds of
-# window, and makes the two packages. Windows job: runs the Windows package's program on the dummy video and audio drivers,
+# window, and makes the two packages. The Linux package is then unpacked alone and run the same way (its own SDL2 only).
+# Windows job: runs the Windows package's program on the dummy video and audio drivers,
 # plays the same script and must write the same pictures as Linux.
 name: PC
 
@@ -134,6 +135,35 @@ jobs:
           test "$(ls dist/menus | wc -l)" -eq "$(grep -c "^shot" pc/test/menu-languages.txt)"
       - name: Packages
         run: python3 pc/package.py
+      - name: The shipped Linux package - unpacked alone, its own SDL2 only; the window script, the pictures against the build's, the 6-second run
+        run: |
+          set -eu
+          pkg="$RUNNER_TEMP/linux-package"
+          out="$RUNNER_TEMP/linux-package-out"
+          rm -rf "$pkg" "$out"
+          mkdir -p "$pkg" "$out"
+          tar -xzf pc/built/mare-nox-linux.tar.gz -C "$pkg"
+          export LD_LIBRARY_PATH="$pkg/mare-nox"
+          cd "$pkg/mare-nox"
+          test -x marenox
+          # the library that loads must be the one in the package, not the runner's system SDL2
+          ldd ./marenox | grep -F "libSDL2-2.0.so.0 => $PWD/libSDL2-2.0.so.0"
+          sed "s#test-results/pc/#$out/#g" "$GITHUB_WORKSPACE/test-results/pc/window.txt" > "$out/window.txt"
+          xvfb-run -a env SDL_AUDIODRIVER=dummy ./marenox --script "$out/window.txt" --shot "$out/exit.png"
+          test -s "$out/window.png" && test -s "$out/exit.png"
+          for f in window exit; do
+            a=$(sha256sum "$GITHUB_WORKSPACE/test-results/pc/$f.png" | cut -d' ' -f1)
+            b=$(sha256sum "$out/$f.png" | cut -d' ' -f1)
+            echo "$f: build $a package $b"
+            test "$a" = "$b"
+          done
+          set +e
+          xvfb-run -a env SDL_AUDIODRIVER=dummy timeout 6 ./marenox
+          rc=$?
+          set -e
+          echo "exit $rc"
+          test $rc -eq 0 -o $rc -eq 124
+          cd "$GITHUB_WORKSPACE"
       - name: Gather what the Windows job and the artifact need
         run: |
           set -eu
