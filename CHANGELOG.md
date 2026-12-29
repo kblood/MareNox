@@ -57,8 +57,8 @@ The changes from the state that the 0.1.0 section below describes.
 ### The computer players
 - **The computer levels pay and wait differently.** Easy pays 2 eighths of the sand a load brings home (was 3), its
   Remnant diggers dig slower (26 ticks a grain, was 21), and its first wave waits 6.8 minutes (was 6). Normal's Mandate
-  sand pays 6 eighths (was 8) and its first wave waits 3.2 minutes (was 4). Hard's Quorum sand pays 8 eighths (was 7),
-  and its Remnant diggers dig at normal's pace (was slower).
+  sand pays 6 eighths (was 8), its Remnant diggers dig faster (8 ticks a grain, was 11), and its first wave waits 3.2
+  minutes (was 4). Hard's Quorum sand pays 8 eighths (was 7), and its Remnant diggers dig at normal's pace (was slower).
 - **The computer's shaft and mast aims** go to your main building only after it has been seen. Before that they aim at
   the middle of the map; they used to aim at a place that mirrored its own base.
 - **The computer's riders** lay their mine only when a mine is really laid.
