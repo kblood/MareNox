@@ -84,7 +84,7 @@ def skip(how):
 
 def play(name, lang, picks=(1,), hand="stick", every=100):
     rep = S.Report()
-    sc = S.load_scene(name, rep)
+    sc = pack.load_scene(name, rep)
     tl = S.compile_timeline(sc, lang, list(picks)[:sc["chooses"]])
     assets = S.Assets(rep, title_logo=True)
     m = machine(0, 0 if lang == "en" else 1, pack.SCENES.index(name))

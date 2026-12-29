@@ -1,9 +1,9 @@
 # Mare Nox on the C64
 
-The game itself: an EasyFlash cartridge (`built/marenox.crt`) for a PAL C64 with a joystick in port 2. The rules are `core/`, missions included.
+The game itself: an EasyFlash cartridge (`built/marenox.crt`) for a PAL C64, played by a joystick in port 2, a 1351 mouse in port 1 or the keyboard. The rules are `core/`, missions included.
 
     python c64/game/build.py       # needs llvm-mos: MOS_BIN is its bin folder; 3 seconds
-    python c64/game/test.py        # plays it by joystick on c64/test's small C64; about a minute, eight parts at a time
+    python c64/game/test.py        # plays it by joystick, mouse and keys on c64/test's small C64; about a minute, eight parts at a time
     python c64/game/save_test.py   # saves and continues with all three sides, including power cuts
     python c64/game/vice_test.py   # the same in VICE, on Linux; the CI does it (c64.yml)
 
@@ -20,6 +20,20 @@ the radio: a press on them leads to the menu. A mission with a time limit shows 
 | nothing chosen | the menu shows what can be built: press one, then its place (green: yes, red: no) |
 | press an own building | its menu shows what it makes |
 | push against the edge, press the small map | the window moves |
+
+The hand is a joystick in port 2, a 1351 mouse in port 1, or the keyboard, all at the same time:
+
+| | |
+|---|---|
+| mouse | left button: the button. Right button: let go. The pointer left at an edge for a sixth of a second: the window moves (0.6 s at the lower one, where the menu's last row lies) |
+| cursor keys, Space or Return | the pointer, the button |
+| W A S D | the window moves |
+| 1 to 9 | the places of the menu |
+| F1, F7 | the task again, save |
+| X, RUN/STOP | let go: what is chosen, or a building that has no place yet |
+
+A joystick in port 1 works too, until a mouse has moved; its up and the mouse's right button are the same line. In the films Space and the left button are the
+button, and the keys 1 and 2 or the mouse make a choice.
 
 White in the menu: it can be had; red: too little sand or helium; purple: another building must stand first. A unit the hive does not
 make yet says "Still building" (the hive stands unfinished). When a war ends, the panel says who won and why, and the menu goes.
@@ -40,7 +54,8 @@ Victories, language and the free-war level are stored automatically. Picking a c
 On the **C64 Ultimate or Ultimate-II+**, EasyFlash writes live in the device's memory. Before powering off, open a writable folder in the file browser and use **F5 → C64 Machine → Save Cartridge**. Next time, open the CRT you saved. The game has an EasyAPI patch slot for the Ultimate's driver. This path still needs a hardware test. On a physical EasyFlash cartridge, the flash itself retains the writes. [Ultimate cartridge documentation](https://1541u-documentation.readthedocs.io/en/latest/howto/cartridges.html) · [EasyFlash Programmer's Guide](https://skoe.de/easyflash/files/devdocs/EasyFlash-ProgRef.pdf)
 
 ## Files
-- `low.s`: the raster interrupt (picture, edge of the night, panel), joystick, sound, bytes from the cartridge and under the chips.
+- `low.s`: the raster interrupt (picture, edge of the night, panel), sound, bytes from the cartridge and under the chips.
+- `hand.s`, `handrom.ld`: joystick, mouse, keys and the pointer, once a picture. The code runs in the cartridge at $A000, in the scrolling's bank; it is linked after the program, with the program's addresses.
 - `view.c`: the map in letters, units, buildings, fog, flashes, scrolling. `panel.c`: small map, words, numbers. `hand.c`: what the button does. `main.c`: wars, tunes, the loop.
 - `pack.py`: art, names (`rules/roster.toml`, `texts.toml`), alphabet, maps and missions as the banks want them (a mission that is not written yet: quorum-1 stands in, and it says so). `build.py`: all of it into the cartridge.
 - `boot.s`, `wish.h`: which of the two programs starts, and with what.
@@ -50,11 +65,12 @@ On the **C64 Ultimate or Ultimate-II+**, EasyFlash writes live in the device's m
 | | |
 |---|---|
 | $0022-$00DE, $00E0-$00FC | the program's zero page, the music's |
-| $0200-$0313, $0344-$03FF | tables of the picture |
+| $0200-$02FF, $0344-$03FF | tables of the picture |
+| $0300-$0310 | the bytes of `hand.s` |
 | $0334-$033F | what the cartridge starts next (`wish.h`) |
 | $0400-$04FF, $0600-$07FF | music, interrupt variables, and selected game arrays |
 | $0500-$05FF | the colour of each of the map's letters (`slot_col` in `view.c`) |
-| $0800-$BFFF (up to $C33F) | program, tables, state. The cartridge shows itself at $8000 only while bytes are fetched: what the interrupt runs lies below that |
+| $0800-$BFFF (up to $C33F) | program, tables, state. The cartridge shows itself at $8000 only while bytes are fetched: what the interrupt runs lies below that, but for the tunes' players and `hand.s`: it shows their banks and puts the program's back (`bank_now`) |
 | $0200-$02EF | flash driver during a write, with its mailbox at $02F0-$02FF. The overlay holds a copy of the picture tables that live here |
 | $1000-$12FF | room for a patched EasyAPI driver during writes, restored from bank 0 |
 | $2800-$47FF | save overlay during save or load, restored from bank 1 |
@@ -69,13 +85,15 @@ Only banks 48–63 of ROML are written. They form two 64 KB sectors and hold rou
 
 In the small C64, an ordinary mission save takes around 8–12 seconds of PAL machine time and Continue around four seconds after pressing it. A cartridge that ignores writes shows an error in under a second, and a sector erase adds about one second in the test machine. For current results, run `save_test.py`. The native flash driver and the reset stub still need hardware verification.
 
-Banks: 0-3 the program (copied to memory at the start), 4-7 pictures (822 of 2 x 2 letters), 8 words, letters, maps and sprites, 9 scrolling written out, 10-21 the tunes, each with the player, 22 the film player, its pictures and scenes after it, then nine for the 18 missions (8 KB each: map, rules, words in both languages) and one for the code
+Banks: 0-3 the program (copied to memory at the start), 4-7 pictures (822 of 2 x 2 letters), 8 words, letters, maps and sprites, 9 scrolling written out and the hand, 10-21 the tunes, each with the player, 22 the film player, its pictures and scenes after it, then nine for the 18 missions (8 KB each: map, rules, words in both languages) and one for the code
 that makes a war.
 
 ## On a MiSTer (29 December 2026): it runs
 The cartridge starts on the C64 core and was played with a joystick: the intro film, the title menu with its demo war and the
 night, the change to English, the Mandate's briefing with its face, and the start of mission 1. The mission clock went from
-11:57 to 11:52 in about five seconds, so the speed is right. Not tried there: a mission to its end, Save and Continue, the sound.
+11:57 to 11:52 in about five seconds, so the speed is right. Later the same day the mouse and the keys played it too, and a war was
+saved (**Gemt**), ended and continued with its map, sand and clock. Not tried there: a mission to its end, a save after a power-off, the sound.
+- A USB mouse is a 1351 when the core's menu has Hardware, Pot 1/2 at Mouse (bits 26 and 27 of its settings at 1).
 - What the load file (MGL) needs: the core as `_Computer/C64`, and the cartridge as `type="f" index="1"`. Our first tries, on
   28 December, used index 0 and ended at BASIC's READY; that was the load file and not the cartridge.
 - The game reads port 2. The first pad of the MiSTer is in port 1 until the core's option that swaps the joysticks is on.

@@ -39,8 +39,8 @@ da = "English"
 en = "Build:"
 da = "Byg:"
 [place]
-en = "Choose the place"
-da = "Vælg pladsen"
+en = "Place for:"
+da = "Plads til:"
 [stop]
 en = "Stop"
 da = "Stop"

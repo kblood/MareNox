@@ -62,12 +62,9 @@ hand_rom:
 	tya
 	pha
 	txa
-	tay
-	sec
-	sbc h_mx
+	ldx #0
 	jsr counts
 	beq mouse_y
-	sty h_mx
 	ldx #0                  ; x in single dots: hand_x * 2 + h_fx, plus the counts
 	sta h_t
 	cmp #0
@@ -102,12 +99,9 @@ hand_rom:
 	jsr moved
 mouse_y:
 	pla
-	tay
-	sec
-	sbc h_my
+	ldx #h_my-h_mx
 	jsr counts
 	beq mouse_done
-	sty h_my
 	sta h_t                 ; the counts go up when the mouse goes away from the hand
 	cmp #0
 	bmi 1f
@@ -354,8 +348,20 @@ moved:
 	sta h_moved
 	rts
 
-; A: the difference of two readings; 6 bits count, the lowest is noise. Back: A, -32 to 31, and its flags. Y stays.
+; A: a reading, X: 0 for x, 1 for y. 6 bits count, the lowest is noise. Back: A, the counts since the last one, -32 to 31, and
+; its flags. What is kept moves by whole counts, not to the reading: else the noise would be rounded the same way each time, and
+; the pointer would drift.
 counts:
+	jsr 3f
+	pha
+	asl
+	clc
+	adc h_mx,x
+	sta h_mx,x
+	pla
+	rts
+3:	sec
+	sbc h_mx,x
 	and #$7f
 	cmp #$40
 	bcs 1f

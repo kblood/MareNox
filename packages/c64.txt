@@ -11,7 +11,8 @@ What it is
 
 What it needs
   - a PAL Commodore 64 (not NTSC)
-  - a joystick in port 2
+  - a joystick in port 2, or a 1351 mouse in port 1 (or one that acts
+    like it), or only the keyboard. All of them work at the same time
   - an EasyFlash cartridge, or a machine that runs one: a C64 Ultimate
     or an Ultimate-II+ opens the .crt file as a cartridge
   The cartridge carries everything; no ROM or disk is needed.
@@ -21,11 +22,18 @@ Start
   cartridge with a programmer. Switch the C64 on. The intro film plays,
   then the title, then the choice of a side.
   Not tested on a real cartridge yet. The cartridge was run on the C64
-  core of a MiSTer FPGA: the intro, the menus and the start of a mission.
-  Saving on a real EasyFlash cartridge is not checked.
+  core of a MiSTer FPGA: the intro, the menus, the start of a mission, Save
+  and Continue. Saving on a real EasyFlash cartridge is not checked.
+  A mouse on a MiSTer: in the core's menu, Hardware, set Pot 1/2 to Mouse.
 
-Controls (joystick in port 2, one button)
-  Move the pointer with the stick; press fire to use it.
+Controls (one pointer, one button)
+  Joystick: move the pointer with the stick; press fire to use it.
+  Mouse: the left button is fire. The right button lets go of what is
+  chosen. Leave the pointer at the edge of the screen: the view moves.
+  Keys: the cursor keys move the pointer, Space or Return is fire.
+    W A S D   move the view         1 to 9   the places of the menu
+    F1        the task again        F7       save
+    X         let go (RUN/STOP too)
   Press a unit: choose it. Press it again: all of its kind in sight.
   Hold fire and pull: choose the fighters in a box.
   Press the ground or an enemy: the chosen units go there and fight.
@@ -35,7 +43,8 @@ Controls (joystick in port 2, one button)
   Push against the edge of the screen, or press the small map: the view moves.
 
 Saving
-  During a war press Save (Gem), at the right of the line above the menu.
+  During a war press Save (Gem), at the right of the line above the menu,
+  or the key F7.
   Wait for Saved (Gemt). Continue (Fortsæt) on the title menu takes the
   saved war back. Victories, the language and the free-war level are saved
   by the game by itself. On a C64 Ultimate, save the cartridge to a file
@@ -62,7 +71,8 @@ Hvad det er
 
 Hvad det kræver
   - en PAL Commodore 64 (ikke NTSC)
-  - en joystick i port 2
+  - et joystick i port 2, eller en 1351-mus i port 1 (eller en, der
+    opfører sig som den), eller kun tastaturet. De virker alle på én gang
   - et EasyFlash-kassettebillede, eller en maskine der kan køre det:
     en C64 Ultimate eller en Ultimate-II+ åbner .crt-filen som kassette
   Kassetten har alt med; der kræves hverken ROM eller diskette.
@@ -72,11 +82,18 @@ Start
   EasyFlash-kassette med en programmer. Tænd C64'en. Introfilmen spilles.
   Derefter kommer titlen og valget af side.
   Ikke testet på en rigtig kassette endnu. Kassetten er kørt på C64-kernen
-  i en MiSTer FPGA: introen, menuerne og starten af en mission. At gemme på
-  en rigtig EasyFlash-kassette er ikke kontrolleret.
+  i en MiSTer FPGA: introen, menuerne, starten af en mission, Gem og
+  Fortsæt. At gemme på en rigtig EasyFlash-kassette er ikke kontrolleret.
+  Mus på en MiSTer: sæt Pot 1/2 til Mouse under Hardware i kernens menu.
 
-Styring (joystick i port 2, én knap)
-  Flyt markøren med joysticket; tryk på fire for at bruge den.
+Styring (én markør, én knap)
+  Joystick: flyt markøren med pinden; tryk på fire for at bruge den.
+  Mus: venstre knap er fire. Højre knap slipper det, der er valgt. Lad
+  markøren stå ved skærmens kant: billedet flytter sig.
+  Taster: piletasterne flytter markøren, mellemrum eller Return er fire.
+    W A S D   flyt billedet         1 til 9  menuens pladser
+    F1        opgaven igen          F7       gem
+    X         slip (også RUN/STOP)
   Tryk på en enhed: vælg den. Tryk igen: alle af samme slags i syne.
   Hold fire nede og træk: vælg kæmperne i en boks.
   Tryk på jorden eller en fjende: de valgte går derhen og kæmper.
@@ -86,12 +103,12 @@ Styring (joystick i port 2, én knap)
   Skub mod skærmens kant, eller tryk på minikortet: billedet flytter sig.
 
 Gemme
-  Under en krig trykkes Gem, til højre for linjen over menuen. Vent på
-  Gemt. Fortsæt i titelmenuen henter den gemte krig igen. Sejre, sproget
-  og niveauet i den frie krig gemmes af spillet selv. På en C64 Ultimate
-  gemmes kassetten til en fil med F5, C64 Machine, Save Cartridge, i en
-  mappe der kan skrives til; næste gang indlæses den .crt-fil. Den vej
-  skal stadig prøves på maskinen.
+  Under en krig trykkes Gem, til højre for linjen over menuen, eller
+  tasten F7. Vent på Gemt. Fortsæt i titelmenuen henter den gemte krig
+  igen. Sejre, sproget og niveauet i den frie krig gemmes af spillet selv.
+  På en C64 Ultimate gemmes kassetten til en fil med F5, C64 Machine, Save
+  Cartridge, i en mappe der kan skrives til; næste gang indlæses den
+  .crt-fil. Den vej skal stadig prøves på maskinen.
 
 Licens
   Mare Nox er MIT eller Apache-2.0, som du vil.

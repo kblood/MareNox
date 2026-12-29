@@ -134,7 +134,7 @@ class M64:
             self.frames(frames)
 
     def mouse(self, dx=0, dy=0):
-        """A 1351 mouse in port 1 moves by so many counts, dy down; at most 31 between two pictures. The first call plugs it in."""
+        """A 1351 mouse in port 1 moves by so many counts, dy down; at most 30 between two pictures (noise takes the last). The first call plugs it in."""
         x, y = self._counts or (20, 40)
         self._counts = x, y = (x + dx) & 63, (y - dy) & 63
         noise = self.cycles >> 9 & 1        # the lowest bit is noise, the highest is not the mouse's

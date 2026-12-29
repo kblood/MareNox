@@ -770,7 +770,7 @@ def part_mouse():
     p.m.frames(2)
     got = p.at("hand_x") - at[0], at[1] - p.at("hand_y")
     check(14 <= got[0] <= 15 and 9 <= got[1] <= 11, f"30 counts are 30 dots across, 10 counts 10 lines up, but for the noise: {got}")
-    for dx, dy, want in ((-31, 0, (0, None)), (31, 0, (159, None)), (0, -31, (None, 0)), (0, 31, (None, 199))):
+    for dx, dy, want in ((-30, 0, (0, None)), (30, 0, (159, None)), (0, -30, (None, 0)), (0, 30, (None, 199))):
         for _ in range(16):
             p.m.mouse(dx, dy)
             p.m.frames(1)
@@ -850,6 +850,31 @@ def part_mouse():
     ticks = (p.word("g_tick") - t0) & 0xFFFF
     check(ticks >= frames / 5 - 2, f"the war keeps its pace while mouse and keys are busy: {ticks} ticks in {frames} pictures")
     check(p.late == 0, "no colour is written while its line is shown")
+
+
+def part_drift():
+    """A mouse whose lowest bit is noise comes back to where it was, however it was moved."""
+    p = Player()
+    m = p.m
+    m.mouse()
+    m.frames(3)
+    m.mouse(3, 3)
+    m.frames(2)
+    mouse_to(p, 80, 100)
+    at = lambda: (2 * p.at("hand_x") + p.ram[0x304], p.at("hand_y"))
+    m.frames(3)
+    x0, y0 = at()
+    far = 0
+    for n in range(40):                    # there in steps of one size, back in steps of another
+        for d, times in ((3, 10), (-5, 6), (-1, 30), (6, 5)):
+            for _ in range(times):
+                m.mouse(d, d)
+                m.frames(1)
+        if n % 8 == 7:
+            m.frames(3)
+            x, y = at()
+            far = max(far, abs(x - x0), abs(y - y0))
+    check(far <= 1, f"after 4800 dots there and back the pointer is {far} dots away")
 
 
 def part_ready():

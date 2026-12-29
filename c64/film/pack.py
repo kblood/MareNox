@@ -28,7 +28,17 @@ END, MUSIC, PIC, PART, STARS, SAY, WAIT, FACE, EFFECT, SOUND, CLEAR, CHOOSE, HIN
 TRANS = ["cut", "fade", "wipe", "dissolve", "scan"]
 EFFECTS = ["glitch", "flash", "shake", "tint", "shadow"]
 HINTS = {"en": "Hold the button to skip", "da": "Hold knappen for at springe over"}
+KEYS = "Enter: "                                                 # the line of the intro that names the PC's keys; the C64 has one button
+BUTTON = {"en": "Button or Space: next. Hold: skip all.", "da": "Knap/mellemrum: næste. Hold: spring alt."}
 SPRITES = 32
+
+
+def load_scene(name, rep):
+    sc = S.load_scene(name, rep)
+    for c in sc["commands"]:
+        if c["op"] == "say" and c["text"]["en"].startswith(KEYS):
+            c["text"] = BUTTON
+    return sc
 
 
 def cached(kind, name, path, make):
@@ -237,7 +247,7 @@ def pack(first, tunes):
     """-> the banks from number `first` on, the text of scenes.h, notes. tunes: {name: bank}."""
     rep, notes = S.Report(), []
     assets = S.Assets(rep, title_logo=True)
-    scenes = [S.load_scene(n, rep) for n in SCENES]
+    scenes = [load_scene(n, rep) for n in SCENES]
     used = {op: sorted({c["name"] for s in scenes for c in s["commands"] if c["op"] == op}) for op in ("picture", "face")}
     pics, halves = {}, []
     for n in used["picture"]:
