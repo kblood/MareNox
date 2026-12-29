@@ -21,7 +21,7 @@ import { TUNES } from './built/tunes.js';
 import { UI_CSS } from './ui-css.js';
 import { createHowTo, HOWTO_CSS } from './howto.js';
 import { readAdvice, writeAdvice } from './tips.js';
-import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, mayAutosave, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, KEY_LANG, AUTO_MS } from './save.js';
+import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, mayAutosave, pageTabId, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, KEY_LANG, AUTO_MS } from './save.js';
 import { paceFrame } from './pace.mjs';
 import { pictureScale, backingSize, pointerDot, dotToPage, tileCentrePage } from './screen.mjs';
 import LOGO from '../art/logo/fine/logo.png';
@@ -873,15 +873,13 @@ function pickFile() {
 
 // one id per tab (kept by the tab's session, so a reload is the same tab): the autosave names the tab that wrote it
 const TAB = (() => {
+  const makeId = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+  let navType = '';
+  try { navType = performance.getEntriesByType('navigation')[0].type || ''; } catch (e) { navType = ''; }
   try {
-    let id = window.sessionStorage.getItem('mare-nox.tab.v1');
-    if (!id) {
-      id = Math.random().toString(36).slice(2) + Date.now().toString(36);
-      window.sessionStorage.setItem('mare-nox.tab.v1', id);
-    }
-    return id;
+    return pageTabId(window.sessionStorage, navType, makeId);
   } catch (e) {
-    return Math.random().toString(36).slice(2) + Date.now().toString(36);
+    return makeId();
   }
 })();
 

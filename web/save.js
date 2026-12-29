@@ -143,6 +143,23 @@ export function mayAutosave(text, session, now) {
   return now - when > STALE_MS;
 }
 
+// The tab's id for the autosave. A reload or a back/forward step is the same tab, so it keeps the id the tab's
+// session has. Any other page load (a new tab, a duplicated tab, a link opened in a new tab) gets a new id: a browser
+// copies sessionStorage into a duplicate, and two tabs with one id would take turns over one autosave slot.
+// navType is the page's navigation type ('navigate', 'reload', 'back_forward', or '' when unknown).
+export function pageTabId(storage, navType, makeId) {
+  const KEY = 'mare-nox.tab.v1';
+  const fresh = () => makeId();
+  if (!storage) return fresh();
+  let kept = null;
+  try { kept = storage.getItem(KEY); } catch (e) { return fresh(); }
+  const same = navType === 'reload' || navType === 'back_forward';
+  if (kept && same) return String(kept);
+  const id = fresh();
+  try { storage.setItem(KEY, id); } catch (e) { /* the id still serves this page */ }
+  return id;
+}
+
 // the newest of the saves that are there: [{key, text, when}], newest first
 export function newestSaves(storage, keys = [KEY_MANUAL, KEY_AUTO]) {
   const out = [];
