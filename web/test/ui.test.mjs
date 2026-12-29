@@ -112,6 +112,7 @@ function makeView() {
       return { x: this.camera.x + px / s, y: this.camera.y + py / s };
     },
     minimap() { this.minimapCalls++; },
+    groundChanged() { this.groundChanges = (this.groundChanges || 0) + 1; },
   };
 }
 
@@ -182,7 +183,7 @@ function setup(core, opts = {}) {
   const ui = createUI({
     root, canvas, core, view, doc, win, picture, lang: opts.lang || 'en', me: opts.me || 0,
     now: () => now, onPause: (p) => paused.push(p), sound: opts.sound || null,
-    mayBuild: opts.mayBuild, mayMake: opts.mayMake,
+    mayBuild: opts.mayBuild, mayMake: opts.mayMake, covered: opts.covered,
   });
   ui.frame();   // the panel is filled by the first picture
   return {
@@ -874,8 +875,48 @@ test('the first click unlocks the sound, once', () => {
 
 test('the minimap centres the view on a click', () => {
   const env = setup(fakeCore());
+  env.mini.clientWidth = 160;          // the size on the screen (ui.css: 160 px)
+  env.mini.clientHeight = 160;
   env.mini.dispatch('mousedown', { clientX: 80, clientY: 40 });
   assert.ok(Math.abs(env.view.camera.x - 6.5) < 1e-9, 'x ' + env.view.camera.x);
+});
+
+// a phone shows the small map at 120 px (100 px lying down): the tile is by the size on the screen, not by 160 px
+test('the minimap click maps by the displayed size on a phone (120 px, 100 px lying down)', () => {
+  const env = setup(fakeCore());
+  // the centre of the small map, at 160 px, is the reference: the same centre at 120 px and at 100 px
+  const ref = setup(fakeCore());
+  ref.mini.clientWidth = 160;
+  ref.mini.clientHeight = 160;
+  ref.mini.dispatch('mousedown', { clientX: 80, clientY: 80 });
+  const phone = setup(fakeCore());
+  phone.mini.clientWidth = 120;
+  phone.mini.clientHeight = 120;
+  phone.mini.dispatch('mousedown', { clientX: 60, clientY: 60 });    // the centre: tile 16 of 32
+  assert.deepEqual([phone.view.camera.x, phone.view.camera.y], [ref.view.camera.x, ref.view.camera.y], '120 px');
+  const lying = setup(fakeCore());
+  lying.mini.clientWidth = 100;
+  lying.mini.clientHeight = 100;
+  lying.mini.dispatch('mousedown', { clientX: 50, clientY: 50 });    // the centre of 100 px: tile 16
+  assert.deepEqual([lying.view.camera.x, lying.view.camera.y], [ref.view.camera.x, ref.view.camera.y], '100 px');
+});
+
+// the How to play pages cover the war: its keys wait (Escape closes the pages and does nothing else)
+test('while the How to play pages cover the war, its keys wait; Escape is left to the pages', () => {
+  const core = fakeCore();
+  let covered = false;
+  const env = setup(core, { covered: () => covered });
+  core.putUnit(0, UK('spark'), 10, 10);
+  press(env, 10, 10);
+  assert.equal(env.ui.selected.size, 1);
+  covered = true;
+  env.win.dispatch('keydown', { key: 'Escape' });
+  env.win.dispatch('keydown', { key: 's' });
+  assert.equal(env.ui.selected.size, 1, 'the choice stays under the pages');
+  assert.equal(core.calls.filter((c) => c[0] === 'order').length, 0, 'no order is sent behind the pages');
+  covered = false;
+  env.win.dispatch('keydown', { key: 'Escape' });
+  assert.equal(env.ui.selected.size, 0, 'with the pages closed, Escape lets go as before');
 });
 
 test('dead units leave the choice; destroy takes the listeners away', () => {
