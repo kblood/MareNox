@@ -449,6 +449,13 @@ static void repairs(void)
     m_ground[NOX_TILE(12, 12 + nox_b_h[NOX_B_FOUNDRY])] &= (u8)~(SHUT_WALK | SHUT_AIR);   /* the first tile of its ring */
     g_sand[0] = 1000;
     rule("a spark is paid for", nox_make(p, NOX_U_SPARK) == 1 && g_sand[0] < 1000);
+    run(400);
+    rule("the one spark that fits comes out; the other waits in the queue, its price paid",
+         c_unit[NOX_U_SPARK] == 1 && b_qn[p] == 1 && g_sand[0] == 1000 - nox_u_sand[NOX_U_SPARK]);
+    m_ground[NOX_TILE(13, 12 + nox_b_h[NOX_B_FOUNDRY])] &= (u8)~(SHUT_WALK | SHUT_AIR);   /* room for it */
+    run(100);
+    rule("and comes out when there is room, without a second price", c_unit[NOX_U_SPARK] == 2 && b_qn[p] == 0 &&
+         g_sand[0] == 1000 - nox_u_sand[NOX_U_SPARK]);
 
     /* the checksum sees the call for help, the alarms and the computer's flags */
     fresh(1, 0, 0);

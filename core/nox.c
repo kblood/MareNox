@@ -13,7 +13,7 @@ u8 u_cell[NOX_UNITS], u_tx[NOX_UNITS], u_ty[NOX_UNITS], u_shot[NOX_UNITS], u_pre
 u8 u_stuck[NOX_UNITS], u_way[NOX_UNITS], u_job[NOX_UNITS], u_dark[NOX_UNITS], u_home[NOX_UNITS];
 
 u8 b_kind[NOX_BLDS], b_x[NOX_BLDS], b_y[NOX_BLDS], b_hp[NOX_BLDS], b_left[NOX_BLDS];
-u8 b_qn[NOX_BLDS], b_qk[NOX_BLDS], b_ql[NOX_BLDS], b_chg[NOX_BLDS];
+u8 b_qn[NOX_BLDS], b_qk[NOX_BLDS], b_ql[NOX_BLDS], b_chg[NOX_BLDS], b_qo[NOX_BLDS];
 u8 b_fx[NOX_BLDS], b_fy[NOX_BLDS], b_dx[NOX_BLDS], b_dy[NOX_BLDS], b_tgt[NOX_BLDS], b_wake[NOX_BLDS];
 u8 b_ax[NOX_BLDS], b_ay[NOX_BLDS], b_aim[NOX_BLDS];
 
@@ -216,7 +216,7 @@ NOX_COLD nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u
     }
     for (x = 0; x < NOX_BLDS; x++) {
         b_kind[x] = NOX_NONE;
-        b_x[x] = b_y[x] = b_hp[x] = b_left[x] = b_qn[x] = b_qk[x] = b_ql[x] = b_chg[x] = 0;
+        b_x[x] = b_y[x] = b_hp[x] = b_left[x] = b_qn[x] = b_qk[x] = b_ql[x] = b_chg[x] = b_qo[x] = 0;
         b_fx[x] = b_fy[x] = b_dx[x] = b_dy[x] = b_tgt[x] = b_wake[x] = b_ax[x] = b_ay[x] = b_aim[x] = 0;
     }
     for (x = 0; x < NOX_NUNITS; x++) {
@@ -427,7 +427,7 @@ nox_u16 nox_checksum(void)
     ck(u_shot, NOX_UNITS); ck(u_prey, NOX_UNITS); ck(u_stuck, NOX_UNITS); ck(u_way, NOX_UNITS);
     ck(u_job, NOX_UNITS); ck(u_dark, NOX_UNITS); ck(u_home, NOX_UNITS);
     ck(b_kind, NOX_BLDS); ck(b_x, NOX_BLDS); ck(b_y, NOX_BLDS); ck(b_hp, NOX_BLDS);
-    ck(b_left, NOX_BLDS); ck(b_qn, NOX_BLDS); ck(b_qk, NOX_BLDS); ck(b_ql, NOX_BLDS);
+    ck(b_left, NOX_BLDS); ck(b_qn, NOX_BLDS); ck(b_qk, NOX_BLDS); ck(b_ql, NOX_BLDS); ck(b_qo, NOX_BLDS);
     ck(b_chg, NOX_BLDS); ck(b_fx, NOX_BLDS); ck(b_fy, NOX_BLDS); ck(b_tgt, NOX_BLDS);
     ck(b_wake, NOX_BLDS); ck(b_aim, NOX_BLDS);
     ck(m_ground, NOX_TILES); ck(m_occ, NOX_TILES); ck(m_amt, NOX_TILES);
@@ -450,7 +450,7 @@ STATE_BEGIN(nox_state)
     SV8(u_kind) SV8(u_x) SV8(u_y) SV8(u_dir) SV8(u_hp) SV8(u_mode) SV8(u_wake)
     SV8(u_tgt) SV8(u_kills) SV8(u_load) SV8(u_cell) SV8(u_tx) SV8(u_ty) SV8(u_shot)
     SV8(u_prey) SV8(u_stuck) SV8(u_way) SV8(u_job) SV8(u_dark) SV8(u_home)
-    SV8(b_kind) SV8(b_x) SV8(b_y) SV8(b_hp) SV8(b_left) SV8(b_qn) SV8(b_qk) SV8(b_ql)
+    SV8(b_kind) SV8(b_x) SV8(b_y) SV8(b_hp) SV8(b_left) SV8(b_qn) SV8(b_qk) SV8(b_ql) SV8(b_qo)
     SV8(b_chg) SV8(b_fx) SV8(b_fy) SV8(b_dx) SV8(b_dy) SV8(b_tgt) SV8(b_wake) SV8(b_ax)
     SV8(b_ay) SV8(b_aim)
     SV8(m_ground) SV8(m_occ) SV8(m_amt)

@@ -155,6 +155,7 @@ static u8 bld_new(u8 kind, u8 x, u8 y, u8 left)
     b_hp[b] = nox_b_hp[kind];
     b_left[b] = left;
     b_qn[b] = 0;
+    b_qo[b] = 0;
     b_ql[b] = 0;
     b_chg[b] = 0;
     b_aim[b] = 0;
@@ -238,7 +239,7 @@ static void heal_beside(u8 b)
 
 static void bld_act(u8 b)
 {
-    u8 k = b_kind[b], n, u;
+    u8 k = b_kind[b], n, pk;
     if (b_left[b]) {
         if (--b_left[b] == 0) {
             done(b);
@@ -255,15 +256,15 @@ static void bld_act(u8 b)
         if (b_ql[b]) {
             b_ql[b]--;
         } else {
-            for (n = nox_u_pack[b_qk[b]]; n; n--) {
-                u = born_at(b, b_qk[b]);
-                if (u == NOX_NONE) {
-                    break;
-                }
+            pk = b_qk[b];
+            n = b_qo[b] ? b_qo[b] : nox_u_pack[pk];      /* units of the front pack still to come */
+            while (n && born_at(b, pk) != NOX_NONE) {
+                n--;
             }
-            if (n != nox_u_pack[b_qk[b]] || c_unit[b_qk[b]] >= NOX_UPS) {
+            b_qo[b] = n;                                 /* the rest waits for room; its price is paid already */
+            if (!n) {
                 b_qn[b]--;
-                b_ql[b] = (u8)((nox_u_seconds[b_qk[b]] * 5) >> 1);
+                b_ql[b] = (u8)((nox_u_seconds[pk] * 5) >> 1);
             }
         }
     }

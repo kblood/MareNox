@@ -115,6 +115,7 @@ extern nox_u8 b_left[NOX_BLDS];           /* building time left, 4 ticks each; 0
 extern nox_u8 b_qn[NOX_BLDS];             /* packs waiting */
 extern nox_u8 b_qk[NOX_BLDS];             /* the kind being made (a queue holds one kind) */
 extern nox_u8 b_ql[NOX_BLDS];             /* time left on it, 4 ticks each */
+extern nox_u8 b_qo[NOX_BLDS];             /* units of the front pack still to come (0: all of it) */
 extern nox_u8 b_chg[NOX_BLDS];            /* big weapons: 8 ticks each */
 
 extern nox_u8 m_ground[NOX_TILES];        /* NOX_G_* in bits 0..2; bit 3: a mine (on a boulder bits 3..5: blows it had); bits 6, 7: closed to flyers, walkers */
