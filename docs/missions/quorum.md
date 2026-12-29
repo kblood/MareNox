@@ -162,10 +162,10 @@ timetable = """
 360 say next
 420 house barracks @barracks as barracks
 480 say barracks
-600 unit 4 trooper @barracks
+600 unit 4 trooper @wave
 600 march @hive
 600 say wave
-780 unit 4 trooper @barracks
+780 unit 4 trooper @wave
 780 march @hive
 """
 [places]
@@ -175,13 +175,14 @@ refinery = [18, 22]
 barracks = [2, 15]
 field = [12, 16]
 hive = [24, 12]
+wave = [2, 17]
 ```
 
 - Clock: 960 s on the screen. It ends nothing by itself; the win and lose lines do.
 - Start: `core` x1, `hive` x1, `mote` x4 in the hive. 400 sand, 0 helium.
 - Allowed units: `mote`, `spark`, `stilt`.
 - Allowed buildings: `hive`, `petals`, `foundry`, `thorn`.
-- Places: `core` (24, 4), `landing` (2, 12), `refinery` (18, 22), `barracks` (2, 15), `field` (12, 16), `hive` (24, 12).
+- Places: `core` (24, 4), `landing` (2, 12), `refinery` (18, 22), `barracks` (2, 15), `field` (12, 16), `hive` (24, 12), `wave` (2, 17): open dust, 2 tiles south of the barracks.
 - Win: `no-houses foe` and `time 960`, both at once: the Mandate has no building left when the clock is at 0.
 - Lose: `time 968`, or `gone 1 core`.
 
@@ -191,7 +192,7 @@ What happens (the timetable above):
 - 300 s: the words say that something digs under the field, as the borer comes in.
 - 300 s: a Remnant borer is put at `field`. The words say it takes sand from the tiles within 2, and that nothing is seen.
 - 420 s: a Mandate barracks stands at `barracks`.
-- 600 s and 780 s: four troopers come out of the barracks and march for the hive.
+- 600 s and 780 s: four troopers come out at `wave`, 2 tiles south of the barracks, and march for the hive. They do not appear on the barracks tile.
 - The shadow: `night` 0 at the start. The file has no other shadow line.
 
 ### Words
@@ -204,8 +205,8 @@ What happens (the timetable above):
 - At 150 s, say `refinery`. EN: "The Mandate's refinery goes up.|It is their store of sand.|Take it down: it counts for them." DA: "Mandatets raffinaderi bygges nu.|Det er deres lager af sand.|Tag det: det tæller for dem."
 - At 300 s, say `borer`. EN: "Something digs under the field.|Nothing is seen. No cause counted.|The motes come back light." DA: "Noget graver under marken.|Intet ses. Ingen årsag tælles.|Støvfnuggene kommer halvtomme hjem."
 - At 330 s, say `sand`. EN: "Sand goes missing under the field.|A borer takes it from 2 tiles off.|Find it, and shoot it." DA: "Sand forsvinder under marken.|En bor tager den fra 2 felter væk.|Find den, og skyd den."
-- At 360 s, say `next`. EN: "A barracks is next, by the landing.|Stilts hold the front.|Sparks shoot from behind them." DA: "En kaserne er næste, ved landingen.|Stylter holder forfronten.|Gnister skyder bagved."
-- At 480 s, say `barracks`. EN: "The barracks stands by the landing.|Its troopers come out in fours.|Stilts first, sparks behind them." DA: "Kasernen står ved landingen.|Dens astronauter kommer ud i fire.|Stylter først, gnister bagved."
+- At 360 s, say `next`. EN: "Next: the barracks, west edge.|Stilts hold the front.|Sparks shoot from behind them." DA: "Næst: kasernen ved vestkanten.|Stylter holder forfronten.|Gnister skyder bagved."
+- At 480 s, say `barracks`. EN: "The barracks is on the west edge.|Its troopers come out in fours.|Stilts first, sparks behind them." DA: "Kasernen står ved vestkanten.|Dens astronauter kommer ud i fire.|Stylter først, gnister bagved."
 - At 600 s, say `wave`. EN: "Four troopers march for the hive.|They count the hive as a target.|Keep the sparks together." DA: "Fire astronauter går mod bistaden.|De tæller bistaden som mål.|Hold gnisterne samlet."
 - Won. EN: "Their three buildings are gone.|We count zero Mandate buildings." DA: "Deres tre bygninger er væk.|Vi tæller nul Mandat-bygninger."
 - Lost. EN: "The core falls.|Or time runs out with one standing." DA: "Kernen falder.|Eller tiden er ude, mens en står."
