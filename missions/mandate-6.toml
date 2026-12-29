@@ -49,13 +49,12 @@ timetable = """
 0   unit 2 bulwark @landing
 0   unit 1 hauler @landing
 0   unit 1 mender @landing
-0   move @landing
-0   unit 1 mender @landing
-0   move @landing
+0   move @rally
 0   house core @core as core
 0   unit 2 spark @core
 0   unit 1 watcher @core
 0   move @core
+60  say mender
 120 say tally
 150 unit 2 stilt @northW
 150 attack @landing
@@ -75,6 +74,7 @@ timetable = """
 """
 [places]
 landing = [8, 24]
+rally = [12, 26]
 refinery = [12, 22]
 barracks = [6, 24]
 bay = [2, 22]
@@ -88,8 +88,8 @@ northW = [2, 2]
 en = "Goal: stand 12 seconds on the switch"
 da = "Mål: stå 12 sekunder på afbryderen"
 [task]
-en = "Bulwarks to the gallery first.|Once it wakes, stand 12 s on it.|Before the clock is at 0."
-da = "Bolværkerne til galleriet først.|Når den vågner: stå 12 s på den.|Før uret er nul."
+en = "Bulwarks to the north field first.|Once it wakes, stand 12 s on it.|Before the clock is at 0."
+da = "Bolværkerne til nordfeltet først.|Når den vågner: stå 12 s på den.|Før uret er nul."
 [won]
 en = "The switch is ours.|450 for, 450 against. Say it again.|The count stops."
 da = "Afbryderen er vores.|450 for, 450 imod. Sig det igen.|Tællingen stopper."
@@ -100,14 +100,17 @@ da = "Ingen kæmper, eller tiden er ude.|Stemmen faldt.|Tællingen står."
 en = "Tally: 450 for, 450 against."
 da = "Tally: 450 for, 450 imod."
 [say.shadow]
-en = "Shadow on the gallery now."
-da = "Skyggen over galleriet nu."
+en = "Shadow on the north field now."
+da = "Skyggen over nordfeltet nu."
 [say.soon]
-en = "The switch wakes soon.|Gather the troopers at the gallery."
-da = "Afbryderen vågner snart.|Saml astronauterne i galleriet."
+en = "The switch wakes soon.|Troopers gather in the north field."
+da = "Afbryderen vågner snart.|Saml astronauterne i nordfeltet."
 [say.live]
 en = "The switch is live now.|Stand twelve seconds on it."
 da = "Afbryderen er tændt nu.|Stå tolv sekunder på den."
+[say.mender]
+en = "Menders heal the unit beside them.|4 health a second, standing still.|A service pad heals too, for sand."
+da = "Lapper heler enheden ved siden af.|4 liv i sekundet, står de stille.|Servicedækket heler også, for sand."
 [say.stone]
 en = "A stone falls on the Vehicle Bay.|It will live, barely."
 da = "En sten falder på værkstedet.|Værkstedet lever, knap."

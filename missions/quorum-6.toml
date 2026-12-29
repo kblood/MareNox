@@ -115,8 +115,8 @@ da = "Kerne A står, når uret er nul."
 en = "Core A is down.|The count closes without us.|Tally has no more to say."
 da = "Kerne A er nede.|Tællingen lukkes uden os.|Tally har intet mere at sige."
 [say.start]
-en = "Stand the army in the middle.|We count 450 for, 450 against.|Core A holds the signal. Keep it."
-da = "Vi tæller 450 for, 450 imod.|Kerne A holder signalet. Hold det.|Hæren står midt på marken."
+en = "Army: ten tiles south of Core A.|Power comes from petals by day.|Core A holds the signal. Keep it."
+da = "Hær: ti felter syd for Kerne A.|Strøm kommer fra solblade om dagen.|Kerne A holder signalet. Hold det."
 [say.ridge]
 en = "The Mandate comes up the ridge.|Two bulwarks and four troopers.|They count the core."
 da = "Mandatet kommer op ad ryggen.|To bolværker og fire astronauter.|De tæller kernen."
@@ -124,8 +124,8 @@ da = "Mandatet kommer op ad ryggen.|To bolværker og fire astronauter.|De tælle
 en = "A hopper flies in from the ridge.|Two troopers come with it.|Stand the army between."
 da = "En hopper flyver ind fra ryggen.|To astronauter kommer med den.|Stil hæren imellem."
 [say.shadow]
-en = "The shadow lies over Core A now.|Quorum shoots faster in it.|Hold the army by the core."
-da = "Skyggen ligger nu over Kerne A.|Kvorum skyder hurtigere i den.|Hold hæren ved kernen."
+en = "The shadow lies over Core A now.|Petals give nothing in it.|Hold the army by the core."
+da = "Skyggen ligger nu over Kerne A.|Solblade giver intet i den.|Hold hæren ved kernen."
 [say.shaft]
 en = "Four riders come up at the shaft.|They come out of the ground there.|Hold the army by the core."
 da = "Fire ryttere kommer op ved skakten.|De kommer op af jorden der.|Hold hæren ved kernen."

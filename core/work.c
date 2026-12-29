@@ -322,7 +322,7 @@ static void walk(u8 u, u8 x, u8 y, u8 job)
     u_wake[u] = (u8)(g_now + 1);
 }
 
-/* The borer: digs itself in and sends sand home under the ground, from the tiles within 2. */
+/* The borer: loads sand from its own tile or one within 2, and sends it home. It stays where it stands; it does not dig in. */
 static void borer(u8 u)
 {
     u8 x = u_x[u], y = u_y[u], slot = NOX_USLOT(u);

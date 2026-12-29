@@ -27,6 +27,7 @@ rrrrrrrrrrrrr...
 rrrrrrrrrrrrr...
 """
 play = ["""
+send trooper attack @hive
 build barracks 6,26
 wait 60
 make 6 trooper
@@ -34,18 +35,21 @@ until houses 1 barracks
 build gatekeeper 12,24
 build gatekeeper 14,24
 field 8,16
-wait 360
-army move @refinery
+wait 150
+make 4 trooper
+wait 240
+army attack @refinery
 """, """
-until units 6 trooper
+until units 8 trooper
 army attack @refinery
 """]
 timetable = """
 0   house landing @landing as landing
 0   house refinery @refinery as refinery
 0   house panels @panels
-0   unit 2 trooper @refinery
+0   unit 3 trooper @refinery
 0   unit 1 hauler @refinery
+0   move @guard
 0   house hive @hive as hive
 0   house mast @mast as mast
 0   unit 2 mote @north
@@ -61,7 +65,7 @@ timetable = """
 240 say soon
 300 dust 8,18
 300 say tiles
-380 unit 2 stilt @foundry
+380 unit 1 stilt @foundry
 380 unit 2 spark @ne
 380 attack @refinery
 380 say wave
@@ -76,6 +80,7 @@ mast = [16, 2]
 foundry = [18, 6]
 north = [12, 4]
 ne = [22, 4]
+guard = [16, 22]
 [goal]
 en = "Hold the base until the clock is at 0"
 da = "Hold basen, til uret er nul"
@@ -95,11 +100,11 @@ da = "Et støberi rejses i deres række."
 en = "Sparks and a stilt from north-east.|Gatekeepers!"
 da = "Gnister og en stylte fra nordøst.|Portvagter, nu."
 [say.tiles]
-en = "Tiles by the refinery run empty.|Find the next field: the west edge.|Choose quickly."
-da = "Felterne ved raffinaderiet tømmes.|Find næste felt: den vestlige kant.|Vælg hurtigt."
+en = "A patch by the refinery turns dust.|The field is still rich.|Keep the haulers coming."
+da = "Et felt ved raffinaderiet blev støv.|Feltet er stadig rigt.|Hold høstere i gang."
 [say.wave]
-en = "Wave two: two stilts and two sparks."
-da = "Bølge to: to stylter og to gnister."
+en = "Wave two: a stilt and two sparks."
+da = "Bølge to: en stylte og to gnister."
 [say.soon]
-en = "Soon the refinery's tiles run out.|Look west for the next field."
-da = "Snart er felterne tomme.|Se mod vest efter felt."
+en = "Wave one is close, north-east.|Gatekeepers stop sparks."
+da = "Bølge et er tæt på, nordøst.|Portvagter stopper gnister."

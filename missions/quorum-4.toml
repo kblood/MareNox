@@ -129,8 +129,8 @@ da = "Et bolværk kommer igen ad vejen.|Det går mod mast 1 fra sydvest.|Hold h�
 en = "Dawn comes when the clock is at 0.|Masts 1 and 2 must stand until then.|Keep the army by them."
 da = "Daggry kommer, når uret er nul.|Mast 1 og 2 må stå til da.|Hold hæren hos dem."
 [say.watch]
-en = "The shadow is over the masts.|Quorum guns reload faster in it.|Watch the south-west road."
-da = "Skyggen er over masterne.|Kvorums våben skyder hurtigt i den.|Hold øje med sydvestvejen."
+en = "The shadow is over the masts.|Petals give nothing in it.|Watch the south-west road."
+da = "Skyggen er over masterne.|Solblade giver intet i den.|Hold øje med sydvestvejen."
 [say.second]
 en = "A rider comes up under mast 1.|It goes for the mast.|Stand with the army."
 da = "En rytter kommer op under mast 1.|Den går mod masten.|Stå med hæren."

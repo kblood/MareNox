@@ -56,11 +56,15 @@ timetable = """
 360 say next
 420 house barracks @barracks as barracks
 480 say barracks
-600 unit 4 trooper @barracks
+600 unit 4 trooper @wave
 600 march @hive
 600 say wave
-780 unit 4 trooper @barracks
+780 unit 4 trooper @wave
 780 march @hive
+840 unit 3 trooper @wave
+840 march @hive
+900 unit 2 trooper @wave
+900 march @hive
 """
 [places]
 core = [24, 4]
@@ -69,12 +73,13 @@ refinery = [18, 22]
 barracks = [2, 15]
 field = [12, 16]
 hive = [24, 12]
+wave = [2, 17]
 [goal]
 en = "No Mandate base until the clock is at 0"
 da = "Intet Mandat, til uret er nul"
 [task]
-en = "Build a foundry on dust by the hive.|Destroy every Mandate building.|Hold the core until the clock is 0."
-da = "Byg et støberi på støv ved bistaden.|Ødelæg alle Mandatets bygninger.|Hold kernen til uret er nul."
+en = "Build a foundry on dust by the hive.|Destroy every Mandate building.|Keep them down until the clock is 0."
+da = "Byg et støberi på støv ved bistaden.|Ødelæg alle Mandatets bygninger.|Hold dem nede til uret er nul."
 [won]
 en = "Their three buildings are gone.|We count zero Mandate buildings."
 da = "Deres tre bygninger er væk.|Vi tæller nul Mandatbygninger."
@@ -94,11 +99,11 @@ da = "Noget graver under marken.|Intet ses. Ingen årsag tælles.|Støvfnuggene 
 en = "Sand goes missing under the field.|A borer takes it from 2 tiles off.|Find it, and shoot it."
 da = "Sand forsvinder under marken.|En bor tager den fra 2 felter væk.|Find den, og skyd den."
 [say.barracks]
-en = "The barracks stands by the landing.|Its troopers come out in fours.|Stilts first, sparks behind them."
-da = "Kasernen står ved landingen.|Dens astronauter kommer ud i fire.|Stylter først, gnister bagved."
+en = "The barracks is on the west edge.|Its troopers come out in fours.|Stilts first, sparks behind them."
+da = "Kasernen står ved vestkanten.|Dens astronauter kommer ud i fire.|Stylter først, gnister bagved."
 [say.next]
-en = "A barracks is next, by the landing.|Stilts hold the front.|Sparks shoot from behind them."
-da = "En kaserne er næste, ved landingen.|Stylter holder forfronten.|Gnister skyder bagved."
+en = "Next: the barracks, west edge.|Stilts hold the front.|Sparks shoot from behind them."
+da = "Næst: kasernen ved vestkanten.|Stylter holder forfronten.|Gnister skyder bagved."
 [say.wave]
 en = "Four troopers march for the hive.|They count the hive as a target.|Keep the sparks together."
 da = "Fire astronauter går mod bistaden.|De tæller bistaden som mål.|Hold gnisterne samlet."

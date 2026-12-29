@@ -125,7 +125,7 @@ test('the words of a mission: the task in the language, the timetable in order',
   const c = await loadCore();
   const en = c.words(0, wordSlot(WORDS.TASK, 'en'));
   const da = c.words(0, wordSlot(WORDS.TASK, 'da'));
-  assert.match(en, /Raise a hive/);
+  assert.match(en, /hive on dust/);
   assert.notEqual(en, da);
   assert.ok(c.words(0, wordSlot(WORDS.WON, 'en')).length > 0);
   assert.equal(c.words(0, 999), null, 'past the last word');

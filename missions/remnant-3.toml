@@ -81,8 +81,8 @@ ne = [27, 6]
 en = "Goal: Signe on the pad, clear 60 s"
 da = "Mål: Signe på pladsen, ryd i 60 s"
 [task]
-en = "Mole and riders dig to Hide.|Hide is in the south-west corner.|Clear the pad, south-east corner."
-da = "Muldvarp og ryttere til Skjul.|Skjul er i sydvest-hjørnet.|Ryd pladsen i sydøst."
+en = "Signe (the mole) digs to the pad.|The pad is in the south-east corner.|Clear it, and hold it one minute."
+da = "Muldvarpen Signe graver mod pladsen.|Pladsen er i sydøst-hjørnet.|Ryd den, og hold den et minut."
 [won]
 en = "Signe is on the Last Pad.|She is alive, and the names go on."
 da = "Signe står på Sidste Plads.|Hun lever, og navnene fortsætter."

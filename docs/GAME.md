@@ -35,7 +35,7 @@ A main building scrapes together 1 sand every 3.2 seconds, so nobody is ever qui
 ## The shadow
 A band of night, 40 % of the map high, moves over the map from south to north, one tile every 8 seconds, and comes in again below. It is one or two horizontal
 lines on the screen, so even a C64 can draw it by changing colours at a line. In the shadow:
-- solar power gives nothing (the Remnant's kettle burns helium and does not care);
+- solar power gives nothing (the Remnant's kettle makes 18 in any light);
 - everybody sees 1 tile less, Mandate units 2 less;
 - Quorum units reload in three quarters of the time (a third more shots): cold is what they like.
 So everybody has hours of strength, sees them coming and plans for them.

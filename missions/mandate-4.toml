@@ -109,8 +109,8 @@ foundry = [12, 4]
 en = "Hold the landing until the clock is at 0"
 da = "Hold landingen, til uret er nul"
 [task]
-en = "Power is 20 of 50: build panels.|Panels give nothing in the shadow.|Hold the landing and the ridge road."
-da = "Strøm er 20 af 50: byg solpaneler.|Solpaneler giver intet i skyggen.|Hold landingen og vejen."
+en = "Power is 20 of 50: build panels.|Panels give nothing in the shadow.|Hold the landing till time is up."
+da = "Strøm er 20 af 50: byg solpaneler.|Solpaneler giver intet i skyggen.|Hold landingen, til tiden er ude."
 [won]
 en = "The clock is at 0. Morning comes.|The landing stands.|We count it."
 da = "Uret er nul. Morgen kommer.|Landingen står.|Vi tæller det."
