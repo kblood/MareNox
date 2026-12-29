@@ -57,7 +57,13 @@ TEXT = {
     "sand": ("not enough sand: {0} needed", "ikke nok sand: {0} kræves"),
     "he": ("not enough helium: {0} needed", "ikke nok helium: {0} kræves"),
     "sand_below": ("not on sand: build on dust or rock", "ikke på sand: byg på støv eller klippe"),
+    "sand_at": ("not on sand: tile {0},{1} is sand, build on dust or rock", "ikke på sand: felt {0},{1} er sand, byg på støv eller klippe"),
     "blocked": ("the ground is blocked or something stands there", "jorden er spærret, eller noget står der"),
+    "blocked_at": ("the ground is blocked at tile {0},{1}: {2}", "jorden er spærret på felt {0},{1}: {2}"),
+    "blocked_wall": ("a boulder, a wall or a rim", "en sten, en mur eller en kant"),
+    "blocked_unit": ("your unit {0} stands there", "din enhed {0} står der"),
+    "blocked_enemy": ("an enemy stands there", "en fjende står der"),
+    "blocked_building": ("a building stands there", "en bygning står der"),
     "signal": ("no Quorum signal reaches there (a core, mast or relay must be near)", "intet kvorum-signal når dertil"),
     "far": ("too far from your buildings (within 6 tiles of one)", "for langt fra dine bygninger (inden for 6 felter)"),
     "edge": ("too close to the edge of the map", "for tæt på kortets kant"),
@@ -169,6 +175,8 @@ BLD_ID = {v: k for k, v in BLD_IDX.items()}
 UNIT_SIDE = {UNIT_IDX[k]: SIDES.index(v["side"]) for k, v in ROSTER["units"].items()}
 BLD_SIDE = {BLD_IDX[k]: SIDES.index(v["side"]) for k, v in ROSTER["buildings"].items()}
 BLD_SECONDS = {BLD_IDX[k]: v["seconds"] for k, v in ROSTER["buildings"].items()}
+# the big weapons and how far they charge: the charge counts 8 ticks (0.8 s) a unit, as in core/nox_int.h
+BIG_CHARGE = {BLD_IDX[n]: c for n, c in (("glass", 225), ("driver", 75), ("hammer", 150)) if n in BLD_IDX}
 
 
 def name_of(kind, building, lang):
@@ -344,7 +352,7 @@ def parse_command(text):
         return ("Q", "END" if c == "end" else c.upper())
     if c == "close" and len(w) == 1:
         return ("ORD", "close", text.strip())
-    if c == "wait" and len(w) in (2, 3) and w[1].isdigit() and (len(w) == 2 or w[2].lower() == "quiet"):
+    if c == "wait" and len(w) in (2, 3) and w[1].isdigit() and (len(w) == 2 or w[2].lower() in ("quiet", "--quiet")):
         s = int(w[1])
         if not 1 <= s <= 60:
             raise Fail("wait 1 to 60 seconds; wait again for more")
@@ -482,10 +490,28 @@ def fmt_reason(lang, code, arg, said=None):
     return tx(lang, TEXT, key)
 
 
+def build_refused(lang, w, code, occupant, tile_x, tile_y):
+    """a refused build: the building, its place, and the tile of the footprint that refuses, with what stands there"""
+    where = f"{name_of(int(w[1]), True, lang)} at {w[2]},{w[3]}: "
+    if REASONS[code] == "sand_below":
+        return where + tx(lang, TEXT, "sand_at", tile_x, tile_y)
+    if occupant == 0:
+        thing = pick(lang, TEXT["blocked_wall"])
+    elif occupant & 128:                                    # NOX_BLD: a building
+        thing = pick(lang, TEXT["blocked_building"])
+    elif occupant - 1 < 40:                                 # our units are numbered 0 to 39
+        thing = tx(lang, TEXT, "blocked_unit", occupant - 1)
+    else:
+        thing = pick(lang, TEXT["blocked_enemy"])
+    return where + tx(lang, TEXT, "blocked_at", tile_x, tile_y, thing)
+
+
 def render_result(lang, text, res, said=None):
     w = text.split()
     kind = w[0]
     code, a, b, c, d = (res + [0, 0, 0, 0])[:5]
+    if code and kind == "build" and REASONS[code] in ("sand_below", "blocked"):
+        return build_refused(lang, w, code, a, b, c)
     if code:
         return fmt_reason(lang, code, a, said)
     if kind == "close":
@@ -668,9 +694,12 @@ def render_status(lang, rows, mission, start):
     own_u = [f for f in rows if f[0] == "U"]
     if not own_u:
         out.append("  " + pick(lang, MSG["none"]))
+    tags = mission.tags if mission else []                  # a free war has no names
+    named = {int(f[2]): tags[int(f[1])] for f in rows if f[0] == "TG" and int(f[1]) < len(tags)}
     for f in own_u:
         u, k, x, y, hp, mode, tx_, ty, load, job, tgt, hid = (int(q) for q in f[1:13])
-        out.append(f"  {u:>2}  {name_of(k, False, lang):<12} at {x},{y}  hp {hp:>3}  "
+        kind = name_of(k, False, lang) + (f" {named[u].capitalize()}" if u in named else "")
+        out.append(f"  {u:>2}  {kind:<12} at {x},{y}  hp {hp:>3}  "
                    f"{what_unit(lang, mode, tx_, ty, job, load, tgt, x, y, hid)}")
     out.append("Your buildings:" if lang == "en" else "Dine bygninger:")
     own_b = [f for f in rows if f[0] == "B"]
@@ -686,8 +715,12 @@ def render_status(lang, rows, mission, start):
         if qn:
             s += (f"; queue {qn} x {name_of(qk, False, lang)}, next in {round(ql * 0.4)} s" if lang == "en"
                   else f"; kø {qn} x {name_of(qk, False, lang)}, næste om {round(ql * 0.4)} s")
-        if chg:
-            s += (f"; big weapon charge {round(chg * 0.8)} s" if lang == "en" else f"; stort våben lader {round(chg * 0.8)} s")
+        if k in BIG_CHARGE:
+            left_s = round((BIG_CHARGE[k] - chg) * 0.8)
+            if left_s <= 0:
+                s += "; big weapon ready" if lang == "en" else "; stort våben klar"
+            else:
+                s += (f"; big weapon ready in {left_s} s" if lang == "en" else f"; stort våben klar om {left_s} s")
         out.append(s)
     out.append("Enemies in sight now:" if lang == "en" else "Fjender i syne nu:")
     seen_u = [f for f in rows if f[0] == "EU"]
@@ -1088,7 +1121,7 @@ Commands:
       Fire the big weapon of a building at X,Y, when it is charged. Example: fire glass 20,20
   close
       Shut the words of a mission at once (a click does that in the game). Example: close
-  wait SECONDS [quiet]
+  wait SECONDS [quiet | --quiet]
       Let time pass, 1 to 60 s. It stops early (and says why) when one of your units or buildings is lost or hit, a
       building is finished, or a text is said. With quiet, hits and finished buildings are still reported but do not stop
       it: only losses and texts do. It then reports what you could see: losses, hits, kills, finished

@@ -409,15 +409,22 @@ static int build_block(int k, int *arg)
     return price_block(nox_b_sand[k], nox_b_helium[k], arg);
 }
 
-/* the ground and the place, as the PC checks them; R_OK when the core will build there */
-static int place_block(int k, int x, int y)
+/* the ground and the place, as the PC checks them; R_OK when the core will build there.
+   at[0], at[1]: the footprint tile that refuses; at[2]: what stands there (m_occ, 0 for the ground) */
+static int place_block(int k, int x, int y, int *at)
 {
     int w = nox_b_w[k], h = nox_b_h[k], i, j, t, g, near = 0, b;
+    at[0] = x;
+    at[1] = y;
+    at[2] = 0;
     if (x < 1 || y < 1 || x + w >= NOX_W || y + h >= NOX_W) return R_EDGE;
     for (j = 0; j < h; j++) {
         for (i = 0; i < w; i++) {
             t = (y + j) * NOX_W + x + i;
             g = m_ground[t];
+            at[0] = x + i;
+            at[1] = y + j;
+            at[2] = m_occ[t];
             if (m_occ[t] || (g & SHUT_WALK)) return R_BLOCKED;
             if ((g & 7) == NOX_G_SAND || (g & 7) == NOX_G_DARK) return R_SAND_BELOW;
         }
@@ -433,12 +440,13 @@ static int place_block(int k, int x, int y)
 /* ---- orders ---- */
 static void order_build(int k, int x, int y)
 {
-    int arg, r;
+    int arg, r, at[3];
     if (k < 0 || k >= NOX_NBLDS || nox_b_side[k] != g_side[0]) { printf("R %d %d 0 0 0\n", cur_n, R_NOT_OWN_KIND); return; }
     r = order_block(&arg);
     if (!r) r = build_block(k, &arg);
     if (!r && !in_map(x, y)) r = R_TILE;
-    if (!r) r = place_block(k, x, y);
+    if (!r) r = place_block(k, x, y, at);
+    if (r == R_BLOCKED || r == R_SAND_BELOW) { printf("R %d %d %d %d %d\n", cur_n, r, at[2], at[0], at[1]); return; }
     if (!r && !nox_can_build((nox_u8)k, (nox_u8)x, (nox_u8)y)) r = R_CANT;
     if (!r) {
         nox_u8 nb = nox_build((nox_u8)k, (nox_u8)x, (nox_u8)y);
@@ -645,6 +653,9 @@ static void q_status(void)
         printf("U %d %d %d %d %d %d %d %d %d %d %d %d\n", u, u_kind[u], u_x[u], u_y[u], u_hp[u], u_mode[u], u_tx[u], u_ty[u],
                u_load[u], u_job[u], u_tgt[u], NOX_HIDDEN(u) ? 1 : 0);
     }
+    for (t = 0; t < 8; t++) {                   /* TG <tag> <unit>: the named units of the mission (the tag's index in mission.tags) */
+        if (g_tag[t] < NOX_UPS) printf("TG %d %d\n", t, g_tag[t]);
+    }
     for (b = 0; b < NOX_BPS; b++) {
         if (b_kind[b] == NOX_NONE) continue;
         printf("B %d %d %d %d %d %d %d %d %d %d\n", b, b_kind[b], b_x[b], b_y[b], b_hp[b], b_left[b], b_qn[b], b_qk[b], b_ql[b], b_chg[b]);
@@ -716,8 +727,8 @@ static void q_can(void)
         ns = 0;
         for (y = 1; y <= 30; y++) {
             for (x = 1; x <= 30; x++) {
-                int d = 9999, pos;
-                if (!nox_can_build((nox_u8)k, (nox_u8)x, (nox_u8)y) || place_block(k, x, y)) continue;
+                int d = 9999, pos, at[3];
+                if (!nox_can_build((nox_u8)k, (nox_u8)x, (nox_u8)y) || place_block(k, x, y, at)) continue;
                 for (b = 0; b < NOX_BPS; b++) {
                     int dx, dy, dd;
                     if (b_kind[b] == NOX_NONE) continue;
