@@ -1187,6 +1187,7 @@ static void draw_top(pnl_canvas *cv)
     unsigned long sig_s = mix(0, g_sand[me]);
     unsigned long sig_r = mix(mix(mix(0, g_made[me] * 256UL + g_used[me]), (unsigned long)(secs + 1)), (unsigned long)speed);
     sig_r = mix(sig_r, (unsigned long)paused_speed);
+    sig_r = mix(sig_r, (unsigned long)(g_he4[me] / 4));
     if (sig_s == sig_top_sand && sig_r == sig_top_rest) return;
     if (sig_r == sig_top_rest && sand_fits()) {
         pnl_fill(cv, 0, 0, TOP_SAND_W, PNL_TOP_H, PC_NIGHT);
@@ -1213,6 +1214,13 @@ static void draw_top(pnl_canvas *cv)
         k = num_glyphs(t + tn, (secs % 60) % 10);
         tn += k;
         top_text(cv, TOP_TIME_X, y, t, tn, PC_WHITE);
+    } else {
+        /* no time limit: the clock's place is helium, a swatch in its colour (as the cells mark it) and the number. The word
+           does not fit beside "Game speed 4" in English. */
+        nox_u8 hb[12];
+        int hn = num_glyphs(hb, (int)(g_he4[me] / 4));
+        pnl_fill(cv, TOP_TIME_X, y, 8, 8, PC_HELIUM1);
+        top_text(cv, TOP_TIME_X + 10, y, hb, hn, PC_WHITE);
     }
     if (speed == 0 || paused_speed) {
         g = st.word(AW_PAUSED, lang, &w);

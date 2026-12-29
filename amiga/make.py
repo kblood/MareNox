@@ -60,10 +60,10 @@ MARK0 = 0x4A7D                     # the first told word of the bench (tell.h: T
 WAR_TICKS = 600                    # the war check: this many ticks, the checksum every 100 of them (game/ref.c)
 WAR_LONG_TICKS = 3000              # the long war (war-long.adf): 3000 ticks, the pointer moves all the time, no clicks
 MACHINES = {"a500": 0x40000, "a1200": 0x100000}   # the chip part's base (the boot block's AllocAbs)
-SLOW_BASE = {"a500": 0xC50000, "a1200": 0x130000}  # the slow part's base: the A500's slow memory above its data area; the A1200's
+SLOW_BASE = {"a500": 0xC50000, "a1200": 0x134000}  # the slow part's base: the A500's slow memory above its data area; the A1200's
                                                   # part of its chip memory, above the chip part and below the data area
-CHIP_LEN = {"a500": 0x40000, "a1200": 0x30000}     # room for the chip part (A500: all its 256 KB above $40000)
-SLOW_LEN = {"a500": 0xC80000 - 0xC50000, "a1200": 0x30000}
+CHIP_LEN = {"a500": 0x40000, "a1200": 0x34000}     # room for the chip part (A500: all its 256 KB above $40000)
+SLOW_LEN = {"a500": 0xC80000 - 0xC50000, "a1200": 0x2C000}
 DATA_BASE = {"a500": 0xC10000, "a1200": 0x160000}  # the data area: the files read from the disk (game/disk.c)
 DATA_ROOM = 0x40000
 # the symbols the custom chips or the disk's DMA read: they go to the chip part (make.py checks the link map; boot/program2.ld

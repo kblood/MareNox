@@ -31,7 +31,6 @@
 #define REG(off) (*(volatile nox_u16 *)(0xDFF000UL + (off)))
 #define DMACONR 0x002
 #define PLANES SCR_PLANES
-#define LAST_BAND_LINE 211           /* the copper waits are 8 bits: lines past 255 cannot change colour */
 #define CATCH_UP 3                   /* how much time a slow draw may leave to catch up */
 #define TICK_FRAMES 5                /* 10 ticks a second at 50 pictures */
 #define UNIT_STEP 8                  /* pictures between two steps of a unit's walk */
@@ -41,9 +40,17 @@
 #define K_FOG 0x3UL                  /* 0 never seen (black), 1 seen before (darker ground), 2 seen now */
 #define K_BLD 0x20UL                 /* a building: its kind in bits 6..10, its piece in bits 11..13 */
 #define K_UNIT 0x8000UL              /* a unit: its kind in bits 16..20, direction 21..23, step 24 */
+#define K_EDGE 0x2000000UL          /* the tile is at the edge of the fog (a neighbour is more in sight): a dither (pc/view.c) */
 #define K_SEL 0x4000000UL            /* one of ours that is chosen: the corners of the selection */
 #define K_PLACE 0x8000000UL          /* a building is being placed and the pointer is on this tile: the square */
 #define K_PLACE_OK 0x10000000UL      /* the placing is allowed here (green); without it the square is red */
+#define K_STAGE_SHIFT 29             /* a building's step, an index of the art's steps (bits 29..31) */
+#define BLD_STEPS 4                  /* the steps in the art: convert.py BLD_FRAMES: foundation, walls, nearly done, done */
+#define BLD_WORDS 1520               /* the buildings' words a plane, all kinds together (convert.py checks it) */
+#define BAR_INK 1                    /* the palette: ink (the bar's back), green1, amber2, red1 */
+#define BAR_GREEN 25
+#define BAR_AMBER 18
+#define BAR_RED 20
 
 #ifdef WAR_TEST
 #define WAR_TICK amiga_tick          /* timed by the CIA (tell.c) */
@@ -77,13 +84,16 @@ extern const nox_u16 ground_mask[7][16];
 extern const nox_u16 ground_dim[7][5][16];
 extern const nox_u16 unit_planes[NOX_NUNITS][8][2][5][16];
 extern const nox_u16 unit_masks[NOX_NUNITS][8][2][16];
-extern const nox_u16 bld_planes[NOX_NBLDS][2][5][96];
-extern const nox_u16 bld_masks[NOX_NBLDS][2][96];
+extern const nox_u16 bld_planes[BLD_STEPS][5][BLD_WORDS];
+extern const nox_u16 bld_masks[BLD_STEPS][BLD_WORDS];
+extern const nox_u16 bld_off[NOX_NBLDS];          /* a kind's first word in the two tables above */
 extern const nox_u16 palette_day[32];
 extern const nox_u16 palette_night[32];
 
 static const nox_u16 zero16[16] = {0};            /* the black of a tile that no one has seen */
+static const nox_u8 BAYER16[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};   /* pc/view.c BAYER */
 static unsigned long shown[WIN_W * WIN_H];        /* the key of each tile as it was drawn */
+static nox_u16 shown_bar[WIN_W * WIN_H];          /* the health bar of each tile as it was drawn (bar_of), 0 none */
 int cam_x, cam_y;                 /* war.h: the panel's window (pnl_cam) */
 static int war_lang;
 static int panel_on;
@@ -176,21 +186,126 @@ static nox_u16 *cell(int plane, int tx, int ty)
     return &scr_bits[plane][(PNL_WIN_Y + ty * TILE) * ROW_WORDS + tx];
 }
 
+/* A building's step, as pc/view.c picks its frame: the build's quarter of its time (0 to 3), then done. The art's steps are
+   foundation (0), walls (1), nearly done (2) and done (3): the quarters 1 and 2 share the walls. */
+static const int STAGE_STEP[4] = {0, 1, 1, 2};
+static int bld_stage(nox_u8 b)
+{
+    int kind = b_kind[b], total = nox_b_seconds[kind] * 5 / 2, left = b_left[b], s;
+    if (!left)
+        return 3;
+    if (total < 1)
+        total = 1;
+    s = (total - left) * 4 / total;
+    return STAGE_STEP[s < 0 ? 0 : s > 3 ? 3 : s];
+}
+
+/* The health bar of a tile, as pc/view.c bar() draws it, in the tile's own dots (the tile's top two lines). A unit's bar is 14
+   dots from its second dot, shown when it is hurt or chosen. A building's bar runs along the top row of its tiles, 4 dots
+   shorter than its width, shown when it is hurt or chosen. Code 0: none; else the colour (bits 14..15: 1 green, 2 amber,
+   3 red), the first dot (10..13), the end (5..9) and the lit dots' end (0..4), all in the tile. */
+static nox_u16 bar_of(nox_u16 t, int x, int y, int fog, int sel_b)
+{
+    nox_u8 occ = m_occ[t];
+    int lo, hi, lit, full, f, hp, max, colour;
+    if (fog == 0 || !occ)
+        return 0;
+    if (occ & NOX_BLD) {
+        nox_u8 b = (nox_u8)(occ & 0x7F);
+        int kind = b_kind[b], px;
+        if (y != b_y[b])
+            return 0;
+        hp = b_hp[b], max = nox_b_hp[kind];
+        if (max < 1 || (hp >= max && b != sel_b))
+            return 0;
+        if (hp > max)
+            hp = max;
+        full = nox_b_w[kind] * TILE - 4;
+        f = full * hp / max;
+        px = (x - b_x[b]) * TILE;
+        lo = 2 - px < 0 ? 0 : 2 - px;
+        hi = 2 + full - px > TILE ? TILE : 2 + full - px;
+        lit = 2 + f - px < 0 ? 0 : 2 + f - px > TILE ? TILE : 2 + f - px;
+    } else {
+        nox_u8 u = (nox_u8)(occ - 1);
+        int kind = u_kind[u];
+        if (u >= NOX_UPS && (fog != 2 || NOX_HIDDEN(u)))
+            return 0;
+        hp = u_hp[u], max = nox_u_hp[kind];
+        if (max < 1)
+            return 0;
+        if (hp >= max && (u >= NOX_UPS || !pnl_chosen_unit(u)))
+            return 0;
+        if (hp > max)
+            hp = max;
+        full = 14;
+        lo = 1, hi = 15;
+        f = full * hp / max;
+        lit = lo + f;
+    }
+    if (lo >= hi)
+        return 0;
+    colour = f * 2 > full ? 1 : f * 4 > full ? 2 : 3;
+    return (nox_u16)((colour << 14) | (lo << 10) | (hi << 5) | lit);
+}
+
+/* The bar of a tile, by whole words: two lines, each plane's word changed where the bar is (the ink, or the colour). The
+   tile's own words are what is under the bar: a tile is drawn again from the ground when its bar goes, so nothing is left. */
+static void draw_bar(int tx, int ty, nox_u16 code)
+{
+    int colour = code >> 14, lo = (code >> 10) & 15, hi = (code >> 5) & 31, lit = code & 31, x, r, p;
+    int bar_colour = colour == 1 ? BAR_GREEN : colour == 2 ? BAR_AMBER : BAR_RED;
+    nox_u16 mask = 0, fill = 0;
+    for (x = lo; x < hi; x++) {
+        nox_u16 bit = (nox_u16)(1U << (15 - x));
+        mask |= bit;
+        if (x < lit)
+            fill |= bit;
+    }
+    blit_wait();
+    for (r = 0; r < 2; r++)
+        for (p = 0; p < PLANES; p++) {
+            nox_u16 *w = cell(p, tx, ty) + r * ROW_WORDS;
+            nox_u16 ink = ((BAR_INK >> p) & 1) ? (nox_u16)(mask & ~fill) : 0;
+            nox_u16 on = ((bar_colour >> p) & 1) ? fill : 0;
+            *w = (nox_u16)((*w & ~mask) | ink | on);
+        }
+}
+
+/* K_EDGE when a neighbour of the tile is more in sight than the tile (its fog is the edge: the dither of draw()). */
+static unsigned long fog_edge_bit(int x, int y, nox_u8 fog)
+{
+    if (fog >= 2)
+        return 0;
+    if (x > 0 && (s_fog[0][NOX_CELL(x - 1, y)] > fog))
+        return K_EDGE;
+    if (x < NOX_W - 1 && (s_fog[0][NOX_CELL(x + 1, y)] > fog))
+        return K_EDGE;
+    if (y > 0 && (s_fog[0][NOX_CELL(x, y - 1)] > fog))
+        return K_EDGE;
+    if (y < NOX_W - 1 && (s_fog[0][NOX_CELL(x, y + 1)] > fog))
+        return K_EDGE;
+    return 0;
+}
+
 /* The key of a tile of the window: what it shows now. Equal keys show the same picture. */
 static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsigned long step)
 {
     nox_u8 fog = fog_row[x >> NOX_FS];
     nox_u8 occ;
-    unsigned long k;
+    unsigned long k = fog_edge_bit(x, y, fog);
 
-    if (fog == 0)
+    if (fog == 0 && !k)
         return 0;
-    k = (unsigned long)fog | ((unsigned long)(m_ground[t] & 7) << K_GROUND_SHIFT);
+    k |= (unsigned long)fog | ((unsigned long)(m_ground[t] & 7) << K_GROUND_SHIFT);
+    if (fog == 0)
+        return k;
     occ = m_occ[t];
     if (occ & NOX_BLD) {
         nox_u8 b = (nox_u8)(occ & 0x7F);
         int piece = (y - b_y[b]) * 3 + (x - b_x[b]);
-        k |= K_BLD | ((unsigned long)b_kind[b] << 6) | ((unsigned long)piece << 11);
+        k |= K_BLD | ((unsigned long)b_kind[b] << 6) | ((unsigned long)piece << 11)
+             | ((unsigned long)bld_stage(b) << K_STAGE_SHIFT);
     } else if (occ) {
         nox_u8 u = (nox_u8)(occ - 1);
         if (u < NOX_UPS || (fog == 2 && !NOX_HIDDEN(u))) {
@@ -210,17 +325,34 @@ static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsign
     return k;
 }
 
-static void draw(int tx, int ty, unsigned long k)
+/* The dither at the edge of the fog (pc/view.c dither): the dots of the Bayer pattern below thr are black in every plane. */
+static void dither_edge(int tx, int ty, int thr)
 {
-    int p, g = (int)((k >> K_GROUND_SHIFT) & 7), fog = (int)(k & K_FOG);
+    int r, x, p;
+    blit_wait();
+    for (r = 0; r < TILE; r++) {
+        nox_u16 off = 0;
+        for (x = 0; x < TILE; x++)
+            if (BAYER16[(r & 3) * 4 + (x & 3)] < thr)
+                off |= (nox_u16)(1U << (15 - x));
+        for (p = 0; p < PLANES; p++) {
+            nox_u16 *w = cell(p, tx, ty) + r * ROW_WORDS;
+            *w = (nox_u16)(*w & ~off);
+        }
+    }
+}
+
+static void draw(int tx, int ty, unsigned long k, nox_u16 bar)
+{
+    int p, g = (int)((k >> K_GROUND_SHIFT) & 7), fog = (int)(k & K_FOG), edge = (k & K_EDGE) != 0;
     int base = g == NOX_G_BOULDER ? NOX_G_DUST : g;
     unsigned long before = PROFILE_CLOCK();
 
     for (p = 0; p < PLANES; p++) {
         const nox_u16 *src;
-        if (fog == 0)
+        if (fog == 0 && !edge)
             src = zero16;
-        else if (fog == 1)
+        else if (fog == 1 && !edge)
             src = ground_dim[base][p];
         else
             src = ground_planes[base][p];
@@ -232,12 +364,14 @@ static void draw(int tx, int ty, unsigned long k)
     PROFILE_ADD(PROFILE_TERRAIN, before);
     before = PROFILE_CLOCK();
     if (fog && (k & K_BLD)) {
-        int kind = (int)((k >> 6) & 31), piece = (int)((k >> 11) & 7);
+        int kind = (int)((k >> 6) & 31), piece = (int)((k >> 11) & 7), stage = (int)((k >> K_STAGE_SHIFT) & 7);
         int wide = nox_b_w[kind], px = piece % 3, py = piece / 3;
-        int off = py * TILE * wide + px;
+        int off = py * TILE * wide + px + bld_off[kind];
         for (p = 0; p < PLANES; p++)
-            blit_cookie(bld_masks[kind][0] + off, bld_planes[kind][0][p] + off, cell(p, tx, ty), (wide - 1) * 2);
+            blit_cookie(bld_masks[stage] + off, bld_planes[stage][p] + off, cell(p, tx, ty), (wide - 1) * 2);
     }
+    if (edge && fog < 2)
+        dither_edge(tx, ty, fog == 0 ? 8 : 4);
     if (fog == 2 && (k & K_UNIT)) {
         int kind = (int)((k >> 16) & 31), dir = (int)((k >> 21) & 7), step = (int)((k >> 24) & 1);
         for (p = 0; p < PLANES; p++)
@@ -253,6 +387,8 @@ static void draw(int tx, int ty, unsigned long k)
             blit_cookie(frame_mask, frame_dots[ok ? 0 : 1][p], cell(p, tx, ty), 0);
     }
     PROFILE_ADD(PROFILE_UNITS, before);
+    if (bar)
+        draw_bar(tx, ty, bar);
 }
 
 /* Something a tile's key depends on has changed since the last scan: a tick (fog, ground, buildings, units), a click (the
@@ -291,9 +427,10 @@ static void find_place_state(void)
 
 static void redraw(void)
 {
-    int tx, ty;
+    int tx, ty, sel_b = pnl_chosen_building();
     unsigned long step = ((scr_frames() / UNIT_STEP) & 1) << 24;
     unsigned long *last = shown;
+    nox_u16 *last_bar = shown_bar;
 
     if (!need_draw && step == drawn_step)
         return;
@@ -304,13 +441,16 @@ static void redraw(void)
         int y = cam_y + ty;
         nox_u16 t = NOX_TILE(cam_x, y);
         const nox_u8 *fog_row = &s_fog[0][NOX_CELL(0, y)];
-        for (tx = 0; tx < WIN_W; tx++, t++, last++) {
+        for (tx = 0; tx < WIN_W; tx++, t++, last++, last_bar++) {
             unsigned long before = PROFILE_CLOCK();
-            unsigned long k = want(t, cam_x + tx, y, fog_row, step);
+            int x = cam_x + tx;
+            unsigned long k = want(t, x, y, fog_row, step);
+            nox_u16 bar = bar_of(t, x, y, fog_row[x >> NOX_FS], sel_b);
             PROFILE_ADD(PROFILE_SCAN, before);
-            if (k != *last) {
-                draw(tx, ty, k);
+            if (k != *last || bar != *last_bar) {
+                draw(tx, ty, k, bar);
                 *last = k;
+                *last_bar = bar;
             }
         }
         in_poll();
@@ -369,6 +509,8 @@ static void move_window(int nx, int ny)
             x = dx < 0 ? WIN_W - 1 - col : col;
             shown[y * WIN_W + x] = (x + dx < 0 || x + dx >= WIN_W || y + dy < 0 || y + dy >= WIN_H)
                 ? SHOWN_NONE : shown[(y + dy) * WIN_W + x + dx];
+            shown_bar[y * WIN_W + x] = (x + dx < 0 || x + dx >= WIN_W || y + dy < 0 || y + dy >= WIN_H)
+                ? 0 : shown_bar[(y + dy) * WIN_W + x + dx];
         }
     }
     need_draw = 1;
@@ -459,10 +601,10 @@ static void paint_night(void)
 
     if (top < 0)
         top = 0;
-    if (top > LAST_BAND_LINE)
-        top = LAST_BAND_LINE;
-    if (bottom > LAST_BAND_LINE)
-        bottom = LAST_BAND_LINE;
+    if (top > SCR_BAND_MAX)
+        top = SCR_BAND_MAX;
+    if (bottom > SCR_BAND_MAX)
+        bottom = SCR_BAND_MAX;
     if (bottom < top)
         bottom = top;
     if (top == night_top && bottom == night_bottom)

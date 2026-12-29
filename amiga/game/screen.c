@@ -28,10 +28,11 @@
 #define DDFSTRT 0x092
 #define DDFSTOP 0x094
 
-#define SCR_FIRST_LINE 44             /* the first line of the screen (DIWSTRT $2C81) */
-#define LAST_BAND_LINE 211            /* the copper's waits are 8 bits: lines past 255 cannot change colour */
+#define SCR_FIRST_LINE 44             /* the first line of the screen (DIWSTRT $2C81): screen line y is display line 44 + y */
+#define DISPLAY_WRAP 256              /* the copper's wait takes 8 bits of the line: the lines past 255 need the wait below */
 #define DAY_WORD (4 * (SCR_PLANES + 8))
-#define TOP_WAIT (DAY_WORD + 64)
+#define SLOT_WORD (DAY_WORD + 64)     /* a copper word pair before the top wait: a no-op, or the wait for the end of line 255 */
+#define TOP_WAIT (SLOT_WORD + 2)
 #define NIGHT_WORD (TOP_WAIT + 2)
 #define BOTTOM_WAIT (NIGHT_WORD + 64)
 #define LOWER_DAY_WORD (BOTTOM_WAIT + 2)
@@ -64,6 +65,32 @@ static void blit_idle(void)
 static nox_u16 vpos(void)
 {
     return (nox_u16)(((REG(VPOSR) & 1) << 8) | ((REG(VHPOSR) >> 8) & 0xFF));
+}
+
+/* The top of the night band at screen line top. A display line past 255 is not in the copper's 8 bits, so the pair before
+   the top wait waits for the end of line 255 (the well-known $FFDF,$FFFE), and the top wait counts from there. Below 256 the
+   pair is a MOVE of BPLCON2 to the value it has (0): nothing changes. */
+static void set_top(int top)
+{
+    int line = SCR_FIRST_LINE + top;
+    if (line >= DISPLAY_WRAP) {
+        copper[SLOT_WORD] = 0xFFDF;
+        copper[SLOT_WORD + 1] = 0xFFFE;
+        line -= DISPLAY_WRAP;
+    } else {
+        copper[SLOT_WORD] = BPLCON2;
+        copper[SLOT_WORD + 1] = 0;
+    }
+    copper[TOP_WAIT] = (nox_u16)((line << 8) | 1);
+    copper[TOP_WAIT + 1] = 0xFFFE;
+}
+
+/* The bottom of the band: the wait's low 8 bits are the line. The first time the beam has that low byte after the top is the
+   right line, also past 255, since the band is shorter than 256 lines. */
+static void set_bottom(int bottom)
+{
+    copper[BOTTOM_WAIT] = (nox_u16)((((SCR_FIRST_LINE + bottom) % DISPLAY_WRAP) << 8) | 1);
+    copper[BOTTOM_WAIT + 1] = 0xFFFE;
 }
 
 void scr_start(void)
@@ -105,10 +132,8 @@ void scr_start(void)
         copper[NIGHT_WORD + 2 * i + 1] = 0;
         copper[LOWER_DAY_WORD + 2 * i + 1] = 0;
     }
-    copper[TOP_WAIT] = (nox_u16)(((SCR_FIRST_LINE + LAST_BAND_LINE) << 8) | 1);
-    copper[TOP_WAIT + 1] = 0xFFFE;
-    copper[BOTTOM_WAIT] = copper[TOP_WAIT];
-    copper[BOTTOM_WAIT + 1] = 0xFFFE;
+    set_top(SCR_BAND_MAX);
+    set_bottom(SCR_BAND_MAX);
     copper[END_WAIT] = 0xFFFF;
     copper[END_WAIT + 1] = 0xFFFE;
     REG(BPLCON0) = 0x5200;            /* five planes, colour */
@@ -141,14 +166,14 @@ void scr_night(int top, int bottom)
 {
     if (top < 0)
         top = 0;
-    if (top > LAST_BAND_LINE)
-        top = LAST_BAND_LINE;
-    if (bottom > LAST_BAND_LINE)
-        bottom = LAST_BAND_LINE;
+    if (top > SCR_BAND_MAX)
+        top = SCR_BAND_MAX;
+    if (bottom > SCR_BAND_MAX)
+        bottom = SCR_BAND_MAX;
     if (bottom < top)
         bottom = top;
-    copper[TOP_WAIT] = (nox_u16)(((SCR_FIRST_LINE + top) << 8) | 1);
-    copper[BOTTOM_WAIT] = (nox_u16)(((SCR_FIRST_LINE + bottom) << 8) | 1);
+    set_top(top);
+    set_bottom(bottom);
 }
 
 void scr_hide_pointer(void)
