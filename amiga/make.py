@@ -908,7 +908,7 @@ def scenes_orders():
         for i, t in enumerate(times):
             text += "run %d\npicture %s-%d 2\n" % ((t - prev) * 50, name, i + 1)
             prev = t
-        return text + "word 70 0\n"         # never 0: the answer says the longest time of a frame, in fields
+        return text
     p = "told 0 %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("title", 0) + "run 1\n"
     p += press("4D") + press("4D") + press("4D") + press("44") + wait_state("title", 1)   # Language: Danish (row 3)
     p += press("4C") + press("4C") + press("4C") + press("44") + wait_state("sides")     # Campaign
@@ -922,6 +922,19 @@ def scenes_orders():
     p += press("4D") + press("4D") + press("44") + wait_state("missions") + press("44")
     p += moments("remnant-story", "story", STORY_MOMENTS)
     return p + "picture end 99\n"
+
+
+SCENE_SECONDS = 110                      # of the intro, for its times
+
+
+def scene_profile_orders():
+    """The times of the intro's frames (scene-profile.adf, SCENE_PROFILE in scene.c): the right button ends the scene and leaves
+    them in the registers, which the last picture prints: D1 to D4 the longest frames (fields, then the scene's time in
+    tenths of a second), D5 to A0 the parts of the longest one (scene.c says which), A1 the frames and the fields, A2 the
+    frames longer than ten fields and the longest with a disk read."""
+    return ("told 0 %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("title", 0) + "run 1\n"
+            + press("44") + wait_state("sides") + press("44") + wait_state("missions") + press("44") + wait_state("intro")
+            + "run %d\n" % (SCENE_SECONDS * 50) + "right\nrun 100\npicture profile 99\n")
 
 
 def diag_orders():
@@ -1016,6 +1029,9 @@ def game():
                                       ["-DNOX_MISSIONS", "-DWAR_ART_FILES", *sound_flags], packed, two=True)
     print("game: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     memory_report("mare-nox-amiga-a500")
+    make_adf("scene-profile", game_sources(True, sound=True),
+             ["-DNOX_MISSIONS", "-DWAR_ART_FILES", "-DSCENE_PROFILE", *sound_flags], packed, two=True)
+    (OUT / "scene-profile.orders").write_text(scene_profile_orders())
     size_table(packed)
 
 

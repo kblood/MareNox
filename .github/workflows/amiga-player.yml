@@ -8,6 +8,11 @@ on:
     branches: [lane-amiga-check-player]
     paths: ["amiga/**", "core/**", ".github/workflows/amiga-player.yml"]
   workflow_dispatch:
+    inputs:
+      profile_only:
+        description: Only the times of the intro's frames (some minutes)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -59,6 +64,7 @@ jobs:
           python3 amiga/make.py game
 
       - name: A look at the title's menu, A500 with one megabyte (a picture 0.4 s, 5 s, 25 s after each key)
+        if: ${{ !inputs.profile_only }}
         run: |
           mkdir -p test-results/amiga-player
           python3 - <<'PYEOF'
@@ -74,6 +80,7 @@ jobs:
           PYEOF
 
       - name: Play the game in vAmiga, A500 with one megabyte (the data in slow memory, the older AROS)
+        if: ${{ !inputs.profile_only }}
         run: |
           mkdir -p test-results/amiga-player
           python3 - <<'PYEOF'
@@ -89,6 +96,7 @@ jobs:
           PYEOF
 
       - name: The scenes in vAmiga, A500 with one megabyte (the intro's five moments, each side's first story)
+        if: ${{ !inputs.profile_only }}
         run: |
           mkdir -p test-results/amiga-player
           python3 - <<'PYEOF'
@@ -103,6 +111,21 @@ jobs:
           print(said)
           PYEOF
 
+      - name: The times of the intro's frames, A500 with one megabyte (the registers of its last picture)
+        run: |
+          mkdir -p test-results/amiga-player
+          python3 - <<'PYEOF'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path.home() / "rust-amiga" / "bare" / "test"))
+          import emulate
+          code, said = emulate.look(str(Path.home() / "tools" / "look"), "a500", Path.home() / "tools" / "roms",
+                                    "amiga/built/scene-profile.adf", "amiga/built/scene-profile.orders",
+                                    Path("test-results/amiga-player/scene-profile-a500-1mb"), rom="aros-svn55696", fast=0)
+          Path("test-results/amiga-player/scene-profile-a500-1mb.txt").write_text(said)
+          print(said)
+          PYEOF
+
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -112,6 +135,7 @@ jobs:
           if-no-files-found: ignore
 
   a1200:
+    if: ${{ !inputs.profile_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
