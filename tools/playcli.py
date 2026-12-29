@@ -1128,8 +1128,6 @@ Commands:
       buildings, enemies coming into sight. The hour of game time is the end: a wait stops there. Example: wait 30
   end
       The result so far: time played, units and buildings made and lost on each side. Example: end
-  help
-      This text.
 
 Reading the look map:
   . : = _ @ # *   dust, sand, dark sand (helium), rock, boulder, crater rim, ice. ? means never seen.
@@ -1158,6 +1156,7 @@ Rules (as the real game has them):
 
 Limits:
   At most one hour of game time (36000 ticks): a wait stops at 60:00 and the game goes no further.
+  `playcli help` alone (as the only argument) prints this text; help inside a command list is not understood.
   Mines are not drawn on the look map. Moving dust clouds of units seen in the fog are not drawn. A hidden enemy
   unit is not named in any line. The can listing gives up to four spots near the base. The Danish texts are a first draft.
   Orders that the core refuses are saved as refused and do nothing; a game file that does not replay stops the call
