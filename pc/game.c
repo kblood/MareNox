@@ -487,10 +487,29 @@ static int leave_box(void)
     }
 }
 
+/* Which of our unit numbers live, for the counts of the end screen: a death's event names the kind, not whose it was, so
+ * after a tick with a death the numbers are looked through. A unit that comes up from under is one that lives already. */
+static u8 ours[NOX_UPS];
+
+static void ours_begin(void)
+{
+    int u;
+    for (u = 0; u < NOX_UPS; u++) ours[u] = u_kind[u] != NOX_NONE;
+}
+
+static int ours_gone(void)
+{
+    int u, n = 0;
+    for (u = 0; u < NOX_UPS; u++) {
+        if (ours[u] && u_kind[u] == NOX_NONE) ours[u] = 0, n++;
+    }
+    return n;
+}
+
 /* what the core's events of the last tick mean for the player: words, sounds, the tune, our counts */
 static void after_tick(Fight *f)
 {
-    int i, a, b, c, shot = 0;
+    int i, a, b, c, shot = 0, died = 0;
     const char *s;
     for (i = 0; i < g_nev && i < NOX_EVENTS; i++) {
         a = g_ev[i][1];
@@ -510,11 +529,11 @@ static void after_tick(Fight *f)
             }
             break;
         case NOX_EV_DIE:
-            if (mine(a)) f->lost++;
+            died = 1;
             effect(a & NOX_BLD ? SFX_BIGBOOM : SFX_BOOM, view_near(b, c));
             break;
         case NOX_EV_BORN:
-            if (mine(a) && !view_came_up(a)) f->made++;      /* up from under is not a new unit */
+            if (a < NOX_UPS && !ours[a]) ours[a] = 1, f->made++;      /* up from under is not a new unit */
             break;
         case NOX_EV_BLOW:                                    /* a blow on a boulder: a dull knock, quieter when far */
             effect(SFX_HIT, view_near(b, c) / 2);
@@ -532,6 +551,7 @@ static void after_tick(Fight *f)
             break;
         }
     }
+    if (died) f->lost += ours_gone();
     if (shot) {
         f->wait = G_BATTLE;
         if (!f->battle) {
@@ -687,6 +707,7 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
         }
     }
     war_begin(&f, watch);
+    ours_begin();
     if (loaded) {
         apply_loaded(&ld);
     } else {
