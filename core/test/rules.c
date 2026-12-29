@@ -410,7 +410,7 @@ static void tricks(void)
 /* the repairs of the review: each rule fails on the core before its repair */
 static void repairs(void)
 {
-    u8 a, b, h, i, o, p, t1, t2;
+    u8 a, b, c, h, h1, h2, i, o, p, t1, t2;
     u16 s0;
     int t, lo, full, lack;
 
@@ -479,6 +479,23 @@ static void repairs(void)
     g_sand[0] = 1000;
     rule("a side with no unit number left takes no order and no sand",
          nox_make(p, NOX_U_SPARK) == 0 && g_sand[0] == 1000 && b_qn[p] == 0);
+
+    /* a mote with no hive of its own goes to the nearest hive of its side, not to the first one in the table */
+    fresh(0, 1, 0);
+    h1 = nox_put_bld(NOX_B_HIVE, 8, 8);
+    h2 = nox_put_bld(NOX_B_HIVE, 20, 20);
+    a = nox_put_unit(NOX_U_MOTE, 17, 17);
+    u_home[a] = NOX_NONE;
+    job_act(a);
+    rule("a mote with no hive goes to the nearest one of its side", h1 != NOX_NONE && h2 != NOX_NONE && u_home[a] == h2);
+
+    /* no hive left: a mote goes to its core */
+    fresh(0, 1, 0);
+    c = nox_put_bld(NOX_B_CORE, 3, 3);
+    a = nox_put_unit(NOX_U_MOTE, 10, 10);
+    u_home[a] = NOX_NONE;
+    job_act(a);
+    rule("with no hive, a mote goes to its core", c != NOX_NONE && u_home[a] == c);
 
     /* the checksum sees the call for help, the alarms and the computer's flags */
     fresh(1, 0, 0);

@@ -305,15 +305,31 @@ u8 beside(u8 u, u8 b)
     return (u8)(u_x[u] + 1 - b_x[b]) <= (u8)(nox_b_w[k] + 1) && (u8)(u_y[u] + 1 - b_y[b]) <= (u8)(nox_b_h[k] + 1);
 }
 
-static u8 find_home(u8 u, u8 kind)
+/* The finished building of this kind, one of the unit's own, that is nearest to it (the first one of its kind on a tie). */
+static u8 nearest_home(u8 u, u8 kind)
 {
-    u8 b = NOX_USLOT(u) ? NOX_BPS : 0, end = g_btop[NOX_USLOT(u)];
+    u8 b = NOX_USLOT(u) ? NOX_BPS : 0, end = g_btop[NOX_USLOT(u)], best = NOX_NONE, d, e, least = 0xFF;
     for (; b < end; b++) {
         if (b_kind[b] == kind && !b_left[b]) {
-            return b;
+            d = far(u_x[u], b_x[b]);
+            e = far(u_y[u], b_y[b]);
+            if (e > d) {
+                d = e;
+            }
+            if (d < least) {
+                least = d;
+                best = b;
+            }
         }
     }
-    return NOX_NONE;
+    return best;
+}
+
+/* A mote delivers to the nearest own hive, or else to its core: the hive it came from may be gone. */
+static u8 find_home(u8 u, u8 kind)
+{
+    u8 b = nearest_home(u, kind);
+    return b == NOX_NONE && kind == NOX_B_HIVE ? nearest_home(u, NOX_B_CORE) : b;
 }
 
 static void walk(u8 u, u8 x, u8 y, u8 job)
