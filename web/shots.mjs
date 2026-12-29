@@ -458,7 +458,7 @@ async function tipPictures() {
           check(said.includes(word), `${name} ${tag}: the line says "${word}" (${said})`);
           // the line is on the screen (the panel scrolls: a line under the build list is out of sight)
           const where = await page.evaluate((w) => {
-            const m = [...document.querySelectorAll('.mn-msg')].find((e) => e.textContent === w);
+            const m = [...document.querySelectorAll('.mn-msg')].find((e) => e.textContent.includes(w));
             const r = m ? m.getBoundingClientRect() : null;
             const panel = m && m.closest('.mn-panel');
             return {
