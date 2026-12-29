@@ -267,3 +267,22 @@ orders as the profile disks without reading the timer around each part of the re
 - **How to play** (`ui.c` `ui_help`, `main.c`): seven pages on the whole screen, 36 glyphs a line, a mark for each page, the
   keys on two lines, Left goes back a page. The title picture is painted again afterwards.
 - `python amiga/game/layout_test.py` checks the top bar's widest values and every page in both languages on the host.
+
+## The war's picture (amiga-warart): `amiga/game/war.c`, `screen.c`, `panel.c`, `amiga/view/convert.py`
+- **Night**: the band reaches the last screen line (display line 299). The copper's wait takes 8 bits, so the pair before the top
+  wait is `$FFDF,$FFFE` (the end of line 255) when the top is past 255, and a MOVE of BPLCON2 to its own value otherwise. The
+  bottom wait's low byte is the first time after the top, which is right because a band is shorter than 256 lines.
+- **Building steps**: foundation, walls, nearly done, done (4 frames: `BLD_FRAMES` (0, 2, 3, 4) of the PC's eight). The tables
+  hold each kind's own size (1520 words a plane), not 24 x 96. Chip memory: the steps cost 17 664 bytes; the A1200's chip part is
+  16 KB larger for them (`CHIP_LEN`), its slow part 16 KB smaller (`SLOW_BASE`, `SLOW_LEN`); the data area is where it was.
+- **Health bars**: a unit's 14 dots on its top two lines when hurt or chosen; a building's along the top row of its tiles, 4 dots
+  shorter than its width, when hurt or chosen. Words, not blits; the tile is drawn again from the ground when its bar changes.
+- **Fog edge**: a Bayer dither on a tile that a neighbour sees more of (fog 0 edge: half black, fog 1 edge: a quarter). Only
+  in the tile's key: no work for a tile whose fog does not change.
+- **Marks** (`mark_tile`, one byte a tile): burnt ground from a death or a big weapon (three levels of dark dither, a building burns
+  its footprint), a wreck of a unit (a steel block), a boom (a box that shrinks over three ticks), a shot's flash on its target
+  (one tick). The flashes are a list of eight at most.
+- **Helium** is on the top bar where the clock is, when the mission has no time limit: a swatch in the helium colour and the number.
+  The word does not fit beside "Game speed 4" in English. `amiga/test-panel/run.py` checks the panel.
+- **Not done**: wrecks and scorch from the art (the PC's sheets), the wall ground, the smoke of a hurt building, the shot's line.
+  The art would need chip memory the A1200 does not have (15.5 KB free after the steps).
