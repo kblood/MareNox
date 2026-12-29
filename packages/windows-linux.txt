@@ -1,0 +1,163 @@
+MARE NOX 0.1.0 - a war for the Moon
+===================================
+
+ENGLISH
+
+What it is
+  A small real-time strategy game. You look down on the Moon's ground,
+  build a base on sand and helium, and fight with one of three sides:
+  the Quorum, the Mandate or the Remnant. The campaign has 18 missions,
+  six for each side, in order. The free war lets you choose the sides,
+  one of eight maps and the computer's level. Or watch two computers.
+
+What it needs
+  Windows: Windows 10 version 1903 or later, a mouse, a screen.
+  Linux:   a desktop with SDL2. The package holds the SDL2 library when
+           the build system had it; otherwise install SDL2 from your
+           distribution.
+  Sound is optional. Without a sound device use --mute.
+  Not tested on a real machine yet. The programs ran in our tests with
+  dummy video and sound drivers. Real sound devices were not tried.
+
+Start
+  Windows: unzip the whole folder, then start marenox.exe in it.
+  Linux:   unpack the archive, then run ./marenox in its folder.
+  Keep MARENOX.DAT, SDL2.dll (or libSDL2-2.0.so.0) and the music folder
+  beside the program. marenox.desktop and marenox.png are there for a
+  menu entry on Linux.
+  --mute starts the game without sound: marenox.exe --mute
+
+Mouse
+  Left button   choose a unit or a building; drag a box for several.
+                On the ground: the chosen units go there. On an enemy:
+                they attack it. To build, pick the building in the panel
+                on the right, then click the ground where it goes.
+  Right button  send the chosen units to the place clicked, or let go
+                of the choice (or of a building being placed).
+  Minimap       the small map at the top right jumps the view.
+
+Keys
+  Arrows or W A S D   scroll the map
+  P                   pause
+  + and -             speed of the war
+  1 to 9              call a control group; Ctrl with a number sets it
+  A                   attack orders on or off; holding A while you click
+                      the ground gives an attack too
+  S                   stop the chosen units
+  M                   a rider lays a mine under itself
+  T                   the mission's words again
+  Space               look at the last alarm
+  Enter               choose in a menu
+  Esc                 let go of a choice first. With nothing chosen it
+                      opens the war menu: go on, the task, give up, save,
+                      load, leave the war
+  F11 or Alt+Enter    full screen or window
+
+Saving
+  In a war, Esc opens the war menu. Save writes the war to one of three
+  places (NOX1.SAV, NOX2.SAV, NOX3.SAV); Load reads one back. Each save
+  records the side, the mission or the free war, and the time it was
+  saved. The game also saves by itself (NOXAUTO.SAV) every 2 minutes in
+  a war and when the window is closed. A damaged save is refused with a
+  message, and the war stays as it was.
+  Saves and settings are kept in the program's preferences folder:
+    Windows  %APPDATA%\MareNox\MareNox\
+    Linux    ~/.local/share/MareNox/MareNox/
+
+Music and language
+  The tunes are recorded and cross-fade from one to the next. They are
+  the files in the music folder (music/full). Without them the game
+  plays its own notes. Languages: English and Danish; choose in the
+  title menu.
+
+Licence
+  Mare Nox is MIT or Apache-2.0, as you like. The texts are in the
+  licences folder: the two licences of Mare Nox, the SDL2 licence (zlib)
+  and the licence of dr_mp3, the MP3 decoder (public domain or MIT-0).
+
+The project
+  Mare Nox is open source. Its code, rules, documentation and changelog
+  are in the public repository MareNox on GitHub. The release page you
+  took this file from names its address.
+
+--------------------------------------------------------------------------
+
+DANSK
+
+Hvad det er
+  Et lille realtidsstrategispil. Du ser ned på Månens overflade, bygger
+  en base på sand og helium og kæmper med en af tre sider: Kvorum,
+  Mandatet eller De Efterladte. Kampagnen har 18 missioner, seks for
+  hver side, i rækkefølge. Den frie krig lader dig vælge siderne, et af
+  otte kort og computerens niveau. Eller du kan se to computere spille
+  mod hinanden.
+
+Hvad det kræver
+  Windows: Windows 10 version 1903 eller nyere, en mus og en skærm.
+  Linux:   et skrivebord med SDL2. Pakken har SDL2-biblioteket med, når
+           byggesystemet havde det; ellers installeres SDL2 fra din
+           distribution.
+  Lyd er valgfri. Uden lydenhed bruges --mute.
+  Ikke testet på en rigtig maskine endnu. Programmerne er kørt i vores
+  tests med falske video- og lyddrivere. Rigtige lydenheder er ikke prøvet.
+
+Start
+  Windows: pak hele mappen ud, og start marenox.exe i den.
+  Linux:   pak arkivet ud, og kør ./marenox i mappen.
+  Læg MARENOX.DAT, SDL2.dll (eller libSDL2-2.0.so.0) og musikmappen
+  ved siden af programmet. marenox.desktop og marenox.png er der til en
+  menupost på Linux.
+  --mute starter spillet uden lyd: marenox.exe --mute
+
+Mus
+  Venstre knap  vælg en enhed eller en bygning; træk en boks for flere.
+                På jorden går de valgte enheder derhen. På en fjende
+                angriber de den. Vil du bygge, vælg bygningen i panelet
+                til højre, og klik så på jorden, hvor den skal stå.
+  Højre knap    send de valgte enheder til stedet, du klikker på, eller
+                slip valget (eller en bygning, der er ved at blive sat).
+  Minikortet    det lille kort øverst til højre springer til stedet.
+
+Taster
+  Piletaster eller W A S D   flytter kortet
+  P                          pause
+  + og -                     krigens fart
+  1 til 9                    kalder en gruppe; Ctrl og et tal gemmer den
+  A                          angrebsordrer til eller fra; holder du A nede
+                             når du klikker på jorden, bliver det også et
+                             angreb
+  S                          stopper enhederne
+  M                          en ridder lægger en mine under sig
+  T                          siger missionens ord igen
+  Mellemrum                  ser på det sidste alarm
+  Enter                      vælger i en menu
+  Esc                        slipper først et valg. Er intet valgt, åbnes
+                             krigsmenuen: fortsæt, opgaven, giv op, gem,
+                             hent, forlad krigen
+  F11 eller Alt+Enter        fuld skærm eller vindue
+
+Gemme
+  I en krig åbner Esc krigsmenuen. Gem skriver krigen til et af tre
+  pladser (NOX1.SAV, NOX2.SAV, NOX3.SAV); Hent læser en tilbage. Hver
+  gemning husker siden, missionen eller den frie krig og tidspunktet.
+  Spillet gemmer også selv (NOXAUTO.SAV) hvert 2. minut i en krig og når
+  vinduet lukkes. En ødelagt gemmefil afvises med en besked, og krigen
+  bliver, som den var.
+  Gemmer og indstillinger ligger i programmets indstillingsmappe:
+    Windows  %APPDATA%\MareNox\MareNox\
+    Linux    ~/.local/share/MareNox/MareNox/
+
+Musik og sprog
+  Melodierne er indspillede og går over i hinanden. De er filerne i
+  musikmappen (music/full). Uden dem spiller spillet sine egne noder.
+  Sprog: engelsk og dansk; vælg i titelmenuen.
+
+Licens
+  Mare Nox er MIT eller Apache-2.0, som du vil. Teksterne ligger i
+  mappen licences: de to licenser for Mare Nox, SDL2-licensen (zlib) og
+  licensen for dr_mp3, MP3-afkoderen (public domain eller MIT-0).
+
+Projektet
+  Mare Nox er open source. Koden, reglerne, dokumentationen og
+  ændringsloggen ligger i det offentlige lager MareNox på GitHub. Siden
+  med udgivelsen, du har hentet denne fil fra, angiver adressen.

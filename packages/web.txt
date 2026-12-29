@@ -1,0 +1,84 @@
+MARE NOX 0.1.0 - a war for the Moon, in the browser
+===================================================
+
+ENGLISH
+
+What it needs
+  A current browser (Chrome, Edge, Firefox or Safari) with WebAssembly.
+  No install and no server: the game is one page.
+  Not tested in your browser. Our tests run the page in headless Chromium
+  at set screen sizes.
+
+Start
+  Unzip the whole folder, then double-click mare-nox.html.
+  The recorded tunes play only when the page is served over http from
+  the folder that holds music/full beside it. Opened straight from a file,
+  the game plays its own notes instead, with no recorded tunes.
+
+Keys and mouse
+  Left button      choose a unit or a building; drag a box for several;
+                   on the ground move the chosen units; on an enemy attack
+  Right button     send the chosen units there, or let go of the choice
+  Mouse wheel      zoom
+  Edge of screen, arrows, W A S D, middle drag   scroll the map
+  Ctrl+1 to 9      make a control group; 1 to 9 call it, twice centres it
+  P                pause
+  Esc              let go of a choice, or leave
+  Space            look at the last alarm
+  Touch            tap, drag, two fingers to scroll and zoom
+
+Languages and saves
+  English and Danish; choose in the title menu. Saves are kept in the
+  browser's own storage for this page. Save and Continue are in the war
+  menu and the title menu.
+
+Licence
+  Mare Nox is MIT or Apache-2.0, as you like. The licence texts are in
+  the repository.
+
+The project
+  Mare Nox is open source. Its code, rules, documentation and changelog
+  are in the public repository MareNox on GitHub. The release page you
+  took this file from names its address.
+
+--------------------------------------------------------------------------
+
+DANSK
+
+Hvad det kræver
+  En nyere browser (Chrome, Edge, Firefox eller Safari) med WebAssembly.
+  Ingen installation og ingen server: spillet er én side.
+  Ikke testet i din browser. Vores tests kører siden i en browser uden
+  skærm (Chromium) ved faste skærmstørrelser.
+
+Start
+  Pak hele mappen ud, og dobbeltklik på mare-nox.html.
+  De indspillede melodier spilles kun, når siden serveres over http fra
+  mappen, der har music/full ved siden af sig. Åbnes den direkte som fil,
+  spiller spillet sine egne noder i stedet, uden de indspillede melodier.
+
+Taster og mus
+  Venstre knap     vælg en enhed eller bygning; træk en boks for flere;
+                   på jorden flytter de valgte; på en fjende angriber de
+  Højre knap       send de valgte derhen, eller slip valget
+  Musehjulet       zoom
+  Skærmkanten, piletaster, W A S D, midterknap-træk   flytter kortet
+  Ctrl+1 til 9     laver en gruppe; 1 til 9 kalder den, to gange centrerer
+  P                pause
+  Esc              slipper et valg, eller forlader
+  Mellemrum        ser på det sidste alarm
+  Berøring         tryk, træk; to fingre flytter og zoomer
+
+Sprog og gemmer
+  Engelsk og dansk; vælg i titelmenuen. Gemte spil ligger i browserens
+  egen lagring for denne side. Gem og Fortsæt findes i krigsmenuen og i
+  titelmenuen.
+
+Licens
+  Mare Nox er MIT eller Apache-2.0, som du vil. Licenstekterne ligger i
+  lageret.
+
+Projektet
+  Mare Nox er open source. Koden, reglerne, dokumentationen og
+  ændringsloggen ligger i det offentlige lager MareNox på GitHub. Siden
+  med udgivelsen, du har hentet denne fil fra, angiver adressen.

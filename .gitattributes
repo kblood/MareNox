@@ -3,3 +3,5 @@
 *.sid binary
 *.wav binary
 *.crt binary
+dos/README.TXT -text
+packages/amiga.txt -text

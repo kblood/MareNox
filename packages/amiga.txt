@@ -1,0 +1,107 @@
+MARE NOX 0.1.0 - Amiga
+======================
+
+ENGLISH
+
+What you need
+  - an Amiga 1200, or an Amiga 500 with 1 MB: 512 KB of chip memory and
+    512 KB of slow memory at $C00000. An A500 with 512 KB only shows a
+    message that it needs more memory, in English and Danish.
+  - the disk mare-nox-amiga.adf (880 KB, DD). It is the same disk for
+    both machines. The disk holds no ROM; your machine's own ROM is used.
+  - Not tested on a real Amiga yet. The disk was run in the emulator
+    vAmiga, on an A500 and an A1200, with free AROS ROMs. The second
+    floppy drive (DF1) is not tested.
+
+Start
+  Put the disk in DF0 and switch the machine on (or reset it). Stripes
+  on the screen show the files as they arrive. In the emulator the title
+  comes after about 24 seconds on an A500 and about 14 seconds on an
+  A1200. On a real machine the time is not known yet.
+
+Controls
+  - Mouse in port 1. The left button chooses and clicks. The right
+    button gives an order in a war.
+  - The arrow keys move in the menus. Return or Space chooses, and goes
+    on from a page.
+  - Esc goes back, or leaves a war.
+  - The left and right arrow keys change the language or the level in
+    the menus.
+  - The title has How to play, in seven pages.
+
+What this version has
+  - The campaign (18 missions, six for each side, in order) and the free
+    war: the sides, one of eight maps, and the computer's level.
+  - The war with units, orders, groups, fog, the shadow and the goal of
+    each mission; the mission's words in a box; the end boxes.
+  - Tunes and effects through the sound chip (Paula).
+  - English and Danish.
+
+What it does not have yet
+  - Saving. Progress is kept only while the machine is on. Nothing is
+    written to the disk.
+  - Building. The war has no panel for building or making units yet:
+    you choose units and give them orders.
+  - The story's parts, faces and effects are not drawn yet; its
+    pictures and words are.
+
+Licence
+  Mare Nox is MIT or Apache-2.0, as you like.
+
+The project
+  Mare Nox is open source. Its code, rules, documentation and changelog
+  are in the public repository MareNox on GitHub. The release page you
+  took this file from names its address.
+
+--------------------------------------------------------------------------
+
+DANSK
+
+Hvad du skal bruge
+  - en Amiga 1200, eller en Amiga 500 med 1 MB: 512 KB chip-hukommelse og
+    512 KB langsom hukommelse ved $C00000. En A500 med kun 512 KB viser
+    en besked om, at der skal mere hukommelse til, på dansk og engelsk.
+  - disketten mare-nox-amiga.adf (880 KB, DD). Det er samme diskette til
+    begge maskiner. Disketten har ingen ROM; maskinens egen ROM bruges.
+  - Ikke testet på en rigtig Amiga endnu. Disketten er kørt i emulatoren
+    vAmiga, på en A500 og en A1200, med frie AROS-ROM'er. Det andet
+    diskettedrev (DF1) er ikke testet.
+
+Start
+  Læg disketten i DF0, og tænd maskinen (eller nulstil den). Striber på
+  skærmen viser filerne, efterhånden som de kommer ind. I emulatoren
+  kommer titlen efter ca. 24 sekunder på en A500 og ca. 14 sekunder på
+  en A1200. På en rigtig maskine kendes tiden endnu ikke.
+
+Styring
+  - Mus i port 1. Venstre knap vælger og klikker. Højre knap giver en
+    ordre i krigen.
+  - Piletasterne flytter i menuerne. Return eller mellemrum vælger og
+    går videre fra en side.
+  - Esc går tilbage, eller forlader krigen.
+  - Venstre og højre piletast skifter sprog eller niveau i menuerne.
+  - Titlen har Sådan spilles det, på syv sider.
+
+Hvad denne version har
+  - Kampagnen (18 missioner, seks for hver side, i rækkefølge) og den
+    frie krig: siderne, et af otte kort og computerens niveau.
+  - Krigen med enheder, ordrer, grupper, tåge, skyggen og hver missions
+    mål; missionens ord i en boks; slutboksene.
+  - Melodier og lydeffekter gennem lydchippen (Paula).
+  - Engelsk og dansk.
+
+Hvad den endnu ikke har
+  - Gemme. Fremskridt huskes kun, mens maskinen er tændt. Der skrives
+    intet til disketten.
+  - Bygning. Krigen har endnu ingen panel til at bygge bygninger eller
+    lave enheder: du vælger enheder og giver dem ordrer.
+  - Historiens dele, ansigter og effekter tegnes endnu ikke; dens
+    billeder og ord er med.
+
+Licens
+  Mare Nox er MIT eller Apache-2.0, som du vil.
+
+Projektet
+  Mare Nox er open source. Koden, reglerne, dokumentationen og
+  ændringsloggen ligger i det offentlige lager MareNox på GitHub. Siden
+  med udgivelsen, du har hentet denne fil fra, angiver adressen.

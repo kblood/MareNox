@@ -7,9 +7,9 @@ name: PC
 
 on:
   push:
-    paths: ["pc/**", "core/**", "art/**", "rules/**", "tools/**", "scenes/**", "music/**", ".github/workflows/pc.yml"]
+    paths: ["pc/**", "core/**", "art/**", "rules/**", "tools/**", "scenes/**", "music/**", "packages/**", ".github/workflows/pc.yml"]
   pull_request:
-    paths: ["pc/**", "core/**", "art/**", "rules/**", "tools/**", "scenes/**", "music/**", ".github/workflows/pc.yml"]
+    paths: ["pc/**", "core/**", "art/**", "rules/**", "tools/**", "scenes/**", "music/**", "packages/**", ".github/workflows/pc.yml"]
   workflow_dispatch:
 
 permissions:
