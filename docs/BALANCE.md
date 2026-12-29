@@ -1096,3 +1096,47 @@ against normal 53.0 (1001-1016) and 55.5 (901-916). With 128 games a pair, expec
   here (only their docstrings); the sweeps for this round used a 3-worker copy kept outside the repo.
 - FIRSTT is a byte table, so 255 (6.8 minutes) is the longest easy wait possible without widening the type.
 - `python c64/game/test.py`, rich part, normal (history, as measured before 8732b3c): the growth check (30 units beyond the start) failed on HEAD as well as on this round's table. Resolved by commit 8732b3c, which measures growth and pace apart (see above). The seeded 36 units of a crowd no longer count as growth.
+
+## Round 11 (2026-12-29, lane5-core): the rules fixes, made-up people before and after
+
+The rules changed under the same computer: a short of power now runs pads, scraping and the big weapons at half pace
+(`core/work.c`, bit 8), a spark pack that does not fit waits, motes go to the nearest hive, the Deep Hammer's west and north
+lines stop at the shaft, and a power use above 255 counts as a shortage. `python core/test/person.py`, two seeds, 96 games a
+cell. "Before" is dc6757e, "after" is 0be506d; the goal is the one in the table above.
+
+| made-up person | against | before: wins (%) | after: wins (%) | goal |
+|---|---|---|---|---|
+| beginner | easy | 77 of 96 (80) | 78 of 96 (81) | 60-85: met |
+| beginner | normal | 26 of 96 (27) | 25 of 96 (26) | |
+| beginner | hard | 7 of 96 (7) | 7 of 96 (7) | |
+| ordinary | easy | 93 of 96 (97) | 94 of 96 (98) | |
+| ordinary | normal | 62 of 96 (65) | 63 of 96 (66) | 45-65: before met, after missed (65.6 %) |
+| ordinary | hard | 23 of 96 (24) | 24 of 96 (25) | 10-30: met |
+| good | easy | 96 of 96 (100) | 96 of 96 (100) | |
+| good | normal | 83 of 96 (86) | 81 of 96 (84) | |
+| good | hard | 42 of 96 (44) | 38 of 96 (40) | 40-70: before met, after missed (39.6 %) |
+
+Mean war minutes barely move (beginner against easy 7.6 to 7.5; ordinary against normal 9.0 to 9.2; good against hard 8.9 to 8.4).
+The games without a winner: 30 before, 28 after (of 864).
+
+What this says: the power change lifts the normal computer's side a little (good against normal from 86 to 84 is the other way),
+and the two rows that leave their goal are both close to the edge: ordinary against normal at 65.6 % and good against hard at
+39.6 %. Both are the made-up people's rows, not the computer levels; nothing was retuned here. Whether to retune the
+computer (`core/ai.c`) or move the goal is open.
+
+### Checks (2026-12-29, lane5-core)
+
+- `python core/test/run.py`: exit 0 at 0be506d; rules 85 hold on the PC and on the 6502; missions 18 with checksums same;
+  hard beats normal 84 of 100 (at least 60); normal beats easy 98 of 100 (at least 75).
+- `python core/missions.py test`: 17 of 18 at this round. quorum-5 fails ("the play must win with 4 of 5 seeds"): it won 2 of 5
+  after the half-pace power rule (it won 4 of 5 at dc6757e). Not retuned; see the open items.
+- `python c64/game/build.py`: does not link at this round. The program's part below $A000 (the AI state must be visible
+  while ROMH is mapped) is 302 bytes over, and `.late` is 75 bytes over. Measured at dc6757e: the AI state ends at $9FE2,
+  30 bytes under $A000, and `.late` has 4 bytes free. The "1254 bytes free" figure counts memory above the bss and is not
+  usable for code that the AI can see.
+
+### Open items
+
+- quorum-5 needs an owner decision: retune the mission or the rule.
+- The C64 layout needs a decision (more room below $A000, or code moved to a section that is not AI-visible).
+- The made-up person rows above (ordinary against normal, good against hard) are close to their goals.
