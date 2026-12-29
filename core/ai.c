@@ -1,6 +1,6 @@
 /* The computer player: one look at one side every 8 ticks. It builds from a list, keeps its houses
  * making units, answers an alarm and sends waves. It pays as a player pays. Its level sets a few
- * numbers (below). Against a person its first wave waits (FIRSTT: 6 min easy, 4 normal, 2 hard); against a computer it does not.
+ * numbers (below). Against a person its first wave waits (FIRSTT: 6.8 min easy, 3.2 normal, 2 hard); against a computer it does not.
  * Normal and hard also use the side's transport and support units. A big weapon needs a target in sight.
  * Its aim is not fogged in two places, at every level: army() reads the enemy's whole building list (hard prefers the buildings
  * it has seen, but with none in sight it still marches at the first building of the list), and aim_place() puts a turret towards
@@ -45,15 +45,15 @@ static u8 a_level[2];                    /* 0 easy, 1 normal, 2 hard */
 static u8 a_idle[2];                     /* looks since then: who never gets so many goes with fewer */
 static u8 a_hx[2], a_hy[2], a_known[2];  /* its own main building */
 
-/* The levels: easy 0, normal 1, hard 2; the computer's side: Quorum 0, Mandate 1, Remnant 2. An ordinary person wins about 58 %
- * against normal, about 30 % against hard (docs/BALANCE.md, Round 9).
+/* The levels: easy 0, normal 1, hard 2; the computer's side: Quorum 0, Mandate 1, Remnant 2. An ordinary person wins about 53 %
+ * against normal, about 17 % against hard, and a newcomer about 82 % against easy (docs/BALANCE.md, Round 10).
  * PAY and DIG are the computer's alone: a person (a slot no computer plays) always has 8 and 8.
  *   PAY    the sand a load brings home, in eighths (8 pays the whole load), by level and side
  *   DIG    ticks a Remnant digger waits between two grains of sand it digs home (8: a person's pace), by level
  *   MAXW   the largest wave: a wave grows by two while it stays under this, by level
  *   FIRSTW the size of the first wave, by level
- *   FIRSTT the first wave against a person goes no sooner than this many 16 ticks (1.6 s) into the war, by level: easy 6 minutes,
- *          normal 4, hard 2. "A person" is a slot that no computer plays (g_ai, as nox_computer sets it): two computers (the demo,
+ *   FIRSTT the first wave against a person goes no sooner than this many 16 ticks (1.6 s) into the war, by level: easy 6.8 minutes,
+ *          normal 3.2, hard 2. "A person" is a slot that no computer plays (g_ai, as nox_computer sets it): two computers (the demo,
  *          run.py) have no wait, as before the wait was made.
  * Normal's computer also goes at EARLY_F fighters, from EARLY_T on (3 minutes), before its wait is over: the C64's pace (c64/game/test.py rich).
  * Easy looks an eighth as often (ai_tick). The test build (-DNOX_TUNE) sets these with MN_TUNE (person.c, nox_tune). */
@@ -62,11 +62,11 @@ static u8 a_hx[2], a_hy[2], a_known[2];  /* its own main building */
 #else
 #define TAB static const u8
 #endif
-TAB PAY[3][3] = {{3, 3, 3}, {7, 7, 8}, {8, 8, 8}};
-TAB DIG[3] = {21, 8, 8};
+TAB PAY[3][3] = {{2, 2, 2}, {7, 6, 8}, {8, 8, 8}};
+TAB DIG[3] = {26, 8, 8};
 TAB MAXW[3] = {7, 15, 15};
 TAB FIRSTW[3] = {5, 5, 3};
-TAB FIRSTT[3] = {225, 150, 75};
+TAB FIRSTT[3] = {255, 120, 75};
 #define EARLY_F 12                       /* normal: fighters that send the first wave before FIRSTT ... */
 #define EARLY_T 1800                     /* ... from this tick on (3 minutes): never sooner */
 
