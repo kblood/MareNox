@@ -15,22 +15,24 @@
 #define AI_ROM
 #define AI_PLACE static
 #define AI_CALL(name) name
+#define AI_TAB
 #endif
 
 #define END NOX_NONE
-static const u8 PLAN[3][19] = {
+static const u8 AI_TAB PLAN[3][19] = {
     {NOX_B_CORE, NOX_B_HIVE, NOX_B_FOUNDRY, NOX_B_PETALS, NOX_B_THORN, NOX_B_HIVE, NOX_B_PETALS, NOX_B_LATTICE, NOX_B_THORN,
      NOX_B_FOUNDRY, NOX_B_PETALS, NOX_B_THORN, NOX_B_HIVE, NOX_B_PETALS, NOX_B_THORN, NOX_B_PETALS, NOX_B_GLASS, END},
     {NOX_B_LANDING, NOX_B_REFINERY, NOX_B_BARRACKS, NOX_B_PANELS, NOX_B_GATEKEEPER, NOX_B_BAY, NOX_B_PANELS, NOX_B_REFINERY,
      NOX_B_PAD, NOX_B_GATEKEEPER, NOX_B_PANELS, NOX_B_BAY, NOX_B_GATEKEEPER, NOX_B_PANELS, NOX_B_PANELS, NOX_B_DRIVER, END},
     {NOX_B_MINEHEAD, NOX_B_BURROW, NOX_B_NAILER, NOX_B_YARD, NOX_B_KETTLE, NOX_B_NAILER, NOX_B_KETTLE, NOX_B_DEN, NOX_B_NAILER,
      NOX_B_YARD, NOX_B_KETTLE, NOX_B_NAILER, NOX_B_BURROW, NOX_B_NAILER, NOX_B_KETTLE, NOX_B_HAMMER, END}};
-static const u8 SUPPORT[3][5] = {{NOX_B_MAST, NOX_B_LATTICE, NOX_B_GLASS, END, END}, {NOX_B_PAD, NOX_B_DRIVER, END, END, END},
+static const u8 AI_TAB SUPPORT[3][5] = {{NOX_B_MAST, NOX_B_LATTICE, NOX_B_GLASS, END, END}, {NOX_B_PAD, NOX_B_DRIVER, END, END, END},
                                {NOX_B_SHAFT, NOX_B_DEN, NOX_B_SHAFT, NOX_B_HAMMER, NOX_B_SHAFT}};
-static const u8 WEAPON[3] = {NOX_B_GLASS, NOX_B_DRIVER, NOX_B_HAMMER};
-static const u8 POWER[3] = {NOX_B_PETALS, NOX_B_PANELS, NOX_B_KETTLE};
+static const u8 AI_TAB WEAPON[3] = {NOX_B_GLASS, NOX_B_DRIVER, NOX_B_HAMMER};
+static const u8 AI_TAB POWER[3] = {NOX_B_PETALS, NOX_B_PANELS, NOX_B_KETTLE};
+/* The tables plan_next and make_some read: in the cartridge's ROM with the AI code (AI_TAB, ai_rom.h), not in RAM */
 /* how many of a kind it wants, 255: as many as it can pay */
-static const u8 WANT[NOX_NUNITS] = {4, 255, 255, 255, 1, 1, 2, 255, 255, 255, 2, 255, 8, 255, 255, 255, 1, 2};
+static const u8 AI_TAB WANT[NOX_NUNITS] = {4, 255, 255, 255, 1, 1, 2, 255, 255, 255, 2, 255, 8, 255, 255, 255, 1, 2};
 
 #define MAKES(k) ((k) == NOX_B_HIVE || (k) == NOX_B_FOUNDRY || (k) == NOX_B_BARRACKS || (k) == NOX_B_BAY || \
                   (k) == NOX_B_MINEHEAD || (k) == NOX_B_BURROW || (k) == NOX_B_YARD || (k) == NOX_B_DEN)

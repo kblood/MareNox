@@ -4,6 +4,7 @@
 
 #define AI_ROM __attribute__((noinline, section(".ai")))
 #define AI_PLACE
+#define AI_TAB __attribute__((section(".ai.tab")))  /* the tables the AI code reads: in its ROM */
 #define AI_CALL(name) ai_ram_##name
 #define ai_tick ai_tick_rom
 
