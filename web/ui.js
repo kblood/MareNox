@@ -668,6 +668,8 @@ export function createUI(opt) {
     if (e.touches.length === 0) {
       const c = e.changedTouches && e.changedTouches[0];
       finish(c ? local(c.clientX, c.clientY) : (press || mouse || { x: 0, y: 0 }));
+      // the lifted finger is no pointer any more: a last touch near the edge must not keep the view scrolling
+      mouse = null;
     }
   });
   const GROUP_KEYS = /^[1-9]$/;
