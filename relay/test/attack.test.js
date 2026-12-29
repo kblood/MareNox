@@ -61,23 +61,26 @@ function clientFrame(op, fin, payload) {
 }
 
 test('connections that never say anything are capped, and cut in a few seconds', async () => {
-  const relay = createRelay({ logSink: () => {}, tickMs: 50, limits: { HELLO_MS: 1000, PENDING_MAX: 40 } });
+  const relay = createRelay({ logSink: () => {}, tickMs: 50, limits: { HELLO_MS: 3000, PENDING_MAX: 40 } });
   const port = await relay.listen(0);
   const socks = [];
   let closed = 0;
-  for (let i = 0; i < 300; i++) {
-    const s = net.connect(port, '127.0.0.1');
-    s.on('error', () => {});
-    s.on('close', () => closed++);
-    socks.push(s);
+  try {
+    for (let i = 0; i < 300; i++) {
+      const s = net.connect(port, '127.0.0.1');
+      s.on('error', () => {});
+      s.on('close', () => closed++);
+      socks.push(s);
+    }
+    await wait(1000);
+    const open = 300 - closed;
+    assert.ok(open <= 40, 'at most 40 silent connections at once, had ' + open);
+    await wait(3500);
+    assert.equal(300 - closed, 0, 'silent connections are cut after the hello time');
+  } finally {
+    for (const s of socks) s.destroy();
+    await relay.close();
   }
-  await wait(300);
-  const open = 300 - closed;
-  assert.ok(open <= 40, 'at most 40 silent connections at once, had ' + open);
-  await wait(2500);
-  assert.equal(300 - closed, 0, 'silent connections are cut after the hello time');
-  for (const s of socks) s.destroy();
-  await relay.close();
 });
 
 test('a kept order counts what it really takes in memory: 1 MB of small orders ends a room after about 10 000 bundles', () => {
