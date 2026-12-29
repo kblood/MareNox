@@ -119,6 +119,8 @@ MSG = {
     "nothing_up": ("No words are up.", "Ingen tekst står oppe."),
     "hour_up": ("The hour of game time is up (60:00): the game goes no further.", "Timen med spiltid er gået (60:00): spillet går ikke længere."),
     "power_short": ("Too little power: all works slower.", "For lidt strøm: alt går langsommere."),
+    "power_why": ("made {0}{1}; used {2}{3}", "lavet {0}{1}; brugt {2}{3}"),
+    "power_sun": ("solar gives nothing now", "solstrøm giver intet nu"),
     "night": ("Night: rows {0} to {1} are in shadow now: solar power gives nothing there, and everybody sees less.",
               "Nat: rækkerne {0} til {1} er i skygge nu: solstrøm giver intet der, og alle ser mindre."),
     "hidden": ("hidden: no enemy sees it while it stands still", "skjult: ingen fjende ser den, mens den står stille"),
@@ -670,6 +672,31 @@ def goal_progress(lang, mission, rows):
     return f"Ved {spec['place']}: " + ", ".join(parts) + f"; hold {hold_s} af {spec['hold']} s"
 
 
+def power_cause(lang, rows, night):
+    """why the power is short: what the finished buildings of ours make and use, by kind (the stats of tables.h, from the roster),
+    and whether a solar building stands in the shadow now. night is the DK row: first and last dark row, -1 when none"""
+    first, last = int(night[1]), int(night[2])
+    made, used, sunless = {}, {}, False
+    for f in rows:
+        if f[0] != "B" or int(f[6]):                       # only finished buildings
+            continue
+        k, y = int(f[2]), int(f[4])
+        bld = ROSTER["buildings"][BLD_ID[k]]
+        p = int(bld.get("power", 0))
+        if p < 0:
+            used[k] = used.get(k, 0) - p
+        elif bld.get("solar") and first >= 0 and first <= y <= last:
+            sunless = True
+        elif p > 0:
+            made[k] = made.get(k, 0) + p
+
+    def parts(d):
+        return ", ".join(f"{name_of(k, True, lang)} {v}" for k, v in sorted(d.items()))
+    text = tx(lang, MSG, "power_why", sum(made.values()), f" ({parts(made)})" if made else "",
+              sum(used.values()), f": {parts(used)}" if used else "")
+    return text + ("; " + pick(lang, MSG["power_sun"]) if sunless else "")
+
+
 def render_status(lang, rows, mission, start):
     v = next(f for f in rows if f[0] == "V")
     tick, sand, he, made, used, front, limit, winner, me, them, words = (int(x) for x in v[1:12])
@@ -679,9 +706,10 @@ def render_status(lang, rows, mission, start):
     else:
         out.append(tx(lang, MSG, "clock_none", fmt_clock(tick)))
     out.append(tx(lang, MSG, "power", sand, he // 1, made, used))
+    night = next(f for f in rows if f[0] == "DK")
     if used > made:
         out.append(pick(lang, MSG["power_short"]))
-    night = next(f for f in rows if f[0] == "DK")
+        out.append("  " + power_cause(lang, rows, night))
     if int(night[1]) >= 0:
         out.append(tx(lang, MSG, "night", int(night[1]), int(night[2])))
     task = mission_task(lang, mission)

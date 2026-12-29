@@ -197,6 +197,15 @@ def test_texts():
     check("The hour of game time is up (60:00)" in text, "a wait that reaches the hour says so", text)
     ev = PC.event_text("en", "E 3 100 KILL U -1 255 4 5".split(), None)
     check(ev == "You destroyed an enemy unit at 4,5.", "a hidden enemy killed is not named", ev)
+    # the power cause: finished buildings only; a solar building in the shadow makes nothing
+    def b_row(i, kind, y, left=0):
+        return ["B", str(i), str(PC.BLD_IDX[kind]), "4", str(y), "100", str(left), "0", "0", "0", "0"]
+    rows = [b_row(0, "core", 26), b_row(1, "glass", 10), b_row(2, "petals", 31), b_row(3, "hive", 20, left=5)]
+    text = PC.power_cause("en", rows, ["DK", "30", "31"])
+    check(text.startswith("made 20 (") and "used 30: " in text and text.endswith("; solar gives nothing now"),
+          "the power cause counts finished buildings and names the shadow", text)
+    text = PC.power_cause("en", rows, ["DK", "-1", "-1"])
+    check(text.startswith("made 44 (") and "solar" not in text, "the power cause has no solar line without a shadow", text)
 
 
 def main():
