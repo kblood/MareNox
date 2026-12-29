@@ -26,9 +26,9 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
 
 ## Memory
 - The core is static: about 13 KB of state (see `core/README.md`), code and data in the EXE. The DOS/32A start-up takes what DPMI gives.
-- `MARENOX.DAT` is read whole into memory by `pak_start` (601 936 bytes in the build of 2026-12-28: 67 files). The pictures and the tunes are in it.
+- `MARENOX.DAT` is read whole into memory by `pak_start` (601 936 bytes in the build of 2026-12-28: 67 files; the CI run below had 608 840 bytes, another build). The pictures and the tunes are in it. The size of the current build is what `pc/pack.py` writes now; it has not been measured for this text.
 - The figures of `MARENOX.MAP` (Watcom map, CI run 52228284581, the whole game): code `_TEXT` 112 095 bytes; `DGROUP` 861 104 bytes
-  (`_BSS` 748 486, constants about 45 KB, stack 65 536). With the data file (608 840 bytes) that is about 1.6 MB, plus the DOS/32A
+  (`_BSS` 748 486, constants about 45 KB, stack 65 536). With the data file of that run (608 840 bytes) that is about 1.6 MB, plus the DOS/32A
   runtime. So the plan of at most 4 MB holds on paper. It has not been measured while the program runs, neither in DOSBox-X nor on a 486.
 - `dos/built/bench*.exe` sizes (Watcom, 2026-12-28, this PC): bench0 79 444 bytes, bench1 79 436, bench2 75 248 (with the timing wrapper and the DOS C library).
 
@@ -56,7 +56,7 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
 - **Memory and locks**: static arrays only (the only allocation is `pak_start`'s, as in `base.c`). DOS/32A does not page: linear addresses are physical,
   so VGA and the DMA buffer need no DPMI locking. The interrupt code touches the program's own data only and calls `snd_mix`, which uses the stack the
   program has; nothing in it calls DOS.
-- **Exit**: `atexit` puts back everything (sound card reset and its interrupt masks, keyboard, timer, mode 3). `plat_end` is safe to call twice.
+- **Exit**: `atexit` puts back everything (sound card reset and its interrupt masks, keyboard, timer, mouse pointer and range, mode 3). `plat_end` is safe to call twice.
 - **Options**: `-mute`; `-script FILE` (pc/head.c's script line for line; the pictures are read from video memory and written as PNG with the same
   encoder as `head.c`; the clock is fake, 20 ms a picture; no timer, keyboard or mouse interrupts); `-bench N` (N pictures without the retrace wait,
   then `dos bench pictures N ms T a picture X.Y ms`; the time covers the program's drawing too, and runs on the real clock).
@@ -78,7 +78,9 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
   Artifacts: the EXE, the zip, the map, the TXT logs, the pictures.
 
 ## MiSTer ao486: the zip
-`dos/built/marenox-dos.zip` holds `MARENOX.EXE`, `MARENOX.DAT` and `README.TXT` (8.3 names). A zip is enough (no image is made):
+`dos/built/marenox-dos.zip` holds `MARENOX.EXE`, `MARENOX.DAT` and `README.TXT` (8.3 names), and four licence texts in `licences/`:
+`OPEN-WATCOM-LICENSE.txt`, `DOS32A-LICENSE.txt`, `LICENSE-MIT`, `LICENSE-APACHE`. Those four names are longer than 8.3: a DOS unzip cannot store them as they are,
+so on a DOS machine they may be skipped or renamed; the texts are the repository's own licences and those of Open Watcom and DOS/32A (see Licences above). A zip is enough (no image is made):
 1. Unzip it into a folder of the MiSTer's SD card that the ao486 core can use as a hard disk image: copy the files into a FAT image of 64 MB or more
    (`mkfs.fat`, `mcopy -i image.img MARENOX.* ::`), or into a DOS boot disk made with FreeDOS, whichever the core's manual names.
 2. Boot the core, `cd` to the folder, run `MARENOX`. Use `MARENOX -bench 300` to time a picture on the real 486 (see below).
