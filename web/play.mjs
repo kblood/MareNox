@@ -522,17 +522,17 @@ if (await tapEl(page.locator('.mn-cancel'))) {
   if (left == null) ok('touch: Cancel lets go of the building to place'); else miss('touch: Cancel did not let go (placing ' + left + ')');
 }
 
-// a phone held up (390 x 844): the groups row shows; at 360 x 640 it is left out
+// the panel at the side (844 x 390): the groups row shows; a phone held up (390 x 844, 360 x 640) leaves it out
+await page.setViewportSize({ width: 844, height: 390 });
+await page.waitForTimeout(500);
+await shot('22-touch-side-844x390');
+const g2Side = await page.locator('.mn-group').nth(1).isVisible().catch(() => false);
+if (g2Side) ok('touch: the groups row shows at 844 x 390'); else miss('touch: the groups row is not shown at 844 x 390');
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(500);
-await shot('22-touch-phone-390x844');
-const g2Shown = await page.locator('.mn-group').nth(1).isVisible().catch(() => false);
-if (g2Shown) ok('touch: the groups row shows at 390 x 844'); else miss('touch: the groups row is not shown at 390 x 844');
-await page.setViewportSize({ width: 360, height: 640 });
-await page.waitForTimeout(500);
-await shot('23-touch-phone-360x640');
-const g2Small = await page.locator('.mn-group').nth(1).isVisible().catch(() => false);
-if (!g2Small) ok('touch: the groups row is left out at 360 x 640'); else miss('touch: the groups row shows at 360 x 640');
+await shot('23-touch-phone-390x844');
+const g2Held = await page.locator('.mn-group').nth(1).isVisible().catch(() => false);
+if (!g2Held) ok('touch: the groups row is left out at 390 x 844'); else miss('touch: the groups row shows at 390 x 844');
 
 await page.close();
 await context.close();

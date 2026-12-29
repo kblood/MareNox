@@ -43,7 +43,8 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
 .mn-msg { border-left: 2px solid #d07a1a; padding-left: 4px; }
 .mn-tools { display: flex; gap: 6px; }
 .mn-tools .mn-btn { justify-content: center; text-align: center; }
-/* the chosen units' row (Attack, Stop, Clear) and the groups 1 2 3 on a touch screen: three equal buttons in a row */
+/* the chosen units' row (Attack, Stop, Clear) and the groups 1 2 3 on a touch screen: three equal buttons in a row.
+   A phone held up has no room for the groups row beside two whole build rows (the layout check), so it is left out there. */
 .mn-orders, .mn-groups { display: flex; gap: 6px; }
 .mn-orders .mn-btn, .mn-groups .mn-btn { flex: 1 1 0; width: auto; justify-content: center; text-align: center; }
 .mn-groups .mn-btn { user-select: none; -webkit-touch-callout: none; }
@@ -55,8 +56,8 @@ export const UI_CSS = `/* The panel of the web game. Colours are from art/palett
 @media (pointer: coarse) {
   .mn-btn { min-height: 44px; }                   /* a touch screen: the buttons are 44 px high */
 }
-@media (pointer: coarse) and (min-height: 720px), (pointer: coarse) and (min-width: 721px) {
-  .mn-groups { display: flex; }                   /* a phone held up (390 x 844) or on its side (844 x 390): the groups row */
+@media (pointer: coarse) and (min-width: 721px) {
+  .mn-groups { display: flex; }                   /* a touch screen with the panel at the side (844 x 390, a tablet): the groups row */
 }
 @media (min-width: 1600px) {
   .mn-panel { flex-basis: 360px; font-size: 16px; }

@@ -737,7 +737,7 @@ export function createUI(opt) {
   oClear.addEventListener('click', clearChoice);
   [oAttack, oStop, oClear].forEach((b) => orders.appendChild(b));
   orders.style.display = 'none';
-  // the groups 1 2 3 for a touch screen (ui.css shows the row only where there is room): a tap calls the group, a hold stores the chosen units
+  // the groups 1 2 3 for a touch screen with the panel at the side (ui.css shows the row there): a tap calls the group, a hold stores the chosen units
   const groups = el('div', 'mn-groups');
   const groupBtns = [1, 2, 3].map((d) => {
     const b = el('button', 'mn-btn mn-group', String(d));

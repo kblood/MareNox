@@ -387,8 +387,8 @@ test('a second finger while a box is drawn removes the box', () => {
   assert.equal(env.ui.selected.size, 0, 'and the lift selects nothing');
 });
 
-test('the groups row is shown only on a touch screen with room: 390 x 844 and 844 x 390, not 360 x 640', () => {
-  assert.match(cssText, /@media \(pointer: coarse\) and \(min-height: 720px\), \(pointer: coarse\) and \(min-width: 721px\) \{\s*\.mn-groups \{ display: flex; \}/);
+test('the groups row is shown only on a touch screen with the panel at the side (not a phone held up, 390 x 844 or 360 x 640)', () => {
+  assert.match(cssText, /@media \(pointer: coarse\) and \(min-width: 721px\) \{\s*\.mn-groups \{ display: flex; \}/);
   assert.match(cssText, /\.mn-groups \{ display: none; \}/);
 });
 
