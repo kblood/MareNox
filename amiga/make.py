@@ -349,7 +349,7 @@ def build_program_parts(name, sources, defines, machine, two):
     return (data, file_size, memory, MACHINES[machine], MACHINES[machine], 0), None
 
 
-def make_adf(name, sources, defines, files=(), two=False):
+def make_adf(name, sources, defines, files=(), two=False, saving=False):
     """One disk for both machines: name.adf. The layout is disk/layout.py: the boot block and the directory first, then the
     parts of the programs (the A500's chip part and slow part, then the A1200's: the boot block's table has one entry for
     each), then the files (layout.pack_file's tuples), each at a multiple of 512 bytes.
@@ -382,8 +382,9 @@ def make_adf(name, sources, defines, files=(), two=False):
         message = position
         images.append(LAST_PARTS[name + "-a500"]["message"].ljust(MESSAGE, b"\0"))
         position += MESSAGE
-    if position > layout.DISK:
-        sys.exit("the disk is too full: %d bytes, the disk has %d" % (position, layout.DISK))
+    limit = layout.SAVE_TRACK * layout.TRACK if saving else layout.DISK
+    if position > limit:
+        sys.exit("the disk is too full: %d bytes, %d before the reserved area" % (position, limit))
     disk = bytearray(layout.DISK)
     disk[0:layout.BOOT] = build_boot(entries, message)
     disk[layout.BOOT:layout.BOOT + layout.DIRECTORY] = layout.directory(placed)
@@ -391,6 +392,8 @@ def make_adf(name, sources, defines, files=(), two=False):
     for part in images:
         disk[at:at + len(part)] = part
         at += len(part)
+    if saving:
+        layout.init_save_track(disk)
     DISK_USED["used"] = position
     adf = OUT / (name + ".adf")
     adf.write_bytes(bytes(disk))

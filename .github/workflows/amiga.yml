@@ -107,8 +107,10 @@ jobs:
           gcc -std=c89 -Wall -Wextra -pedantic -Werror -fsanitize=address,undefined -o work/floppy_test ../floppy.c floppy_test.c
           gcc -std=c89 -Wall -Wextra -pedantic -Werror -fsanitize=address,undefined -o work/loader_test ../floppy.c ../loader.c ../unpack.c loader_test.c
           gcc -std=c89 -Wall -Wextra -pedantic -Werror -fsanitize=address,undefined -o work/unpack_test ../unpack.c unpack_test.c
+          gcc -std=c89 -Wall -Wextra -pedantic -Werror -O2 -fsanitize=address,undefined -o work/save_test ../save.c ../floppy.c save_test.c
           ./work/floppy_test work/disk.mfm work/disk.adf
           ./work/loader_test work
+          ./work/save_test
           python3 -c "import sys; sys.path.insert(0, '..'); import lz; open('work/u.bin','wb').write(bytes(i*i % 251 for i in range(30000))); open('work/u.pk','wb').write(lz.pack(bytes(i*i % 251 for i in range(30000))))"
           ./work/unpack_test work/u.pk work/u.bin 30000
           python3 unpack_random.py

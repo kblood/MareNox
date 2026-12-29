@@ -21,6 +21,8 @@ SECTORS = 11
 TRACK = SECTORS * SECTOR           # 5632 bytes of data a track
 TRACKS = 160
 DISK = TRACKS * TRACK              # 901120
+SAVE_TRACK = TRACKS - 1            # see save.h
+SAVE_MARK = b"MARE NOX SAVE 1"
 BOOT = 1024
 DIRECTORY = 4096                   # 127 files; the loader reads it from byte 1024 (sectors 2 to 9 of track 0)
 MAGIC = b"MNX1"
@@ -28,6 +30,12 @@ NAME_LEN = 16                      # at most 15 characters and a zero byte
 ENTRY = 32
 MAX_FILES = (DIRECTORY - 8) // ENTRY
 STORED, PACKED = 0, 1
+
+
+def init_save_track(disk):
+    for sector in (0, 5):
+        at = SAVE_TRACK * TRACK + sector * SECTOR
+        disk[at:at + len(SAVE_MARK)] = SAVE_MARK
 
 
 def round_up(n):

@@ -1,9 +1,10 @@
 /* The PC's test of the saved progress (amiga/disk/save.c). Every check prints nothing when it passes; the last line says how
    many checks ran and how many failed. Run: clang -std=c89 -Wall -Wextra -pedantic -Werror -fsanitize=address,undefined
-   -o save_test ../save.c save_test.c, then ./save_test. Plain C89. */
+   -o save_test ../save.c ../floppy.c save_test.c, then ./save_test. Plain C89. */
 #include <stdio.h>
 #include <string.h>
 #include "../save.h"
+#include "../floppy.h"
 
 static int checks, failed;
 
@@ -203,6 +204,69 @@ static void test_range_checks(void)
     CHECK(save_unpack(s, &got, &n) == 0, "a copy with a won byte of 2 is rejected even with its checksum right");
 }
 
+static void test_wrap(void)
+{
+    SaveData a, b, d;
+    unsigned long count;
+    int slot;
+    unsigned char first[SAVE_SECTOR], second[SAVE_SECTOR];
+    random_record(&a);
+    random_record(&b);
+    save_pack(&a, 0xFFFFFFFFUL, first);
+    save_pack(&b, 1, second);
+    CHECK(save_pick(first, second, &d, &count, &slot) && count == 1 && slot == 1 && same_record(&d, &b),
+          "counter 1 is newer after wrap");
+    CHECK(save_target(first, second) == 0, "write over the pre-wrap copy next");
+}
+
+/* Apply each possible prefix of the new physical write to a track with a good old copy. The emulator's DD track is
+   6334 words long. Real drives can also have a slightly different circumference and splice position. */
+static void test_track_cut(int target, unsigned int circumference, int drift)
+{
+    static unsigned short encoded[NOX_WRITE_WORDS], disk[NOX_RAW_BYTES / 2];
+    static unsigned char raw[NOX_RAW_BYTES], data[NOX_TRACK_BYTES], back[NOX_TRACK_BYTES];
+    unsigned char got[NOX_SECTORS];
+    SaveData before, after, d;
+    unsigned long count;
+    unsigned int cut, i;
+    int slot, bad = 0;
+    int origin = (target ? NOX_WRITE_SPLIT : 0) + drift;
+    unsigned char *a = data + SAVE_FIRST * SAVE_SECTOR, *b = data + SAVE_SECOND * SAVE_SECTOR;
+    unsigned char *old = target ? a : b, *next = target ? b : a;
+    random_record(&before);
+    random_record(&after);
+    memset(data, 0, sizeof data);
+    memcpy(data + SAVE_MARK_FIRST * SAVE_SECTOR, SAVE_MARK, sizeof SAVE_MARK);
+    memcpy(data + SAVE_MARK_SECOND * SAVE_SECTOR, SAVE_MARK, sizeof SAVE_MARK);
+    save_pack(&before, 10, old);
+    nox_floppy_encode(encoded, SAVE_TRACK, data, !target);
+    for (i = 0; i < circumference; i++)
+        disk[i] = 0xAAAA;
+    for (i = 0; i < NOX_WRITE_WORDS; i++)
+        disk[(i + (target ? 0 : NOX_WRITE_SPLIT)) % circumference] = encoded[i];
+    save_pack(&after, 11, next);
+    nox_floppy_encode(encoded, SAVE_TRACK, data, target);
+    for (cut = 0; cut <= NOX_WRITE_WORDS; cut++) {
+        for (i = 0; i < NOX_RAW_BYTES / 2; i++) {
+            unsigned short w = disk[i % circumference];
+            raw[2 * i] = (unsigned char)(w >> 8);
+            raw[2 * i + 1] = (unsigned char)w;
+        }
+        memset(got, 0, sizeof got);
+        memset(back + SAVE_FIRST * SAVE_SECTOR, 0, SAVE_SECTOR);
+        memset(back + SAVE_SECOND * SAVE_SECTOR, 0, SAVE_SECTOR);
+        nox_floppy_decode(raw, SAVE_TRACK, back, got);
+        if (!save_pick(back + SAVE_FIRST * SAVE_SECTOR, back + SAVE_SECOND * SAVE_SECTOR, &d, &count, &slot) ||
+            !((count == 10 && same_record(&d, &before)) || (count == 11 && same_record(&d, &after))))
+            bad++;
+        if (cut < NOX_WRITE_WORDS)
+            disk[(cut + origin + circumference) % circumference] = encoded[cut];
+    }
+    CHECK(bad == 0, "cut at any MFM word preserves the old or the complete new record");
+    CHECK(count == 11 && slot == target, "whole write makes the new copy current");
+    CHECK(memcmp(data, back, sizeof data) == 0, "whole track reads back byte for byte");
+}
+
 int main(void)
 {
     test_round_trip();
@@ -213,6 +277,11 @@ int main(void)
     test_cut_write();
     test_bit_flips();
     test_range_checks();
+    test_wrap();
+    test_track_cut(0, 6250, 0);
+    test_track_cut(1, 6250, 0);
+    test_track_cut(0, 6334, -30);
+    test_track_cut(1, 6334, 30);
     printf("save test: %d checks, %d failed\n", checks, failed);
     return failed ? 1 : 0;
 }

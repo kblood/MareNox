@@ -21,6 +21,12 @@ static unsigned char track_data[NOX_TRACK_BYTES];
 static unsigned char dir_data[DIR_SIZE];
 static int dir_ok;
 
+unsigned char *nox_load_scratch(void)
+{
+    cached_track = 0xFFFFFFFFUL;
+    return track_data;
+}
+
 void nox_load_use(nox_track_reader r)
 {
     reader = r;

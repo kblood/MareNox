@@ -99,13 +99,19 @@ int save_unpack(const unsigned char *sector, SaveData *d, unsigned long *counter
     return 1;
 }
 
+/* Compare serial numbers across a wrap. The two good copies are normally one write apart. */
+static int newer_or_equal(unsigned long a, unsigned long b)
+{
+    return ((a - b) & 0xFFFFFFFFUL) < 0x80000000UL;
+}
+
 int save_pick(const unsigned char *a, const unsigned char *b, SaveData *d, unsigned long *counter, int *slot)
 {
     SaveData da, db;
     unsigned long na = 0, nb = 0;
     int ok_a = save_unpack(a, &da, &na);
     int ok_b = save_unpack(b, &db, &nb);
-    if (ok_a && (!ok_b || na >= nb)) {
+    if (ok_a && (!ok_b || newer_or_equal(na, nb))) {
         copy_record(d, &da);
         *counter = na;
         *slot = 0;
@@ -133,5 +139,5 @@ int save_target(const unsigned char *a, const unsigned char *b)
         return 0;
     if (!ok_b)
         return 1;
-    return na < nb ? 0 : 1;
+    return newer_or_equal(na, nb) ? 1 : 0;
 }
