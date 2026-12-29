@@ -181,6 +181,15 @@ static void keys(void)
     int k;
     while ((k = in_key()) >= 0) {
         int c = panel_code(k);
+        if (k == KEY_SPACE && war_alarm_look()) {        /* Space: the window goes to the alarm */
+            picture_changed();
+            continue;
+        }
+        if (c == 't') {                                  /* T: the words of the mission again */
+            war_say_again();
+            continue;
+        }
+        war_say_close();                                 /* any other key takes the say box away */
         if (k == KEY_ESC) {
             if (pnl_has_choice()) {
                 pnl_key(PNL_KEY_ESC, 0);
@@ -239,6 +248,7 @@ void hand_frame(void)
     /* every edge of the picture, in the order it happened: two clicks in one picture are two clicks */
     while (in_event(&kind, &x, &y)) {
         if (kind == IN_LEFT_DOWN) {
+            war_say_close();                             /* a click takes the say box away */
             told[TELL_PRESS] = told[TELL_PRESS] + 1;
             press_on = 1;
             press_x = x;
@@ -250,6 +260,7 @@ void hand_frame(void)
                 left_up(x, y);
             }
         } else if (kind == IN_RIGHT_DOWN) {
+            war_say_close();
             right_click(x, y);
         }
     }

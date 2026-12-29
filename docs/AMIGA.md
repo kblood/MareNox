@@ -19,8 +19,8 @@ entry gives its disk offset, padded length, RAM size, address, the address its p
 
 | Machine | Chip data | Code, constants, BSS and stack | File buffers |
 | --- | --- | --- | --- |
-| A500 | `$040000` | `$C50000` | `$C10000–$C4FFFF` |
-| A1200 | `$100000` | `$130000` | `$160000–$19FFFF` |
+| A500 | `$040000` | `$C50000` | `$C10000â€“$C4FFFF` |
+| A1200 | `$100000` | `$130000` | `$160000â€“$19FFFF` |
 
 Both parts are packed on the disk (`disk/lz.py`, as the files are): 241 KB become 133 KB for each machine, so the start reads
 less. The boot block reserves the chip region with Exec, reads the packed chip part with trackdisk so that it ends just behind
@@ -39,7 +39,7 @@ two-part linker script as the player disk. The bench writes its results in told 
 
 ## The disk: `mare-nox-amiga.adf` (`amiga/disk/`, `amiga/make.py game`)
 One file for both machines, 880 KB, DD. `layout.py` says where everything is; `make.py` writes it.
-- **Track 0** has the boot block in bytes 0–1023 and the directory in bytes 1024–5119. The directory begins with `MNX1`
+- **Track 0** has the boot block in bytes 0â€“1023 and the directory in bytes 1024â€“5119. The directory begins with `MNX1`
   and a four-byte count. Each of up to 127 file entries holds a 16-byte name, disk offset, packed size, unpacked size and
   method (0 stored, 1 packed).
 - The A500's two parts come first, then the A1200's two parts, then the files. Each starts on a 512-byte boundary.
@@ -213,12 +213,28 @@ orders as the profile disks without reading the timer around each part of the re
   sides, six missions each (won ones marked, the next one open after a win), each mission: its story, the task and goal pages, the war
   (`core/mission.c`), the win or the defeat, the win's story; the last one of a side plays its end. Free war: the sides, the
   map, the computer's level, Start. Esc leaves a war (nothing counted).
+- **The war's boxes and lines** (`game/war.c`, `game/box.c`, `game/panel.c`, `game/campaign.c`, `game/mission_blob.c`): the goal
+  is the top line of the message area and the goal's places are green frames on the map and green dots on the minimap (a place
+  to keep is red). The mission's say words come in a box (T gives them again; a click or a key closes it). An attack from a side
+  gives "Attack from <dir>!", a blinking red dot on the map, and Space looks at it. Power short, night, queue full and sand
+  lines are on the message area. Esc asks "Leave the war?" (Go on is the first choice). A war ends in a box with Victory or
+  Defeat, the time, the units made and lost, the reason (a lost one), and Next, Try again, To missions or Go on. A free war
+  gives its tips for two minutes (the first free war only). Shots that hit and blasts flash the tile (at most six at a time).
+  Words come from `pc/words.toml` only. Not yet: the save row of the leave box, the building steps, the won mission's say.
 - **Progress** is kept while the machine is on. It is not written to a disk yet.
 - **The story** (`game/scene.c`): pictures, words, waits, the choices and the music call; the parts, faces and effects are not drawn.
-- **Sound**: `game/sfx.c` has the three calls (tune, effect, frame) and no sound yet; the tunes are named at their places
+- **Sound**: `game/sfx.c` has the three calls (tune, effect, frame); the tunes are named at their places
   (`title`, `briefing`, `calm`, `battle`, `victory`, `defeat`).
+- **The start** (run 52422668554, from power on): the program is read, unpacked and running at 20.6 s on the A500 with 1 MB and
+  11.2 s on the A1200; the title stands at 23.8 s and 13.7 s. The goal is 25 s; `TITLE_LIMIT` in `make.py` fails a slower start.
+  The first read of the disk comes at 10.2 s on that A500 (its older AROS ROM), 5.9 s with the newer AROS and 3.0 s on the
+  A1200: that part is the ROM's. What made it slow before: a delay loop that was 13 times too long, tracks read twice, the
+  screen cleared twice by bytes, half a second for a motor that ran already, and a part that began within a track: the older
+  AROS then takes 0.7 s for each track of the read, not 0.32 s, so `make_adf` lets each part begin a track.
 - **Loading** shows stripes as the title files arrive. The first mission loads the scene table, and the scene player
   reads pictures as it needs them.
+- **The boxes test** (`make.py warui`, `warui.orders`, `campaign-test.adf`): the say box, the leave box, and the end boxes of a loss
+  and a win, in English and Danish (F1 is the test's loss, F2 its win, both with their end box).
 - **CI** writes the screen state to told word 60, the language to 61 and the disk busy flag to 62. The campaign test waits
   for the screens and pages to be ready before it sends keys. Help wins the war only on the campaign test disk. The 512 KB
   check waits for the memory message's own told state. It uses a test-only bootstrap ROM that reads the player disk

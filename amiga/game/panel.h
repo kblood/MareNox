@@ -176,6 +176,13 @@ void pnl_time_left(long ticks);
    60 ticks (the core's ticks). */
 void pnl_msg_word(int id);
 void pnl_msg(const nox_u8 *s, int n);
+/* The goal of the mission: kept on the top line of the message area (40 letters at most; n 0 for none). */
+void pnl_goal(const nox_u8 *s, int n);
+
+/* A free war's tips (the first free war only, for its first two minutes): pnl_tip(1) starts them, pnl_tip_tick is called on
+   each tick of the war. */
+void pnl_tip(int on);
+void pnl_tip_tick(void);
 
 /* Chosen things, for the test and the view. */
 int pnl_chosen_count(void);

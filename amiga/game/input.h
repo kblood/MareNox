@@ -15,6 +15,7 @@
 #define KEY_RIGHT 0x4E
 #define KEY_LEFT 0x4F
 #define KEY_F1 0x50
+#define KEY_F2 0x51
 #define KEY_HELP 0x5F
 
 /* The pointer and the buttons start in the middle of the screen. */

@@ -113,6 +113,17 @@ static void dump(const char *name)
     fclose(f);
 }
 
+/* the words of a plane that are not 0 (the dots of the rows that a test looks at) */
+static int words_set(const nox_u16 *w, int n)
+{
+    int i, k = 0;
+    for (i = 0; i < n; i++)
+        if (w[i]) k++;
+    return k;
+}
+
+static nox_u16 goal_snap[PNL_PLANES][2 * PNL_ROW_WORDS * 8];   /* the message area's rows as the goal test saw them */
+
 static void draw(void)
 {
     mm_frame(&cv, 0, MM_DOTS, 0, 0);
@@ -263,6 +274,25 @@ static int play(int side, int lang, const struct pnl_setup *s)
     }
     sprintf(name, "%s-%s-0-build", SIDE_NAME[side], lang ? "da" : "en");
     dump(name);
+    /* the goal: the top line of the message area; the message line moves down under it */
+    {
+        int gn = 0, i, ink = 0, changed = 0;
+        const nox_u8 *gs = word_fn(AW_SAND, lang, &gn);
+        pnl_goal(0, 0);
+        draw();
+        for (i = 0; i < PNL_PLANES; i++)
+            memcpy(goal_snap[i], planes[i] + PNL_MSG_Y * PNL_ROW_WORDS, sizeof goal_snap[i]);
+        pnl_goal(gs, gn);
+        draw();
+        for (i = 0; i < PNL_PLANES; i++) {
+            if (memcmp(goal_snap[i], planes[i] + PNL_MSG_Y * PNL_ROW_WORDS, sizeof goal_snap[i])) changed = 1;
+            ink += words_set(planes[i] + (PNL_MSG_Y + 8) * PNL_ROW_WORDS, 8 * PNL_ROW_WORDS);
+        }
+        check(changed, "the goal is drawn on the top line of the message area");
+        check(ink > 0, "the message line is drawn under the goal");
+        pnl_goal(0, 0);
+        draw();
+    }
     /* 1. a power building: placed on the map, the core takes its sand */
     kind_ok = click_tab(PNL_TAB_BUILD);
     check(kind_ok, "BUILD tab clicked");

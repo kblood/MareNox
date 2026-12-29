@@ -16,6 +16,7 @@ static int hold;                         /* 1 while a group of loads runs (dk_ho
 void dk_start(void)
 {
     nox_load_use(nox_floppy_track);
+    nox_floppy_spinning();
     data_next = (nox_u8 *)DATA_BASE;
     data_left = DATA_ROOM;
 }
