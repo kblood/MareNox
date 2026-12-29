@@ -116,6 +116,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ needs.pick.outputs.sha }}   # the CHANGELOG section, the READMEs and the checks come from the picked commit
       - name: The version and its notes from CHANGELOG.md
         run: |
           set -euo pipefail
@@ -262,7 +263,7 @@ jobs:
             echo ""
             echo "---"
             echo ""
-            echo "Built from commit \`$SHA\` of main. Runs: pc.yml $PC, dos.yml $DOS, c64.yml $C64, web.yml $WEB, amiga.yml ${AMIGA:-none (no Amiga disk)}."
+            echo "Built from commit \`$SHA\` of main: the files, the player READMEs in them and these notes all come from that commit. Runs: pc.yml $PC, dos.yml $DOS, c64.yml $C64, web.yml $WEB, amiga.yml ${AMIGA:-none (no Amiga disk)}."
             echo ""
             echo "SHA256SUMS.txt lists the checksum of every file."
           } > "$O/RELEASE_NOTES.md"

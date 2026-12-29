@@ -35,7 +35,8 @@ commit the release workflow runs on (main), which is why `tools/check_release_te
 
 ## Running it
 1. Put the version's section in `CHANGELOG.md` on main: a line `## 0.1.0` and the text under it. Its READMEs are in
-   `packages/` and `dos/README.TXT`; `python tools/check_release_texts.py 0.1.0` checks them.
+   `packages/` and `dos/README.TXT`; `python tools/check_release_texts.py 0.1.0` checks them. The run reads the section
+   and the READMEs from the picked commit, the same commit as the files, so they must be on main before its runs.
 2. Actions, Release, Run workflow. Enter the version (like `0.1.0`), and `publish` = **no**.
 3. The run checks every file and uploads one artifact, `mare-nox-VERSION`, with the files, `SHA256SUMS.txt` and the notes.
    Download it and check it by hand: sizes, that the zips open, that `sha256sum -c SHA256SUMS.txt` is OK.

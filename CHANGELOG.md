@@ -12,7 +12,8 @@ web. This is the first release. Not every version has everything; the table at t
 
 ### The three sides
 - **The Quorum** (Danish: Kvorum) - many and near each other. Its motes fly to a field you give the hive; a signal from
-  its masts keeps the army at full pace, and its units hit harder when they stand together. Its weak spot is the masts.
+  its cores (10 tiles), masts (8) and relays (6) keeps the army at full pace, and its units hit harder when they stand
+  together. Its weak spot is the masts.
 - **The Mandate** (Danish: Mandatet) - few, and worth keeping. Its haulers carry more sand and are slow and strong; a crew
   gets out of a lost vehicle and can be brought home. Every loss hurts.
 - **The Remnant** (Danish: De Efterladte) - from below. Its borers dig in and bring sand home under the ground; its shafts
@@ -22,15 +23,17 @@ Each side has its own big weapon, dear and seen by the enemy when it is ready. I
 
 ### Missions and war
 - **The campaign: 18 missions.** Six for each side, in order. A mission stays locked until the one before it is won.
-  Every mission says in one sentence what it wants: destroy the buildings, hold a place, get somebody out, or last
-  until the shadow has passed a number of times.
+  Every mission says in one sentence what it wants. Its win is a list of conditions that must all hold, for example:
+  things destroyed, a unit brought to a place, an area cleared of enemy units, houses built, helium banked, the enemy
+  without houses or fighters, or a time that must pass. A mission is lost on a time limit or when a thing it needs is gone.
 - **The free war.** Choose your side, the side against you, one of eight maps, and the computer's level (easy, normal
-  or hard). On Windows, Linux and DOS you can also watch two computers play each other.
+  or hard). On Windows, Linux, DOS and the web you can also watch two computers play each other.
 - **The shadow.** A band of night moves over the map from south to north. Solar power stops in it, everybody sees less,
   and the Quorum's units reload faster. Plan for it.
 - **Saves.** On Windows, Linux and DOS: three save places by hand, and one that the game writes itself every 2 minutes
   in a war and when the window closes. Each save records the side, the mission or free war, and the time. A damaged save
-  is refused with a message. The Commodore 64 keeps one saved war on its cartridge; the Amiga does not save yet.
+  is refused with a message. The web version saves in the browser's own storage for its page. The Commodore 64 keeps
+  saved wars on its cartridge; the Amiga does not save yet.
 
 ### Story, films, music and language
 - **The story** comes between the missions: an intro, a briefing before each war, a film after a win or a loss, and the
@@ -38,7 +41,9 @@ Each side has its own big weapon, dear and seen by the enemy when it is ready. I
 - **The films** on the Commodore 64 are the same story scenes, played on the cartridge.
 - **The music** on Windows, Linux and the web is a set of recorded tunes that cross-fade between the menu, the calm and
   the battle; until those files are there, the game plays its own notes. DOS, the Commodore 64 and the Amiga play the
-  tunes as notes. The tunes are our own, composed by us for these games.
+  tunes as notes. The tunes are composed by us for these games, from our own written descriptions; the recorded files
+  were made with OpenAI's sound generation. The large story pictures were made with an image generator, then cut to
+  size and checked by us.
 
 ### What each version has, and what it lacks
 | Version | Package | What it has | What it lacks |
@@ -47,13 +52,13 @@ Each side has its own big weapon, dear and seen by the enemy when it is ready. I
 | Linux | `mare-nox-0.1.0-linux.tar.gz` | As Windows | Needs SDL2 (the package holds the library when the build had it). Real sound devices not tried; the checks in CI ran on virtual screens without sound |
 | DOS | `mare-nox-0.1.0-dos.zip` | The same rules and pictures as Windows (checked in DOSBox-X); tunes as notes on a Sound Blaster 8 bit; the mouse; saves | Not run on a real 486 or a MiSTer yet. The keys and the mouse on real hardware are untried. Its memory use is planned, not measured. No recorded tunes |
 | Commodore 64 | `mare-nox-0.1.0-c64.zip` (the cartridge `mare-nox.crt`) | The intro film, the campaign, a free war without a task, the joystick play, saved wars on the cartridge, tunes as notes | Joystick only. Not run on a real cartridge yet; the MiSTer FPGA core did not start the cartridge in our first try. The save path on a C64 Ultimate is untried |
-| Amiga | `mare-nox-0.1.0-amiga.zip` (the disk `mare-nox-amiga.adf`, when present in the release) | The campaign and the free war, the title, How to play, both languages, the war with units, orders and groups, tunes and effects through the sound chip | Saving (progress is kept only while the machine is on). Building: the war has no panel for buildings or units yet, so you choose units and give them orders. The story's parts, faces and effects are not drawn yet. Not run on a real A500 or A1200 |
-| Web | `mare-nox-0.1.0-web.zip`, and https://www.dionysus.dk/marenox/ | The whole game in one page, both languages, mouse, touch and keys | Tried in headless Chromium only; the recorded tunes need the page served over http |
+| Amiga | `mare-nox-0.1.0-amiga.zip` (the disk `mare-nox-amiga.adf`, when present in the release) | The campaign and the free war, the title, How to play, both languages, the war with units, orders, groups, building and making units from the BUILD and MAKE tabs, the story with its pictures, words, faces and parts, tunes and effects through the sound chip | Saving (progress is kept only while the machine is on). Not run on a real A500 or A1200 |
+| Web | `mare-nox-0.1.0-web.zip`, and https://www.dionysus.dk/marenox/ | The whole game in one page, both languages, mouse, touch and keys, the watch of two computers, saves in the browser's storage | Tried in headless Chromium only; the recorded tunes need the page served over http |
 
 ### Checked and not checked
 - **Checked in CI:** the Windows and Linux programs run without a screen or sound card (dummy drivers) and draw the same
   pictures, checked with sha256; the game runs with AddressSanitizer and UBSan. The Commodore 64
-  game is played by joystick on a small C64 of our own and in the VICE emulator. The Amiga game runs in the vAmiga
+  game is played by joystick on our Python model of the C64 (c64/test/m64.py) and in the VICE emulator. The Amiga game runs in the vAmiga
   emulator on an A500 (with 1 MB, and with 512 KB for the message) and an A1200, with free AROS ROMs; its rules
   checksums equal the PC's. The DOS program runs in DOSBox-X without keys and with the mouse off; its pictures equal the
   PC's. The web page runs in headless Chromium at set screen sizes.

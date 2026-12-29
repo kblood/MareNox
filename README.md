@@ -11,12 +11,12 @@ release procedure is in [docs/RELEASE.md](docs/RELEASE.md).
 
 | Version | Runs on | How to get it (release files `mare-nox-VERSION-...`) | State |
 |---|---|---|---|
-| Windows | Windows 10 version 1903 or later; a mouse | `-windows.zip`: unzip the folder, start `marenox.exe` | The whole game. Checked in CI on virtual screens, without sound. Real sound devices not tried |
+| Windows | A 64-bit Windows PC; a mouse. Which Windows versions it runs on is not tested yet | `-windows.zip`: unzip the folder, start `marenox.exe` | The whole game. Checked in CI on virtual screens, without sound. Real sound devices not tried |
 | Linux | A desktop with SDL2 | `-linux.tar.gz`: unpack, run `./marenox` | As Windows; the SDL2 library is in the package when the build had it |
 | DOS | A 486 with 8 MB, VGA mode 13h, a mouse driver; a Sound Blaster 8 bit is optional | `-dos.zip`: `MARENOX.EXE`, `MARENOX.DAT`, `README.TXT`, run `MARENOX` | The same rules and pictures as Windows, checked in DOSBox-X. Not run on a real 486 or a MiSTer yet |
-| Commodore 64 | A PAL C64 with a joystick in port 2, and an EasyFlash cartridge or a C64 Ultimate | `-c64.zip`: `mare-nox.crt` for a cartridge | The intro, the campaign, the free war without a task, saved wars on the cartridge. Checked in VICE and on our small C64. Not run on a real cartridge; the MiSTer core did not start it yet |
-| Amiga | An A500 with 1 MB, or an A1200 | `-amiga.zip`: `mare-nox-amiga.adf`, boots from DF0 (only when the release has it) | The campaign and the free war, without saving and without building yet. Checked in vAmiga. Not run on a real Amiga |
-| Web | A current browser | `-web.zip`: open `mare-nox.html`; or the page online (above) | The whole game in one page. Checked in headless Chromium |
+| Commodore 64 | A PAL C64 with a joystick in port 2, and an EasyFlash cartridge or a C64 Ultimate | `-c64.zip`: `mare-nox.crt` for a cartridge | The intro, the campaign, the free war without a task, saved wars on the cartridge. Checked in VICE and in our Python model of the C64 (not a machine). Not run on a real cartridge; the MiSTer core did not start it yet |
+| Amiga | An A500 with 1 MB, or an A1200 | `-amiga.zip`: `mare-nox-amiga.adf`, boots from DF0 (only when the release has it) | The campaign and the free war, without saving. Building from the BUILD and MAKE tabs is in. Checked in vAmiga. Not run on a real Amiga |
+| Web | A current browser | `-web.zip`: open `mare-nox.html`; or the page online (above) | The whole game in one page, the watch of two computers, saves in the browser's storage. Checked in headless Chromium |
 
 Each package carries a README in English, then in Danish. The release also has `SHA256SUMS.txt`.
 
@@ -32,7 +32,9 @@ Each package carries a README in English, then in Danish. The release also has `
 - [docs/RELEASE.md](docs/RELEASE.md): how a release is made and checked; [CHANGELOG.md](CHANGELOG.md): what each version has
 - [packages/](packages/) and [dos/README.TXT](dos/README.TXT): the players' READMEs, checked by `tools/check_release_texts.py`
 
-Names, numbers, pictures and tunes are our own. Nothing is taken from another strategy game.
+Names, numbers and rules are our own, and nothing is taken from another strategy game. The tunes are composed by us; the
+recorded tunes were made with OpenAI's sound generation, and the large story pictures with an image generator, then cut and
+checked by us (see [docs/MUSIC.md](docs/MUSIC.md) and [docs/ART.md](docs/ART.md)).
 
 ## Licence
 

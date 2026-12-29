@@ -34,16 +34,15 @@ What this version has
     war: the sides, one of eight maps, and the computer's level.
   - The war with units, orders, groups, fog, the shadow and the goal of
     each mission; the mission's words in a box; the end boxes.
+  - Building and making: the BUILD and MAKE tabs of the panel.
+  - The story between the missions: pictures, words, faces, parts and
+    stars, with the cuts, fades and wipes of the PC's story.
   - Tunes and effects through the sound chip (Paula).
   - English and Danish.
 
 What it does not have yet
   - Saving. Progress is kept only while the machine is on. Nothing is
     written to the disk.
-  - Building. The war has no panel for building or making units yet:
-    you choose units and give them orders.
-  - The story's parts, faces and effects are not drawn yet; its
-    pictures and words are.
 
 Licence
   Mare Nox is MIT or Apache-2.0, as you like.
@@ -87,16 +86,15 @@ Hvad denne version har
     frie krig: siderne, et af otte kort og computerens niveau.
   - Krigen med enheder, ordrer, grupper, tåge, skyggen og hver missions
     mål; missionens ord i en boks; slutboksene.
+  - Bygning og produktion: fanerne BYG og LAV i panelet.
+  - Historien mellem missionerne: billeder, ord, ansigter, dele og stjerner
+    med de klip, toninger og viskninger, som pc-versionen har.
   - Melodier og lydeffekter gennem lydchippen (Paula).
   - Engelsk og dansk.
 
 Hvad den endnu ikke har
   - Gemme. Fremskridt huskes kun, mens maskinen er tændt. Der skrives
     intet til disketten.
-  - Bygning. Krigen har endnu ingen panel til at bygge bygninger eller
-    lave enheder: du vælger enheder og giver dem ordrer.
-  - Historiens dele, ansigter og effekter tegnes endnu ikke; dens
-    billeder og ord er med.
 
 Licens
   Mare Nox er MIT eller Apache-2.0, som du vil.

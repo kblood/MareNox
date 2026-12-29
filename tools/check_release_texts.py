@@ -7,7 +7,9 @@ Danish letters, CRLF line ends, as DOS reads it).
 
 Each text: the first line names the version; a line ENGLISH comes first, then a line DANSK; the Danish part uses the
 Danish letters (not in the DOS text); no line is longer than 78 characters; no tabs, no control characters; the licence
-is named as MIT or Apache-2.0; no e-mail address. The changelog has its section ## VERSION with some text under it.
+is named as MIT or Apache-2.0; no e-mail address. A text that comes with the recorded tunes (music/full) names their
+origin, OpenAI's sound generation, in both languages. The changelog has its section ## VERSION with some text under it.
+The player texts, CHANGELOG.md and README.md must not repeat the claims that were checked wrong (BANNED below).
 
 Usage: python tools/check_release_texts.py [VERSION]     (default 0.1.0). Exit 1 on any fault, the faults are printed.
 Only standard library."""
@@ -28,6 +30,16 @@ TEXTS = [
 ]
 DANISH_LETTERS = "æøåÆØÅ"
 MOJIBAKE = ("Ã", "Â", "\ufffd")
+# claims that were checked and found wrong; the text must not come back with them
+BANNED = [
+    ("1903", "a Windows version nobody has tested"),
+    ("small C64 of our own", "the small C64 is a Python model, not a machine"),
+    ("our small C64", "the small C64 is a Python model, not a machine"),
+    ("a number of times", "the shadow is not a win condition"),
+    ("tunes are our own", "the recorded tunes were made with OpenAI's sound generation"),
+    ("no panel for building", "the Amiga has the BUILD and MAKE tabs"),
+    ("not drawn yet", "the Amiga draws the story's parts, faces and stars"),
+]
 
 
 def fault(problems, path, msg):
@@ -51,8 +63,17 @@ def check_bytes(problems, path, raw, encoding, dos):
         fault(problems, path, "an '@' (an address?) in the text")
 
 
+def check_banned(problems, path, text):
+    for phrase, why in BANNED:
+        if phrase in text:
+            fault(problems, path, "says %r, but %s" % (phrase, why))
+
+
 def check_text(problems, path, text, version, dos):
     lines = [ln.rstrip("\r") for ln in text.split("\n")]
+    check_banned(problems, path, text)
+    if "music/full" in text and "OpenAI" not in text:
+        fault(problems, path, "the recorded tunes need their origin (OpenAI's sound generation) in the text")
     if any(m in text for m in MOJIBAKE):
         fault(problems, path, "a mojibake sign (Ã, Â or U+FFFD): the file is not in its encoding")
     first = next((ln for ln in lines if ln.strip()), "")
@@ -125,6 +146,9 @@ def main(argv):
         if len(problems) == before:
             print("ok   %s (%s, %d bytes)" % (rel, encoding, len(raw)))
     check_changelog(problems, version)
+    for rel in ("README.md", "CHANGELOG.md"):
+        with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+            check_banned(problems, rel, f.read())
     if problems:
         print("\n".join(problems))
         sys.exit(1)

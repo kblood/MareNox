@@ -11,7 +11,8 @@ What it is
   one of eight maps and the computer's level. Or watch two computers.
 
 What it needs
-  Windows: Windows 10 version 1903 or later, a mouse, a screen.
+  Windows: a 64-bit Windows PC, a mouse, a screen. Which Windows
+           versions it runs on is not tested yet.
   Linux:   a desktop with SDL2. The package holds the SDL2 library when
            the build system had it; otherwise install SDL2 from your
            distribution.
@@ -37,7 +38,8 @@ Mouse
   Minimap       the small map at the top right jumps the view.
 
 Keys
-  Arrows or W A S D   scroll the map
+  Arrows or W A S D   scroll the map. A scrolls left only when nothing
+                      is chosen; S scrolls down while it is held.
   P                   pause
   + and -             speed of the war
   1 to 9              call a control group; Ctrl with a number sets it
@@ -67,7 +69,10 @@ Saving
 Music and language
   The tunes are recorded and cross-fade from one to the next. They are
   the files in the music folder (music/full). Without them the game
-  plays its own notes. Languages: English and Danish; choose in the
+  plays its own notes. The tunes were made with OpenAI's sound
+  generation, from our own written descriptions of each tune. The large
+  story pictures were made with an image generator, then cut to size
+  and checked by us. Languages: English and Danish; choose in the
   title menu.
 
 Licence
@@ -93,7 +98,8 @@ Hvad det er
   mod hinanden.
 
 Hvad det kræver
-  Windows: Windows 10 version 1903 eller nyere, en mus og en skærm.
+  Windows: en 64-bit Windows-pc, en mus og en skærm. Hvilke Windows-
+           versioner det kører på, er endnu ikke prøvet.
   Linux:   et skrivebord med SDL2. Pakken har SDL2-biblioteket med, når
            byggesystemet havde det; ellers installeres SDL2 fra din
            distribution.
@@ -119,7 +125,9 @@ Mus
   Minikortet    det lille kort øverst til højre springer til stedet.
 
 Taster
-  Piletaster eller W A S D   flytter kortet
+  Piletaster eller W A S D   flytter kortet. A flytter kun til venstre,
+                             når intet er valgt; S flytter nedad, mens
+                             den holdes.
   P                          pause
   + og -                     krigens fart
   1 til 9                    kalder en gruppe; Ctrl og et tal gemmer den
@@ -150,6 +158,9 @@ Gemme
 Musik og sprog
   Melodierne er indspillede og går over i hinanden. De er filerne i
   musikmappen (music/full). Uden dem spiller spillet sine egne noder.
+  Melodierne er lavet med OpenAIs lydværktøj ud fra vores egne
+  beskrivelser af hver melodi. De store billeder til historien er lavet
+  med et billedværktøj og derefter klippet til og kontrolleret af os.
   Sprog: engelsk og dansk; vælg i titelmenuen.
 
 Licens

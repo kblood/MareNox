@@ -14,6 +14,9 @@ Start
   The recorded tunes play only when the page is served over http from
   the folder that holds music/full beside it. Opened straight from a file,
   the game plays its own notes instead, with no recorded tunes.
+  The recorded tunes were made with OpenAI's sound generation, from our
+  own written descriptions of each tune. The large story pictures were
+  made with an image generator, then cut to size and checked by us.
 
 Keys and mouse
   Left button      choose a unit or a building; drag a box for several;
@@ -56,6 +59,9 @@ Start
   De indspillede melodier spilles kun, når siden serveres over http fra
   mappen, der har music/full ved siden af sig. Åbnes den direkte som fil,
   spiller spillet sine egne noder i stedet, uden de indspillede melodier.
+  De indspillede melodier er lavet med OpenAIs lydværktøj ud fra vores
+  egne beskrivelser af hver melodi. De store billeder til historien er
+  lavet med et billedværktøj og derefter klippet til og kontrolleret af os.
 
 Taster og mus
   Venstre knap     vælg en enhed eller bygning; træk en boks for flere;
