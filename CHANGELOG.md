@@ -76,6 +76,11 @@ The changes from the state that the 0.1.0 section below describes.
   lost.
 - **Power short: the pads, the sand scraping and the big weapons keep working** at half pace. Before, they stopped while
   a side used more power than it made.
+- **A spark pack that does not fit** comes out as the room allows; the rest waits in the queue, its price already paid. Before, the units that did not fit were dropped and their sand lost.
+- **A side with every unit number in use** is refused an order for a unit before anything is paid. Before, the sand was taken and the unit never came.
+- **A mole or hopper under the ground with no room near its goal** waits there. Before, it walked to the corner of the map.
+- **Motes whose hive is gone** deliver to the nearest hive of their side, else to their core. Before, they went to the first hive in the list. Haulers now also take the nearest refinery.
+- **The Deep Hammer's west and north lines** stop at the shaft when a shaft stands within 8 tiles of the map edge. Before, the strike also reached the houses on the far side of the shaft.
 
 ### Missions
 - **Mandate 1**: the win also needs 100 helium banked. The task names the refinery field and all three targets.
