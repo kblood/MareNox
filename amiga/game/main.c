@@ -540,6 +540,25 @@ static void resume_war(int slot)
     } while (disk_problem_as(r, 0, AW_WAR_READ));
 }
 
+/* A save place opens its war when its copy reads (SAVE_OK), or when it is damaged (the player is told so). Missing saves,
+   a wrong disk and an unreadable copy give a grey row. */
+static int war_ready(int r)
+{
+    return r == SAVE_OK || r == SAVE_DAMAGED;
+}
+
+/* Whether some save place opens a war (war_ready). The title reads the disk for this only when no mission is open. */
+static int any_war(void)
+{
+    WarSave info;
+    int slot, ready = 0;
+    dk_hold(1);
+    for (slot = 0; slot < WAR_SAVE_SLOTS && !ready; slot++)
+        ready = war_ready(dk_war_read(slot, &info));
+    dk_hold(0);
+    return ready;
+}
+
 static void continue_game(int next)
 {
     struct ui_row rows[WAR_SAVE_SLOTS + 1];
@@ -550,7 +569,7 @@ static void continue_game(int next)
     for (slot = 0; slot < WAR_SAVE_SLOTS; slot++) {
         struct txt_arg number;
         r = dk_war_read(slot, &info);
-        row_word(&rows[slot], AW_WAR_SLOT, r != SAVE_MISSING);
+        row_word(&rows[slot], AW_WAR_SLOT, war_ready(r));
         number.is_text = 0;
         number.num = slot + 1;
         number.s = 0;
@@ -589,9 +608,11 @@ static void title_menu(void)
     int at = 0, r, before_lang = lang, before_sound = sfx_volume();
 
     for (;;) {
-        int next = next_mission();
+        int next = next_mission(), war = 0;
         menu_screen();
         sfx_tune("title");
+        if (next < 0)
+            war = any_war();             /* Continue needs a saved war when no mission is open */
         row_word(&rows[0], AW_M_CAMPAIGN, 1);
         row_word(&rows[1], AW_M_FREE, 1);
         row_word(&rows[2], AW_M_HOWTO, 1);
@@ -603,7 +624,7 @@ static void title_menu(void)
         volume.sn = 0;
         rows[4].n = txt_format(text[4], sizeof text[4], rows[4].s, rows[4].n, &volume, 1);
         rows[4].s = text[4];
-        row_word(&rows[5], AW_M_CONTINUE, 1);
+        row_word(&rows[5], AW_M_CONTINUE, next >= 0 || war);     /* grey when neither a won mission nor a saved war is open */
         told[TELL_LANG] = (nox_u16)lang;
         r = ui_menu(rows, 6, &at, ROW_Y, ST_TITLE);
         if (at == 4 && (r == UI_CHOSEN || r == UI_LEFT || r == UI_RIGHT)) {

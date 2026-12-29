@@ -44,6 +44,9 @@ int in_right_press(void);
 
 /* The next key that was pressed (its Amiga code), or -1 when none is waiting. A key taken here is gone. */
 int in_key(void);
+/* 1 while the key with this Amiga code is down: its press sets it, its key-up code clears it (input.c). The queue of in_key
+   is not used for this, so a key held for a while still counts. Not cleared by in_flush. */
+int in_held(int code);
 /* Leave the current scene at its next input check. */
 void in_cancel(void);
 

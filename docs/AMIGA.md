@@ -214,6 +214,10 @@ when you leave the title menu for another screen or press Esc. A restart restore
 a mission has been won and another is available. The campaign uses the side with the longest run of wins in order,
 skips completed sides and breaks ties in campaign order.
 
+The title's **Continue** is grey when no mission is open and no save place opens a war (`main.c`: `war_ready`, `any_war`).
+A place opens when its copy reads (SAVE_OK) or is damaged (SAVE_DAMAGED, the player is told). A missing place, a wrong disk
+and an unreadable copy are grey, and the title reads the disk for them only when no mission is open.
+
 Track 159 holds campaign progress and settings. Sectors 1 and 7 hold the two records. A format mark in sectors 0 and 5 guards
 against writing to another disk. The writer reads the track first and checks the mark and the drive's protection signal.
 Each write replaces the invalid or older record. The counter wraps from $FFFFFFFF to 1. The newest valid record wins
@@ -249,6 +253,14 @@ The serialized war (`war_bytes`, 11,232 bytes) stays in chip memory. In the A500
 A disk error offers **Try again** and a way back in English or Danish. After a failed save, choose **Go on without
 saving** to return to the same war. A retry rereads the disk, so the player can put the game disk back in DF0.
 
+When the place's old copy does not read, the box says so under "Could not save the war.": "The old save in this place could
+not be read. Try again writes over it." (`campaign_files.py`, `war_old_read`; the Danish line is in the same table). The old
+text, "Could not read the saved war.", stays for a read in **Continue**.
+
+Selection and control groups are not restored. The save holds the war's state (the core's world, and the camera, speed and
+battle state that the host test checks), not the player's choices: the selection, the control groups and a chosen building
+are panel state and are not written. A resumed war starts with nothing chosen and the groups empty.
+
 Run `python amiga/disk/test/war_save_test.py` for the host test. It writes and reopens an ADF with a free war and a
 mission, checks their camera, speed and battle state, and compares the rules checksums immediately after loading and
 after another 200 ticks. It also checks the previous generation after each sector cut in both write directions, an
@@ -261,6 +273,13 @@ The cases for the retry and force rule and for the write targets:
 - A damaged copy and a blank copy give SAVE_DAMAGED and SAVE_MISSING, and the write goes to that copy.
 
 The program takes one case name as its second argument (`cuts`, `cut_raw_slot2`, `cut_packed`, `unreadable`, `unreadable_tail`, `retries`, `verify`, `damaged_missing`) and runs only that case. Without one it runs them all.
+
+The emulator case for a war saved in the middle (`test_emulator.py`, `save_war_reboot`, A500 with 1 MB, GitHub only, three
+runs): Esc, then Save and Save 1 in the first mission of Quorum in English, and the disk is exported. The checksum on that
+disk is read from the newer copy's head (`MNW1`, the generation in bytes 4 to 7, the core checksum in bytes 25 and 26). A
+second run saves again on a fresh copy and waits for told word 99 (`TELL_WAR_SAVED`) to be that checksum. A third run starts
+from the exported disk, takes the title's **Continue** and then **Save 1**, and waits for told word 100 (`TELL_WAR_LOADED`) to
+be the same checksum. The emulator case was not run on this PC (the emulator is for GitHub only).
 
 ### On the machine
 
@@ -308,6 +327,11 @@ The program takes one case name as its second argument (`cuts`, `cut_raw_slot2`,
   gives its tips for two minutes (the first free war only). Shots that hit and blasts flash the tile (at most six at a time).
   Most words come from `pc/words.toml`. Disk-specific words are in `disk/campaign_files.py`. The building steps and the won mission's say are pending.
 - **Progress and wars** are saved to the game disk. Continue can open either saved war or the next campaign mission.
+- **Keys in a war** (`game/hand.c`, `game/input.c`): the arrow keys move the map one tile a press, and on while the key is held
+  (after `ARROW_FIRST` 12 pictures, then a tile every `ARROW_STEP` 4). `in_held` is set by a key's press and cleared by its
+  key-up code; it does not read the key queue, so a key still down stays down after a box has taken the queued presses. The
+  map moves while the war is paused too. Up and Down move the panel's list instead while the pointer is off the map, since
+  the list has no other keys. The play test keeps the keys as they were: its replay does not move the camera for them.
 - **The story** (`game/scene.c`): pictures, words, waits, the choices and the music call; the parts, faces, stars and effects (see below).
 - **Sound**: `game/sfx.c` has the three calls (tune, effect, frame); the tunes are named at their places
   (`title`, `briefing`, `calm`, `battle`, `victory`, `defeat`).

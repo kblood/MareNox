@@ -1442,6 +1442,9 @@ def main(argv):
         "save-protected": (["protected"], "save: the protected disk was refused and the player went on without saving"),
         "save-damaged": (["older-copy"], "save: a bad checksum restored the earlier settings without the later mission win"),
         "save-media": (["no-disk", "wrong-disk"], "save: an empty drive and the wrong disk were refused"),
+        "save-war": (["war-saved"], "save: a war saved in the middle (Esc, Save, Save 1) and its disk exported"),
+        "save-war-check": (["war-saved"], "save: told word 99 (TELL_WAR_SAVED) is the checksum the disk holds"),
+        "save-war-restart": (["resumed-war"], "save: Continue resumed the saved war with told word 100 (TELL_WAR_LOADED) equal"),
     }
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] in save_checks:
         pictures, message = save_checks[argv[2]]

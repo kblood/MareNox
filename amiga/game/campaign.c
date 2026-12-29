@@ -195,7 +195,7 @@ static int save_result(int status, int slot)
     if (status == SAVE_NO_DISK) word = AW_DK_NO_DISK;
     if (status == SAVE_WRONG_DISK) word = AW_DK_WRONG_DISK;
     if (status == SAVE_PROTECTED) word = AW_DK_PROTECTED;
-    if (status == SAVE_IO) word = AW_WAR_READ;
+    if (status == SAVE_IO) word = AW_WAR_OLD_READ;     /* the place's old save did not read: Try again writes over it */
     if (status == SAVE_VERIFY) word = AW_DK_VERIFY;
     if (word) {
         lines[1].s = txt_word(word, lang, &lines[1].n);
