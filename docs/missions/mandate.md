@@ -33,7 +33,7 @@ A building does not stand on sand. A Mandate building stands within 6 tiles of a
 
 | Mission | Win | Lose |
 |---|---|---|
-| M1 | no Quorum building stands and the timetable brings none more, not before 180 s | the clock runs out at 720 s; or the landing is destroyed |
+| M1 | no Quorum building stands and the timetable brings none more, not before 180 s, and 100 helium banked | the clock runs out at 720 s; or the landing is destroyed |
 | M2 | at 664 s the refinery and the landing both stand | the refinery or the landing is destroyed |
 | M3 | the watcher Øje is destroyed (it comes up at 240 s) | the clock runs out at 1200 s; or the landing is destroyed; or no fighter of ours is left |
 | M4 | at 496 s the landing stands | the landing is destroyed |
@@ -62,7 +62,7 @@ New items in bold.
 - Allowed units: none.
 - Allowed buildings: `refinery`.
 - Places: `landing` (2, 24), `panels` (2, 28), `refinery` (6, 22), `coreB` (18, 24), `hive` (22, 24), `foundry` (14, 28), `motes` (8, 10).
-- Win: `no-houses foe`, `time 180`: Core B, the hive and the foundry are gone, and the timetable brings no more; not before 3 minutes.
+- Win: `no-houses foe`, `time 180`, `helium 100`: Core B, the hive and the foundry are gone, and the timetable brings no more; not before 3 minutes; and 100 helium banked at the end.
 - Lose: `time 720`, `gone 1 landing`: the clock runs out, or the landing is destroyed.
 - Units at the start: 5 Mandate; the Quorum none. At most 40 a side.
 
@@ -71,7 +71,7 @@ foe = "quorum"
 clock = 720
 buildings = ["refinery"]
 units = []
-win = ["no-houses foe", "time 180"]
+win = ["no-houses foe", "time 180", "helium 100"]
 hold = 0                     # the file gives none: 0
 lose = ["time 720", "gone 1 landing"]
 map = """

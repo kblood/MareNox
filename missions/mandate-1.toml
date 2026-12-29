@@ -6,7 +6,7 @@ clock = 720
 computer = false
 buildings = ["refinery"]
 units = []
-win = ["no-houses foe", "time 180"]
+win = ["no-houses foe", "time 180", "helium 100"]
 lose = ["time 720", "gone 1 landing"]
 map = """
 ................
