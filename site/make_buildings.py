@@ -451,11 +451,13 @@ def build():
     out.append("<h2 lang=\"en\">Power</h2><h2 lang=\"da\">Strøm</h2>")
     out.append(para(
         "Power is made and used from second to second. When a side uses more power than it makes, its unit "
-        "production, its turrets and its big weapons go at half pace. Construction is not slowed. "
-        "The Burning Glass, the Mass Driver and the Deep Hammer charge at half pace in the same way.",
+        "production goes at half pace and its turrets reload at half pace. Construction is not slowed. "
+        "While the shortage lasts, the service pads do not heal, the main building, the landing and the minehead "
+        "do not scrape sand together, and the Burning Glass, the Mass Driver and the Deep Hammer do not charge.",
         "Strøm bliver lavet og brugt sekund for sekund. Når en side bruger mere strøm, end den laver, går dens "
-        "enhedsproduktion, dens tårne og dens store våben i halvt tempo. Byggeriet bliver ikke langsommere. "
-        "Brændglasset, Stenkasteren og Dybhammeren lader op i halvt tempo på samme måde."))
+        "enhedsproduktion i halvt tempo, og dens tårne lader om i halvt tempo. Byggeriet bliver ikke langsommere. "
+        "Mens manglen varer, helbreder servicedækkene ikke, og Kernen, landingen og minen skraber ikke sand sammen. "
+        "Brændglasset, Stenkasteren og Dybhammeren lader heller ikke op."))
 
     sections = [
         ("quorum", "The Quorum", "Kvorum",
