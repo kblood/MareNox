@@ -557,6 +557,19 @@ void plat_end(void)
     if (timer_on) timer_stop(), timer_on = 0;
     r.x.eax = 3;                           /* text mode again */
     int386(0x10, &r, &r);
+    if (mouse_ok) {                        /* mouse_start hid the pointer and set the 320 x 200 ranges: undo both */
+        r.x.eax = 1;                       /* show (one hide, one show) */
+        int386(0x33, &r, &r);
+        r.x.eax = 7;                       /* the text mode's range, as the driver has it at start-up */
+        r.x.ecx = 0;
+        r.x.edx = 639;
+        int386(0x33, &r, &r);
+        r.x.eax = 8;
+        r.x.ecx = 0;
+        r.x.edx = 199;
+        int386(0x33, &r, &r);
+        mouse_ok = 0;
+    }
     if (bench_on) {
         ms = bench_t1 - bench_t0;
         printf("dos bench pictures %lu ms %lu a picture %lu.%lu ms\n", bench_frames, ms,
