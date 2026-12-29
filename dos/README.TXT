@@ -21,7 +21,8 @@ What it needs
   - a mouse driver (int 33h). The war is played with the mouse.
   - optional: a Sound Blaster 8 bit (BLASTER set, for example
     SET BLASTER=A220 I7 D1 H5 T6). Without a card the game is silent.
-  Not tested on a real machine yet. Not run on a real 486 or a MiSTer.
+  Run on a MiSTer FPGA (its 486 core), without its mouse and sound. Not
+  run on a real 486 yet.
 
 Start
   MARENOX               with sound, mouse and the timer
@@ -89,8 +90,8 @@ Hvad det kraever
   - en musedriver (int 33h). Krigen spilles med musen.
   - valgfrit: et Sound Blaster 8 bit (BLASTER sat, fx
     SET BLASTER=A220 I7 D1 H5 T6). Uden kort er spillet stumt.
-  Ikke testet paa en rigtig maskine endnu. Ikke koert paa en rigtig 486
-  eller en MiSTer.
+  Koert paa en MiSTer FPGA (dens 486-kerne), uden mus og lyd. Ikke koert
+  paa en rigtig 486 endnu.
 
 Start
   MARENOX               med lyd, mus og timeren

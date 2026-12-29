@@ -82,12 +82,12 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
 1. Unzip it into a folder of the MiSTer's SD card that the ao486 core can use as a hard disk image: copy the files into a FAT image of 64 MB or more
    (`mkfs.fat`, `mcopy -i image.img MARENOX.* ::`), or into a DOS boot disk made with FreeDOS, whichever the core's manual names.
 2. Boot the core, `cd` to the folder, run `MARENOX`. Use `MARENOX -bench 300` to time a picture on the real 486 (see below).
-Not tried on a MiSTer yet: this is the plan. The image is not in the repository.
+The image is not in the repository.
 
-**First MiSTer try (28 December 2026): not reached.** The public ao486 build was started, but the core booted the box's own hard disk
-(a Windows 98 image) and not our floppy, neither with the floppy as file index 0 nor 1. The floppy cannot be chosen from outside
-(the core's menu is not in the screenshots). So no title, no mission, no `-bench` figure yet. Log and pictures: `mister/log.md` in the lane's test-results folder (git-ignored, not in the repository).
-Next try: choose the floppy in the core's menu by hand (or a hard disk image of ours with DOS on it), then `MARENOX -bench 300`.
+**On the MiSTer (29 December 2026).** The public ao486 core, booted from a FreeDOS floppy with our own 32 MB disk image: the title,
+the language, the intro story, the free war and mission 1 run, with the pointer moved by a script. `MARENOX -bench 300` said
+`pictures 300 ms 3500 a picture 11.6 ms` (one run; the core's clock was not read). Not tried there: a real mouse (no driver was
+loaded: `mouse none`), a Sound Blaster (`sound none`), the keys by hand, the memory in use.
 - The zip alone is not a boot disk: with a hard disk image in the core, the core starts that image first, so the floppy must be
   mounted and booted from the core's menu before the power-up.
 - Without a mouse driver the program still starts and prints `mouse none` (`dos/dos.c`); the README asks for int 33h. Try both by hand.
