@@ -364,6 +364,10 @@ def make_adf(name, sources, defines, files=(), two=False):
                 entries.append((0, 0, 0, 0, 0, 0))
                 continue
             data, file_size, memory, base, stage, end = part
+            if two:                            # each part begins a track: an older AROS ROM reads a track in 0.7 s, not 0.3 s,
+                gap = -position % layout.TRACK # when the read began within one
+                images.append(b"\0" * gap)
+                position += gap
             entries.append((position, file_size, memory, base, stage, end))
             images.append(data.ljust(file_size, b"\0"))
             position += file_size

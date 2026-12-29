@@ -411,8 +411,7 @@ int main(void)
     pal[4] = 0x000F;
     pal[5] = 0x0FF0;
     pal[6] = 0x0F0F;
-    scr_palette(pal, 0);
-    scr_fill(0, 0, SCR_W, SCR_H, 0);
+    scr_palette(pal, 0);             /* scr_start has cleared the screen */
     scr_on();
     told[TELL_STATE] = ST_LOADING;
     if (!load_all())

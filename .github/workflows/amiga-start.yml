@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        build: [6c76775, dfb9187]
+        build: [head]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false, fetch-depth: 0 }
@@ -61,7 +61,7 @@ jobs:
           PC_CC: gcc
         run: |
           sudo apt-get install -yq python3-pil python3-numpy > /dev/null
-          git checkout -q ${{ matrix.build }}
+          true
           python3 amiga/make.py bench > /dev/null
           python3 amiga/make.py game | grep -E "A500 program|campaign test"
           python3 - <<'PYEOF'
@@ -74,7 +74,7 @@ jobs:
       - name: The trace
         run: |
           head -c 0 /dev/null
-          sed -n 1,3p amiga/built/campaign.orders > ~/start.orders; cat ~/start.orders
+          sed "/^picture title /q" amiga/built/campaign.orders > ~/start.orders; cat ~/start.orders
           mkdir -p ~/mended; python3 - <<'PYEOF'
           import sys; from pathlib import Path
           sys.path.insert(0, str(Path.home() / "rust-amiga/bare/test")); import emulate
