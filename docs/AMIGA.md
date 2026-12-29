@@ -241,6 +241,19 @@ orders as the profile disks without reading the timer around each part of the re
   in DF0 on a vAmiga A500 with 512 KB of chip RAM and no expansion. AROS probes on the same memory setting are
   included for comparison. The artifact includes the pictures and logs.
 
+## The play test (`amiga/test-play/`, `amiga/game/play.h`, disk `play-test.adf`)
+The war is played through the screen with the mouse and keys only, as a player does: the title's Free war, Mandate against
+Remnant on easy with a fixed seed (`PLAY_SEED`), then the BUILD tab and the power building (Panels) on a green square, the
+producer (Barracks) the same way, the MAKE tab and two troopers, the two chosen by a double click, the attack key, the minimap
+to the enemy's main building, a right click on it, and the fight. The host's replay (`amiga/test-play/play_test.c`, run.py
+writes `built/play-replay.txt`) makes the same calls with the panel's own helpers and records the tick of each step; the orders
+(`make.py play_orders`, run by `test_emulator.py`) wait for that tick (told word 90) and act. The told words 91 to 95
+(`bench/tell.h`, written each tick by `play_tell` in `panel.c` under `PLAY_TEST`) say the power building and the producer stand,
+two troopers were made, the attack order was given to both, and an own unit fired. Pictures have at least eight colours.
+- The host check (`amiga/test-play/run.py`) passes; the Amiga run is only on GitHub (`amiga` workflow, step "Run the game,
+  loader, bench and view in vAmiga"), and until it has run its result is not known.
+- Not done: a drag box (the orders have no button hold), a second side, the scroll of a list (the cells are on the first page).
+
 ## The picture (step 2): `amiga/view/`
 - **Pictures** (`convert.py`, PC side): every 2 x 2 block of a fine tile has one colour, so the top left dot is the block's colour and
   the half is exact. Checked: all blocks uniform, every colour on the palette (distance 0), and the planes decode back to the halved art

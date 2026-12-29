@@ -96,6 +96,9 @@ jobs:
       - name: Exercise all six panel layouts and record the host input replay
         run: python3 amiga/test-panel/run.py
 
+      - name: Play the free war on the host and record its replay (the play test's steps)
+        run: python3 amiga/test-play/run.py
+
       - name: Run the game, loader, bench and view in vAmiga
         run: python3 amiga/test_emulator.py
 

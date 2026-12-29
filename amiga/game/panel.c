@@ -13,6 +13,10 @@
 #include "profile.h"
 #include "minimap.h"
 #include "words_ids.h"
+#ifdef PLAY_TEST
+#include "../bench/tell.h"
+#include "play.h"
+#endif
 
 /* ---- the numbers of the panel ---- */
 #define PN_NAME_Y 66
@@ -441,12 +445,43 @@ void pnl_tip(int on)
     tip_t = nox_ticks();
 }
 
+#ifdef PLAY_TEST
+/* The play test's words (tell.h, 90 to 95), written at each tick of the rules (war.c's tick calls this after the events of the
+   tick, so g_ev holds the tick's events): the tick, the power buildings and the producers standing, the own troopers alive
+   and the ones with the attack order, and 1 once an own unit has fired (kept). Not in the player's build. */
+static void play_tell(void)
+{
+    int b, u, i, power = 0, producer = 0, made = 0, attack = 0;
+    told[TELL_PLAY_TICK] = nox_ticks();
+    for (b = 0; b < NOX_BLDS; b++) {
+        if (!own_b(b) || b_left[b]) continue;
+        if (b_kind[b] == PLAY_POWER) power++;
+        if (b_kind[b] == PLAY_PRODUCER) producer++;
+    }
+    for (u = 0; u < NOX_UNITS; u++) {
+        if (!own_u(u) || u_kind[u] != PLAY_UNIT) continue;
+        made++;
+        if (u_mode[u] == NOX_ATTACK) attack++;
+    }
+    told[TELL_PLAY_POWER] = (nox_u16)power;
+    told[TELL_PLAY_PRODUCER] = (nox_u16)producer;
+    told[TELL_PLAY_MADE] = (nox_u16)made;
+    told[TELL_PLAY_ATTACK] = (nox_u16)attack;
+    for (i = 0; i < g_nev && i < NOX_EVENTS; i++)
+        if (g_ev[i][0] == NOX_EV_SHOT && !(g_ev[i][1] & NOX_BLD) && own_u(g_ev[i][1]))
+            told[TELL_PLAY_SHOT] = 1;
+}
+#endif
+
 void pnl_tip_tick(void)
 {
     nox_u16 now = nox_ticks();
     int u, k, nn = 0, own_col = 0, own_fight = 0, fight = -1;
     const nox_u8 *name;
 
+#ifdef PLAY_TEST
+    if (ready) play_tell();
+#endif
     if (!ready || !tip_on || now >= PN_TIP_TICKS || (nox_u16)(now - tip_t) < PN_TIP_GAP) return;
     if (msg_n && (nox_u16)(now - msg_t[msg_n - 1]) <= PN_MSG_KEEP) return;
     tip_t = now;

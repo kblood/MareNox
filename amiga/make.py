@@ -791,6 +791,70 @@ def mission_win_orders():
     return p + shot("quorum-1-won", 2, "won")
 
 
+PLAY_WAIT = 12000                  # pictures a play step may wait for its tick or its told word (4 minutes)
+TELL_PLAY_TICK = 90                # bench/tell.h: the rules' tick, written each tick by the play test (91 to 95 the others)
+PLAY_KEYS = {"a": "20"}            # the Amiga's raw codes of the keys the replay uses (A is 20)
+PLAY_PICTURES = ["play-power", "play-producer", "play-make", "play-chosen", "play-walk", "play-fight", "play-end"]
+
+
+def play_orders(replay):
+    """The play test on play-test.adf (PLAY_TEST: the free war's seed is game/play.h's): from the title, the free war, the You row
+    (Quorum, one Return: Mandate), the enemy row (one Return: Remnant), Start, on easy. Then the steps of the host's replay
+    (amiga/test-play/run.py, the lines tick, click, double, key, picture, told): a step waits for its tick (told word 90) and
+    then acts, a picture is taken at its tick, and a told word must show the value the host had (91 to 95, bench/tell.h). The
+    pointer moves to the place before the tick is waited for, so the click lands on the tick. Keys are Amiga codes."""
+    p = "told 0 %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("title", 0) + "run 1\n"
+    p += press("4D") + f"told 63 1 {WAIT_STATE}\n" + press("44") + wait_state("free")   # Free war
+    p += press("44")                                                     # You: Quorum to Mandate
+    p += press("4D") + f"told 63 1 {WAIT_STATE}\n" + press("44")         # Enemy: Mandate to Remnant
+    for row in (2, 3, 4):
+        p += press("4D") + f"told 63 {row} {WAIT_STATE}\n"             # Map, Level, Start
+    p += press("44") + wait_state("freewar") + "run 1\n"
+    pos = [160, 128]
+    tick = None
+
+    def tick_wait():
+        return "" if tick is None else "told %d %d %d\n" % (TELL_PLAY_TICK, tick, PLAY_WAIT)
+
+    for raw in replay.splitlines():
+        parts = raw.split()
+        if not parts or parts[0].startswith("#"):
+            continue
+        what = parts[0]
+        if what == "tick":
+            tick = int(parts[1])
+        elif what in ("click", "double"):
+            x, y = int(parts[1]), int(parts[2])
+            p += move_to(pos, x, y) + f"told 66 {x} {WAIT_STATE}\ntold 67 {y} {WAIT_STATE}\n" + tick_wait()
+            if what == "double":
+                p += "left\nleft\nrun 8\n"
+            else:
+                p += ("right" if parts[3] == "right" else "left") + "\nrun 8\n"
+        elif what == "key":
+            p += tick_wait() + "key %s\nrun %d\n" % (PLAY_KEYS[parts[1]], KEY_RUN)
+        elif what == "picture":
+            p += tick_wait() + "run %d\npicture %s %s\n" % (SETTLE, parts[1], parts[2])
+        elif what == "told":
+            p += "told %s %s %d\n" % (parts[1], parts[2], PLAY_WAIT)
+        else:
+            sys.exit("the play replay has a line it does not know: %s" % raw)
+    return p + "picture time 99\n"
+
+
+def check_play(text):
+    """The play test on the Amiga: no fault, every step came in its ticks, every told word had its value, and every picture
+    had its colours. The end of the test came ('of the Amiga in' in the output)."""
+    short = [int(n) for n in re.findall(r"too few, at least (\d+) were asked for", text)]
+    if ("fault:" in text or "of the Amiga in" not in text or re.search(r"`[^`]*`: (it is|waited too long|there are no)", text)
+            or any(n != 99 for n in short)):
+        sys.exit("the play test failed:\n" + text)
+    for name in PLAY_PICTURES:
+        if not re.search(rf"[\d.]+ s: {name}, ", text):
+            sys.exit("the play test did not reach %s:\n%s" % (name, text))
+    print("play: the power building and the producer stand, two troopers made, chosen by a double click, ordered to attack "
+          "the enemy's main building, a shot fired (pictures: %s)" % ", ".join(PLAY_PICTURES))
+
+
 PLAYER_GAP = 1250                  # a picture every 25 s of game time (PAL: 50 pictures a second)
 PLAYER_FREE = 15                   # 15 pictures of 25 s: the free war runs 6 minutes
 
@@ -942,6 +1006,9 @@ def game():
     adf, file_size, memory = make_adf("campaign-test", game_sources(True, sound=True),
                                       ["-DCAMP_TEST", "-DNOX_MISSIONS", *sound_flags], packed, two=True)
     print("campaign test: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
+    adf, file_size, memory = make_adf("play-test", game_sources(True, sound=True),
+                                      ["-DPLAY_TEST", "-DNOX_MISSIONS", *sound_flags], packed, two=True)
+    print("play test: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(True, sound=True),
                                       ["-DNOX_MISSIONS", *sound_flags], packed, two=True)
     print("game: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
@@ -1324,6 +1391,8 @@ def main(argv):
         return check_campaign(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "warui":
         return check_warui(Path(argv[3]).read_text(errors="replace"))
+    if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "play":
+        return check_play(Path(argv[3]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 5 and argv[2] == "bench":
         return check_bench(argv[3], Path(argv[4]).read_text(errors="replace"))
     if argv[1:2] == ["check"] and len(argv) == 4 and argv[2] == "nomem":

@@ -10,7 +10,7 @@ import tempfile
 HOME = Path.home()
 sys.path.insert(0, str(HOME / "rust-amiga" / "bare" / "test"))
 import emulate
-from make import MARK0, WAIT_PICTURES, click_at, move_to, press, wait_state
+from make import MARK0, WAIT_PICTURES, click_at, move_to, play_orders, press, wait_state
 
 BUILT = Path("amiga/built")
 OUT = Path("test-results/amiga")
@@ -138,6 +138,8 @@ def sound_menu_orders():
 def main():
     panel_orders()
     sound_menu_orders()
+    # the play test: the host's replay (amiga/test-play/run.py) is the steps of the orders
+    (BUILT / "play.orders").write_text(play_orders(Path("amiga/test-play/built/play-replay.txt").read_text()))
     cases = []
     cases += [(config, "war", "war-check", "war", ["game"]) for config in (*DEFAULT, "a500-1mb")]
     cases += [(config, "input", "war-check", "war-input", ["input"]) for config in DEFAULT]
@@ -156,6 +158,7 @@ def main():
         ("a500-1mb", "panel-gallery", "mare-nox-amiga", "panel-gallery", ["gallery"]),
         ("a500-1mb", "mission-win", "mare-nox-amiga", "mission-win", ["mission-win"]),
         ("a500-1mb", "sound-menu", "mare-nox-amiga", "sound-menu", ["sound-menu"]),
+        ("a500-1mb", "play", "play-test", "play", ["play"]),
         ("a500-512kb", "nomem", "mare-nox-amiga", "nomem", ["nomem"]),
         ("a500-512kb-aros", "nomem-probe", "mare-nox-amiga", "nomem-probe", []),
         ("a500-512kb-new-rom", "nomem-probe", "mare-nox-amiga", "nomem-probe", []),
