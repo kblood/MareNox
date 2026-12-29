@@ -25,7 +25,6 @@ The changes from the state that the 0.1.0 section below describes.
   itself is refused.
 - **Web: the autosave is kept per tab.** Two open tabs no longer write over each other's war, a duplicated tab gets its
   own id, and the bar says when another tab keeps its war. A war that has ended is dropped from the autosave.
-- **Windows, Linux and DOS: closing the window after a first free war's end** no longer brings back its advice line.
 
 ### Keys and screens
 - **The speed keys work on Windows, Linux and DOS.** + and - change the speed of the war, as do = and the keypad's +
