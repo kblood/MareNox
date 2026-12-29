@@ -19,8 +19,8 @@ entry gives its disk offset, padded length, RAM size, address, the address its p
 
 | Machine | Chip data | Code, constants, BSS and stack | File buffers |
 | --- | --- | --- | --- |
-| A500 | `$040000` | `$C50000` | `$C10000–$C4FFFF` |
-| A1200 | `$100000` | `$130000` | `$160000–$19FFFF` |
+| A500 | `$040000` | `$C50000` | `$C10000â€“$C4FFFF` |
+| A1200 | `$100000` | `$130000` | `$160000â€“$19FFFF` |
 
 Both parts are packed on the disk (`disk/lz.py`, as the files are): 241 KB become 133 KB for each machine, so the start reads
 less. The boot block reserves the chip region with Exec, reads the packed chip part with trackdisk so that it ends just behind
@@ -39,7 +39,7 @@ two-part linker script as the player disk. The bench writes its results in told 
 
 ## The disk: `mare-nox-amiga.adf` (`amiga/disk/`, `amiga/make.py game`)
 One file for both machines, 880 KB, DD. `layout.py` says where everything is; `make.py` writes it.
-- **Track 0** has the boot block in bytes 0–1023 and the directory in bytes 1024–5119. The directory begins with `MNX1`
+- **Track 0** has the boot block in bytes 0â€“1023 and the directory in bytes 1024â€“5119. The directory begins with `MNX1`
   and a four-byte count. Each of up to 127 file entries holds a 16-byte name, disk offset, packed size, unpacked size and
   method (0 stored, 1 packed).
 - The A500's two parts come first, then the A1200's two parts, then the files. Each starts on a 512-byte boundary.
@@ -215,8 +215,11 @@ orders as the profile disks without reading the timer around each part of the re
   map, the computer's level, Start. Esc leaves a war (nothing counted).
 - **Progress** is kept while the machine is on. It is not written to a disk yet.
 - **The story** (`game/scene.c`): pictures, words, waits, the choices and the music call; the parts, faces and effects are not drawn.
-- **Sound**: `game/sfx.c` has the three calls (tune, effect, frame) and no sound yet; the tunes are named at their places
+- **Sound**: `game/sfx.c` has the three calls (tune, effect, frame); the tunes are named at their places
   (`title`, `briefing`, `calm`, `battle`, `victory`, `defeat`).
+- **The start** (run 52415219414, from power on): the program is read, unpacked and running at 22.6 s on the A500 with 1 MB and
+  12.9 s on the A1200; the title stands at 27.9 s and 17.2 s (47.7 s and 26.7 s before the disk reader waited by the beam and
+  a track was whole after one read). About 11 s of it is the emulator's AROS ROM. `TITLE_LIMIT` in `make.py` fails a slower start.
 - **Loading** shows stripes as the title files arrive. The first mission loads the scene table, and the scene player
   reads pictures as it needs them.
 - **CI** writes the screen state to told word 60, the language to 61 and the disk busy flag to 62. The campaign test waits
