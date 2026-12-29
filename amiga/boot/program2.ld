@@ -18,7 +18,8 @@ SECTIONS
   .chip.rodata : {
     *(.rodata.bld_planes) *(.rodata.unit_planes) *(.rodata.bld_masks) *(.rodata.unit_masks)
     *(.rodata.ground_planes) *(.rodata.ground_dim) *(.rodata.ground_mask)
-    *(.rodata.zero16) *(.rodata.sel_mask) *(.rodata.sel_zero) *(.rodata.frame_mask)
+    *(.rodata.zero16) *(.rodata.sel_mask) *(.rodata.frame_mask)
+    *(.rodata.dot_mask) *(.rodata.fx_mask) *(.rodata.dither_mask) *(.rodata.wreck_mask)
     __sound_chip_start = .;
     *(.chip.sound)
     __sound_chip_end = .;
@@ -27,7 +28,8 @@ SECTIONS
   .chip.bss (NOLOAD) : {
     . = ALIGN(4);
     __chip_bss_start = .;
-    *(.bss.scr_bits) *(.bss.copper) *(.bss.pointer_data) *(.bss.raw_words) *(.bss.frame_dots) *(.bss.blank_sprite) *(.chip.bss)
+    *(.bss.bld_planes) *(.bss.unit_planes) *(.bss.bld_masks) *(.bss.unit_masks)
+    *(.bss.scr_bits) *(.bss.copper) *(.bss.pointer_data) *(.bss.raw_words) *(.bss.frame_dots) *(.bss.fr_mask) *(.bss.blank_sprite) *(.chip.bss)
     . = ALIGN(4);
     __chip_bss_end = .;
   } > chip

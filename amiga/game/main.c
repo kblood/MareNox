@@ -3,6 +3,7 @@
    machine is on. Plain C89. */
 #include "../../core/nox.h"
 #include "../bench/tell.h"
+#include "../disk/floppy_hw.h"
 #include "campaign.h"
 #include "disk.h"
 #include "input.h"
@@ -190,6 +191,12 @@ static void scene_mission(char *out, int side, int k)
     out[i] = 0;
 }
 
+/* The war's pictures are read while the briefing stands (ui_page), so that the war begins without the wait. */
+static void read_art(void)
+{
+    (void)war_art();
+}
+
 /* One mission and the ones after it while they are won: the story, the briefing, the war, the win or the loss. */
 static void play_from(int side, int k)
 {
@@ -212,6 +219,8 @@ static void play_from(int side, int k)
         if (!blob)
             return;
         sfx_tune("briefing");
+        scr_palette(pal, 0);                     /* a scene left early may have faded its colours to black, or be in a shadow */
+        scr_night(0, 0);
         s = camp_text(blob, 0, lang, &n);        /* the task: word 0 */
         ui_clear_text();
         if (s && n && ui_page(s, n, ST_TASK))
@@ -405,6 +414,8 @@ int main(void)
     scr_start();
     in_start();
     dk_start();
+    nox_floppy_poll = in_poll;
+    ui_meanwhile = read_art;
     sfx_start();
     /* while the files load: a stripe for each file that came (stripe n is colour n + 1); a failure stops it there */
     pal[1] = 0x0FFF;

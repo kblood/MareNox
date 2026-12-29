@@ -31,6 +31,7 @@ import shutil
 import struct
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -58,20 +59,21 @@ M68K = ["-m68000", "-Os", "-ffreestanding", "-fno-builtin", "-fno-common", "-fda
 VIEW_FRAMES = 600                  # the view's FRAMES_TO_HOLD in view.h
 WAIT_PICTURES = 60000              # the test waits this many pictures (50 a second, 20 minutes) for a bench to end
 MARK0 = 0x4A7D                     # the first told word of the bench (tell.h: TELL_MARK(0)); it proves the table is there
+COMPILE_JOBS = min(6, os.cpu_count() or 1)         # C files compiled at a time
 WAR_TICKS = 600                    # the war check: this many ticks, the checksum every 100 of them (game/ref.c)
 WAR_LONG_TICKS = 3000              # the long war (war-long.adf): 3000 ticks, the pointer moves all the time, no clicks
 MACHINES = {"a500": 0x40000, "a1200": 0x100000}   # the chip part's base (the boot block's AllocAbs)
-SLOW_BASE = {"a500": 0xC50000, "a1200": 0x130000}  # the slow part's base: the A500's slow memory above its data area; the A1200's
+DATA_BASE = {"a500": 0xC10000, "a1200": 0x166000}  # the data area: the files read from the disk (game/disk.c)
+DATA_ROOM = 0x3A000                               # 232 KB: all the files a game can need at once are about 221 000 bytes
+SLOW_BASE = {"a500": 0xC10000 + DATA_ROOM, "a1200": 0x134000}  # the slow part's base: the A500's slow memory above its data area; the A1200's
                                                   # part of its chip memory, above the chip part and below the data area
-CHIP_LEN = {"a500": 0x40000, "a1200": 0x30000}     # room for the chip part (A500: all its 256 KB above $40000)
-SLOW_LEN = {"a500": 0xC80000 - 0xC50000, "a1200": 0x30000}
-DATA_BASE = {"a500": 0xC10000, "a1200": 0x160000}  # the data area: the files read from the disk (game/disk.c)
-DATA_ROOM = 0x40000
+CHIP_LEN = {"a500": 0x40000, "a1200": 0x34000}     # room for the chip part (A500: all its 256 KB above $40000)
+SLOW_LEN = {"a500": 0xC80000 - SLOW_BASE["a500"], "a1200": 0x166000 - 0x134000}
 # the symbols the custom chips or the disk's DMA read: they go to the chip part (make.py checks the link map; boot/program2.ld
 # places them by name, the sources are compiled with -fdata-sections)
 CHIP_SYMS = ["scr_bits", "copper", "pointer_data", "raw_words", "bld_planes", "unit_planes", "bld_masks", "unit_masks",
-             "ground_planes", "ground_dim", "ground_mask", "zero16", "sel_mask", "sel_zero", "frame_mask",
-             "frame_dots", "blank_sprite", "snd_wave"]
+             "ground_planes", "ground_dim", "ground_mask", "zero16", "sel_mask", "frame_mask",
+             "frame_dots", "blank_sprite", "snd_wave", "dot_mask", "fx_mask", "fr_mask", "dither_mask", "wreck_mask"]
 LAST_PARTS = {}                                   # the parts of the last game programs, for the memory report
 
 
@@ -192,14 +194,17 @@ def compile_sources(work, sources, defines):
     gcc = tool("m68k-amiga-elf-gcc")
     work.mkdir(parents=True, exist_ok=True)
     flags = [*M68K, "-I", HERE / "bench" / "inc", "-I", HERE / "view", "-I", OUT]
-    objects = []
-    for src in sources:
-        obj = work / (src.stem + ("_s" if src.suffix == ".s" else "") + ".o")     # unpack.c and unpack.s: two objects
+    objects = [work / (src.stem + ("_s" if src.suffix == ".s" else "") + ".o") for src in sources]     # unpack.c and unpack.s: two objects
+
+    def one(src, obj):
         if src.suffix == ".s":
             run(gcc, "-m68000", "-c", src, "-o", obj)
         else:
             run(gcc, *WARNINGS, *flags, *defines, "-c", src, "-o", obj)
-        objects.append(obj)
+
+    with ThreadPoolExecutor(COMPILE_JOBS) as pool:       # the files do not depend on each other
+        for job in [pool.submit(one, src, obj) for src, obj in zip(sources, objects)]:
+            job.result()                                 # a failed one ends make.py, as run does
     return objects
 
 
@@ -219,7 +224,7 @@ def build_program(name, sources, defines, machine):
     gcc = tool("m68k-amiga-elf-gcc")
     base = MACHINES[machine]
     work = OUT / "obj" / name
-    defines = [*defines, "-DDATA_BASE=0x%XUL" % DATA_BASE[machine]]
+    defines = [*defines, "-DDATA_BASE=0x%XUL" % DATA_BASE[machine], "-DDATA_ROOM=0x%XUL" % DATA_ROOM]
     objects = compile_sources(work, sources, defines)
     script = OUT / ("program-%x.ld" % base)
     script.write_text((HERE / "boot" / "program.ld").read_text().replace("PROGBASE = 0x40000;", "PROGBASE = 0x%X;" % base))
@@ -272,7 +277,7 @@ def build_two_parts(name, sources, defines, machine):
     chip_base, slow_base = MACHINES[machine], SLOW_BASE[machine]
     chip_len, slow_len = CHIP_LEN[machine], SLOW_LEN[machine]
     work = OUT / "obj" / name
-    defines = [*defines, "-DDATA_BASE=0x%XUL" % DATA_BASE[machine]]
+    defines = [*defines, "-DDATA_BASE=0x%XUL" % DATA_BASE[machine], "-DDATA_ROOM=0x%XUL" % DATA_ROOM]
     objects = compile_sources(work, sources, defines)
     script = OUT / ("program2-%s.ld" % machine)
     script.write_text(link_script((HERE / "boot" / "program2.ld").read_text(),
@@ -449,7 +454,7 @@ def game_sources(campaign, sound=False):
     loader += [game / "disk.c", game / "text.c"]
     if not campaign:
         return stub + common + loader + [game / "war_check.c", CORE / "mission.c"] + core_sources()
-    return (stub + common + loader + [game / "ui.c", game / "scene.c",
+    return (stub + common + loader + [game / "ui.c", game / "scene.c", game / "scene_pic.c",
                                game / "campaign.c", game / "main.c", CORE / "mission.c"] + core_sources())
 
 
@@ -491,8 +496,8 @@ def memory_report(name_a500):
           % (info["chip_image"], info["chip_packed"], info["slow_image"], info["slow_packed"]))
     rows = [("A500 chip  $040000-$080000", chip_room, info["chip"], "stub, pictures, screen, copper, pointer, disk's raw track"),
             ("A500 slow  $C00000-$C10000", 0x10000, 0, "kept for Kickstart (low part of the slow memory)"),
-            ("A500 slow  $C10000-$C50000", DATA_ROOM, 0, "data area: the words, the story, the missions, the pictures (reserved)"),
-            ("A500 slow  $C50000-$C80000", SLOW_LEN["a500"], slow_used, "program: code, constants, data, bss, stack"),
+            ("A500 slow  $C10000-$%X" % SLOW_BASE["a500"], DATA_ROOM, 0, "data area: the words, the story, the missions, the pictures (reserved)"),
+            ("A500 slow  $%X-$C80000" % SLOW_BASE["a500"], SLOW_LEN["a500"], slow_used, "program: code, constants, data, bss, stack"),
             ("A500 slow  free", slow_room - slow_used, None, "space above the program")]
     print("%-28s %8s %8s %8s  %s" % ("area", "size", "used", "free", "what"))
     for label, size, used, what in rows:
@@ -603,6 +608,12 @@ def wait_state(name, lang=None):
     return text
 
 
+def leave_scene():
+    """The right button leaves a scene, as on the PC (a click, the same as its right_hit). Esc did not leave the
+    intro in the emulator (docs/AMIGA.md), so the orders use the button."""
+    return wait_idle() + "right\nrun %d\n" % KEY_RUN
+
+
 def press(key):
     """A key (Amiga code, as text) after the loads: a file read in progress would take it."""
     return wait_idle() + "key %s\nrun %d\n" % (key, KEY_RUN)
@@ -619,7 +630,9 @@ def campaign_orders():
     (told word 60), the language (61) and for no file to be read (62 = 0): a picture is taken of the screen it is named for.
     The title (English and Danish), the help page, the sides, a mission (its story, the goal page, the war), a win by Help,
     the next mission's story, goal and war, Esc out of the war and the menus, a free war's menu, and the title again.
-    Return passes a page and skips a scene; in a war Return does nothing; Esc leaves a war or a page. Amiga codes: Up 4C,
+    Return passes a page and finishes a line of a scene; in a war Return does nothing; Esc leaves a war or a page (as on the
+    PC). The orders leave each scene by the right button (as the PC's right click does): Esc did not leave the intro in the
+    emulator (docs/AMIGA.md). Amiga codes: Up 4C,
     Down 4D, Return 44, Esc 45, Help 5F. Each picture has colours at least as asked (too few is a failure)."""
     return ("# the campaign: each picture is taken when the screen is in its state (told word 60), in the language (61), with no\n"
             "# file being read (62 = 0); each key waits the same way. Too few colours is a failure, a wait too long is a failure.\n"
@@ -633,13 +646,13 @@ def campaign_orders():
             + press("4C") + press("4C") + press("4C") + press("44") + shot("sides", 6, "sides")
             + press("4D") + press("44") + shot("missions", 6, "missions")
             + press("44") + shot("intro", 2, "intro")
-            + press("44") + shot("story", 2, "story")
-            + press("44") + shot("task", 2, "task")
+            + leave_scene() + shot("story", 2, "story")     # the right button leaves the intro
+            + leave_scene() + shot("task", 2, "task")       # the story is left: the task page
             + press("44") + shot("goal", 2, "goal")
             + press("44") + shot("war", 1, "war")
             + press("5F") + shot("won", 2, "won")            # Help wins the war (the test's key)
-            + press("44") + shot("next_story", 2, "story")  # the win's scene skipped: the next mission's story
-            + press("44") + shot("next_task", 2, "task")
+            + leave_scene() + shot("next_story", 2, "story")  # the win's scene is left: the next mission's story
+            + leave_scene() + shot("next_task", 2, "task")  # that story is left: the task page
             + press("44") + shot("next_goal", 2, "goal")
             + press("44") + shot("next_war", 1, "war")
             + press("45") + "told %d 1 6000\n" % TELL_LEAVE + press("4C") + press("44")
@@ -760,7 +773,7 @@ def mission_win_orders():
     """Win Quorum 1 on the player disk by building a hive and gathering helium."""
     p = "told 0 %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("title", 0)
     for state in ("sides", "missions", "intro", "story", "task", "goal", "war"):
-        p += press("44") + wait_state(state)
+        p += (leave_scene() if state in ("story", "task") else press("44")) + wait_state(state)
     pos = [160, 128]
     p += "word 65 1\n"
     p += press("0C") + f"told 68 2 {WAIT_STATE}\n"
@@ -798,9 +811,10 @@ def player_orders():
     for side, down in (("quorum", 0), ("mandate", 1), ("remnant", 2)):
         if side != "quorum":
             lines.append(keys("44") + keys("4D", down) + keys("44") + "run 60\npicture missions-%s-da 1\n" % side)
-        lines.append(keys("44") + gap + "picture %s-story-1 1\n" % side)       # mission 1 (the first time: the intro first)
-        lines.append(keys("44") + "run 60\n" + gap + "picture %s-story-2 1\n" % side)
-        lines.append(keys("44") + "run 60\n" + gap + "picture %s-briefing-or-war-1 1\n" % side)
+        wait = gap * 4 if side == "quorum" else gap           # the intro (about 98 s) comes first, the first time only
+        lines.append(keys("44") + wait + "picture %s-story-1 1\n" % side)     # mission 1
+        lines.append(leave_scene() + "run 60\n" + gap + "picture %s-task-1 1\n" % side)  # the story is left: the task page
+        lines.append(keys("44") + "run 60\n" + gap + "picture %s-goal-1 1\n" % side)      # Return passes the task: the goal page
         lines.append(keys("44") + "run 60\n" + gap + "picture %s-war-2 1\n" % side)
         lines.append(gap + "picture %s-war-3 1\n" % side)
         lines.append(gap + "picture %s-war-4 1\n" % side)
@@ -814,6 +828,34 @@ def player_orders():
     lines.append("picture end 99")
     text = "".join(line if line.endswith("\n") else line + "\n" for line in lines)
     return "\n".join(line for line in text.split("\n") if line) + "\n"
+
+
+SCENE_MOMENTS = [1, 20, 40, 60, 80]     # seconds into the intro (about 98 s long)
+STORY_MOMENTS = [2, 10, 20]              # seconds into a mission's story
+
+
+def scenes_orders():
+    """The scenes on the player's disk (Danish): the intro's five moments, then the first story of each side with three moments
+    each. A moment is a picture named for its scene and its moment; Esc leaves the intro and the right button the others, and a page or a menu takes Return or Esc as in the game. Each state is waited for (told word 60)."""
+    def moments(name, state, times):
+        text, prev = wait_state(state), 0
+        for i, t in enumerate(times):
+            text += "run %d\npicture %s-%d 2\n" % ((t - prev) * 50, name, i + 1)
+            prev = t
+        return text + "word 70 0\n"         # never 0: the answer says the longest time of a frame, in fields
+    p = "told 0 %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("title", 0) + "run 1\n"
+    p += press("4D") + press("4D") + press("4D") + press("44") + wait_state("title", 1)   # Language: Danish (row 3)
+    p += press("4C") + press("4C") + press("4C") + press("44") + wait_state("sides")     # Campaign
+    p += press("44") + wait_state("missions")                               # Quorum's missions
+    p += press("44") + moments("intro", "intro", SCENE_MOMENTS)             # the intro, the first time
+    p += press("45") + moments("quorum-story", "story", STORY_MOMENTS)    # the intro is left; mission 1's story
+    p += leave_scene() + wait_state("task") + press("44") + wait_state("goal") + press("44") + wait_state("war")
+    p += press("45") + press("4C") + press("44") + wait_state("missions") + press("45") + wait_state("sides")   # Esc, Up, Return: Leave
+    p += press("4D") + press("44") + wait_state("missions") + press("44") + moments("mandate-story", "story", STORY_MOMENTS)
+    p += leave_scene() + wait_state("task") + press("45") + wait_state("missions") + press("45") + wait_state("sides")
+    p += press("4D") + press("4D") + press("44") + wait_state("missions") + press("44")
+    p += moments("remnant-story", "story", STORY_MOMENTS)
+    return p + "picture end 99\n"
 
 
 def diag_orders():
@@ -854,7 +896,8 @@ def game():
     values = reference_war()
     long_values = reference_war(WAR_LONG_TICKS)
     panel = [(name, (OUT / (name + ".bin")).read_bytes()) for name in ("panel-quorum", "panel-mandate", "panel-remnant")]
-    pieces = title_first(assets.files() + campaign_files.files() + panel)
+    art = [(name, (OUT / (name + ".bin")).read_bytes()) for name in WAR_ART]
+    pieces = title_first(assets.files() + campaign_files.files() + panel + art)
     (OUT / "nomem_text.s").write_text(nomem_text_source(dict(pieces)["font"]))
     packed = [layout.pack_file(name, data) for name, data in pieces]
     sound_bank = OUT / "sound-bank"
@@ -890,6 +933,7 @@ def game():
         "run 250\npicture boot_05s 1\nrun 250\npicture boot_10s 1\n"
         "run 700\npicture boot_24s 1\ntasks\n")
     (OUT / "player.orders").write_text(player_orders())
+    (OUT / "scenes.orders").write_text(scenes_orders())
     (OUT / "panel-gallery.orders").write_text(gallery_orders())
     (OUT / "mission-win.orders").write_text(mission_win_orders())
     (OUT / "diag.orders").write_text(diag_orders())
@@ -897,10 +941,10 @@ def game():
     print("war: %s, the A500's chip part %d bytes on the disk, %d bytes of memory, %d checksums for the test"
           % (war_adf.name, war_size, war_memory, len(values)))
     adf, file_size, memory = make_adf("campaign-test", game_sources(True, sound=True),
-                                      ["-DCAMP_TEST", "-DNOX_MISSIONS", *sound_flags], packed, two=True)
+                                      ["-DCAMP_TEST", "-DNOX_MISSIONS", "-DWAR_ART_FILES", *sound_flags], packed, two=True)
     print("campaign test: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     adf, file_size, memory = make_adf("mare-nox-amiga", game_sources(True, sound=True),
-                                      ["-DNOX_MISSIONS", *sound_flags], packed, two=True)
+                                      ["-DNOX_MISSIONS", "-DWAR_ART_FILES", *sound_flags], packed, two=True)
     print("game: %s, the A500's chip part %d bytes on the disk, %d bytes of memory" % (adf.name, file_size, memory))
     memory_report("mare-nox-amiga-a500")
     size_table(packed)
@@ -1074,6 +1118,9 @@ def loader_sources():
 TITLE_FILES = ["font", "words", "palette", "logo-palette", "pic-00", "logo"]   # in the order the title loads them (main.c)
 
 
+WAR_ART = ["art-bld_planes", "art-bld_masks", "art-unit_planes", "art-unit_masks"]     # in the order war_art() loads them (war.c)
+
+
 def title_first(pieces):
     """The pieces with the title's files first, in the order they load: the title is then a few tracks in a row, not all over
     the disk. The rest keep their order."""
@@ -1093,7 +1140,7 @@ def test_sources(main_file):
 
 
 def disk_pieces():
-    """The files of the game's disk, the title's first (the same as game())."""
+    """The files of the game's disk, the title's first (the same as game(), without the war's art)."""
     run(sys.executable, HERE / "view" / "convert.py", "--panel", OUT)
     panel = [(name, (OUT / (name + ".bin")).read_bytes()) for name in ("panel-quorum", "panel-mandate", "panel-remnant")]
     return title_first(assets.files() + campaign_files.files() + panel)

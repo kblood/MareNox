@@ -2,11 +2,13 @@
 
 From pc/pack_story.py (the story, as the PC and the C64 have it, with the same 16 colours):
   palette            the 16 colours as Amiga OCS words: $0RGB, 4 bits a channel, 32 bytes
+  palette8           the same 16 colours, 8 bits a channel (48 bytes): the story's effects are worked out in these
   pic-NN             the film and story pictures, in the order of the story's picture numbers: 160 x 152 dots of colour
                      numbers 0..15, made into the Amiga's planes: 4 planes one after the other, each row 20 bytes (160 dots,
                      first dot in the top bit), 12 160 bytes a picture. Two bytes width and two bytes height come first.
-  part-NN            the story's parts: their frames (count, width, height as 4-byte words, then one byte a dot, 255 transparent)
-  face-NN            the story's faces (4 frames of 64 x 64 dots, one byte a dot)
+  part-NN            the story's parts: count, width, height as 4-byte words (low byte first), then each frame as planes: the
+                     mask (a bit is set where the part has a dot), then planes 0 to 3, each height rows of width / 8 bytes
+  face-NN            the story's faces: 4 frames of 64 x 64 dots, each the planes 0 to 3 (64 rows of 8 bytes): 8 192 bytes
   font               the story's font: 101 glyphs of 8 rows, bit 7 of a row is the left column
   scenes             the story's timelines and strings (pack_story.build's stscn, as the PC reads it)
 The missions and the words are in campaign_files.py.
@@ -108,14 +110,38 @@ def picture_planes(rle):
     return struct.pack(">HH", PIC_W, PIC_H) + bytes(planes)
 
 
+def dot_planes(dots, count):
+    """Rows of dots made into count planes one after the other: plane p holds bit p of each dot, the first dot in the top bit."""
+    return b"".join(np.packbits((dots >> p) & 1, axis=1).tobytes() for p in range(count))
+
+
+def part_planes(part):
+    """A part of split_stpic (a byte a dot, 255 transparent) with its frames as a mask and four planes."""
+    n, w, h = struct.unpack_from("<III", part)
+    if w % 8:
+        raise ValueError("a part is %d dots wide: not whole bytes" % w)
+    dots = np.frombuffer(part, dtype=np.uint8, count=n * w * h, offset=12).reshape(n, h, w)
+    out = part[:12]
+    for frame in dots:
+        there = (frame != 255).astype(np.uint8)
+        out += dot_planes(there, 1) + dot_planes(np.where(there, frame & 15, 0).astype(np.uint8), 4)
+    return out
+
+
+def face_planes(face):
+    """A face of split_stpic (4 frames of 64 x 64 dots, a byte a dot) with each frame as four planes."""
+    dots = np.frombuffer(face, dtype=np.uint8, count=4 * 64 * 64).reshape(4, 64, 64)
+    return b"".join(dot_planes(frame & 15, 4) for frame in dots)
+
+
 def files():
     """(name, data) for the disk, in the order the story uses. Calls pack_story.build (about a minute of work on a PC)."""
     stpic, stscn, _ = pack_story.build()
     palette, pictures, parts, faces, font = split_stpic(stpic)
-    out = [("palette", ocs_palette(palette))]
+    out = [("palette", ocs_palette(palette)), ("palette8", bytes(v for rgb in palette for v in rgb))]
     out += [("pic-%02d" % i, picture_planes(p)) for i, p in enumerate(pictures)]
-    out += [("part-%02d" % i, p) for i, p in enumerate(parts)]
-    out += [("face-%02d" % i, p) for i, p in enumerate(faces)]
+    out += [("part-%02d" % i, part_planes(p)) for i, p in enumerate(parts)]
+    out += [("face-%02d" % i, face_planes(p)) for i, p in enumerate(faces)]
     out += [("font", font), ("scenes", stscn)]
     return out
 

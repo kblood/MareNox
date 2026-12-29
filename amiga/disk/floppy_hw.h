@@ -26,6 +26,9 @@ void nox_floppy_idle(void);
    drive to be ready, not half a second more. A read that comes too early fails its checksums and is tried again. */
 void nox_floppy_spinning(void);
 
+/* Called about each millisecond while the disk DMA reads a track, when it is not 0: a click in a load is then not lost. */
+extern void (*nox_floppy_poll)(void);
+
 /* Reads track t (cylinder t / 2, head t % 2) into out (NOX_TRACK_BYTES). Returns 0 when all eleven sectors are good. */
 int nox_floppy_track(unsigned long track, unsigned char *out);
 

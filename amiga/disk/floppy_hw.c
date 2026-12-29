@@ -149,6 +149,8 @@ static int seek(unsigned long cyl)
     return 0;
 }
 
+void (*nox_floppy_poll)(void);        /* called about each millisecond while the DMA reads a track (0: nothing) */
+
 /* One read of the raw track by the disk DMA: the DMA starts at the first sync word and reads one track's words. */
 static int dma_read(void)
 {
@@ -166,6 +168,8 @@ static int dma_read(void)
     for (n = 0; n < 500; n++) {                               /* a turn of the disk is 200 ms, a read a little more */
         if (CUSTOM(REG_INTREQR) & INT_DSKBLK)
             break;
+        if (nox_floppy_poll)
+            nox_floppy_poll();                                /* the game looks at the mouse and the keys meanwhile */
         delay_ms(1);
     }
     CUSTOM(REG_DSKLEN) = 0x4000;

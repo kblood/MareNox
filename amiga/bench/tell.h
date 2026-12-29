@@ -23,6 +23,7 @@
 #define TELL_MOUSE_X 66
 #define TELL_MOUSE_Y 67
 #define TELL_SPEED 68
+#define TELL_SCENE_GAP 70             /* the longest time of a scene's frame with no disk read in it, in fields */
 #define TELL_SOUND_FIELDS 83
 #define TELL_SOUND_LEVEL 84
 #define TELL_SOUND_TUNE 85

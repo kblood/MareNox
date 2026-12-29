@@ -210,9 +210,14 @@ def main(out):
 # ---- the war: units in eight directions, buildings, grounds with their dim picture for the fog ----
 UNIT_ORDER = ["mote", "spark", "stilt", "lance", "watcher", "relay", "hauler", "trooper", "bulwark", "petrel", "mender", "hopper",
               "borer", "rider", "ox", "thrower", "mole", "whisper"]           # the NOX_U_* kinds of core/tables.h
+BLD_WORDS = 1520                              # the buildings' words a plane, all kinds (sum of w * h * 16); war.c has the same
 BLD_ORDER = ["core", "mast", "petals", "hive", "foundry", "lattice", "thorn", "glass", "landing", "panels", "refinery", "barracks",
              "bay", "pad", "gatekeeper", "driver", "minehead", "shaft", "kettle", "burrow", "yard", "den", "nailer", "hammer"]
-BLD_FRAMES = (4, 5)                           # the two done pictures of the eight (docs/ART.md): the light moves between them
+# The Amiga's steps of a building: the PC's frames 0 (foundation), 2 (walls: the half), 3 (nearly done), then the done picture
+# (4). The PC's frame 1 is not kept, and the PC alternates 4 and 5 for the light; the Amiga keeps 4. The chip memory of the
+# A1200 has no room for more (make.py gives its chip part 16 KB more for this). war.c STAGE_STEP maps the build's quarters.
+BLD_FRAMES = (0, 2, 3, 4)
+BLD_STEPS = len(BLD_FRAMES)
 WAR_GROUNDS = ["dust", "sand", "dark", "rock", "boulder", "rim", "ice"]          # NOX_G_* in this order; boulder is an overlay
 DIRS = [("col", 2, False), ("col", 3, False), ("col", 4, False), ("col", 3, True),   # 0 E, 1 SE, 2 S, 3 SW
         ("col", 2, True), ("col", 1, True), ("col", 0, False), ("col", 1, False)]    # 4 W, 5 NW, 6 N, 7 NE
@@ -344,26 +349,42 @@ def war(war_out):
         assert len(data) == eval("*".join(str(x) for x in sizes)), name
         return "const nox_u16 %s%s = %s;" % (name, dims_s, nest(data, 0))
 
+    def emit_file(name, dims_s, data):
+        """A big table of the war: in the program (the war's test disks), or with WAR_ART_FILES only its room, which war.c
+        fills from the disk's file art-<name>, so that the program is short to read when the machine is switched on."""
+        big = b"".join(v.to_bytes(2, "big") for v in data)
+        (war_out.parent / ("art-%s.bin" % name)).write_bytes(big)
+        return "#ifdef WAR_ART_FILES\nnox_u16 %s%s;\n#else\n%s\n#endif" % (name, dims_s, emit_flat(name, dims_s, data))
+
     gp = [g[0] for g in grounds]
     gm = [g[1] for g in grounds]
     lines.append(emit_flat("ground_planes", "[7][5][16]", [v for g in gp for pl in g for v in pl]))
     lines.append(emit_flat("ground_mask", "[7][16]", [v for m in gm for v in m]))
     lines.append(emit_flat("ground_dim", "[7][5][16]", [v for d in dims for pl in d for v in pl]))
     lines.append("/* units: [kind][direction][move a or b] (planes: five of 16 words; mask: 16 words) */")
-    lines.append(emit_flat("unit_planes", "[%d][8][2][5][16]" % len(units_p),
+    lines.append(emit_file("unit_planes", "[%d][8][2][5][16]" % len(units_p),
                            [v for u in units_p for d in u for f in d for pl in f for v in pl]))
-    lines.append(emit_flat("unit_masks", "[%d][8][2][16]" % len(units_m),
+    lines.append(emit_file("unit_masks", "[%d][8][2][16]" % len(units_m),
                            [v for u in units_m for d in u for f in d for v in f]))
-    lines.append("/* buildings: [kind][done picture 1 or 2], planes of wide words x high*16 lines, padded to 3 x 32 */")
+    # buildings: each kind takes wide * high * 16 words a plane (its own size, not the largest), kinds one after the other;
+    # bld_off gives a kind's first word. Planes: [step][plane][word], masks: [step][word].
+    sizes = [len(blds_p[k][0][0]) for k in range(len(BLD_ORDER))]
+    offs = [sum(sizes[:k]) for k in range(len(BLD_ORDER))]
+    total = sum(sizes)
+    if total != BLD_WORDS:
+        sys.exit("the buildings take %d words a plane, war.c has %d" % (total, BLD_WORDS))
+    lines.append("/* buildings: the first word of each kind in the tables below */")
+    lines.append(emit_flat("bld_off", "[%d]" % len(BLD_ORDER), offs))
     flat_bp, flat_bm = [], []
-    for k in range(len(BLD_ORDER)):
-        for f in range(2):
-            pl = blds_p[k][f]
-            for plane in pl:
-                flat_bp += plane + [0] * (96 - len(plane))
-            flat_bm += blds_m[k][f] + [0] * (96 - len(blds_m[k][f]))
-    lines.append(emit_flat("bld_planes", "[%d][2][5][96]" % len(BLD_ORDER), flat_bp))
-    lines.append(emit_flat("bld_masks", "[%d][2][96]" % len(BLD_ORDER), flat_bm))
+    for f in range(BLD_STEPS):
+        for p in range(PLANES):
+            for k in range(len(BLD_ORDER)):
+                flat_bp += blds_p[k][f][p]
+        for k in range(len(BLD_ORDER)):
+            flat_bm += blds_m[k][f]
+    lines.append("/* buildings: [step][plane][word] and [step][word]: the steps of BLD_FRAMES, the planes of wide x high*16 words */")
+    lines.append(emit_file("bld_planes", "[%d][%d][%d]" % (BLD_STEPS, PLANES, BLD_WORDS), flat_bp))
+    lines.append(emit_file("bld_masks", "[%d][%d]" % (BLD_STEPS, BLD_WORDS), flat_bm))
     lines.append(emit_flat("palette_day", "[32]", day))
     lines.append(emit_flat("palette_night", "[32]", night))
     war_out.write_text("\n".join(lines) + "\n")

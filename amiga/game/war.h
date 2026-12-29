@@ -48,6 +48,9 @@ int war_take_key(int *k);
    have run) and starts the panel for the side that plays slot 0. war_frame waits for a picture, reads the mouse and keys,
    does the hand, ticks when due and draws. war_ticks: the ticks so far. */
 void war_begin(unsigned long tick_limit);
+/* The units' and the buildings' pictures, from the disk into the chip memory (once; about four seconds). war_begin does it when
+   nobody did; the briefing does it while its text is read. 1 when they are there. */
+int war_art(void);
 void war_frame(void);
 unsigned long war_ticks(void);
 
