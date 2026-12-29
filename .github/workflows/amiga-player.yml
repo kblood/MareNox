@@ -103,6 +103,21 @@ jobs:
           print(said)
           PYEOF
 
+      - name: The times of the intro's frames, A500 with one megabyte (the registers of its last picture)
+        run: |
+          mkdir -p test-results/amiga-player
+          python3 - <<'PYEOF'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path.home() / "rust-amiga" / "bare" / "test"))
+          import emulate
+          code, said = emulate.look(str(Path.home() / "tools" / "look"), "a500", Path.home() / "tools" / "roms",
+                                    "amiga/built/scene-profile.adf", "amiga/built/scene-profile.orders",
+                                    Path("test-results/amiga-player/scene-profile-a500-1mb"), rom="aros-svn55696", fast=0)
+          Path("test-results/amiga-player/scene-profile-a500-1mb.txt").write_text(said)
+          print(said)
+          PYEOF
+
       - if: always()
         uses: actions/upload-artifact@v4
         with:

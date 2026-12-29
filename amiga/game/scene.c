@@ -834,6 +834,43 @@ int scene_load(const nox_u8 *blob)
     return 0;
 }
 
+#ifdef SCENE_PROFILE
+/* The frames of a scene for the emulator's test (scene-profile.adf): the eight longest with no disk read in them, as fields and
+   the scene's time in tenths of a second (two words each), then the number of frames and of fields, then the number of
+   frames longer than ten fields and the longest with a disk read. The right button ends the scene and leaves them in D1 to D7
+   and A0 to A2, for the picture order that prints the registers. */
+unsigned long scene_profile[10];
+
+static void profile_frame(unsigned long gap, int read)
+{
+    unsigned long v = (gap << 16 | (R.T / 100 & 0xFFFFUL));
+    int i;
+    scene_profile[8] += 0x10000UL + gap;
+    if (read) {
+        if (gap > (scene_profile[9] & 0xFFFFUL))
+            scene_profile[9] = (scene_profile[9] & 0xFFFF0000UL) | gap;
+        return;
+    }
+    if (gap > 10)
+        scene_profile[9] += 0x10000UL;
+    for (i = 0; i < 8; i++) {
+        if (v > scene_profile[i]) {
+            unsigned long old = scene_profile[i];
+            scene_profile[i] = v;
+            v = old;
+        }
+    }
+}
+
+static void profile_hold(void)
+{
+    __asm__ __volatile__("movem.l scene_profile,%%d1-%%d7/%%a0-%%a2"
+                         : : : "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2");
+    for (;;)
+        ;
+}
+#endif
+
 int scene_play(const char *name, int lang, int state)
 {
     int chooses = 0, left = 0, read = 0;
@@ -882,12 +919,18 @@ int scene_play(const char *name, int lang, int state)
         gap = (now - last) & 0xFFFFFFUL;
         if (!read && gap > told[TELL_SCENE_GAP])
             told[TELL_SCENE_GAP] = (nox_u16)(gap > 0xFFFFUL ? 0xFFFFUL : gap);
+#ifdef SCENE_PROFILE
+        profile_frame(gap, read);
+#endif
         dt = gap * FIELD_MS;
         last = now;
         if (dt > DT_MAX)
             dt = DT_MAX;
         step(dt);
         if (in_right_press()) {
+#ifdef SCENE_PROFILE
+            profile_hold();
+#endif
             left = 1;
             break;
         }
