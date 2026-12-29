@@ -17,6 +17,7 @@
 #define KEY_F1 0x50
 #define KEY_F2 0x51
 #define KEY_HELP 0x5F
+#define KEY_CTRL 0x63          /* the Control key: in_held(KEY_CTRL) while it is down (groups: Ctrl+1..9 makes one) */
 
 /* The pointer and the buttons start in the middle of the screen. */
 void in_start(void);

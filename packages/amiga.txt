@@ -31,6 +31,8 @@ Controls
   - In a war the arrow keys move the map: a tile a press, and on while a
     key is held. Up and Down scroll the panel's list when the pointer is
     not on the map.
+  - 1 to 9 call a control group; Ctrl with a number makes one from
+    the chosen units.
   - The title has How to play, in seven pages.
 
 What this version has
@@ -101,6 +103,8 @@ Styring
   - I krigen flytter piletasterne kortet: et felt for hvert tryk, og
     videre, mens en tast holdes nede. Op og ned ruller listen i panelet,
     når musen ikke er på kortet.
+  - 1 til 9 kalder en gruppe; Ctrl og et tal gemmer de valgte
+    enheder som en gruppe.
   - Titlen har Sådan spilles det, på syv sider.
 
 Hvad denne version har

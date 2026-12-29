@@ -255,7 +255,7 @@ static void keys(void)
             }
             continue;
         }
-        if (c && pnl_key(c, 0)) {
+        if (c && pnl_key(c, in_held(KEY_CTRL))) {
             picture_changed();
             continue;
         }
