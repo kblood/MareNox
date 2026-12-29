@@ -59,12 +59,12 @@ TRICKS = {
     'stilt': (
         'A tall walking gun on thin legs, the line that stands in front. It beats fast units. In a duel, the bulwark, '
         'the petrel, the ox and the thrower beat it.',
-        'En høj gående kanon på tynde ben, den linje der står forrest. Den slår hurtige enheder. I en duel slår '
+        'En høj gående kanon på tynde ben, den linje, der står forrest. Den slår hurtige enheder. I en duel slår '
         'Bolværk, Stormsvale, Okse og Kaster den.'),
     'lance': (
         'A long-barrelled gun on legs that hits from far away, up to {range} tiles, at whatever its side can see. It '
         'needs a watcher, a relay or another unit to see the target, and it cannot hit what stands right beside it.',
-        'En langløbet kanon på ben, der rammer langt væk, op til {range} felter, på alt det, sidens øjne kan se. Den har brug '
+        'En langløbet kanon på ben, der rammer langt væk, op til {range} felter, på alt, hvad sidens øjne kan se. Den har brug '
         'for et Øje, et Relæ eller en anden enhed for at se målet, og den kan ikke ramme det, der står lige ved siden af '
         'den.'),
     'watcher': (
@@ -75,7 +75,7 @@ TRICKS = {
     'relay': (
         'A tall mast on legs that carries the signal to where the cores and masts cannot reach. Its signal reaches 6 '
         'tiles around it.',
-        'En høj mast på ben, der bærer signalet dertil, hvor kernerne og masterne ikke når. Dets signal når 6 felter rundt om '
+        'En høj mast på ben, der bærer signalet dertil, hvor kernerne og masterne ikke når. Dets signal rækker 6 felter rundt om '
         'den.'),
     'hauler': (
         'A slow truck that carries dark sand to the refinery, {carries} sand a load. It has no weapon, and it is the '
@@ -85,7 +85,7 @@ TRICKS = {
     'trooper': (
         'A man in a suit and a helmet, with a rifle. The only unit that is a person. Quick and cheap to make. It breaks '
         'boulders at double pace, and it can ride in a hopper.',
-        'En soldat i dragt og hjelm med et gevær. Den eneste enhed, der er et menneske. Hurtig og billig at lave. Den knuser '
+        'En soldat i dragt og hjelm med gevær. Den eneste enhed, der er et menneske. Hurtig og billig at lave. Den knuser '
         'klipper i dobbelt fart og kan flyve med i en Hopper.'),
     'bulwark': (
         'A square armoured truck with a turret, the Mandate\'s line. It beats fast units. In a duel only the Remnant\'s '
@@ -125,7 +125,7 @@ TRICKS = {
         'A catapult on wheels that throws rocks in an arc, up to {range} tiles. It is long range: it needs another unit of '
         'its side to see the target, and a den must stand before it can be made.',
         'En katapult på hjul, der kaster sten i en bue, op til {range} felter. Den er langtrækkende, så den har brug for en '
-        'anden enhed fra sin side til at se målet, og der skal stå et Smughul, før den kan laves.'),
+        'anden enhed fra sin side til at se målet, og et Smughul skal stå, før den kan laves.'),
     'mole': (
         'A heavy digger that goes under everything and opens a hole for the others. It takes up to 2 units along when it '
         'digs. When it comes up, it does 20 damage to the units and buildings beside it.',
@@ -134,8 +134,8 @@ TRICKS = {
     'whisper': (
         'A thin walker with a ring of lamps that talks into machines until they turn. It takes over a machine below half '
         'its health in 4 s, and the machine keeps its health and its load. It does not take over troopers.',
-        'En tynd gående enhed med en ring af lamper, der taler ind i maskiner, indtil de skifter side. Den overtager på 4 s en maskine, der er under '
-        'halvdelen af sit liv, og maskinen beholder sit liv og sin last. Astronauter overtager den ikke.'),
+        'En tynd gående enhed med en ring af lamper, der taler ind i maskiner, indtil de skifter side. Den overtager en maskine under '
+        'halvdelen af sit liv på 4 s, og maskinen beholder sit liv og sin last. Astronauter overtager den ikke.'),
 }
 
 PROSE_NOTE = 'Pictures: each unit is shown facing east, in its first move frame.'
@@ -237,7 +237,7 @@ def card(uid, u, buildings):
         row('Needs', 'Kræver', need['en'], need['da'])
 
     alt_en = f"{u['en']}, a unit of {side_en}, facing east."
-    alt_da = f"{u['da']}, en enhed i {side_da}, vendt mod øst."
+    alt_da = f"{u['da']}, en enhed fra {side_da}, vendt mod øst."
     return (
         f'<article class="card {SIDE_CLASS[side]}" id="{uid}">\n'
         f'<figure><img src="../pictures/units/{uid}.png" alt="{esc(alt_en)}" data-alt-da="{esc(alt_da)}" class="px" '

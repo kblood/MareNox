@@ -116,23 +116,23 @@ NOTES = {
     "glass": ("One of the big weapons. The sun must lie on both the glass and its target for it to fire.",
               "Et af de store våben. Solen skal skinne på både glasset og målet, før det kan skyde."),
     "landing": ("The Mandate's main building. Mandate buildings may be placed within 6 tiles of any building of their own. It scrapes together 1 sand every 3.2 seconds, like the core. Crews of lost vehicles brought to it give back half of the vehicle's sand.",
-                "Mandatets hovedbygning. Mandatets bygninger kan sættes inden for 6 felter fra en af deres egne bygninger. Den skraber 1 sand sammen hvert 3,2 sekund, ligesom kernen. Besætninger fra tabte køretøjer, der bringes hertil, giver halvdelen af køretøjets sand tilbage."),
+                "Mandatets hovedbygning. Mandatets bygninger kan sættes inden for 6 felter fra en af deres egne bygninger. Den skraber 1 sand sammen hvert 3,2 sekund, ligesom Kernen. Besætninger fra tabte køretøjer, der bringes hertil, giver halvdelen af køretøjets sand tilbage."),
     "panels": ("Solar. It gives power in the day, and none in the shadow band.",
                "Solbygning. Den laver strøm om dagen og ingen i bæltet af nat."),
     "refinery": ("Haulers unload here, and one hauler comes with it.",
-                 "Høstere losser her, og en høster kommer med det."),
+                 "Høstere losser her, og en høster følger med."),
     "barracks": ("Troopers are made here.",
                  "Astronauter laves her."),
     "bay": ("Vehicles are made here. Crews of lost vehicles brought to a bay or a landing give back half of the vehicle's sand.",
             "Køretøjerne laves her. Besætninger fra tabte køretøjer, der bringes til et værksted eller en landing, giver halvdelen af køretøjets sand tilbage."),
     "pad": ("It heals a hurt unit on it or right beside it, for sand, and hoppers refuel here.",
-            "Det helbreder en skadet enhed, der står på det eller lige ved siden af, for sand, og hopperne tanker her."),
+            "Det helbreder en skadet enhed, der står på det eller lige ved siden af, mod sand, og hopperne tanker her."),
     "gatekeeper": ("A turret. It fires at enemies in its range.",
                    "Et tårn. Det skyder på fjender inden for sin rækkevidde."),
     "driver": ("One of the big weapons. Every throw costs 100 sand that cannot go into building, and it can land anywhere on the map.",
-               "Et af de store våben. Hvert kast koster 100 sand, som så ikke kan bruges til at bygge, og det kan lande hvor som helst på kortet."),
+               "Et af de store våben. Hvert kast koster 100 sand, som ikke kan bruges til at bygge, og det kan lande hvor som helst på kortet."),
     "minehead": ("The Remnant's main building. It is also a shaft, so units in the tunnels can come up here. It scrapes together 1 sand every 3.2 seconds, like the core.",
-                 "De Efterladtes hovedbygning. Den er også en skakt, så enheder i tunnelerne kan komme op her. Den skraber 1 sand sammen hvert 3,2 sekund, ligesom kernen."),
+                 "De Efterladtes hovedbygning. Den er også en skakt, så enheder i tunnelerne kan komme op her. Den skraber 1 sand sammen hvert 3,2 sekund, ligesom Kernen."),
     "shaft": ("A tunnel mouth. All shafts are joined: a unit that goes into one comes out at any other, "
               "and a far shaft takes longer than a near one.",
               "En tunnelmunding. Alle skakter er forbundet: en enhed, der går ind i én, kommer ud ved en hvilken som helst anden, "
@@ -416,7 +416,7 @@ def build():
     out.append("<h2 lang=\"en\">How to read the numbers</h2><h2 lang=\"da\">Sådan læser du tallene</h2>")
     out.append(
         '<ul>'
-        f"<li>{pair('Sand and helium: the price. It is paid in full when the building is placed.', 'Sand og helium: prisen. Den betales helt, når bygningen sættes.')}</li>"
+        f"<li>{pair('Sand and helium: the price. It is paid in full when the building is placed.', 'Sand og helium: prisen. Den betales fuldt ud, når bygningen sættes.')}</li>"
         f"<li>{pair('Build time: the seconds the building takes to finish. While it is unfinished it does no work.', 'Byggetid: de sekunder, bygningen tager at blive færdig. Mens den er ufærdig, arbejder den ikke.')}</li>"
         f"<li>{pair('Power: made (+) or used (-). Solar buildings make power in the day only.', 'Strøm: lavet (+) eller brugt (-). Solbygninger laver kun strøm om dagen.')}</li>"
         f"<li>{pair('Ticks: the rules count ticks, ten a second. Reload is the number of ticks between two shots.', 'Ticks: reglerne tæller ticks, ti i sekundet. Ladetid er antallet af ticks mellem to skud.')}</li>"
@@ -428,7 +428,7 @@ def build():
         "The Mandate's are bolted together from crates by a crane. The Remnant's are pushed up from below, out of a hole. "
         "Every building is seen in eight pictures, in this order:",
         "Opbygningen af en bygning er en del af billedet. Kvorums bygninger folder sig ud og vokser fra ét punkt som is. "
-        "Mandatets bliver skruet sammen af kasser med en kran. De Efterladtes bliver skubbet op nedefra, ud af et hul. "
+        "Mandatets bygninger skrues sammen af kasser med en kran. De Efterladtes bygninger skubbes op nedefra, ud af et hul. "
         "Hver bygning ses i otte billeder, i denne rækkefølge:"))
     steps_path = os.path.join(PICS, "..", "steps.png")
     sw, sh = picture_size(steps_path)
@@ -471,7 +471,7 @@ def build():
         ("remnant", "The Remnant", "De Efterladte",
          "The Remnant builds near its shafts. Its buildings are pushed up from below, out of a hole, and its units "
          "move from shaft to shaft under the ground.",
-         "De Efterladte bygger ved sine skakter. Bygningerne bliver skubbet op nedefra, ud af et hul, og enhederne "
+         "De Efterladte bygger ved sine skakter. Bygningerne skubbes op nedefra, ud af et hul, og enhederne "
          "bevæger sig fra skakt til skakt under jorden."),
     ]
     for side, en_title, da_title, en_intro, da_intro in sections:
@@ -501,7 +501,7 @@ def build():
         "The numbers are in rules/roster.toml on GitHub. The page is made from that file by site/make_buildings.py, "
         "and the words are in that script too. The page follows the roster. Where the roster and the game code differ, the page says what the code does; that is the case for a shaft's placing distance above. "
         "The rules are in the game design notes, and the units are on the units page.",
-        "Tallene står i rules/roster.toml på GitHub. Siden er lavet ud fra filen med scriptet site/make_buildings.py, og "
+        "Tallene står i rules/roster.toml på GitHub. Scriptet site/make_buildings.py laver siden ud fra filen, og "
         "ordene står også i scriptet. Hvor tabellen og spillets kode er uenige, siger siden, hvad koden gør; det gælder afstanden for skakten ovenfor. Reglerne står i "
         "designnoterne, og enhederne står på enhedssiden."))
     out.append(
