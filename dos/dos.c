@@ -66,6 +66,10 @@ static void keys_table(void)
     key_of[0x01] = K_ESC;
     for (i = 0; i < 9; i++) key_of[0x02 + i] = (u8)('1' + i);
     key_of[0x0B] = '0';
+    key_of[0x0C] = '-';                     /* the war speed (hand.c): minus and equals, and the keypad's minus and plus */
+    key_of[0x0D] = '=';
+    key_of[0x4A] = '-';
+    key_of[0x4E] = '=';
     key_of[0x0F] = K_TAB;
     key_of[0x1C] = K_ENTER;
     key_of[0x1D] = K_CTRL;
