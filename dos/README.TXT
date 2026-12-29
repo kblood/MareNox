@@ -131,9 +131,9 @@ Lyd
   Uden kort, eller med -mute, spilles intet.
 
 Pakker og kontroller
-  Billederne er kontrolleret mod et build uden vindue af de samme pc-kildefiler
-  (pc/build.py head), ikke mod Windows- eller Linux-programmerne; lageret
-  har detaljerne (docs/DOS.md).
+  Billederne er kontrolleret mod et build uden vindue af de samme
+  pc-kildefiler (pc/build.py head), ikke mod Windows- eller
+  Linux-programmerne; lageret har detaljerne (docs/DOS.md).
 
 Projektet
   Mare Nox er open source. Koden, reglerne, dokumentationen og

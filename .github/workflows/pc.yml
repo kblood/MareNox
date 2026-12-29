@@ -126,9 +126,8 @@ jobs:
       - name: The window - the menus in both languages from a fresh save; the pictures go to Windows for comparison
         run: |
           set -eu
-          rm -f pc/built/MARENOX.SAV
+          export XDG_DATA_HOME="$(mktemp -d)"       # the saves and settings live there (pc/sdl.c), not beside the program
           xvfb-run -a env SDL_AUDIODRIVER=dummy ./pc/built/marenox --script pc/test/menu-languages.txt
-          rm -f pc/built/MARENOX.SAV
           mkdir -p dist/menus
           cp test-results/pc/menu-languages-*.png dist/menus/
           cp pc/test/menu-languages.txt dist/menu-languages.txt
@@ -141,7 +140,8 @@ jobs:
           pkg="$RUNNER_TEMP/linux-package"
           out="$RUNNER_TEMP/linux-package-out"
           rm -rf "$pkg" "$out"
-          mkdir -p "$pkg" "$out"
+          mkdir -p "$pkg" "$out/data"
+          export XDG_DATA_HOME="$out/data"          # a new player's first run: the build's run above left a saved war behind
           tar -xzf pc/built/mare-nox-linux.tar.gz -C "$pkg"
           export LD_LIBRARY_PATH="$pkg/mare-nox"
           cd "$pkg/mare-nox"
