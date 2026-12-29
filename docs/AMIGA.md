@@ -348,5 +348,15 @@ scene (the PC does the same; the emulator's orders leave the scenes with the rig
   units a side 9.77 and 9.65 (9.71 and 9.57 before the marks, the bars and the new scan).
 - **Helium** is on the top bar where the clock is, when the mission has no time limit: a swatch in the helium colour and the number.
   The word does not fit beside "Game speed 4" in English. `amiga/test-panel/run.py` checks the panel.
-- **Not done**: wrecks and scorch from the art (the PC's sheets; the Amiga draws its own), the wall ground, the smoke of a hurt building, the shot's line.
-  The art would need chip memory the A1200 does not have (15.5 KB free after the steps).
+- **The wall ground** (the PC's S_WALL, `wall.png`): under a building's tiles, one of 16 frames by the neighbours that hold the same
+  building (`wall_frame`, bits 19..22 of the tile's key, as the PC's `nb_mask` mode 2). It is cut by the CPU (`cpu_cookie`) from
+  `wall_planes` and `wall_mask` in the slow memory: the chip memory of the A1200 is full (the frames would take 3 KB of it). Only
+  in sight: a tile seen before (fog 1) has no wall, since its dim picture would take 2.5 KB more.
+- **The smoke of a hurt building** (under half its health, as pc/view.c): one tile above the building's middle, three frames of a
+  puff that change each 3 ticks (`smoke_tick`, in `mark_tile` bits 3..4). `cpu_colour` cuts it in the steel colour.
+- **The shot's line**: a shot the player sees (one end in sight) keeps the tiles of its line from the shooter's tile to the
+  target's (Bresenham, the window's only, 32 at most): for 2 ticks they are flashes (K_FX), so the line is dots in those tiles'
+  middles, and when they end the tiles are drawn again from the ground (nothing left). One new line a tick, two at most at once.
+  The PC moves a sprite along the line; the Amiga does not (dots in tile middles, not a line between them).
+- **Not done**: wrecks and scorch from the art (the PC's sheets; the Amiga draws its own). The art would need chip memory the A1200
+  does not have (15.5 KB free after the steps). Not measured: the speed with lines and smoke at 40 units (no emulator run here).

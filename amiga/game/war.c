@@ -54,6 +54,7 @@
 /* Two bits' places are shared: a tile has a building or a unit, and only a tile not in sight now (no unit drawn) is an edge. */
 #define K_STAGE_SHIFT 16             /* a building's step, an index of the art's steps (bits 16..17) */
 #define K_EDGE 0x40000UL             /* the tile is at the edge of the fog (a neighbour is more in sight): a dither (pc/view.c) */
+#define K_WALL_SHIFT 19              /* a building's tile: its wall frame (0..15, bits 19..22), wall_frame() */
 #define BLD_STEPS 4                  /* the steps in the art: convert.py BLD_FRAMES: foundation, walls, nearly done, done */
 #define BLD_WORDS 1520               /* the buildings' words a plane, all kinds together (convert.py checks it) */
 #define BAR_INK 1                    /* the palette: ink, the back of a health bar */
@@ -89,6 +90,8 @@
 extern const nox_u16 ground_planes[7][5][16];
 extern const nox_u16 ground_mask[7][16];
 extern const nox_u16 ground_dim[7][5][16];
+extern const nox_u16 wall_planes[16][5][16];   /* the wall under a building: 16 frames by the neighbours (convert.py) */
+extern const nox_u16 wall_mask[16][16];
 #ifdef WAR_ART_FILES
 #define ART                          /* room in the chip memory, filled from the disk by war_art() */
 #else
@@ -116,13 +119,29 @@ static const nox_u16 dither_mask[4][16] = {
 #define DITHER_UNSEEN 3              /* never seen, beside what is: below 8 */
 /* a wreck: a broken hull and its splinters */
 static const nox_u16 wreck_mask[16] = {0, 0, 0, 0x0040, 0x0180, 0x03C4, 0x07D8, 0x0EF0, 0x1BF0, 0x0F68, 0x23E0, 0x0184, 0x1020, 0, 0, 0};
+/* the smoke of a hurt building (pc/view.c's puffs): three frames, a small puff low, then wider and higher. In the slow memory
+   (cpu_colour cuts it): the chip memory of the A1200 has no room for it. */
+static const nox_u16 smoke_mask[3][16] = {
+    {0, 0, 0, 0, 0, 0, 0, 0, 0, 0x0180, 0x03C0, 0x0180, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0x0180, 0x03C0, 0x07E0, 0x0FF0, 0x07E0, 0x0180, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0x0180, 0x03C0, 0x07E0, 0x0FF0, 0x1FF8, 0x0FF0, 0x03C0, 0, 0, 0, 0, 0, 0}};
 static unsigned long shown[WIN_W * WIN_H];        /* the key of each tile as it was drawn */
 static nox_u16 shown_bar[WIN_W * WIN_H];          /* the health bar of each tile as it was drawn (bar_of), 0 none */
 /* The marks of the events (pc/view.c's scorch and wrecks, as dots): per tile, bits 0..1 the burnt ground (1..2), bit 2 a wreck.
    They are not in a tile's key: mark_put() forgets the tile it marks, so it is drawn again. */
 #define MK_BURNT 3
 #define MK_WRECK 4
+#define MK_SMOKE 0x18                /* bits 3..4: the smoke of a hurt building's tile, its frame 1..3 (0: none) */
+#define MK_SMOKE_SHIFT 3
+#define SMOKE_TICKS 3                /* ticks a smoke frame stays (pc/view.c's puffs, three frames of them here) */
+#define LN_SLOTS 2                   /* shot lines live at once (a shot line is the tiles it crosses, K_FX) */
+#define LN_TILES 32                  /* window tiles a line keeps */
+#define LN_TICKS 2                   /* ticks a shot line is seen */
 static nox_u8 mark_tile[NOX_TILES];
+static int smk_tile[NOX_BLDS];    /* the tile of each building's smoke, plus one (0: none); smoke_tick() */
+static int ln_n[LN_SLOTS], ln_x[LN_SLOTS][LN_TILES], ln_y[LN_SLOTS][LN_TILES];   /* the shot lines' tiles (window ones) */
+static nox_u16 ln_t0[LN_SLOTS], ln_last;
+static int ln_used[LN_SLOTS], ln_on[LN_SLOTS], ln_any;
 int cam_x, cam_y;                 /* war.h: the panel's window (pnl_cam) */
 static int war_lang;
 static int panel_on;
@@ -263,6 +282,33 @@ HOT static void tile_cookie(const nox_u16 *mask, const nox_u16 *dots, int stride
         cookie_plane(mask, dots, at);
         dots += stride;
         at += PLANE_WORDS;
+    }
+}
+
+/* The cookie cut by the CPU (the wall under a building): where the mask has a dot, the plane's dots (a tile's planes stride words
+   apart); elsewhere the screen. For tables in the slow memory, which the blitter does not read. */
+static void cpu_cookie(const nox_u16 *mask, const nox_u16 *dots, int stride, nox_u16 *at)
+{
+    int p, y;
+    blit_wait();
+    for (p = 0; p < PLANES; p++) {
+        nox_u16 *w = at + p * PLANE_WORDS;
+        const nox_u16 *d = dots + p * stride;
+        for (y = 0; y < TILE; y++, w += ROW_WORDS)
+            *w = (nox_u16)((*w & ~mask[y]) | (d[y] & mask[y]));
+    }
+}
+
+/* The mask's dots in one colour, cut by the CPU (the smoke): the planes of the colour's bits set, the others cleared. */
+static void cpu_colour(const nox_u16 *mask, int colour, nox_u16 *at)
+{
+    int p, y;
+    blit_wait();
+    for (p = 0; p < PLANES; p++) {
+        nox_u16 *w = at + p * PLANE_WORDS;
+        int on = (colour >> p) & 1;
+        for (y = 0; y < TILE; y++, w += ROW_WORDS)
+            *w = (nox_u16)(on ? (*w | mask[y]) : (*w & ~mask[y]));
     }
 }
 
@@ -433,6 +479,8 @@ static void fx_count(void)
             fx_ly[fx_nlive] = fx_slot[i].y;
             fx_nlive++;
         }
+    for (i = 0; i < LN_SLOTS; i++)
+        ln_on[i] = ln_used[i] && (nox_u16)(now - ln_t0[i]) < LN_TICKS;
 }
 
 
@@ -448,7 +496,7 @@ static int row_dirty;                /* row_fr has marks from the last row (so i
    A place's square of radius r: its top and bottom edges are whole rows, its sides are two tiles on each other row. */
 HOT static int frame_row(int y)
 {
-    int i, wx;
+    int i, j, wx;
 
     if (row_dirty) {
         for (wx = 0; wx < WIN_W; wx++)
@@ -461,6 +509,19 @@ HOT static int frame_row(int y)
             if (wx >= 0 && wx < WIN_W) {
                 row_fr[wx] |= FR_FX;
                 row_dirty = 1;
+            }
+        }
+    }
+    for (i = 0; i < LN_SLOTS; i++) {                /* a shot line: the tiles it crosses are flashes while it is seen */
+        if (!ln_on[i])
+            continue;
+        for (j = 0; j < ln_n[i]; j++) {
+            if (ln_y[i][j] == y) {
+                wx = ln_x[i][j] - cam_x;
+                if (wx >= 0 && wx < WIN_W) {
+                    row_fr[wx] |= FR_FX;
+                    row_dirty = 1;
+                }
             }
         }
     }
@@ -566,6 +627,18 @@ HOT static void fog_look(void)
     }
 }
 
+/* The wall under a building's tile (pc/view.c's nb_mask, mode 2): +1 north, +2 east, +4 south, +8 west, where the neighbour
+   holds the same building (o: its m_occ). The frame is in the tile's key. */
+static int wall_frame(int x, int y, nox_u8 o)
+{
+    int f = 0;
+    if (y > 0 && m_occ[NOX_TILE(x, y - 1)] == o) f |= 1;
+    if (x < NOX_W - 1 && m_occ[NOX_TILE(x + 1, y)] == o) f |= 2;
+    if (y < NOX_W - 1 && m_occ[NOX_TILE(x, y + 1)] == o) f |= 4;
+    if (x > 0 && m_occ[NOX_TILE(x - 1, y)] == o) f |= 8;
+    return f;
+}
+
 /* The key of a tile with something on it (o: its m_occ), from the key of its ground; tile_bar gets its health bar. */
 static nox_u16 tile_bar;
 HOT static unsigned long tile_on(unsigned long k, nox_u8 o, int x, int y, unsigned long step, int sel_b)
@@ -575,6 +648,7 @@ HOT static unsigned long tile_on(unsigned long k, nox_u8 o, int x, int y, unsign
         nox_u16 dx = (nox_u16)(x - b_x[b]), dy = (nox_u16)(y - b_y[b]);
         k |= (nox_u16)(K_BLD | ((nox_u16)b_kind[b] << 6) | ((nox_u16)(dy * 3 + dx) << 11));
         k |= (unsigned long)bld_stage(b) << K_STAGE_SHIFT;
+        k |= (unsigned long)wall_frame(x, y, o) << K_WALL_SHIFT;
         if (dy == 0)
             tile_bar = bld_bar(b, dx, sel_b);
     } else {
@@ -625,6 +699,11 @@ static void marks_clear(void)
     int i;
     for (i = 0; i < NOX_TILES; i++)
         mark_tile[i] = 0;
+    for (i = 0; i < NOX_BLDS; i++)
+        smk_tile[i] = 0;
+    for (i = 0; i < LN_SLOTS; i++)
+        ln_used[i] = ln_on[i] = 0;
+    ln_any = 0;
 }
 
 static void draw(int tx, int ty, unsigned long k, nox_u16 bar)
@@ -643,6 +722,10 @@ static void draw(int tx, int ty, unsigned long k, nox_u16 bar)
         tile_cookie(ground_mask[g], fog == 1 ? ground_dim[g][0] : ground_planes[g][0], TILE, at, 0);
     PROFILE_ADD(PROFILE_TERRAIN, before);
     before = PROFILE_CLOCK();
+    if (fog == 2 && (k & K_BLD)) {                  /* the wall under the building (pc/view.c's S_WALL) in sight, then the building */
+        int wf = (int)((k >> K_WALL_SHIFT) & 15);
+        cpu_cookie(wall_mask[wf], wall_planes[wf][0], TILE, at);
+    }
     if (fog && (k & K_BLD)) {
         int kind = (int)((k >> 6) & 31), piece = (int)((k >> 11) & 15), stage = (int)((k >> K_STAGE_SHIFT) & 3);
         int wide = nox_b_w[kind], px = piece % 3, py = piece / 3;
@@ -669,6 +752,8 @@ static void draw(int tx, int ty, unsigned long k, nox_u16 bar)
         tile_stamp(dot_mask, PC_RED1, at);
     if (fog && (k & K_FX))
         tile_stamp(fx_mask, PC_AMBER1, at);
+    if (fog == 2 && (mark & MK_SMOKE))              /* a hurt building's smoke, above it, in sight */
+        cpu_colour(smoke_mask[((mark & MK_SMOKE) >> MK_SMOKE_SHIFT) - 1], PC_STEEL3, at);
     PROFILE_ADD(PROFILE_UNITS, before);
     if (bar)
         draw_bar(at, bar);
@@ -1243,6 +1328,113 @@ static void fx_hit(int code)
     }
 }
 
+/* A unit's or a building's tile for a shot's line (its middle for a building); 0 when it is gone. */
+static int shot_tile(int code, int *tx, int *ty)
+{
+    int k;
+    if (code & NOX_BLD) {
+        k = code & 0x7F;
+        if (k >= NOX_BLDS || b_kind[k] == NOX_NONE)
+            return 0;
+        *tx = b_x[k] + nox_b_w[b_kind[k]] / 2;
+        *ty = b_y[k] + nox_b_h[b_kind[k]] / 2;
+    } else {
+        if (code >= NOX_UNITS || u_kind[code] == NOX_NONE)
+            return 0;
+        *tx = u_x[code];
+        *ty = u_y[code];
+    }
+    return 1;
+}
+
+/* A tile the player sees now (the fog's cell, as the window reads it). */
+static int shot_seen(int x, int y)
+{
+    return x >= 0 && y >= 0 && x < NOX_W && y < NOX_W && s_fog[0][NOX_CELL(x, y)] >= 2;
+}
+
+/* A shot the player sees (one of its ends in sight, as pc/view.c's on_shot): the tiles it crosses from the shooter to the target
+   (Bresenham, the window's ones) are kept for LN_TICKS ticks, and they are flashes then (K_FX), so the line is drawn as dots in
+   the tiles' middles and is gone when the tiles are drawn again. One line a tick at most. */
+static void line_shot(int a, int b)
+{
+    int ax, ay, bx, by, x, y, dx, dy, sx, sy, err, e2, n = 0, i, pick = 0;
+    nox_u16 now = nox_ticks();
+    if (ln_any && ln_last == now)
+        return;
+    if (!shot_tile(a, &ax, &ay) || !shot_tile(b, &bx, &by))
+        return;
+    if (!shot_seen(ax, ay) && !shot_seen(bx, by))
+        return;
+    ln_any = 1;
+    ln_last = now;
+    for (i = 0; i < LN_SLOTS; i++) {                /* a free slot, else the oldest */
+        if (!ln_used[i]) {
+            pick = i;
+            break;
+        }
+        if ((nox_u16)(now - ln_t0[i]) > (nox_u16)(now - ln_t0[pick]))
+            pick = i;
+    }
+    ln_used[pick] = 1;
+    ln_t0[pick] = now;
+    dx = bx > ax ? bx - ax : ax - bx;
+    dy = by > ay ? by - ay : ay - by;
+    sx = ax < bx ? 1 : -1;
+    sy = ay < by ? 1 : -1;
+    err = dx - dy;
+    x = ax;
+    y = ay;
+    for (;;) {
+        if (x - cam_x >= 0 && x - cam_x < WIN_W && y - cam_y >= 0 && y - cam_y < WIN_H && n < LN_TILES) {
+            ln_x[pick][n] = x;
+            ln_y[pick][n] = y;
+            n++;
+        }
+        if (x == bx && y == by)
+            break;
+        e2 = 2 * err;
+        if (e2 > -dy) {
+            err -= dy;
+            x += sx;
+        }
+        if (e2 < dx) {
+            err += dx;
+            y += sy;
+        }
+    }
+    ln_n[pick] = n;
+}
+
+/* One tile's smoke: the frame f (1..3), or 0 for none. */
+static void smoke_set(int t, int f)
+{
+    nox_u8 m = mark_tile[t];
+    mark_put(t % NOX_W, t / NOX_W, (nox_u8)((m & ~MK_SMOKE) | (f << MK_SMOKE_SHIFT)));
+}
+
+/* The smoke of the hurt buildings (pc/view.c: a building under half its health): a puff above the middle of its top, its frame
+   changing each SMOKE_TICKS ticks. A building that is not hurt any more (or is gone) has its tile cleared. */
+static void smoke_tick(void)
+{
+    int b, k, tx, ty, want, f = (int)((nox_ticks() / SMOKE_TICKS) % 3) + 1;
+    for (b = 0; b < NOX_BLDS; b++) {
+        k = b_kind[b];
+        want = 0;
+        if (k != NOX_NONE && b_hp[b] * 2 < nox_b_hp[k]) {
+            tx = b_x[b] + nox_b_w[k] / 2;
+            ty = b_y[b] > 0 ? b_y[b] - 1 : b_y[b];
+            if (tx < NOX_W && ty < NOX_W)
+                want = ty * NOX_W + tx + 1;
+        }
+        if (smk_tile[b] != want && smk_tile[b])
+            smoke_set(smk_tile[b] - 1, 0);
+        smk_tile[b] = want;
+        if (want)
+            smoke_set(want - 1, f);
+    }
+}
+
 static void events(void)
 {
     int i, a, b, died = 0;
@@ -1277,8 +1469,10 @@ static void events(void)
         case NOX_EV_SHOT:
             if (b != NOX_NONE && mine_code(b))
                 attacked(a, b);
-            if (b != NOX_NONE)
+            if (b != NOX_NONE) {
                 fx_hit(b);
+                line_shot(a, b);
+            }
             break;
         default:
             break;
@@ -1309,6 +1503,7 @@ static void tick(void)
 {
     WAR_TICK();
     events();
+    smoke_tick();
     pnl_tip_tick();
     if (alarm_on && (nox_u16)(nox_ticks() - alarm_t) >= ALARM_TICKS) {
         alarm_on = 0;
