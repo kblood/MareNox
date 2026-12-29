@@ -303,15 +303,19 @@ static void fx_draw(int tx, int ty)
 #define FR_ALARM 4
 #define FR_FX 8
 static nox_u8 row_fr[WIN_W];
+static int row_dirty;                /* row_fr has marks from the last row (so it is cleared before the next) */
 
 /* The frames of the places and the alarm on the window row y (only while the blink is on). A place's square of radius r: its
    top and bottom edges are whole rows, its sides are two tiles on each other row. */
-static void frame_row(int y)
+static int frame_row(int y)
 {
     int i, wx;
 
-    for (wx = 0; wx < WIN_W; wx++)
-        row_fr[wx] = 0;
+    if (row_dirty) {
+        for (wx = 0; wx < WIN_W; wx++)
+            row_fr[wx] = 0;
+        row_dirty = 0;
+    }
     for (i = 0; i < fx_nlive; i++) {                /* the flashes do not blink */
         if (fx_ly[i] == y) {
             wx = fx_lx[i] - cam_x;
@@ -319,8 +323,10 @@ static void frame_row(int y)
                 row_fr[wx] |= FR_FX;
         }
     }
-    if (!blink_on)
-        return;
+    if (!blink_on) {
+        row_dirty = fx_nlive > 0;               /* only the flashes can have marked this row */
+        return row_dirty;
+    }
     for (i = 0; i < pl_n; i++) {
         int r = pl_r[i], dy = y - pl_y[i], ax, bits = FR_FRAME | (pl_lose[i] ? FR_LOSE : 0);
         if (dy < 0)
@@ -347,10 +353,26 @@ static void frame_row(int y)
         if (wx >= 0 && wx < WIN_W)
             row_fr[wx] |= FR_ALARM;
     }
+    row_dirty = 1;
+    return 1;
+}
+
+/* The marks of a tile added to its key (the key of a tile with fog only: the marks show on it as well). */
+static unsigned long add_marks(unsigned long k, nox_u8 fr)
+{
+    if (fr & FR_FRAME)
+        k |= K_FRAME;
+    if (fr & FR_LOSE)
+        k |= K_LOSE;
+    if (fr & FR_ALARM)
+        k |= K_ALARM;
+    if (fr & FR_FX)
+        k |= K_FX;
+    return k;
 }
 
 /* The key of a tile of the window: what it shows now. Equal keys show the same picture. */
-static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsigned long step, nox_u8 fr)
+static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsigned long step)
 {
     nox_u8 fog = fog_row[x >> NOX_FS];
     nox_u8 occ;
@@ -372,14 +394,6 @@ static unsigned long want(nox_u16 t, int x, int y, const nox_u8 *fog_row, unsign
                 k |= K_SEL;
         }
     }
-    if (fr & FR_FRAME)
-        k |= K_FRAME;
-    if (fr & FR_LOSE)
-        k |= K_LOSE;
-    if (fr & FR_ALARM)
-        k |= K_ALARM;
-    if (fr & FR_FX)
-        k |= K_FX;
     if (place_state) {
         int dx = x - ptile_x, dy = y - ptile_y;
         if (dx >= 0 && dy >= 0 && dx < place_w && dy < place_h) {
@@ -492,10 +506,12 @@ static int redraw(void)
         int y = cam_y + ty;
         nox_u16 t = NOX_TILE(cam_x, y);
         const nox_u8 *fog_row = &s_fog[0][NOX_CELL(0, y)];
-        frame_row(y);
+        int marks = frame_row(y);
         for (tx = 0; tx < WIN_W; tx++, t++, last++) {
             unsigned long before = PROFILE_CLOCK();
-            unsigned long k = want(t, cam_x + tx, y, fog_row, step, row_fr[tx]);
+            unsigned long k = want(t, cam_x + tx, y, fog_row, step);
+            if (marks && k && row_fr[tx])
+                k = add_marks(k, row_fr[tx]);
             PROFILE_ADD(PROFILE_SCAN, before);
             if (k != *last) {
                 draw(tx, ty, k);
