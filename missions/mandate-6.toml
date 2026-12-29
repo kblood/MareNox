@@ -49,9 +49,7 @@ timetable = """
 0   unit 2 bulwark @landing
 0   unit 1 hauler @landing
 0   unit 1 mender @landing
-0   move @landing
-0   unit 1 mender @landing
-0   move @landing
+0   move @rally
 0   house core @core as core
 0   unit 2 spark @core
 0   unit 1 watcher @core
@@ -75,6 +73,7 @@ timetable = """
 """
 [places]
 landing = [8, 24]
+rally = [12, 26]
 refinery = [12, 22]
 barracks = [6, 24]
 bay = [2, 22]

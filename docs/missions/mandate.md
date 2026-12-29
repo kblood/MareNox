@@ -736,14 +736,14 @@ Say lines:
 
 - Day and hour: D9 16:00. Place: Core A on the north edge of the dark sand, the switch in the north dark field; the landing and the refinery on the dust to the south. The vote falls when the clock runs out (904 s).
 - Clock: 904 s, counting down. Length: about 8 minutes for the ordinary person, about 5 for the good one (the played win is at 4:55).
-- Start: `landing` x1, `refinery` x1, `barracks` x1, `bay` x1, `panels` x1, `pad` x1, `trooper` x4, `bulwark` x2, `hauler` x1, `mender` x2; 400 sand, 120 helium. One trooper is the Commander, named ines.
+- Start: `landing` x1, `refinery` x1, `barracks` x1, `bay` x1, `panels` x1, `pad` x1, `trooper` x4, `bulwark` x2, `hauler` x1, `mender` x1; 400 sand, 120 helium. One trooper is the Commander, named ines.
 - Quorum start: the core (named core) stands; 2 sparks and 1 watcher are at the core; 0 sand and 0 helium.
 - Allowed units: `hopper`, `bulwark`, `mender`, `hauler`, `trooper`, `petrel`.
 - Allowed buildings: `pad`, `bay`, `barracks`, `gatekeeper`, `panels`, `refinery`, `driver`.
-- Places: `landing` (8, 24), `refinery` (12, 22), `barracks` (6, 24), `bay` (2, 22), `panels` (2, 28), `pad` (8, 22), `driver` (26, 16), `core` (14, 2), `switch` (15, 7), `northW` (2, 2).
+- Places: `landing` (8, 24), `refinery` (12, 22), `barracks` (6, 24), `bay` (2, 22), `panels` (2, 28), `pad` (8, 22), `driver` (26, 16), `core` (14, 2), `switch` (15, 7), `northW` (2, 2), `rally` (12, 26).
 - Win: `stand 1 @switch`, `time 280`: a fighter of ours stands within 1 tile of the switch, from 280 s on, for 12 s (held 12 s).
 - Lose: `time 904`, `no-fighters us`: the clock runs out at 904 s, or no fighter of ours is left.
-- Units at the start: 9 Mandate and 3 Quorum; at most 40 a side.
+- Units at the start: 8 Mandate and 3 Quorum; at most 40 a side.
 
 ```toml
 foe = "quorum"
@@ -783,9 +783,7 @@ timetable = """
 0   unit 2 bulwark @landing
 0   unit 1 hauler @landing
 0   unit 1 mender @landing
-0   move @landing
-0   unit 1 mender @landing
-0   move @landing
+0   move @rally
 0   house core @core as core
 0   unit 2 spark @core
 0   unit 1 watcher @core
@@ -809,6 +807,7 @@ timetable = """
 """
 [places]
 landing = [8, 24]
+rally = [12, 26]
 refinery = [12, 22]
 barracks = [6, 24]
 bay = [2, 22]
