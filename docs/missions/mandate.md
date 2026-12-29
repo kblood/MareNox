@@ -732,7 +732,7 @@ Say lines:
 
 ## M6 Afbryderen / The Switch
 
-- Day and hour: D9 16:00. Place: Core A on the north edge of the dark sand, with its gallery; the landing and the refinery on the dust to the south. The vote falls when the clock runs out (904 s).
+- Day and hour: D9 16:00. Place: Core A on the north edge of the dark sand, the switch in the north dark field; the landing and the refinery on the dust to the south. The vote falls when the clock runs out (904 s).
 - Clock: 904 s, counting down. Length: about 8 minutes for the ordinary person, about 5 for the good one (the played win is at 4:55).
 - Start: `landing` x1, `refinery` x1, `barracks` x1, `bay` x1, `panels` x1, `pad` x1, `trooper` x4, `bulwark` x2, `hauler` x1, `mender` x2; 400 sand, 120 helium. One trooper is the Commander, named ines.
 - Quorum start: the core (named core) stands; 2 sparks and 1 watcher are at the core; 0 sand and 0 helium.
@@ -820,17 +820,17 @@ northW = [2, 2]
 
 Task:
 
-- Task en: "Bulwarks to the gallery first.|Once it wakes, stand 12 s on it.|Before the clock is at 0."
-- Task da: "Bolværkerne til galleriet først.|Når den vågner: stå 12 s på den.|Før uret er nul."
+- Task en: "Bulwarks to the north field first.|Once it wakes, stand 12 s on it.|Before the clock is at 0."
+- Task da: "Bolværkerne til nordfeltet først.|Når den vågner: stå 12 s på den.|Før uret er nul."
 
 Briefing, Commander Ines Okafor-Lund (`scenes/mandate-6.scene`):
 
 - Screen 1 en: "I wrote part of the Quorum's code,|when I was young. Nobody here knows.|An old line I never read aloud."
 - Screen 1 da: "Jeg skrev en del af Kvorums kode,|da jeg var ung. Ingen her ved det.|En linje, jeg aldrig har læst højt."
-- Screen 2 en: "The switch is in Core A's gallery.|A trooper who stands twelve seconds|on it takes it. The count stops."
-- Screen 2 da: "Afbryderen står i Kerne A's galleri.|Står en astronaut tolv sekunder der,|tager hun den. Tællingen stopper."
-- Screen 3 en: "A stone falls on the Vehicle Bay.|The shadow comes over the gallery.|The Vehicle Bay must not be lost."
-- Screen 3 da: "En sten falder mod værkstedet.|Skyggen kommer over galleriet.|Værkstedet må ikke gå tabt."
+- Screen 2 en: "The switch: in the north dark field.|A trooper who stands twelve seconds|on it takes it. The count stops."
+- Screen 2 da: "Afbryderen i nordfeltets mørke sand.|Står en astronaut tolv sekunder der,|tager hun den. Tællingen stopper."
+- Screen 3 en: "A stone falls on the Vehicle Bay.|The shadow falls on the north field.|The Vehicle Bay must not be lost."
+- Screen 3 da: "En sten falder mod værkstedet.|Skyggen kommer over nordfeltet.|Værkstedet må ikke gå tabt."
 - Screen 4 en: "Tally counts 450 for, 450 against.|We can stop the count.|Twelve seconds. Leave the dead."
 - Screen 4 da: "Tally tæller 450 for, 450 imod.|Vi kan stoppe den. Tolv sekunder.|Lad de døde ligge."
 
@@ -858,12 +858,12 @@ Say lines:
 
 - Say tally en: "Tally: 450 for, 450 against."
 - Say tally da: "Tally: 450 for, 450 imod."
-- Say shadow en: "Shadow on the gallery now."
-- Say shadow da: "Skyggen over galleriet nu."
+- Say shadow en: "Shadow on the north field now."
+- Say shadow da: "Skyggen over nordfeltet nu."
 - Say stone en: "A stone falls on the Vehicle Bay.|It will live, barely."
 - Say stone da: "En sten falder på værkstedet.|Værkstedet lever, knap."
-- Say soon en: "The switch wakes soon.|Gather the troopers at the gallery."
-- Say soon da: "Afbryderen vågner snart.|Saml astronauterne i galleriet."
+- Say soon en: "The switch wakes soon.|Troopers gather in the north field."
+- Say soon da: "Afbryderen vågner snart.|Saml astronauterne i nordfeltet."
 - Say live en: "The switch is live now.|Stand twelve seconds on it."
 - Say live da: "Afbryderen er tændt nu.|Stå tolv sekunder på den."
 
@@ -882,10 +882,10 @@ Found texts: one per mission, when a player looks around. They are not in the fi
 
 ## Open points
 
-These are for the lanes that own the scenes and the missions. The page follows the files; the scenes were not changed.
+These are for the lanes that own the scenes and the missions. The page follows the files; the scenes were changed only where noted in the M6 line below.
 
 - `scenes/mandate-2.scene` line 18: "Two haulers are here". The file has one hauler at the refinery (`missions/mandate-2.toml` line 48).
-- `scenes/mandate-6.scene` lines 11-12: "The switch is in Core A's gallery". The switch is at tile (15,7), 5 tiles south of the core at (14,2) (`missions/mandate-6.toml`, [places]). The map has no gallery.
+- `scenes/mandate-6.scene` lines 11-12 and 14-15: the gallery lines now say the switch is in the north dark field, and the shadow falls on the north field. The switch is at tile (15,7), 5 tiles south of the core at (14,2) (`missions/mandate-6.toml`, [places]). The map has no gallery. WORLD.md and docs/missions/quorum.md still name the Core A gallery; they are not changed here.
 - `scenes/mandate-4.scene` lines 17-18: "A pad mends what stands on it". The core heals units beside a pad (core/README.md, rules as built).
 - `scenes/mandate-2.scene` lines 11-12 ("eight tiles"), `scenes/mandate-3.scene` lines 11-12 ("9 tiles", "5 tiles"), `scenes/mandate-4.scene` lines 11-12 ("90 damage for 100 sand, once a minute"): roster numbers, not checked here.
 - `missions/mandate-5.toml`: the layout is the lead's new one (a crater ring, a road gap, a south-west gate). WORLD still puts the freight on the dark sand's south edge; M5 no longer does. WORLD is not changed here.

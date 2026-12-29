@@ -525,12 +525,12 @@ static const nox_u8 msn_map_mandate_6[256] = {
 };
 /* words of mandate-6: number, English, Danish; 0 the task, 1 won, 2 lost */
 static const char *const msn_words_mandate_6[] = {
-    "Bulwarks to the gallery first.|Once it wakes, stand 12 s on it.|Before the clock is at 0.", "Bolv\303\246rkerne til galleriet f\303\270rst.|N\303\245r den v\303\245gner: st\303\245 12 s p\303\245 den.|F\303\270r uret er nul.",
+    "Bulwarks to the north field first.|Once it wakes, stand 12 s on it.|Before the clock is at 0.", "Bolv\303\246rkerne til nordfeltet f\303\270rst.|N\303\245r den v\303\245gner: st\303\245 12 s p\303\245 den.|F\303\270r uret er nul.",
     "The switch is ours.|450 for, 450 against. Say it again.|The count stops.", "Afbryderen er vores.|450 for, 450 imod. Sig det igen.|T\303\246llingen stopper.",
     "No fighters left. The vote fell.|The count stands.", "Ingen k\303\246mper. Stemmen faldt.|T\303\246llingen st\303\245r.",
     "Tally: 450 for, 450 against.", "Tally: 450 for, 450 imod.",
-    "Shadow on the gallery now.", "Skyggen over galleriet nu.",
-    "The switch wakes soon.|Gather the troopers at the gallery.", "Afbryderen v\303\245gner snart.|Saml astronauterne i galleriet.",
+    "Shadow on the north field now.", "Skyggen over nordfeltet nu.",
+    "The switch wakes soon.|Troopers gather in the north field.", "Afbryderen v\303\245gner snart.|Saml astronauterne i nordfeltet.",
     "The switch is live now.|Stand twelve seconds on it.", "Afbryderen er t\303\246ndt nu.|St\303\245 tolv sekunder p\303\245 den.",
     "A stone falls on the Vehicle Bay.|It will live, barely.", "En sten falder p\303\245 v\303\246rkstedet.|V\303\246rkstedet lever, knap.",
     0};

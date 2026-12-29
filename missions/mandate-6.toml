@@ -88,8 +88,8 @@ northW = [2, 2]
 en = "Goal: stand 12 seconds on the switch"
 da = "Mål: stå 12 sekunder på afbryderen"
 [task]
-en = "Bulwarks to the gallery first.|Once it wakes, stand 12 s on it.|Before the clock is at 0."
-da = "Bolværkerne til galleriet først.|Når den vågner: stå 12 s på den.|Før uret er nul."
+en = "Bulwarks to the north field first.|Once it wakes, stand 12 s on it.|Before the clock is at 0."
+da = "Bolværkerne til nordfeltet først.|Når den vågner: stå 12 s på den.|Før uret er nul."
 [won]
 en = "The switch is ours.|450 for, 450 against. Say it again.|The count stops."
 da = "Afbryderen er vores.|450 for, 450 imod. Sig det igen.|Tællingen stopper."
@@ -100,11 +100,11 @@ da = "Ingen kæmper. Stemmen faldt.|Tællingen står."
 en = "Tally: 450 for, 450 against."
 da = "Tally: 450 for, 450 imod."
 [say.shadow]
-en = "Shadow on the gallery now."
-da = "Skyggen over galleriet nu."
+en = "Shadow on the north field now."
+da = "Skyggen over nordfeltet nu."
 [say.soon]
-en = "The switch wakes soon.|Gather the troopers at the gallery."
-da = "Afbryderen vågner snart.|Saml astronauterne i galleriet."
+en = "The switch wakes soon.|Troopers gather in the north field."
+da = "Afbryderen vågner snart.|Saml astronauterne i nordfeltet."
 [say.live]
 en = "The switch is live now.|Stand twelve seconds on it."
 da = "Afbryderen er tændt nu.|Stå tolv sekunder på den."
