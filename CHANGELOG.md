@@ -62,6 +62,11 @@ The changes from the state that the 0.1.0 section below describes.
 - **The computer's shaft and mast aims** go to your main building only after it has been seen. Before that they aim at
   the middle of the map; they used to aim at a place that mirrored its own base.
 - **The computer's riders** lay their mine only when a mine is really laid.
+- **The computer's tactics** follow its side. Quorum keeps its waves together and sends relays behind them. Mandate uses
+  rested hoppers to carry nearby troopers, and its troopers clear boulders on the march. Remnant uses forward shafts,
+  moles, mines and whispers. Normal and Hard send reserves to help collectors under fire. Hard attacks sooner and
+  favours visible, damaged buildings. At every level a big weapon waits for an enemy building to come into sight.
+- **The computer's home** is its first building that stands, not the first place of its list, which may be empty.
 
 ### Rules
 - **A mine laid on sand or dark ground** no longer makes that ground buildable again.
@@ -78,8 +83,11 @@ The changes from the state that the 0.1.0 section below describes.
   come at 390 seconds.
 - **Quorum 2**: after the barracks falls, three more troopers come at 840 seconds and two at 900 seconds.
 - **Quorum 5**: the glass charges only with power and sun, and no line says it is charged at 180 seconds.
-- **Remnant 1**: half of each south wave comes by the behind road. **Remnant 5**: two troopers come to the ramp at
-  180 seconds. **Remnant 6**: the warning about the bulwarks comes at 240 seconds, not 280.
+- **Quorum 6**: the start words say where the army stands (ten tiles south of Core A) and where power comes from
+  (petals, by day).
+- **Remnant 1**: half of each south wave comes by the behind road, and the task names the yard and the ox the bank can
+  buy. **Remnant 5**: two troopers come to the ramp at 180 seconds. **Remnant 6**: the warning about the bulwarks comes
+  at 240 seconds, not 280.
 - **The task and the words of the missions** name the places, units and goals that the game checks, and promise no
   guns that a mission does not have. Quorum 3's exit is named, and Remnant 4 needs two of its three field shafts.
 

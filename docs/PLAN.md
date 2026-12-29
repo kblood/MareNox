@@ -69,8 +69,8 @@ describes. 0.1.0 has not been published.
 - The Amiga's second floppy drive (DF1) is not tested. The Amiga figures in `docs/AMIGA.md` come from the runs named there
   and were not measured again for this text.
 - The save path of the C64 cartridge on a C64 Ultimate is untried.
-- Balance: an ordinary person against hard wins 29.4 % (226 of 768), against a target of 40 to 70 % (`docs/BALANCE.md`,
-  Round 10). Computer against computer on map 801 gives the leading side 61.4 % (limit 62).
+- Balance: a good player against hard wins 29.4 % (226 of 768), against a target of 40 to 70 % (`docs/BALANCE.md`,
+  "Final figures, seeds 1001-1016"). Computer against computer on map 801 gives the leading side 61.4 % (limit 62).
 - The public play page (`site/docs/play.html`) still says that + and - do not work in 0.1.0. They work on Windows, Linux
   and DOS in this version.
 
@@ -81,7 +81,9 @@ describes. 0.1.0 has not been published.
 - Is the rich-war check (normal grows by 15 units from an empty start; a crowd of 36 holds the pace) the test for normal's
   armies, or should a longer war be measured as well?
 - Should the target of 40 to 70 % against hard change, or the hard level?
-- Hard's computer still reads the enemy's whole building list in `army()` (a written exception in `core/ai.c`). Does it stay?
-- The Amiga's make.py asks for 12 KB free in the slow part, and the disk had 15 828 bytes free in the build of commit 76ee038
-  (its message). Does the floor stay where it is?
+- The computer still sees more than a player at every level: `army()` reads the enemy's whole building list (hard marches
+  at the first building when none is seen), and `aim_place()` aims a turret at the enemy's main building, seen or not.
+  Both are written as exceptions in the header of `core/ai.c`. Do they stay?
+- The Amiga's make.py keeps 12 KB free in the chip part and in the slow part (`FREE_LEFT`), and the slow part had 15 828
+  bytes free in the build of commit 76ee038 (its message). Does the floor stay where it is?
 - Should the public play page change with this version, and when?
