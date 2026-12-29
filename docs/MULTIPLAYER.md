@@ -142,9 +142,14 @@ built, so it is the same number in the browser, on DOS and on the Amiga when the
 ### Checksums
 
 `nox_checksum()` has 16 bits and does not see everything: the way fields, the computer's thoughts, the timing of a mission and the aim of the Glass are missing. For playing
-together there is `nox_checksum32()`, which goes through the **same list as a save** (`all_state` in `core/save.c`), without the view's events (`g_nev`, `g_ev`), and takes a 16-bit
+together there will be `nox_checksum32()` (not written yet), which goes through the **same list as a save** (`all_state` in `core/save.c`), without the view's events (`g_nev`, `g_ev`), and takes a 16-bit
 number low byte first, as the save does. One list, so the save and the sum cannot disagree; a test looks for variables of the core that are in neither. The old one stays as
 it is for the tests that have its numbers.
+
+A field that `nox_start` does not reset makes two machines differ from the first tick. A war that came after another war had left
+`g_hx` and `g_hy` (the place of the last call for help) behind, so its checksums differed from those of a fresh program. `nox_start`
+clears them now (commit 12c5047). `web/test/newwar.test.mjs` plays a war after another, and a mission after another, and compares
+the checksum of every tick with a fresh program's.
 
 The sum is taken after step 0, 10, 20 … (0, 50, 100 … when an Amiga or a DOS machine is in it), when that step's `nox_tick()` is done. It goes with the next bundle the seat
 sends, **together with the number of the step it belongs to**: the two seats are never at the same step when they send. If two sums for the same step differ, the war **stops on both
@@ -235,7 +240,7 @@ Small things, and the first four are faults today, multiplayer or not:
 | `work.c` `nox_can_build`, `ai.c` `nox_level` | refuse a kind or level that does not exist |
 | `nox.c`, end of the tick | both sides lose their last building in the same tick: today slot 1 wins. It must be a draw: a value of its own from `nox_winner()`, which every view and every end picture must know |
 | `nox.c` new `nox_end()` | a slot gives up, or both agree on a draw |
-| `save.c` | `nox_checksum32()` over the save's list |
+| `save.c` | `nox_checksum32()` (planned) over the save's list |
 | new `core/link.c`, `link.h` | `link_apply(slot, bytes, n)`: read a bundle's orders, check them, carry them out; and the same for writing them. Only with `NOX_LINK`, so the C64 does not pay for it. The C64 does pay for the mended faults: its free bytes are looked at first |
 | `amiga/make.py` | the Amiga builds without `core/save.c` today; the sum needs it. What it takes of memory and time on a 68000 is measured first; over 10 ms it is taken in slices |
 

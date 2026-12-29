@@ -30,7 +30,8 @@ Start
   MARENOX               with sound, mouse and the timer
   MARENOX -mute         without sound
   MARENOX -bench 300    times 300 pictures and prints the time of one
-  Esc in a war gives the war menu: go on, leave, give up, save, load.
+  Esc in a war gives the war menu: go on, the task (in a mission), save,
+  load, leave, give up.
 
 Saving
   Saves are written beside the program: NOX1.SAV, NOX2.SAV and NOX3.SAV
@@ -103,7 +104,8 @@ Start
   MARENOX               med lyd, mus og timeren
   MARENOX -mute         uden lyd
   MARENOX -bench 300    tager 300 billeder og skriver tiden for et
-  Esc i en krig giver krigsmenuen: fortsaet, forlad, giv op, gem, hent.
+  Esc i en krig giver krigsmenuen: fortsaet, opgaven (i en mission), gem,
+  hent, forlad, giv op.
 
 Gemme
   Gemmer skrives ved siden af programmet: NOX1.SAV, NOX2.SAV og
