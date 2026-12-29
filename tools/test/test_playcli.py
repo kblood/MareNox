@@ -176,6 +176,15 @@ def test_refusal_and_goal(work):
           "a get-out goal shows its progress in status", rs.stdout + rs.stderr)
 
 
+def test_theirs_finished(work):
+    w = str(work / "theirs_war.json")
+    cli("new", w, "war", "quorum", "mandate", "level", "1", "seed", "5", "map", "crater")
+    r = cli(w, "wait 60 quiet; wait 60 quiet; wait 60 quiet; end")
+    m = re.search(r"Theirs: units made \d+, units lost \d+; buildings finished (\d+)", r.stdout)
+    check(r.returncode == 0 and m is not None and int(m.group(1)) > 0,
+          "the end line counts the computer's finished buildings", r.stdout + r.stderr)
+
+
 def test_texts():
     m = PC.MS.Mission("remnant-3")
     check(PC.mission_goal("en", m) == "Goal: Signe on the pad, clear 60 s", "a goal that has its label keeps one",
@@ -197,6 +206,13 @@ def test_texts():
     check("The hour of game time is up (60:00)" in text, "a wait that reaches the hour says so", text)
     ev = PC.event_text("en", "E 3 100 KILL U -1 255 4 5".split(), None)
     check(ev == "You destroyed an enemy unit at 4,5.", "a hidden enemy killed is not named", ev)
+    rows = [["V", "0", "500", "0", "20", "0", "0", "0", "-1", "0", "1", "0"], ["DK", "-1", "-1"],
+            ["B", "1", str(PC.BLD_IDX["glass"]), "10", "10", "100", "0", "0", "0", "0", "100"]]
+    check("big weapon ready in 100 s" in "\n".join(PC.render_status("en", rows, None, None)),
+          "the big weapon status gives the time to go (225 charge, 100 in)")
+    # hits are counted in a wait and do not stop it
+    text = PC.render_wait("en", 12, 0, [120, 5, 5, 0, 0, -1], ["E 3 100 HIT U 2 5 4 5", "E 4 110 HIT B 1 3 4 4"], None, 0)
+    check("2 hits on your units and buildings." in text and "Stopped early" not in text, "hits are counted and do not stop a wait", text)
     # the power cause: finished buildings only; a solar building in the shadow makes nothing
     def b_row(i, kind, y, left=0):
         return ["B", str(i), str(PC.BLD_IDX[kind]), "4", str(y), "100", str(left), "0", "0", "0", "0"]
@@ -219,6 +235,7 @@ def main():
         test_fog_hides_enemy(work)
         test_close_and_night(work)
         test_refusal_and_goal(work)
+        test_theirs_finished(work)
         test_texts()
     finally:
         if not keep:

@@ -11,7 +11,7 @@
  *   GOAL <bits> <x> <y> <need>   a get-out goal: the named units (bit i of the tags) within 2 tiles of x,y, need of them (no entry)
  *   ADV <tick>      run on to this tick, silently (a replay of an earlier wait)
  *   WAIT <seconds> [q]  run on up to this long; stops early on what matters (see stop_now) and prints what the player saw.
- *                   q: hits and finished buildings do not stop it; losses and words still do
+ *                   hits never stop it (they are counted); q: finished buildings do not stop it either; losses and words still do
  *   Q STATUS | Q LOOK | Q CAN | Q END    what the player may see now
  * After each entry: S <n> <tick> <checksum>.
  * Results: R <n> <code> <a> <b> <c> after an ORD (code 0 is OK: a units taken, b skipped, c the code of the first skipped one),
@@ -43,7 +43,7 @@ static const nox_u8 MAIN[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
 
 static int started, live, cur_n, stop_now;
 static int words_say = -1;                 /* the words that are up: the number in the mission's list (0 the task), -1 none */
-static int quiet_wait;                     /* WAIT <s> q: hits and finished buildings are listed but do not stop the wait */
+static int quiet_wait;                     /* WAIT <s> q: finished buildings are listed but do not stop the wait */
 static nox_u16 words_until;                /* the words are up while g_tick is below this */
 static int shots_n;
 static nox_u8 shot_a[NOX_EVENTS], shot_b[NOX_EVENTS];
@@ -178,7 +178,6 @@ static void watch(void)
         } else if (nk != NOX_NONE && OWN_U(u) && u_hp[u] < pu_hp[u]) {
             EMIT, printf(" HIT U %d %d %d %d\n", u, nk, u_x[u], u_y[u]);
             print_attacker(find_shot(u));
-            if (!quiet_wait) stop_now = 1;
         }
     }
     for (b = 0; b < NOX_BLDS; b++) {
@@ -200,10 +199,11 @@ static void watch(void)
             st_made[0][1][nb]++;
             EMIT, printf(" DONE B %d %d %d %d\n", b, nb, b_x[b], b_y[b]);
             if (!quiet_wait) stop_now = 1;
+        } else if (nb != NOX_NONE && NOX_BSLOT(b) && pb_l[b] && !b_left[b]) {
+            st_made[1][1][nb]++;                 /* a finished building of theirs: counted for the end line, not reported */
         } else if (nb != NOX_NONE && !NOX_BSLOT(b) && b_hp[b] < pb_hp[b]) {
             EMIT, printf(" HIT B %d %d %d %d\n", b, nb, b_x[b], b_y[b]);
             print_attacker(find_shot(b | NOX_BLD));
-            if (!quiet_wait) stop_now = 1;
         }
     }
     /* sightings: enemy units and buildings that come into view */

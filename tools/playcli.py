@@ -121,6 +121,7 @@ MSG = {
     "power_short": ("Too little power: all works slower.", "For lidt strøm: alt går langsommere."),
     "power_why": ("made {0}{1}; used {2}{3}", "lavet {0}{1}; brugt {2}{3}"),
     "power_sun": ("solar gives nothing now", "solstrøm giver intet nu"),
+    "hits": ("{0} hits on your units and buildings.", "{0} træf på dine enheder og bygninger."),
     "night": ("Night: rows {0} to {1} are in shadow now: solar power gives nothing there, and everybody sees less.",
               "Nat: rækkerne {0} til {1} er i skygge nu: solstrøm giver intet der, og alle ser mindre."),
     "hidden": ("hidden: no enemy sees it while it stands still", "skjult: ingen fjende ser den, mens den står stille"),
@@ -142,7 +143,7 @@ EV = {
     "kill_hidden": ("You destroyed an enemy unit at {0},{1}.", "Du ødelagde en fjendtlig enhed ved {0},{1}."),
     "war_over": ("THE WAR IS OVER.", "KRIGEN ER SLUT."),
 }
-WORDS_STOP = ("LOST", "HIT", "DONE", "SAY", "END")       # what ends a wait early (see playcli.c stop_now)
+WORDS_STOP = ("LOST", "DONE", "SAY", "END")                 # what ends a wait early (see playcli.c stop_now); hits are counted, not stops
 
 
 class Fail(Exception):
@@ -959,6 +960,9 @@ def render_wait(lang, secs, start_tick, w, events, mission, me):
     if winner >= 0 and end_tick == start_tick:
         return outcome_text(lang, winner, me, mission)     # the war was over before this wait
     out.append(pick(lang, MSG["waited"]).format(f"{used:g}", fmt_clock(end_tick)))
+    hits = sum(1 for ln in events if ln.split()[3] == "HIT")
+    if hits:
+        out.append(pick(lang, MSG["hits"]).format(hits))
     if winner < 0 and end_tick >= MAX_TICK:
         out.append(pick(lang, MSG["hour_up"]))
     if winner >= 0:
@@ -1150,10 +1154,10 @@ Commands:
   close
       Shut the words of a mission at once (a click does that in the game). Example: close
   wait SECONDS [quiet | --quiet]
-      Let time pass, 1 to 60 s. It stops early (and says why) when one of your units or buildings is lost or hit, a
-      building is finished, or a text is said. With quiet, hits and finished buildings are still reported but do not stop
-      it: only losses and texts do. It then reports what you could see: losses, hits, kills, finished
-      buildings, enemies coming into sight. The hour of game time is the end: a wait stops there. Example: wait 30
+      Let time pass, 1 to 60 s. It stops early (and says why) when one of your units or buildings is lost, a
+      building is finished, or a text is said. Hits do not stop it: they are counted ("N hits"). With quiet, finished
+      buildings do not stop it either: only losses and texts do. It then reports what you could see: losses, hits, kills,
+      finished buildings, enemies coming into sight. The hour of game time is the end: a wait stops there. Example: wait 30
   end
       The result so far: time played, units and buildings made and lost on each side. Example: end
 
