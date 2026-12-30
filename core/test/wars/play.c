@@ -1,0 +1,39 @@
+/* Plays a recorded war (a journal, net/net.h) natively and prints the checksum every 10 steps. Usage: play JOURNAL
+ * Output, the same as play.js (WebAssembly) prints for the same file: "step S sum XXXX won W", sum in hex, the winner as a number. */
+#include <stdio.h>
+#include "war.h"
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
+
+int main(int argc, char **argv)
+{
+    FILE *f;
+    nox_u8 *in = war_in_ptr();
+    nox_u16 n, k, i;
+    nox_u16 *o = war_out_ptr();
+    if (argc != 2) {
+        fprintf(stderr, "usage: play JOURNAL\n");
+        return 2;
+    }
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);     /* the same lines (\n) as on every other system */
+#endif
+    f = fopen(argv[1], "rb");
+    if (!f) {
+        fprintf(stderr, "no such file: %s\n", argv[1]);
+        return 2;
+    }
+    n = (nox_u16)fread(in, 1, WAR_IN, f);
+    fclose(f);
+    k = war_run(n);
+    if (!k) {
+        fprintf(stderr, "not a war this program can play: %s\n", argv[1]);
+        return 1;
+    }
+    for (i = 0; i < k; i++) {
+        printf("step %u sum %04x won %u\n", (unsigned)o[3 * i], (unsigned)o[3 * i + 1], (unsigned)o[3 * i + 2]);
+    }
+    return 0;
+}
