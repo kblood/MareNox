@@ -161,14 +161,28 @@ export function createUI(opt) {
   }
 
   // ---- reasons: the same rules as the core, in words ----
+  // the orders waiting for their answer (see giveOrder) hold back their price: sand and helium shown are what is left
+  const pending = [];
+  const heldSand = () => pending.reduce((n, p) => n + p.sand, 0);
+  const heldHe = () => pending.reduce((n, p) => n + p.he, 0);
+  const sandLeft = () => Math.max(0, core.g_sand[me] - heldSand());
+  const heLeft = () => Math.max(0, core.g_he4[me] - heldHe());
+  const houses = () => pending.filter((p) => p.house).map((p) => p.house);   // pale houses: {k, x, y}
+  // the queue of a building as shown: the packs the core has, and the units ordered but not yet taken
+  const queueN = (b) => core.b_qn[b] + pending.filter((p) => p.make && p.make.b === b).length;
+  function queueK(b) {
+    if (core.b_qn[b]) return core.b_qk[b];
+    const p = pending.find((q) => q.make && q.make.b === b);
+    return p ? p.make.k : -1;
+  }
   function price(e) {
-    if (core.g_sand[me] < e.sand) return rs('r.sand');
-    if (core.g_he4[me] < e.helium * 4) return rs('r.helium');
+    if (sandLeft() < e.sand) return rs('r.sand');
+    if (heLeft() < e.helium * 4) return rs('r.helium');
     return null;
   }
   // the count and what it needs; the panel also shows the price
   function countNeeds(k) {
-    if (core.g_nb[me] >= BPS) return rs('r.max');
+    if (core.g_nb[me] + houses().length >= BPS) return rs('r.max');
     const n = BD[k].needs_index;
     if (n >= 0 && !finished(n)) return rs('r.needs', { b: nm(BD[n]) });
     return null;
@@ -180,6 +194,11 @@ export function createUI(opt) {
   function groundReason(k, x, y) {
     const e = BD[k], w = e.size[0], h = e.size[1];
     if (x < 1 || y < 1 || x + w >= W || y + h >= W) return rs('r.blocked');
+    // a place under a house that is ordered and not begun yet is taken
+    for (const hs of houses()) {
+      const pw = BD[hs.k].size[0], ph = BD[hs.k].size[1];
+      if (x < hs.x + pw && hs.x < x + w && y < hs.y + ph && hs.y < y + h) return rs('r.blocked');
+    }
     for (let j = 0; j < h; j++) {
       for (let i = 0; i < w; i++) {
         const tt = (y + j) * W + x + i, g = core.m_ground[tt];
@@ -206,8 +225,8 @@ export function createUI(opt) {
     const e = UN[k];
     if (core.b_left[b]) return rs('r.building');
     if (e.needs_index >= 0 && !finished(e.needs_index)) return rs('r.needs', { b: nm(BD[e.needs_index]) });
-    if (core.b_qn[b] >= QUEUE) return rs('r.queue_full');
-    if (core.b_qn[b] && core.b_qk[b] !== k) return rs('r.queue_other');
+    if (queueN(b) >= QUEUE) return rs('r.queue_full');
+    if (queueN(b) && queueK(b) !== k) return rs('r.queue_other');
     return price(e);
   }
 
@@ -283,22 +302,27 @@ export function createUI(opt) {
   const tipper = createTipper({ advice: !!opt.tips });
   // ---- the orders go one way out (core.netOrder): net/ carries each one out at its step, and the answer comes then.
   // answers holds one callback per order taken, in the order they were given; ui.tick() hands the answers out.
-  const answers = [];
   const maskOf = (ids) => {                  // link.h mask: bit k of byte k >> 3 is unit k of our slot
     const m = [0, 0, 0, 0, 0];
     for (const u of ids) { const k = u - me * core.UPS; m[k >> 3] |= 1 << (k & 7); }
     return m;
   };
-  function giveOrder(o, answer = null) {
-    if (!core.netOrder(o)) return false;
-    answers.push(answer);
+  // pending (above) holds one entry per order taken, oldest first, until its answer. An entry with a hold keeps its price
+  // (hold: sand, he in quarters, and a house {k, x, y} or a unit make {b, k}) until the step that answers it: the core has
+  // taken the price or refused it in that same step, so the number shown does not jump.
+  function giveOrder(o, answer = null, hold = null) {
+    if (!core.netOrder(o)) { msg(t('r.too_many')); return false; }   // the waiting room is full, or no war: nothing is marked done
+    pending.push({ cb: answer, sand: hold ? hold.sand : 0, he: hold ? hold.he : 0, house: hold ? hold.house || null : null, make: hold ? hold.make || null : null });
+    view.pale = houses();
     return true;
   }
   function takeAnswers() {
     for (const ev of core.netEvents()) {
       if (ev.type !== 1) continue;           // type 1: an order's answer; 2 is the engine's news
-      const cb = answers.shift();
-      if (cb) cb(ev.answer !== NO_ANSWER, ev);
+      const p = pending.shift();             // the answers come in the order the orders were given
+      if (!p) continue;
+      view.pale = houses();
+      if (p.cb) p.cb(ev.answer !== NO_ANSWER, ev);
     }
   }
   let sentSand = false;        // a collector was ordered to the sand: a borer has no field of its own
@@ -478,10 +502,12 @@ export function createUI(opt) {
     const r = placeReason(k, tt.x, tt.y);
     if (!r && core.canBuild(k, tt.x, tt.y)) {
       // said at once; the war says yes or no at its step, and the house is then drawn (view.groundChanged: a paused war does not tick)
-      giveOrder({ code: LINK.BUILD, kind: k, x: tt.x, y: tt.y }, (ok) => {
+      const e = BD[k];
+      const hold = { sand: e.sand, he: e.helium * 4, house: { k, x: tt.x, y: tt.y } };
+      if (!giveOrder({ code: LINK.BUILD, kind: k, x: tt.x, y: tt.y }, (ok) => {
         if (ok) view.groundChanged();
-        else msg(why(rs('r.cant')));
-      });
+        else msg(why(placeReason(k, tt.x, tt.y) || rs('r.cant')));     // the house is gone from the list now: the place is as it is
+      }, hold)) return;
       msg(t('ui.started'));
       ui.placing = null;
       return;
@@ -891,10 +917,10 @@ export function createUI(opt) {
       } else {
         m.lines.push(t('ui.ready'));
       }
-      if (core.b_qn[b]) {
-        const u = UN[core.b_qk[b]];
-        m.lines.push(t('ui.making', { u: nm(u), n: core.b_qn[b] }));
-        m.bar2 = 1 - core.b_ql[b] / packTicks(u);
+      if (queueN(b)) {
+        const u = UN[queueK(b)];
+        m.lines.push(t('ui.making', { u: nm(u), n: queueN(b) }));
+        m.bar2 = core.b_qn[b] ? 1 - core.b_ql[b] / packTicks(u) : 0;
       }
       return m;
     }
@@ -955,19 +981,22 @@ export function createUI(opt) {
     return out;
   }
   function onBuild(it) {
-    if (it.reason) { msg(why(it.reason)); return; }
+    const r = buildReason(it.k);      // read at the click: the orders just before it count
+    if (r) { msg(why(r)); return; }
     ui.placing = ui.placing === it.k ? null : it.k;
     ui.aim = null;
   }
   function onCmd(it) {
-    if (it.reason) { msg(why(it.reason)); return; }
+    const r = it.act === 'make' ? makeReason(it.b, it.k) : it.reason;   // a unit's reason is read at the click too
+    if (r) { msg(why(r)); return; }
     if (it.act === 'aim') { cancelPlaceAim(); ui.aim = it.b; return; }      // an aim takes the place of a placing
     if (it.act === 'mine') { layMines(); return; }
     if (it.act === 'make') {
+      const e = UN[it.k];
       giveOrder({ code: LINK.MAKE, what: it.b, kind: core.b_kind[it.b], made: it.k }, (ok) => {
         if (ok) msg(t('ui.queued', { u: it.label }));
         else msg(why(makeReason(it.b, it.k)));
-      });
+      }, { sand: e.sand, he: e.helium * 4, make: { b: it.b, k: it.k } });
     }
   }
   // the rows of a list: picture, name, price, the reason when it cannot be done
@@ -1034,8 +1063,8 @@ export function createUI(opt) {
   }
   function refreshStock() {
     const vals = [
-      t('ui.sand') + ' ' + core.g_sand[me],
-      t('ui.helium') + ' ' + Math.floor(core.g_he4[me] / 4),
+      t('ui.sand') + ' ' + sandLeft(),
+      t('ui.helium') + ' ' + Math.floor(heLeft() / 4),
       t('ui.power_mu', { m: core.g_made[me], u: core.g_used[me] }),
     ];
     vals.forEach((v, i) => { if (stockEls[i].textContent !== v) stockEls[i].textContent = v; });
@@ -1222,6 +1251,7 @@ export function createUI(opt) {
     if (miniCtx) view.minimap(miniCtx, 0, 0, MINI, ui);
   };
   ui.order = giveOrder;                  // the page's own orders (speed) go the same way and get their answers the same way
+  ui.waiting = () => pending.length;     // orders that wait for their answer: a save runs one step first (web/main.js)
   ui.tick = () => {
     takeAnswers();
     tnow = core.ticks();
@@ -1237,6 +1267,8 @@ export function createUI(opt) {
     orders.style.display = 'none';
     cancelBtn.style.display = 'none';
     ended = true;
+    pending.length = 0;                   // the war is over: its orders wait no more
+    view.pale = [];
     groupBtns.forEach((b) => { b.style.display = 'none'; });
     // and no choice, placing, aim or hint of the war stays: the panel's lines would show under the end box (a field's hint did)
     ui.selected.clear();

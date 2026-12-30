@@ -821,6 +821,9 @@ function leaveBattle() {
 // ---- saved games: the war (the core's bytes) with what the page knows; in the browser's storage, or as a file ----
 function currentRecord() {
   if (!battle || battle.over || !core) return null;
+  // orders still waiting for their answer: one step runs first, so a click just before the save is in the saved war
+  if (battle.ui.waiting()) doTicks(1);
+  if (battle.over) return null;
   const war = core.save(battle.mission ? missionIndex(battle.mission.side, battle.mission.k) : null);
   if (!war) return null;
   return encodeRecord({
