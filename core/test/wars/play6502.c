@@ -11,7 +11,7 @@
 #include "journal6502.h"
 
 #ifndef PLAY_STEPS
-#define PLAY_STEPS 300
+#define PLAY_STEPS 100
 #endif
 
 #define START_LEN 18

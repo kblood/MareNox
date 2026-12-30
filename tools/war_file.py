@@ -2,7 +2,7 @@
 """Journals of a war (net/net.h, "the journal"): reads and writes them, and records the wars in core/test/wars/.
 
   python tools/war_file.py show FILE                 the records of a journal, one per line
-  python tools/war_file.py mos [NAME ...]            the first 300 steps of two recorded wars on the 6502 (llvm-mos's simulator, MOS_BIN)
+  python tools/war_file.py mos [NAME ...]            the first 100 steps of two recorded wars on the 6502 (llvm-mos's simulator, MOS_BIN)
   python tools/war_file.py long [NAME ...]           two wars of 60 minutes with a person's rate of orders from both slots, made and played (BUILT/long)
   python tools/war_file.py record [NAME ...]         builds core/test/wars/rec.c, plays the recorded wars and writes
                                                      core/test/wars/NAME.war and NAME.sums (the checksums every 10 steps, as play prints them)
@@ -308,7 +308,7 @@ def long_wars(names):
 # The 6502 (llvm-mos's simulator, as core/test/run.py runs the rules): the first MOS_STEPS steps of two recorded wars are played by the
 # core's orders (core/test/wars/play6502.c, -DNOX_LINK, no 32-bit sums, no missions), and the 16-bit checksums must be those of the .sums.
 MOS_SPECS = ["qm-open", "mr-strait"]
-MOS_STEPS = 300
+MOS_STEPS = 100            # 300 took more than 40 minutes for mr-strait in mos-sim (qm-open: all 31 checksums equal at 300)
 MOS_CORE = ["nox", "see", "way", "move", "fight", "work", "ai", "tables", "link"]
 
 

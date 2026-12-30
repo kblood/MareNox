@@ -116,7 +116,7 @@ jobs:
           curl -sSfL -o /tmp/mos.tar.xz "https://github.com/llvm-mos/llvm-mos-sdk/releases/download/v23.4.0/llvm-mos-linux.tar.xz" && echo "0b1dbc8a2b15db88a1a400a687ea24cf1a38548c5ba9fdd61a473e4580ba00c1  /tmp/mos.tar.xz" | sha256sum -c
           tar -xJf /tmp/mos.tar.xz -C ~
 
-      - name: The first 300 steps of two recorded wars on the 6502 (llvm-mos simulator) give the recorder's checksums
+      - name: The first 100 steps of two recorded wars on the 6502 (llvm-mos simulator) give the recorder's checksums
         env:
           MOS_BIN: /home/runner/llvm-mos/bin
         run: python3 tools/war_file.py mos
