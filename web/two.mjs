@@ -137,6 +137,11 @@ async function press(p, key, timeout = 15000) {
   await b.click();
   await p.page.waitForTimeout(300);
 }
+// the war menu open: a random key may have opened it already, and pressing its button then would close it
+async function openWarMenu(p) {
+  if ((await p.page.locator('.two-menu:not(.off)').count()) === 0) await press(p, 'two.menu');
+  await p.page.locator('.two-menu:not(.off)').first().waitFor({ state: 'visible', timeout: 15000 });
+}
 const dataBtn = (p, k) => p.page.locator('[data-key="' + k + '"]').first();
 
 // what a page shows when a step fails: a picture, and its words in the report
@@ -488,7 +493,7 @@ async function sceneGiveUpAndDraw(browser) {
   await startSampler(G);
   await playUntil([H, G], 150, 60000);
   // the guest gives up: the war menu, Give up, Yes
-  await press(G, 'two.menu');
+  await openWarMenu(G);
   await G.page.locator('.two-menu:not(.off)').first().waitFor({ state: 'visible', timeout: 15000 });
   await snap(G, 'war-menu-guest-da-phone');
   await G.page.locator('.two-menu:not(.off)').getByRole('button', { name: tx('two.give_up', 'da'), exact: true }).click({ timeout: 15000 });
@@ -516,7 +521,7 @@ async function sceneGiveUpAndDraw(browser) {
   await startSampler(H2);
   await startSampler(G2);
   await playUntil([H2, G2], 100, 60000);
-  await press(H2, 'two.menu');
+  await openWarMenu(H2);
   say('host menu state: ' + JSON.stringify(await H2.page.evaluate(() => {
     const b = nox.battle; const m = document.querySelector('.two-menu');
     return { over: !!(b && b.over), together: !!(b && b.together), menuClass: m ? m.className : '(none)', steps: nox.core ? nox.core.netSteps() : -1, buttons: [...document.querySelectorAll('.two-menu button')].map((x) => x.textContent).join(' | ') };
@@ -525,7 +530,7 @@ async function sceneGiveUpAndDraw(browser) {
   await snap(H2, 'war-menu-host-en');
   await H2.page.locator('.two-menu:not(.off)').getByRole('button', { name: tx('two.offer_draw', 'en'), exact: true }).click({ timeout: 15000 });
   await G2.page.waitForTimeout(800);
-  await press(G2, 'two.menu');
+  await openWarMenu(G2);
   await snap(G2, 'draw-offered-guest-da-phone');
   await G2.page.locator('.two-menu:not(.off)').getByRole('button', { name: tx('two.accept', 'da'), exact: true }).click({ timeout: 15000 });
   const hDraw = await H2.page.locator('.end-title').first().waitFor({ timeout: 20000 }).then(() => true, () => false);
