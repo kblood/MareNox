@@ -201,6 +201,7 @@ void game_run(void);
 int game_in_war(void);                /* 1 while a war is played (a script checks it with expect war) */
 nox_u8 game_order(const struct link_order *o);   /* hand.c's orders reach the engine here: 1 taken into the bundle, 0 not now */
 void game_lead(int n);                /* tests: the steps an order waits before it is carried out (the engine's lead; alone it is 0) */
+int game_wait_box(void);          /* tests: the war together's choice box after a long wait is up */
 void game_me(int slot);               /* tests: our slot (0 or 1) in the free war begun next; missions are always 0 */
 
 #endif

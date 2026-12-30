@@ -124,7 +124,7 @@ static int key_of(const char *s)
 {
     static const struct { const char *name; int k; } NAMES[] = {{"ESC", K_ESC}, {"ENTER", K_ENTER}, {"SPACE", K_SPACE}, {"LEFT", K_LEFT},
         {"RIGHT", K_RIGHT}, {"UP", K_UP}, {"DOWN", K_DOWN}, {"CTRL", K_CTRL}, {"SHIFT", K_SHIFT}, {"TAB", K_TAB},
-        {"PGUP", K_PGUP}, {"PGDN", K_PGDN}, {"BACK", K_BACK}};
+        {"PGUP", K_PGUP}, {"PGDN", K_PGDN}, {"BACK", K_BACK}, {"ALT", K_ALT}};
     unsigned i;
     for (i = 0; i < sizeof NAMES / sizeof *NAMES; i++) if (!strcmp(NAMES[i].name, s)) return NAMES[i].k;
     if (s[0] && !s[1]) return s[0];
@@ -298,6 +298,7 @@ static int holds(const char *c)
     int n = 0, k = 0, b, u, i, cnt = 0, x, y, lo;
     if (sscanf(c, "time %d", &n) == 1) return nox_ticks() >= 10 * n;
     if (!strcmp(c, "war")) return game_in_war();
+    if (!strcmp(c, "waitbox")) return game_wait_box();
     if (sscanf(c, "helium %d", &n) == 1) return g_he4[me] / 4 >= n;
     if (sscanf(c, "sand %d", &n) == 1) return g_sand[me] >= n;
     if (sscanf(c, "near %d %d %d,%d", &n, &k, &x, &y) == 4) {   /* one of ours of kind k within n tiles of x,y */

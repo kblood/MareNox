@@ -413,7 +413,11 @@ static void tw_look_add(nox_u8 x, nox_u8 y, u32 now)
 static void wc_done_together(void *who, nox_u8 seat, const struct link_order *o, nox_u8 answer)
 {
     (void)who;
-    if (o->code == LINK_LOOK && answer != LINK_NO) tw_look_add(o->x, o->y, plat_ms());
+    if (o->code == LINK_LOOK && answer != LINK_NO) {
+        tw_look_add(o->x, o->y, plat_ms());
+        printf("LOOK %d %d\n", (int)o->x, (int)o->y);     /* the head's test reads the looks of both seats */
+        fflush(stdout);
+    }
     hand_order_done(seat, o, answer);
 }
 static void wc_start_together(void *who, const struct net_start *s)
@@ -939,22 +943,26 @@ static void tw_news(void)
         struct link_order o;
         switch (news) {
         case NET_NEWS_GONE:
-            if (theirs) hand_message(word(W_TW_OTHER_GONE));
+            if (theirs) printf("OTHER gone\n"), fflush(stdout), hand_message(word(W_TW_OTHER_GONE));
             break;
         case NET_NEWS_BACK:
-            if (theirs) hand_message(word(W_TW_OTHER_BACK));
+            if (theirs) printf("OTHER back\n"), fflush(stdout), hand_message(word(W_TW_OTHER_BACK));
             break;
         case NET_NEWS_CAUGHT_UP:
             hand_message(word(W_TW_CAUGHT_UP));
             break;
         case NET_NEWS_PAUSE:
-            if (theirs) hand_message(word(v ? W_TW_OTHER_PAUSED : W_TW_OTHER_RESUMED));
+            if (theirs) {
+                printf("OTHER %s\n", v ? "paused" : "resumed");
+                fflush(stdout);
+                hand_message(word(v ? W_TW_OTHER_PAUSED : W_TW_OTHER_RESUMED));
+            }
             break;
         case NET_NEWS_SPEED:
             if (theirs) hand_message(word(W_TW_OTHER_SPEED));
             break;
         case NET_NEWS_GAVE_UP:
-            if (theirs) tw_gave_other = 1, hand_message(word(W_TW_OTHER_GAVE_UP));
+            if (theirs) tw_gave_other = 1, printf("OTHER gave up\n"), fflush(stdout), hand_message(word(W_TW_OTHER_GAVE_UP));
             else tw_gave_me = 1;
             break;
         case NET_NEWS_DRAW:
@@ -1015,9 +1023,13 @@ static void tw_wait_box(void)
     tw_box = 1;
     tw_back_picture();
     menu_idle = tw_pump;
+    printf("WAIT box\n");
+    fflush(stdout);
     r = menu(word(W_TW_WAIT), rows, 0, ok, 3, 0, 288);
     menu_idle = 0;
     tw_box = 0;
+    printf("WAIT %s\n", r == 0 ? "go_on" : r == 1 ? "computer" : r == 2 ? "leave" : "over");
+    fflush(stdout);
     if (r == 1) {
         if (meet_close_seat(1 - net_me(&g_net))) {
             tw_closing = 1;
@@ -1135,9 +1147,14 @@ static void tw_end_box(void)
     else head = word(tw_gave_me ? W_TW_END_I_GAVE_UP : W_TW_END_LOST);
     rows[0] = word(W_TW_END_BACK);
     ok[0] = 1;
+    printf("RESULT %s\n", head == word(W_TW_END_DRAW) ? "draw" : head == word(W_TW_END_WON) ? "won" : head == word(W_TW_END_LOST) ? "lost" :
+           head == word(W_TW_END_OTHER_GAVE_UP) ? "other_gave_up" : "i_gave_up");
+    fflush(stdout);
     tw_back_picture();
     menu(head, rows, 0, ok, 1, 0, 288);
 }
+/* the head's test: the choice box after a long wait is up (until waitbox) */
+int game_wait_box(void) { return tw_box; }
 static void tw_reset(void)
 {
     tw_looks_n = 0;
