@@ -27,6 +27,7 @@ export class Together {
     this.now = now;
     this.beat = beat;
     this.onNews = onNews;
+    this.onStep = () => {};                // set by the page: called after each step that ran
     this.language = language ? 1 : 0;
     this.fingerprint = fingerprint === null ? core.fingerprint() : fingerprint;
     this.want = null;                      // the hello the next open sends: {mode, code, secret}
@@ -177,6 +178,23 @@ export class Together {
   }
 
   // ---- the war ----
+  // The war's orders for the page. Each one goes with the next bundle and is carried out at its step on every machine, so everybody
+  // sees it at the same time (the engine's news says who did it). Speed: seat 0 only, and only 1 or 2 here (the engine refuses the rest).
+  pause(yes) { return this.order({ code: 8, what: yes ? 1 : 0 }); }
+  speed(s) { return this.order({ code: 9, what: s }); }
+  giveUp() { return this.order({ code: 10 }); }
+  draw(yes) { return this.order({ code: 11, what: yes ? 1 : 0 }); }
+  // a look at a place of the map (x, y inside the wall ring): a mark on the partner's map
+  look(x, y) { return this.order({ code: 13, x, y }); }
+  // the units I have chosen (a mask of my slot's units, see link.h): the partner draws them with a thin ring
+  chosen(mask) { return this.order({ code: 14, mask }); }
+  // the seconds the war has stood still, for the page's waiting line (0: it goes on)
+  waited() { return this.core.netWaited(this.now() >>> 0); }
+  // steps a page is behind the newest bundle (coming back: how far the catching up has to go)
+  behind() { return this.core.netBehind(); }
+  // the report of the war so far (NOXREP01.REP bytes), or null when it could not be kept
+  report() { return this.core.report(); }
+
   // an order (code, mask, what, kind, made, x, y as core/link.h): 1 when it goes with the next bundle
   order(o) {
     return this.core.netOrder(o);
@@ -224,7 +242,12 @@ export class Together {
     while (this.core.netSteps() < due && budget > 0) {
       budget--;
       const r = this.core.netStep(t >>> 0); // the engine's time is 32 bits, as net/ takes it
-      if (r === NET.RAN) continue;
+      if (r === NET.RAN) {
+        this.events();                     // the answers and news of this step go out now, not at the next message
+        if (this.running) this.onStep();   // the page reads what the step did (the core's events, the hand) before the next one
+        if (!this.running) break;
+        continue;
+      }
       if (r === NET.WAITING) {
         if (this.catching) {
           this.catching = false;

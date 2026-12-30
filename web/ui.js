@@ -316,8 +316,11 @@ export function createUI(opt) {
     view.pale = houses();
     return true;
   }
+  // in a war together the page reads the engine's events itself (web/together.mjs) and hands over this seat's answers (ui.deliver)
+  const inbox = [];
   function takeAnswers() {
-    for (const ev of core.netEvents()) {
+    const evs = opt.together ? inbox.splice(0) : core.netEvents();
+    for (const ev of evs) {
       if (ev.type !== 1) continue;           // type 1: an order's answer; 2 is the engine's news
       const p = pending.shift();             // the answers come in the order the orders were given
       if (!p) continue;
@@ -643,6 +646,8 @@ export function createUI(opt) {
     const next = !ui.paused;
     // the page shows the pause only when the war has taken the order (a full waiting room refuses it)
     if (!giveOrder({ code: LINK.PAUSE, what: next ? 1 : 0 })) return;   // the war stops its ticks at the step; the rounds go on
+    // together, the pause shows when the war carries it out (ui.setPaused, from the engine's news); alone, at once
+    if (opt.together) return;
     ui.paused = next;
     if (opt.onPause) opt.onPause(ui.paused);
   }
@@ -1249,6 +1254,11 @@ export function createUI(opt) {
     refreshPanels();
     refreshGroups();
     if (miniCtx) view.minimap(miniCtx, 0, 0, MINI, ui);
+  };
+  ui.deliver = (ev) => { inbox.push(ev); };   // together: one answer record of this seat ({type 1, answer, ...}), as core.netEvents gives
+  ui.setPaused = (v) => {                      // together: the war has paused or gone on (the engine's news)
+    ui.paused = !!v;
+    if (opt.onPause) opt.onPause(ui.paused);
   };
   ui.order = giveOrder;                  // the page's own orders (speed) go the same way and get their answers the same way
   ui.waiting = () => pending.length;     // orders that wait for their answer: a save runs one step first (web/main.js)
