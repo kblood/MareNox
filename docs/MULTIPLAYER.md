@@ -362,6 +362,14 @@ start at once. G waits until D and E work.
   a seat that goes silent is closed after ten seconds, and a line that comes back is caught up at full speed.
 - **Two in the browser** (`web/`): the title's Together menu, the room page, the war for two, the wait line, pause, draw and give up, the
   report of a war that stopped being the same. The guest page on a phone and the host on a desk both run the same war.
+- **The wire on Windows and Linux** (`pc/wire*.c`, `pc/meet.c`): a WebSocket over TLS from the system (WinHTTP on Windows; OpenSSL 3 or 1.1
+  on Linux, opened when the game starts). The wire tests run on both (`pc/test/wire/run.mjs`). Details: docs/PC.md, "The wire" and "Together".
+- **Every machine against every machine** (`pc/test/cross.mjs`, step 0.3.0 in `pc.yml`): the PC program and the page's engine in node play
+  one war through the local relay, both ways, duel and shared side, 400 steps at double speed. The sums are compared every tenth step.
+  Measured on 2026-12-30 on this PC: the sums of both ends were the same in all four scenarios (39 steps compared each, 0 different).
+  **Not yet met:** the house, unit and fight counts in the same test (5 each per side, at least one shot) were not reached in 400 steps
+  (3 to 5 houses, 0 to 6 units, no shot); that check stays red until the scripted builds of the test are better.
+- **The same war on Linux and Windows** (`pc/test/war_sums.py`, job `same-machines` of `pc.yml`): the smoke scripts' dumps must be the same bytes.
 
 Numbers from the run of 2026-12-30 (`web/two.mjs`, the report `two-report.txt` in the job's artifact):
 
@@ -381,7 +389,7 @@ a war that runs for hours. The relay through Apache and TLS is measured with two
 
 1. **0.3.0:** the core's faults mended, orders one way out, everything still alone. The player should see nothing but this: a click on the outermost ring does nothing, and a war that both lose
    at once is a draw. Proof: a new check in CI plays the old scripts with 0.2 and with this and compares the checksums; where they differ on purpose, it is written down why.
-2. **0.3.0 (the browser part):** two in the browser, one against one and one side shared, by code or link, measured in CI. Not yet on the web server: the page says it is not to be had until the relay runs there.
+2. **0.3.0 (the browser part):** two in the browser, one against one and one side shared, by code or link, measured in CI. Not yet on the web server: the page says it is not to be had until the relay runs there. The PC part (Windows and Linux in the same rooms, `pc/test/cross.mjs`) is built; see "What is built now".
 3. **0.3.1:** the relay on our web server beside the game (the two lines in Apache), and the first real line between two machines measured.
 4. **0.3.2:** Windows and Linux in the same rooms. Coming back after falling out.
 5. **0.4:** missions for two, watching, wars looked at again.

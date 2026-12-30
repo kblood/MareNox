@@ -10,6 +10,9 @@
 #include "../core/mission.h"              /* the NOX_MC_* conditions of a mission (the rules bytes) */
 #include "../core/maps/maps.h"            /* map_open .. map_poor: the eight free maps */
 #include "../net/net.h"                   /* the engine of a war (docs/MULTIPLAYER.md): alone here, with one seat and lead 0 */
+#ifdef PC_MEET
+#include "meet.h"                       /* a war for two over the wire (Windows, Linux; the head program for now) */
+#endif
 
 #ifndef PC_NET_SUMS
 #define PC_NET_SUMS 10                    /* steps between two checksums: 10 here, 50 on DOS (dos/build.py) */
@@ -217,12 +220,17 @@ static void note_wrap(int r, const char *s, int width)
     note_n[r] = n;
 }
 
+static int (*menu_idle)(void);            /* the Together pages: runs each picture; a value other than 0 ends the menu with it */
+static void (*menu_paint)(void);          /* the Together pages: draws over the rows (the room's big code) */
+static int menu_x0, menu_y0, menu_w;      /* the box of the menu on the screen */
+
 static int menu(const char *head, const char *const *rows, const char *const *tails, const u8 *ok, int n, int at, int w)
 {
     int px = (SCR_W - w) / 2, py = m_py, top = m_top, row = m_row, toff = row == G_ROW ? 3 : 0;
     int mark_dy = row == G_ROW ? 0 : -1;         /* the marker bar: G_ROW rows keep 2 dots free under it; the title's 9-dot rows (7-dot text) get 1 dot above and below */
     int ys[MN_ROWS + 1], hi = at, i, k, r, ph;
     menu_dir = 0;
+    menu_x0 = px, menu_y0 = top, menu_w = w;
     for (i = 0; i < n; i++) {
         ys[i] = i == 0 ? top : ys[i - 1] + (menu_notes && menu_notes[i - 1] ? row + MN_NOTE * note_n[i - 1] : row);
         if (menu_notes && menu_notes[i]) note_wrap(i, menu_notes[i], w - 24);
@@ -244,9 +252,14 @@ static int menu(const char *head, const char *const *rows, const char *const *ta
             if (menu_notes && menu_notes[i])
                 for (k = 0; k < note_n[i]; k++) txt(px + 12, y + row - 4 + MN_NOTE * k, note_txt[i][k], ok[i] == 0 ? MN_DIM : MN_TEXT);
         }
+        if (menu_paint) menu_paint();
         cursor();
         plat_frame();
         if (in.quit) return -1;
+        if (menu_idle) {
+            int got = menu_idle();
+            if (got) return got;
+        }
         for (k = 0; k < in.n_hit; k++) {
             int key = in.hit[k];
             if (key == K_UP || key == K_DOWN) {
@@ -366,8 +379,94 @@ static void wc_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) { (void)
 static void wc_done(void *who, nox_u8 seat, const struct link_order *o, nox_u8 answer) { (void)who; hand_order_done(seat, o, answer); }
 static struct net_war g_war = {wc_start, wc_order, wc_tick, wc_sum, wc_over, wc_lost, wc_computer, wc_send, wc_keep, wc_tell, wc_done};
 
+#ifdef PC_MEET
+/* a war for two: the same core calls; the start comes from the relay's message (the same way web/glue.c starts it), and the sends, the
+ * journal and the news go to meet.c (the line). */
+static nox_u8 tog_me_slot, tog_bad;
+static nox_u8 tog_slot_of[2], tog_level;      /* the slots of both seats and the computer's level, from the relay's start */
+static int tog_shared;                        /* the shared side: both seats on one side, so the chosen units of the other are shown */
+static nox_u8 tw_chosen[2][LINK_MASK];        /* the chosen units of each seat as they last came (LINK_CHOSEN) */
+static u32 tw_chosen_at;
+static nox_u8 tw_chosen_sent[LINK_MASK];
+/* the war together's screen (docs/MULTIPLAYER.md, step 3): the looks of both seats, the choices after a long wait, the war menu, the end */
+#define TW_WAIT_MS 1000u           /* the wait line shows after this long standing still */
+#define TW_ASK_MS 10000u           /* then the three choices: go on waiting, the computer takes over, leave */
+#define TW_LOOKS 8
+#define TW_LOOK_MS 4000u           /* a look stays on the map this long */
+static void together_ran(void);
+static int tw_looks_n;
+static nox_u8 tw_look_x[TW_LOOKS], tw_look_y[TW_LOOKS];
+static u32 tw_look_at[TW_LOOKS];
+static int tw_look_armed;          /* L was pressed: the next click on the map is a look */
+static int tw_draw_of[2];          /* the draw offers of the two seats (1: offered and not taken back) */
+static int tw_gave_me, tw_gave_other;
+static int tw_closing, tw_computer_sent, tw_asked, tw_box;
+static u32 tw_again_at;            /* the computer's ask is not made again before this time */
+/* a look of either seat: kept for TW_LOOK_MS, the oldest goes when the list is full */
+static void tw_look_add(nox_u8 x, nox_u8 y, u32 now)
+{
+    int k;
+    if (tw_looks_n == TW_LOOKS) {
+        for (k = 1; k < TW_LOOKS; k++) tw_look_x[k - 1] = tw_look_x[k], tw_look_y[k - 1] = tw_look_y[k], tw_look_at[k - 1] = tw_look_at[k];
+        tw_looks_n--;
+    }
+    tw_look_x[tw_looks_n] = x, tw_look_y[tw_looks_n] = y, tw_look_at[tw_looks_n] = now;
+    tw_looks_n++;
+}
+/* the war's orders as they are carried out (every seat): a look is shown to both; the rest goes to hand as before */
+static void wc_done_together(void *who, nox_u8 seat, const struct link_order *o, nox_u8 answer)
+{
+    (void)who;
+    if (o->code == LINK_CHOSEN && answer != LINK_NO) memcpy(tw_chosen[seat ? 1 : 0], o->mask, LINK_MASK);
+    if (o->code == LINK_LOOK && answer != LINK_NO) {
+        tw_look_add(o->x, o->y, plat_ms());
+        printf("LOOK %d %d\n", (int)o->x, (int)o->y);     /* the head's test reads the looks of both seats */
+        fflush(stdout);
+    }
+    hand_order_done(seat, o, answer);
+}
+static void wc_start_together(void *who, const struct net_start *s)
+{
+    static const nox_u8 main_of[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
+    nox_u8 code;
+    (void)who;
+    if ((s->war != NET_WAR_DUEL && s->war != NET_WAR_SHARED) || s->map > 7 || s->side[0] > 2 || s->side[1] > 2) {
+        tog_bad = 1;
+        return;
+    }
+    code = nox_start(MAPS[s->map], s->side[0], s->side[1], s->front, s->seed);
+    if (code) {
+        tog_bad = 1;
+        return;
+    }
+    /* as the alone war does: slot 0 in the north-west at 3, 3; slot 1 in the south-east at 26, 27 */
+    nox_put_bld(main_of[s->side[0]], 3, 3);
+    nox_put_bld(main_of[s->side[1]], 26, 27);
+    if (s->war == NET_WAR_SHARED) {       /* two seats against the computer on slot 1 (as web/glue.c starts it) */
+        nox_level(1, s->level);
+        nox_computer(1);
+    }
+    tog_slot_of[0] = s->slot[0], tog_slot_of[1] = s->slot[1], tog_level = s->level;
+    tog_shared = s->war == NET_WAR_SHARED;
+    tog_me_slot = s->slot[net_me(&g_net)];
+    me = tog_me_slot;
+}
+static const struct net_war g_war_tog = {wc_start_together, wc_order, wc_tick, wc_sum, wc_over, wc_lost, wc_computer, meet_send, meet_keep,
+                                         meet_tell, wc_done_together};
+#endif
+
 /* the orders of hand.c go to the engine (pc.h): 1 when taken into the next bundle */
-nox_u8 game_order(const struct link_order *o) { return net_order(&g_net, o); }
+static long g_n_orders, g_n_shots, g_n_deaths;   /* counts for the tests (game_counts): orders taken, shots and deaths in the war */
+nox_u8 game_order(const struct link_order *o)
+{
+    nox_u8 r = net_order(&g_net, o);
+    if (r) g_n_orders++;
+    return r;
+}
+void game_counts(long *orders, long *shots, long *deaths)
+{
+    *orders = g_n_orders, *shots = g_n_shots, *deaths = g_n_deaths;
+}
 /* tests: the orders wait this many steps before the core carries them out (alone the lead is 0 and nothing lowers it) */
 void game_lead(int n) { g_net.lead = (nox_u8)n; }
 /* tests: the player's slot in the free war begun next (1: our side is slot 1, the computer has slot 0); a mission is always slot 0 */
@@ -580,6 +679,7 @@ static void after_tick(Fight *f)
             if (s) hand_say(s);
             break;
         case NOX_EV_SHOT:
+            g_n_shots++;
             if (mine(a) || mine(b)) shot = 1;
             if (a & NOX_BLD) {
                 if ((a & 0x7F) < NOX_BLDS && b_kind[a & 0x7F] != NOX_NONE) effect(SFX_SHOT0 + 18, view_near(b_x[a & 0x7F], b_y[a & 0x7F]));
@@ -588,6 +688,7 @@ static void after_tick(Fight *f)
             }
             break;
         case NOX_EV_DIE:
+            g_n_deaths++;
             died = 1;
             effect(a & NOX_BLD ? SFX_BIGBOOM : SFX_BOOM, view_near(b, c));
             break;
@@ -780,6 +881,708 @@ static void war_kept(int idx, int res, int watch)
         save_game();
     }
 }
+
+#ifdef PC_MEET
+/* a war for two (docs/MULTIPLAYER.md, step 0.3.0): the room, then the war. Steps are due by meet.c's clock; each step that ran goes through
+ * here (the core's events, the sums, the end). The picture stays as the alone war draws it; no new screen yet. */
+static Fight tog_f;
+static int tog_ended, tog_res, tog_started;
+static net_u32 tog_end_at;
+
+static void together_ran(void)
+{
+    u32 now = plat_ms();
+    net_u32 k;
+    if (net_paused(&g_net)) return;
+    if (war_tick(&tog_f, -1, now, &tog_res, &tog_end_at)) tog_ended = 1;
+    k = net_steps(&g_net) - 1;
+    meet_trace_sum(k, (net_u32)nox_checksum32());
+}
+
+static void tw_news(void);
+/* the picture of the war behind a choice box: the war as it stands, no words on it */
+static void tw_back_picture(void)
+{
+    view_draw(0);
+    hand_draw_clean();
+    memcpy(back, scr, sizeof back);
+}
+/* the war's clock in the menus: the engine's steps go on while a box is up (meet_frame), and the box closes when the war has ended or the
+ * other's line came back after the wait (the wait box only). The values are not rows: 100 the war has ended, 101 the room is over, 102 no wait */
+static int tw_pump(void)
+{
+    meet_frame(together_ran);
+    tw_news();
+    if (tog_ended) return 100;
+    if (meet_state() != MEET_WAR) return 101;
+    if (tw_box && meet_waited() < TW_WAIT_MS) return 102;
+    return 0;
+}
+/* a question with Yes and No (No is the highlighted one): 1 for Yes. The war goes on under it. */
+static int tw_ask(const char *head)
+{
+    const char *rows[2];
+    u8 ok[2];
+    int r;
+    rows[0] = word(W_TW_YES), rows[1] = word(W_TW_NO);
+    ok[0] = ok[1] = 1;
+    tw_back_picture();
+    menu_idle = tw_pump;
+    r = menu(head, rows, 0, ok, 2, 1, 288);
+    menu_idle = 0;
+    return r == 0;
+}
+/* the seat leaves the war: the relay keeps its place for five minutes (meet.c); the war's loop ends at once */
+static void tw_leave(void)
+{
+    meet_stop();
+}
+/* the window's close in a war together: a question first; Yes leaves and the program ends, No goes on */
+static int tw_close_ask(void)
+{
+    in.quit = 0;
+    in.closed = 0;
+    if (tw_ask(word(W_TW_LEAVE_ASK))) {
+        tw_leave();
+        in.quit = in.closed = 1;
+        return 1;
+    }
+    return 0;
+}
+/* the news of the engine that the screen says: the other's doings as lines; the draw offers; the gave-up; the computer for a closed seat
+ * (ordered by this seat, the one that asked: the slot of the closed seat, at the level of the start) */
+static void tw_news(void)
+{
+    nox_u8 news, seat;
+    nox_u16 v;
+    int me = net_me(&g_net);
+    while (meet_news_next(&news, &seat, &v)) {
+        int theirs = seat != me;
+        struct link_order o;
+        switch (news) {
+        case NET_NEWS_GONE:
+            if (theirs) printf("OTHER gone\n"), fflush(stdout), hand_message(word(W_TW_OTHER_GONE));
+            break;
+        case NET_NEWS_BACK:
+            if (theirs) printf("OTHER back\n"), fflush(stdout), hand_message(word(W_TW_OTHER_BACK));
+            break;
+        case NET_NEWS_CAUGHT_UP:
+            hand_message(word(W_TW_CAUGHT_UP));
+            break;
+        case NET_NEWS_PAUSE:
+            if (theirs) {
+                printf("OTHER %s\n", v ? "paused" : "resumed");
+                fflush(stdout);
+                hand_message(word(v ? W_TW_OTHER_PAUSED : W_TW_OTHER_RESUMED));
+            }
+            break;
+        case NET_NEWS_SPEED:
+            if (theirs) hand_message(word(W_TW_OTHER_SPEED));
+            break;
+        case NET_NEWS_GAVE_UP:
+            if (theirs) tw_gave_other = 1, printf("OTHER gave up\n"), fflush(stdout), hand_message(word(W_TW_OTHER_GAVE_UP));
+            else tw_gave_me = 1;
+            break;
+        case NET_NEWS_DRAW:
+            tw_draw_of[seat ? 1 : 0] = v == 1;
+            if (theirs) hand_message(word(v == 1 ? W_TW_OTHER_OFFERS_DRAW : W_TW_OTHER_TAKES_BACK_DRAW));
+            break;
+        case NET_NEWS_CLOSED:
+            if (theirs) hand_message(word(W_TW_OTHER_CLOSED));
+            /* the computer takes the closed seat's slot, unless the other seat of ours is on that slot (a shared side goes on alone) */
+            if (theirs && tw_closing && !tw_computer_sent && tog_slot_of[seat] != tog_slot_of[me]) {
+                memset(&o, 0, sizeof o);
+                o.code = LINK_COMPUTER;
+                o.what = tog_slot_of[seat];
+                o.kind = tog_level;
+                link_mask_none(o.mask);
+                game_order(&o);
+                tw_computer_sent = 1;
+                hand_message(word(W_TW_COMPUTER_HAS));
+            }
+            break;
+        default:
+            break;
+        }
+    }
+}
+/* the wait line: the words of a lost line, of coming back (the steps left), or of the other's silence (from one second on) */
+static void tw_wait_line(void)
+{
+    static char buf[80], num[24];
+    net_u32 waited = meet_waited();
+    const char *s = NULL;
+    int x;
+    if (meet_lost()) {
+        s = word(W_TW_MY_LOST);
+    } else if (meet_behind() > 0) {
+        sprintf(buf, word(W_TW_COMING_BACK), meet_behind());
+        s = buf;
+    } else if (waited >= TW_WAIT_MS) {
+        sprintf(num, word(W_TW_WAIT_SECS), (int)(waited / 1000));
+        sprintf(buf, "%s - %s", word(W_TW_WAIT), num);
+        s = buf;
+    }
+    if (!s) return;
+    x = (SCR_W - txt_w(s)) / 2;
+    box(x - 4, 1, txt_w(s) + 8, 11, MN_BACK);
+    txt(x, 3, s, P_WHITE);
+}
+/* the choices after a long wait: go on waiting (the box goes when the other is back), let the computer take over (the relay closes the
+ * seat when it has been silent for 10 s; then the computer is ordered), leave */
+static void tw_wait_box(void)
+{
+    const char *rows[3];
+    u8 ok[3];
+    int r;
+    rows[0] = word(W_TW_GO_ON), rows[1] = word(W_TW_COMPUTER), rows[2] = word(W_TW_LEAVE);
+    ok[0] = ok[1] = ok[2] = 1;
+    tw_asked = 1;
+    tw_box = 1;
+    tw_back_picture();
+    menu_idle = tw_pump;
+    printf("WAIT box\n");
+    fflush(stdout);
+    r = menu(word(W_TW_WAIT), rows, 0, ok, 3, 0, 288);
+    menu_idle = 0;
+    tw_box = 0;
+    printf("WAIT %s\n", r == 0 ? "go_on" : r == 1 ? "computer" : r == 2 ? "leave" : "over");
+    fflush(stdout);
+    if (r == 1) {
+        if (meet_close_seat(1 - net_me(&g_net))) {
+            tw_closing = 1;
+        } else {
+            hand_message(word(W_TW_NOT_SILENT));
+            tw_asked = 0;
+            tw_again_at = plat_ms() + 1500u;
+        }
+    } else if (r == 2) {
+        tw_leave();
+    }
+}
+static void tw_wait_check(void)
+{
+    net_u32 waited = meet_waited();
+    if (waited < TW_WAIT_MS) {
+        tw_asked = 0;
+        return;
+    }
+    if (tw_asked || tw_closing || plat_ms() < tw_again_at) return;
+    if (waited >= TW_ASK_MS) tw_wait_box();
+}
+/* the war menu (Esc, with nothing to let go of): pause or go on, offer / take back / accept a draw, speed (the one who made the room
+ * only), give up (asks), leave (asks), back. No save, no load, no Again: a war together is not kept on this machine. */
+static void tw_menu(void)
+{
+    const char *rows[8];
+    u8 ok[8];
+    int n = 0, r, i, me = net_me(&g_net), paused = net_paused(&g_net);
+    int r_pause, r_draw, r_sp1, r_sp2, r_give, r_leave;
+    struct link_order o;
+    r_pause = n; rows[n++] = word(paused ? W_TW_RESUME : W_TW_PAUSE);
+    r_draw = n;  rows[n++] = word(tw_draw_of[me] ? W_TW_TAKE_BACK : tw_draw_of[1 - me] ? W_TW_ACCEPT : W_TW_OFFER_DRAW);
+    r_sp1 = n;   rows[n++] = word(W_TW_SPEED1);
+    r_sp2 = n;   rows[n++] = word(W_TW_SPEED2);
+    r_give = n;  rows[n++] = word(W_TW_GIVE_UP);
+    r_leave = n; rows[n++] = word(W_TW_LEAVE);
+    rows[n] = word(W_M_BACK);
+    for (i = 0; i <= n; i++) ok[i] = 1;
+    n++;
+    tw_back_picture();
+    menu_idle = tw_pump;
+    r = menu(word(W_TW_MENU), rows, 0, ok, n, 0, 288);
+    menu_idle = 0;
+    if (tog_ended || meet_state() != MEET_WAR) return;
+    if (r == r_pause) {
+        memset(&o, 0, sizeof o);
+        o.code = LINK_PAUSE;
+        o.what = paused ? 0 : 1;
+        link_mask_none(o.mask);
+        game_order(&o);
+    } else if (r == r_draw) {
+        memset(&o, 0, sizeof o);
+        o.code = LINK_DRAW;
+        o.what = tw_draw_of[me] ? 0 : 1;
+        link_mask_none(o.mask);
+        game_order(&o);
+    } else if (r == r_sp1 || r == r_sp2) {
+        if (me != 0) {
+            hand_message(word(W_TW_SPEED_HOST));
+            return;
+        }
+        memset(&o, 0, sizeof o);
+        o.code = LINK_SPEED;
+        o.what = r == r_sp1 ? 1 : 2;
+        link_mask_none(o.mask);
+        game_order(&o);
+    } else if (r == r_give) {
+        if (tw_ask(word(W_TW_GIVE_UP_ASK))) {
+            memset(&o, 0, sizeof o);
+            o.code = LINK_GIVE_UP;
+            link_mask_none(o.mask);
+            game_order(&o);
+        }
+    } else if (r == r_leave) {
+        if (tw_ask(word(W_TW_LEAVE_ASK))) tw_leave();
+    }
+}
+/* a click with L pressed (or Alt held) on the map is a look: the place goes to the other as an order; the click is not the hand's */
+static void tw_look_click(void)
+{
+    int tx, ty;
+    struct link_order o;
+    if (!in.left_hit || !(tw_look_armed || in.held[K_ALT])) return;
+    if (!view_tile(in.x, in.y, &tx, &ty)) return;
+    in.left_hit = 0;
+    tw_look_armed = 0;
+    memset(&o, 0, sizeof o);
+    o.code = LINK_LOOK;
+    o.x = (nox_u8)tx;
+    o.y = (nox_u8)ty;
+    link_mask_none(o.mask);
+    game_order(&o);
+}
+/* my chosen units go to the other seat twice a second at most, and only when they changed (the shared side only: the partner's chosen
+ * units are shown there, a thin frame each, and nowhere else) */
+static void tw_chosen_send(void)
+{
+    struct link_order o;
+    nox_u8 m[LINK_MASK];
+    int k, u, me_seat = net_me(&g_net), same = 1;
+    u32 now = plat_ms();
+    if (!tog_shared) return;
+    link_mask_none(m);
+    for (k = 0; k < NOX_UPS; k++) {
+        u = (int)tog_slot_of[me_seat] * NOX_UPS + k;
+        if (hand_sel_unit(u)) m[k >> 3] |= (nox_u8)(1 << (k & 7));
+    }
+    for (k = 0; k < LINK_MASK; k++) if (m[k] != tw_chosen_sent[k]) same = 0;
+    if (same || now - tw_chosen_at < 500u) return;
+    memcpy(tw_chosen_sent, m, LINK_MASK);
+    tw_chosen_at = now;
+    memset(&o, 0, sizeof o);
+    o.code = LINK_CHOSEN;
+    memcpy(o.mask, m, LINK_MASK);
+    game_order(&o);
+}
+/* the partner's chosen units on the same side: a thin frame round each of them that is alive */
+static void tw_chosen_draw(void)
+{
+    nox_u8 x[TW_LOOKS], y[TW_LOOKS];
+    int k, n = 0, me_seat = net_me(&g_net), u;
+    if (!tog_shared) return;
+    for (k = 0; k < NOX_UPS && n < TW_LOOKS; k++) {
+        if (!(tw_chosen[1 - me_seat][k >> 3] & (1 << (k & 7)))) continue;
+        u = (int)tog_slot_of[me_seat] * NOX_UPS + k;
+        if (u_kind[u] == NOX_NONE) continue;
+        x[n] = u_x[u], y[n] = u_y[u], n++;
+    }
+    view_looks(n, x, y, P_DUST4);
+}
+/* the looks still on the map (both seats), drawn after the picture of the war */
+static void tw_marks_draw(void)
+{
+    nox_u8 x[TW_LOOKS], y[TW_LOOKS];
+    int k, n = 0;
+    u32 now = plat_ms();
+    for (k = 0; k < tw_looks_n; k++) {
+        if (now - tw_look_at[k] >= TW_LOOK_MS) continue;
+        x[n] = tw_look_x[k], y[n] = tw_look_y[k], n++;
+    }
+    view_looks(n, x, y, P_WHITE);
+}
+/* the words of the end of a war together: won, lost, a draw, the other gave up, this seat gave up; one button, back to the title */
+static void tw_end_box(void)
+{
+    const char *rows[1];
+    const char *head;
+    u8 ok[1];
+    if (nox_winner() == NOX_DRAW) head = word(W_TW_END_DRAW);
+    else if (tog_res == WAR_WON) head = word(tw_gave_other ? W_TW_END_OTHER_GAVE_UP : W_TW_END_WON);
+    else head = word(tw_gave_me ? W_TW_END_I_GAVE_UP : W_TW_END_LOST);
+    rows[0] = word(W_TW_END_BACK);
+    ok[0] = 1;
+    printf("RESULT %s\n", head == word(W_TW_END_DRAW) ? "draw" : head == word(W_TW_END_WON) ? "won" : head == word(W_TW_END_LOST) ? "lost" :
+           head == word(W_TW_END_OTHER_GAVE_UP) ? "other_gave_up" : "i_gave_up");
+    fflush(stdout);
+    tw_back_picture();
+    menu(head, rows, 0, ok, 1, 0, 288);
+}
+/* the head's test: the choice box after a long wait is up (until waitbox) */
+int game_wait_box(void) { return tw_box; }
+static void tw_reset(void)
+{
+    tw_looks_n = 0;
+    tw_look_armed = 0;
+    tw_draw_of[0] = tw_draw_of[1] = 0;
+    tw_gave_me = tw_gave_other = 0;
+    tw_closing = tw_computer_sent = tw_asked = tw_box = 0;
+    tw_again_at = 0;
+    memset(tw_chosen, 0, sizeof tw_chosen);
+    memset(tw_chosen_sent, 0, sizeof tw_chosen_sent);
+    tw_chosen_at = 0;
+}
+
+static int together_war(void)
+{
+    int speed_top = hand_speed_top;
+    tog_ended = tog_started = tog_bad = 0;
+    tw_reset();
+    hand_speed_top = 2;                  /* double speed is the most a war for two runs (the engine's pace) */
+    for (;;) {
+        plat_frame();
+        if (!tog_started && meet_state() == MEET_WAR && !tog_bad) {
+            tog_started = 1;
+            in_war = 1;
+            tog_f.idx = -1, tog_f.side = g_side[me], tog_f.map = 0, tog_f.battle = 0, tog_f.wait = 0, tog_f.made = 0, tog_f.lost = 0;
+            tog_f.me = me;
+            war_begin(&tog_f, 0);
+            ours_begin();
+            if (b_kind[(int)me * NOX_BPS] != NOX_NONE) view_look(b_x[(int)me * NOX_BPS], b_y[(int)me * NOX_BPS]);
+            tune_now(side_tune(tog_f.side, "calm"));
+        }
+        if (in.quit) {                   /* the window's close: a question first, once the war is on */
+            if (tog_started && !tog_ended && in.closed && tw_close_ask()) break;
+            if (in.quit) break;
+        }
+        if (tog_bad) {
+            meet_stop();
+            printf("OVER the war could not start\n");
+            fflush(stdout);
+            break;
+        }
+        if (meet_state() == MEET_OVER) {
+            printf("OVER %s\n", meet_reason());
+            fflush(stdout);
+            break;
+        }
+        meet_frame(together_ran);
+        tw_news();
+        if (tog_ended) {
+            printf("END %lu\n", (unsigned long)net_steps(&g_net));
+            fflush(stdout);
+            tw_end_box();
+            meet_stop();
+            break;
+        }
+        if (tog_started) {
+            tw_look_click();
+            if (take('L')) tw_look_armed = 1;
+            if (has(K_ESC) && !hand_chosen() && take(K_ESC)) tw_menu();    /* Esc with nothing chosen: the war menu */
+            tw_wait_check();
+            tw_chosen_send();
+            hand_frame();
+            view_draw(0);
+            tw_marks_draw();
+            tw_chosen_draw();
+            hand_draw();
+            tw_wait_line();
+        }
+    }
+    in_war = 0;
+    hand_speed_top = speed_top;
+    menu_idle = 0;
+    if (meet_state() != MEET_OVER) meet_stop();
+    return tog_ended ? WAR_WON : WAR_QUIT;
+}
+#endif
+
+#ifdef PC_MEET
+/* the head's war for two (pc/head.c make or join command line): no page, the room waits for the relay and the war runs */
+static void together_head(void)
+{
+    static const char *no_room = "The relay could not be reached.";
+    memset(&g_net, 0, sizeof g_net);
+    if (!meet_open(&g_net, &g_war_tog)) {
+        printf("OVER %s\n", meet_reason()[0] ? meet_reason() : no_room);
+        fflush(stdout);
+        return;
+    }
+    together_war();
+}
+
+#ifdef PC_MEET
+/* ---- Together: the pages of a war for two (docs/MULTIPLAYER.md, step 2): the title's row, the code's page, the join page, the room
+ * (code large, who is here and ready, the host's choices, start), the end's page. The relay's words are in meet.c; the pages only show
+ * them. Every page is a menu (menu() above) with the hooks below: menu_idle runs the line each picture, menu_paint draws the big code. */
+#define TG_REBUILD (-2)                   /* the page's words changed: build the rows again */
+#define TG_LEAVE (-3)                     /* the room is over: a war starts, or the seat ended */
+#define TG_ROWS 18
+#define TG_CODE_BAD "01IO"                /* letters the code never has (relay/proto.js CODE_CHARS) */
+
+static int tg_act[TG_ROWS], tg_last, tg_rev_seen = -1, tg_mode, tg_jnote = -1, tg_jlen;
+static const char *tg_rows[TG_ROWS];
+static u8 tg_ok[TG_ROWS];
+static char tg_txt[TG_ROWS][72], tg_typed[8], tg_bad[2];
+static int tg_n;
+enum { A_INFO, A_READY, A_KIND, A_MAP, A_SIDE0, A_SIDE1, A_LEVEL, A_START, A_BACK };
+static struct { int kind, map, side0, side1, level; } tg_choice = {0, 0, 0, 1, 0};   /* kind 0 against each other, 1 side by side vs computer */
+
+static void tg_layout(int on)             /* the room's pages: the rows of 9 dots, the box higher up; off restores the title's layout */
+{
+    static int py, top, row, logo;
+    if (on) {
+        py = m_py, top = m_top, row = m_row, logo = m_logo;
+        m_py = 4, m_top = 24, m_row = 9, m_logo = 0;     /* the head at py + 6 sits above the first row */
+    } else {
+        m_py = py, m_top = top, m_row = row, m_logo = logo;
+    }
+}
+
+static int tg_add(int n, int act, int ok, const char *text)
+{
+    tg_act[n] = act, tg_ok[n] = ok, tg_rows[n] = text;
+    return n + 1;
+}
+
+static void tg_nothing(void) { }
+
+static void tg_send_war(void)            /* the host's choices go to the relay with the room (meet.c keeps them until the start) */
+{
+    if (tg_mode != NET_MAKE) return;
+    meet_set_war(tg_choice.kind ? NET_WAR_SHARED : NET_WAR_DUEL, (nox_u8)tg_choice.map, (nox_u8)tg_choice.side0, (nox_u8)tg_choice.side1,
+                 (nox_u8)tg_choice.level);
+}
+
+static void tg_room_paint(void)          /* the room's code, twice as large, over the first two rows */
+{
+    char s[8];
+    const char *c = meet_code();
+    strcpy(s, c[0] ? c : "......");
+    txt_big(menu_x0 + (menu_w - 2 * txt_w(s)) / 2, menu_y0 + 2, s, MN_WHITE);
+}
+
+static int tg_room_build(void)           /* the rows of the room for what the relay has told now; the picks go by tg_act */
+{
+    int s = meet_seat(), n = 0, host, can, other;
+    char *t;
+    tg_rev_seen = meet_rev();
+    if (!meet_seated()) {
+        n = tg_add(n, A_INFO, 2, "");
+        n = tg_add(n, A_INFO, 2, "");
+        n = tg_add(n, A_INFO, 2, word(W_TG_WAIT));
+        return tg_add(n, A_BACK, 1, word(W_M_BACK));
+    }
+    host = s == 0, other = 1 - s;
+    can = host && meet_both_ready() && meet_here(1) && !meet_lost();
+    n = tg_add(n, A_INFO, 2, "");
+    n = tg_add(n, A_INFO, 2, "");
+    n = tg_add(n, A_INFO, 2, word(W_TG_COPY_HINT));
+    t = tg_txt[n];
+    sprintf(t, word(W_TG_YOU_STATE), word(W_TG_HERE), word(meet_readied(s) ? W_TG_IS_READY : W_TG_NOT_READY));
+    n = tg_add(n, A_INFO, 2, t);
+    t = tg_txt[n];
+    sprintf(t, word(W_TG_OTHER_STATE), word(meet_here(other) ? W_TG_HERE : W_TG_AWAY), word(meet_readied(other) ? W_TG_IS_READY : W_TG_NOT_READY));
+    n = tg_add(n, A_INFO, 2, t);
+    n = tg_add(n, A_READY, 1, word(meet_readied(s) ? W_TG_READY_OFF : W_TG_READY_ON));
+    if (host) {
+        t = tg_txt[n];
+        sprintf(t, word(W_TG_KIND), word(tg_choice.kind ? W_TG_KIND1 : W_TG_KIND0));
+        n = tg_add(n, A_KIND, 1, t);
+        t = tg_txt[n];
+        sprintf(t, word(W_TG_MAP), word(W_MAP_0 + tg_choice.map));
+        n = tg_add(n, A_MAP, 1, t);
+        t = tg_txt[n];
+        sprintf(t, word(W_TG_YOUR_SIDE), sname(tg_choice.side0));
+        n = tg_add(n, A_SIDE0, 1, t);
+        t = tg_txt[n];
+        sprintf(t, word(tg_choice.kind ? W_TG_COMP_SIDE : W_TG_SECOND_SIDE), sname(tg_choice.side1));
+        n = tg_add(n, A_SIDE1, 1, t);
+        if (tg_choice.kind) {
+            t = tg_txt[n];
+            sprintf(t, word(W_M_LEVEL), word(W_LVL_0 + tg_choice.level));
+            n = tg_add(n, A_LEVEL, 1, t);
+        }
+    }
+    n = tg_add(n, A_START, host && can ? 1 : 0, word(W_M_START));
+    if (!host) n = tg_add(n, A_INFO, 2, word(W_TG_GUEST_NOTE));
+    else if (!can)
+        n = tg_add(n, A_INFO, 2, word(meet_lost() ? W_TG_WHY_LOST : !meet_here(1) ? W_TG_WHY_WAIT : !meet_readied(0) ? W_TG_WHY_READY_FIRST : W_TG_WHY_OTHER_READY));
+    else n = tg_add(n, A_INFO, 2, "");
+    n = tg_add(n, A_INFO, 2, word(W_TG_LEAVE_NOTE));
+    t = tg_txt[n];
+    t[0] = 0;
+    if (meet_note() >= 0) strcpy(t, word(meet_note()));
+    n = tg_add(n, A_INFO, 2, t);
+    return tg_add(n, A_BACK, 1, word(W_M_BACK));
+}
+
+static int tg_idle(void)                 /* each picture of the room: the line runs, the state and the rows follow; C copies the code */
+{
+    int k;
+    for (k = 0; k < in.n_hit; k++)
+        if (in.hit[k] == 'C' && meet_code()[0]) plat_copy(meet_code());
+    meet_frame(tg_nothing);
+    if (meet_state() == MEET_WAR || meet_state() == MEET_OVER) return TG_LEAVE;
+    if (meet_rev() != tg_rev_seen) return TG_REBUILD;
+    return 0;
+}
+
+static void tg_over_page(void)           /* the end's words (both languages) and the technical detail under them */
+{
+    static const char *rows[3];
+    static const char *notes[3];
+    static const u8 ok[3] = {2, 2, 1};
+    const char *det = meet_detail();
+    int r;
+    tg_layout(1);
+    for (;;) {
+        rows[0] = rows[1] = "", rows[2] = word(W_M_BACK);
+        notes[0] = meet_reason(), notes[1] = det[0] ? det : 0, notes[2] = 0;
+        menu_notes = notes;
+        r = menu(word(W_M_TOGETHER), rows, 0, ok, 3, 2, 300);
+        menu_notes = 0;
+        if (r < 0 || r == 2) break;
+    }
+    tg_layout(0);
+}
+
+static int tg_run(nox_u8 mode, const char *code)   /* a room: made (NET_MAKE) or joined with the code; the room's pages until the war or the end */
+{
+    int r, act, n, left = 0;
+    tg_mode = mode;
+    memset(&g_net, 0, sizeof g_net);
+    if (mode == NET_MAKE) meet_ask(NET_MAKE, 0);
+    else meet_ask(NET_JOIN, code);
+    if (!meet_open(&g_net, &g_war_tog)) {
+        tg_over_page();
+        return 0;
+    }
+    meet_hold(1);
+    tg_send_war();
+    tg_layout(1);
+    for (;;) {
+        n = tg_room_build();
+        menu_idle = tg_idle, menu_paint = tg_room_paint;
+        r = menu(word(W_M_TOGETHER), tg_rows, 0, tg_ok, n, tg_last, 300);
+        menu_idle = 0, menu_paint = 0;
+        if (r == TG_REBUILD) continue;
+        if (r == TG_LEAVE) break;
+        if (r < 0) {
+            meet_stop();
+            left = 1;
+            break;
+        }
+        tg_last = r;
+        act = tg_act[r];
+        if (act == A_READY) meet_ready_set(!meet_readied(meet_seat()));
+        else if (act == A_KIND) tg_choice.kind = !tg_choice.kind, tg_send_war();
+        else if (act == A_MAP) tg_choice.map = (tg_choice.map + (menu_dir < 0 ? 7 : 1)) % 8, tg_send_war();
+        else if (act == A_SIDE0) tg_choice.side0 = (tg_choice.side0 + (menu_dir < 0 ? 2 : 1)) % 3, tg_send_war();
+        else if (act == A_SIDE1) tg_choice.side1 = (tg_choice.side1 + (menu_dir < 0 ? 2 : 1)) % 3, tg_send_war();
+        else if (act == A_LEVEL) tg_choice.level = (tg_choice.level + (menu_dir < 0 ? 2 : 1)) % 3, tg_send_war();
+        else if (act == A_START) meet_start_asked();
+        else if (act == A_BACK) {
+            meet_stop();
+            left = 1;
+            break;
+        }
+    }
+    tg_layout(0);
+    if (meet_state() == MEET_WAR) {
+        meet_hold(0);
+        together_war();
+        if (meet_state() == MEET_OVER && meet_why() >= 0) tg_over_page();
+    } else if (meet_state() == MEET_OVER && !left) {
+        tg_over_page();                  /* the relay ended the room or refused it; a Back or Esc goes straight back */
+    }
+    return 0;
+}
+
+static const char *tg_join_note(void)    /* the join page's note: the words of the letter or the length, or "" */
+{
+    static char buf[80];
+    if (tg_jnote < 0) return "";
+    if (tg_jnote == W_TG_CODE_BAD) {
+        sprintf(buf, word(W_TG_CODE_BAD), tg_bad);
+        return buf;
+    }
+    if (tg_jnote == W_TG_CODE_LEN) {
+        sprintf(buf, word(W_TG_CODE_LEN), tg_jlen);
+        return buf;
+    }
+    return word(tg_jnote);
+}
+
+static void tg_join_paint(void)          /* the letters typed so far, large; a dot for each letter still to type */
+{
+    char s[8];
+    int i;
+    for (i = 0; i < 6; i++) s[i] = i < tg_n ? tg_typed[i] : '.';
+    s[6] = 0;
+    txt_big(menu_x0 + (menu_w - 2 * txt_w(s)) / 2, menu_y0 + 11, s, MN_WHITE);
+}
+
+static int tg_join_idle(void)            /* letters: capitals only; 0, 1, I and O are not in a code and are told; K_BACK takes the last one */
+{
+    int k, key, changed = 0;
+    for (k = 0; k < in.n_hit; k++) {
+        key = in.hit[k];
+        if (key >= 'a' && key <= 'z') key -= 32;
+        if (key == K_BACK && tg_n > 0) tg_n--, tg_jnote = -1, changed = 1;
+        else if ((key >= 'A' && key <= 'Z') || (key >= '0' && key <= '9')) {
+            if (strchr(TG_CODE_BAD, key)) {
+                tg_bad[0] = (char)key, tg_bad[1] = 0;
+                tg_jnote = W_TG_CODE_BAD;
+            } else if (tg_n < 6 && strchr(MEET_CODE_CHARS, key)) {
+                tg_typed[tg_n++] = (char)key;
+                tg_jnote = -1;
+            }
+            changed = 1;
+        }
+    }
+    return changed ? TG_REBUILD : 0;
+}
+
+static void tg_join_page(void)           /* the code's letters and the join */
+{
+    static const char *rows[7];
+    static const u8 ok[7] = {2, 2, 2, 2, 2, 1, 1};
+    int r;
+    tg_n = 0, tg_jnote = -1, tg_last = 5;
+    tg_layout(1);
+    for (;;) {
+        rows[0] = word(W_TG_CODE_LABEL), rows[1] = rows[2] = "", rows[3] = word(W_TG_CODE_HINT);
+        rows[4] = tg_join_note(), rows[5] = word(W_TG_JOIN_GO), rows[6] = word(W_M_BACK);
+        menu_idle = tg_join_idle, menu_paint = tg_join_paint;
+        r = menu(word(W_M_TOGETHER), rows, 0, ok, 7, tg_last, 300);
+        menu_idle = 0, menu_paint = 0;
+        if (r == TG_REBUILD) continue;
+        if (r < 0 || r == 6) break;
+        tg_last = r;
+        if (tg_n == 0) tg_jnote = W_TG_CODE_EMPTY;
+        else if (tg_n < 6) tg_jnote = W_TG_CODE_LEN, tg_jlen = tg_n;
+        else {
+            tg_typed[6] = 0;
+            tg_layout(0);
+            tg_run(NET_JOIN, tg_typed);
+            return;
+        }
+    }
+    tg_layout(0);
+}
+
+static void together_page(void)          /* the title's Together: make a room, join with a code, back */
+{
+    static const char *rows[3];
+    static const u8 ok[3] = {1, 1, 1};
+    int r;
+    for (;;) {
+        rows[0] = word(W_TG_MAKE), rows[1] = word(W_TG_JOIN), rows[2] = word(W_M_BACK);
+        r = menu(word(W_M_TOGETHER), rows, 0, ok, 3, 0, 230);
+        if (r == 0) {
+            tg_run(NET_MAKE, 0);
+        } else if (r == 1) {
+            tg_join_page();
+        } else {
+            return;
+        }
+    }
+}
+
+#endif
+
+#endif
 
 /* One war: a mission (idx >= 0), a free war (sides, map, seed), or the war of a save (place >= 0; the other numbers are not used).
  * Returns WAR_WON, WAR_LOST, WAR_QUIT, or WAR_NONE when the save was refused. */
@@ -1166,7 +1969,13 @@ static void resume_war(int place)
 }
 
 /* the rows of the title */
-enum { T_CONT, T_CAMP, T_FREE, T_WATCH, T_LOAD, T_HOWTO, T_LANG, T_SOUND, T_ADVICE, T_QUIT, T_ROWS };
+enum { T_CONT, T_CAMP, T_FREE, T_WATCH, T_LOAD, T_HOWTO, T_LANG, T_SOUND, T_ADVICE, T_TOGETHER, T_QUIT, T_ROWS };
+#ifdef PC_MEET
+#define TG_SHOWN 1                       /* the Together row: Windows and Linux only (DOS has no wire) */
+#else
+#define TG_SHOWN 0
+static void together_page(void) { }
+#endif
 
 /* the title: continue, campaign, free war, watch, load, how to play, language, sound, advice, quit */
 static void title(void)
@@ -1175,6 +1984,9 @@ static void title(void)
         char sound[32], advice[48];
         const char *rows[T_ROWS];
         u8 ok[T_ROWS];
+        const char *vr[T_ROWS];
+        u8 vok[T_ROWS];
+        int vis[T_ROWS], nv;
         int r, i, newest = newest_place(), p;
         for (i = 0; i < T_ROWS; i++) ok[i] = 1;
         ok[T_CONT] = ok[T_LOAD] = newest >= 0;
@@ -1183,9 +1995,13 @@ static void title(void)
         rows[T_CONT] = word(W_M_CONTINUE), rows[T_CAMP] = word(W_M_CAMPAIGN), rows[T_FREE] = word(W_M_FREE);
         rows[T_WATCH] = word(W_M_WATCH), rows[T_LOAD] = word(W_M_LOAD), rows[T_HOWTO] = word(W_M_HOWTO);
         rows[T_LANG] = word(W_M_LANG), rows[T_SOUND] = sound, rows[T_ADVICE] = advice, rows[T_QUIT] = word(W_M_QUIT);
-        m_py = 96, m_top = 100, m_row = 9, m_logo = 1;       /* the logo over the top; the ten rows under it */
-        r = menu("", rows, 0, ok, T_ROWS, 0, 230);
+        rows[T_TOGETHER] = word(W_M_TOGETHER);
+        for (i = 0, nv = 0; i < T_ROWS; i++)
+            if (i != T_TOGETHER || TG_SHOWN) vr[nv] = rows[i], vok[nv] = ok[i], vis[nv++] = i;
+        m_py = TG_SHOWN ? 88 : 96, m_top = TG_SHOWN ? 92 : 100, m_row = 9, m_logo = 1;   /* the logo over the top; the rows under it */
+        r = menu("", vr, 0, vok, nv, 0, 230);
         m_py = 12, m_top = G_TOP, m_row = G_ROW, m_logo = 0;
+        if (r >= 0) r = vis[r];
         if (in.quit || r < 0) {
             if (in.quit) return;
             continue;
@@ -1208,6 +2024,8 @@ static void title(void)
         } else if (r == T_ADVICE) {
             advice_opt = !advice_opt;
             save_game();
+        } else if (r == T_TOGETHER) {
+            together_page();
         } else if (r == T_QUIT) {
             return;
         } else {
@@ -1222,6 +2040,12 @@ static void title(void)
 
 void game_run(void)
 {
+#ifdef PC_MEET
+    if (meet_wanted()) {                 /* the head's war for two: no title, the room and the war (pc/head.c) */
+        together_head();
+        return;
+    }
+#endif
     backdrop();
     tune_now("title");
     title();

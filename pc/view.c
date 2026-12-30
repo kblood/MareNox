@@ -743,6 +743,26 @@ static void draw_pointer_marks(void)
     }
 }
 
+/* the looks of the war together: a frame of 3 x 3 tiles round each tile in the list, in one colour (game.c keeps the list for 4 s) */
+void view_looks(int n, const u8 *x, const u8 *y, u8 colour)
+{
+    u8 r[GOAL_N];
+    int g;
+    if (n > GOAL_N) n = GOAL_N;
+    for (g = 0; g < n; g++) r[g] = 1;
+    frames_draw(n, x, y, r, colour);
+}
+/* the tile under a dot of the screen, when it is in the map window and inside the wall ring (1 to 30): 1, and its tile in tx, ty */
+int view_tile(int sx, int sy, int *tx, int *ty)
+{
+    int x, y;
+    if (sx < WIN_X0 || sy < WIN_Y0 || sx >= WIN_X0 + MAP_WW || sy >= WIN_Y0 + MAP_HH) return 0;
+    x = (sx - WIN_X0 + cam_x) / TILE;
+    y = (sy - WIN_Y0 + cam_y) / TILE;
+    if (x < 1 || y < 1 || x > 30 || y > 30) return 0;
+    *tx = x, *ty = y;
+    return 1;
+}
 void view_draw(int alpha)
 {
     int T = nox_ticks();

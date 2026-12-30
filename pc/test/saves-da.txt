@@ -1,5 +1,5 @@
 wait 5
-click 100 122
+click 100 114
 wait 3
 click 160 118
 wait 3
@@ -57,7 +57,7 @@ wait 5
 key ESC
 wait 5
 shot test-results/pc/saves-da-02m05s-title-with-continue.png
-click 100 140
+click 100 132
 wait 3
 shot test-results/pc/saves-da-02m06s-title-load-places.png
 key DOWN

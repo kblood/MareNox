@@ -44,3 +44,64 @@ The sound: 11 025 samples a second under DOS, 44 100 in the window; `snd_mix` ma
 
 ## Who draws the pointer
 `hand.c`, last of all, in the war; `story.c` and the menus their own.
+
+## The wire
+
+The line to the relay on Windows and Linux (docs/MULTIPLAYER.md, "Machine by machine"; the relay's messages are in docs/RELAY.md).
+The game's picture never waits for it: the system's calls run in a thread of their own.
+
+| File | Does |
+|---|---|
+| `pc/wire.h` | the contract: open, state, send, take, close (whole messages only) |
+| `pc/wire_int.h` | between the queues and the systems' parts; only `pc/wire*.c` and the wire tests include it |
+| `pc/wire.c` | the queues, the state and the thread, the same on both systems |
+| `pc/wire_win.c` | Windows: a WebSocket over TLS from the system's WinHTTP (Windows 8 and later), loaded at the first use, so the game still starts without it |
+| `pc/wire_linux.c` | Linux: TCP from the system's sockets; TLS from the system's OpenSSL, opened with dlopen at the first use (`libssl.so.3`, or `libssl.so.1.1`). The relay's certificate and name are checked against the system's store; a failed check ends the line. Without OpenSSL the line is not opened and the game goes on alone |
+| `pc/wire_ws.c`, `pc/wire_ws.h` | WebSocket (RFC 6455) as the client needs it, by hand, with no I/O, no memory and no clock |
+| `pc/test/wire/wire_test.c`, `wire_war.c`, `fuzz.c`, `run.mjs` | the tests: the line, nonsense servers, the relay, TLS (trusted, untrusted, another name), a 200000-stream fuzz, two seats of a war |
+
+Build and test (Linux and Windows, no window):
+
+```sh
+python pc/build.py wire                          # pc/built/wire: the wire tests (C89, -Werror)
+node pc/test/wire/run.mjs pc/built/wire          # Windows: the TLS checks are on Linux only
+node pc/test/wire/run.mjs pc/built/wire --tls    # Linux (CI): with TLS against a certificate made in the job
+```
+
+**Linux and the system's OpenSSL.** Playing together on Linux needs OpenSSL 3 or 1.1 on the system (`libssl.so.3` or
+`libssl.so.1.1`). Most desktops have one. Without it the Together page says that the line is not safe and plays alone.
+The package does not carry OpenSSL.
+
+**Sizes (Windows, clang, measured 2026-12-30 on this PC):** the window program `marenox.exe` was 566,272 bytes at v0.2.0
+and is 647,168 bytes now (+80,896, about 14 %); the headless program `head.exe` was 478,208 and is 563,712 (+85,504).
+Linux sizes were not measured on this PC.
+
+## Together
+
+Two people play one war from two machines: the program of this file and the page in the browser can meet in one room.
+The room, the seats and the orders go through the relay (`relay/`, docs/RELAY.md); the war itself is the same core on
+both ends (`core/`), and the engine that counts steps and compares sums is `net/net.c` (docs/MULTIPLAYER.md, "How it works").
+
+| File | Does |
+|---|---|
+| `pc/meet.h`, `pc/meet.c` | the line of a war for two: the room made or joined, both seats ready, seat 0 begins the war, the steps due by the clock (100 ms, 50 at double speed), a lost line tried again (1, 2, 4, 8, 8 ... seconds, five minutes), the room's end. C89; built only with `PC_MEET` |
+| `pc/game.c` (the Together part) | the war's callbacks for the engine: the orders go through `link_do`, the sums through `nox_checksum32`, and the page's words (wait line, pause, speed, give up, draw, look, the chosen units of the shared side) |
+| `pc/head.c`, `pc/test/two.mjs`, `pc/test/cross.mjs`, `pc/test/screen.mjs` | the test programs: `head make URL script` and `head join URL CODE script` play a war by script; `--shared` makes the host's war the shared side; `--relay URL` is the room's pages |
+| `pc/test/war_sums.py` | the same war on every machine: the smoke scripts' dumps, compared between the Linux and Windows jobs |
+
+How to test (no window needed):
+
+```sh
+python pc/build.py head                          # pc/built/head(.exe)
+node pc/test/two.mjs                             # two head programs through a relay on 127.0.0.1: a duel, a cut line, two refusals
+node pc/test/screen.mjs                          # the war's screen with two heads: the wait line, the menu's pause, give up, looks, the end words
+node pc/test/cross.mjs                           # the PC program against the page's engine in node, both ways, duel and shared (needs python web/build.py)
+python pc/test/war_sums.py test-results/sums     # the dumps of the smoke wars (same bytes on Linux and Windows: the same-machines job)
+```
+
+In CI, `pc.yml` runs `two.mjs` and `cross.mjs` on Linux, `cross.mjs` on Windows (the web core and the data file come from the
+Linux job), and `war_sums.py` on both systems; the job `same-machines` compares the two folders with `diff -r`.
+
+**Not yet tested:** a war between two real machines (the relay here is on 127.0.0.1); delay and loss on the real line; the
+Windows package as a player's install with the relay on the web server; a hidden window (its clock). The shared side with
+two real players has been played by scripts only.

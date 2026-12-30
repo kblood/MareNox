@@ -40,6 +40,8 @@ extern Input in;
 #define K_TAB 9
 #define K_PGUP 7                    /* Page Up, Page Down: the panel's list by a page */
 #define K_PGDN 8
+#define K_ALT 15                    /* Alt: held with a click on the map, the war together's look (docs/MULTIPLAYER.md) */
+#define K_BACK 14                   /* Backspace: the join box's last letter (Together, docs/MULTIPLAYER.md) */
 
 int plat_start(int argc, char **argv);    /* 0 when all is well */
 void plat_alert(const char *text);        /* a message for the player (a box in the window; printed on a console, head.c, dos.c) */
@@ -52,6 +54,7 @@ const char *plat_file(const char *name);  /* where a file of the game lies */
 void plat_full(int on);                  /* the window full screen (1) or not (0); F11 and Alt+Enter in sdl.c, kept in the settings */
 int plat_is_full(void);                  /* 1 when the window is full screen; DOS and the headless program have no window: 0 */
 const char *plat_save_file(const char *name);   /* where a file of the user lies: saves, settings (sdl.c: the preferences folder) */
+void plat_copy(const char *utf8);         /* puts this text on the system's clipboard (sdl.c); head.c keeps it and prints COPIED for its tests */
 
 /* ---- base.c: the data file, letters, simple drawing ---- */
 int pak_start(void);                      /* reads MARENOX.DAT; 0 when all is well, 1 missing, 2 not a data file, 3 damaged (base.c) */
@@ -62,6 +65,7 @@ void box(int x, int y, int w, int h, u8 colour);           /* all of these clip 
 void frame(int x, int y, int w, int h, u8 colour);
 int txt(int x, int y, const char *utf8, u8 colour);        /* the letters' own advance (6 dots, the ae 8: base.c), 8 high; returns the x after it */
 int txt_w(const char *utf8);
+int txt_big(int x, int y, const char *utf8, u8 colour);     /* the same letters twice as large (16 high): the room code */
 int num(int x, int y, long n, u8 colour);
 void base_palette(void);                  /* sets colours 0..239 as below */
 
@@ -108,6 +112,8 @@ void view_small(void);                    /* the small map with the window's fra
 void view_goals(int n, const u8 *x, const u8 *y, const u8 *r); /* the places of the win line: a blinking frame of 2 r + 1 tiles each */
 void view_loses(int n, const u8 *x, const u8 *y, const u8 *r); /* the places of the lose line: the same frames, in red */
 void view_look(int tx, int ty);           /* the camera so that this tile is in the middle, kept on the map */
+void view_looks(int n, const u8 *x, const u8 *y, u8 colour);   /* a 3 x 3 frame round each tile of the list (the war together's looks) */
+int view_tile(int sx, int sy, int *tx, int *ty);   /* 1 and the tile when the dot is in the window and inside the wall ring */
 int view_unit(int sx, int sy, int slot);  /* the unit of that slot drawn under this dot of the screen, or -1 */
 int view_bld(int sx, int sy);             /* the building seen there, or -1 */
 void view_icon(int is_bld, int kind, int x, int y, int w, int h, int grey);    /* its picture in a box of the panel */
@@ -122,6 +128,7 @@ extern int sel_bld, placing, aiming;      /* a building's number, a kind to plac
 extern int drag_on, drag_x0, drag_y0, drag_x1, drag_y1;    /* the box being pulled, in dots of the screen */
 extern int want_end;                      /* the player gives up */
 extern int speed;                         /* 0 stands still, 1, 2 or 4 */
+extern int hand_speed_top;                /* the fastest speed the + key gives: 4 alone, 2 in a war for two (game.c) */
 /* Every order of the game leaves hand.c by order_give and nowhere else (docs/MULTIPLAYER.md): the engine takes it into the
  * next bundle, the core carries it out at the next step, and the answer comes to hand_order_done. 1: taken; 0: refused now. */
 nox_u8 order_give(const struct link_order *o);
@@ -193,7 +200,10 @@ void save_clear(int place);               /* the place is empty */
 void game_run(void);
 int game_in_war(void);                /* 1 while a war is played (a script checks it with expect war) */
 nox_u8 game_order(const struct link_order *o);   /* hand.c's orders reach the engine here: 1 taken into the bundle, 0 not now */
+void game_counts(long *orders, long *shots, long *deaths);   /* tests: the orders this program gave and the shots and deaths in the war */
 void game_lead(int n);                /* tests: the steps an order waits before it is carried out (the engine's lead; alone it is 0) */
+int game_wait_box(void);          /* tests: the war together's choice box after a long wait is up */
+int hand_sel_unit(int u);           /* 1 when this unit of ours is chosen (the war together sends the chosen ones to the other seat) */
 void game_me(int slot);               /* tests: our slot (0 or 1) in the free war begun next; missions are always 0 */
 
 #endif

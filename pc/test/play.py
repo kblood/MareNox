@@ -145,7 +145,7 @@ def free_war(name, side_row):
     """the title menu's free war: its setup row 0 (you) is Quorum, row 1 Mandate (the enemy); Start is row 3"""
     s = Script(name)
     s.wait(5)
-    s.click(100, 122)                            # title: free war (row 1)
+    s.click(100, 114)                            # title: free war (row 1)
     s.wait(3)
     s.click(160, 118)                            # setup: Start (Quorum against Mandate, the first map)
     s.wait(3)
@@ -217,7 +217,7 @@ def mission(side, k, ending="survive", lang=1):
     s = Script(f"mission-{'quorum mandate remnant'.split()[side]}-{k + 1}" + ("" if ending == "survive" else f"-{ending}")
                + ("" if lang == 1 else "-en"))
     s.wait(5)
-    s.click(100, 113)                            # title: campaign (row 0)
+    s.click(100, 105)                            # title: campaign (row 0)
     s.wait(3)
     s.click(160, 54 + 34 * side)                 # the sides: row side (each side has a line under it: 34 dots)
     s.wait(3)
@@ -262,7 +262,7 @@ def save_for(side, k, lang=1):
 def free_start(s):
     """the title's free war with the setup as it stands (Quorum against Mandate) and the war begun"""
     s.wait(5)
-    s.click(100, 122)                            # title: free war (row 2)
+    s.click(100, 114)                            # title: free war (row 2)
     s.wait(3)
     s.click(160, 118)                            # setup: Start
     s.wait(3)
@@ -329,7 +329,7 @@ def saves_pages(name, lang):
     s.key("ESC")                                 # the setup closes: the title
     s.wait(5)
     s.shot("title-with-continue")
-    s.click(100, 140)                            # title: Load (row 4)
+    s.click(100, 132)                            # title: Load (row 4)
     s.wait(3)
     s.shot("title-load-places")
     s.key("DOWN")
@@ -350,7 +350,7 @@ def clock_pages(lang):
     in its last minute, where the clock is red. The mission is reached with the first two won (save_for)."""
     s = Script("clock-da" if lang == 1 else "clock-en")
     s.wait(5)
-    s.click(100, 113)                            # title: campaign (row 0)
+    s.click(100, 105)                            # title: campaign (row 0)
     s.wait(3)
     s.click(160, 54)                             # the sides: the Quorum
     s.wait(3)
@@ -440,7 +440,7 @@ def leave_pages(lang):
     s.wait(10)
     s.lines.append("expect title")
     s.shot("after-save-and-leave")
-    s.click(100, 104)                            # title: Continue (row 0, y 100 to 108), the newest saved game
+    s.click(100, 96)                            # title: Continue (row 0, y 100 to 108), the newest saved game
     s.wait(5)
     s.lines.append("expect war")
     s.shot("continued")
@@ -706,7 +706,7 @@ def me_war(slot):
     other slot's is 400 at the start), a hive and a mote of ours, an order that moves the mote, the alarm, and the victory"""
     s = Script(f"free-me-{slot}")
     s.wait(5)
-    s.click(100, 122)                            # title: free war (row 2)
+    s.click(100, 114)                            # title: free war (row 2)
     s.wait(3)
     s.lines.append(f"me {slot}")                 # our side is slot N: the start corner, the sand and the clicks are ours
     s.click(160, 118)                            # setup: Start
@@ -748,12 +748,62 @@ def me_war(slot):
     return s
 
 
+def together_pages():
+    """the Together pages in both languages with no net: the title's Together row, the make and the join pages, the join's letters
+    (a 0 and an O are told, Enter with too few letters is told), the join; the relay on port 9 refuses the line, so the end's page
+    shows its words. Both languages: the title's language row switches between the two in the same script."""
+    s = Script("together")
+    s.wait(5)
+    for tag in ("first", "second"):
+        s.click(100, 177)                        # title: Together (row 9)
+        s.wait(3)
+        s.shot_menu(f"together-{tag}")
+        s.click(100, 54)                         # Make a room (row 0): the line is refused
+        s.wait(300)
+        s.shot_menu(f"over-make-{tag}")
+        s.key("ESC")
+        s.wait(3)
+        s.click(100, 70)                         # Join with a code (row 1)
+        s.wait(3)
+        s.shot_menu(f"join-{tag}-empty")
+        s.key("ENTER")                           # Join with no letters: told
+        s.wait(3)
+        s.shot_menu(f"join-{tag}-none")
+        s.key("O")                               # O is not in a code: told
+        s.wait(3)
+        s.shot_menu(f"join-{tag}-bad")
+        s.key("A")
+        s.key("B")
+        s.key("C")
+        s.wait(3)
+        s.shot_menu(f"join-{tag}-letters")
+        s.key("BACK")
+        s.key("1")
+        s.key("C")
+        s.key("D")
+        s.key("E")
+        s.key("F")
+        s.wait(3)
+        s.shot_menu(f"join-{tag}-six")
+        s.key("ENTER")                           # Join: refused by the line
+        s.wait(300)
+        s.shot_menu(f"over-join-{tag}")
+        s.key("ESC")
+        s.wait(3)
+        s.key("ESC")                             # back to the title
+        s.wait(3)
+        s.click(100, 150)                        # title: language (row 6): the other language
+        s.wait(3)
+    s.quit()
+    return s
+
 def generated():
     """the scripts that are written and run: the core ones (pc/test/NAME.txt), the free wars, then the missions and their endings"""
     core = [
         saves_pages("saves-da", 1), saves_pages("saves-en", 0), damaged_pages(),
         quorum_game(free_war("free-quorum", 0)),
         menus_both_languages(),
+        together_pages(),
         menu_pages(),
         keys_test(),
         howto_pages(),
@@ -828,7 +878,7 @@ def run_all(head):
             (d / "MARENOX.SAV").write_text(save, encoding="ascii")
         for fname, blob in CORE_FILES.get(name, {}).items():
             (d / fname).write_bytes(blob)
-        env = dict(os.environ, NOX_DATA=str(d))
+        env = dict(os.environ, NOX_DATA=str(d), NOX_RELAY="ws://127.0.0.1:9")   # nothing listens on port 9: the line is refused, no net
         r = subprocess.run([head, str(script)], env=env, cwd=str(ROOT), capture_output=True, text=True, timeout=120)
         return r.returncode == 0 and "the script says" not in r.stdout, name, r.stdout.strip()[:200]
 
@@ -851,10 +901,10 @@ def menus_both_languages():
     s = Script("menu-languages")
     s.wait(5)
     s.shot_menu("title-da")
-    s.click(100, 158)                            # title: Sprog (row 4) switches to English
+    s.click(100, 150)                            # title: Sprog (row 4) switches to English
     s.wait(3)
     s.shot_menu("title-en")
-    s.click(100, 113)                            # campaign
+    s.click(100, 105)                            # campaign
     s.wait(3)
     s.shot_menu("sides-en")
     s.click(160, 54)                             # Quorum
@@ -864,7 +914,7 @@ def menus_both_languages():
     s.wait(2)
     s.key("ESC")
     s.wait(2)
-    s.click(100, 122)                            # free war (row 1)
+    s.click(100, 114)                            # free war (row 1)
     s.wait(3)
     s.shot_menu("setup-en")
     s.click(160, 118)                            # Start (row 4; row 3 is the computer level)
@@ -957,7 +1007,7 @@ def howto_pages():
     the advice switch (row 6) turns off and on again"""
     s = Script("howto")
     s.wait(5)
-    s.click(100, 149)                            # title: How to play (row 3)
+    s.click(100, 141)                            # title: How to play (row 3)
     s.wait(3)
     s.shot_menu("howto-da-1")
     for i in range(2, 8):
@@ -966,9 +1016,9 @@ def howto_pages():
         s.shot_menu(f"howto-da-{i}")
     s.key("ENTER")                               # the last page: closes
     s.wait(3)
-    s.click(100, 158)                            # title: Sprog (row 4) to English
+    s.click(100, 150)                            # title: Sprog (row 4) to English
     s.wait(3)
-    s.click(100, 149)                            # How to play, in English
+    s.click(100, 141)                            # How to play, in English
     s.wait(3)
     s.shot_menu("howto-en-1")
     for i in range(2, 8):
@@ -977,7 +1027,7 @@ def howto_pages():
         s.shot_menu(f"howto-en-{i}")
     s.key("ESC")                                 # back to the title
     s.wait(3)
-    s.click(100, 176)                            # Advice (row 6): off
+    s.click(100, 168)                            # Advice (row 6): off
     s.wait(3)
     s.shot_menu("title-advice-off")
     s.quit()
@@ -990,9 +1040,9 @@ def signs_war(lang=1):
     s = Script("signs-da" if lang == 1 else "signs-en")
     s.wait(5)
     if lang == 0:
-        s.click(100, 158)                        # title: Sprog (row 4) switches to English
+        s.click(100, 150)                        # title: Sprog (row 4) switches to English
         s.wait(3)
-    s.click(100, 122)                            # title: free war (row 1)
+    s.click(100, 114)                            # title: free war (row 1)
     s.wait(3)
     s.click(160, 118)                            # setup: Start (Quorum against Mandate, the first map)
     s.wait(3)
@@ -1018,7 +1068,7 @@ def remnant_war():
     a click on the minehead, the view at 40 s and at 2 minutes"""
     s = Script("remnant-war")
     s.wait(5)
-    s.click(100, 122)                            # title: free war (row 1)
+    s.click(100, 114)                            # title: free war (row 1)
     s.wait(3)
     s.click(160, 54)                             # setup row 0 (you): Mandate, then Remnant
     s.wait(3)
@@ -1050,7 +1100,7 @@ def free_setup(name, you, enemy, level=None):
     computer level (normal, hard, let), Start is row 4. Sides: 0 Quorum, 1 Mandate, 2 Remnant. Levels: 0 let, 1 normal, 2 hard."""
     s = Script(name)
     s.wait(5)
-    s.click(100, 122)                            # title: free war (row 1)
+    s.click(100, 114)                            # title: free war (row 1)
     s.wait(3)
     a, b = 0, 1
     while a != you:
@@ -1134,25 +1184,25 @@ def menu_pages():
     the advice row (off, then on again)"""
     s = Script("menu")
     s.wait(5)
-    s.click(100, 131)                            # title: Se to computere (row 2)
+    s.click(100, 123)                            # title: Se to computere (row 2)
     s.wait(3)
     s.shot_menu("watch-da")
     s.key("ESC")
     s.wait(3)
-    s.click(100, 167)                            # title: Lyd (row 5): one step down
+    s.click(100, 159)                            # title: Lyd (row 5): one step down
     s.wait(3)
     s.shot_menu("sound-da")
-    s.click(100, 176)                            # title: Råd (row 6): off
+    s.click(100, 168)                            # title: Råd (row 6): off
     s.wait(3)
     s.shot_menu("advice-off-da")
-    s.click(100, 176)                            # on again
+    s.click(100, 168)                            # on again
     s.wait(3)
-    s.click(100, 113)                            # campaign (row 0)
+    s.click(100, 105)                            # campaign (row 0)
     s.wait(3)
     s.shot_menu("campaign-da")
     s.key("ESC")
     s.wait(3)
-    s.click(100, 122)                            # free war (row 1)
+    s.click(100, 114)                            # free war (row 1)
     s.wait(3)
     s.shot_menu("free-setup-da")
     s.key("ESC")
@@ -1505,7 +1555,7 @@ def won_save(won, lang=1):
 
 def campaign_setup(side, k):
     """from the title to the war of a campaign mission (the briefing left with Esc)"""
-    return ["wait 5", "click 100 109", "wait 3", f"click 160 {54 + 34 * side}", "wait 3", f"click 160 {54 + 16 * k}", "wait 3",
+    return ["wait 5", "click 100 101", "wait 3", f"click 160 {54 + 34 * side}", "wait 3", f"click 160 {54 + 16 * k}", "wait 3",
             "key ESC", "wait 3"]
 
 

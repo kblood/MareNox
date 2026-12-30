@@ -18,6 +18,11 @@ void game_lead(int n)
     (void)n;                               /* without the engine there is no lead */
 }
 
+void game_counts(long *orders, long *shots, long *deaths)
+{
+    *orders = *shots = *deaths = 0;        /* no war, so nothing was ordered, shot or lost (the head's ORDERS line) */
+}
+
 nox_u8 game_order(const struct link_order *o)
 {
     nox_u8 answer = link_do(0, o);

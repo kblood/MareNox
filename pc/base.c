@@ -148,6 +148,36 @@ int txt(int x, int y, const char *s, u8 colour)
     return x;
 }
 
+/* the letters twice as large: each dot of the font is a 2 x 2 square (the room code on the Together pages) */
+int txt_big(int x, int y, const char *s, u8 colour)
+{
+    const u8 *font = pak("font", 0), *adv;
+    const u8 *g;
+    u32 an = 0;
+    int i, j, k, l, id, w;
+    if (!font) return x;
+    adv = pak("fontadv", &an);
+    for (; *s; x += 2 * w) {
+        id = letter(&s);
+        w = advance(adv, an, id);
+        g = font + 8 * id;
+        for (j = 0; j < 8; j++) {
+            for (k = 0; k < 2; k++) {
+                int py = y + 2 * j + k;
+                if (py < 0 || py >= SCR_H || !g[j]) continue;
+                for (i = 0; i < w && i < 8; i++) {
+                    if (!(g[j] & (0x80 >> i))) continue;
+                    for (l = 0; l < 2; l++) {
+                        int px = x + 2 * i + l;
+                        if (px >= 0 && px < SCR_W) scr[py * SCR_W + px] = colour;
+                    }
+                }
+            }
+        }
+    }
+    return x;
+}
+
 int txt_w(const char *s)
 {
     const u8 *adv;

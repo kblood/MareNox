@@ -25,6 +25,13 @@ Two people can play one war in the browser, and the free war's corners are faire
 - **The relay** is to run on the web server beside the game. Until it is up, the page says that playing together is
   not to be had just now, and the rest of the game works as before.
 
+### Together on Windows and Linux (not yet on the web server)
+- **The same rooms.** The Windows and Linux program has the Together row in its title menu: make a room and send the code,
+  or join with a code. A room can be joined from the browser page and from the program, and the other way round.
+- **Windows** uses the system's own secure line (Windows 8 and later). Nothing to install.
+- **Linux** needs OpenSSL 3 or 1.1 on the system for playing together. Without it the game plays alone and says why.
+- The same wars, the same steps and the same sums on both systems; a war that stops being the same says so.
+
 ### The free war's corners
 - **The north-west corner has a smaller edge in a free war.** Units from the north-west corner won more than half of
   the computer wars between equal sides (about 56 in 100). In a free war the way the units find their path now turns its

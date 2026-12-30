@@ -790,3 +790,422 @@ da = "Enter: næste. Esc: spring over."
 [r_night]
 en = "No sun in the night band"
 da = "Ingen sol i natbæltet"
+
+# Together (docs/MULTIPLAYER.md, step 2): the title's row, the pages of a room. The relay's refusals and ends: tg_ref1..24, tg_over1..7.
+[m_together]
+en = "Together"
+da = "Sammen"
+[tg_make]
+en = "Make a room"
+da = "Lav et rum"
+[tg_join]
+en = "Join with a code"
+da = "Deltag med en kode"
+[tg_code_label]
+en = "Room code: six letters"
+da = "Rumkode: seks bogstaver"
+[tg_code_hint]
+en = "Small letters are fine too."
+da = "Små bogstaver går også fint."
+[tg_join_go]
+en = "Join the room"
+da = "Gå ind i rummet"
+[tg_code_bad]
+en = "Not in a code: %s."
+da = "Ikke i en kode: %s."
+[tg_code_len]
+en = "A code has 6 letters. This one has %d."
+da = "En kode har 6 bogstaver. Denne har %d."
+[tg_code_empty]
+en = "Type the code of the room first."
+da = "Skriv rummets kode først."
+[tg_wait]
+en = "Getting in touch with the room..."
+da = "Får fat i rummet..."
+[tg_room_code]
+en = "Room code"
+da = "Rumkode"
+[tg_copy_hint]
+en = "C copies the code. Esc goes back."
+da = "C kopierer koden. Esc går tilbage."
+[tg_copied]
+en = "The code is copied."
+da = "Koden er kopieret."
+[tg_you_state]
+en = "You: %s, %s"
+da = "Dig: %s, %s"
+[tg_other_state]
+en = "The other player: %s, %s"
+da = "Den anden spiller: %s, %s"
+[tg_here]
+en = "here"
+da = "her"
+[tg_away]
+en = "not here"
+da = "ikke her"
+[tg_is_ready]
+en = "ready"
+da = "klar"
+[tg_not_ready]
+en = "not ready"
+da = "ikke klar"
+[tg_ready_on]
+en = "I am ready"
+da = "Jeg er klar"
+[tg_ready_off]
+en = "I am not ready"
+da = "Jeg er ikke klar"
+[tg_kind]
+en = "Kind of war: %s"
+da = "Slags krig: %s"
+[tg_kind0]
+en = "against each other"
+da = "mod hinanden"
+[tg_kind1]
+en = "side by side vs computer"
+da = "side om side mod computeren"
+[tg_map]
+en = "Map: %s"
+da = "Kort: %s"
+[tg_your_side]
+en = "Your side: %s"
+da = "Jeres side: %s"
+[tg_first_side]
+en = "First side: %s"
+da = "Første side: %s"
+[tg_second_side]
+en = "Second side: %s"
+da = "Anden side: %s"
+[tg_comp_side]
+en = "Computer's side: %s"
+da = "Computerens side: %s"
+[tg_start]
+en = "Start the war"
+da = "Start krigen"
+[tg_why_wait]
+en = "Waiting for the other player to join."
+da = "Venter på at den anden spiller er med."
+[tg_why_ready_first]
+en = "Press I am ready first."
+da = "Tryk først på Jeg er klar."
+[tg_why_other_ready]
+en = "Waiting for the other player to be ready."
+da = "Venter på at den anden spiller er klar."
+[tg_why_lost]
+en = "The line is lost. Waiting for it to come back."
+da = "Forbindelsen er væk. Venter på at den kommer igen."
+[tg_guest_note]
+en = "The host chooses the map and the sides."
+da = "Værten vælger kortet og siderne."
+[tg_corners]
+en = "The relay draws the corners and the night."
+da = "Serveren trækker hjørnerne og natten."
+[tg_no_dark]
+en = "This map has no dark sand: no helium here."
+da = "Dette kort har ikke mørkt sand: ingen helium her."
+[tg_privacy]
+en = "Only orders go over the net. No names are asked for."
+da = "Kun ordrer går over nettet. Der spørges ikke om navne."
+[tg_leave_note]
+en = "Back leaves the room."
+da = "Tilbage forlader rummet."
+[tg_lost]
+en = "The line is gone. Trying to get back into the room."
+da = "Forbindelsen er væk. Prøver at komme ind i rummet igen."
+[tg_gone]
+en = "The other player has lost the line. The room keeps the place."
+da = "Den anden spiller har mistet forbindelsen. Rummet holder pladsen."
+[tg_back_again]
+en = "The other player is back."
+da = "Den anden spiller er tilbage."
+[tg_closed_seat]
+en = "The other player was away too long. The computer takes that place."
+da = "Den anden spiller var væk for længe. Computeren tager pladsen."
+[tg_gave_up]
+en = "The other player gave up."
+da = "Den anden spiller gav op."
+[tg_start_failed]
+en = "The war could not be started from this page."
+da = "Krigen kunne ikke startes fra denne side."
+[tg_bad_message]
+en = "A message came that this page does not know. It was left out."
+da = "En besked kom, som siden ikke kender. Den blev sprunget over."
+[tg_long_msg]
+en = "A message from the relay was too long for the page. The war goes on."
+da = "En besked fra serveren var for lang. Krigen fortsætter."
+[tg_full_msg]
+en = "A message could not be kept. The line is closed and made again."
+da = "En besked kunne ikke gemmes. Forbindelsen laves igen."
+[tg_not_same]
+en = "The two wars are no longer the same. The war has stopped."
+da = "De to krige er ikke længere ens. Krigen er stoppet."
+[tg_engine_stop]
+en = "The war has stopped."
+da = "Krigen er stoppet."
+[tg_you_left_room]
+en = "You left the room."
+da = "Du forlod rummet."
+[tg_you_left_war]
+en = "You left the war."
+da = "Du forlod krigen."
+[tg_no_line]
+en = "The relay cannot be reached from this computer."
+da = "Serveren kan ikke nås fra denne computer."
+[tg_no_tls]
+en = "This system has no OpenSSL, so the secure line cannot be made."
+da = "Dette system har ikke OpenSSL, så den sikre forbindelse kan ikke laves."
+[tg_no_ws]
+en = "This Windows has no WebSocket in WinHTTP. Windows 8 or later is needed."
+da = "Denne Windows har ingen WebSocket i WinHTTP. Der skal Windows 8 eller nyere."
+[tg_no_answer]
+en = "The relay did not answer in 8 seconds."
+da = "Serveren svarede ikke inden for 8 sekunder."
+[tg_retry_out]
+en = "The relay could not be reached for five minutes."
+da = "Serveren kunne ikke nås i fem minutter."
+[tg_line_long]
+en = "The line was closed: a message did not fit."
+da = "Forbindelsen blev lukket: en besked passede ikke."
+[tg_lost_early]
+en = "The line was lost before the room was made."
+da = "Forbindelsen blev tabt, før rummet var lavet."
+[tg_refused_room]
+en = "The relay refused the room."
+da = "Serveren afviste rummet."
+[tg_not_start]
+en = "The war could not start."
+da = "Krigen kunne ikke starte."
+[tg_nostart]
+en = "The war could not start: this page does not know the war that was asked for."
+da = "Krigen kunne ikke starte: siden kender ikke den krig, der blev bedt om."
+[tg_unreachable]
+en = "Playing together is not to be had just now. The rest of the game works as always."
+da = "At spille sammen er ikke til at få lige nu. Resten af spillet virker som altid."
+[tg_ref1]
+en = "The game could not say hello to the relay. Start the game again."
+da = "Spillet kunne ikke sige hej til serveren. Start spillet igen."
+[tg_ref2]
+en = "The two of you have different versions. Get the newest version of the game."
+da = "I to har forskellige versioner. Hent den nyeste version af spillet."
+[tg_ref3]
+en = "The two of you have different rules. Get the newest version of the game."
+da = "I to har forskellige regler. Hent den nyeste version af spillet."
+[tg_ref4]
+en = "There is no room with that code. Check the code."
+da = "Der er intet rum med den kode. Tjek koden."
+[tg_ref5]
+en = "Too many wrong codes. Wait a minute and try again."
+da = "For mange forkerte koder. Vent et minut og prøv igen."
+[tg_ref6]
+en = "The room is full: two people are in it already."
+da = "Rummet er fuldt: to personer er der allerede."
+[tg_ref7]
+en = "That code is for another game."
+da = "Koden hører til et andet spil."
+[tg_ref8]
+en = "Too many rooms are waiting for a second person from this place. Try again later."
+da = "For mange rum venter på en anden person herfra. Prøv igen senere."
+[tg_ref9]
+en = "Too many rooms were made from this place in an hour. Try again later."
+da = "For mange rum er lavet herfra i den time. Prøv igen senere."
+[tg_ref10]
+en = "Playing together is not to be had just now. Try again later."
+da = "At spille sammen er ikke til at få lige nu. Prøv igen senere."
+[tg_ref11]
+en = "The relay did not answer in time. Try again."
+da = "Serveren svarede ikke i tide. Prøv igen."
+[tg_ref12]
+en = "Playing together is not to be had from this game just now."
+da = "At spille sammen er ikke til at få fra dette spil lige nu."
+[tg_ref13]
+en = "That place cannot be come back to. The room may be over."
+da = "Den plads kan ikke tages tilbage. Rummet er måske slut."
+[tg_ref14]
+en = "You were away too long, and the computer took your place. The war went on without you."
+da = "Du var væk for længe, og computeren tog din plads. Krigen gik videre uden dig."
+[tg_ref15]
+en = "The war cannot start now. Both of you must be ready."
+da = "Krigen kan ikke starte nu. I to skal begge være klar."
+[tg_ref16]
+en = "Something went wrong in the room. Start the game again."
+da = "Noget gik galt i rummet. Start spillet igen."
+[tg_ref17]
+en = "The other player is still there. Wait a little longer."
+da = "Den anden spiller er der endnu. Vent lidt endnu."
+[tg_ref18]
+en = "Too many messages came from this place. The line is closed."
+da = "For mange beskeder kom herfra. Forbindelsen er lukket."
+[tg_ref19]
+en = "A message is too long for this line. Start the game again."
+da = "En besked er for lang til forbindelsen. Start spillet igen."
+[tg_ref20]
+en = "The room is over."
+da = "Rummet er slut."
+[tg_ref21]
+en = "The relay is stopping. The room is closed."
+da = "Serveren lukker ned. Rummet er lukket."
+[tg_ref22]
+en = "The line is too slow to read. It is closed."
+da = "Forbindelsen er for langsom til at læse. Den er lukket."
+[tg_ref23]
+en = "The two games got out of step. Start the game again."
+da = "De to spil kom ud af takt. Start spillet igen."
+[tg_ref24]
+en = "Nothing came from the other end for too long, so the line is closed."
+da = "Der kom intet fra den anden ende i for lang tid, så forbindelsen er lukket."
+[tg_ref_other]
+en = "Playing together is not to be had just now."
+da = "At spille sammen er ikke til at få lige nu."
+[tg_over1]
+en = "Nobody came back for five minutes. The war ends without a result."
+da = "Ingen kom tilbage i fem minutter. Krigen slutter uden resultat."
+[tg_over2]
+en = "Nobody joined for half an hour. The room is closed."
+da = "Ingen kom med i en halv time. Rummet er lukket."
+[tg_over3]
+en = "The war lasted three hours. It ends without a result."
+da = "Krigen varede tre timer. Den slutter uden resultat."
+[tg_over4]
+en = "The host left. The room is closed."
+da = "Værten forlod rummet. Rummet er lukket."
+[tg_over5]
+en = "The orders of this war are too many to keep. It ends without a result."
+da = "Ordrerne i denne krig er for mange at gemme. Den slutter uden resultat."
+[tg_over6]
+en = "The relay is stopping. The room is closed."
+da = "Serveren lukker ned. Rummet er lukket."
+[tg_over7]
+en = "Nobody started the war for half an hour. The room is closed."
+da = "Ingen startede krigen i en halv time. Rummet er lukket."
+[tg_over_other]
+en = "The room is over."
+da = "Rummet er slut."
+
+# The war together (docs/MULTIPLAYER.md, step 3): the wait line, the choice after ten seconds, the war menu, the lines of the war, the end.
+# The same words as web/texts.js (two.*). Numbers are printed with %d.
+[tw_wait]
+en = "Waiting for the other player"
+da = "Venter på den anden spiller"
+[tw_wait_secs]
+en = "%d s"
+da = "%d sek."
+[tw_go_on]
+en = "Go on waiting"
+da = "Bliv ved med at vente"
+[tw_computer]
+en = "Let the computer take over"
+da = "Lad computeren overtage"
+[tw_leave]
+en = "Leave"
+da = "Forlad"
+[tw_my_lost]
+en = "Your line is lost, trying again"
+da = "Din forbindelse er tabt, prøver igen"
+[tw_coming_back]
+en = "Coming back: %d steps to go"
+da = "Kommer tilbage: %d trin tilbage"
+[tw_other_back]
+en = "The other is back"
+da = "Den anden er tilbage"
+[tw_other_gone]
+en = "The other has lost the line"
+da = "Den anden har mistet forbindelsen"
+[tw_other_paused]
+en = "The other has paused"
+da = "Den anden har sat krigen på pause"
+[tw_other_resumed]
+en = "The other has gone on"
+da = "Den anden er fortsat"
+[tw_other_speed]
+en = "The other has changed the speed"
+da = "Den anden har ændret farten"
+[tw_speed_host]
+en = "The speed is set by the one who made the room"
+da = "Farten sættes af den, der lavede rummet"
+[tw_other_gave_up]
+en = "The other has given up"
+da = "Den anden har givet op"
+[tw_other_offers_draw]
+en = "The other offers a draw"
+da = "Den anden tilbyder remis"
+[tw_other_takes_back_draw]
+en = "The other takes back the draw offer"
+da = "Den anden tager remistilbuddet tilbage"
+[tw_other_closed]
+en = "The other seat is closed"
+da = "Den anden plads er lukket"
+[tw_computer_has]
+en = "The computer has taken a side"
+da = "Computeren har overtaget en side"
+[tw_goes_on_alone]
+en = "The war goes on: your side is yours alone"
+da = "Krigen fortsætter: din side er din alene"
+[tw_menu]
+en = "War menu"
+da = "Krigsmenu"
+[tw_pause]
+en = "Pause"
+da = "Sæt på pause"
+[tw_resume]
+en = "Go on"
+da = "Fortsæt"
+[tw_give_up]
+en = "Give up"
+da = "Giv op"
+[tw_give_up_ask]
+en = "Give up the war? Your side loses."
+da = "Give op krigen? Din side taber."
+[tw_offer_draw]
+en = "Offer a draw"
+da = "Tilbyd remis"
+[tw_take_back]
+en = "Take back the offer"
+da = "Tag tilbuddet tilbage"
+[tw_accept]
+en = "Accept the draw"
+da = "Accepter remis"
+[tw_yes]
+en = "Yes"
+da = "Ja"
+[tw_no]
+en = "No"
+da = "Nej"
+[tw_leave_ask]
+en = "Leave the war?"
+da = "Forlad krigen?"
+[tw_speed1]
+en = "Speed x1"
+da = "Fart x1"
+[tw_speed2]
+en = "Speed x2"
+da = "Fart x2"
+[tw_look]
+en = "Look here"
+da = "Se her"
+[tw_end_won]
+en = "You won the war."
+da = "Du vandt krigen."
+[tw_end_lost]
+en = "You lost the war."
+da = "Du tabte krigen."
+[tw_end_draw]
+en = "The war is a draw."
+da = "Krigen endte uafgjort."
+[tw_end_other_gave_up]
+en = "The other has given up. You win."
+da = "Den anden har givet op. Du vinder."
+[tw_end_i_gave_up]
+en = "You gave up."
+da = "Du gav op."
+[tw_end_back]
+en = "Back to the title"
+da = "Tilbage til forsiden"
+[tw_no_save]
+en = "A war together is not saved or loaded."
+da = "En krig sammen gemmes ikke og indlæses ikke."
+[tw_caught_up]
+en = "You are back in the war."
+da = "Du er tilbage i krigen."
+[tw_not_silent]
+en = "Not yet, the other was heard a moment ago."
+da = "Ikke endnu, den anden hørtes lige nu."

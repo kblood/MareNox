@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Builds the PC version.
-  python pc/build.py head            pc/built/head(.exe): the whole game without a window; plays a script (pc/head.c)
+  python pc/build.py head            pc/built/head(.exe): the whole game without a window; plays a script (pc/head.c). It has the
+                                     war for two (pc/meet.c, the line of this system: make and join, pc/head.c) with PC_MEET
   python pc/build.py test NAME       pc/built/test-NAME(.exe): pc/test/NAME.c with base.c, head.c, the core and the files its first line names:
                                      /* with: view.c quiet */     quiet: pc/test/quiet.c, a sound that makes none
   python pc/build.py sdl             pc/built/marenox(.exe): the program with a window (pc/sdl.c, SDL2), for this machine.
@@ -221,6 +222,7 @@ def icon_object(cc, folder):
 
 def sdl_program(target):
     icon = None
+    rules_header()
     if target == "win64":
         cc = os.environ.get("CC_WIN64") or "x86_64-w64-mingw32-gcc"
         if not shutil.which(cc):
@@ -249,8 +251,14 @@ def sdl_program(target):
     if dll:
         shutil.copy2(dll, folder / "SDL2.dll")
     copy_tunes(folder)
-    sources = CORE + NET + [HERE / "base.c", HERE / "sdl.c"] + game_sources() + MUSIC
-    return build(name, sources, flags=cflags + ["-DMUSIC_SDL"], links=links + ([icon] if icon else []), exe=exe, cc=cc)
+    # the war for two (docs/MULTIPLAYER.md, step 2): the line of this system and meet.c, with PC_MEET (as the head program has them)
+    # the Windows program's line is wire_win.c, also when it is cross-built from Linux (win64); the Linux line is wire_linux.c
+    win = target == "win64" or os.name == "nt"
+    wire_line = HERE / "wire_win.c" if win else WIRE_LINE
+    wire_flags = [] if win else WIRE_FLAGS
+    sources = CORE + NET + [HERE / "base.c", HERE / "sdl.c"] + game_sources() + MUSIC + WIRE_BASE + [wire_line, HERE / "meet.c"]
+    return build(name, sources, flags=cflags + ["-DMUSIC_SDL", "-DPC_MEET"] + wire_flags,
+                 links=links + (WIRE_LINKS_WIN if win else WIRE_LINKS) + ([icon] if icon else []), exe=exe, cc=cc)
 
 
 def copy_tunes(folder):
@@ -281,6 +289,7 @@ def game_sources():
 WIRE_BASE = [HERE / "wire.c", HERE / "wire_ws.c"]
 WIRE_LINE = HERE / ("wire_win.c" if os.name == "nt" else "wire_linux.c")
 WIRE_LINKS = ["-lws2_32", "-lwinhttp", "-ladvapi32"] if os.name == "nt" else ["-pthread"]
+WIRE_LINKS_WIN = ["-lws2_32", "-lwinhttp", "-ladvapi32"]     # the Windows program, also when it is cross-built (win64 with mingw on Linux)
 WIRE_EXE = ".exe" if os.name == "nt" else ""
 WIRE_FLAGS = [] if os.name == "nt" else ["-D_POSIX_C_SOURCE=200112L"]     # clock_gettime and pthreads under -std=c89
 
@@ -298,11 +307,21 @@ def wire_tests():
           links=WIRE_LINKS, exe=folder / ("wire_war" + WIRE_EXE))
 
 
+def rules_header():
+    """pc/gen/rules.h: NOX_RULES, the fingerprint of the rules (tools/rules_print.py), that meet.c sends in its hello"""
+    gen = HERE / "gen"
+    gen.mkdir(parents=True, exist_ok=True)
+    subprocess.run([sys.executable, str(ROOT / "tools" / "rules_print.py"), "--header", str(gen / "rules.h")], check=True)
+
+
 def main(argv):
     if argv[:1] != ["wire"]:                # the wire's tests need no words (words.py reads TOML: Python 3.11 or later)
         subprocess.run([sys.executable, str(HERE / "words.py")], check=True)
     if argv[:1] == ["head"]:
-        build("head", CORE + NET + GAME + [HERE / "head.c"])
+        # the war for two: the line of this system (wire.c and its part) and meet.c, with PC_MEET; the tests of the line are in wire
+        rules_header()
+        build("head", CORE + NET + GAME + WIRE_BASE + [WIRE_LINE, HERE / "meet.c", HERE / "head.c"], flags=["-DPC_MEET"] + WIRE_FLAGS,
+              links=WIRE_LINKS)
     elif argv[:1] == ["test"] and len(argv) == 2:
         src = HERE / "test" / f"{argv[1]}.c"
         m = re.match(r"/\* with: (.*?) \*/", src.read_text(encoding="utf-8"))
