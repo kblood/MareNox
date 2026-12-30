@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "pc.h"
-#include "../core/nox_int.h"             /* u_prey: the one a fighter was told to attack (the check of click sight) */
+extern nox_u8 u_prey[NOX_UNITS];       /* the one a fighter was told to attack (the check of click sight); core/nox_int.h says the same */
 
 #define RATE 22050
 static u8 pal[768];
