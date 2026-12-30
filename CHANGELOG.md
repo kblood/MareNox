@@ -14,6 +14,8 @@ The changes from the state that the 0.1.0 section below describes.
   Selection and control groups are not saved.
 - **Amiga: a save the disk refuses** says so, and offers Try again or Go on without saving. A place whose old copy
   cannot be read is not written over until you choose Try again.
+- **Amiga: "Could not save your progress" with nothing wrong** is mended. The game's clock was now and then read wrong,
+  and the save gave up before the disk had answered. 0.1.0 has the fault: there, choose Try again.
 - **Windows, Linux and DOS: the game time in a save** no longer wraps after about 109 minutes; a two-hour war showed
   the wrong time. Saves in the old format are refused.
 - **Windows, Linux and DOS: a war that ends while its words are up** is kept when the window is closed. A won campaign
