@@ -6,11 +6,16 @@
   python tools/same_war.py NAME [NAME ...]      only these scripts
   python tools/same_war.py --shard I/N          every N-th script from I (CI runs N parallel jobs)
   python tools/same_war.py --list               the scripts and the reason each one was taken
+  python tools/same_war.py --build              only builds both programs and keeps the release (CI: built once, handed on)
+  python tools/same_war.py --prebuilt --shard I/N   the same comparison with the programs of --build (no build, no release export)
 
 Both programs are the headless build of pc/head.c with NOX_DUMP (core/test/trace.py shows the dump): every tick prints its checksum
 and winner, every order, hit, build and make its tick, every mission its seed. The release is `git archive v0.2.0` in a folder under
 core/built/same (git-ignored) and is removed afterwards unless --keep. The scripts are the same text for both programs; each runs on
 its own data file (made by its own pc/pack.py) and its own save.
+
+The release is compared on this tree's map open (core/maps/open.txt and maps.h are copied into it): the map was mended after v0.2.0,
+so the rules are compared on the same map, not on the old one. Nothing else of the tree is taken into the release.
 
 What is compared, per script:
   sums    a checksum differs at some tick (the first tick is given)
@@ -39,7 +44,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRATCH = ROOT / "core" / "built" / "same"                 # git-ignored
 RELEASE = "v0.2.0"
-SKIPPED = []                                               # core scripts scripts() leaves out, see --list
+MAP_FILES = ["open.txt", "maps.h"]                         # taken from this tree into the release, see export_release
+SKIPPED = []                                             # core scripts scripts() leaves out, see --list
 DIFFERS = ROOT / "core" / "test" / "wars" / "differs.txt"
 TIMEOUT = 900
 # The scripts of same.yml on every push: a sample of the core scripts and of the missions (one of each side, a loss, a win, a time-out),
@@ -72,6 +78,10 @@ def export_release(dest):
     data = subprocess.run(["git", "-C", str(ROOT), "archive", "--format=tar", RELEASE], capture_output=True, check=True).stdout
     with tarfile.open(fileobj=io.BytesIO(data)) as tar:
         tar.extractall(dest, filter="data")
+    # The map open was mended after v0.2.0 (nine letters changed, docs/BALANCE.md round 10). The rules are compared on the same
+    # map, so the release gets this tree's open map: its texts and its maps.h, and nothing else of core/maps.
+    for name in MAP_FILES:
+        shutil.copyfile(ROOT / "core" / "maps" / name, dest / "core" / "maps" / name)
     return dest
 
 
@@ -226,6 +236,8 @@ def main(argv):
     ap.add_argument("--keep", action="store_true", help="keep the release's folder and the runs")
     ap.add_argument("--smoke", action="store_true", help="only the SMOKE scripts")
     ap.add_argument("--shard", metavar="I/N", help="only every N-th script from I (0 to N-1): CI runs the scripts in N parallel jobs")
+    ap.add_argument("--build", action="store_true", help="build both programs and keep the release: nothing is run")
+    ap.add_argument("--prebuilt", action="store_true", help="use the programs of --build (core/built/same/release and pc/built)")
     a = ap.parse_args(argv)
     jobs = scripts()
     if a.names:
@@ -242,9 +254,18 @@ def main(argv):
             print("%-28s not compared: plays_war says it gives no orders (menus, pages, saves)" % name)
         return 0
     SCRATCH.mkdir(parents=True, exist_ok=True)
-    old_tree = export_release(SCRATCH / "release")
-    old_exe = build_head(old_tree)
-    new_exe = build_head(ROOT)
+    if a.prebuilt:
+        old_tree = SCRATCH / "release"
+        exe_name = "head-dump.exe" if os.name == "nt" else "head-dump"
+        old_exe, new_exe = old_tree / "pc" / "built" / exe_name, ROOT / "pc" / "built" / exe_name
+        if not (old_exe.exists() and new_exe.exists() and (old_tree / "pc" / "built" / "MARENOX.DAT").exists()):
+            raise SystemExit("--prebuilt: the programs of --build are not there")
+    else:
+        old_tree = export_release(SCRATCH / "release")
+        old_exe = build_head(old_tree)
+        new_exe = build_head(ROOT)
+    if a.build:
+        return 0
     want = expected()
     results = {}
 
@@ -279,7 +300,7 @@ def main(argv):
             failures += 1
             print("%-28s LISTED but no such script runs: %s" % (name, ",".join(sorted(want[name]))))
     print("%d scripts, %d failures" % (len(jobs), failures))
-    if not a.keep:
+    if not a.keep and not a.prebuilt:
         shutil.rmtree(SCRATCH / "release", ignore_errors=True)
         shutil.rmtree(SCRATCH / "runs", ignore_errors=True)
     return 1 if failures else 0
