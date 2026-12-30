@@ -1591,3 +1591,131 @@ test('a full waiting room refuses the order: the player is told in both language
     assert.equal(core.g_sand[0], 400, 'no sand held');
   }
 });
+
+// ---- 300 random clicks and keys through ui.js on the real core, at lead 0 and lead 8 (three fixed seeds each). A model of the
+// orders in flight is built from the calls the core really gets (netOrder taken, netEvents answers). After every click and
+// every step: the sand and helium shown are the core's minus the held price (never below 0), the pale houses are the ordered
+// houses, waiting() is the model's count, and no order waits more than 9 steps. At the end, all answered; answers = orders given.
+const LINK_BUILD = 4, LINK_MAKE = 5;       // core/link.h codes
+function trackOrders(c) {
+  const T = { flight: [], steps: 0, given: 0, refused: 0, answers: 0, bad: [] };
+  const givenOrder = c.netOrder;
+  c.netOrder = (o) => {
+    const ok = givenOrder(o);
+    if (!ok) { T.refused++; return ok; }
+    T.given++;
+    const f = { code: o.code, at: T.steps, sand: 0, he: 0, house: null };
+    if (o.code === LINK_BUILD) {
+      const e = ROSTER.buildings[o.kind];
+      Object.assign(f, { sand: e.sand, he: e.helium * 4, house: { k: o.kind, x: o.x, y: o.y } });
+    } else if (o.code === LINK_MAKE) {
+      const e = ROSTER.units[o.made];
+      Object.assign(f, { sand: e.sand, he: e.helium * 4 });
+    }
+    T.flight.push(f);
+    return ok;
+  };
+  const events = c.netEvents;
+  c.netEvents = () => {
+    const out = events();
+    for (const e of out) {
+      if (e.type !== 1) continue;
+      const f = T.flight.shift();
+      T.answers++;
+      if (!f || f.code !== e.code) T.bad.push('answer for code ' + e.code + ', the model has ' + (f ? f.code : 'none'));
+    }
+    return out;
+  };
+  return T;
+}
+function checkOrders(c, env, T, where) {
+  const held = T.flight.reduce((n, f) => n + f.sand, 0), heldHe = T.flight.reduce((n, f) => n + f.he, 0);
+  const sand = shownSand(env);
+  const he = Number(byClass(env.root, 'mn-he').textContent.replace(/\D+/g, ''));
+  assert.equal(sand, Math.max(0, c.g_sand[0] - held), where + ': sand shown = core sand minus the held price');
+  assert.equal(he, Math.floor(Math.max(0, c.g_he4[0] - heldHe) / 4), where + ': helium shown = core helium minus the held price');
+  assert.equal(env.ui.waiting(), T.flight.length, where + ': the orders waiting are the model\'s');
+  const want = T.flight.filter((f) => f.house).map((f) => [f.house.k, f.house.x, f.house.y].join()).sort();
+  const got = env.view.pale.map((p) => [p.k, p.x, p.y].join()).sort();
+  assert.deepEqual(got, want, where + ': the pale houses are the ordered houses');
+  for (const f of T.flight) assert.ok(T.steps - f.at <= 9, where + ': an order waits at most 9 steps');
+  assert.deepEqual(T.bad, [], where + ': answers come in the order of the orders');
+}
+async function randomOrders(lead, seed) {
+  const c = await loadCore();
+  c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  c.netAlone(0, c.front());
+  c.netSetLead(lead);
+  const env = setup(c);
+  const T = trackOrders(c);
+  let s = seed;
+  const rnd = (n) => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return Math.floor((s / 0x80000000) * n); };
+  const KEYS = ['p', 's', 'a', 'm', 'Escape', ' ', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'w', 'ArrowLeft'];
+  const doStep = () => { T.steps++; c.netStep(0); env.ui.tick(); env.ui.frame(); };
+  // a few of our units, all chosen by a box over the whole map: the clicks on the ground then give orders
+  for (const [x, y] of [openTile(c, 6, 6), openTile(c, 9, 6), openTile(c, 6, 9), openTile(c, 10, 10)]) c.putUnit(UK('spark'), x, y);
+  const boxAll = () => drag(env, [0, 0], [29, 29]);
+  boxAll();
+  for (let i = 0; i < 300; i++) {
+    const r = rnd(10), where = 'lead ' + lead + ' seed ' + seed + ' action ' + i;
+    if (i % 10 === 9) boxAll();     // Escape and the clicks can take the choice away: chosen again
+    if (r < 4) {
+      const items = findAll(env.panel, (e) => e.classes.has('mn-item'));
+      if (items.length) items[rnd(items.length)].dispatch('click');
+    } else if (r < 7) {
+      press(env, rnd(30), rnd(30), rnd(2) ? 2 : 0);     // the right button orders the chosen; a left click on a unit or building chooses it
+    } else if (r < 9) {
+      env.win.dispatch('keydown', { key: KEYS[rnd(KEYS.length)] });
+    } else {
+      drag(env, [rnd(30), rnd(30)], [rnd(30), rnd(30)]);
+    }
+    checkOrders(c, env, T, where + ' (after the click)');
+    if (rnd(2)) {
+      doStep();
+      checkOrders(c, env, T, where + ' (after a step)');
+    }
+    if (c.winner() !== null) break;   // a war that is over takes no more orders (the page finishes it)
+  }
+  for (let i = 0; i < 12; i++) doStep();     // the last orders are answered
+  checkOrders(c, env, T, 'lead ' + lead + ' seed ' + seed + ' at the end');
+  assert.equal(T.flight.length, 0, 'every order is answered');
+  assert.equal(T.answers, T.given, 'answers = orders given');
+  assert.ok(T.given > 20, 'the run gave orders: ' + T.given + ', refused ' + T.refused + ', steps ' + T.steps + ', ticks ' + c.ticks() + ', winner ' + c.winner() + ', chosen ' + env.ui.selected.size);
+  return { given: T.given, refused: T.refused, steps: T.steps, ticks: c.ticks() };
+}
+for (const lead of [0, 8]) {
+  for (const seed of [11, 22, 33]) {
+    test('real core: 300 random clicks and keys at lead ' + lead + ', seed ' + seed + ': held sand, pale houses and answers agree after every click and step', async () => {
+      const r = await randomOrders(lead, seed);
+      console.log('lead ' + lead + ' seed ' + seed + ': orders ' + r.given + ', refused ' + r.refused + ', steps ' + r.steps + ', ticks ' + r.ticks);
+    });
+  }
+}
+
+// ---- me = 1 on the panel and the hand: the war has the player on slot 1 (the computer on slot 0). The sand shown is slot 1's,
+// a click chooses our unit (slot 1), a right click moves it, and the panel does not show slot 0's units as ours.
+test('real core, me 1: the sand shown is slot 1\'s, a click chooses our unit, an order moves it', async () => {
+  const c = await loadCore();
+  assert.equal(c.trial({ a: 0, b: 1, map: 0, front: 7, seed: 7921, watch: false, me: 1 }), 0, 'the war starts');
+  c.netAlone(1, c.front());
+  const env = setup(c, { me: 1 });
+  assert.equal(shownSand(env), c.g_sand[1], 'the sand shown is slot 1\'s');
+  const kind = UK('trooper');              // a fighter of the side slot 1 plays (the mandate)
+  assert.equal(c.roster.units[kind].side_index, c.g_side[1], 'the trooper is that side\'s');
+  let u = -1;
+  for (let y = 8; y < 28 && u < 0; y++) for (let x = 8; x < 28 && u < 0; x++) {
+    const got = c.putUnit(kind, x, y);
+    if (got !== NONE) { u = got; env.ux = x; env.uy = y; }
+  }
+  assert.ok(u >= c.UPS, 'our unit is in slot 1: ' + u);
+  press(env, env.ux, env.uy);                       // a left click on our unit chooses it
+  assert.ok(env.ui.selected.has(u), 'the click chose our unit');
+  const [tx, ty] = [env.ux + 4, env.uy + 4];   // a tile of ours, a few tiles on
+  press(env, tx, ty);                               // a click on the ground orders the chosen unit
+  assert.equal(env.ui.waiting(), 1, 'the order waits for its answer');
+  step(c, env);
+  assert.equal(c.u_mode[u], ORDER.MOVE, 'the order moved our unit');
+  assert.equal(env.ui.waiting(), 0, 'its answer came in the step');
+  const kindsShown = findAll(env.panel, (e) => e.classes.has('mn-item')).length;
+  assert.ok(kindsShown > 0, 'the panel lists our build and make items');
+});
