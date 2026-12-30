@@ -24,6 +24,6 @@ strait 2, islands 3, rims 4, plain 5, boulders 6, poor 7 (0 open and 1 crater ar
 - At least 5 places for a 3 x 3 building near each base (dust or rock, no sand): 7 to 13 found.
 - A way for walkers between the bases (not through boulders or rims).
 
-The bases are at 3,3 and 26,27 as in `game.c`. An exact turn of 3,3 would be 26,26, so the south-east base sits one tile further south.
+The bases are at 3,3 and 26,27 as in `game.c`. A main building is 3 x 2 tiles from its top-left tile: 3,3 covers 3-5 x 3-4, and its turn covers 26-28 x 27-28, so 26,27 is the exact turn. `mapgen.py` checks it.
 
 Run a game on one of them: `core/built/game.exe 0 1 5 1 20000` (sides, map number, seed, most ticks).
