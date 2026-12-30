@@ -173,6 +173,9 @@ async function makeRoom(host, guest, { shared = false } = {}) {
   // the guest opens the link; its own language goes in the address
   const guestLink = new URL(link);
   guestLink.searchParams.set('lang', guest.lang);
+  // the guest's page first goes to a blank page: a link that differs only in its #room= would otherwise be a
+  // same-document navigation (no new load, the page never reads the hash)
+  await guest.page.goto('about:blank');
   await guest.page.goto(guestLink.href, { waitUntil: 'load' });
   // the first seconds of the guest's page, as they are: its title, its address, its wire (a diagnostic of the link join)
   for (let k = 0; k < 6; k++) {

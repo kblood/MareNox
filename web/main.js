@@ -1513,6 +1513,14 @@ async function boot() {
   showMenu();
 }
 
+// a room link pasted into a page that is already on the title: the same page, a new hash; it joins the room as a new load would
+window.addEventListener('hashchange', () => {
+  const link = codeFromHash(location.hash);
+  if (link === null || !core || screen !== 'menu') return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* a page that cannot change its address keeps it */ }
+  showTogether(link.code ? { join: link.code } : { bad: link.error });
+});
+
 boot().catch((e) => {
   app.textContent = 'Mare Nox could not start: ' + (e && e.message ? e.message : e);
   console.error(e);
