@@ -45,19 +45,27 @@ export class Together {
     this.t0 = 0;                           // step k is due at t0 + k * stepMs (rebased when the speed changes or after catching up)
     this.beatJob = null;
     // wireNow: the five minutes of tries are the real ones, whatever clock the war has
-    this.wire = new Wire({ url, WebSocket, now: wireNow, setTimeout: st, clearTimeout: ct,
+    this.wireOpts = { url, WebSocket, now: wireNow, setTimeout: st, clearTimeout: ct,
       onOpen: () => this.opened(), onMessage: (b) => this.received(b), onLost: () => this.lost(), onGaveUp: () => this.gaveUp(),
-      onFailed: (why) => this.failedTry(why) });
+      onFailed: (why) => this.failedTry(why) };
+    this.wire = new Wire(this.wireOpts);
+  }
+
+  // A line that was stopped (leaving a room, a refusal, a room that is over) is never opened again (web/wire.js). The page keeps one
+  // Together for all its rooms, so the next room gets a new line here; the old one is dropped.
+  openLine() {
+    if (this.wire.stopped) this.wire = new Wire(this.wireOpts);
+    this.wire.open();
   }
 
   // ---- how a room is entered ----
   make() {
     this.want = { mode: NET.MAKE, code: '', secret: null };
-    this.wire.open();
+    this.openLine();
   }
   join(code) {
     this.want = { mode: NET.JOIN, code: String(code).toUpperCase(), secret: null };
-    this.wire.open();
+    this.openLine();
   }
   // a page that was reloaded: the code and secret of its room, from the store. false when there is none.
   resume() {
@@ -66,7 +74,7 @@ export class Together {
     const r = JSON.parse(raw);
     this.room = { code: r.code, secret: unhex(r.secret) };
     this.want = { mode: NET.BACK, code: r.code, secret: this.room.secret };
-    this.wire.open();
+    this.openLine();
     return true;
   }
 

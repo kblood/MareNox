@@ -25,7 +25,7 @@ import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, m
 import { paceFrame } from './pace.mjs';
 import { Together, ROOM_KEY } from './together.mjs';
 import { relayUrl } from './wire.js';
-import { TwoWar, WAIT_SHOW_MS, TWO_CSS } from './war-two.mjs';
+import { TwoWar, TWO_CSS, looksOn, playLook, keepsRecord, leaveAsks, escAction, endKeys, waitLine } from './war-two.mjs';
 import { RoomMenu, codeFromHash } from './room.mjs';
 import { drawRoom } from './room-page.mjs';
 import { pictureScale, backingSize, pointerDot, dotToPage, tileCentrePage, tileAtDot, cameraIn } from './screen.mjs';
@@ -319,6 +319,9 @@ function showTogether(how = {}) {
   } else if (how.bad) {
     room.openJoin('');
     room.note = { key: how.bad };
+  } else if (how.make) {
+    room.openHome();
+    room.make();
   } else {
     room.openHome();
   }
@@ -1023,7 +1026,7 @@ function twoNews(n) {
     w.news({ kind: 'lost' });
   } else if (n.kind === 'done') {
     if (n.seat === battle.seat) battle.ui.deliver({ type: 1, answer: n.answer, x: n.x, y: n.y, what: n.what, kind: n.unitKind, made: n.made });
-    else if (n.code === 13 && n.answer !== 0xFF) addMark(n.x, n.y);          // the other's look
+    else if (n.code === 13 && n.answer !== 0xFF) addMark(n.x, n.y, true);    // the partner's look: a mark and a sound
   } else if (n.kind === 'gave_up' || n.kind === 'failed') {
     stopTwo(null, 'room.unreachable');
     return;
@@ -1135,11 +1138,12 @@ function startTogetherWar() {
   if (TEST) ready();
 }
 
-// a mark on the map for a few seconds (a look of either seat), drawn in refreshTwo
-function addMark(x, y) {
+// a mark on the map for a few seconds (a look of either seat), drawn in refreshTwo; the partner's look also says a soft sound
+function addMark(x, y, partner = false) {
   if (!battle) return;
   battle.marks.push({ x, y, t: performance.now() });
   if (battle.marks.length > 12) battle.marks.shift();
+  if (partner) playLook(sound);
 }
 
 // the speed of the war together: seat 0 sets it (the engine's rule); the other gets the words
@@ -1192,13 +1196,13 @@ function refreshTwo() {
   // the war menu open on the draw or the pause as they are now (a draw offered while it is open shows its Accept)
   if (battle.menuMain && !battle.menuEl.classList.contains('off') && battle.menuKey !== warMenuKey(w)) drawWarMenu();
   // the wait line: one of the lines of the war, and the three buttons after ten seconds
-  const waited = together.waited();
-  const ws = w.waitState(waited);
+  const wl = waitLine(w, together.waited(), together.catching, together.behind());
   let text = null;
-  if (w.myLost) text = t('two.my_lost');
-  else if (together.catching) text = t('two.coming_back', { n: together.behind() });
-  else if (ws) text = t('two.wait') + ' · ' + t('two.wait_secs', { s: Math.floor(waited / 1000) });
-  const asking = ws === 'ask' && !battle.waitOn;
+  if (wl.line) {
+    if (wl.line.key === 'two.wait') text = t('two.wait') + ' · ' + t('two.wait_secs', { s: wl.line.secs });
+    else text = t(wl.line.key, { n: wl.line.n });
+  }
+  const asking = wl.ask && !battle.waitOn;
   const key = (text || '') + '|' + (asking ? 'ask' : '');
   if (key !== battle.waitKey) {
     battle.waitKey = key;
@@ -1212,7 +1216,7 @@ function refreshTwo() {
       battle.waitEl.appendChild(button(t('two.leave'), () => leaveTwo(), 'mn-btn'));
     }
   }
-  if (ws !== 'ask') battle.waitOn = false;     // the next wait that is long enough asks again
+  if (!wl.ask) battle.waitOn = false;          // the next wait that is long enough asks again
   // the computer is ordered for the other's slot once the relay has closed its seat (NET_NEWS_CLOSED)
   if (battle.closing && w.closed[w.other] && !battle.computerSent) {
     battle.computerSent = true;
@@ -1266,7 +1270,8 @@ function drawMarks() {
   };
   battle.marksEl.textContent = '';
   const now = performance.now();
-  battle.marks = battle.marks.filter((mk) => now - mk.t < 4000);
+  battle.marks = looksOn(battle.marks, now);
+  battle.ui.looks = battle.marks;             // the small map shows the same looks for the same time (web/view.js)
   for (const mk of battle.marks) {
     const d = el('div', 'two-mark');
     put(d, mk.x, mk.y);
@@ -1347,34 +1352,38 @@ function endTogether(winner) {
   box.appendChild(el('div', 'end-line', t('game.lost', { n: Math.max(0, made - alive) })));
   box.appendChild(el('div', 'end-line', t('game.alive', { n: alive })));
   const row = el('div', 'end-go');
-  row.appendChild(button(t('two.back_menu'), () => leaveTwo()));
+  for (const k of endKeys()) row.appendChild(button(t(k), () => (k === 'two.new_room' ? leaveTwo({ make: true }) : leaveTwo())));
   box.appendChild(row);
   battle.root.appendChild(box);
   battle.endBox = box;
 }
 
 // the way out of a war together: the seat leaves the room (the relay keeps it five minutes in a war), and the title shows
-function leaveTwo() {
+// how: {make: true} goes straight to a new room (the end box's button); else the title
+function leaveTwo(how = null) {
   if (together) together.leave();
   stopBattle();
-  showMenu();
+  if (how) showTogether(how);
+  else showMenu();
 }
 
 // the Esc key in a war together: it shuts the war's menu; else it lets go of a placing, an aim and the choice, as in a war alone
 // (web/ui.js); with nothing to let go of it opens the menu (never a pause by itself)
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && battle && battle.together && !battle.over) {
-    const ui = battle.ui;
-    const holding = ui.placing != null || ui.aim != null || ui.building != null || ui.selected.size > 0;
-    if (holding && battle.menuEl.classList.contains('off')) return;
-    e.stopPropagation();
-    toggleWarMenu();
-  }
+  if (e.key !== 'Escape' || !battle || !battle.together) return;
+  const ui = battle.ui;
+  const act = escAction({
+    together: battle.together, over: !!battle.over, menuOpen: !battle.menuEl.classList.contains('off'),
+    holding: ui.placing != null || ui.aim != null || ui.building != null || ui.selected.size > 0,
+  });
+  if (act !== 'menu') return;
+  e.stopPropagation();
+  toggleWarMenu();
 }, true);
 
 // ---- saved games: the war (the core's bytes) with what the page knows; in the browser's storage, or as a file ----
 function currentRecord() {
-  if (!battle || battle.over || battle.together || !core) return null;
+  if (!battle || battle.over || !keepsRecord(battle) || !core) return null;
   // orders still waiting for their answer: one step runs first, so a click just before the save is in the saved war
   if (battle.ui.waiting()) doTicks(1);
   if (battle.over) return null;
@@ -1461,7 +1470,7 @@ function barNote(key, ms) {
 // by itself: every two minutes of a war, and when the page is hidden (a free or a campaign war, not the watch).
 // One autosave slot serves every tab: a tab does not write over another open tab's war, and says so in its bar.
 function autosave() {
-  if (!battle || battle.over || battle.watch || battle.together) return;
+  if (!battle || battle.over || battle.watch || !keepsRecord(battle)) return;
   const text = currentRecord();
   if (!text) return;
   if (!mayAutosave(getSave(store, KEY_AUTO), TAB, Date.now())) {
@@ -1477,7 +1486,7 @@ window.addEventListener('pagehide', () => { autosave(); releaseAutosave(store, K
 
 // leaving the page during a war together asks first (the other player's war goes on without us)
 window.addEventListener('beforeunload', (e) => {
-  if (battle && battle.together && !battle.over && battle.running) {
+  if (leaveAsks(battle)) {
     e.preventDefault();
     e.returnValue = '';
   }
