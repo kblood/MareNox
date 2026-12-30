@@ -26,6 +26,11 @@
  *   click sight unit | click sight bld   a click on the first such enemy, as tile does: the ground or the thing under it
  *   check hit unit | check hit bld       the script fails unless a fighter of ours is in attack mode, aimed at the last enemy clicked
  *                                        by click sight: the click was an attack (nox_hit), not a walk to the ground
+ *   lead N            the engine's lead: an order is carried out N steps after it is given (alone it is 0; tests set it)
+ *   set sand N        the core's sand of our side is N (a test's money)
+ *   check sand N | check core N | check waits N | check pale N | check says WORD
+ *                     the sand shown (the core's less the waits), the core's sand, the orders that wait, the pale houses, a message word
+ *   until waits N     waits until at most N orders wait for an answer
  *   quit              (also at the end of the script) */
 #include <stdio.h>
 #include <stdlib.h>
@@ -268,6 +273,7 @@ static int holds(const char *c)
         if (nox_winner() == g_side[0]) return 1;
         fail_script("the war is lost");
     }
+    if (sscanf(c, "waits %d", &n) == 1) return hand_waiting() <= n;     /* our orders that wait for an answer: at most n */
     if (!strcmp(c, "sight")) return enemy_in_sight(0) >= 0;
     if (!strcmp(c, "sight bld")) return enemy_in_sight(1) >= 0;
     if (!strcmp(c, "reading")) return !hand_saying();   /* the words of a mission are up: a click or a key would only close them */
@@ -431,6 +437,28 @@ void plat_frame(void)
         if (!strcmp(w[0], "close")) { in.quit = in.closed = 1; continue; }     /* the window's close: a war asks first */
         if (!strcmp(w[0], "expect") && n > 1) {                            /* expect war | title: the script fails when it is not so */
             if ((!strcmp(w[1], "war")) != (game_in_war() != 0)) { printf("the script says: %s", line); exit(1); }
+            continue;
+        }
+        if (!strcmp(w[0], "lead") && n > 1) { game_lead(atoi(w[1])); continue; }      /* the engine's lead: an order waits that many steps */
+        if (!strcmp(w[0], "set") && n > 2 && !strcmp(w[1], "sand")) { g_sand[0] = (nox_u16)atoi(w[2]); continue; }
+        if (!strcmp(w[0], "check") && n > 2 && !strcmp(w[1], "sand")) {    /* the sand shown: the core's less what waits */
+            if (hand_sand_shown() != atoi(w[2])) { printf("the script says: %s (the sand shown is %d)\n", line, hand_sand_shown()); exit(1); }
+            continue;
+        }
+        if (!strcmp(w[0], "check") && n > 2 && !strcmp(w[1], "core")) {    /* the core's own sand */
+            if (g_sand[0] != atoi(w[2])) { printf("the script says: %s (the core has %d)\n", line, (int)g_sand[0]); exit(1); }
+            continue;
+        }
+        if (!strcmp(w[0], "check") && n > 2 && !strcmp(w[1], "waits")) {   /* orders that wait for an answer */
+            if (hand_waiting() != atoi(w[2])) { printf("the script says: %s (%d wait)\n", line, hand_waiting()); exit(1); }
+            continue;
+        }
+        if (!strcmp(w[0], "check") && n > 2 && !strcmp(w[1], "pale")) {    /* houses drawn pale */
+            if (hand_pale() != atoi(w[2])) { printf("the script says: %s (%d pale)\n", line, hand_pale()); exit(1); }
+            continue;
+        }
+        if (!strcmp(w[0], "check") && n > 2 && !strcmp(w[1], "says")) {    /* a message on the map has this word in it */
+            if (!hand_says(w[2])) { printf("the script says: %s", line); exit(1); }
             continue;
         }
         if (!strcmp(w[0], "quit")) break;

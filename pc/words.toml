@@ -347,6 +347,9 @@ da = "Ingen miner: en rytter lægger 2 i alt"
 [order_refused]
 en = "The order is not carried out"
 da = "Ordren bliver ikke udført"
+[order_too_many]
+en = "Too many orders at once"
+da = "For mange ordrer på en gang"
 [r_no_line]
 en = "No shaft of ours in line with it"
 da = "Ingen skakt af vores i linje med stedet"

@@ -8,6 +8,11 @@ int game_in_war(void)
     return 0;
 }
 
+void game_lead(int n)
+{
+    (void)n;                               /* without the engine there is no lead */
+}
+
 nox_u8 game_order(const struct link_order *o)
 {
     nox_u8 answer = link_do(0, o);

@@ -113,6 +113,7 @@ int view_bld(int sx, int sy);             /* the building seen there, or -1 */
 void view_icon(int is_bld, int kind, int x, int y, int w, int h, int grey);    /* its picture in a box of the panel */
 int view_near(int tx, int ty);            /* 0..255: how near the window's middle: for how loud a thing is */
 int view_came_up(int u);
+void view_pale(int kind, int x, int y);     /* a house that waits for its answer: the picture of it, pale, where it will stand */
 void view_logo(int x, int y);             /* the title's wordmark at x, y (the title menu only) */                /* 1 when a unit's BORN this tick came up from under: it is not a new unit */
 
 /* ---- hand.c: pointer, keys, orders, panel ---- */
@@ -142,6 +143,12 @@ void hand_message(const char *utf8);      /* a short line */
 void hand_advice(int on);                /* the advice line in a first free war: on while the war's first 2 minutes last */
 int hand_say_get(char *utf8, int n);      /* the words on the map now, copied into utf8 (n bytes); the length, 0 when none */
 void hand_say_set(const char *utf8);      /* the words on the map as given, "" for none (a save brings them back) */
+/* The waits: our orders that the engine has not answered yet. The sand and helium shown are the core's less what the waits hold. */
+int hand_sand_shown(void);
+long hand_he4_shown(void);
+int hand_waiting(void);                   /* how many orders wait for an answer */
+int hand_pale(void);                      /* how many of them are houses (drawn pale) */
+int hand_says(const char *word_part);     /* tests: a message on the map has this word in it */
 
 /* ---- snd.c: tunes and effects ---- */
 enum { SFX_CHOOSE, SFX_ORDER, SFX_NO, SFX_PLACE, SFX_DONE, SFX_READY, SFX_ALARM, SFX_HIT, SFX_BOOM, SFX_BIGBOOM, SFX_SAND_HOME, SFX_NIGHT,
@@ -184,5 +191,6 @@ void save_clear(int place);               /* the place is empty */
 void game_run(void);
 int game_in_war(void);                /* 1 while a war is played (a script checks it with expect war) */
 nox_u8 game_order(const struct link_order *o);   /* hand.c's orders reach the engine here: 1 taken into the bundle, 0 not now */
+void game_lead(int n);                /* tests: the steps an order waits before it is carried out (the engine's lead; alone it is 0) */
 
 #endif

@@ -87,6 +87,108 @@ static u32 click_ms, group_ms;
 static int click_x = -1, click_y = -1, group_n = -1;
 static int attack_on, list_top, paused_speed;
 static nox_u16 sand_idle_t;               /* the tick the sand was last found quiet: no sand over the tip's line, or something made or built */
+
+/* ---- the waits: our orders that the engine has not answered yet (docs/MULTIPLAYER.md, "The orders"). A house in the list is
+ * drawn pale where it will stand; its price, and the price of a unit in a queue, is held back from the sand and helium shown,
+ * so the number never jumps when the answer comes: the core has taken the price in the same step. Answers come oldest first. */
+#define HAND_WAITS 32
+struct hand_wait {
+    struct link_order o;
+    nox_u8 used;
+    u32 seq;
+};
+static struct hand_wait waits[HAND_WAITS];
+static u32 wait_seq;
+
+/* the sand and the helium (in quarters, as g_he4 keeps it) that an order holds back: a house's price, a unit's price */
+static void held_price(const struct link_order *o, long *sand, long *he4)
+{
+    *sand = 0, *he4 = 0;
+    if (o->code == LINK_BUILD && o->kind < NOX_NBLDS) {
+        *sand = nox_b_sand[o->kind];
+        *he4 = (long)nox_b_helium[o->kind] * 4;
+    } else if (o->code == LINK_MAKE && o->made < NOX_NUNITS) {
+        *sand = nox_u_sand[o->made];
+        *he4 = (long)nox_u_helium[o->made] * 4;
+    }
+}
+
+static void held_sum(long *sand, long *he4)
+{
+    int i;
+    *sand = 0, *he4 = 0;
+    for (i = 0; i < HAND_WAITS; i++) {
+        long s, h;
+        if (!waits[i].used) continue;
+        held_price(&waits[i].o, &s, &h);
+        *sand += s, *he4 += h;
+    }
+}
+
+/* what the player has to spend: the core's sand and helium less what the waits hold */
+static long shown_sand(void)
+{
+    long s, h;
+    held_sum(&s, &h);
+    s = (long)g_sand[me] - s;
+    return s < 0 ? 0 : s;
+}
+
+static long shown_he4(void)
+{
+    long s, h;
+    held_sum(&s, &h);
+    h = (long)g_he4[me] - h;
+    return h < 0 ? 0 : h;
+}
+
+/* the oldest wait that is this order, or -1 */
+static int wait_find(const struct link_order *o)
+{
+    int i, best = -1;
+    for (i = 0; i < HAND_WAITS; i++) {
+        if (!waits[i].used || waits[i].o.code != o->code || waits[i].o.what != o->what || waits[i].o.kind != o->kind) continue;
+        if (waits[i].o.made != o->made || waits[i].o.x != o->x || waits[i].o.y != o->y) continue;
+        if (memcmp(waits[i].o.mask, o->mask, LINK_MASK)) continue;
+        if (best < 0 || waits[i].seq < waits[best].seq) best = i;
+    }
+    return best;
+}
+
+/* the units ordered at building bn and not answered: their number, and the kind of the first (-1: none) */
+static int wait_queue(int bn, int *kind)
+{
+    int i, n = 0;
+    *kind = -1;
+    for (i = 0; i < HAND_WAITS; i++) {
+        if (!waits[i].used || waits[i].o.code != LINK_MAKE || waits[i].o.what != bn) continue;
+        if (!n) *kind = waits[i].o.made;
+        n++;
+    }
+    return n;
+}
+
+/* a place under a house that waits for its answer is taken: the footprints overlap */
+static int wait_under(int k, int x, int y)
+{
+    int i;
+    for (i = 0; i < HAND_WAITS; i++) {
+        int q, bx, by;
+        if (!waits[i].used || waits[i].o.code != LINK_BUILD) continue;
+        q = waits[i].o.kind, bx = waits[i].o.x, by = waits[i].o.y;
+        if (x < bx + nox_b_w[q] && bx < x + nox_b_w[k] && y < by + nox_b_h[q] && by < y + nox_b_h[k]) return 1;
+    }
+    return 0;
+}
+
+int hand_sand_shown(void) { return (int)shown_sand(); }
+long hand_he4_shown(void) { return shown_he4(); }
+int hand_waiting(void)
+{
+    int i, n = 0;
+    for (i = 0; i < HAND_WAITS; i++) n += waits[i].used ? 1 : 0;
+    return n;
+}
 static int night_said;                    /* the night has touched our houses this war: one line for the war */
 static nox_u16 war_t0;                    /* the tick the war began */
 static int tip_now = -1, tip_done[8];     /* the tip on the line (-1: none); the tips shown this war */
@@ -355,8 +457,8 @@ static const char *reason_text(int r, int arg)
 
 static int price_reason(nox_u16 sand, nox_u16 helium)
 {
-    if ((int)g_sand[me] < (int)sand) return RS_SAND;
-    if ((int)g_he4[me] < (int)helium * 4) return RS_HELIUM;
+    if (shown_sand() < (long)sand) return RS_SAND;
+    if (shown_he4() < (long)helium * 4) return RS_HELIUM;
     return RS_NONE;
 }
 
@@ -397,6 +499,7 @@ static int place_check(int k, int x, int y, int *arg)
 {
     int r = build_reason(k, arg);
     if (r == RS_NONE) r = place_reason(k, x, y);
+    if (r == RS_NONE && wait_under(k, x, y)) r = RS_BUILDING;      /* a pale house is there already */
     if (r == RS_NONE && !nox_can_build((nox_u8)k, (nox_u8)x, (nox_u8)y)) r = RS_CANT;
     return r;
 }
@@ -404,13 +507,15 @@ static int place_check(int k, int x, int y, int *arg)
 /* a unit made by a building: the building's state, its needs, its queue, the price */
 static int make_reason(int bn, int k, int *arg)
 {
+    int pk, qn;
     if (b_left[bn]) return RS_BUILDING;
     if (nox_u_needs[k] != NOX_NONE && !finished(nox_u_needs[k])) {
         *arg = nox_u_needs[k];
         return RS_NEEDS;
     }
-    if (b_qn[bn] >= NOX_QUEUE) return RS_QUEUE_FULL;
-    if (b_qn[bn] && b_qk[bn] != k) return RS_QUEUE_OTHER;
+    qn = b_qn[bn] + wait_queue(bn, &pk);            /* the units ordered and not answered count in the queue too */
+    if (qn >= NOX_QUEUE) return RS_QUEUE_FULL;
+    if (qn && (b_qn[bn] ? b_qk[bn] : pk) != k) return RS_QUEUE_OTHER;
     return price_reason(nox_u_sand[k], nox_u_helium[k]);
 }
 
@@ -424,7 +529,7 @@ static int aim_reason(int bn)
     }
     if (k == NOX_B_DRIVER) {
         if ((int)b_chg[bn] < HAND_DRIVER_CHG) return RS_CHARGING;
-        return (int)g_sand[me] < HAND_DRIVER_SAND ? RS_SAND : RS_NONE;
+        return shown_sand() < HAND_DRIVER_SAND ? RS_SAND : RS_NONE;
     }
     return (int)b_chg[bn] >= HAND_HAMMER_CHG ? RS_NONE : RS_CHARGING;
 }
@@ -435,7 +540,7 @@ static int fire_word(int b, int y)
 {
     int k = b_kind[b];
     if (k == NOX_B_GLASS && (int)b_chg[b] >= HAND_GLASS_CHG && (NOX_DARK(y) || NOX_DARK(b_y[b]))) return W_R_NIGHT;
-    if (k == NOX_B_DRIVER && (int)b_chg[b] >= HAND_DRIVER_CHG && (int)g_sand[me] < HAND_DRIVER_SAND) return W_R_SAND;
+    if (k == NOX_B_DRIVER && (int)b_chg[b] >= HAND_DRIVER_CHG && shown_sand() < HAND_DRIVER_SAND) return W_R_SAND;
     return W_R_CHARGING;
 }
 
@@ -526,44 +631,47 @@ static const char *item_text(const Item *it)
 
 /* ---- orders ----
  * Every order leaves here by order_give, and nowhere else: the engine (net/) takes it into the next bundle, and the core
- * carries it out at the next step (game.c). The answer comes to hand_order_done; a refusal is said in the bar then. The
- * list keeps what was given and not answered yet, so the answer can be matched to it. */
-#define HAND_PENDING 16
-static struct link_order pending[HAND_PENDING];
-static nox_u8 pending_used[HAND_PENDING];
-static int pending_at;
-
-static int same_order(const struct link_order *a, const struct link_order *b)
-{
-    return a->code == b->code && a->what == b->what && a->kind == b->kind && a->made == b->made && a->x == b->x && a->y == b->y
-        && !memcmp(a->mask, b->mask, LINK_MASK);
-}
-
+ * carries it out at the next step (game.c). The answer comes to hand_order_done at that step; a refusal is said in the bar
+ * then, and its wait goes away (the held price with it). A refused order is never a wait. */
 nox_u8 order_give(const struct link_order *o)
 {
-    int i = pending_at;
-    pending[i] = *o;                    /* listed before it goes: an answer can come at once (a test without the engine) */
-    pending_used[i] = 1;
-    pending_at = (pending_at + 1) % HAND_PENDING;
+    int i = 0;
+    while (i < HAND_WAITS && waits[i].used) i++;
+    if (i == HAND_WAITS) {                  /* no room in the list: the same as a full waiting room in the engine */
+        msg_plain(W_ORDER_TOO_MANY);
+        return 0;
+    }
+    waits[i].o = *o;
+    waits[i].used = 1;
+    waits[i].seq = ++wait_seq;
     if (!game_order(o)) {
-        pending_used[i] = 0;
-        msg_plain(W_ORDER_REFUSED);
+        waits[i].used = 0;
+        msg_plain(W_ORDER_TOO_MANY);
         return 0;
     }
     return 1;
 }
 
-/* the engine's answer for an order given by order_give: LINK_NO is a refusal, and says so in the bar */
+/* the engine's answer for an order given by order_give: LINK_NO is a refusal; the reason is said in the bar */
 void hand_order_done(nox_u8 seat, const struct link_order *o, nox_u8 answer)
 {
-    int i;
+    int i = wait_find(o), r = RS_NONE, arg = 0;
     (void)seat;
-    for (i = 0; i < HAND_PENDING; i++) {
-        if (!pending_used[i] || !same_order(&pending[i], o)) continue;
-        pending_used[i] = 0;
-        if (answer == LINK_NO) msg_plain(W_ORDER_REFUSED);
-        return;
-    }
+    if (i < 0) return;                      /* not ours: nothing waits for it */
+    waits[i].used = 0;
+    if (answer != LINK_NO) return;
+    if (o->code == LINK_BUILD) r = place_check(o->kind, o->x, o->y, &arg);
+    else if (o->code == LINK_MAKE) r = make_reason(o->what, o->made, &arg);
+    if (r != RS_NONE) msg_add(reason_text(r, arg));
+    else msg_plain(W_ORDER_REFUSED);
+}
+
+/* the houses that wait, drawn pale where they will stand (after draw_base; view.c draws the picture) */
+static void draw_waits(void)
+{
+    int i;
+    for (i = 0; i < HAND_WAITS; i++)
+        if (waits[i].used && waits[i].o.code == LINK_BUILD) view_pale(waits[i].o.kind, waits[i].o.x, waits[i].o.y);
 }
 
 /* an order with its code and place, and no units yet */
@@ -697,6 +805,8 @@ static void place_at(int x, int y)
             effect(SFX_PLACE, 255);
             return;
         }
+    } else {
+        msg_add(reason_text(r, arg));                   /* said at the click too: a second house that cannot be paid says why */
     }
     effect(SFX_NO, 255);                                /* the red line at the bottom says why, as long as the pointer is there */
 }
@@ -1048,8 +1158,8 @@ static void strip(void)
     int used = g_used[me], made = g_made[me], rem, x;
     char t[40];
     box(0, 0, SCR_W, MAP_Y, PN_BACK);
-    label(2, 0, W_SAND, COL(P_AMBER2), g_sand[me], COL(P_WHITE));          /* bright on the team's dark ramp: readable on every side */
-    label(72, 0, W_HELIUM, COL(P_HELIUM1), g_he4[me] / 4, COL(P_WHITE));
+    label(2, 0, W_SAND, COL(P_AMBER2), shown_sand(), COL(P_WHITE));          /* bright on the team's dark ramp: readable on every side */
+    label(72, 0, W_HELIUM, COL(P_HELIUM1), shown_he4() / 4, COL(P_WHITE));
     x = txt(140, 0, word(W_POWER), used > made ? COL(P_RED0) : COL(P_GREEN1));
     x = txt(x, 0, " ", COL(P_GREEN1));
     x = num(x, 0, made, COL(P_WHITE));
@@ -1122,7 +1232,7 @@ static void bar(int x, int y, int w, int h, int n, int of, u8 colour)
 
 static void chosen_block(void)
 {
-    int u, n = 0, first = -1, cnt[NOX_NUNITS], k, j, b, total, y;
+    int u, n = 0, first = -1, cnt[NOX_NUNITS], k, j, b, total, y, pk = -1;
     char t[40];
     for (j = 0; j < NOX_NUNITS; j++) cnt[j] = 0;
     for (u = 0; u < NOX_UNITS; u++) {
@@ -1165,10 +1275,10 @@ static void chosen_block(void)
             total = (nox_b_seconds[k] * 5) >> 1;
             txt(270, 102, word(W_BUILDING), COL(P_WHITE));
             bar(244, 111, 72, 3, total - b_left[b], total, COL(P_CYAN2));
-        } else if (b_qn[b]) {
-            total = (nox_u_seconds[b_qk[b]] * 5) >> 1;
+        } else if (b_qn[b] || wait_queue(b, &pk)) {
+            total = (nox_u_seconds[b_qn[b] ? b_qk[b] : pk] * 5) >> 1;
             txt(270, 102, word(W_MAKING), COL(P_WHITE));
-            bar(244, 111, 72, 3, total - b_ql[b], total, COL(P_CYAN2));
+            bar(244, 111, 72, 3, b_qn[b] ? total - b_ql[b] : 0, total, COL(P_CYAN2));
         } else {
             txt(270, 102, word(W_READY), COL(P_WHITE));
         }
@@ -1618,6 +1728,7 @@ void hand_start(void)
 {
     int b;
     hints_off = 0;
+    memset(waits, 0, sizeof waits);         /* a war begins or is loaded: no order of the one before goes into it */
     hold_on = 0;
     clear_all();
     speed = 1;
@@ -1922,6 +2033,7 @@ static void draw_base(void)
 void hand_draw(void)
 {
     draw_base();
+    draw_waits();
     if (hints_off) {
         /* the war is over: the lines over the map (messages, hint band) are cleared, nothing new is written in them */
         int i, y = MAP_Y + 2 + (goal_shown() ? 9 : 0);
@@ -1947,6 +2059,7 @@ void hand_draw_clean(void)
 void hand_over(void)
 {
     int u;
+    memset(waits, 0, sizeof waits);
     for (u = 0; u < NOX_UNITS; u++) sel[u] = 0;
     sel_bld = -1, placing = -1, aiming = -1, hover_item = -1;
     hints_off = 1;
@@ -1954,3 +2067,18 @@ void hand_over(void)
 
 /* the mission's clock says "hold out" (its rules hold the goal for some time): set when the war begins */
 void hand_hold(int on) { hold_on = on; }
+
+/* tests: how many of our orders wait for an answer, how many of them are houses, and whether a message says the word */
+int hand_pale(void)
+{
+    int i, n = 0;
+    for (i = 0; i < HAND_WAITS; i++) n += waits[i].used && waits[i].o.code == LINK_BUILD ? 1 : 0;
+    return n;
+}
+
+int hand_says(const char *word_part)
+{
+    int i;
+    for (i = 0; i < msg_n; i++) if (strstr(msg_text[i], word_part)) return 1;
+    return 0;
+}

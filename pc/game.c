@@ -297,10 +297,13 @@ static int mine(int code)                 /* a unit or building of our slot (the
 
 /* ---- saved games in a war and on the title (saves.c keeps the files) ---- */
 
+static void save_step(Fight *f);
+
 /* the war as it stands, into a place (SAVE_AUTO: the one the game writes by itself). 1 when it is written. */
-static int save_war(const Fight *f, int place)
+static int save_war(Fight *f, int place)
 {
     SaveInfo si;
+    save_step(f);                       /* a click just before the save is in it: one step first while orders wait */
     memset(&si, 0, sizeof si);
     si.kind = f->idx >= 0;
     si.idx = f->idx >= 0 ? f->idx : 0;
@@ -361,6 +364,8 @@ static struct net_war g_war = {wc_start, wc_order, wc_tick, wc_sum, wc_over, wc_
 
 /* the orders of hand.c go to the engine (pc.h): 1 when taken into the next bundle */
 nox_u8 game_order(const struct link_order *o) { return net_order(&g_net, o); }
+/* tests: the orders wait this many steps before the core carries them out (alone the lead is 0 and nothing lowers it) */
+void game_lead(int n) { g_net.lead = (nox_u8)n; }
 
 /* the war has been started or loaded by the core: the engine begins it at step 0, after the core is set up. kind: NET_WAR_... */
 static void war_net(int idx, int map)
@@ -612,6 +617,33 @@ static void after_tick(Fight *f)
         f->battle = 0;
         tune_now(side_tune(f->side, "calm"));
     }
+}
+
+/* one step of the engine has run and the game goes on: the clock, the view's events, the hand, the rules of the words.
+ * 1 when the war has a winner now (res and end_at are set then); the loop and the save step both use it */
+static int war_tick(Fight *f, int idx, u32 now, int *res, u32 *end_at)
+{
+    int k;
+    war_ticks++;
+    view_events();
+    hand_tick();
+    after_tick(f);
+    k = nox_winner();
+    if (k == NOX_NONE) return 0;
+    *res = k == g_side[0] ? WAR_WON : WAR_LOST;
+    *end_at = now + G_END_MS;
+    if (idx >= 0) hand_say(say_of(idx, *res == WAR_WON ? 1 : 2));
+    return 1;
+}
+
+/* a save while orders wait: one engine step runs first, so that a click just before the save is in the saved war. A war that
+ * has a winner is not stepped (the loop ends it). The tick's result is left to the loop, which looks at the winner again. */
+static void save_step(Fight *f)
+{
+    u32 now = plat_ms(), end_at = 0;
+    int res = 0;
+    if (!hand_waiting() || nox_winner() != NOX_NONE) return;
+    if (net_step(&g_net, now) == NET_RAN && !net_paused(&g_net)) war_tick(f, f->idx, now, &res, &end_at);
 }
 
 /* How far a lost mission was: the first goal of its win list that is not met, in numbers (the helium banked, the things still to destroy,
@@ -883,17 +915,7 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
                     if (net_step(&g_net, now) != NET_RAN) break;
                     acc -= G_TICK;
                     if (net_paused(&g_net)) continue;
-                    war_ticks++;
-                    view_events();
-                    hand_tick();
-                    after_tick(&f);
-                    k = nox_winner();
-                    if (k != NOX_NONE) {
-                        ended = 1;
-                        res = k == g_side[0] ? WAR_WON : WAR_LOST;
-                        end_at = now + G_END_MS;
-                        if (idx >= 0) hand_say(say_of(idx, res == WAR_WON ? 1 : 2));
-                    }
+                    if (war_tick(&f, idx, now, &res, &end_at)) ended = 1;
                 }
             }
         }
