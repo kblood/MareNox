@@ -28,10 +28,14 @@ The relay listens on 127.0.0.1 only. Apache takes the players' connections from 
 
 ```sh
 sudo useradd --system --no-create-home --shell /usr/sbin/nologin mn2relay
-sudo mkdir -p /opt/mare-nox
-sudo git clone https://github.com/kblood/MareNox.git /opt/mare-nox/src
-sudo chown -R root:root /opt/mare-nox
-sudo chmod -R a+rX /opt/mare-nox
+sudo mkdir -p /opt/mare-nox/relay
+```
+
+Only the program itself is needed there, eight small files. From a checkout, with the server's name for ssh in `$SERVER`:
+
+```sh
+git archive HEAD:relay index.js limits.js log.js package.json proto.js rooms.js server.js ws.js |
+  ssh $SERVER 'sudo tar -C /opt/mare-nox/relay --no-same-owner -xf - && sudo chown -R root:root /opt/mare-nox && sudo chmod -R a+rX,go-w /opt/mare-nox'
 ```
 
 The service user only needs to read the code. It has no right to write anywhere.
@@ -48,15 +52,16 @@ After=network.target
 [Service]
 User=mn2relay
 Group=mn2relay
-WorkingDirectory=/opt/mare-nox/src/relay
-ExecStart=/usr/bin/node index.js
+WorkingDirectory=/opt/mare-nox/relay
+ExecStart=/usr/local/bin/node index.js
 Environment=RELAY_HOST=127.0.0.1
 Environment=RELAY_PORT=8765
 Environment=RELAY_TRUST_PROXY=1
-Environment=RELAY_ORIGINS=https://games.example.org
+Environment=RELAY_ORIGINS=https://www.example.org,https://example.org
 KillSignal=SIGTERM
 TimeoutStopSec=10
 Restart=on-failure
+RestartSec=5
 MemoryMax=150M
 NoNewPrivileges=yes
 ProtectSystem=strict
@@ -74,7 +79,7 @@ WantedBy=multi-user.target
 
 `RELAY_TRUST_PROXY=1` makes the relay read the player's address from the last `X-Forwarded-For` entry, and only when the connection comes from 127.0.0.1. Leave it out if Apache is not in front.
 
-`RELAY_ORIGINS` lists the web pages allowed to use the relay, comma-separated. Programs that send no `Origin` header are allowed. The default is no page.
+`RELAY_ORIGINS` lists the web pages allowed to use the relay, comma-separated. Programs that send no `Origin` header are allowed. The default is no page. `ExecStart` needs the full path of Node: `which node` tells it.
 
 Start it:
 
@@ -85,26 +90,38 @@ sudo systemctl enable --now mn2-relay
 
 ### Apache
 
-Replace `relay.example.org` and the paths with your own. In the virtual host for port 443:
+The game's page asks for the relay beside itself: a page at `https://www.example.org/bevy/marenox/play/` opens `wss://www.example.org/bevy/marenox/relay`
+(`relayUrl` in `web/wire.js`). Save this as `/etc/apache2/conf-available/mare-nox-relay.conf` and put
+`IncludeOptional conf-available/mare-nox-relay.conf` into each virtual host for port 443 that serves the page:
 
 ```apache
-ProxyPreserveHost On
-ProxyPass        /mn2/relay/health http://127.0.0.1:8765/health
-ProxyPassReverse /mn2/relay/health http://127.0.0.1:8765/health
-ProxyPass        /mn2/relay/ ws://127.0.0.1:8765/ retry=0 timeout=60
-ProxyPassReverse /mn2/relay/ ws://127.0.0.1:8765/
-RequestHeader    unset X-Forwarded-For
-ProxyAddHeaders  On
+ProxyPass        /bevy/marenox/relay/health http://127.0.0.1:8765/health retry=0
+ProxyPassReverse /bevy/marenox/relay/health http://127.0.0.1:8765/health
+ProxyPass        /bevy/marenox/relay ws://127.0.0.1:8765/ retry=0 timeout=60
+<Location /bevy/marenox/relay>
+    RequestHeader unset X-Forwarded-For
+</Location>
 ```
 
 The `RequestHeader unset` line drops any address a visitor sends. Apache then adds the real one, which the relay reads as the last entry.
+The health line comes first, since Apache takes the first `ProxyPass` that fits. Then `sudo apache2ctl configtest && sudo systemctl reload apache2`.
 
-Check it: `curl -s https://relay.example.org/mn2/relay/health` should print JSON with `"ok":true`.
+With the prefork module each open line holds one Apache process for as long as the war lasts, so two for a war.
+
+### Check it
+
+```sh
+curl -s https://www.example.org/bevy/marenox/relay/health             # JSON with "ok":true
+python web/build.py
+node web/live-relay.mjs wss://www.example.org/bevy/marenox/relay 300  # two real engines play 30 seconds through it
+node web/live-relay.mjs wss://www.example.org/bevy/marenox/relay 60 https://not.example   # must fail: another page's origin
+```
 
 ## Update
 
+Copy the files again as above, then:
+
 ```sh
-cd /opt/mare-nox/src && sudo git pull
 sudo systemctl restart mn2-relay
 ```
 
