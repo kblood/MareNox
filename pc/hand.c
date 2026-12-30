@@ -78,6 +78,7 @@ static int hold_on;                      /* the mission must be held (hand_hold)
 int drag_on, drag_x0, drag_y0, drag_x1, drag_y1;
 int want_end;
 int speed = 1;
+int hand_speed_top = 4;                  /* the fastest the + key goes: 4 alone; a war for two sets 2 (game.c) */
 
 /* ---- the hand's own state ---- */
 static Item items[NOX_NKINDS];
@@ -1050,7 +1051,7 @@ static void pause_toggle(void)
 static void speed_up(void)
 {
     if (speed == 0) { pause_toggle(); return; }
-    if (speed < 4) speed *= 2;
+    if (speed < hand_speed_top) speed *= 2;
     order_speed();
     msg_number(W_SPEED, speed);
 }

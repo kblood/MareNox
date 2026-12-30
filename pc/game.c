@@ -10,6 +10,9 @@
 #include "../core/mission.h"              /* the NOX_MC_* conditions of a mission (the rules bytes) */
 #include "../core/maps/maps.h"            /* map_open .. map_poor: the eight free maps */
 #include "../net/net.h"                   /* the engine of a war (docs/MULTIPLAYER.md): alone here, with one seat and lead 0 */
+#ifdef PC_MEET
+#include "meet.h"                       /* a war for two over the wire (Windows, Linux; the head program for now) */
+#endif
 
 #ifndef PC_NET_SUMS
 #define PC_NET_SUMS 10                    /* steps between two checksums: 10 here, 50 on DOS (dos/build.py) */
@@ -365,6 +368,34 @@ static void wc_keep(void *who, const nox_u8 *r, nox_u16 n) { (void)who; (void)r;
 static void wc_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) { (void)who; (void)news; (void)seat; (void)value; }
 static void wc_done(void *who, nox_u8 seat, const struct link_order *o, nox_u8 answer) { (void)who; hand_order_done(seat, o, answer); }
 static struct net_war g_war = {wc_start, wc_order, wc_tick, wc_sum, wc_over, wc_lost, wc_computer, wc_send, wc_keep, wc_tell, wc_done};
+
+#ifdef PC_MEET
+/* a war for two: the same core calls; the start comes from the relay's message (the same way web/glue.c starts it), and the sends, the
+ * journal and the news go to meet.c (the line). */
+static nox_u8 tog_me_slot, tog_bad;
+static void wc_start_together(void *who, const struct net_start *s)
+{
+    static const nox_u8 main_of[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
+    nox_u8 code;
+    (void)who;
+    if (s->war != NET_WAR_DUEL || s->map > 7 || s->side[0] > 2 || s->side[1] > 2) {
+        tog_bad = 1;
+        return;
+    }
+    code = nox_start(MAPS[s->map], s->side[0], s->side[1], s->front, s->seed);
+    if (code) {
+        tog_bad = 1;
+        return;
+    }
+    /* as the alone war does: slot 0 in the north-west at 3, 3; slot 1 in the south-east at 26, 27 */
+    nox_put_bld(main_of[s->side[0]], 3, 3);
+    nox_put_bld(main_of[s->side[1]], 26, 27);
+    tog_me_slot = s->slot[net_me(&g_net)];
+    me = tog_me_slot;
+}
+static const struct net_war g_war_tog = {wc_start_together, wc_order, wc_tick, wc_sum, wc_over, wc_lost, wc_computer, meet_send, meet_keep,
+                                         meet_tell, wc_done};
+#endif
 
 /* the orders of hand.c go to the engine (pc.h): 1 when taken into the next bundle */
 nox_u8 game_order(const struct link_order *o) { return net_order(&g_net, o); }
@@ -780,6 +811,80 @@ static void war_kept(int idx, int res, int watch)
         save_game();
     }
 }
+
+#ifdef PC_MEET
+/* a war for two (docs/MULTIPLAYER.md, step 0.3.0): the room, then the war. Steps are due by meet.c's clock; each step that ran goes through
+ * here (the core's events, the sums, the end). The picture stays as the alone war draws it; no new screen yet. */
+static Fight tog_f;
+static int tog_ended, tog_res, tog_started;
+static net_u32 tog_end_at;
+
+static void together_ran(void)
+{
+    u32 now = plat_ms();
+    net_u32 k;
+    if (net_paused(&g_net)) return;
+    if (war_tick(&tog_f, -1, now, &tog_res, &tog_end_at)) tog_ended = 1;
+    k = net_steps(&g_net) - 1;
+    meet_trace_sum(k, (net_u32)nox_checksum32());
+}
+
+static int together(void)
+{
+    static const char *no_room = "The relay could not be reached.";
+    int speed_top = hand_speed_top;
+    tog_ended = tog_started = tog_bad = 0;
+    memset(&g_net, 0, sizeof g_net);
+    hand_speed_top = 2;                  /* double speed is the most a war for two runs (the engine's pace) */
+    if (!meet_open(&g_net, &g_war_tog)) {
+        printf("OVER %s\n", meet_reason()[0] ? meet_reason() : no_room);
+        fflush(stdout);
+        hand_speed_top = speed_top;
+        return WAR_NONE;
+    }
+    for (;;) {
+        plat_frame();
+        if (!tog_started && meet_state() == MEET_WAR && !tog_bad) {
+            tog_started = 1;
+            in_war = 1;
+            tog_f.idx = -1, tog_f.side = g_side[me], tog_f.map = 0, tog_f.battle = 0, tog_f.wait = 0, tog_f.made = 0, tog_f.lost = 0;
+            tog_f.me = me;
+            war_begin(&tog_f, 0);
+            ours_begin();
+            if (b_kind[(int)me * NOX_BPS] != NOX_NONE) view_look(b_x[(int)me * NOX_BPS], b_y[(int)me * NOX_BPS]);
+            tune_now(side_tune(tog_f.side, "calm"));
+        }
+        if (in.quit) break;
+        if (tog_bad) {
+            meet_stop();
+            printf("OVER the war could not start\n");
+            fflush(stdout);
+            break;
+        }
+        if (meet_state() == MEET_OVER) {
+            printf("OVER %s\n", meet_reason());
+            fflush(stdout);
+            break;
+        }
+        meet_frame(together_ran);
+        if (tog_ended) {
+            printf("END %lu\n", (unsigned long)net_steps(&g_net));
+            fflush(stdout);
+            meet_stop();
+            break;
+        }
+        if (tog_started) {
+            hand_frame();
+            view_draw(0);
+            hand_draw();
+        }
+    }
+    in_war = 0;
+    hand_speed_top = speed_top;
+    if (meet_state() != MEET_OVER) meet_stop();
+    return tog_ended ? WAR_WON : WAR_QUIT;
+}
+#endif
 
 /* One war: a mission (idx >= 0), a free war (sides, map, seed), or the war of a save (place >= 0; the other numbers are not used).
  * Returns WAR_WON, WAR_LOST, WAR_QUIT, or WAR_NONE when the save was refused. */
@@ -1222,6 +1327,12 @@ static void title(void)
 
 void game_run(void)
 {
+#ifdef PC_MEET
+    if (meet_wanted()) {                 /* the head's war for two: no title, the room and the war (pc/head.c) */
+        together();
+        return;
+    }
+#endif
     backdrop();
     tune_now("title");
     title();

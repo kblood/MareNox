@@ -122,6 +122,7 @@ extern int sel_bld, placing, aiming;      /* a building's number, a kind to plac
 extern int drag_on, drag_x0, drag_y0, drag_x1, drag_y1;    /* the box being pulled, in dots of the screen */
 extern int want_end;                      /* the player gives up */
 extern int speed;                         /* 0 stands still, 1, 2 or 4 */
+extern int hand_speed_top;                /* the fastest speed the + key gives: 4 alone, 2 in a war for two (game.c) */
 /* Every order of the game leaves hand.c by order_give and nowhere else (docs/MULTIPLAYER.md): the engine takes it into the
  * next bundle, the core carries it out at the next step, and the answer comes to hand_order_done. 1: taken; 0: refused now. */
 nox_u8 order_give(const struct link_order *o);

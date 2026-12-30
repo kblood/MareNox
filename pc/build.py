@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Builds the PC version.
-  python pc/build.py head            pc/built/head(.exe): the whole game without a window; plays a script (pc/head.c)
+  python pc/build.py head            pc/built/head(.exe): the whole game without a window; plays a script (pc/head.c). It has the
+                                     war for two (pc/meet.c, the line of this system: make and join, pc/head.c) with PC_MEET
   python pc/build.py test NAME       pc/built/test-NAME(.exe): pc/test/NAME.c with base.c, head.c, the core and the files its first line names:
                                      /* with: view.c quiet */     quiet: pc/test/quiet.c, a sound that makes none
   python pc/build.py sdl             pc/built/marenox(.exe): the program with a window (pc/sdl.c, SDL2), for this machine.
@@ -298,11 +299,21 @@ def wire_tests():
           links=WIRE_LINKS, exe=folder / ("wire_war" + WIRE_EXE))
 
 
+def rules_header():
+    """pc/gen/rules.h: NOX_RULES, the fingerprint of the rules (tools/rules_print.py), that meet.c sends in its hello"""
+    gen = HERE / "gen"
+    gen.mkdir(parents=True, exist_ok=True)
+    subprocess.run([sys.executable, str(ROOT / "tools" / "rules_print.py"), "--header", str(gen / "rules.h")], check=True)
+
+
 def main(argv):
     if argv[:1] != ["wire"]:                # the wire's tests need no words (words.py reads TOML: Python 3.11 or later)
         subprocess.run([sys.executable, str(HERE / "words.py")], check=True)
     if argv[:1] == ["head"]:
-        build("head", CORE + NET + GAME + [HERE / "head.c"])
+        # the war for two: the line of this system (wire.c and its part) and meet.c, with PC_MEET; the tests of the line are in wire
+        rules_header()
+        build("head", CORE + NET + GAME + WIRE_BASE + [WIRE_LINE, HERE / "meet.c", HERE / "head.c"], flags=["-DPC_MEET"] + WIRE_FLAGS,
+              links=WIRE_LINKS)
     elif argv[:1] == ["test"] and len(argv) == 2:
         src = HERE / "test" / f"{argv[1]}.c"
         m = re.match(r"/\* with: (.*?) \*/", src.read_text(encoding="utf-8"))

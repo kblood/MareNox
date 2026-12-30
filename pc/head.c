@@ -1,4 +1,9 @@
 /* The platform without a window: a script plays, pictures go to files. Usage: <program> <script>
+ *   <program> make URL <script>          a war for two over the relay at URL (ws:// to 127.0.0.1 only, for tests; wss:// else): this
+ *   <program> join URL CODE <script>     program makes the room or joins it, both are sides of a duel; no title, no menu. The clock is the
+ *                                        real one then (a picture is 20 ms, as a war over the wire needs). Only built with PC_MEET.
+ *   until war                            waits until the war is on (the room has begun it)
+ *   show                                 prints the houses (finished) and units of our slot, and our sand: "SHOW houses N units M sand S"
  *   wait N            N pictures (20 ms each)
  *   move X Y          the pointer jumps there
  *   down | up         the left button        rdown | rup   the right one
@@ -44,6 +49,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include "pc.h"
+#ifdef PC_MEET
+#include "meet.h"                         /* a war for two (make, join): the line and the clock */
+#include "wire.h"                         /* wire_wait: a picture waits for the line, so a war over the wire is not held up */
+#endif
 /* the one a fighter was told to attack (the check of click sight); core/nox_int.h says the same */
 extern nox_u8 u_prey[NOX_UNITS];
 
@@ -124,10 +133,24 @@ static int key_of(const char *s)
     return 0;
 }
 
+static int real_clock;                    /* a war for two: the clock is the real one (meet_clock), not 20 ms a picture */
+
 int plat_start(int argc, char **argv)
 {
-    if (argc < 2 || !(script = fopen(argv[1], "r"))) {
-        printf("usage: %s <script>; see pc/head.c\n", argv[0]);
+    const char *file = argc >= 2 ? argv[1] : 0;
+#ifdef PC_MEET
+    if (argc >= 4 && !strcmp(argv[1], "make")) {
+        meet_want(NET_MAKE, argv[2], 0);
+        real_clock = 1;
+        file = argv[3];
+    } else if (argc >= 5 && !strcmp(argv[1], "join")) {
+        meet_want(NET_JOIN, argv[2], argv[3]);
+        real_clock = 1;
+        file = argv[4];
+    }
+#endif
+    if (!file || !(script = fopen(file, "r"))) {
+        printf("usage: %s <script>, or %s make URL <script>, or %s join URL CODE <script>; see pc/head.c\n", argv[0], argv[0], argv[0]);
         return 1;
     }
     in.x = 160, in.y = 100;
@@ -142,7 +165,13 @@ void plat_end(void)
 }
 
 void plat_palette(const u8 *rgb, int first, int n) { memcpy(pal + 3 * first, rgb, (size_t)(3 * n)); }
-u32 plat_ms(void) { return ms; }
+u32 plat_ms(void)
+{
+#ifdef PC_MEET
+    if (real_clock) return meet_clock();
+#endif
+    return ms;
+}
 void plat_sound(int on) { (void)on; }
 void plat_alert(const char *text) { printf("%s\n", text); }
 static int full_flag;                     /* no window: the setting is kept, nothing is shown */
@@ -254,6 +283,7 @@ static int holds(const char *c)
 {
     int n = 0, k = 0, b, u, i, cnt = 0, x, y, lo;
     if (sscanf(c, "time %d", &n) == 1) return nox_ticks() >= 10 * n;
+    if (!strcmp(c, "war")) return game_in_war();
     if (sscanf(c, "helium %d", &n) == 1) return g_he4[me] / 4 >= n;
     if (sscanf(c, "sand %d", &n) == 1) return g_sand[me] >= n;
     if (sscanf(c, "near %d %d %d,%d", &n, &k, &x, &y) == 4) {   /* one of ours of kind k within n tiles of x,y */
@@ -331,6 +361,9 @@ void plat_frame(void)
     char line[400], w[5][256], c[120];
     int i, n, k, t, moved;
     ms += 20;
+#ifdef PC_MEET
+    if (real_clock) wire_wait(20);      /* a picture is 20 ms of the real clock; a message from the line ends the wait early */
+#endif
     snd_mix(s, RATE / 50);
     if (wav_left) {
         for (i = 0; i < RATE / 50; i++) fputc(s[i] & 255, wav), fputc(s[i] >> 8 & 255, wav);
@@ -506,6 +539,14 @@ void plat_frame(void)
         }
         if (!strcmp(w[0], "check") && n > 2 && !strcmp(w[1], "says")) {    /* a message on the map has this word in it */
             if (!hand_says(w[2])) { printf("the script says: %s", line); exit(1); }
+            continue;
+        }
+        if (!strcmp(w[0], "show")) {         /* our houses (finished), our units and sand: for the tests of a war for two */
+            int houses = 0, units = 0, bi, ui;
+            for (bi = (int)me * NOX_BPS; bi < (int)me * NOX_BPS + NOX_BPS; bi++) if (b_kind[bi] != NOX_NONE && !b_left[bi]) houses++;
+            for (ui = (int)me * NOX_UPS; ui < (int)me * NOX_UPS + NOX_UPS; ui++) if (u_kind[ui] != NOX_NONE) units++;
+            printf("SHOW houses %d units %d sand %d\n", houses, units, (int)g_sand[me]);
+            fflush(stdout);
             continue;
         }
         if (!strcmp(w[0], "quit")) break;

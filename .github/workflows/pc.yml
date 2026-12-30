@@ -71,6 +71,11 @@ jobs:
           python3 pc/test/play.py
           git diff --exit-code -- pc/test/
           python3 pc/test/play.py run
+      - name: Two at the war - two head programs through the relay on this machine (pc/test/two.mjs, under a minute)
+        run: |
+          set -eu
+          python3 pc/build.py head
+          node pc/test/two.mjs
       - name: The window - a script under Xvfb (pointer, a click, keys), the picture at the end and at exit
         run: |
           set -eu
