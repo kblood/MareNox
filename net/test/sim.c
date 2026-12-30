@@ -23,6 +23,7 @@
 #define FP 0x4E4F5831u
 #define TARGET 300u             /* steps both engines must reach in a war */
 #define LIMIT 1200000u          /* 20 minutes of virtual time */
+#define LOGN 128                /* sums logged for one engine */
 
 static net_u32 rs = 2463534242u;
 
@@ -123,6 +124,8 @@ struct scn {
     net_u32 orders;                    /* per 100000 ms: chance that an engine gives an order */
     net_u32 pace, sums, skew, target;
     int film, capture;
+    net_u32 kill0_at;                  /* seat 0's process dies (its line breaks) when its steps reach this: 0 never */
+    int step_orders;                   /* orders by step, not by time: an engine gives its order for step s just before net_step(s) */
 };
 
 struct relay {
@@ -145,6 +148,11 @@ struct eng {
     int started, lost, stopped, recorded, waiting, welcomed, bad, not_same, refused, room_over, computers;
     int closed_seen[2], ready_seen[2], here_seen[2], recording;
     int orders_ok;
+    int live;                          /* 0: a fresh process still replaying its journal: it gives no orders */
+    int ord_for;                       /* step_orders: the step (+1) whose order is given already */
+    int nlog;                          /* sums logged: the step, the sum, the orders carried out so far */
+    net_u32 lg_step[LOGN], lg_sum[LOGN], lg_applied[LOGN];
+    net_u32 comp_step;                 /* the step at which the computer took a slot (+1); 0: not yet */
     net_u32 due, wait_at, fw, applied, state_t, stall, longest, waited, lead_sum, lead_n;
     nox_u8 code[6], secret[16];
     nox_u8 *rec;
@@ -494,6 +502,12 @@ static void cb_tick(void *who) {
 
 static net_u32 cb_sum(void *who) {
     struct eng *e = who;
+    if (e->nlog < LOGN) {
+        e->lg_step[e->nlog] = net_steps(&e->n);
+        e->lg_sum[e->nlog] = e->fw;
+        e->lg_applied[e->nlog] = e->applied;
+        e->nlog++;
+    }
     return e->fw;
 }
 
@@ -509,6 +523,7 @@ static void cb_lost(void *who, nox_u8 slot) {
 
 static void cb_computer(void *who, nox_u8 slot, nox_u8 level) {
     struct eng *e = who;
+    if (!e->comp_step) e->comp_step = net_steps(&e->n) + 1;
     e->computers++;
     e->fw = mix(e->fw, 0xC0u + slot * 4 + level);
 }
@@ -549,6 +564,7 @@ static void cb_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) {
     case NET_NEWS_READY: if (seat < 2) e->ready_seen[seat] = value; break;
     case NET_NEWS_CLOSED: if (seat < 2) e->closed_seen[seat] = 1; break;
     case NET_NEWS_ROOM_OVER: e->room_over = 1; break;
+    case NET_NEWS_CAUGHT_UP: e->live = 1; break;
     case NET_NEWS_NOT_SAME: e->not_same = 1; break;
     case NET_NEWS_BAD_MESSAGE: e->bad++; break;
     default: break;
@@ -566,6 +582,7 @@ static struct eng *new_eng(struct world *w, int ci) {
     if (!e) die("out of memory");
     e->w = w;
     e->conn = ci;
+    e->live = 1;
     e->ops.start = cb_start;
     e->ops.order = cb_order;
     e->ops.tick = cb_tick;
@@ -648,6 +665,20 @@ static void engine_tick(struct world *w, struct eng *e) {
     net_u32 sp;
     int r;
     if (e->started && !e->lost && !e->stopped && t >= e->due) {
+        if (w->sc.step_orders && e->live && e->ord_for != (int)net_steps(&e->n) + 1) {
+            /* the order of this step, the same whatever the time: given once, just before the step is run */
+            struct link_order o;
+            net_u32 s = net_steps(&e->n);
+            int seat = e == w->e[0] ? 0 : 1;
+            memset(&o, 0, sizeof o);
+            o.code = LINK_MOVE;
+            o.mask[0] = (nox_u8)(((s * 7 + seat) % 255) + 1);
+            o.mask[1] = (nox_u8)(s % 255);
+            o.x = (nox_u8)(1 + s % 29);
+            o.y = (nox_u8)(1 + (s * 7 + 3) % 29);
+            e->ord_for = (int)s + 1;
+            if (net_order(&e->n, &o)) e->orders_ok++;
+        }
         r = net_step(&e->n, t);
         if (r == NET_RAN) {
             if (e->waiting) {
@@ -716,6 +747,7 @@ static void return_seat(struct world *w, int s) {
     if (w->sc.fresh & (1u << s)) {
         e = new_eng(w, ci);
         e->recording = 0;
+        e->live = 0;                      /* a fresh process: no orders until its journal is run */
         w->e[s] = e;
     } else {
         e = old;
@@ -799,12 +831,17 @@ static void scenario(struct world *w) {
         break_seat(w, 0);
         w->back_at[0] = w->t + w->sc.back_after;
     }
+    if (w->sc.kill0_at && !w->broke[0] && e0->started && !e0->lost && net_steps(&e0->n) >= w->sc.kill0_at) {
+        /* seat 0's process dies: its line breaks, it is not run again; the same process is not used after the return */
+        break_seat(w, 0);
+        w->back_at[0] = w->t + w->sc.back_after;
+    }
     if (w->sc.close && !w->closed_ordered && w->broke[1] && !e0->lost && e0->started) {
         if (e0->closed_seen[1]) {
             struct link_order o;
             memset(&o, 0, sizeof o);
             o.code = LINK_COMPUTER;
-            o.what = 1;                       /* the slot of seat 1 */
+            o.what = e0->n.start.slot[1];     /* the slot of seat 1 (the start draw may have turned the slots round) */
             o.kind = 1;                       /* the computer's level */
             if (net_order(&e0->n, &o)) w->closed_ordered = 1;
         } else if (w->t % 500 == 0) {
@@ -1214,6 +1251,7 @@ static int mode_film(void) {
 
 #include "rules.inc"
 #include "modes.inc"
+#include "resume.inc"
 
 int main(int argc, char **argv) {
     const char *mode = argc > 1 ? argv[1] : "wars";
@@ -1227,6 +1265,11 @@ int main(int argc, char **argv) {
     else if (strcmp(mode, "rules") == 0) ok = mode_rules();
     else if (strcmp(mode, "long") == 0) ok = mode_long();
     else if (strcmp(mode, "alone") == 0) ok = mode_alone();
+    else if (strcmp(mode, "resume") == 0) ok = mode_resume();
+    else if (strcmp(mode, "resend") == 0) ok = mode_resend();
+    else if (strcmp(mode, "wrong") == 0) ok = mode_wrong();
+    else if (strcmp(mode, "filmclose") == 0) ok = mode_filmclose();
+    else if (strcmp(mode, "journal") == 0) ok = mode_journal(count ? count : 200000);
     else if (strcmp(mode, "size") == 0) printf("sizeof(struct net) = %lu\n", (unsigned long)sizeof(struct net));
     else { fprintf(stderr, "sim: unknown mode %s\n", mode); return 3; }
     return ok ? 0 : 1;
