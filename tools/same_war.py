@@ -86,12 +86,13 @@ def export_release(dest):
 
 
 def build_head(tree):
-    """the headless program of this tree, with NOX_DUMP; its data file is made by the tree's own pack.py"""
+    """the headless program of this tree, with NOX_DUMP and NOX_WAY_OLD (core/way.c: the way fields keep the release's order, so a
+    free war is the release's war too; a mission is the same without it); its data file is made by the tree's own pack.py"""
     subprocess.run([sys.executable, str(tree / "pc" / "words.py")], check=True, stdout=subprocess.DEVNULL)
     subprocess.run([sys.executable, str(tree / "pc" / "pack.py")], check=True, stdout=subprocess.DEVNULL)
     bld = load(tree / "pc" / "build.py", "same_build_" + hashlib.sha1(str(tree).encode()).hexdigest()[:8])
     exe = tree / "pc" / "built" / ("head-dump.exe" if os.name == "nt" else "head-dump")
-    bld.build("head-dump", bld.CORE + bld.GAME + [bld.HERE / "head.c"], flags=["-DNOX_DUMP"], exe=exe)
+    bld.build("head-dump", bld.CORE + bld.GAME + [bld.HERE / "head.c"], flags=["-DNOX_DUMP", "-DNOX_WAY_OLD"], exe=exe)
     return exe
 
 
