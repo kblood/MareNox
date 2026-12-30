@@ -26,6 +26,11 @@ void plat_palette(const u8 *rgb, int first, int n)
     (void)n;
 }
 
+void plat_sound(int on)               /* the story locks the sound while it changes it: no sound here */
+{
+    (void)on;
+}
+
 void snd_tune(const char *name)
 {
     (void)name;

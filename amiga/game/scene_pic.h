@@ -59,6 +59,11 @@ void sp_palette(const struct sp_fx *fx);
 /* Overlays: restore the last frame's (before the base is drawn), then the stars, then the parts and the faces. */
 void sp_ov_restore(void);
 
+/* The last overlay (a face) gets a new frame of the same size at the same place, drawn over the old one row by row: no
+   background is put back first. planes are the four planes of the frame (wb bytes a row, h rows); an opaque image only.
+   1 when it is drawn; 0 when it cannot be (nothing is drawn, the caller draws the full way). */
+int sp_face_swap(int x, int y, int wb, int h, const nox_u8 *planes);
+
 /* An image of planes at screen point x, y (its ground is saved): wb bytes a row, h rows, the planes 0 to 3 one after the
    other, the mask before them (0: all of it is drawn). It is cut at the picture's edges. */
 void sp_image(int x, int y, int wb, int h, const nox_u8 *mask, const nox_u8 *planes);

@@ -381,7 +381,11 @@ Version 0.2.0 on 30 December 2026, on the same two machines, from a cold start e
   its time, camera and speed. Building, a drag box, Ctrl+1 and 1, and orders to the group work.
 - Found there and mended: a free war after a mission showed the mission's clock (`nox_start` left `g_limit`), and the free-war menu
   let a side fight itself, which `nox_start` refuses.
-- Known: on the A500 a speaking face flickers for a moment, as `sp_image` paints it plane by plane on the picture in sight.
+- Changed, not yet seen on a real A500 or in an emulator: on the A500 a speaking face flickered, as `sp_image` painted it plane by
+  plane after the background was put back on the picture in sight. Now a face whose frame alone changes is copied over its old frame
+  row by row (`sp_face_swap` in `scene_pic.c`), with no background put back; `face_test.c` (run by `amiga/test-scene/run.py`) checks
+  that at most one row is ever neither frame. On the 68000 the copy is estimated at about three lines a row (not measured), so near the bottom of a face a seam
+  of old rows may still show for one frame.
 
 ## The play test (`amiga/test-play/`, `amiga/game/play.h`, disk `play-test.adf`)
 The war is played through the screen with the mouse and keys only, as a player does: the title's Free war, Mandate against

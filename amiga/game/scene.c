@@ -621,6 +621,7 @@ struct item {
 static struct item items[2][MAX_PARTS + 1];      /* this frame's and the last one's */
 static int n_items[2], items_now, items_old_ok;
 
+static int face_at[2] = {-1, -1};     /* the face's place in this frame's list and the last one's (-1: none) */
 static int stars_on;                  /* 1 when the last frame has stars */
 static int waited;                    /* 1 when a frame had to wait for a disk read: the scene's clock leaves that out */
 
@@ -633,6 +634,34 @@ static void add_item(int x, int y, int wb, int h, const nox_u8 *mask, const nox_
     t->h = (short)h;
     t->mask = mask;
     t->planes = planes;
+}
+
+/* whether two overlays of a list overlap (wb in bytes, dots in x) */
+static int overlap(const struct item *a, const struct item *b)
+{
+    return a->x < b->x + 8 * b->wb && b->x < a->x + 8 * a->wb && a->y < b->y + b->h && b->y < a->y + a->h;
+}
+
+/* The face's frame alone changed (the same face, at the same place, opaque, no part over it): the new frame is copied over the
+   old one, without the background being put back. 0 when that is not so: the frame is then drawn the full way. */
+static int face_copy(const struct sp_view *v)
+{
+    const struct item *now = items[items_now], *old = items[!items_now], *f;
+    int k, fi = face_at[items_now], n = n_items[items_now];
+    if (!items_old_ok || fi < 0 || face_at[!items_now] != fi || n != n_items[!items_now] || !sp_same(v))
+        return 0;
+    f = &now[fi];
+    if (f->mask || old[fi].mask || f->x != old[fi].x || f->y != old[fi].y || f->wb != old[fi].wb || f->h != old[fi].h
+        || f->planes == old[fi].planes)
+        return 0;
+    for (k = 0; k < n; k++) {
+        if (k == fi)
+            continue;
+        if (now[k].x != old[k].x || now[k].y != old[k].y || now[k].planes != old[k].planes || now[k].mask != old[k].mask
+            || overlap(&now[k], f))
+            return 0;
+    }
+    return sp_face_swap(f->x, f->y, f->wb, f->h, f->planes);
 }
 
 static int items_same(void)
@@ -702,6 +731,7 @@ static void list_face(const struct scn_state *s, unsigned long T, int dx, int dy
     if (buf < 0)
         return;
     face_now = buf;
+    face_at[items_now] = n_items[items_now];
     add_item((s->face[1] == 0 ? 16 : 240) + dx, FACE_Y + dy, 8, 64, 0, face_mem[buf] + idx * FACE_FRAME);
 }
 
@@ -779,12 +809,14 @@ static void draw(void)
 
     items_now = !items_now;
     n_items[items_now] = 0;
+    face_at[items_now] = -1;
     list_parts(&s, R.T, f.dx, f.dy);
     if (s.face)
         list_face(&s, R.T, f.dx, f.dy);
     twinkles = s.stars && s.stars[1] > 0;
     MARK(0);
-    if (twinkles || stars_on || !items_same() || !sp_same(&v)) {
+    /* a face's new frame alone is copied in place; the copy starts with the beam near the top (ui_frame waited for it) */
+    if (twinkles || stars_on || (!items_same() && !face_copy(&v)) || !sp_same(&v)) {
         sp_ov_restore();
         sp_show(&v);
         MARK(1);
