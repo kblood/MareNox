@@ -1,4 +1,4 @@
-MARE NOX 0.2.1 - DOS
+MARE NOX 0.3.0 - DOS
 ====================
 
 ENGLISH

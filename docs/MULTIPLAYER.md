@@ -342,14 +342,41 @@ from `pc/` too, so every commit of lane E must also pass the DOS build.
 A and B first, together, with `link.h` and `net.h` agreed on the first day. C can start at once; it needs only the message table. D and E begin with orders one way out, which needs only A; the wire needs B, and E takes its menu from D. F can
 start at once. G waits until D and E work.
 
+## What is built now
+
+*Measured on 2026-12-30 by the `two` job of `web.yml` (GitHub: Chromium, Firefox and WebKit; the relay on 127.0.0.1 in the same job).*
+
+- **The relay** (`relay/`): rooms by a six-letter code, the seats, the orders passed on, the room's end. Its limits (rooms made per hour,
+  open rooms and lines per address, wrong codes per minute, the seats and rooms at once) are set in `relay/limits.js`. Two versions meet
+  only by the fingerprint: an old page is refused with reason 3.
+- **The engine** (`net/net.c`): steps of 100 ms (50 ms at double speed), a checksum of the war at every step, orders one way out (0.3.0),
+  a seat that goes silent is closed after ten seconds, and a line that comes back is caught up at full speed.
+- **Two in the browser** (`web/`): the title's Together menu, the room page, the war for two, the wait line, pause, draw and give up, the
+  report of a war that stopped being the same. The guest page on a phone and the host on a desk both run the same war.
+
+Numbers from the run of 2026-12-30 (`web/two.mjs`, the report `two-report.txt` in the job's artifact):
+
+| What | Measured | Note |
+|---|---|---|
+| Lead between the two pages while they play | median 0 steps, largest 0 (shared war); largest 1 in the duel of an earlier run | counted in steps of the war, sampled while both play |
+| Sums of both pages at the same step | 36, 42 and 24 steps compared, 0 different | every 50th step, duel and the shared war, before and after a cut |
+| Steps a second, a page in a tab | 20.0 over 20 to 30 s in Chromium, Firefox and WebKit | **the tab was not hidden** (visibility stayed "visible"): a hidden page is not measured yet |
+| Bytes a second on the host's line | 175 out, 391 in (90 s) | the guest's line 15916 out and 35410 in in total |
+| Actions in the run | 870 (builds 180, makes 94, orders 57, keys 126), 0 missed | |
+| Time of the run | 341 s for the whole test | inside the job's limit of 12 minutes |
+
+**Not measured yet:** a hidden tab that really is hidden; delay and loss between two real machines (the relay here is on loopback);
+the relay through Apache and TLS; a war that runs for hours.
+
 ## Steps to the player
 
 1. **0.3.0:** the core's faults mended, orders one way out, everything still alone. The player should see nothing but this: a click on the outermost ring does nothing, and a war that both lose
    at once is a draw. Proof: a new check in CI plays the old scripts with 0.2 and with this and compares the checksums; where they differ on purpose, it is written down why.
-2. **0.3.1:** two in the browser, one against one and one side shared, by code or link. Relay on our server.
-3. **0.3.2:** Windows and Linux in the same rooms. Coming back after falling out.
-4. **0.4:** missions for two, watching, wars looked at again.
-5. **0.5:** DOS and Amiga by cable; the C64 for two if there is room.
+2. **0.3.0 (the browser part):** two in the browser, one against one and one side shared, by code or link, measured in CI. Not yet on the web server: the page says it is not to be had until the relay runs there.
+3. **0.3.1:** the relay on our web server beside the game (the two lines in Apache), and the first real line between two machines measured.
+4. **0.3.2:** Windows and Linux in the same rooms. Coming back after falling out.
+5. **0.4:** missions for two, watching, wars looked at again.
+6. **0.5:** DOS and Amiga by cable; the C64 for two if there is room.
 
 ## How it is tested
 

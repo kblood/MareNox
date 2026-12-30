@@ -3,6 +3,44 @@
 The changelog is for players. Each release has its own section, named by its version (the release workflow takes the
 section as the notes of the GitHub release). See [docs/RELEASE.md](docs/RELEASE.md).
 
+## 0.3.0
+
+Two people can play one war in the browser, and the free war's corners are fairer.
+
+### Two in the browser (not yet on the web server)
+- **Together, in the title menu.** Make a room and send its link or its six-letter code to the other player, or join
+  with a code, or open a link. Nobody gives a name; the room only says "you" and "the other player".
+- **The room's page.** Both press I am ready, and the host starts the war. The host chooses the kind of war (against
+  each other, or side by side against the computer), the map and the sides; the relay draws the corners and the night.
+- **The war for two.** The orders of both players go to the same war at the same step, so both see the same war.
+  The top bar has the war menu, the speed (x1 and x2, set by the one who made the room), and Look here (a mark on
+  the other's map).
+- **Lines and waiting.** The game says when the other player is waiting, when the line is lost and comes back, and
+  when the other has paused, given up or offered a draw. If the other player is away for ten seconds, you may let the
+  computer take their side; the war goes on.
+- **Pause, draw, give up.** Pause stops the war for both. A draw needs both players. Give up ends the war at once
+  and the other side wins.
+- **The report.** When the two wars stop being the same, the page offers to save the war so far as a report
+  (NOXREP01.REP), to be played again.
+- **The relay** is to run on the web server beside the game. Until it is up, the page says that playing together is
+  not to be had just now, and the rest of the game works as before.
+
+### The free war's corners
+- **The north-west corner has a smaller edge in a free war.** Units from the north-west corner won more than half of
+  the computer wars between equal sides (about 56 in 100). In a free war the way the units find their path now turns its
+  order over in each side's own field: over all maps the north-west side wins about 50 in 100. On open ground it still
+  leans to one corner (about 58 in 100), and on the boulders to the other (about 40 in 100). The campaign missions keep
+  the old order, so their places are as they were.
+- **A war saved before this version** goes on with the old order, so it plays as it did.
+
+### Web
+- **The title menu fits a short phone** (360 by 640) without scrolling.
+- **A try to open the line gives up after eight seconds** and says so, instead of waiting for ever.
+- **A room link pasted into the open title page** joins its room, as a link that opens the page does.
+- **A draw offered while the war menu is open** shows at once, with Accept.
+- **The room page on a phone** fits its frame: the link box and its button stay inside it.
+- **The enemy click fix is 0.2.1's** (listed there); this version keeps it.
+
 ## 0.2.1
 
 One fault mended. The rules, the missions and the saves are those of 0.2.0.

@@ -21,6 +21,7 @@ export async function loadCore() {
   const e = instance.exports, mem = e.memory.buffer;
   const u8 = (name, n) => new Uint8Array(mem, e[name].value, n);
   const u16 = (name, n) => new Uint16Array(mem, e[name].value, n);
+  const u32 = (name, n) => new Uint32Array(mem, e[name].value, n);
   const [W, UPS, BPS, NUNITS, NBLDS, EVENTS, SUN_ROWS, SUN_LOOP, FS, LOADS, START_SAND, GLASS_CHG, DRIVER_CHG] = u16('web_size', 13);
   const U = 2 * UPS, B = 2 * BPS, T = W * W;
   const c = { W, UPS, BPS, U, B, T, NUNITS, NBLDS, SUN_ROWS, SUN_LOOP, FS, LOADS, START_SAND, GLASS_CHG, DRIVER_CHG, roster: ROSTER };
@@ -163,5 +164,91 @@ export async function loadCore() {
     }
     return out;
   };
+
+  // ---- together (web/glue.c, docs/MULTIPLAYER.md): a war with two people through net/ and the relay. The page moves whole messages:
+  // netMessage in, netOut out (after every call, the messages are taken away); the events of the engine come with netEvents.
+  const inBuf = u8('web_in', 16448), outBuf = u8('web_out', 65536);
+  const outUsed = u32('web_out_used', 1), outFull = u32('web_out_full', 1);
+  const codeBuf = u8('web_code', 6), secretBuf = u8('web_secret', 16), roomBuf = u8('web_room', 22);
+  c.checksum32 = () => e.nox_checksum32() >>> 0;      // the sum that goes with the bundles (all of the save's list)
+  c.fingerprint = () => e.web_fingerprint() >>> 0;    // the rules' print: the relay refuses another one
+  // netMeet({mode, code, secret, language, fingerprint, now}): NET.MAKE, NET.JOIN or NET.BACK; code: 6 letters (join, come back);
+  // secret: 16 bytes (come back). The hello goes into the outgoing messages.
+  c.netMeet = ({ mode, code = '', secret = null, language = 0, fingerprint = c.fingerprint(), now = 0 }) => {
+    for (let i = 0; i < 6; i++) codeBuf[i] = code.charCodeAt(i) || 0;
+    for (let i = 0; i < 16; i++) secretBuf[i] = (secret && secret[i]) || 0;
+    e.web_net_meet(mode, language ? 1 : 0, fingerprint >>> 0, now >>> 0);
+  };
+  // a message from the relay (a Uint8Array, type byte first); false when it is longer than the page can give the engine
+  c.netMessage = (bytes, now) => {
+    if (bytes.length > 16448) return false;
+    inBuf.set(bytes, 0);
+    e.web_net_message(bytes.length, now >>> 0);
+    return true;
+  };
+  // the messages the engine sent since the last call, as Uint8Arrays (copies); the buffer is emptied
+  c.netOut = () => {
+    const n = outUsed[0], out = [];
+    let p = 0;
+    while (p < n) {
+      const len = outBuf[p] | (outBuf[p + 1] << 8);
+      out.push(outBuf.slice(p + 2, p + 2 + len));
+      p += 2 + len;
+    }
+    outUsed[0] = 0;
+    return out;
+  };
+  c.netOutFull = () => outFull[0];                    // messages not kept since the war began (the events say so too)
+  c.netLineLost = (now) => e.web_net_line_lost(now >>> 0);
+  c.netReady = (yes) => e.web_net_ready(yes ? 1 : 0);
+  // netBegin({war, map, side0, side1, slot0, slot1, level}): seat 0 starts the war; the relay draws the seed and the places
+  c.netBegin = ({ war, map = 0, side0 = 0, side1 = 1, slot0 = 0, slot1 = 1, level = 1 }) =>
+    !!e.web_net_begin(war, map, side0, side1, slot0, slot1, level);
+  c.netLeave = () => e.web_net_leave();
+  c.netIdle = (now) => e.web_net_idle(now >>> 0);
+  c.netCloseSeat = (seat, now) => !!e.web_net_close(seat, now >>> 0);
+  // the room's code and this seat's secret, after the welcome: {code: 6 letters, secret: Uint8Array(16)}
+  c.netRoom = () => {
+    e.web_net_room();
+    let code = '';
+    for (let i = 0; i < 6; i++) code += String.fromCharCode(roomBuf[i]);
+    return { code, secret: roomBuf.slice(6, 22) };
+  };
+  c.netMe = () => e.web_net_me();
+  c.netMySlot = () => e.web_net_slot();
+  c.netBehind = () => e.web_net_behind_now();
+  c.netWaited = (now) => e.web_net_waited(now >>> 0);
+  c.netLeadNow = () => e.web_net_lead_now();
+  // the settings the war began with (from the start message): {war, map, side0, side1, level}; null before a war
+  c.netWar = () => (e.web_net_war_get(2) === 0 && e.web_net_war_get(3) === 0) ? null   // two sides of a war are never the same: 0 and 0 is none
+    : { war: e.web_net_war_get(0), map: e.web_net_war_get(1), side0: e.web_net_war_get(2), side1: e.web_net_war_get(3), level: e.web_net_war_get(4) };
+  // a letter of trial map n (0 to 7), i from 0 to 255: the map's ground as core/maps/README.md has it
+  c.mapLetter = (n, i) => e.web_map_letter(n, i);
+  // the report of the war so far (NOXREP01.REP, net/report.c): a copy of its bytes, or null when a record did not fit (1 MB)
+  const rep = u8('web_rep', 1048576), chosen = u8('web_chosen', 10);
+  c.report = () => {
+    const n = e.web_report();
+    return n ? rep.slice(0, n) : null;
+  };
+  // a report played again in a fresh core (tests and the page's check): reportLoad, then filmBegin with its length and the rules' print;
+  // filmStep gives 1 for a step run, 0 at its end, and filmBad then 1 (a sum is not ours) or 2 (the file is broken)
+  c.reportLoad = (bytes) => rep.set(bytes.subarray(0, 1048576), 0);
+  c.filmBegin = (n, fingerprint = c.fingerprint()) => !!e.web_film_begin(n, fingerprint >>> 0);
+  c.filmStep = () => !!e.web_film_step();
+  c.filmBad = () => e.web_film_bad();
+  // the units a seat has chosen (its own slot's mask, 5 bytes), as its last LINK_CHOSEN took: a copy
+  c.netChosen = (seat) => chosen.slice(5 * (seat ? 1 : 0), 5 * (seat ? 1 : 0) + 5);
   return c;
 }
+
+// The engine's answers and news (net/net.h): NET.RAN etc. are what netStep gives; the events have a type: EVENT.DONE (an order has had
+// its step), EVENT.NEWS (the engine's news, code = NEWS.*), EVENT.FULL (an outgoing message did not fit), EVENT.NOSTART (the war did not
+// start: value the core's code), EVENT.LONG (an incoming message was too long).
+export const NET = {
+  MAKE: 1, JOIN: 2, BACK: 3,
+  RAN: 1, WAITING: 0, STOPPED: 2,
+  WAR_DUEL: 0, WAR_SHARED: 1,
+  NEWS: { WELCOME: 1, REFUSED: 2, JOINED: 3, READY: 4, GONE: 5, BACK: 6, CLOSED: 7, ROOM_OVER: 8, STARTED: 9, PAUSE: 10, SPEED: 11,
+    GAVE_UP: 12, DRAW: 13, COMPUTER: 14, NOT_SAME: 15, BAD_MESSAGE: 16, CAUGHT_UP: 17 },
+  EVENT: { DONE: 1, NEWS: 2, FULL: 3, NOSTART: 4, LONG: 5 },
+};
