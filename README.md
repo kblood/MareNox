@@ -4,7 +4,7 @@ Mare Nox is a small real-time strategy game about a war for the Moon, with three
 shadow that never stops moving. One set of rules runs on the Commodore 64, the Amiga, DOS, Windows, Linux and the web.
 A web version is online at https://www.dionysus.dk/bevy/marenox/.
 
-The first release is [version 0.1.0](https://github.com/kblood/MareNox/releases/tag/v0.1.0). The version in progress is 0.2.0. Its player's notes are in [CHANGELOG.md](CHANGELOG.md), and the
+The newest release is on the [releases page](https://github.com/kblood/MareNox/releases/latest). The player's notes of each version are in [CHANGELOG.md](CHANGELOG.md), and the
 release procedure is in [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Versions
