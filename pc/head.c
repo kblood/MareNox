@@ -136,7 +136,9 @@ static int key_of(const char *s)
 /* the Together page's copy: the code goes to the clipboard of the program (sdl.c); here the test reads it from the line COPIED */
 void plat_copy(const char *utf8) { printf("COPIED %s\n", utf8); fflush(stdout); }
 
+#ifdef PC_MEET
 static int real_clock;                    /* a war for two: the clock is the real one (meet_clock), not 20 ms a picture */
+#endif
 
 int plat_start(int argc, char **argv)
 {
@@ -303,7 +305,9 @@ static int holds(const char *c)
     int n = 0, k = 0, b, u, i, cnt = 0, x, y, lo;
     if (sscanf(c, "time %d", &n) == 1) return nox_ticks() >= 10 * n;
     if (!strcmp(c, "war")) return game_in_war();
-    if (!strcmp(c, "waitbox")) return game_wait_box();
+#ifdef PC_MEET
+    if (!strcmp(c, "waitbox")) return game_wait_box();      /* the war for two's choice box (pc/game.c) */
+#endif
     if (sscanf(c, "helium %d", &n) == 1) return g_he4[me] / 4 >= n;
     if (sscanf(c, "sand %d", &n) == 1) return g_sand[me] >= n;
     if (sscanf(c, "near %d %d %d,%d", &n, &k, &x, &y) == 4) {   /* one of ours of kind k within n tiles of x,y */
@@ -340,9 +344,11 @@ static int holds(const char *c)
             if (u_kind[u] != NOX_NONE && nox_u_damage[u_kind[u]] && max_d(u_x[u], u_y[u], k, b) <= n) return 1;
         return 0;
     }
+#ifdef PC_MEET                      /* the room's waits: the war for two is in the program only with PC_MEET (head-dump is not) */
     if (!strcmp(c, "room seated")) return meet_seated();      /* the seat has the room's code (meet.c) */
     if (!strcmp(c, "room here")) return meet_here(1);         /* the other seat is in the room */
     if (!strcmp(c, "room both")) return meet_both_ready();    /* both seats are ready: the host may start */
+#endif
     if (!strcmp(c, "over")) return nox_winner() != NOX_NONE;
     if (!strcmp(c, "won")) {                /* a lost war ends the script at once: it cannot be won then */
         if (nox_winner() == NOX_NONE) return 0;
