@@ -499,7 +499,7 @@ static int place_check(int k, int x, int y, int *arg)
 {
     int r = build_reason(k, arg);
     if (r == RS_NONE) r = place_reason(k, x, y);
-    if (r == RS_NONE && wait_under(k, x, y)) r = RS_BUILDING;      /* a pale house is there already */
+    if (r == RS_NONE && wait_under(k, x, y)) r = RS_BLOCKED;     /* a pale house is there already: no room here */
     if (r == RS_NONE && !nox_can_build((nox_u8)k, (nox_u8)x, (nox_u8)y)) r = RS_CANT;
     return r;
 }
