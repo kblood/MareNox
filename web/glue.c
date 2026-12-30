@@ -316,6 +316,14 @@ static const struct net_war web_war_room = {
 
 /* the war starts from the start message, the same on every page: the map, the sides, the first row of the night (drawn by net/),
  * the two main buildings, and for a war with a computer (NET_WAR_SHARED: both seats on slot 0) the computer on slot 1 */
+/* the settings the war began with, for the page's words after the start: 0 kind (NET_WAR_*), 1 map, 2 side of slot 0, 3 side of slot 1,
+ * 4 the computer's level. web_net_war_get reads them; all 0 before a war */
+static nox_u8 web_start_info[5];
+
+nox_u8 web_net_war_get(nox_u8 i) { return i < 5 ? web_start_info[i] : 0; }
+/* a letter of a trial map (0 dust, s sand, d dark sand, r rock, b boulder, c crater rim, as core/maps/README.md), i from 0 to 255 */
+nox_u8 web_map_letter(nox_u8 n, nox_u8 i) { return WEB_MAPS[n & 7][i]; }
+
 static void wc_start_war(void *who, const struct net_start *s)
 {
     static const nox_u8 main_of[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
@@ -325,6 +333,11 @@ static void wc_start_war(void *who, const struct net_start *s)
         ev_put(WEB_EV_NOSTART, 0, 0, 0, 0, s->war);
         return;
     }
+    web_start_info[0] = s->war;
+    web_start_info[1] = s->map;
+    web_start_info[2] = s->side[0];
+    web_start_info[3] = s->side[1];
+    web_start_info[4] = s->level;
     web_take_map(s->map);
     code = nox_start(web_map, s->side[0], s->side[1], s->front, s->seed);
     if (code) {

@@ -219,6 +219,11 @@ export async function loadCore() {
   c.netBehind = () => e.web_net_behind_now();
   c.netWaited = (now) => e.web_net_waited(now >>> 0);
   c.netLeadNow = () => e.web_net_lead_now();
+  // the settings the war began with (from the start message): {war, map, side0, side1, level}; null before a war
+  c.netWar = () => (e.web_net_war_get(2) === 0 && e.web_net_war_get(3) === 0) ? null   // two sides of a war are never the same: 0 and 0 is none
+    : { war: e.web_net_war_get(0), map: e.web_net_war_get(1), side0: e.web_net_war_get(2), side1: e.web_net_war_get(3), level: e.web_net_war_get(4) };
+  // a letter of trial map n (0 to 7), i from 0 to 255: the map's ground as core/maps/README.md has it
+  c.mapLetter = (n, i) => e.web_map_letter(n, i);
   return c;
 }
 
