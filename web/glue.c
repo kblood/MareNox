@@ -285,3 +285,140 @@ nox_u8 web_net_paused(void) { return net_paused(&web_net); }
 void web_net_lead(nox_u8 n) { web_net.lead = n; }
 nox_u8 web_net_speed(void) { return net_speed(&web_net); }
 net_u32 web_net_steps(void) { return net_steps(&web_net); }
+
+/* ---- together: a war with two people through net/ and the relay (docs/MULTIPLAYER.md, step 0.3.1) ----
+ * The page writes what came from the relay into web_in and calls web_net_message. What the engine sends comes out of web_out:
+ * a length (2 bytes, low byte first) and the message, one after the other in web_out_used bytes; the page empties it after every
+ * call. A message that does not fit is not kept: web_out_full counts it and the page is told by an event (WEB_EV_FULL), so the
+ * line can be closed and come back instead of going on without a message. The war is started here, in C, from the start message,
+ * so that every page does the same thing (wc_start_war). */
+#include "built/rules.h"                  /* NOX_RULES: the fingerprint of the rules, made by tools/rules_print.py at the build */
+#define WEB_IN_MAX 16448                  /* a journal piece is 16 KB, and its head */
+#define WEB_OUT_MAX 65536
+#define WEB_EV_FULL 3                     /* an outgoing message did not fit: value its length */
+#define WEB_EV_NOSTART 4                  /* the war could not start: value the core's code, or the war kind */
+#define WEB_EV_LONG 5                     /* an incoming message is longer than web_in: value its length */
+nox_u8 web_in[WEB_IN_MAX];
+nox_u8 web_out[WEB_OUT_MAX];
+net_u32 web_out_used;                     /* bytes in web_out */
+net_u32 web_out_full;                     /* messages not kept because web_out was full */
+nox_u8 web_code[6];                       /* the room's code, written by the page before web_net_meet to join or come back */
+nox_u8 web_secret[16];                    /* the seat's secret, written by the page before web_net_meet to come back */
+nox_u8 web_room[22];                      /* the code (6) and this seat's secret (16) the relay gave, after web_net_room */
+
+net_u32 web_fingerprint(void) { return (net_u32)NOX_RULES; }
+
+static void wc_start_war(void *who, const struct net_start *s);
+static void wc_send_out(void *who, const nox_u8 *m, nox_u16 n);
+static const struct net_war web_war_room = {
+    wc_start_war, wc_order, wc_tick, wc_sum, wc_over, wc_lost, wc_computer, wc_send_out, wc_keep, wc_tell, wc_done
+};
+
+/* the war starts from the start message, the same on every page: the map, the sides, the first row of the night (drawn by net/),
+ * the two main buildings, and for a war with a computer (NET_WAR_SHARED: both seats on slot 0) the computer on slot 1 */
+static void wc_start_war(void *who, const struct net_start *s)
+{
+    static const nox_u8 main_of[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
+    nox_u8 code;
+    (void)who;
+    if ((s->war != NET_WAR_DUEL && s->war != NET_WAR_SHARED) || s->map > 7 || s->side[0] > 2 || s->side[1] > 2) {
+        ev_put(WEB_EV_NOSTART, 0, 0, 0, 0, s->war);
+        return;
+    }
+    web_take_map(s->map);
+    code = nox_start(web_map, s->side[0], s->side[1], s->front, s->seed);
+    if (code) {
+        ev_put(WEB_EV_NOSTART, 0, 0, 0, 0, code);
+        return;
+    }
+    nox_put_bld(main_of[s->side[0]], 3, 3);
+    nox_put_bld(main_of[s->side[1]], 26, 27);
+    if (s->war == NET_WAR_SHARED) {
+        nox_level(1, s->level);
+        nox_computer(1);
+    }
+}
+
+/* a whole message for the relay, type byte first; kept in web_out with its length, or counted and said when it does not fit */
+static void wc_send_out(void *who, const nox_u8 *m, nox_u16 n)
+{
+    (void)who;
+    if (web_out_used + 2 + n > WEB_OUT_MAX) {
+        web_out_full++;
+        ev_put(WEB_EV_FULL, 0, 0, 0, 0, n);
+        return;
+    }
+    web_out[web_out_used] = (nox_u8)(n & 255);
+    web_out[web_out_used + 1] = (nox_u8)(n >> 8);
+    web_out_used += 2;
+    {
+        nox_u16 i;
+        for (i = 0; i < n; i++) web_out[web_out_used + i] = m[i];
+    }
+    web_out_used += n;
+}
+
+/* a room: mode NET_MAKE, NET_JOIN or NET_COME_BACK; language 0 English, 1 Danish; fingerprint is the page's (web_fingerprint, or a
+ * test's own); now in milliseconds. A new room starts from nothing; coming back keeps what the engine has. */
+void web_net_meet(nox_u8 mode, nox_u8 language, net_u32 fingerprint, net_u32 now)
+{
+    struct net_hello h;
+    nox_u8 i;
+    if (mode != NET_COME_BACK) memset(&web_net, 0, sizeof web_net);
+    h.fingerprint = fingerprint;
+    h.mode = mode;
+    for (i = 0; i < 6; i++) h.code[i] = web_code[i];
+    for (i = 0; i < 16; i++) h.secret[i] = web_secret[i];
+    h.machine = 1;                         /* web */
+    h.language = language ? 1 : 0;
+    h.pace = 20;                           /* steps a second this machine promises: double speed may be ordered */
+    net_meet(&web_net, &web_war_room, 0, &h, now);
+}
+/* a message from the relay, in web_in (len bytes): a longer one is not read, and the page is told (WEB_EV_LONG) */
+void web_net_message(nox_u16 len, net_u32 now)
+{
+    if (len > WEB_IN_MAX) {
+        ev_put(WEB_EV_LONG, 0, 0, 0, 0, len);
+        return;
+    }
+    net_message(&web_net, web_in, len, now);
+}
+void web_net_line_lost(net_u32 now) { net_line_lost(&web_net, now); }
+void web_net_ready(nox_u8 yes) { net_ready(&web_net, yes); }
+/* seat 0 begins the war: the relay draws the seed, the draw (who begins where, the first row of the night) and the pace, as the start says;
+ * war NET_WAR_DUEL or NET_WAR_SHARED; slot0 and slot1 are the sides' slots of the two seats (0 and 1, or 0 and 0 when shared) */
+nox_u8 web_net_begin(nox_u8 war, nox_u8 map, nox_u8 side0, nox_u8 side1, nox_u8 slot0, nox_u8 slot1, nox_u8 level)
+{
+    struct net_start s;
+    s.flags = 1;
+    s.seed = 0;
+    s.draw = 0;
+    s.pace = 20;
+    s.war = war;
+    s.map = map;
+    s.side[0] = side0;
+    s.side[1] = side1;
+    s.slot[0] = slot0;
+    s.slot[1] = slot1;
+    s.level = level;
+    s.front = NET_NOBODY;
+    s.sums = 10;
+    s.bits = 1;                            /* the draw decides who begins where */
+    return net_begin(&web_net, &s);
+}
+/* copies the room's code and this seat's secret to web_room (after the welcome) */
+void web_net_room(void)
+{
+    nox_u8 i;
+    const nox_u8 *c = net_code(&web_net), *k = net_secret(&web_net);
+    for (i = 0; i < 6; i++) web_room[i] = c[i];
+    for (i = 0; i < 16; i++) web_room[6 + i] = k[i];
+}
+void web_net_leave(void) { net_leave(&web_net); }
+void web_net_idle(net_u32 now) { net_idle(&web_net, now); }
+nox_u8 web_net_close(nox_u8 seat, net_u32 now) { return net_close_seat(&web_net, seat, now); }
+nox_u8 web_net_me(void) { return net_me(&web_net); }
+nox_u8 web_net_slot(void) { return net_my_slot(&web_net); }
+nox_u16 web_net_behind_now(void) { return net_behind(&web_net); }
+net_u32 web_net_waited(net_u32 now) { return net_waited(&web_net, now); }
+nox_u8 web_net_lead_now(void) { return net_lead(&web_net); }
