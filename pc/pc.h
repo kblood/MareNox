@@ -40,6 +40,7 @@ extern Input in;
 #define K_TAB 9
 #define K_PGUP 7                    /* Page Up, Page Down: the panel's list by a page */
 #define K_PGDN 8
+#define K_BACK 14                   /* Backspace: the join box's last letter (Together, docs/MULTIPLAYER.md) */
 
 int plat_start(int argc, char **argv);    /* 0 when all is well */
 void plat_alert(const char *text);        /* a message for the player (a box in the window; printed on a console, head.c, dos.c) */
@@ -52,6 +53,7 @@ const char *plat_file(const char *name);  /* where a file of the game lies */
 void plat_full(int on);                  /* the window full screen (1) or not (0); F11 and Alt+Enter in sdl.c, kept in the settings */
 int plat_is_full(void);                  /* 1 when the window is full screen; DOS and the headless program have no window: 0 */
 const char *plat_save_file(const char *name);   /* where a file of the user lies: saves, settings (sdl.c: the preferences folder) */
+void plat_copy(const char *utf8);         /* puts this text on the system's clipboard (sdl.c); head.c keeps it and prints COPIED for its tests */
 
 /* ---- base.c: the data file, letters, simple drawing ---- */
 int pak_start(void);                      /* reads MARENOX.DAT; 0 when all is well, 1 missing, 2 not a data file, 3 damaged (base.c) */
@@ -62,6 +64,7 @@ void box(int x, int y, int w, int h, u8 colour);           /* all of these clip 
 void frame(int x, int y, int w, int h, u8 colour);
 int txt(int x, int y, const char *utf8, u8 colour);        /* the letters' own advance (6 dots, the ae 8: base.c), 8 high; returns the x after it */
 int txt_w(const char *utf8);
+int txt_big(int x, int y, const char *utf8, u8 colour);     /* the same letters twice as large (16 high): the room code */
 int num(int x, int y, long n, u8 colour);
 void base_palette(void);                  /* sets colours 0..239 as below */
 
