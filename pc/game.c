@@ -383,6 +383,39 @@ static struct net_war g_war = {wc_start, wc_order, wc_tick, wc_sum, wc_over, wc_
 /* a war for two: the same core calls; the start comes from the relay's message (the same way web/glue.c starts it), and the sends, the
  * journal and the news go to meet.c (the line). */
 static nox_u8 tog_me_slot, tog_bad;
+static nox_u8 tog_slot_of[2], tog_level;      /* the slots of both seats and the computer's level, from the relay's start */
+/* the war together's screen (docs/MULTIPLAYER.md, step 3): the looks of both seats, the choices after a long wait, the war menu, the end */
+#define TW_WAIT_MS 1000u           /* the wait line shows after this long standing still */
+#define TW_ASK_MS 10000u           /* then the three choices: go on waiting, the computer takes over, leave */
+#define TW_LOOKS 8
+#define TW_LOOK_MS 4000u           /* a look stays on the map this long */
+static void together_ran(void);
+static int tw_looks_n;
+static nox_u8 tw_look_x[TW_LOOKS], tw_look_y[TW_LOOKS];
+static u32 tw_look_at[TW_LOOKS];
+static int tw_look_armed;          /* L was pressed: the next click on the map is a look */
+static int tw_draw_of[2];          /* the draw offers of the two seats (1: offered and not taken back) */
+static int tw_gave_me, tw_gave_other;
+static int tw_closing, tw_computer_sent, tw_asked, tw_box;
+static u32 tw_again_at;            /* the computer's ask is not made again before this time */
+/* a look of either seat: kept for TW_LOOK_MS, the oldest goes when the list is full */
+static void tw_look_add(nox_u8 x, nox_u8 y, u32 now)
+{
+    int k;
+    if (tw_looks_n == TW_LOOKS) {
+        for (k = 1; k < TW_LOOKS; k++) tw_look_x[k - 1] = tw_look_x[k], tw_look_y[k - 1] = tw_look_y[k], tw_look_at[k - 1] = tw_look_at[k];
+        tw_looks_n--;
+    }
+    tw_look_x[tw_looks_n] = x, tw_look_y[tw_looks_n] = y, tw_look_at[tw_looks_n] = now;
+    tw_looks_n++;
+}
+/* the war's orders as they are carried out (every seat): a look is shown to both; the rest goes to hand as before */
+static void wc_done_together(void *who, nox_u8 seat, const struct link_order *o, nox_u8 answer)
+{
+    (void)who;
+    if (o->code == LINK_LOOK && answer != LINK_NO) tw_look_add(o->x, o->y, plat_ms());
+    hand_order_done(seat, o, answer);
+}
 static void wc_start_together(void *who, const struct net_start *s)
 {
     static const nox_u8 main_of[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
@@ -404,11 +437,12 @@ static void wc_start_together(void *who, const struct net_start *s)
         nox_level(1, s->level);
         nox_computer(1);
     }
+    tog_slot_of[0] = s->slot[0], tog_slot_of[1] = s->slot[1], tog_level = s->level;
     tog_me_slot = s->slot[net_me(&g_net)];
     me = tog_me_slot;
 }
 static const struct net_war g_war_tog = {wc_start_together, wc_order, wc_tick, wc_sum, wc_over, wc_lost, wc_computer, meet_send, meet_keep,
-                                         meet_tell, wc_done};
+                                         meet_tell, wc_done_together};
 #endif
 
 /* the orders of hand.c go to the engine (pc.h): 1 when taken into the next bundle */
@@ -843,10 +877,282 @@ static void together_ran(void)
     meet_trace_sum(k, (net_u32)nox_checksum32());
 }
 
+static void tw_news(void);
+/* the picture of the war behind a choice box: the war as it stands, no words on it */
+static void tw_back_picture(void)
+{
+    view_draw(0);
+    hand_draw_clean();
+    memcpy(back, scr, sizeof back);
+}
+/* the war's clock in the menus: the engine's steps go on while a box is up (meet_frame), and the box closes when the war has ended or the
+ * other's line came back after the wait (the wait box only). The values are not rows: 100 the war has ended, 101 the room is over, 102 no wait */
+static int tw_pump(void)
+{
+    meet_frame(together_ran);
+    tw_news();
+    if (tog_ended) return 100;
+    if (meet_state() != MEET_WAR) return 101;
+    if (tw_box && meet_waited() < TW_WAIT_MS) return 102;
+    return 0;
+}
+/* a question with Yes and No (No is the highlighted one): 1 for Yes. The war goes on under it. */
+static int tw_ask(const char *head)
+{
+    const char *rows[2];
+    u8 ok[2];
+    int r;
+    rows[0] = word(W_TW_YES), rows[1] = word(W_TW_NO);
+    ok[0] = ok[1] = 1;
+    tw_back_picture();
+    menu_idle = tw_pump;
+    r = menu(head, rows, 0, ok, 2, 1, 288);
+    menu_idle = 0;
+    return r == 0;
+}
+/* the seat leaves the war: the relay keeps its place for five minutes (meet.c); the war's loop ends at once */
+static void tw_leave(void)
+{
+    meet_stop();
+}
+/* the window's close in a war together: a question first; Yes leaves and the program ends, No goes on */
+static int tw_close_ask(void)
+{
+    in.quit = 0;
+    in.closed = 0;
+    if (tw_ask(word(W_TW_LEAVE_ASK))) {
+        tw_leave();
+        in.quit = in.closed = 1;
+        return 1;
+    }
+    return 0;
+}
+/* the news of the engine that the screen says: the other's doings as lines; the draw offers; the gave-up; the computer for a closed seat
+ * (ordered by this seat, the one that asked: the slot of the closed seat, at the level of the start) */
+static void tw_news(void)
+{
+    nox_u8 news, seat;
+    nox_u16 v;
+    int me = net_me(&g_net);
+    while (meet_news_next(&news, &seat, &v)) {
+        int theirs = seat != me;
+        struct link_order o;
+        switch (news) {
+        case NET_NEWS_GONE:
+            if (theirs) hand_message(word(W_TW_OTHER_GONE));
+            break;
+        case NET_NEWS_BACK:
+            if (theirs) hand_message(word(W_TW_OTHER_BACK));
+            break;
+        case NET_NEWS_CAUGHT_UP:
+            hand_message(word(W_TW_CAUGHT_UP));
+            break;
+        case NET_NEWS_PAUSE:
+            if (theirs) hand_message(word(v ? W_TW_OTHER_PAUSED : W_TW_OTHER_RESUMED));
+            break;
+        case NET_NEWS_SPEED:
+            if (theirs) hand_message(word(W_TW_OTHER_SPEED));
+            break;
+        case NET_NEWS_GAVE_UP:
+            if (theirs) tw_gave_other = 1, hand_message(word(W_TW_OTHER_GAVE_UP));
+            else tw_gave_me = 1;
+            break;
+        case NET_NEWS_DRAW:
+            tw_draw_of[seat ? 1 : 0] = v == 1;
+            if (theirs) hand_message(word(v == 1 ? W_TW_OTHER_OFFERS_DRAW : W_TW_OTHER_TAKES_BACK_DRAW));
+            break;
+        case NET_NEWS_CLOSED:
+            if (theirs) hand_message(word(W_TW_OTHER_CLOSED));
+            /* the computer takes the closed seat's slot, unless the other seat of ours is on that slot (a shared side goes on alone) */
+            if (theirs && tw_closing && !tw_computer_sent && tog_slot_of[seat] != tog_slot_of[me]) {
+                memset(&o, 0, sizeof o);
+                o.code = LINK_COMPUTER;
+                o.what = tog_slot_of[seat];
+                o.kind = tog_level;
+                link_mask_none(o.mask);
+                game_order(&o);
+                tw_computer_sent = 1;
+                hand_message(word(W_TW_COMPUTER_HAS));
+            }
+            break;
+        default:
+            break;
+        }
+    }
+}
+/* the wait line: the words of a lost line, of coming back (the steps left), or of the other's silence (from one second on) */
+static void tw_wait_line(void)
+{
+    static char buf[80], num[24];
+    net_u32 waited = meet_waited();
+    const char *s = NULL;
+    int x;
+    if (meet_lost()) {
+        s = word(W_TW_MY_LOST);
+    } else if (meet_behind() > 0) {
+        sprintf(buf, word(W_TW_COMING_BACK), meet_behind());
+        s = buf;
+    } else if (waited >= TW_WAIT_MS) {
+        sprintf(num, word(W_TW_WAIT_SECS), (int)(waited / 1000));
+        sprintf(buf, "%s - %s", word(W_TW_WAIT), num);
+        s = buf;
+    }
+    if (!s) return;
+    x = (SCR_W - txt_w(s)) / 2;
+    box(x - 4, 1, txt_w(s) + 8, 11, MN_BACK);
+    txt(x, 3, s, P_WHITE);
+}
+/* the choices after a long wait: go on waiting (the box goes when the other is back), let the computer take over (the relay closes the
+ * seat when it has been silent for 10 s; then the computer is ordered), leave */
+static void tw_wait_box(void)
+{
+    const char *rows[3];
+    u8 ok[3];
+    int r;
+    rows[0] = word(W_TW_GO_ON), rows[1] = word(W_TW_COMPUTER), rows[2] = word(W_TW_LEAVE);
+    ok[0] = ok[1] = ok[2] = 1;
+    tw_asked = 1;
+    tw_box = 1;
+    tw_back_picture();
+    menu_idle = tw_pump;
+    r = menu(word(W_TW_WAIT), rows, 0, ok, 3, 0, 288);
+    menu_idle = 0;
+    tw_box = 0;
+    if (r == 1) {
+        if (meet_close_seat(1 - net_me(&g_net))) {
+            tw_closing = 1;
+        } else {
+            hand_message(word(W_TW_NOT_SILENT));
+            tw_asked = 0;
+            tw_again_at = plat_ms() + 1500u;
+        }
+    } else if (r == 2) {
+        tw_leave();
+    }
+}
+static void tw_wait_check(void)
+{
+    net_u32 waited = meet_waited();
+    if (waited < TW_WAIT_MS) {
+        tw_asked = 0;
+        return;
+    }
+    if (tw_asked || tw_closing || plat_ms() < tw_again_at) return;
+    if (waited >= TW_ASK_MS) tw_wait_box();
+}
+/* the war menu (Esc, with nothing to let go of): pause or go on, offer / take back / accept a draw, speed (the one who made the room
+ * only), give up (asks), leave (asks), back. No save, no load, no Again: a war together is not kept on this machine. */
+static void tw_menu(void)
+{
+    const char *rows[8];
+    u8 ok[8];
+    int n = 0, r, i, me = net_me(&g_net), paused = net_paused(&g_net);
+    int r_pause, r_draw, r_sp1, r_sp2, r_give, r_leave;
+    struct link_order o;
+    r_pause = n; rows[n++] = word(paused ? W_TW_RESUME : W_TW_PAUSE);
+    r_draw = n;  rows[n++] = word(tw_draw_of[me] ? W_TW_TAKE_BACK : tw_draw_of[1 - me] ? W_TW_ACCEPT : W_TW_OFFER_DRAW);
+    r_sp1 = n;   rows[n++] = word(W_TW_SPEED1);
+    r_sp2 = n;   rows[n++] = word(W_TW_SPEED2);
+    r_give = n;  rows[n++] = word(W_TW_GIVE_UP);
+    r_leave = n; rows[n++] = word(W_TW_LEAVE);
+    rows[n] = word(W_M_BACK);
+    for (i = 0; i <= n; i++) ok[i] = 1;
+    n++;
+    tw_back_picture();
+    menu_idle = tw_pump;
+    r = menu(word(W_TW_MENU), rows, 0, ok, n, 0, 288);
+    menu_idle = 0;
+    if (tog_ended || meet_state() != MEET_WAR) return;
+    if (r == r_pause) {
+        memset(&o, 0, sizeof o);
+        o.code = LINK_PAUSE;
+        o.what = paused ? 0 : 1;
+        link_mask_none(o.mask);
+        game_order(&o);
+    } else if (r == r_draw) {
+        memset(&o, 0, sizeof o);
+        o.code = LINK_DRAW;
+        o.what = tw_draw_of[me] ? 0 : 1;
+        link_mask_none(o.mask);
+        game_order(&o);
+    } else if (r == r_sp1 || r == r_sp2) {
+        if (me != 0) {
+            hand_message(word(W_TW_SPEED_HOST));
+            return;
+        }
+        memset(&o, 0, sizeof o);
+        o.code = LINK_SPEED;
+        o.what = r == r_sp1 ? 1 : 2;
+        link_mask_none(o.mask);
+        game_order(&o);
+    } else if (r == r_give) {
+        if (tw_ask(word(W_TW_GIVE_UP_ASK))) {
+            memset(&o, 0, sizeof o);
+            o.code = LINK_GIVE_UP;
+            link_mask_none(o.mask);
+            game_order(&o);
+        }
+    } else if (r == r_leave) {
+        if (tw_ask(word(W_TW_LEAVE_ASK))) tw_leave();
+    }
+}
+/* a click with L pressed (or Alt held) on the map is a look: the place goes to the other as an order; the click is not the hand's */
+static void tw_look_click(void)
+{
+    int tx, ty;
+    struct link_order o;
+    if (!in.left_hit || !(tw_look_armed || in.held[K_ALT])) return;
+    if (!view_tile(in.x, in.y, &tx, &ty)) return;
+    in.left_hit = 0;
+    tw_look_armed = 0;
+    memset(&o, 0, sizeof o);
+    o.code = LINK_LOOK;
+    o.x = (nox_u8)tx;
+    o.y = (nox_u8)ty;
+    link_mask_none(o.mask);
+    game_order(&o);
+}
+/* the looks still on the map (both seats), drawn after the picture of the war */
+static void tw_marks_draw(void)
+{
+    nox_u8 x[TW_LOOKS], y[TW_LOOKS];
+    int k, n = 0;
+    u32 now = plat_ms();
+    for (k = 0; k < tw_looks_n; k++) {
+        if (now - tw_look_at[k] >= TW_LOOK_MS) continue;
+        x[n] = tw_look_x[k], y[n] = tw_look_y[k], n++;
+    }
+    view_looks(n, x, y, P_WHITE);
+}
+/* the words of the end of a war together: won, lost, a draw, the other gave up, this seat gave up; one button, back to the title */
+static void tw_end_box(void)
+{
+    const char *rows[1];
+    const char *head;
+    u8 ok[1];
+    if (nox_winner() == NOX_DRAW) head = word(W_TW_END_DRAW);
+    else if (tog_res == WAR_WON) head = word(tw_gave_other ? W_TW_END_OTHER_GAVE_UP : W_TW_END_WON);
+    else head = word(tw_gave_me ? W_TW_END_I_GAVE_UP : W_TW_END_LOST);
+    rows[0] = word(W_TW_END_BACK);
+    ok[0] = 1;
+    tw_back_picture();
+    menu(head, rows, 0, ok, 1, 0, 288);
+}
+static void tw_reset(void)
+{
+    tw_looks_n = 0;
+    tw_look_armed = 0;
+    tw_draw_of[0] = tw_draw_of[1] = 0;
+    tw_gave_me = tw_gave_other = 0;
+    tw_closing = tw_computer_sent = tw_asked = tw_box = 0;
+    tw_again_at = 0;
+}
+
 static int together_war(void)
 {
     int speed_top = hand_speed_top;
     tog_ended = tog_started = tog_bad = 0;
+    tw_reset();
     hand_speed_top = 2;                  /* double speed is the most a war for two runs (the engine's pace) */
     for (;;) {
         plat_frame();
@@ -860,7 +1166,10 @@ static int together_war(void)
             if (b_kind[(int)me * NOX_BPS] != NOX_NONE) view_look(b_x[(int)me * NOX_BPS], b_y[(int)me * NOX_BPS]);
             tune_now(side_tune(tog_f.side, "calm"));
         }
-        if (in.quit) break;
+        if (in.quit) {                   /* the window's close: a question first, once the war is on */
+            if (tog_started && !tog_ended && in.closed && tw_close_ask()) break;
+            if (in.quit) break;
+        }
         if (tog_bad) {
             meet_stop();
             printf("OVER the war could not start\n");
@@ -873,20 +1182,29 @@ static int together_war(void)
             break;
         }
         meet_frame(together_ran);
+        tw_news();
         if (tog_ended) {
             printf("END %lu\n", (unsigned long)net_steps(&g_net));
             fflush(stdout);
+            tw_end_box();
             meet_stop();
             break;
         }
         if (tog_started) {
+            tw_look_click();
+            if (take('L')) tw_look_armed = 1;
+            if (has(K_ESC) && !hand_chosen() && take(K_ESC)) tw_menu();    /* Esc with nothing chosen: the war menu */
+            tw_wait_check();
             hand_frame();
             view_draw(0);
+            tw_marks_draw();
             hand_draw();
+            tw_wait_line();
         }
     }
     in_war = 0;
     hand_speed_top = speed_top;
+    menu_idle = 0;
     if (meet_state() != MEET_OVER) meet_stop();
     return tog_ended ? WAR_WON : WAR_QUIT;
 }

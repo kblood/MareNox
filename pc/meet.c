@@ -363,11 +363,24 @@ static void live(net_u32 now, void (*each)(void)) {
 }
 
 /* the engine's news: the room, the start, the clock, and the words that end it */
+/* the engine's news for the war's screen (game.c, meet_news_next): a short queue; the newest is dropped when the page has not taken the older */
+#define NEWS_Q 16
+static struct { nox_u8 news, seat; nox_u16 value; } news_q[NEWS_Q];
+static int news_n;
+static int closed_of[2];                /* the relay has closed this seat (NET_NEWS_CLOSED): the computer may take its slot */
+
 void meet_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) {
     int i, mine;
     (void)who;
     seat = seat ? 1 : 0;
     mine = seated ? net_me(mn) : 0;
+    if (news_n < NEWS_Q) {
+        news_q[news_n].news = news;
+        news_q[news_n].seat = seat;
+        news_q[news_n].value = value;
+        news_n++;
+    }
+    if (news == NET_NEWS_CLOSED) closed_of[seat] = 1;
     switch (news) {
     case NET_NEWS_WELCOME:
         seated = 1;
@@ -458,6 +471,25 @@ void meet_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) {
 
 /* the room's state for the pages (pc/game.c) */
 int meet_rev(void) { return rev; }
+
+/* the war's screen: the next engine news, one at a time; 0 when none is waiting */
+int meet_news_next(nox_u8 *news, nox_u8 *seat, nox_u16 *value) {
+    int i;
+    if (news_n == 0) return 0;
+    *news = news_q[0].news, *seat = news_q[0].seat, *value = news_q[0].value;
+    for (i = 1; i < news_n; i++) news_q[i - 1] = news_q[i];
+    news_n--;
+    return 1;
+}
+/* the war's wait: milliseconds the war has stood still for the line (0: it goes on); the other seat's closing as the relay said it */
+net_u32 meet_waited(void) { return state == MEET_WAR && mn ? net_waited(mn, meet_clock()) : 0; }
+int meet_closed(int s) { return s >= 0 && s < 2 && closed_of[s]; }
+/* the computer takes over the other seat: asks the relay; 0: not silent for long enough yet (the page asks again) */
+int meet_close_seat(int s) { return state == MEET_WAR && mn && net_close_seat(mn, (nox_u8)s, meet_clock()); }
+/* the steps that can be run at once after coming back (the page's "coming back: n steps to go") */
+int meet_behind(void) { return state == MEET_WAR && mn ? net_behind(mn) : 0; }
+/* this seat's number in the war */
+int meet_my_seat(void) { return mn && seated ? net_me(mn) : 0; }
 int meet_seated(void) { return seated; }
 int meet_seat(void) { return seated ? net_me(mn) : -1; }
 int meet_here(int s) { return s >= 0 && s < 2 && here[s]; }

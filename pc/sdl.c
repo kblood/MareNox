@@ -345,6 +345,7 @@ static int code_of(SDL_Keycode k)
 {
     switch (k) {
     case SDLK_ESCAPE: return K_ESC;
+    case SDLK_LALT: case SDLK_RALT: return K_ALT;
     case SDLK_RETURN: case SDLK_KP_ENTER: return K_ENTER;
     case SDLK_SPACE: return K_SPACE;
     case SDLK_LEFT: return K_LEFT;

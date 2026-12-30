@@ -65,5 +65,13 @@ void meet_hold(int on);                         /* 1: no step runs (the room's p
 void meet_ready_set(int yes);                   /* this seat's ready state: the relay tells both seats */
 void meet_start_asked(void);                    /* the host's Start: begins the war when the engine can (both ready) */
 void meet_set_war(nox_u8 war, nox_u8 map, nox_u8 side0, nox_u8 side1, nox_u8 level);   /* the war the host has chosen */
+/* the war's screen (game.c): the engine's news one at a time (0 when none), the wait in ms (0: it goes on), the relay's closing of a seat,
+ * the computer's ask for a seat (0: the relay has not yet been silent long enough), and this seat's number */
+int meet_news_next(nox_u8 *news, nox_u8 *seat, nox_u16 *value);
+net_u32 meet_waited(void);
+int meet_closed(int s);
+int meet_close_seat(int s);
+int meet_my_seat(void);
+int meet_behind(void);                          /* steps that run at once after coming back (0: none) */
 
 #endif

@@ -1080,3 +1080,132 @@ da = "Ingen startede krigen i en halv time. Rummet er lukket."
 [tg_over_other]
 en = "The room is over."
 da = "Rummet er slut."
+
+# The war together (docs/MULTIPLAYER.md, step 3): the wait line, the choice after ten seconds, the war menu, the lines of the war, the end.
+# The same words as web/texts.js (two.*). Numbers are printed with %d.
+[tw_wait]
+en = "Waiting for the other player"
+da = "Venter på den anden spiller"
+[tw_wait_secs]
+en = "%d s"
+da = "%d sek."
+[tw_go_on]
+en = "Go on waiting"
+da = "Bliv ved med at vente"
+[tw_computer]
+en = "Let the computer take over"
+da = "Lad computeren overtage"
+[tw_leave]
+en = "Leave"
+da = "Forlad"
+[tw_my_lost]
+en = "Your line is lost, trying again"
+da = "Din forbindelse er tabt, prøver igen"
+[tw_coming_back]
+en = "Coming back: %d steps to go"
+da = "Kommer tilbage: %d trin tilbage"
+[tw_other_back]
+en = "The other is back"
+da = "Den anden er tilbage"
+[tw_other_gone]
+en = "The other has lost the line"
+da = "Den anden har mistet forbindelsen"
+[tw_other_paused]
+en = "The other has paused"
+da = "Den anden har sat krigen på pause"
+[tw_other_resumed]
+en = "The other has gone on"
+da = "Den anden er fortsat"
+[tw_other_speed]
+en = "The other has changed the speed"
+da = "Den anden har ændret farten"
+[tw_speed_host]
+en = "The speed is set by the one who made the room"
+da = "Farten sættes af den, der lavede rummet"
+[tw_other_gave_up]
+en = "The other has given up"
+da = "Den anden har givet op"
+[tw_other_offers_draw]
+en = "The other offers a draw"
+da = "Den anden tilbyder remis"
+[tw_other_takes_back_draw]
+en = "The other takes back the draw offer"
+da = "Den anden tager remistilbuddet tilbage"
+[tw_other_closed]
+en = "The other seat is closed"
+da = "Den anden plads er lukket"
+[tw_computer_has]
+en = "The computer has taken a side"
+da = "Computeren har overtaget en side"
+[tw_goes_on_alone]
+en = "The war goes on: your side is yours alone"
+da = "Krigen fortsætter: din side er din alene"
+[tw_menu]
+en = "War menu"
+da = "Krigsmenu"
+[tw_pause]
+en = "Pause"
+da = "Sæt på pause"
+[tw_resume]
+en = "Go on"
+da = "Fortsæt"
+[tw_give_up]
+en = "Give up"
+da = "Giv op"
+[tw_give_up_ask]
+en = "Give up the war? Your side loses."
+da = "Give op krigen? Din side taber."
+[tw_offer_draw]
+en = "Offer a draw"
+da = "Tilbyd remis"
+[tw_take_back]
+en = "Take back the offer"
+da = "Tag tilbuddet tilbage"
+[tw_accept]
+en = "Accept the draw"
+da = "Accepter remis"
+[tw_yes]
+en = "Yes"
+da = "Ja"
+[tw_no]
+en = "No"
+da = "Nej"
+[tw_leave_ask]
+en = "Leave the war?"
+da = "Forlad krigen?"
+[tw_speed1]
+en = "Speed x1"
+da = "Fart x1"
+[tw_speed2]
+en = "Speed x2"
+da = "Fart x2"
+[tw_look]
+en = "Look here"
+da = "Se her"
+[tw_end_won]
+en = "You won the war."
+da = "Du vandt krigen."
+[tw_end_lost]
+en = "You lost the war."
+da = "Du tabte krigen."
+[tw_end_draw]
+en = "The war is a draw."
+da = "Krigen endte uafgjort."
+[tw_end_other_gave_up]
+en = "The other has given up. You win."
+da = "Den anden har givet op. Du vinder."
+[tw_end_i_gave_up]
+en = "You gave up."
+da = "Du gav op."
+[tw_end_back]
+en = "Back to the title"
+da = "Tilbage til forsiden"
+[tw_no_save]
+en = "A war together is not saved or loaded."
+da = "En krig sammen gemmes ikke og indlæses ikke."
+[tw_caught_up]
+en = "You are back in the war."
+da = "Du er tilbage i krigen."
+[tw_not_silent]
+en = "Not yet, the other was heard a moment ago."
+da = "Ikke endnu, den anden hørtes lige nu."

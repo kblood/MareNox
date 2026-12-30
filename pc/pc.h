@@ -40,6 +40,7 @@ extern Input in;
 #define K_TAB 9
 #define K_PGUP 7                    /* Page Up, Page Down: the panel's list by a page */
 #define K_PGDN 8
+#define K_ALT 15                    /* Alt: held with a click on the map, the war together's look (docs/MULTIPLAYER.md) */
 #define K_BACK 14                   /* Backspace: the join box's last letter (Together, docs/MULTIPLAYER.md) */
 
 int plat_start(int argc, char **argv);    /* 0 when all is well */
@@ -111,6 +112,8 @@ void view_small(void);                    /* the small map with the window's fra
 void view_goals(int n, const u8 *x, const u8 *y, const u8 *r); /* the places of the win line: a blinking frame of 2 r + 1 tiles each */
 void view_loses(int n, const u8 *x, const u8 *y, const u8 *r); /* the places of the lose line: the same frames, in red */
 void view_look(int tx, int ty);           /* the camera so that this tile is in the middle, kept on the map */
+void view_looks(int n, const u8 *x, const u8 *y, u8 colour);   /* a 3 x 3 frame round each tile of the list (the war together's looks) */
+int view_tile(int sx, int sy, int *tx, int *ty);   /* 1 and the tile when the dot is in the window and inside the wall ring */
 int view_unit(int sx, int sy, int slot);  /* the unit of that slot drawn under this dot of the screen, or -1 */
 int view_bld(int sx, int sy);             /* the building seen there, or -1 */
 void view_icon(int is_bld, int kind, int x, int y, int w, int h, int grey);    /* its picture in a box of the panel */
