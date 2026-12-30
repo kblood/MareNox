@@ -61,6 +61,12 @@ The changes from the state that the 0.1.0 section below describes.
   only when sand is the cause.
 - **C64: the He3 figure has four digits**, so 1250 is no longer shown as 125.
 - **C64: a free war has no clock words**, and its missions' briefings are not restored from a save.
+- **C64: the panel stays readable while a war is saved.** Its letters broke up for some seconds before. A save is also
+  a little quicker.
+- **A free war after a mission with a clock has no clock.** The mission's clock ran on beside the map on the Amiga and
+  the C64, and a base lost after it had run out was told as "Time is up". The war itself was not cut short.
+- **Amiga: a side can no longer be set against itself** in the free-war menu. That choice opened the war before it
+  again. Left on a row of that menu now goes back; it went forward, as Right does.
 
 ### The computer players
 - **The computer levels pay and wait differently.** Easy pays 2 eighths of the sand a load brings home (was 3), its

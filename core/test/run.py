@@ -102,8 +102,8 @@ def goal(_):
     """The goal for a view (test/goal.c): the place of an "at" line at once, of a "gone" line only once it was seen."""
     code, text = sh([pc("goal.c", "goal", "-DNOX_MISSIONS", os.path.join(CORE, "mission.c"))])
     _, out = sh([os.path.join(OUT, "goal.exe")], limit=300)
-    ok = code == 0 and out.count("ok  ") == 10 and "FAIL" not in out
-    return ok, "goal: " + ("10 ok" if ok else "FAILED\n" + out[-400:])
+    ok = code == 0 and out.count("ok  ") == 12 and "FAIL" not in out
+    return ok, "goal: " + ("12 ok" if ok else "FAILED\n" + out[-400:])
 
 
 def computer(_):

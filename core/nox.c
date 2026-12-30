@@ -245,6 +245,7 @@ NOX_COLD nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u
     g_third = 0;
 #ifdef NOX_MISSIONS
     g_mission = 0;
+    g_limit = 0;                             /* a free war after a mission has no clock */
 #endif
     g_power = 1;
     g_nev = 0;

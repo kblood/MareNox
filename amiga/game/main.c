@@ -451,14 +451,17 @@ static void free_menu(void)
             full_paint = 1;
             menu_screen();
         } else if (r == UI_CHOSEN || r == UI_LEFT || r == UI_RIGHT) {
+            int step = r == UI_LEFT ? 2 : 1;             /* one back is two on, of three */
             if (at == 0)
-                free_side = (free_side + 1) % 3;
+                free_side = (free_side + step) % 3;
             else if (at == 1)
-                free_foe = (free_foe + 1) % 3;
+                free_foe = (free_foe + step) % 3;
             else if (at == 2)
-                free_map = (free_map + 1) % 8;
+                free_map = (free_map + (r == UI_LEFT ? 7 : 1)) % 8;
             else if (at == 3)
-                free_level = (free_level + 1) % 3;
+                free_level = (free_level + step) % 3;
+            if (free_side == free_foe)                   /* a side does not fight itself: the rules refuse such a war (as pc/game.c) */
+                free_foe = (free_foe + step) % 3;
         }
     }
 }

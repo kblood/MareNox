@@ -288,13 +288,17 @@ irq_kernal:
 	beq night
 
 ; ---- the panel: at the end of the map's last line
+	dex                     ; 0, for the way that does not count it down
+	lda #209
+	cmp $d012
+	bcc 3f                  ; late (a save's write holds the interrupts back): at once, not a picture from now
 	lda #210
 1:	cmp $d012
 	bne 1b
 	ldx #9                  ; to the right border of line 210; the next line is one where the VIC stops the program
 2:	dex
 	bne 2b
-	ldy #PANEL_GREY
+3:	ldy #PANEL_GREY
 	lda #PANEL_D018
 	stx $d021
 	sta $d018
@@ -313,13 +317,17 @@ irq_kernal:
 night:
 	ldx n_line
 	dex
+	dex
+	cpx $d012
+	bcc 3f                  ; late, as at the panel
+	inx
 	txa
 1:	cmp $d012
 	bne 1b
 	ldx #8
 2:	dex
 	bne 2b
-	ldx n_low_bg
+3:	ldx n_low_bg
 	ldy n_low_mc
 	stx $d021
 	sty $d023

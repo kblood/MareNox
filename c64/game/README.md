@@ -94,6 +94,9 @@ The cartridge starts on the C64 core and was played with a joystick: the intro f
 night, the change to English, the Mandate's briefing with its face, and the start of mission 1. The mission clock went from
 11:57 to 11:52 in about five seconds, so the speed is right. Later the same day the mouse and the keys played it too, and a war was
 saved (**Gemt**), ended and continued with its map, sand and clock. Not tried there: a mission to its end, a save after a power-off, the sound.
+Version 0.2.0 was played on 30 December 2026 with the keys and the mouse: a save during mission 1, a free war after it (no clock),
+Continue with the mission's clock, and a refinery built. The panel broke up while the chip was written, as the interrupt that gives
+it its letters came late and waited a whole picture for its line; it now sets them at once (`low.s`), and `save_test.py` counts it.
 - A USB mouse is a 1351 when the core's menu has Hardware, Pot 1/2 at Mouse (bits 26 and 27 of its settings at 1).
 - What the load file (MGL) needs: the core as `_Computer/C64`, and the cartridge as `type="f" index="1"`. Our first tries, on
   28 December, used index 0 and ended at BASIC's READY; that was the load file and not the cartridge.

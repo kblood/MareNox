@@ -763,7 +763,10 @@ def gallery_orders():
         for side, name in enumerate(("quorum", "mandate", "remnant")):
             p += select(at, 0)
             p += (press("44") + wait_state("free")) * ((side - player) % 3)
-            player = side
+            for _ in range((side - player) % 3):
+                player = (player + 1) % 3
+                if enemy == player:                    # the menu moves the enemy on when it is the player's side
+                    enemy = (enemy + 1) % 3
             p += select(0, 1)
             foe = (side + 1) % 3
             p += (press("44") + wait_state("free")) * ((foe - enemy) % 3)
@@ -810,15 +813,15 @@ PLAY_PICTURES = ["play-power", "play-producer", "play-make", "play-chosen", "pla
 
 def play_orders(replay):
     """The play test on play-test.adf (PLAY_TEST: the free war's seed is game/play.h's): from the title, the free war, the You row
-    (Quorum, one Return: Mandate), the enemy row (one Return: Remnant), Start, on easy. Then the steps of the host's replay
+    (Quorum, one Return: Mandate; the enemy, the Mandate till then, goes on to the Remnant by itself), Start, on easy. Then the steps of the host's replay
     (amiga/test-play/run.py, the lines click, double, key, picture, told). The Amiga does not wait for the host's ticks: a tick
     word lasts five frames, and a click takes more, so an equal-value wait for a tick would miss it. Each step waits for the state
     the replay has before it instead: a picture is taken after the told word that follows it in the replay, and a told word must
     show the value the host had (91 to 95, bench/tell.h). The keys are Amiga codes."""
     p = "told 0 %d %d\n" % (MARK0, WAIT_PICTURES) + wait_state("title", 0) + "run 1\n"
     p += press("4D") + f"told 63 1 {WAIT_STATE}\n" + press("44") + wait_state("free")   # Free war
-    p += press("44")                                                     # You: Quorum to Mandate
-    p += press("4D") + f"told 63 1 {WAIT_STATE}\n" + press("44")         # Enemy: Mandate to Remnant
+    p += press("44")                                                     # You: Quorum to Mandate, and the enemy to Remnant
+    p += press("4D") + f"told 63 1 {WAIT_STATE}\n"                       # Enemy
     for row in (2, 3, 4):
         p += press("4D") + f"told 63 {row} {WAIT_STATE}\n"             # Map, Level, Start
     p += press("44") + wait_state("freewar") + "run 1\n"

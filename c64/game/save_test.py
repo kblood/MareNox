@@ -48,7 +48,16 @@ def finish_save(p, side, shot=False):
     assert p.text(1).startswith(("Gemmer", "Saving"))
     if shot:
         p.snap("save-saving")
-    stop(p, "save_swap_done", 25)
+        # Writing a byte holds the interrupts back; the split must still give the panel its letters. Eight lines of slack.
+        panel = bytes(p.m.dots)[168 * 320:]
+        frames = bad = 0
+        while p.m.run(PICTURE, p.sym["save_swap_done"]) != 2:
+            frames += 1
+            bad += bytes(p.m.dots)[168 * 320:] != panel
+            assert frames < 25 * 50, "save_swap_done did not come"
+        check(frames > 20 and bad <= frames // 20, f"{side}: the panel is whole while saving ({bad} of {frames} pictures bad)")
+    else:
+        stop(p, "save_swap_done", 25)
     seconds = (p.cycles - start) / PAL_HZ
     check(bytes(p.ram[0x800:end]) == before, f"{side}: every program byte restored")
     guard(p)

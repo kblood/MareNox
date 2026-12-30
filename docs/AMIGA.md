@@ -373,7 +373,15 @@ driven through a virtual mouse and keyboard, looked at in the core's own screens
   memory. Since commit 7887534 it looks lower. The language was changed; only track 159 of the disk had changed after it, and
   the next start from that disk was in that language.
 - **A1200, 68020, AGA, Kickstart 3.1**: about 25 minutes of the campaign, building, leaving a war and the free war, no freeze.
-- Not done there: a mission won by hand. That a won mission is saved and Continue opens the next is tested in vAmiga.
+
+Version 0.2.0 on 30 December 2026, on the same two machines, from a cold start each time:
+- **A500**: the title after about 20 seconds, Danish, a free war lost, Mandate 1 lost and then won by hand, and mission 2 opened.
+  A war saved in place 2 changed only tracks 155 and 159 of the disk.
+- **A1200**, from the disk the A500 had written: the language, the won mission and the saved war were there; the war went on with
+  its time, camera and speed. Building, a drag box, Ctrl+1 and 1, and orders to the group work.
+- Found there and mended: a free war after a mission showed the mission's clock (`nox_start` left `g_limit`), and the free-war menu
+  let a side fight itself, which `nox_start` refuses.
+- Known: on the A500 a speaking face flickers for a moment, as `sp_image` paints it plane by plane on the picture in sight.
 
 ## The play test (`amiga/test-play/`, `amiga/game/play.h`, disk `play-test.adf`)
 The war is played through the screen with the mouse and keys only, as a player does: the title's Free war, Mandate against

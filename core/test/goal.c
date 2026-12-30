@@ -59,6 +59,10 @@ int main(void)
     r = nox_goal(&x, &y);
     check(r == 0 && x == 99 && y == 99, "quorum-2: its win lines name no place, no goal");
 
+    check(g_mission == 1 && g_limit != 0, "quorum-2 has a clock");
+    check(nox_start(nox_msn_map[QUORUM_2], 0, 1, 0, 1) == 0 && g_mission == 0 && g_limit == 0,
+          "a free war after a mission has no mission and no clock");
+
     check(start(QUORUM_5), "quorum-5 starts");
     nox_computer(0);
     u = NOX_NONE;
