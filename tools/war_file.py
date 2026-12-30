@@ -35,7 +35,12 @@ ORDER_BYTES = [6, 8, 8, 8, 4, 4, 5, 5, 2, 2, 1, 2, 3, 3, 6]   # core/link.h, "by
 CLANG = os.environ.get("PC_CLANG", "C:/Program Files/LLVM/bin/clang.exe" if os.name == "nt" else "clang")
 CORE_SRC = ["nox", "see", "way", "move", "fight", "work", "ai", "tables"]
 ZIG = "E:/Devstuff/GameDev/MareNox-tools/zig/ziglang/zig.exe"     # the same compiler web/build.py uses for WebAssembly (zig cc)
-WASM_CLANG = [ZIG, "cc", "--target=wasm32-freestanding"] if os.path.exists(ZIG) else ([os.environ["WASM_CLANG"]] if os.environ.get("WASM_CLANG") else None)
+if os.path.exists(ZIG):
+    WASM_CLANG = [ZIG, "cc", "--target=wasm32-freestanding"]
+elif os.environ.get("WASM_CLANG"):             # CI: clang with its wasm32 target and wasm-ld
+    WASM_CLANG = [os.environ["WASM_CLANG"], "--target=wasm32"]
+else:
+    WASM_CLANG = None                           # no WebAssembly compiler: the record skips the wasm check
 NODE = os.environ.get("NODE", "node")
 
 # The recorded wars: name, map (core/test/game.c's number), side of slot 0, side of slot 1 (0 Quorum, 1 Mandate, 2 Remnant), seed,

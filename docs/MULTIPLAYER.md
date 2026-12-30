@@ -355,6 +355,14 @@ start at once. G waits until D and E work.
   0.3.0 on, before there is any net.
 - **Falling out in the middle of a fight** at a hundred different steps, also with a pause, a closed seat and a changed lead on the way.
 - **Nonsense:** random bytes as orders, orders for the other's units, late, doubled and cut messages. The war goes on or ends with a message; it never crashes and never differs.
+- **The release against this tree (step 0.3.0):** `tools/same_war.py` plays the same scripts with v0.2.0 and with this tree, and compares
+  the dumps tick by tick (checksums, winner, orders with their ticks). A difference that is wanted is written in
+  `core/test/wars/differs.txt` with the commit and the reason; anything else fails. "Same orders, n ticks later" is its own word there.
+- **Recorded wars:** `core/test/wars/*.war` are journals (net/net.h) of six wars, written by `tools/war_file.py record` from `rec.c`.
+  `play.c` (native at -O0 and -O2, and -m32 in CI) and `play.js` (WebAssembly in node) carry the orders out and print the same checksums.
+  `same.yml` plays them every time. The journal's fingerprint is 0 until the rules' fingerprint is written down.
+- **DOS and the 68000 are not in CI yet.** The toolchains are there (DOSBox-X in `dos.yml`, vAmiga and the GCC for the 68000 in
+  `amiga.yml`); what is missing is a test program for each that reads a journal and prints the sums in the same form. Not built yet.
 - **On the real line:** delay through Apache and TLS is not measured. First thing when the relay is up, and the table above is filled in again with it.
 
 ## What can go wrong

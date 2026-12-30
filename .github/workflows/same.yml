@@ -1,0 +1,128 @@
+# The same war on every machine that plays it. Three checks:
+#   recorded  core/test/wars/*.war (the journals) are played again: natively at -O0 and -O2 (tools/war_file.py record), as WebAssembly
+#             under node, and as 32-bit (gcc -m32). Every one must give the checksums the recorder wrote (*.sums); the files must be
+#             the ones the tool makes today (a changed file fails the check).
+#   smoke     the release (v0.2.0) and this tree play the same scripts and their dumps are compared tick by tick (tools/same_war.py).
+#             Four jobs, a sample of the scripts (about 10 minutes at most).
+#   full      every script of the list, in eight jobs: on the schedule and by hand only (about 30 minutes).
+# DOS and 68000 are not here yet: see docs/MULTIPLAYER.md, "How it is tested".
+name: Same
+
+on:
+  push:
+    paths:
+      - "core/**"
+      - "net/**"
+      - "web/glue.c"
+      - "pc/**"
+      - "tools/same_war.py"
+      - "tools/war_file.py"
+      - ".github/workflows/same.yml"
+  pull_request:
+    paths:
+      - "core/**"
+      - "net/**"
+      - "web/glue.c"
+      - "pc/**"
+      - "tools/same_war.py"
+      - "tools/war_file.py"
+      - ".github/workflows/same.yml"
+  schedule:
+    - cron: "20 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: same-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CC: clang
+  PC_CLANG: clang
+  WASM_CLANG: clang
+
+jobs:
+  recorded:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Tools (clang with WebAssembly, wasm-ld, gcc for 32 bits)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq clang lld gcc-multilib
+          if ! command -v wasm-ld >/dev/null 2>&1; then
+            sudo ln -sf "$(ls /usr/bin/wasm-ld-* | sort -V | tail -1)" /usr/local/bin/wasm-ld
+          fi
+          clang --version | head -1
+          node --version
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Record the wars again and play them natively (-O0, -O2) and as WebAssembly (node)
+        run: python3 tools/war_file.py record
+
+      - name: The recorded files are the ones the tool makes today
+        run: git diff --exit-code -- core/test/wars
+
+      - name: "32 bits (gcc -m32, -O2): the same sums as the recorder"
+        run: |
+          mkdir -p core/built/wars
+          gcc -std=c89 -m32 -O2 -Wall -Wextra -pedantic -Werror core/test/wars/play.c core/test/wars/war.c \
+            core/nox.c core/see.c core/way.c core/move.c core/fight.c core/work.c core/ai.c core/tables.c \
+            -o core/built/wars/play32
+          for w in core/test/wars/*.war; do
+            n="$(basename "$w" .war)"
+            core/built/wars/play32 "$w" | diff -u "core/test/wars/$n.sums" - || { echo "32 bits differ: $n"; exit 1; }
+          done
+          echo "all recorded wars equal in 32 bits"
+
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: The release (v0.2.0) for the comparison
+        run: git fetch --no-tags --depth=1 origin +refs/tags/v0.2.0:refs/tags/v0.2.0
+
+      - name: Tools (clang, Python packages for the data file)
+        run: sudo apt-get update -q && sudo apt-get install -yq clang python3-numpy python3-pil
+
+      - name: Same war, sample of the scripts (shard ${{ matrix.shard }} of 4)
+        run: python3 tools/same_war.py --smoke --shard ${{ matrix.shard }}/4
+
+  full:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: The release (v0.2.0) for the comparison
+        run: git fetch --no-tags --depth=1 origin +refs/tags/v0.2.0:refs/tags/v0.2.0
+
+      - name: Tools (clang, Python packages for the data file)
+        run: sudo apt-get update -q && sudo apt-get install -yq clang python3-numpy python3-pil
+
+      - name: Same war, every script (shard ${{ matrix.shard }} of 8)
+        run: python3 tools/same_war.py --shard ${{ matrix.shard }}/8

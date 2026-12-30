@@ -1,0 +1,4 @@
+# The differences between the release (v0.2.0) and this tree that are wanted, one per line:
+#   script | tokens | since <commit> | why
+# tokens: sums, winner, seed, length, orders, shift:N (see tools/same_war.py). Nothing is listed yet: 0.3.0 has not changed a
+# play of the release. A difference that is not listed fails the check, and a listed one that no longer shows fails it too.
