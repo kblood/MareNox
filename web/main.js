@@ -483,20 +483,24 @@ function centre(x, y) {
   cam.y = Math.max(0, Math.min(n - vh, y + 0.5 - vh / 2));
 }
 
-// the page's view of the battle: slot 0 is ours (the player), slot 1 the computer's (or the second one when watching).
+// the page's view of the battle: slot `me` is ours (the player: 0, or 1 in a war the test starts as slot 1), the other slot the computer's
+// (both when watching). Missions are always me 0.
 // With mission {side, k} it is a campaign war: the core's mission, its words, its task, its clock and what may be built.
 // restore: {rec, war} of a saved game (web/save.js): the war, the words, the speed and the counts come back with it
-function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = null, level = 0, restore = null }) {
+function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = null, level = 0, restore = null, me = 0 }) {
   if (!core) return;
   if (restore) {
     const r = restore.rec;
     ({ a, b, map, seed, watch } = { a: r.a, b: r.b, map: r.map, seed: r.seed, watch: !!r.watch });
     mission = r.kind === 'mission' ? r.mission : null;
     level = r.level;
+    me = r.me | 0;                 // a save of 0.2 has none: slot 0
     if (r.lang === 'da' || r.lang === 'en') setLang(r.lang);     // the words the save was made in
   }
   clear();
   screen = 'battle';
+  if (mission) me = 0;             // a campaign mission is always the player's slot 0
+  me = me ? 1 : 0;
   const page = el('div', 'game');
   const canvas = el('canvas', 'map');
   const root = el('div', 'mn-root');
@@ -545,13 +549,15 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
       return;
     }
   } else {
-    const refused = core.trial({ a, b, map, front: (seed * 7) % core.SUN_LOOP, seed: seed * 7919 + 1, watch: watch || WATCH });
+    const refused = core.trial({ a, b, map, front: (seed * 7) % core.SUN_LOOP, seed: seed * 7919 + 1, watch: watch || WATCH, me });
     if (refused) { showMenu(); return; }     // the same side in both rows: no war starts, the menu is shown
-    core.level(1, level);          // the computer (slot 1) at its level; the start sets normal
+    core.level(1 - me, level);     // the computer (the other slot) at its level; the start sets normal
   }
-  const view = createView(canvas, core, { me: 0, images });
+  // the war goes through net/ (docs/MULTIPLAYER.md): alone, one seat with lead 0; it starts from the state the core has now
+  core.netAlone(me, core.front());
+  const view = createView(canvas, core, { me, images });
   const ui = createUI({
-    root, canvas, core, view, sound, lang, me: 0, picture: pictureOf,
+    root, canvas, core, view, sound, lang, me, picture: pictureOf,
     doc: document, win: window,
     keepClear: [clockEl],     // the clock sits under the top bar on a phone: the group buttons keep off it
     covered: () => howtoUp,     // the How to play pages over the war: its keys wait
@@ -568,7 +574,7 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
   battle = {
     canvas, root, view, ui, top, clockEl, speedBtns,
     speed: 1, acc: 0, raf: 0, last: performance.now(), running: true,
-    battleUntil: -1, music: '', over: null, side: core.g_side[0], watch: watch || WATCH, made: 0,
+    battleUntil: -1, music: '', over: null, me, side: core.g_side[me], watch: watch || WATCH, made: 0,
     a, b, map, seed, mission, level, strip,
     holds: mission ? core.holds(missionIndex(mission.side, mission.k)) > 0 : false,
     words: mission ? createWordQueue({ show: (text) => strip.set(text) }) : null,
@@ -581,7 +587,7 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
   nox.pageAt = pageAt;
   nox.centre = centre;
   nox.speed = (s) => setSpeed(s);
-  nox.end = (won) => { if (battle && !battle.over) endBattle(won ? battle.side : (battle.side + 1) % 3); };
+  nox.end = (won) => { if (battle && !battle.over) endBattle(won ? battle.side : (battle.side + 1) % 3); };   // a side number
   // the test's fast forward: n ticks at once and one picture (a human waits for the same ticks at x4)
   nox.advance = (n) => { if (battle && !battle.over) { doTicks(n); drawFrame(0); } return core.ticks(); };
   setSpeed(1);
@@ -598,7 +604,7 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
   }
   sizeView();
   // the camera starts on our first building
-  for (let b = 0; b < core.BPS; b++) {
+  for (let b = me * core.BPS; b < me * core.BPS + core.BPS; b++) {
     if (core.b_kind[b] !== NONE) { centre(core.b_x[b] + 1, core.b_y[b] + 1); break; }
   }
   if (ticks !== null) {
@@ -632,6 +638,7 @@ function showTask() {
 function setSpeed(s) {
   if (!battle) return;
   battle.speed = s;
+  battle.ui.order({ code: 9, what: s });        // the speed is an order too: net/ carries it out at its step
   battle.speedBtns.forEach((x, i) => x.classList.toggle('on', SPEEDS[i] === s));
 }
 
@@ -657,9 +664,9 @@ function scoreMusic(evs) {
     } else if (tg < core_.NUNITS) {
       slot = tg >= core_.UPS ? 1 : 0;
     }
-    if (slot === 0) battle.battleUntil = core_.ticks() + CALM_AFTER;
+    if (slot === battle.me) battle.battleUntil = core_.ticks() + CALM_AFTER;
   }
-  const side = SIDE_KEYS[core_.g_side[0]] || 'quorum';
+  const side = SIDE_KEYS[core_.g_side[battle.me]] || 'quorum';
   const want = core_.ticks() <= battle.battleUntil ? side + '-battle' : side + '-calm';
   if (want !== battle.music && sound) {
     battle.music = want;
@@ -670,33 +677,35 @@ function scoreMusic(evs) {
 // one core tick, with the view and the hand told; the end of the war is noticed here
 function doTicks(n) {
   for (let i = 0; i < n && !battle.over; i++) {
-    core.tick();
-    const evs = core.events();
+    // one step of the war: its orders are carried out, then its tick, unless the war is paused (then no tick, and no events)
+    if (core.netStep(Math.round(performance.now())) !== 1) break;
+    const paused = core.netPaused();
+    const evs = paused ? [] : core.events();
     battle.view.events(evs);
-    for (const ev of evs) if (ev.what === EV.BORN && ev.a < core.UPS) battle.made++;   // our units that came out
-    if (battle.words) {
+    for (const ev of evs) if (ev.what === EV.BORN && core.slotOfUnit(ev.a) === battle.me) battle.made++;   // our units that came out
+    if (battle.words && !paused) {
       // the timetable's words, one at a time on the map
       for (const ev of evs) if (ev.what === EV.SAY) battle.words.push(missionWords(ev.a));
       battle.words.tick(1);
       if (battle.taskLeft > 0 && --battle.taskLeft === 0) battle.taskEl.classList.add('off');
     }
-    battle.ui.tick();
+    battle.ui.tick();                   // the answers to the orders of this step come now, paused or not
     scoreMusic(evs);
     const w = core.winner();
     if (w !== null) endBattle(w);
   }
 }
 
-// our main building (the core, the landing or the minehead, as the side has it) stands in slot 0, the player's
+// our main building (the core, the landing or the minehead, as the side has it) stands in the player's slot
 function mainStands(side) {
   const id = ['core', 'landing', 'minehead'][side];
-  for (let b = 0; b < core.BPS; b++) if (core.b_kind[b] !== NONE && core.roster.buildings[core.b_kind[b]].id === id) return true;
+  for (let b = battle.me * core.BPS; b < battle.me * core.BPS + core.BPS; b++) if (core.b_kind[b] !== NONE && core.roster.buildings[core.b_kind[b]].id === id) return true;
   return false;
 }
 
 function endBattle(winner) {
-  const me = battle.side;
-  const won = winner === me;
+  const side = battle.side;          // our side number (the winner is a side number too)
+  const won = winner === side;
   battle.over = won ? 'victory' : 'defeat';
   battle.running = false;
   // the autosave of this tab's war goes too: a war that is over is not kept in the one slot for another tab
@@ -710,10 +719,10 @@ function endBattle(winner) {
   battle.ui.finish();
   // the war is over: there is nothing to save (the page would say it cannot be saved)
   for (const b of battle.root.querySelectorAll('.game-save, .game-file')) b.disabled = true;
-  if (sound) sound.music(won ? SIDE_KEYS[me] + '-victory' : 'defeat', { fade: 0.5 });
+  if (sound) sound.music(won ? SIDE_KEYS[side] + '-victory' : 'defeat', { fade: 0.5 });
   const made = battle.made;      // units of ours that came out (g_made is the power, not units)
   let alive = 0;
-  for (let u = 0; u < core.UPS; u++) if (core.u_kind[u] !== NONE) alive++;
+  for (let u = battle.me * core.UPS; u < battle.me * core.UPS + core.UPS; u++) if (core.u_kind[u] !== NONE) alive++;
   const box = el('div', 'end');
   // a draw is a draw in a free war; in a mission it is a defeat (nobody holds the ground, and the mission is not held)
   const draw = winner === DRAW && !battle.mission;
@@ -725,7 +734,7 @@ function endBattle(winner) {
   // a loss that is neither the clock nor the main building is said by the mission's own words, shown above
   if (battle.mission && !won) {
     const timeUp = limit && core.ticks() >= limit * 10;
-    if (timeUp || !mainStands(me)) box.appendChild(el('div', 'end-line', t(timeUp ? 'game.why_time' : ['game.why_core', 'game.why_landing', 'game.why_minehead'][me])));
+    if (timeUp || !mainStands(side)) box.appendChild(el('div', 'end-line', t(timeUp ? 'game.why_time' : ['game.why_core', 'game.why_landing', 'game.why_minehead'][side])));
     const p = core.progress(missionIndex(battle.mission.side, battle.mission.k));
     if (p) {
       const line = p.kind === 1 ? t('game.goal_he', { a: p.a, b: p.b }) : p.kind === 2 ? t('game.goal_gone', { n: p.a })
@@ -752,7 +761,7 @@ function endBattle(winner) {
       else playStory(['defeat'], () => showMissions(m.side));
     }));
   } else {
-    row.appendChild(button(t('game.again'), () => startBattle({ a: battle ? battle.a : 0, b: battle ? battle.b : 1, map: battle ? battle.map : 0, seed: battle ? battle.seed : 1, watch: battle ? battle.watch : false, level: battle ? battle.level : 0 })));
+    row.appendChild(button(t('game.again'), () => startBattle({ a: battle ? battle.a : 0, b: battle ? battle.b : 1, map: battle ? battle.map : 0, seed: battle ? battle.seed : 1, watch: battle ? battle.watch : false, level: battle ? battle.level : 0, me: battle ? battle.me : 0 })));
     row.appendChild(button(t('menu.menu'), () => { leaveBattle(); showMenu(); }));
   }
   box.appendChild(row);
@@ -763,7 +772,8 @@ function endBattle(winner) {
 // one frame: the ticks it owes (web/pace.mjs: none while paused or over, at most a quarter second after a hidden tab)
 function frame(now) {
   if (!battle || !battle.running) return;
-  const step = paceFrame({ acc: battle.acc, last: battle.last, now, speed: battle.speed, paused: battle.ui.paused || battle.over });
+  // a pause does not stop the steps (the orders of a pause are carried out at once); the war's tick is left out by net/
+  const step = paceFrame({ acc: battle.acc, last: battle.last, now, speed: battle.speed, paused: battle.over });
   battle.acc = step.acc;
   battle.last = step.last;
   doTicks(step.ticks);
@@ -815,11 +825,14 @@ function leaveBattle() {
 // ---- saved games: the war (the core's bytes) with what the page knows; in the browser's storage, or as a file ----
 function currentRecord() {
   if (!battle || battle.over || !core) return null;
+  // orders still waiting for their answer: one step runs first, so a click just before the save is in the saved war
+  if (battle.ui.waiting()) doTicks(1);
+  if (battle.over) return null;
   const war = core.save(battle.mission ? missionIndex(battle.mission.side, battle.mission.k) : null);
   if (!war) return null;
   return encodeRecord({
     when: Date.now(), session: TAB, kind: battle.mission ? 'mission' : 'free', mission: battle.mission ? { ...battle.mission } : null,
-    side: battle.side, seed: battle.seed, a: battle.a, b: battle.b, map: battle.map, watch: !!battle.watch,
+    side: battle.side, me: battle.me, seed: battle.seed, a: battle.a, b: battle.b, map: battle.map, watch: !!battle.watch,
     lang, level: battle.level, speed: battle.speed, made: battle.made, taskLeft: battle.taskLeft,
     battleUntil: battle.battleUntil, ticks: core.ticks(),
     words: battle.words ? battle.words.state() : { items: [], shown: null, left: 0 },
@@ -945,7 +958,7 @@ async function boot() {
   if (params.has('ticks') || params.has('a')) {
     startBattle({
       a: Number(params.get('a') || 0), b: Number(params.get('b') || 1), map: Number(params.get('map') || 0),
-      seed: Number(params.get('seed') || 1), watch: WATCH, ticks: Number(params.get('ticks') || 0),
+      seed: Number(params.get('seed') || 1), watch: WATCH, ticks: Number(params.get('ticks') || 0), me: Number(params.get('me') || 0),
     });
     return;
   }

@@ -56,7 +56,7 @@ function fromBase64(text) {
   return out;
 }
 
-// fields: { when (ms), kind: 'mission' | 'free', mission: {side, k} | null, trial: {a, b, map, seed, watch},
+// fields: { when (ms), kind: 'mission' | 'free', mission: {side, k} | null, me (the player's slot, 0 or 1), trial: {a, b, map, seed, watch},
 //           lang, level, speed, made, taskLeft, battleUntil, words: {items, shown, left} }
 export function encodeRecord(fields, war) {
   const rec = { v: VERSION, ...fields, when: new Date(fields.when || Date.now()).toISOString(), war: toBase64(war) };
@@ -101,6 +101,7 @@ export function decodeRecord(text, sizes) {
 function fieldsOk(rec) {
   const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
   if (!int(rec.level, 0, 2) || !int(rec.seed, 0, 65535)) return false;
+  if (rec.me !== undefined && !int(rec.me, 0, 1)) return false;     // the player's slot; a save of 0.2 has none (0)
   if (rec.kind === 'free' && !(int(rec.a, 0, SIDES - 1) && int(rec.b, 0, SIDES - 1) && int(rec.map, 0, 7))) return false;
   return true;
 }

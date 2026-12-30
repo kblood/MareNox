@@ -386,6 +386,8 @@ export function createView(canvas, core, opt = {}) {
   // ---- the view object ----
   const view = {
     camera: { x: 0, y: 0, zoom: 1 },
+    // houses ordered and not begun yet, as {k, x, y}: drawn pale at their place (web/ui.js sets it)
+    pale: [],
     stats: { repainted: 0 },
     sheets: { day: daySheets, night: nightSheets },
     // for tests and the picture: the ground canvas, the sprite makers, where a unit is drawn now
@@ -501,6 +503,17 @@ export function createView(canvas, core, opt = {}) {
           sxOf(core.b_x[b] + w) - sxOf(core.b_x[b]), syOf(core.b_y[b] + h) - syOf(core.b_y[b]));
         ctx.fillStyle = slot === me ? CYAN : RED;
         ctx.fillRect(sxOf(core.b_x[b]), syOf(core.b_y[b] + h) - Math.max(2, 2 * c.zoom * dotScale), sxOf(core.b_x[b] + w) - sxOf(core.b_x[b]), Math.max(2, 2 * c.zoom * dotScale));
+      }
+      // the houses ordered and not begun: the finished picture, pale (web/ui.js keeps the list)
+      if (view.pale.length) {
+        ctx.globalAlpha = 0.45;
+        for (const p of view.pale) {
+          const [w, h] = R.buildings[p.k].size;
+          if (!onScreen(p.x, p.y, w, h)) continue;
+          ctx.drawImage(buildingSprite(p.k, me), 4 * w * TILE, 0, w * TILE, h * TILE, sxOf(p.x), syOf(p.y),
+            sxOf(p.x + w) - sxOf(p.x), syOf(p.y + h) - syOf(p.y));
+        }
+        ctx.globalAlpha = 1;
       }
       // units, from the top down; a unit that is hit or chosen gets its bar
       // a unit under the ground is not drawn; a hopper in the air is drawn lifted, after everything (see below)

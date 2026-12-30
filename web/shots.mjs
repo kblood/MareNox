@@ -265,8 +265,13 @@ async function playWithMouse() {
     check(spot !== null, 'a free square near the base to build on');
     await page.evaluate(({ x, y }) => window.nox.centre(x, y), spot);
     const at = await page.evaluate(({ x, y }) => window.nox.pageAt(x, y), spot);
+    // the lead held at 8 steps for this one order, so the house stands pale for a moment: the shot shows it
+    await page.evaluate(() => window.nox.core.netSetLead(8));
     await page.mouse.click(at.x, at.y);
+    await page.waitForTimeout(150);
+    await shot(page, 'play-01-pale-house.png');
     await page.waitForFunction((n) => window.nox.core.g_nb[0] > n, before, { timeout: 10000 });
+    await page.evaluate(() => window.nox.core.netSetLead(0));
     check(true, 'a building is placed by a click (count ' + before + ' to more)');
 
     // the hive takes 18 s to stand; it makes the motes (the core makes none)
