@@ -12,5 +12,6 @@ export const TEXT_RULES = {
   'r.mines_used': { en: 'both mines are laid', da: 'begge miner er lagt' },
   'r.mine_here': { en: 'a mine is here already', da: 'der ligger allerede en mine her' },
   'r.mine_boulder': { en: 'no mines on a boulder', da: 'ingen miner på en klippe' },
+  'r.too_many': { en: 'Too many orders at once', da: 'For mange ordrer på én gang' },
   'm.mine': { en: 'Mine laid', da: 'Mine lagt' },
 };

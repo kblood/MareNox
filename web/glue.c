@@ -273,5 +273,7 @@ nox_u8 web_net_order(void)
 /* one step is due at time now (ms): NET_RAN, NET_WAITING or NET_STOPPED */
 nox_u8 web_net_step(net_u32 now) { return net_step(&web_net, now); }
 nox_u8 web_net_paused(void) { return net_paused(&web_net); }
+/* tests only: the lead the war uses (8 in a test: an order is carried out 8 steps after it is given). The page never calls this. */
+void web_net_lead(nox_u8 n) { web_net.lead = n; }
 nox_u8 web_net_speed(void) { return net_speed(&web_net); }
 net_u32 web_net_steps(void) { return net_steps(&web_net); }

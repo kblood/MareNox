@@ -147,6 +147,7 @@ export async function loadCore() {
   };
   c.netStep = (ms) => e.web_net_step(ms);
   c.netPaused = () => !!e.web_net_paused();
+  c.netSetLead = (n) => e.web_net_lead(n);     // tests only: the lead of the alone war (web/glue.c)
   c.netSpeed = () => e.web_net_speed();
   c.netSteps = () => e.web_net_steps();
   c.netLost = () => evLost[0];
