@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of the net engine: python net/test/run.py [--long] [--sanitize] [--cc CC] [--extra FLAGS]
 
-Builds net/test/sim.c with net.c, report.c and core/link.c (or net/test/linkstub.c until core/link.c exists), then runs:
+Builds net/test/sim.c with net.c, report.c and the form part of core/link.c, then runs:
   wars      100 wars with random lines and orders (1000 with --long)
   breaks    nine scenarios of lines broken at step 100, coming back, pause, closing and the computer
   waits     the waits table for the lines of trial/lead/lead.py, 20 minutes each, 4 seeds (prints, no verdict on the numbers)
@@ -38,17 +38,16 @@ def find_cc(given):
 
 def build(cc, out, extra, sanitize, unused):
     link = os.path.join(ROOT, "core", "link.c")
-    stub = os.path.join(HERE, "linkstub.c")
     sources = [os.path.join(ROOT, "net", "net.c"), os.path.join(ROOT, "net", "report.c"),
-               link if os.path.exists(link) else stub, os.path.join(HERE, "sim.c")]
-    cmd = [cc] + WARN + ["-O1", "-g", "-I", ROOT] + extra + sources + ["-o", out]
+               link, os.path.join(HERE, "sim.c")]
+    cmd = [cc] + WARN + ["-O1", "-g", "-DNOX_LINK", "-DLINK_FORM_ONLY", "-I", ROOT] + extra + sources + ["-o", out]
     if sanitize:
         cmd += ["-fsanitize=address,undefined", "-fno-sanitize-recover=undefined"]
     res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     if res.returncode != 0:
         sys.stdout.write(res.stdout + res.stderr)
         sys.exit("build failed")
-    print("built with %s: %s" % (os.path.basename(cc), "core/link.c" if os.path.exists(link) else "linkstub.c stand-in"))
+    print("built with %s: core/link.c, the form only" % os.path.basename(cc))
     return out
 
 

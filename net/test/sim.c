@@ -1,6 +1,6 @@
 /* The test driver of the engine: two engines in virtual time (1 ms steps), a virtual relay (C, after relay/rooms.js), lines with
  * delay, jitter, loss and stalls, a fake war whose state depends on the orders and their places. C89, built with net.c, report.c and
- * core/link.c (or net/test/linkstub.c until that exists). Modes:
+ * the form part of core/link.c (LINK_FORM_ONLY). Modes:
  *   sim wars N      N wars with random lines and orders; both engines must agree at step TARGET and never say NOT_SAME
  *   sim breaks      lines broken at step 100 (each seat, both, in pause, closing + computer, fresh process); coming back by journal
  *   sim waits       the waits table: the same lines as trial/lead/lead.py, 20 minutes, 4 seeds; prints what the engine did

@@ -19,7 +19,7 @@
 #define LINK_FIRE 7        /* what, kind, x, y              5 */
 /* The core carries out 0 to 7. The rest are for the engine (net/): link_do refuses them, link_read and link_write know them. */
 #define LINK_PAUSE 8       /* what (0 or 1)                 2 */
-#define LINK_SPEED 9       /* what (1 or 2)                 2 */
+#define LINK_SPEED 9       /* what (1 or 2; alone also 4)   2 */
 #define LINK_GIVE_UP 10    /*                               1 */
 #define LINK_DRAW 11       /* what (0 or 1)                 2 */
 #define LINK_COMPUTER 12   /* what (the slot), kind (level) 3 */
@@ -43,7 +43,7 @@ struct link_order {
 nox_u8 link_read(const nox_u8 *p, nox_u16 n, struct link_order *o);
 /* Writes o at p (room for LINK_LONGEST) and gives the bytes written; 0: no such code. */
 nox_u8 link_write(nox_u8 *p, const struct link_order *o);
-/* The values that hold whatever the war is: kinds, places inside the wall ring (1 to 30), 0/1, 1/2, a slot, a level. 1: all right. */
+/* The values that hold whatever the war is: kinds, places inside the wall ring (1 to 30), 0/1, 1/2/4, a slot, a level. 1: all right. */
 nox_u8 link_sane(const struct link_order *o);
 /* Carries out an order of slot against the war as it is now, after every check of the plan. LINK_NO: refused, nothing happened.
  * Else LINK_BUILD gives the new building's number; the others 0. An order to several units is refused only when none of them could take it. */

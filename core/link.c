@@ -1,5 +1,6 @@
 /* The orders as bytes (link.h): read them, write them, check them and carry them out. Built only with -DNOX_LINK, so the C64 has none of it.
- * Every check of docs/MULTIPLAYER.md ("The orders") is made here, before anything is called; a refused order changes nothing. */
+ * Every check of docs/MULTIPLAYER.md ("The orders") is made here, before anything is called; a refused order changes nothing.
+ * With LINK_FORM_ONLY only the form is built (read, write, sane, the masks): it needs no war, for the engine's own tests. */
 #include "link.h"                /* the declarations are always here, so the file is never empty */
 #ifdef NOX_LINK
 #include "nox_int.h"
@@ -118,7 +119,7 @@ nox_u8 link_sane(const struct link_order *o)
     case LINK_DRAW:
         return (nox_u8)(o->what <= 1);
     case LINK_SPEED:
-        return (nox_u8)(o->what == 1 || o->what == 2);
+        return (nox_u8)(o->what == 1 || o->what == 2 || o->what == 4);   /* 4: alone only, net.c sees to it */
     case LINK_COMPUTER:
         return (nox_u8)(o->what <= 1 && o->kind <= 2);
     default:
@@ -132,6 +133,7 @@ static nox_u8 mask_has(const nox_u8 *mask, nox_u8 i)
     return (nox_u8)((mask[i >> 3] >> (i & 7)) & 1);
 }
 
+#ifndef LINK_FORM_ONLY
 /* The door of nox_order (nox.c), as it is read there: a unit that is not there, under or in the air takes no order; a stop
  * needs no place. Kept in step with nox_order by the tests (test/link.c). */
 static nox_u8 takes_order(nox_u8 u, nox_u8 order, nox_u8 x, nox_u8 y)
@@ -235,6 +237,8 @@ nox_u16 link_apply(nox_u8 slot, const nox_u8 *p, nox_u16 n)
     }
     return at;
 }
+
+#endif /* LINK_FORM_ONLY */
 
 void link_mask_none(nox_u8 *mask)
 {

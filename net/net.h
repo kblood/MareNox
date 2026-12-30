@@ -82,13 +82,13 @@ struct net_war {
 };
 
 /* ---- the journal: how a war is kept, played again and reported ----
- * Records, the same as in the relay's journal (docs/RELAY.md) with two more:
+ * Records, the same as in the relay's journal (docs/RELAY.md) with one more, the sum:
  *   1 start     length 2, the start's bytes (as the relay sent them, before net_start_draw)
  *   2 bundle    seat 1, length 2, the bundle's body as on the wire; only bundles with orders in them
- *   3 progress  count 1, then for every seat 4: its next step
+ *   3 progress  count 1, then for every seat 4: its next step. In files and reports the count is one more, and the last 4 are the steps that were run
  *   4 end
  *   5 sum       step 4, sum 4, seat 1: whose it is. Only in files and reports
- *   6 closed    seat 1, step 4: from this step on every bundle of the seat is empty. Only in files and reports
+ *   6 closed    seat 1, step 4: from this step on every bundle of the seat is empty. In files and reports, and in the relay's journal where the seat was closed
  * A file (NOXREP01.REP, a journal in CI) is the 8 bytes "NOXJRNL1", the fingerprint 4, then records up to an end. A progress record comes last before the end. */
 #define NET_REC_START 1
 #define NET_REC_BUNDLE 2
@@ -180,7 +180,7 @@ nox_u8 net_step(struct net *n, net_u32 now);                                    
 void net_idle(struct net *n, net_u32 now);                                      /* at least twice a second when no step is due: pings, bundles in time */
 nox_u8 net_close_seat(struct net *n, nox_u8 seat, net_u32 now);                 /* ask the relay; 0: it has not been silent for 10 s */
 nox_u8 net_paused(const struct net *n);
-nox_u8 net_speed(const struct net *n);                                          /* 1 or 2: 10 or 20 steps a second */
+nox_u8 net_speed(const struct net *n);                                          /* 1 or 2: 10 or 20 steps a second; alone also 4 */
 nox_u8 net_me(const struct net *n);                                             /* my seat */
 nox_u8 net_my_slot(const struct net *n);
 net_u32 net_steps(const struct net *n);                                         /* steps that have been run */

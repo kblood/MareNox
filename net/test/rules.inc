@@ -171,10 +171,10 @@ static int rule_report(const char *name, int ok, const char *note) {
 
 static int mode_rules(void) {
     int fails = 0;
-    rules_ops();
     struct net_start s;
     struct link_order o;
     char note[160];
+    rules_ops();
     /* 1. alone: speed 1, 2 and 4 are the plan's; 3 is not and must not change the speed */
     {
         int ok = 1;
