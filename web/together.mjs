@@ -14,14 +14,20 @@ const EVENT = NET.EVENT;
 export const ROOM_KEY = 'marenox-room';   // sessionStorage: the code and the secret, so that a reloaded page can come back
 const KEY = ROOM_KEY;
 
+// The war's clock: milliseconds that only go forward. The computer's wall clock may be set back (or jump), and a war that read it
+// would stop for an hour; performance.now() does not move that way. Used for the step clock, the engine's time and the wire's tries.
+export function warNow() {
+  return globalThis.performance ? performance.now() : Date.now();
+}
+
 const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 const unhex = (s) => Uint8Array.from(s.match(/../g) || [], (h) => parseInt(h, 16));
 
 export class Together {
   // core: a loaded core (web/core.js). url: the relay (default: relayUrl(location)). store: sessionStorage or a Map-like object.
   // now: milliseconds (tests give a clock of their own). beat(ms, fn): the step clock (default: the Blob worker).
-  constructor({ core, url = relayUrl(globalThis.location), WebSocket = globalThis.WebSocket, store = null, now = () => Date.now(),
-    wireNow = () => Date.now(), beat = blobBeat, onNews = () => {}, language = 0, fingerprint = null, setTimeout: st, clearTimeout: ct }) {
+  constructor({ core, url = relayUrl(globalThis.location), WebSocket = globalThis.WebSocket, store = null, now = warNow,
+    wireNow = warNow, beat = blobBeat, onNews = () => {}, language = 0, fingerprint = null, setTimeout: st, clearTimeout: ct }) {
     this.core = core;
     this.store = store;
     this.now = now;

@@ -280,3 +280,19 @@ test('an outgoing queue that is full says so by an event, and a message too long
   assert.equal(core.netMessage(new Uint8Array(16449), 0), false, 'a message longer than the page takes is refused');
   assert.equal(core.netMessage(new Uint8Array(16448), 0), true, 'the longest one is taken');
 });
+
+// the computer's clock set back an hour (or jumping) must not stop a war together: the war's own clock only goes forward
+test('the war clock is not the wall clock: a wall clock set back an hour does not stop the war', async () => {
+  const real = Date.now;
+  const t = new Together({ core: {}, url: null, fingerprint: 'x', store: memStore() });   // no relay: the clock alone is looked at
+  const a = t.now();
+  Date.now = () => real() - 3600 * 1000;
+  try {
+    await sleep(20);
+    const b = t.now();
+    assert.ok(b >= a, 'the clock went back: ' + a + ' then ' + b);
+    assert.ok(b - a >= 10, 'the clock did not move: ' + (b - a));
+  } finally {
+    Date.now = real;
+  }
+});
