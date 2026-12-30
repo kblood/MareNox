@@ -402,7 +402,7 @@ test('150 ms each way through the relay: the time from a click to its deed, prin
     const p90 = lat[Math.floor(lat.length * 0.9)];
     console.log(`150 ms each way: ${lat.length} orders, click to deed median ${med} ms, 90 % ${p90} ms`);
     assert.ok(lat.length > 20, 'orders were carried out');
-    assert.ok(med < 1500, 'the median click to deed is under 1.5 s: ' + med);
+    assert.ok(med < 800, 'the median click to deed is under 0.8 s (0.93 s before the lead came down by itself and the clock went on from a wait): ' + med);
     assert.ok(worst < 1500 || worst === 0, 'the war did not stand still for more than 1.5 s: ' + worst);
   });
 });
