@@ -1,10 +1,10 @@
 # The same war on every machine that plays it. Three checks:
 #   recorded  core/test/wars/*.war (the journals) are played again: natively at -O0 and -O2 (tools/war_file.py record), as WebAssembly
 #             under node, and as 32-bit (gcc -m32). Every one must give the checksums the recorder wrote (*.sums); the files must be
-#             the ones the tool makes today (a changed file fails the check).
-#   smoke     the release (v0.2.0) and this tree play the same scripts and their dumps are compared tick by tick (tools/same_war.py).
-#             Four jobs, a sample of the scripts (about 10 minutes at most).
-#   full      every script of the list, in eight jobs: on the schedule and by hand only (about 30 minutes).
+#             the ones the tool makes today (a changed file fails the check). Their sums are 32-bit too (checked in the player).
+#   compare   the release (v0.2.0, on this tree's map open) and this tree play all the scripts of pc/test/play.py and their dumps are
+#             compared tick by tick (tools/same_war.py). The programs are built once (job build) and handed on to the shards.
+#             Every push and pull request: all scripts, in 14 shards of about 7 (each a few tens of seconds on the runner, run 52739166731).
 # DOS and 68000 are not here yet: see docs/MULTIPLAYER.md, "How it is tested".
 name: Same
 
@@ -17,6 +17,7 @@ on:
       - "pc/**"
       - "tools/same_war.py"
       - "tools/war_file.py"
+      - "tools/rules_print.py"
       - ".github/workflows/same.yml"
   pull_request:
     paths:
@@ -26,6 +27,7 @@ on:
       - "pc/**"
       - "tools/same_war.py"
       - "tools/war_file.py"
+      - "tools/rules_print.py"
       - ".github/workflows/same.yml"
   schedule:
     - cron: "20 4 * * *"
@@ -75,8 +77,10 @@ jobs:
       - name: "32 bits (gcc -m32, -O2): the same sums as the recorder"
         run: |
           mkdir -p core/built/wars
-          gcc -std=c89 -m32 -O2 -Wall -Wextra -pedantic -Werror core/test/wars/play.c core/test/wars/war.c \
-            core/nox.c core/see.c core/way.c core/move.c core/fight.c core/work.c core/ai.c core/tables.c \
+          RULES="$(python3 tools/rules_print.py)"
+          gcc -std=c89 -m32 -O2 -Wall -Wextra -pedantic -Werror -DNOX_LINK -DNOX_SAVE "-DWAR_RULES=${RULES}UL" \
+            core/test/wars/play.c core/test/wars/war.c \
+            core/nox.c core/see.c core/way.c core/move.c core/fight.c core/work.c core/ai.c core/tables.c core/link.c core/save.c \
             -o core/built/wars/play32
           for w in core/test/wars/*.war; do
             n="$(basename "$w" .war)"
@@ -84,13 +88,9 @@ jobs:
           done
           echo "all recorded wars equal in 32 bits"
 
-  smoke:
+  build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3]
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -102,27 +102,42 @@ jobs:
       - name: Tools (clang, Python packages for the data file)
         run: sudo apt-get update -q && sudo apt-get install -yq clang python3-numpy python3-pil
 
-      - name: Same war, sample of the scripts (shard ${{ matrix.shard }} of 4)
-        run: python3 tools/same_war.py --smoke --shard ${{ matrix.shard }}/4
+      - name: The two programs, built once (the release and this tree)
+        run: python3 tools/same_war.py --build
 
-  full:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      - name: Hand the programs on to the shards
+        uses: actions/upload-artifact@v4
+        with:
+          name: same-programs
+          retention-days: 1
+          path: |
+            core/built/same/release/pc/built
+            pc/built
+
+  compare:
+    needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: The release (v0.2.0) for the comparison
-        run: git fetch --no-tags --depth=1 origin +refs/tags/v0.2.0:refs/tags/v0.2.0
+      - name: "Tools (Python packages only; the programs come from the build job)"
+        run: sudo apt-get update -q && sudo apt-get install -yq python3-numpy python3-pil
 
-      - name: Tools (clang, Python packages for the data file)
-        run: sudo apt-get update -q && sudo apt-get install -yq clang python3-numpy python3-pil
+      - name: The programs of the build job
+        uses: actions/download-artifact@v4
+        with:
+          name: same-programs
+          path: .
 
-      - name: Same war, every script (shard ${{ matrix.shard }} of 8)
-        run: python3 tools/same_war.py --shard ${{ matrix.shard }}/8
+      - name: "Executable bit back (an artifact does not keep it)"
+        run: chmod +x core/built/same/release/pc/built/head-dump pc/built/head-dump
+
+      - name: Same war, the scripts of shard ${{ matrix.shard }} of 14
+        run: python3 tools/same_war.py --prebuilt --shard ${{ matrix.shard }}/14
