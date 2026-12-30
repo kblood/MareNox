@@ -693,6 +693,13 @@ export function createView(canvas, core, opt = {}) {
         out.lineWidth = 2;
         out.strokeRect(ax - 5, ay - 5, 10, 10);
       }
+      // a look (a war together): a blue square on the small map where the mark is on the ground; ui.looks holds the ones still to show
+      if (ui.looks && ui.looks.length) {
+        out.globalAlpha = 1;
+        out.strokeStyle = '#7fd0ff';
+        out.lineWidth = 1;
+        for (const l of ui.looks) out.strokeRect(x + (l.x + 0.5) * s - 5, y + (l.y + 0.5) * s - 5, 10, 10);
+      }
       // units: mine, and the enemy's that are seen now
       const dot = Math.max(1, Math.round(s));
       for (let u = 0; u < U; u++) {

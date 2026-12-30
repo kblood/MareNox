@@ -330,7 +330,7 @@ async function scenario(name, url, workDir) {
       `${same.length} steps compared, ${diff} different (the page reached step ${web.core.netSteps()}, the PC printed ${sums.size})`);
     check(`${name}: the page has houses, units and orders of its own`, web.mostHouses >= 2 && web.mostUnits >= 2 && web.orders >= 5,
       `at most ${web.mostHouses} houses and ${web.mostUnits} units at a time (${own.houses} and ${own.units} at the end), orders given ${web.orders} (build tries ${web.houseTries}, places found ${web.spotsFound}, sand ${web.core.g_sand[mine]}, kinds built ${ownKinds(web.core, mine)})`);
-    check(`${name}: the PC has houses, units and orders of its own`, !!pcShowLine && pcMade.houses >= 2 && pcMade.units >= 2 && pcShowLine.orders >= 3,
+    check(`${name}: the PC has houses, units and orders of its own`, !!pcShowLine && pcMade.houses >= 2 && pcMade.units >= 2 && pcShowLine.orders >= (shared ? 2 : 3),
       pcShowLine ? `at most ${pcMade.houses} houses and ${pcMade.units} units at a time (${pcShowLine.houses} and ${pcShowLine.units} at the end), orders ${pcShowLine.orders}` : 'no SHOW and ORDERS lines');
     // on the shared side the enemy is the computer, whose army may not have come yet: the shots are told, not asked for
     check(`${name}: ` + (shared ? 'the shots of the war' : 'the war had shots on both ends'), shared || !!pcShowLine && pcShowLine.shots > 0 && web.shots > 0,

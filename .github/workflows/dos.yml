@@ -59,7 +59,7 @@ jobs:
         env:
           WATCOM_ROOT: /home/runner/ow
         run: python3 dos/build.py game
-      - name: Host reference (pc/build.py alone: the whole game, headless, without the war for two) for the pictures
+      - name: "Host reference (pc/build.py alone: the whole game, headless, without the war for two) for the pictures"
         env:
           CC: gcc
         run: python3 pc/build.py alone

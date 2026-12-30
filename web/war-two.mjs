@@ -112,6 +112,48 @@ export class TwoWar {
   }
 }
 
+// A look ("look here", net/net.h LINK_LOOK) is a mark on the ground and on the small map for LOOK_MS, with a soft sound for the partner's.
+export const LOOK_MS = 4000;
+export const LOOK_SOUND = 'look_here';         // web/sound-effects.js: quieter than the hit and the chosen units' blip
+// the marks still to show at time now (performance.now() ms); the others are gone
+export function looksOn(marks, now) {
+  return marks.filter((m) => now - m.t < LOOK_MS);
+}
+// the sound of the partner's look: sound.effect says false when the sound is muted or has no audio; true when it started
+export function playLook(sound) {
+  return !!(sound && sound.effect && sound.effect(LOOK_SOUND, { near: 0.5 }));
+}
+// The page keeps no record of a war together: no Save, no File, no autosave. Only a war alone has one.
+export function keepsRecord(b) {
+  return !(b && b.together);
+}
+// The page asks before the tab is left: only while a war together runs (not in the end box, not after the war)
+export function leaveAsks(b) {
+  return !!(b && b.together && !b.over && b.running);
+}
+// The Esc key in a war together. 'let_go': a placing, an aim or a choice is let go first, the war's menu stays shut (web/ui.js does
+// that); 'menu': the war's menu opens or shuts; 'none': not a war together, or the war is over. Esc never pauses the war by itself.
+export function escAction({ together, over, holding, menuOpen }) {
+  if (!together || over) return 'none';
+  if (holding && !menuOpen) return 'let_go';
+  return 'menu';
+}
+// The buttons under the end box of a war together: no Again and no Next (a second war in the same room is not possible: the relay keeps
+// the room's seats in their playing state), so the page offers a new room instead.
+export function endKeys() {
+  return ['two.new_room', 'two.back_menu'];
+}
+// The wait line (main.js shows it): the line's key and numbers (null: none), and whether the three buttons are asked for now.
+// w: TwoWar; waitedMs: how long the war has stood still; catching: coming back, with behind steps to go.
+export function waitLine(w, waitedMs, catching, behind) {
+  const ws = w.waitState(waitedMs);
+  let line = null;
+  if (w.myLost) line = { key: 'two.my_lost' };
+  else if (catching) line = { key: 'two.coming_back', n: behind };
+  else if (ws) line = { key: 'two.wait', secs: Math.floor(waitedMs / 1000) };
+  return { line, ask: ws === 'ask' };
+}
+
 // the style of the war together's lines, boxes and marks (main.js adds it to the page's style, once)
 export const TWO_CSS = `
 .two-said{position:absolute;left:50%;top:8%;transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;gap:.4em;align-items:center;pointer-events:none;width:max-content;max-width:92%}

@@ -367,4 +367,5 @@ export const TEXT = {
   'two.end_i_gave_up': { en: 'You gave up.', da: 'Du gav op.' },
   'two.end_stopped': { en: 'The war has stopped.', da: 'Krigen er stoppet.' },
   'two.back_menu': { en: 'Back to the menu', da: 'Tilbage til menuen' },
+  'two.new_room': { en: 'Make a new room', da: 'Lav et nyt rum' },
 };

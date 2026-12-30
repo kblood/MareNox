@@ -32,6 +32,7 @@ export const EFFECTS = {
   not_possible: { speed: 3, volume: 8, inst: ['wave saw', 'adsr 0 8 0 6', 'filter lp from 120 to 120 step 0 res 2'], rows: ['A-2', '...', '---', 'F-2', '...', '---'] },
   alarm: { speed: 4, volume: 8, inst: ['wave pul', 'pulse 2048 step 0 from 2048 to 2048', 'adsr 0 0 15 10', 'filter lp from 170 to 170 step 0 res 2'], rows: ['A-4', '...', '---', '---', 'A-4', '...', '---', '---'] },
   chosen: { speed: 2, volume: 6, inst: ['wave tri', 'adsr 0 4 0 2', 'filter lp from 190 to 190 step 0 res 2'], rows: ['E-5', '---'] },
+  look_here: { speed: 3, volume: 2, inst: ['wave tri', 'adsr 0 6 0 4', 'filter lp from 170 to 170 step 0 res 2'], rows: ['G-5', '---'] },   // a partner's look: softer than the blip
 
   // one order sound for each side
   order_quorum: { speed: 3, volume: 8, inst: ['wave tri+ring', 'adsr 1 9 0 6', 'vibrato 10 speed 6 after 0', 'filter lp from 200 to 200 step 0 res 2'], rows: ['C-5', '...', '---'] },
