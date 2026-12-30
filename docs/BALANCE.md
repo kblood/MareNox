@@ -1225,48 +1225,74 @@ Re-run on seeds 201 to 400 (all pairs, maps and places, 9600 wars, 185 with no w
 
 ## Round 11 (2026-12-30, lane mp4-fair): the north-west corner
 
-The north-west side won 55.2 % of the decided computer wars between equal sides (round 10). Tools: `balance/wars_many.c` (same set-up)
-and a seat driver that plays each war with the sides' slots and places set apart (scratch, not in the repo). Seeds were always fresh;
-"share" is the north-west side's share of the decided wars, all pairs, both ways, all 8 maps, 95 % +-.
+The north-west side won 55.8 % of the decided computer wars between equal sides (seeds 1801 to 3200, the order east, south, west,
+north always). Tools: `balance/wars_many.c` (same set-up) with `balance/wars.py`'s pairs, maps and both corners; the seed range for
+the verdict is given per table. "share" is the north-west side's share of the decided wars, all pairs, both ways, 95 % +-.
 
-**Seat, not slot.** Seeds 1001 to 1400, slot 0 at the north-west (as in the rounds before) against slot 0 at the south-east:
-the north-west share is 56.0 % and 55.7 %; the slot 0 share is 56.0 % and 44.3 %. The advantage follows the corner, not the
-slot, so the order of the sides (thinking tick, slot 0 first in `bld_tick`) is not the cause.
+**Seat, not slot (before the fix).** Seeds 1001 to 1400, slot 0 at the north-west against slot 0 at the south-east: the north-west share
+is 56.0 % and 55.7 %. The advantage follows the corner, not the slot, so the order of the sides in `bld_tick` is not the cause.
 
-**Tested and not the cause (same seeds, share):**
-| Change (scratch build) | Share |
-|---|---|
-| none (seeds 1801 to 2200) | 55.8 |
-| the first house's anchor at the inner corner of the 3 x 2 house (`ai.c`) | 55.8 |
-| sand rings scanned south-east first (`work.c`, `sand_near`): the early sand gap goes (+26 to +2 at minute 0.5) but the share does not | 54.7 |
-| the rings turned each tick as well (on top of the way fix below) | 52.7 (against 51.6 without) |
-| a refinery or hive gathers at the inner corner (on top of the way fix) | 53.4 (against 51.8) |
+**The cause: the way fields' tie-break (`way.c`).** A way field is worked out from its goal outwards; a tile reached from two sides takes
+the first look that reaches it, and the looks go east, south, west, north. With the order reversed the north-west share is 46.9 %.
 
-**The cause: the way fields' tie-break (`way.c`).** A way field is worked out from its goal outwards; a tile reached from two sides
-takes the first look that reaches it, and the looks go east, south, west, north. With the order reversed the north-west share is
-46.9 % (seeds 1801 to 2200): the tie-break decides the side.
+**The fix (commit "Way fields: the order turns over in free wars only, per slot; the mend fits the C64 and the save").** In a free war each field turns the order over, in
+its slot (one bit, REV, kept in the slot's `f_shut`, so the save has no new byte; a save of 0.2 reads as the old order for the field in
+work). A mission keeps the old order in every field (`g_mission`). `tools/same_war.py` builds this tree with `-DNOX_WAY_OLD` (the order
+of v0.2.0), so free wars are still compared with the release, and every other rule is held to be the same.
 
-**The mend (commit "Way fields: the neighbours are looked at in turn in both orders").** The order is turned over each time a field
-is made (one bit, `g_rev`, saved with the war). Every field is made again when a building changes, so every goal gets both orders
-over time. The verdict on seeds never used before (2851 to 3200, 16536 decided wars with the mend, 16533 without): the share is
-51.2 % with the mend against 55.7 % without. Pooled over four fresh seed sets (2201 to 2850 and 1801 to 2200 included): 51.6 %
-(66110 decided, 95 % +-0.4) against 55.8 % (66129 decided).
+**Verdict on fresh seeds 3201 to 3560 (17020 decided wars with the fix, 16990 without; 360 seeds, 48 pairs, both corners):**
 
-**Not explained.** The mirror-exact rule (the order turns with the goal's x, so a goal and its mirror get opposite orders, and the
-building's tiles are seeded in reverse for the other order) gave 54.7 % on seeds 2201 to 2500, not 50. The rule is mirror-exact in
-`way.c`, so some other tie or order still favours the north-west by about 1.5 points (the mend's 51.6 % +-0.4). Not found: a mirror test
-of the whole war (scratch harness, places turned and RNG draws complemented) first differs at the first house (tick 3), and the
-same-tick order of the slots and of `units_of` is not the cause (seat table above).
+| Map | With the fix | Without (v0.2.0 order) |
+|---|---|---|
+| all | **49.7 % +-0.8** | 56.4 % +-0.7 |
+| 0 open | 58.2 +-2.1 | 66.6 |
+| 1 crater | 50.9 | 52.6 |
+| 2 strait | 52.4 | 58.4 |
+| 3 islands | 48.2 | 60.5 |
+| 4 rims | 51.5 | 54.0 |
+| 5 plain | 43.3 | 54.7 |
+| 6 boulders | 39.7 | 43.6 |
+| 7 poor | 53.6 | 60.5 |
 
-**Costs and checks.** C64: 658 bytes free before the mend, 476 after (182 bytes; the dynamic order costs more than the one bit). 6502
-cycles a tick (`core/test/run.py`): fight 58200 of 62000, walk 61652 of 62000 (close to the limit), game 16609 of 20000. `core/test/run.py`
-passes in full (PC and 6502 checksums, levels, attacks, saves on the 6502). Missions: 17 of 18 pass; **mandate-2 fails "who does nothing
-must lose"** (the idle run now wins at 664 s; before it lost): the computer's second wave is beaten by the defence. Not changed here:
-that needs the owner's choice (a mission number, or the wave). `tools/same_war.py` will show the play as different from v0.2.0; it is not
-listed in `core/test/wars/differs.txt`, and that list is the owner's, so it is not written there. One-against-one: the tie is in the rules
-core and applies to every unit's walk, so two people also get it, but this round measured computer against computer only.
+Outside 47 to 53 %: **open (58.2)**, **plain (43.3)** and **boulders (39.7)**, and poor (53.6) only just. The fix takes the whole
+map from 56.4 to 49.7, but it does not make each map even: the difference is a map's own layout (the sand and the walls are
+not the same from the two ends). Likely reason, a guess not tested: the maps are not the same from both ends in their sand and walls, so the
+tie-break is not the only thing that favours a corner. The early sand (below) does not show it: at minute 0.5 to 3 the corners
+differ by 3 to 6 %.
 
-**Play scripts (`python pc/test/play.py run`, headless `pc/build.py head`).** With the mend: 111 of 113 scripts run to the end. Two
-scripted wins lose: `mission-quorum-5-win` and `mission-mandate-2-win` ("the war is lost"). Before the mend (`dfc9f74`, built from a
-clean copy): 113 of 113. So the mend changes the computer's play enough to break two planned wins. This is open: the mend is on the
-lane branch only, and it should not be merged until the owner decides how to handle the two scripts (the plans or the mend).
+**Walks turned 180 degrees (2000 random walkable pairs per map, both ends walkable; ticks, one unit, no other units).** A single unit goes
+straight on where nothing is in the way, so most pairs take the same time both ways; the tie-break shows only on the walled maps.
+
+| Map | Mean ticks, walk (new / old order) | Walk longer than the turned one (new / old) | Turned longer (new / old) |
+|---|---|---|---|
+| 0 open | 113.9 / 113.9 | 68 / 60 | 58 / 70 |
+| 1 crater | 121.0 / 121.0 | 87 / 91 | 94 / 94 |
+| 2 strait | 114.9 / 114.9 | 0 / 0 | 0 / 0 |
+| 3 islands | 111.2 / 111.2 | 0 / 0 | 0 / 0 |
+| 4 rims | 114.2 / 114.2 | 0 / 0 | 0 / 0 |
+| 5 plain | 109.1 / 109.1 | 0 / 0 | 0 / 0 |
+| 6 boulders | 117.3 / 117.3 | 88 / 92 | 89 / 85 |
+| 7 poor | 107.7 / 107.7 | 0 / 0 | 0 / 0 |
+
+**First 1800 ticks (3 minutes): sand brought home by equal computers (sum of the rises of the stock, sand / 10 a run, seeds 3201 to
+3205, all maps, all ordered pairs of the three sides).** A side's corner is the place it began at in the war.
+
+| Side | Fix: north-west / south-east | v0.2.0 order: north-west / south-east |
+|---|---|---|
+| Quorum | 66 / 62 | 66 / 62 |
+| Mandate | 33 / 33 | 33 / 33 |
+| Remnant | 53 / 52 | 55 / 51 |
+
+**Checks (after the fix).** `core/test/run.py` passes in full (PC and 6502 checksums, levels, attacks, saves on the 6502, junk orders,
+link, coverage). Saves: 10450 bytes a save on the PC, as in 0.2. `core/missions.py test`: 18 of 18. `pc/test/play.py run`: 113 of 113
+scripts run to the end. `tools/same_war.py`: 98 of 98 scripts the same as v0.2.0 (86 of them missions). The recorded free wars
+(`core/test/wars`, nine files) are recorded again with `tools/war_file.py record`; the missions' files are unchanged.
+
+**Costs.** C64: 658 bytes free at v0.2.0, 476 with the first mend, **512 now (146 bytes for the fix; the aim was under 80: not met)**.
+6502 cycles a tick (`core/test/run.py`): walk **61440 of 62000** (v0.2.0: 59022; the walk is the cost: the look order is read from a
+table at each neighbour, `D8[...]`, which is the smallest form that links, the 80-byte form that was faster did not fit the save
+test's RAM); fight 57923 (v0.2.0: 61167); game 15582 (v0.2.0: 18905, the games differ). Not met: the walk costs 2418 cycles more than
+v0.2.0; the test limit still holds.
+
+**Open.** The per-map spread (open, plain, boulders). The C64's 146 bytes and the walk's 2418 cycles. The fix is for free wars and
+later wars between two people; a mission's ties are the release's (owner's choice whether a mission should be fair too).
