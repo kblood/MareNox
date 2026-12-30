@@ -434,6 +434,7 @@ async function clickTile(p, x, y, button = 'left') {
 // the core's building kinds (core/tables.h): the barracks is the list of the troopers; the order of the first builds
 const BARRACKS = 11;
 const BUILD_ORDER = [10, 11, 8, 1, 2];   // refinery, barracks, landing, mast, petals
+const RESERVE_SAND = 200;                // the sand kept for troopers (50 each) when a random building is picked
 const stats = { acts: 0, misses: 0, builds: 0, placed: 0, makes: 0, made: 0, orders: 0, keys: 0 };
 async function act(p, k1, k2, k3) {
   stats.acts++;
@@ -467,8 +468,14 @@ async function doBuild(p, s, k2, k3) {
     const loc = p.page.locator('.mn-build .mn-item[data-kind="' + k + '"]:not(.mn-off)');
     if (await loc.count()) { pick = loc.first(); break; }
   }
-  if (pick) await pick.click();
-  else await items.nth(Math.floor(k2 * n)).click();
+  if (!pick) {
+    // a random building only while the sand is more than the troopers need: a player keeps some sand for the army
+    const sand = await p.page.evaluate(() => nox.core.g_sand[nox.battle.me]);
+    if (sand < RESERVE_SAND) return;
+    await items.nth(Math.floor(k2 * n)).click();
+  } else {
+    await pick.click();
+  }
   await p.page.waitForTimeout(250);
   const kind = await p.page.evaluate(() => nox.ui.placing);   // the building's kind while it is being placed
   if (kind === null || kind === undefined) return;
@@ -612,6 +619,8 @@ async function sceneDuel(browser) {
     vis = await G.page.evaluate(() => document.visibilityState);
     mode = 'the override (visibility and the page timers at one a second)';
   }
+  say('the hidden tab: the cover is ' + (cover ? 'open' : 'not open') + '; the guest\'s pages ' + G.context.pages().length
+    + '; visibility before the override: ' + (mode === 'a real hidden tab' ? vis : 'visible (not hidden)') + '; has focus: ' + (await G.page.evaluate(() => document.hasFocus())));
   check(vis === 'hidden', 'the guest\'s tab is hidden for the 30 s, as ' + mode + ' (document.visibilityState: ' + vis + ')');
   const g0 = await steps(G), h0 = await steps(H), tH = Date.now();
   const hw0 = (await measures(H)).waitEpisodes;
