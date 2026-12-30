@@ -28,7 +28,7 @@ import { relayUrl } from './wire.js';
 import { TwoWar, WAIT_SHOW_MS, TWO_CSS } from './war-two.mjs';
 import { RoomMenu, codeFromHash } from './room.mjs';
 import { drawRoom } from './room-page.mjs';
-import { pictureScale, backingSize, pointerDot, dotToPage, tileCentrePage, tileAtDot } from './screen.mjs';
+import { pictureScale, backingSize, pointerDot, dotToPage, tileCentrePage, tileAtDot, cameraIn } from './screen.mjs';
 import LOGO from '../art/logo/fine/logo.png';
 
 const MAPS = 8;                  // core.trial(): 0 open, 1 crater, 2 strait, 3 islands, 4 rims, 5 plain, 6 boulders, 7 poor
@@ -626,12 +626,14 @@ function pageAt(x, y) {
 }
 
 function centre(x, y) {
-  const cam = battle.view.camera;
   const t = battle.view.tileDots();   // the tile's size on the canvas, in its dots
-  const vw = battle.canvas.width / t, vh = battle.canvas.height / t;   // the view, in tiles
-  const n = core.W;
-  cam.x = Math.max(0, Math.min(n - vw, x + 0.5 - vw / 2));
-  cam.y = Math.max(0, Math.min(n - vh, y + 0.5 - vh / 2));
+  keepCamera(x + 0.5 - battle.canvas.width / t / 2, y + 0.5 - battle.canvas.height / t / 2);
+}
+// the camera at x, y (the upper left corner, in tiles), but never with more of the outside in the view than it must
+function keepCamera(x, y) {
+  const at = cameraIn(x, y, battle.canvas.width, battle.canvas.height, battle.view.tileDots(), core.W);
+  battle.view.camera.x = at.x;
+  battle.view.camera.y = at.y;
 }
 
 // the page's view of the battle: slot `me` is ours (the player: 0, or 1 in a war the test starts as slot 1), the other slot the computer's
@@ -799,7 +801,10 @@ function sizeView() {
   const dpr = window.devicePixelRatio || 1;
   const size = backingSize(c.clientWidth || c.width, c.clientHeight || c.height, dpr);
   const scale = pictureScale(dpr);
-  if (c.width !== size.w || c.height !== size.h || battle.view.scale !== scale) battle.view.resize(size.w, size.h, scale);
+  if (c.width !== size.w || c.height !== size.h || battle.view.scale !== scale) {
+    battle.view.resize(size.w, size.h, scale);
+    if (core.W) keepCamera(battle.view.camera.x, battle.view.camera.y);      // a turned phone or a larger window does not leave the map
+  }
 }
 
 // the music of the side: calm, battle (from the first shot at ours until 12 s without one), victory or defeat
@@ -1040,6 +1045,7 @@ function showLines(keys) {
   if (!battle || !battle.linesEl) return;
   for (const k of keys) {
     if (k === 'not_same' || k === 'room_over') continue;      // shown by the box
+    if (k === 'my_lost') continue;                             // the wait line says it for as long as it is so
     const line = el('div', 'two-line', t('two.' + k));
     battle.linesEl.appendChild(line);
     setTimeout(() => line.remove(), 5000);
@@ -1072,8 +1078,10 @@ function startTogetherWar() {
   root.appendChild(canvas);
   root.appendChild(top);
   root.appendChild(marksEl);
-  root.appendChild(waitEl);
-  root.appendChild(linesEl);
+  const said = el('div', 'two-said');       // the wait line and under it the lines that go away by themselves: never over each other
+  said.appendChild(waitEl);
+  said.appendChild(linesEl);
+  root.appendChild(said);
   root.appendChild(menuEl);
   page.appendChild(root);
   app.appendChild(page);
@@ -1116,11 +1124,11 @@ function startTogetherWar() {
     if (tt.x < 1 || tt.y < 1 || tt.x > 30 || tt.y > 30) return;           // the wall ring is not looked at
     if (together.look(tt.x, tt.y)) addMark(tt.x, tt.y);
   }, true);
-  // the camera starts on our first building, as a war alone does
+  // the camera starts on our first building, as a war alone does (the canvas has its size first: the camera is kept in the map by it)
+  sizeView();
   for (let b = me * core.BPS; b < me * core.BPS + core.BPS; b++) {
     if (core.b_kind[b] !== NONE) { centre(core.b_x[b] + 1, core.b_y[b] + 1); break; }
   }
-  sizeView();
   together.onStep = () => { if (battle && battle.together) afterStep(); };
   battle.last = performance.now();
   battle.raf = requestAnimationFrame(frame);
@@ -1198,6 +1206,7 @@ function refreshTwo() {
     battle.waitEl.classList.toggle('off', !text);
     if (text) battle.waitEl.appendChild(el('div', 'two-wait-text', text));
     if (asking) {
+      battle.menuEl.classList.add('off');         // the question is not hidden under the menu
       battle.waitEl.appendChild(button(t('two.go_on'), () => { battle.waitOn = true; battle.waitKey = ''; }, 'mn-btn'));
       battle.waitEl.appendChild(button(t('two.computer'), () => askComputer(), 'mn-btn'));
       battle.waitEl.appendChild(button(t('two.leave'), () => leaveTwo(), 'mn-btn'));
@@ -1351,9 +1360,13 @@ function leaveTwo() {
   showMenu();
 }
 
-// the Esc key in a war together opens the war's menu (never a pause by itself)
+// the Esc key in a war together: it shuts the war's menu; else it lets go of a placing, an aim and the choice, as in a war alone
+// (web/ui.js); with nothing to let go of it opens the menu (never a pause by itself)
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && battle && battle.together && !battle.over) {
+    const ui = battle.ui;
+    const holding = ui.placing != null || ui.aim != null || ui.building != null || ui.selected.size > 0;
+    if (holding && battle.menuEl.classList.contains('off')) return;
     e.stopPropagation();
     toggleWarMenu();
   }

@@ -254,12 +254,12 @@ async function speedDouble(host) {
 const snapshot = () => {
   const c = nox.core, me = nox.battle.me;
   const mine = [], foes = [], units = [], enemyUnits = [];
-  for (let b = 0; b < c.BPS; b++) {
+  for (let b = 0; b < c.B; b++) {
     if (c.b_kind[b] === 255) continue;
     const rec = { x: c.b_x[b], y: c.b_y[b], left: c.b_left[b] };
     if (b >= me * c.BPS && b < me * c.BPS + c.BPS) mine.push(rec); else foes.push(rec);
   }
-  for (let u = 0; u < c.UPS * 2; u++) {
+  for (let u = 0; u < c.U; u++) {
     if (c.u_kind[u] === 255) continue;
     const rec = { x: c.u_x[u], y: c.u_y[u] };
     if (u >= me * c.UPS && u < me * c.UPS + c.UPS) units.push(rec); else enemyUnits.push(rec);
@@ -277,10 +277,13 @@ async function clickTile(p, x, y, button = 'left') {
   await pg.waitForTimeout(200);
 }
 
-const stats = { acts: 0, misses: 0, builds: 0, placed: 0, makes: 0, orders: 0, keys: 0 };
+const stats = { acts: 0, misses: 0, builds: 0, placed: 0, makes: 0, made: 0, orders: 0, keys: 0 };
 async function act(p, k1, k2, k3) {
   stats.acts++;
   try {
+    // a random Esc may have left the war's menu open: shut it, as a player would before the next deed
+    const shut = p.page.locator('.two-menu:not(.off)').getByRole('button', { name: tx('menu.back', p.lang), exact: true });
+    if (await shut.count()) await shut.first().click({ timeout: 5000 });
     const s = await p.page.evaluate(snapshot);
     if (k1 < 0.3) return await doBuild(p, s, k2, k3);
     if (k1 < 0.5) return await doMake(p, s, k2, k3);
@@ -321,7 +324,9 @@ async function doBuild(p, s, k2, k3) {
   const sq = squares[Math.floor(k3 * squares.length)];
   const before = await p.page.evaluate(() => nox.core.g_nb[nox.battle.me]);
   await clickTile(p, sq.x, sq.y);
-  if (await p.page.evaluate((n) => nox.core.g_nb[nox.battle.me] > n, before)) stats.placed++;
+  // the order is carried out at its step, on both pages: give it two seconds
+  const came = await p.page.waitForFunction((n) => nox.core.g_nb[nox.battle.me] > n, before, { timeout: 2000, polling: 50 }).then(() => true, () => false);
+  if (came) { stats.placed++; p.placed = (p.placed || 0) + 1; }
   if (await p.page.evaluate(() => nox.ui.placing !== null)) await p.page.keyboard.press('Escape');
 }
 async function doMake(p, s, k2, k3) {
@@ -412,6 +417,15 @@ async function sceneDuel(browser) {
   await G.page.bringToFront();
   leads.push(...(await playUntil([H, G], STEPS_3MIN, 240000)));
   const sH = await steps(H), sG = await steps(G);
+  check((H.placed || 0) >= 3 && (G.placed || 0) >= 3, 'both players have built houses, whichever corner they have (host ' + (H.placed || 0) + ', guest ' + (G.placed || 0) + ')');
+  for (const p of [H, G]) {
+    const out_ = await p.page.evaluate(() => {
+      const v = nox.battle.view, t = v.tileDots(), c = nox.battle.canvas;
+      return { x: v.camera.x, y: v.camera.y, w: c.width / t, h: c.height / t, W: nox.core.W };
+    });
+    const inside = out_.x >= 0 && out_.y >= 0 && (out_.x + out_.w <= out_.W + 0.01 || out_.x === 0) && (out_.y + out_.h <= out_.W + 0.01 || out_.y === 0);
+    check(inside, 'the view of the ' + p.who + ' is inside the map (' + JSON.stringify(out_) + ')');
+  }
   check(sH >= STEPS_3MIN && sG >= STEPS_3MIN, 'three minutes of the war (host ' + sH + ' steps, guest ' + sG + ' steps)');
   const wireH1 = await wireOf(H), wireG1 = await wireOf(G);
   const secs = (Date.now() - t0) / 1000;

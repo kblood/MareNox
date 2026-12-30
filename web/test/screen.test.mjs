@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TILE_DOTS, pictureScale, backingSize, pointerDot, dotToPage, tileAtDot, tileCentrePage,
+  TILE_DOTS, pictureScale, backingSize, pointerDot, dotToPage, tileAtDot, tileCentrePage, cameraIn,
 } from '../screen.mjs';
 
 const RATIOS = [1, 1.25, 1.5, 2, 3];
@@ -98,4 +98,12 @@ test('a tile at the picture scale is the same number of device pixels in each do
     const css = (tileDots * box.width) / cw;
     assert.ok(css > 0 && css < 2 * TILE_DOTS, `a tile at ratio ${ratio} is ${css.toFixed(2)} CSS px`);
   }
+});
+
+test('the camera stays inside the map in every corner; a map smaller than the view starts at its corner', () => {
+  // the first building of the south-east side, the desktop's picture of 980 x 720 dots, a map of 32 x 32 tiles
+  const se = cameraIn(26 - 980 / 64, 26 - 720 / 64, 980, 720, TILE_DOTS, 32);
+  assert.deepEqual(se, { x: 32 - 980 / TILE_DOTS, y: Math.min(32 - 720 / TILE_DOTS, 26 - 720 / 64) });
+  assert.deepEqual(cameraIn(-5, 90, 320, 320, TILE_DOTS, 32), { x: 0, y: 22 });
+  assert.deepEqual(cameraIn(12, 12, 2000, 2000, TILE_DOTS, 32), { x: 0, y: 0 });
 });

@@ -114,9 +114,10 @@ export class TwoWar {
 
 // the style of the war together's lines, boxes and marks (main.js adds it to the page's style, once)
 export const TWO_CSS = `
-.two-wait{position:absolute;left:50%;top:14%;transform:translateX(-50%);z-index:5;background:rgba(20,14,8,.88);color:#f3e6c8;padding:.4em .8em;border:1px solid #c9a45c;text-align:center;display:flex;flex-direction:column;gap:.3em;align-items:center}
+.two-said{position:absolute;left:50%;top:8%;transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;gap:.4em;align-items:center;pointer-events:none;width:max-content;max-width:92%}
+.two-wait{pointer-events:auto;background:rgba(20,14,8,.88);color:#f3e6c8;padding:.4em .8em;border:1px solid #c9a45c;text-align:center;display:flex;flex-direction:column;gap:.3em;align-items:center}
 .two-wait.off{display:none}
-.two-lines{position:absolute;left:50%;top:6%;transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;gap:.3em;pointer-events:none;align-items:center}
+.two-lines{display:flex;flex-direction:column;gap:.3em;pointer-events:none;align-items:center}
 .two-line{background:rgba(20,14,8,.8);color:#f3e6c8;padding:.25em .6em;font-size:.9em}
 .two-marks{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4}
 .two-mark{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid #7fd0ff}

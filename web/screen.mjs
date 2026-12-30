@@ -11,6 +11,7 @@
 //   pointerDot(clientX, clientY, box, canvasW, canvasH)  a page point to the picture's dots (box: getBoundingClientRect())
 //   dotToPage(x, y, box, canvasW, canvasH) the reverse: dots to a page point
 //   tileAtDot(x, y, camera, tileDots)      the tile under a dot (camera: {x, y} in tiles; tileDots: dots a tile is)
+//   cameraIn(x, y, canvasW, canvasH, tileDots, n)  the camera nearest x, y whose view stays inside a map of n x n tiles
 
 export const TILE_DOTS = 32;
 
@@ -50,4 +51,12 @@ export function tileAtDot(x, y, camera, tileDots) {
 // the page point of the middle of tile (tx, ty)
 export function tileCentrePage(tx, ty, camera, tileDots, box, canvasW, canvasH) {
   return dotToPage((tx + 0.5 - camera.x) * tileDots, (ty + 0.5 - camera.y) * tileDots, box, canvasW, canvasH);
+}
+
+// a map smaller than the view starts at the view's upper left corner
+export function cameraIn(x, y, canvasW, canvasH, tileDots, n) {
+  return {
+    x: Math.max(0, Math.min(n - canvasW / tileDots, x)),
+    y: Math.max(0, Math.min(n - canvasH / tileDots, y)),
+  };
 }
