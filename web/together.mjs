@@ -42,6 +42,7 @@ export class Together {
     this.catching = false;                 // after coming back: steps run as fast as the bundles allow
     this.seated = false;                   // the relay has welcomed this seat (it is in its room)
     this.fails = 0;                        // tries to open the line that failed, before the seat was welcomed
+    this.stood = false;                    // the step that is due has had to wait for the other's bundle
     this.t0 = 0;                           // step k is due at t0 + k * stepMs (rebased when the speed changes or after catching up)
     this.beatJob = null;
     // wireNow: the five minutes of tries are the real ones, whatever clock the war has
@@ -242,19 +243,24 @@ export class Together {
   pump() {
     if (!this.running) return;
     const t = this.now();                  // the war's own time (not wrapped): the due count is taken from it
-    const speed = this.core.netSpeed();
     let budget = this.catching ? CATCH_UP_SLICE : Infinity;
-    const due = this.catching ? Infinity : stepsDue(t - this.t0, speed);
-    while (this.core.netSteps() < due && budget > 0) {
+    while (budget > 0 && (this.catching || this.core.netSteps() < stepsDue(t - this.t0, this.core.netSpeed()))) {
       budget--;
       const r = this.core.netStep(t >>> 0); // the engine's time is 32 bits, as net/ takes it
       if (r === NET.RAN) {
+        // after a wait the war goes on from there and does not hurry to where it would have been: the two pages' clocks fall into
+        // step with each other, and the lead need only cover the line, not the difference between when the two pages began
+        if (this.stood) {
+          this.stood = false;
+          if (!this.catching) this.t0 = t - (this.core.netSteps() - 1) * stepMsAt(this.core.netSpeed());
+        }
         this.events();                     // the answers and news of this step go out now, not at the next message
         if (this.running) this.onStep();   // the page reads what the step did (the core's events, the hand) before the next one
         if (!this.running) break;
         continue;
       }
       if (r === NET.WAITING) {
+        this.stood = true;
         if (this.catching) {
           this.catching = false;
           this.rebase();

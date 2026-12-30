@@ -122,7 +122,7 @@ struct scn {
     int close;                         /* seat 0 closes the silent seat and orders the computer */
     int drop;                          /* seat 0 loses its line the moment it has asked for the closing: the answer never comes */
     net_u32 orders;                    /* per 100000 ms: chance that an engine gives an order */
-    net_u32 pace, sums, skew, target;
+    net_u32 pace, sums, skew, target, poll;
     int film, capture;
     net_u32 kill0_at;                  /* seat 0's process dies (its line breaks) when its steps reach this: 0 never */
     int step_orders;                   /* orders by step, not by time: an engine gives its order for step s just before net_step(s) */
@@ -153,7 +153,7 @@ struct eng {
     int nlog;                          /* sums logged: the step, the sum, the orders carried out so far */
     net_u32 lg_step[LOGN], lg_sum[LOGN], lg_applied[LOGN];
     net_u32 comp_step;                 /* the step at which the computer took a slot (+1); 0: not yet */
-    net_u32 due, wait_at, fw, applied, state_t, stall, longest, waited, lead_sum, lead_n;
+    net_u32 due, look, wait_at, fw, applied, state_t, stall, longest, waited, lead_sum, lead_n, seen;
     nox_u8 code[6], secret[16];
     nox_u8 *rec;
     net_u32 recn, reccap;
@@ -664,7 +664,8 @@ static void engine_tick(struct world *w, struct eng *e) {
     net_u32 t = w->t, period;
     net_u32 sp;
     int r;
-    if (e->started && !e->lost && !e->stopped && t >= e->due) {
+    if (e->started && !e->lost && !e->stopped && t >= e->due && t >= e->look) {
+        if (w->sc.poll) e->look = t + 1 + rnd() % (2 * w->sc.poll);     /* a program that looks at its clock only now and then */
         if (w->sc.step_orders && e->live && e->ord_for != (int)net_steps(&e->n) + 1) {
             /* the order of this step, the same whatever the time: given once, just before the step is run */
             struct link_order o;
@@ -686,6 +687,7 @@ static void engine_tick(struct world *w, struct eng *e) {
                 e->waiting = 0;
                 if (net_steps(&e->n) > 100) {
                     if (wt > 1) e->stall++;
+                    if (wt > 50) e->seen++;      /* three pictures: a person may see it */
                     e->waited += wt;
                     if (wt > e->longest) e->longest = wt;
                 }
@@ -1056,39 +1058,39 @@ static int mode_waits(void) {
         { "over an ocean 100 ms", 30, 5, 2, 100, 15, 10 },
         { "both far      120 ms", 120, 20, 10, 120, 20, 10 }
     };
-    int li, seed;
-    printf("%-22s %-9s %12s %9s %10s\n", "line (one way a leg)", "lead", "waits/min", "ms wait/min", "longest");
-    printf("(the lead is the engine's own; trial/lead/lead.py prints the plan's fixed and adaptive rows for the same lines)\n");
-    for (li = 0; li < (int)(sizeof lines / sizeof lines[0]); li++) {
-        double waits = 0, ms = 0, lead = 0;
+    int li, seed, host;
+    printf("%-22s %-6s %10s %10s %12s %9s %10s\n", "line (one way a leg)", "clock", "waits/min", "over 50 ms", "ms wait/min", "longest", "mean lead");
+    printf("(the lead is the engine's own; trial/lead/lead.py prints the plan's fixed and adaptive rows for the same lines. clock: a program that\n"
+           "looks at its clock every millisecond, or every 1 to 32 ms by chance, as a page or a program with a window does)\n");
+    for (li = 0; li < (int)(sizeof lines / sizeof lines[0]); li++) for (host = 0; host < 2; host++) {
+        double waits = 0, ms = 0, lead = 0, seen = 0;
         net_u32 longest = 0;
         for (seed = 1; seed <= 4; seed++) {
             struct scn sc;
             struct leg legs[2];
             struct world *w;
-            net_u32 tot_stall, tot_wait;
             struct eng *e0, *e1;
             plain_scn(&sc);
             sc.target = 100000u;            /* never reached: the war runs its 20 minutes */
             sc.orders = 0;
             sc.skew = 1;
+            sc.poll = host ? 16 : 0;
             legs[0].base = lines[li].base1; legs[0].jit = lines[li].jit1; legs[0].loss = lines[li].loss1; legs[0].stall = 0;
             legs[1].base = lines[li].base2; legs[1].jit = lines[li].jit2; legs[1].loss = lines[li].loss2; legs[1].stall = 0;
             w = new_world((net_u32)seed, &sc, legs);
             run(w, LIMIT);
             e0 = w->e[0];
             e1 = w->e[1];
-            tot_stall = e0->stall + e1->stall;
-            tot_wait = e0->waited + e1->waited;
             if (e0->longest > longest) longest = e0->longest;
             if (e1->longest > longest) longest = e1->longest;
-            waits += (double)tot_stall / 40.0;
-            ms += (double)tot_wait / 40.0;
+            waits += (double)(e0->stall + e1->stall) / 40.0;
+            seen += (double)(e0->seen + e1->seen) / 40.0;
+            ms += (double)(e0->waited + e1->waited) / 40.0;
             lead += (double)(e0->lead_sum + e1->lead_sum) / (double)(e0->lead_n + e1->lead_n);
             free_world(w);
         }
-        printf("%-22s %-9s %12.1f %11.0f %8u\n", lines[li].name, "engine", waits / 4.0, ms / 4.0, (unsigned)longest);
-        printf("%-22s %-9s mean lead %.1f\n", "", "", lead / 4.0);
+        printf("%-22s %-6s %10.1f %10.1f %12.0f %9u %10.1f\n", lines[li].name, host ? "32 ms" : "1 ms", waits / 4.0, seen / 4.0, ms / 4.0,
+               (unsigned)longest, lead / 4.0);
     }
     return 1;
 }

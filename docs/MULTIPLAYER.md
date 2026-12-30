@@ -84,6 +84,15 @@ bundles at once to go up, none this time to go down. Nobody has to agree to anyt
 - begin at 3; at a wait of more than 20 ms both go one up (the one that waited says so in its next bundle), at most 8;
 - 20 seconds without a wait: one down, at least 2.
 
+That was the first rule, and on the real line it held on to too much: both seats wait a little while the war begins, so the lead stood at 5 for minutes on a line
+that needs 2, and an order took 624 ms. **The rule since 2026-12-30** (`net/net.c`, `lead_step`):
+
+- waits are a debt; more than 60 ms of debt and both go one up, at most once in half a second; a step in time pays 2 ms back;
+- a calm time of 3 seconds: one down, at least 2. If a raise follows within 15 seconds, going down was wrong, and the next calm time is twice as long, up to 48 seconds.
+
+*Measured:* in `net/test/run.py`'s table the waits a minute and the mean lead over 20 minutes are as before (Europe 1.3 waits and 3.5 steps, 2.1 and 3.2 with the
+first rule); through the relay on the web server, about 30 ms there and back, the lead is 2 after a few seconds and an order is answered in 360 ms (median; 90 %: 405 ms).
+
 What counts is the sum of the two leads against the way there and back. After a wait a machine goes on from there; it does not run faster to catch up. Only somebody who
 comes back into a room runs fast, as many steps a picture as the machine can do without the page or the sound stopping. **No step is ever left out**; the loop in `web/main.js`
 that forgets steps above 40 a picture is fine alone and wrong here.
@@ -374,7 +383,7 @@ Numbers from the run of 2026-12-30 (`web/two.mjs`, the report `two-report.txt` i
 | Time of the run | 341 s for the whole test | inside the job's limit of 12 minutes |
 
 **Not measured yet:** a hidden tab that really is hidden; delay and loss between two real machines (the relay here is on loopback);
-the relay through Apache and TLS; a war that runs for hours.
+a war that runs for hours. The relay through Apache and TLS is measured with two engines on one machine (`web/live-relay.mjs`).
 
 ## Steps to the player
 

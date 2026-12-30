@@ -19,11 +19,30 @@
 #define MORE_FILM 14            /* 1: a film: no line, no waiting, no records kept */
 #define MORE_FILM_STEPS 16      /* 4 bytes: a film: the steps the war ran, from the report's progress */
 #define MORE_FILM_KNOWN 20      /* 1: the steps of the film are known */
+#define MORE_DEBT 90            /* 2 bytes: the waits not paid back yet, milliseconds */
+#define MORE_CALM 92            /* 4 bytes: the calm time that is asked for now */
+#define MORE_LOWERED 96         /* 4 bytes: when my lead last went down; 0: never */
+#define MORE_RAISED 100         /* 4 bytes: when it last went up; 0: never */
 #define MORE_FLAGS 24           /* NET_RING bytes: for my bundle in each ring place, its flags (bit 0 waited, bit 1 a sum, bits 2-3 which sum) */
 
 /* the times, in milliseconds (the plan) */
-#define LEAD_RAISE_MS 20        /* a wait over this raises both leads */
-#define LEAD_LOWER_MS 20000     /* this long without such a wait lowers the lead by one */
+/* The lead (docs/MULTIPLAYER.md, "The lead"). A wait is a debt; each step that comes in time pays a little of it back. When the
+ * debt is too large both leads go one up. After a calm time my lead goes one down; if that was wrong (a raise soon after), the
+ * next calm time must be twice as long, so a line that needs its lead is not tried again and again. */
+#ifndef LEAD_DEBT_MS
+#define LEAD_DEBT_MS 60         /* waits of this many milliseconds together raise both leads */
+#endif
+#ifndef LEAD_PAY_MS
+#define LEAD_PAY_MS 2           /* what a step in time pays back */
+#endif
+#ifndef LEAD_CALM_MS
+#define LEAD_CALM_MS 3000       /* the first calm time, and the longest */
+#endif
+#ifndef LEAD_CALM_MOST
+#define LEAD_CALM_MOST 48000
+#endif
+#define LEAD_WRONG_MS 15000     /* a raise this soon after going down says that going down was wrong */
+#define LEAD_ONCE_MS 500        /* a raise is not followed by another before the first can have worked: there and back on a long line */
 #define PING_MS 2000            /* a ping when nothing else went out */
 #define SILENT_CLOSE_MS 10000   /* a seat may be closed after this long without a bundle */
 /* A step of a seat that comes back is known for sure when the newest record seen is this many steps later:
@@ -196,9 +215,31 @@ static int step_ready(const struct net *n, net_u32 s) {
     return 1;
 }
 
-static void raise_lead(struct net *n) {
+/* 1: the lead went up (or is at its most); 0: it went up a moment ago, and that has not had time to work */
+static int raise_lead(struct net *n, net_u32 now) {
     nox_u8 most = n->speed >= 2 ? NET_LEAD_FAST : NET_LEAD_MOST;
+    net_u32 up = get32(n->more + MORE_RAISED);
+    net_u32 down = get32(n->more + MORE_LOWERED);
+    net_u32 calm = get32(n->more + MORE_CALM);
+    if (up && now - up < LEAD_ONCE_MS) return 0;
     if (n->lead < most) n->lead++;
+    put32(n->more + MORE_RAISED, now ? now : 1);
+    if (down && now - down < LEAD_WRONG_MS) {
+        calm *= 2;
+        put32(n->more + MORE_CALM, calm > LEAD_CALM_MOST ? LEAD_CALM_MOST : calm);
+        put32(n->more + MORE_LOWERED, 0);
+    }
+    n->last_wait = now;
+    return 1;
+}
+
+/* the lead's memory, at the start of a war and after coming back */
+static void lead_begins(struct net *n, net_u32 now) {
+    put16(n->more + MORE_DEBT, 0);
+    put32(n->more + MORE_CALM, LEAD_CALM_MS);
+    put32(n->more + MORE_LOWERED, 0);
+    put32(n->more + MORE_RAISED, 0);
+    n->last_wait = now;
 }
 
 /* ---- the journal: records kept for reports ---- */
@@ -560,7 +601,7 @@ static nox_u8 ingest_bundle(struct net *n, nox_u8 x, const nox_u8 *b, nox_u16 le
     if (too_long) tell(n, NET_NEWS_BAD_MESSAGE, x, 132);   /* read up to NET_ORDERS, the rest is dropped and said */
     if (!journal) {
         put32(n->more + MORE_HEARD + 4 * x, now);
-        if (flags & 1) raise_lead(n);         /* the other waited: both leads go up */
+        if (flags & 1) raise_lead(n, now);    /* the other waited: both leads go up */
     }
     if ((flags & 2) && x != n->me) handle_sum(n, sstep, sum);
     return 1;
@@ -619,7 +660,7 @@ static void begin_war(struct net *n, const struct net_start *st, net_u32 now, no
         put32(n->more + MORE_HEARD + 4 * x, now);
     }
     if (n->seats == 1) n->seat[1].closed = 1;   /* alone: the other seat does not exist and its bundles are empty */
-    n->last_wait = now;
+    lead_begins(n, now);
     n->more[MORE_STARTED] = 1;
     n->war->start(n->who, &n->start);
     tell(n, NET_NEWS_STARTED, 0, 0);
@@ -720,6 +761,26 @@ nox_u8 net_order(struct net *n, const struct link_order *o) {
     return 1;
 }
 
+/* a step is about to run: what its wait, or that there was none, says about the lead */
+static void lead_step(struct net *n, net_u32 now) {
+    net_u32 debt = get16(n->more + MORE_DEBT);
+    if (n->waiting) {
+        debt += now - n->due_since;
+        if (debt > LEAD_DEBT_MS) {
+            if (raise_lead(n, now)) n->waited = 1;   /* the next bundle says so: the other raises its lead too */
+            debt = 0;
+        }
+    } else {
+        debt = debt > LEAD_PAY_MS ? debt - LEAD_PAY_MS : 0;
+    }
+    put16(n->more + MORE_DEBT, (nox_u16)debt);
+    if (now - n->last_wait >= get32(n->more + MORE_CALM) && n->lead > NET_LEAD_LEAST) {
+        n->lead--;
+        put32(n->more + MORE_LOWERED, now ? now : 1);
+        n->last_wait = now;
+    }
+}
+
 nox_u8 net_step(struct net *n, net_u32 now) {
     net_u32 s;
     if (n->state == NET_S_BACK || n->state == NET_S_LOST) return NET_WAITING;
@@ -733,18 +794,8 @@ nox_u8 net_step(struct net *n, net_u32 now) {
         }
         return NET_WAITING;
     }
-    if (n->waiting) {
-        n->waiting = 0;
-        if (now - n->due_since > LEAD_RAISE_MS) {
-            raise_lead(n);
-            n->waited = 1;                  /* the next bundle says so: the other raises its lead too */
-            n->last_wait = now;
-        }
-    }
-    if (n->seats == 2 && now - n->last_wait >= LEAD_LOWER_MS && n->lead > NET_LEAD_LEAST) {
-        n->lead--;
-        n->last_wait = now;
-    }
+    if (n->seats == 2) lead_step(n, now);
+    n->waiting = 0;
     if (!run_step(n)) return NET_STOPPED;
     return NET_RAN;
 }
@@ -922,7 +973,7 @@ static void finish_journal(struct net *n, net_u32 now) {
     catch_up(n);
     n->state = NET_S_WAR;
     n->waiting = 0;
-    n->last_wait = now;
+    lead_begins(n, now);
     tell(n, NET_NEWS_CAUGHT_UP, n->me, 0);
 }
 
