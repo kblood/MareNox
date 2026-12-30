@@ -17,6 +17,8 @@ static u8 g_run, g_wipe;                /* the field being made; pages wiped so 
 void way_reset(void)
 {
     u8 f;
+    g_seeks = 0;                             /* scratch of the tick, but in the sum: a war must not begin with the last one's */
+    g_busy = 0;
     for (f = 0; f < FIELDS; f++) {
         f_state[f] = 0;
         f_used[f] = 0;

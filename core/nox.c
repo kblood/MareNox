@@ -250,8 +250,6 @@ NOX_COLD nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u
 #endif
     g_power = 1;
     g_nev = 0;
-    g_seeks = 0;                             /* scratch of the tick, but in the sum: a war must not begin with the last one's */
-    g_busy = 0;
     way_reset();
     ai_reset();
     return 0;

@@ -19,6 +19,7 @@ static u16 m_at;                             /* where the one after it lies */
 static u16 m_due;                            /* the tick it is for */
 static u8 m_new[8], m_n;                     /* units put since the last order */
 static u8 m_held;
+static u8 m_keep;                            /* 1 only while nox_mission calls nox_start: the head it loaded stays */
 #ifdef NOX_SAVE
 static u8 m_nr = NOX_NONE;                   /* the number the caller gave for this mission (save.h); not part of the war */
 #endif
@@ -260,8 +261,10 @@ void mission_tick(void)
 void mission_reset(void)
 {
     u8 i;
-    for (i = 0; i < HEAD; i++) {
-        m_head[i] = 0;
+    if (!m_keep) {
+        for (i = 0; i < HEAD; i++) {
+            m_head[i] = 0;
+        }
     }
     for (i = 0; i < 6; i++) {
         m_line[i] = 0;
@@ -280,7 +283,7 @@ void mission_reset(void)
 
 NOX_COLD nox_u8 nox_mission(const nox_u8 *m, const nox_u8 *map, nox_u16 seed)
 {
-    u8 i, w0, h0, t0;
+    u8 i;
 #ifdef NOX_DUMP
     fprintf(stderr, "mission seed %u\n", (unsigned)seed);
 #endif
@@ -293,11 +296,9 @@ NOX_COLD nox_u8 nox_mission(const nox_u8 *m, const nox_u8 *map, nox_u16 seed)
     m_all = m;
 #endif
     nox_far(m_head, 0, HEAD);
-    w0 = m_head[0];
-    h0 = m_head[1];
-    t0 = m_head[3];
-    i = nox_start(map, w0, h0, t0, seed);   /* clears m_head too: read it again below */
-    nox_far(m_head, 0, HEAD);
+    m_keep = 1;                              /* nox_start must not clear the head that was just read */
+    i = nox_start(map, m_head[0], m_head[1], m_head[3], seed);
+    m_keep = 0;
     if (i) {
         return i;
     }

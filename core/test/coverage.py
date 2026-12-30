@@ -33,6 +33,7 @@ EXCEPT = {
     "save.c:empty_war.plain": "the ground of the fault war: a map buffer nox_start reads, the war keeps its own copy",
     "ai.c:plan_next.have": "scratch of plan_next: cleared at each call before it is read",
     "mission.c:m_nr": "the number the caller gave for this mission (save.h); not part of the war",
+    "mission.c:m_keep": "set to 1 only while nox_mission calls nox_start, then 0 again; at rest it is always 0",
     "mission.c:m_all": "the pointer to the mission data the caller gave; the data is read, not state",
 }
 
