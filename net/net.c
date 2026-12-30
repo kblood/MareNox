@@ -17,6 +17,8 @@
 #define MORE_GAVE 12            /* bit per seat: gave up in this step */
 #define MORE_STARTED 13         /* 1: the start has been run through */
 #define MORE_FILM 14            /* 1: a film: no line, no waiting, no records kept */
+#define MORE_FILM_STEPS 16      /* 4 bytes: a film: the steps the war ran, from the report's progress */
+#define MORE_FILM_KNOWN 20      /* 1: the steps of the film are known */
 
 /* the times, in milliseconds (the plan) */
 #define LEAD_RAISE_MS 20        /* a wait over this raises both leads */
@@ -675,7 +677,7 @@ nox_u8 net_order(struct net *n, const struct link_order *o) {
     nox_u8 tmp[LINK_LONGEST];
     nox_u8 got;
     if (n->state != NET_S_WAR && n->state != NET_S_BACK && n->state != NET_S_LOST) return 0;
-    if (o->code > LINK_LONGEST) return 0;
+    if (o->code >= LINK_CODES) return 0;      /* LINK_LONGEST is the longest order in bytes, not a code */
     if (o->code < LINK_PAUSE && !link_sane(o)) return 0;
     got = link_write(tmp, o);
     if (!got || (nox_u16)(n->room_len + got) > NET_WAITROOM) return 0;
@@ -926,10 +928,11 @@ static void on_journal(struct net *n, const nox_u8 *b, nox_u16 len, net_u32 now)
             if (cnt != 2 || (nox_u16)(len - at) < 2 + 4 * cnt) break;
             for (x = 0; x < 2; x++) {
                 net_u32 p = get32(b + at + 2 + 4 * x);
-                if (p > n->seat[x].next) {
-                    clear_gap(n, x, n->seat[x].next, p);
-                    n->seat[x].next = p;
-                }
+                /* steps before p with no record are empty: cleared, so no old bundle of the ring is taken for them */
+                if (p > n->seat[x].next) clear_gap(n, x, n->seat[x].next, p);
+                /* for my own seat p is set even when it is lower: closing moved my next on ahead of what the relay got, and
+                 * finish_journal sends my bundles again from p */
+                if (x == n->me || p > n->seat[x].next) n->seat[x].next = p;
             }
             finish_journal(n, now);
             break;                          /* the progress is the last record before the end */
@@ -960,6 +963,39 @@ void net_message(struct net *n, const nox_u8 *m, nox_u16 len, net_u32 now) {
 /* ---- films: a journal played again ---- */
 
 /* The magic of a journal file and the fingerprint it was made with. */
+/* A report's progress (count 3: the next step of each seat, then the steps run) tells a film where its war ends. Found before the first step. */
+static void film_scan(struct net *n, const nox_u8 *p, net_u32 len) {
+    net_u32 at = 0, l;
+    while (at < len) {
+        nox_u8 t = p[at];
+        if (t == NET_REC_START) {
+            if (len - at < 3) return;
+            l = 3 + get16(p + at + 1);
+        } else if (t == NET_REC_BUNDLE) {
+            if (len - at < 4) return;
+            l = 4 + get16(p + at + 2);
+        } else if (t == NET_REC_PROGRESS) {
+            if (len - at < 2) return;
+            l = 2 + 4 * p[at + 1];
+            if (p[at + 1] == 3) {
+                if (len - at < 14) return;
+                copy_bytes(n->more + MORE_FILM_STEPS, p + at + 10, 4);
+                n->more[MORE_FILM_KNOWN] = 1;
+            }
+        } else if (t == NET_REC_END) {
+            return;
+        } else if (t == NET_REC_SUM) {
+            l = 10;
+        } else if (t == NET_REC_CLOSED) {
+            l = 6;
+        } else {
+            return;
+        }
+        if (len - at < l) return;
+        at += l;
+    }
+}
+
 static const nox_u8 film_magic[8] = { 'N', 'O', 'X', 'J', 'R', 'N', 'L', '1' };
 
 nox_u8 net_film(struct net *n, const struct net_war *war, void *who, struct net_film *f, const nox_u8 *bytes, net_u32 len, net_u32 fingerprint) {
@@ -989,6 +1025,7 @@ nox_u8 net_film(struct net *n, const struct net_war *war, void *who, struct net_
     f->p += 3 + l;
     f->n -= 3 + l;
     if (st.sums != 10 && st.sums != 50) return 0;
+    film_scan(n, f->p, f->n);
     begin_war(n, &st, 0, NET_S_WAR);
     return 1;
 }
@@ -1028,7 +1065,7 @@ nox_u8 net_film_step(struct net *n, struct net_film *f) {
             while (done < olen) {
                 struct link_order o;
                 nox_u8 got = link_read(body + at + done, (nox_u16)(olen - done), &o);
-                if (!got) break;
+                if (!got) { f->bad = 2; return 0; }   /* the run wrote only orders it could read */
                 done = (nox_u16)(done + got);
                 do_order(n, x, &o);
             }
@@ -1046,7 +1083,7 @@ nox_u8 net_film_step(struct net *n, struct net_film *f) {
             break;
         }
     }
-    if (f->p[0] == NET_REC_PROGRESS || f->p[0] == NET_REC_END) return 0;   /* the end of the file */
+    if ((f->p[0] == NET_REC_PROGRESS || f->p[0] == NET_REC_END) && !(n->more[MORE_FILM_KNOWN] && s < get32(n->more + MORE_FILM_STEPS))) return 0;   /* the end: the steps the report has */
     settle_gave(n);
     if (!n->paused && !is_over(n)) n->war->tick(n->who);
     if (s % n->start.sums == 0) {
@@ -1061,7 +1098,8 @@ nox_u8 net_film_step(struct net *n, struct net_film *f) {
         net_u32 k = get32(f->p + 1);
         net_u32 v = get32(f->p + 5);
         nox_u8 idx = (nox_u8)((k / n->start.sums) & 3);
-        if (k > s || k % n->start.sums) { f->bad = 2; return 0; }
+        if (k > s) break;                   /* a later step's sum: it comes after that step's bundles, so it is read then */
+        if (k < s || k % n->start.sums) { f->bad = 2; return 0; }
         if (!n->sum_have[idx] || n->sum_step[idx] != k) { f->bad = 2; return 0; }
         if (n->sum_mine[idx] != v) { f->bad = 1; return 0; }
         f->p += 10;

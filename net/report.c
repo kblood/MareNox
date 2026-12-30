@@ -11,12 +11,12 @@ nox_u16 net_report_head(nox_u8 *p, net_u32 fingerprint) {
 }
 
 void net_report_end(struct net *n) {
-    nox_u8 rec[10];
+    nox_u8 rec[14];
     nox_u8 x;
     net_u32 v;
     if (!n->war->keep) return;
     rec[0] = NET_REC_PROGRESS;
-    rec[1] = 2;
+    rec[1] = 3;                         /* count 3: the next step of each seat, then the steps the war has run (a film ends there) */
     for (x = 0; x < 2; x++) {
         v = n->seat[x].next;
         rec[2 + 4 * x] = (nox_u8)(v & 0xFF);
@@ -24,7 +24,12 @@ void net_report_end(struct net *n) {
         rec[4 + 4 * x] = (nox_u8)((v >> 16) & 0xFF);
         rec[5 + 4 * x] = (nox_u8)((v >> 24) & 0xFF);
     }
-    n->war->keep(n->who, rec, 10);
+    v = n->step;
+    rec[10] = (nox_u8)(v & 0xFF);
+    rec[11] = (nox_u8)((v >> 8) & 0xFF);
+    rec[12] = (nox_u8)((v >> 16) & 0xFF);
+    rec[13] = (nox_u8)((v >> 24) & 0xFF);
+    n->war->keep(n->who, rec, 14);
     rec[0] = NET_REC_END;
     n->war->keep(n->who, rec, 1);
 }
