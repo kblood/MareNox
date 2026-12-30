@@ -7,7 +7,7 @@
 //   &story=intro plays one scene, title "ready" after a moment. &lang=da sets the words. &watch=1: two computers.
 //   &mission=quorum-1&seed=1&ticks=600 plays one campaign mission (its words, task and clock) as the ticks say; no briefing.
 // window.nox gives the core, the hand (ui) and the view to the tests.
-import { loadCore, EV, NONE, BLD } from './core.js';
+import { loadCore, EV, NONE, BLD, DRAW } from './core.js';
 import { SIDES, NAMES, MISSIONS, WORDS, CAMPAIGN_CSS, createProgress, createWordQueue, createStrip, linesOf, missionIndex,
   parseMission, sceneOf, wordSlot, newSeed } from './campaign.js';
 import { createView } from './view.js';
@@ -21,7 +21,9 @@ import { TUNES } from './built/tunes.js';
 import { UI_CSS } from './ui-css.js';
 import { createHowTo, HOWTO_CSS } from './howto.js';
 import { readAdvice, writeAdvice } from './tips.js';
-import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, AUTO_MS } from './save.js';
+import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, mayAutosave, pageTabId, dropOwnAutosave, releaseAutosave, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, KEY_LANG, AUTO_MS } from './save.js';
+import { paceFrame } from './pace.mjs';
+import { pictureScale, backingSize, pointerDot, dotToPage, tileCentrePage } from './screen.mjs';
 import LOGO from '../art/logo/fine/logo.png';
 
 const MAPS = 8;                  // core.trial(): 0 open, 1 crater, 2 strait, 3 islands, 4 rims, 5 plain, 6 boulders, 7 poor
@@ -34,7 +36,7 @@ const SCENE_STEPS = 6;           // briefings per side: <side>-1 .. <side>-6
 const params = new URLSearchParams(location.search);
 const TEST = params.has('test');
 const WATCH = params.get('watch') === '1';
-let lang = params.get('lang') === 'da' ? 'da' : 'en';
+let lang = 'en';                // set below, once the storage is open
 
 const app = document.getElementById('app');
 const nox = (window.nox = {});
@@ -52,6 +54,9 @@ const progress = createProgress(storageOrNull());
 const store = storageOrNull();
 // the tips of the free war (web/tips.js): on unless switched off on the title; kept in the browser
 let adviceOn = readAdvice(store);
+// the words: ?lang= sets them for this visit; else the language kept in the browser (the title's Language button keeps it)
+if (params.get('lang') === 'da' || params.get('lang') === 'en') lang = params.get('lang');
+else if (getSave(store, KEY_LANG) === 'da') lang = 'da';
 
 // the computer's level of a trial battle: easy first, then the last one chosen (0 easy, 1 normal, 2 hard)
 const LEVELS = [0, 1, 2];
@@ -61,6 +66,11 @@ function readLevel() {
 }
 function writeLevel(v) {
   putSave(store, KEY_LEVEL, String(v));
+}
+// the words of the page, kept in the browser for the next visit
+function setLang(v) {
+  lang = v;
+  putSave(store, KEY_LANG, v);
 }
 
 // the core's sizes, as a saved game's head must have them
@@ -132,9 +142,11 @@ let battle = null;       // the running battle (see startBattle)
 let story = null;        // the story player on screen
 let storyThen = null;    // what comes after the scenes on screen: called with true (all played) or false (left)
 let screen = 'none';
+let howtoUp = false;     // the How to play pages are over the war (showHowToInWar): its keys wait
 
 function clear() {
   if (battle) stopBattle();
+  howtoUp = false;
   if (story) { story.destroy(); story = null; }
   storyThen = null;
   app.textContent = '';
@@ -175,13 +187,13 @@ function showMenu(note) {
   logo.src = LOGO;
   logo.alt = 'MARE NOX';
   box.appendChild(logo);
-  const newest = newestSaves(store)[0];
-  if (newest) box.appendChild(button(t('menu.continue') + ': ' + saveLabel(newest.text), () => continueText(newest.text), 'mn-btn on'));
+  // every save the browser holds: the manual one and the autosave (each its own line; the newest first)
+  newestSaves(store).forEach((s, i) => box.appendChild(button(t('menu.continue') + ': ' + saveLabel(s.text), () => continueText(s.text), i === 0 ? 'mn-btn on' : 'mn-btn')));
   box.appendChild(button(t('menu.campaign'), () => showCampaign()));
   box.appendChild(button(t('menu.trial'), () => showSetup('trial')));
   box.appendChild(button(t('menu.watch'), () => showSetup('watch')));
   box.appendChild(button(t('menu.story'), () => showStoryMenu()));
-  box.appendChild(button(t('menu.lang'), () => { lang = lang === 'en' ? 'da' : 'en'; showMenu(); }));
+  box.appendChild(button(t('menu.lang'), () => { setLang(lang === 'en' ? 'da' : 'en'); showMenu(); }));
   const snd = button(sound && sound.muted ? t('menu.sound_off') : t('menu.sound_on'), () => {
     if (sound) sound.muted = !sound.muted;
     showMenu();
@@ -224,10 +236,12 @@ function showHowToInWar() {
   b.running = false;
   cancelAnimationFrame(b.raf);
   const cover = el('div', 'howto-over');
+  howtoUp = true;
   cover.appendChild(createHowTo({
     doc: document, win: window, lang, roster: core.roster, picture: pictureOf,
     onClose: () => {
       cover.remove();
+      howtoUp = false;
       if (running && battle === b && !b.over) {
         b.running = true;
         b.last = performance.now();
@@ -259,6 +273,8 @@ function showSetup(mode) {
     options.forEach(([val, text]) => {
       opts.appendChild(button(text, () => {
         readSeed();
+        // a side is in one row only: the other row takes the side this row had
+        if (key === 'a' || key === 'b') { const other = key === 'a' ? 'b' : 'a'; if (st[other] === val) st[other] = st[key]; }
         st[key] = val;
         if (key === 'level') writeLevel(val);
         rebuild();
@@ -454,16 +470,14 @@ function pictureOf(id) {
 
 // the page position of the middle of a tile (for tests and the mouse)
 function pageAt(x, y) {
-  const r = battle.canvas.getBoundingClientRect();
-  const step = 1 / (battle.view.toTile(1, 0).x - battle.view.toTile(0, 0).x);
-  const cam = battle.view.camera;
-  return { x: r.left + (x + 0.5 - cam.x) * step, y: r.top + (y + 0.5 - cam.y) * step };
+  const c = battle.canvas;
+  return tileCentrePage(x, y, battle.view.camera, battle.view.tileDots(), c.getBoundingClientRect(), c.width, c.height);
 }
 
 function centre(x, y) {
   const cam = battle.view.camera;
-  const t = 1 / (battle.view.toTile(1, 0).x - battle.view.toTile(0, 0).x);   // the tile's size on the screen, in pixels
-  const vw = battle.canvas.clientWidth / t, vh = battle.canvas.clientHeight / t;   // the view, in tiles
+  const t = battle.view.tileDots();   // the tile's size on the canvas, in its dots
+  const vw = battle.canvas.width / t, vh = battle.canvas.height / t;   // the view, in tiles
   const n = core.W;
   cam.x = Math.max(0, Math.min(n - vw, x + 0.5 - vw / 2));
   cam.y = Math.max(0, Math.min(n - vh, y + 0.5 - vh / 2));
@@ -479,6 +493,7 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
     ({ a, b, map, seed, watch } = { a: r.a, b: r.b, map: r.map, seed: r.seed, watch: !!r.watch });
     mission = r.kind === 'mission' ? r.mission : null;
     level = r.level;
+    if (r.lang === 'da' || r.lang === 'en') setLang(r.lang);     // the words the save was made in
   }
   clear();
   screen = 'battle';
@@ -530,7 +545,8 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
       return;
     }
   } else {
-    core.trial({ a, b, map, front: (seed * 7) % core.SUN_LOOP, seed: seed * 7919 + 1, watch: watch || WATCH });
+    const refused = core.trial({ a, b, map, front: (seed * 7) % core.SUN_LOOP, seed: seed * 7919 + 1, watch: watch || WATCH });
+    if (refused) { showMenu(); return; }     // the same side in both rows: no war starts, the menu is shown
     core.level(1, level);          // the computer (slot 1) at its level; the start sets normal
   }
   const view = createView(canvas, core, { me: 0, images });
@@ -538,6 +554,7 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
     root, canvas, core, view, sound, lang, me: 0, picture: pictureOf,
     doc: document, win: window,
     keepClear: [clockEl],     // the clock sits under the top bar on a phone: the group buttons keep off it
+    covered: () => howtoUp,     // the How to play pages over the war: its keys wait
     // the campaign's rules: what the mission allows (absent: all)
     ...(mission ? { mayBuild: (kind) => core.mayBuild(kind), mayMake: (kind) => core.mayMake(kind) } : {}),
     tips: !mission && !(watch || WATCH) && adviceOn,
@@ -618,10 +635,13 @@ function setSpeed(s) {
   battle.speedBtns.forEach((x, i) => x.classList.toggle('on', SPEEDS[i] === s));
 }
 
+// the canvas has the box's device pixels (web/screen.mjs), and the art's dots are whole device pixels
 function sizeView() {
   const c = battle.canvas;
-  const w = c.clientWidth || c.width, h = c.clientHeight || c.height;
-  if (c.width !== w || c.height !== h) battle.view.resize(w, h);
+  const dpr = window.devicePixelRatio || 1;
+  const size = backingSize(c.clientWidth || c.width, c.clientHeight || c.height, dpr);
+  const scale = pictureScale(dpr);
+  if (c.width !== size.w || c.height !== size.h || battle.view.scale !== scale) battle.view.resize(size.w, size.h, scale);
 }
 
 // the music of the side: calm, battle (from the first shot at ours until 12 s without one), victory or defeat
@@ -679,6 +699,8 @@ function endBattle(winner) {
   const won = winner === me;
   battle.over = won ? 'victory' : 'defeat';
   battle.running = false;
+  // the autosave of this tab's war goes too: a war that is over is not kept in the one slot for another tab
+  dropOwnAutosave(store, KEY_AUTO, TAB);
   // the words, the goal line and the task leave the map: the end box is open
   if (battle.strip) battle.strip.el.classList.add('off');
   if (battle.words) battle.words.clear();
@@ -686,12 +708,17 @@ function endBattle(winner) {
   const goal = battle.root.querySelector('.cmp-goal');
   if (goal) goal.classList.add('off');
   battle.ui.finish();
+  // the war is over: there is nothing to save (the page would say it cannot be saved)
+  for (const b of battle.root.querySelectorAll('.game-save, .game-file')) b.disabled = true;
   if (sound) sound.music(won ? SIDE_KEYS[me] + '-victory' : 'defeat', { fade: 0.5 });
   const made = battle.made;      // units of ours that came out (g_made is the power, not units)
   let alive = 0;
   for (let u = 0; u < core.UPS; u++) if (core.u_kind[u] !== NONE) alive++;
   const box = el('div', 'end');
-  box.appendChild(el('div', 'end-title', t(won ? 'game.victory' : 'game.defeat')));
+  // a draw is a draw in a free war; in a mission it is a defeat (nobody holds the ground, and the mission is not held)
+  const draw = winner === DRAW && !battle.mission;
+  box.appendChild(el('div', 'end-title', t(won ? 'game.victory' : draw ? 'game.draw' : 'game.defeat')));
+  if (draw) box.appendChild(el('div', 'end-line', t('game.draw_line')));
   // a lost mission says why; a won one that has a next mission names it (the words come after the title)
   const limit = battle.mission ? core.limit() : 0;
   // a lost mission says the one reason that happened, then how far it was from its goal (helium banked, things left, time missing);
@@ -733,17 +760,14 @@ function endBattle(winner) {
   battle.endBox = box;
 }
 
+// one frame: the ticks it owes (web/pace.mjs: none while paused or over, at most a quarter second after a hidden tab)
 function frame(now) {
   if (!battle || !battle.running) return;
-  const dt = Math.min(0.25, Math.max(0, (now - battle.last) / 1000));
-  battle.last = now;
-  if (!battle.ui.paused && !battle.over) {
-    battle.acc += dt * 10 * battle.speed;
-    const n = Math.floor(battle.acc);
-    battle.acc -= n;
-    doTicks(Math.min(n, 40));
-  }
-  drawFrame(battle.acc);
+  const step = paceFrame({ acc: battle.acc, last: battle.last, now, speed: battle.speed, paused: battle.ui.paused || battle.over });
+  battle.acc = step.acc;
+  battle.last = step.last;
+  doTicks(step.ticks);
+  drawFrame(step.alpha);
   battle.raf = requestAnimationFrame(frame);
 }
 
@@ -794,7 +818,7 @@ function currentRecord() {
   const war = core.save(battle.mission ? missionIndex(battle.mission.side, battle.mission.k) : null);
   if (!war) return null;
   return encodeRecord({
-    when: Date.now(), kind: battle.mission ? 'mission' : 'free', mission: battle.mission ? { ...battle.mission } : null,
+    when: Date.now(), session: TAB, kind: battle.mission ? 'mission' : 'free', mission: battle.mission ? { ...battle.mission } : null,
     side: battle.side, seed: battle.seed, a: battle.a, b: battle.b, map: battle.map, watch: !!battle.watch,
     lang, level: battle.level, speed: battle.speed, made: battle.made, taskLeft: battle.taskLeft,
     battleUntil: battle.battleUntil, ticks: core.ticks(),
@@ -849,14 +873,44 @@ function pickFile() {
   inp.click();
 }
 
-// by itself: every two minutes of a war, and when the page is hidden (a free or a campaign war, not the watch)
+// one id per tab (kept by the tab's session, so a reload is the same tab): the autosave names the tab that wrote it
+const TAB = (() => {
+  const makeId = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+  let navType = '';
+  try { navType = performance.getEntriesByType('navigation')[0].type || ''; } catch (e) { navType = ''; }
+  try {
+    return pageTabId(window.sessionStorage, navType, makeId);
+  } catch (e) {
+    return makeId();
+  }
+})();
+
+// a note in the bar for a few seconds (the words of the page's own notes)
+function barNote(key, ms) {
+  if (!battle) return;
+  const bar = battle.root.querySelector('.game-bar');
+  if (!bar) return;
+  const note = el('span', 'game-save-note', t(key));
+  bar.appendChild(note);
+  setTimeout(() => note.remove(), ms);
+}
+
+// by itself: every two minutes of a war, and when the page is hidden (a free or a campaign war, not the watch).
+// One autosave slot serves every tab: a tab does not write over another open tab's war, and says so in its bar.
 function autosave() {
   if (!battle || battle.over || battle.watch) return;
   const text = currentRecord();
-  if (text) putSave(store, KEY_AUTO, text);
+  if (!text) return;
+  if (!mayAutosave(getSave(store, KEY_AUTO), TAB, Date.now())) {
+    barNote('save.kept', 6000);
+    return;
+  }
+  // a write the browser refuses (full storage) is said in the bar, as the Save button does
+  if (!putSave(store, KEY_AUTO, text)) barNote('save.failed', 2000);
 }
 setInterval(autosave, AUTO_MS);
 document.addEventListener('visibilitychange', () => { if (document.hidden) autosave(); });
+window.addEventListener('pagehide', () => { autosave(); releaseAutosave(store, KEY_AUTO, TAB); });
 
 // the test hooks: the page's one screen is the menu, the battle or the story
 nox.screen = () => screen;

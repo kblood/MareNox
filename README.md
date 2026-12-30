@@ -4,8 +4,7 @@ Mare Nox is a small real-time strategy game about a war for the Moon, with three
 shadow that never stops moving. One set of rules runs on the Commodore 64, the Amiga, DOS, Windows, Linux and the web.
 A web version is online at https://www.dionysus.dk/bevy/marenox/.
 
-The first release is [version 0.1.0](https://github.com/kblood/MareNox/releases/tag/v0.1.0), with files for all six machines. Its player's notes are in
-[CHANGELOG.md](CHANGELOG.md), and the
+The first release is [version 0.1.0](https://github.com/kblood/MareNox/releases/tag/v0.1.0). The version in progress is 0.2.0. Its player's notes are in [CHANGELOG.md](CHANGELOG.md), and the
 release procedure is in [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Versions
@@ -16,7 +15,7 @@ release procedure is in [docs/RELEASE.md](docs/RELEASE.md).
 | Linux | A desktop with SDL2 | `-linux.tar.gz`: unpack, run `./marenox` | As Windows; the SDL2 library is in the package |
 | DOS | A 486 with 8 MB, VGA mode 13h, a mouse driver; a Sound Blaster 8 bit is optional | `-dos.zip`: `MARENOX.EXE`, `MARENOX.DAT`, `README.TXT`, run `MARENOX` | The same rules and pictures as Windows, checked in DOSBox-X and run on the 486 core of a MiSTer, without mouse and sound there. Not run on a real 486 |
 | Commodore 64 | A PAL C64 with a joystick in port 2, a 1351 mouse in port 1 or the keyboard alone, and an EasyFlash cartridge or a C64 Ultimate | `-c64.zip`: `mare-nox.crt` for a cartridge | The intro, the campaign, the free war without a task, saved wars on the cartridge. Checked in VICE and in our Python model of the C64 (not a machine). Run on the C64 core of a MiSTer with joystick, mouse and keys: the intro, the menus, the start of a mission, Save and Continue. Not run on a real cartridge |
-| Amiga | An A500 with 1 MB, or an A1200 | `-amiga.zip`: `mare-nox-amiga.adf`, boots from DF0 (only when the release has it) | The campaign and the free war. Won missions, the language and the sound level are saved on the disk. Checked in vAmiga and on a MiSTer (A500 with Kickstart 1.3, A1200 with Kickstart 3.1). Not run on a real Amiga |
+| Amiga | An A500 with 512 KB chip and 512 KB slow RAM at `$C00000` (1 MB in all), or an A1200 | `-amiga.zip`: `mare-nox-amiga.adf`, boots from DF0 (only when the release has it) | The campaign and the free war. Two war saves, won missions, language and sound level are saved on the disk. Campaign and free war checked in vAmiga and on a MiSTer (A500 with Kickstart 1.3, A1200 with Kickstart 3.1). War saves checked on the host. Not run on a real Amiga |
 | Web | A current browser | `-web.zip`: open `mare-nox.html`; or the page online (above) | The whole game in one page, the watch of two computers, saves in the browser's storage. Checked in headless Chromium |
 
 Each package carries a README in English, then in Danish. The release also has `SHA256SUMS.txt`.

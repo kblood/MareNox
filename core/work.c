@@ -110,7 +110,7 @@ static void place(u8 b, u8 on)
 
 static u8 sig_of(u8 kind)
 {
-    return kind == NOX_B_CORE ? (u8)(10 >> NOX_FS) : kind == NOX_B_MAST ? (u8)(8 >> NOX_FS) : 0;
+    return kind == NOX_B_CORE ? SIG_CELLS(10) : kind == NOX_B_MAST ? SIG_CELLS(8) : 0;
 }
 
 static void done(u8 b)
@@ -155,6 +155,7 @@ static u8 bld_new(u8 kind, u8 x, u8 y, u8 left)
     b_hp[b] = nox_b_hp[kind];
     b_left[b] = left;
     b_qn[b] = 0;
+    b_qo[b] = 0;
     b_ql[b] = 0;
     b_chg[b] = 0;
     b_aim[b] = 0;
@@ -194,11 +195,14 @@ void bld_gone(u8 b)
 }
 
 /* ---- power ---- */
-void power_count(void)
+/* The shortage is decided on the exact balance; the counts for the panel stop at 255. */
+NOX_HIGH void power_count(void)
 {
-    u8 b, k, s;
+    u8 b, k, s, n;
+    u16 left[2];                   /* made less used, below 0 with bit 15: 24 buildings of up to 127 each fit */
     signed char p;
     g_power = 0;
+    left[0] = left[1] = 0;
     g_made[0] = g_made[1] = g_used[0] = g_used[1] = 0;
     for (b = 0; b < NOX_BLDS; b++) {
         k = b_kind[b];
@@ -208,13 +212,18 @@ void power_count(void)
         s = NOX_BSLOT(b);
         p = nox_b_power[k];
         if (p < 0) {
-            g_used[s] = (u8)(g_used[s] - p);
+            n = (u8)(g_used[s] - p);
+            g_used[s] = n < g_used[s] ? 255 : n;
         } else if (!(nox_b_solar[k] && NOX_DARK(b_y[b]))) {
-            g_made[s] = (u8)(g_made[s] + p);
+            n = (u8)(g_made[s] + p);
+            g_made[s] = n < g_made[s] ? 255 : n;
+        } else {
+            continue;
         }
+        left[s] = (u16)(left[s] + p);
     }
-    g_lack[0] = g_used[0] > g_made[0];
-    g_lack[1] = g_used[1] > g_made[1];
+    g_lack[0] = (u8)(left[0] >> 15);
+    g_lack[1] = (u8)(left[1] >> 15);
 }
 
 /* ---- the buildings' work: every fourth tick, a quarter of them a tick ---- */
@@ -238,7 +247,7 @@ static void heal_beside(u8 b)
 
 static void bld_act(u8 b)
 {
-    u8 k = b_kind[b], n, u;
+    u8 k = b_kind[b], n, pk;
     if (b_left[b]) {
         if (--b_left[b] == 0) {
             done(b);
@@ -248,26 +257,26 @@ static void bld_act(u8 b)
     if (b_aim[b] && --b_aim[b] == 0) {
         area_hit((u8)(b_ax[b] - 1), (u8)(b_ay[b] - 1), 3, 3, GLASS_DMG);
     }
-    if (g_lack[NOX_BSLOT(b)] && (g_now & 4)) {
-        return;                          /* short of power: half the pace */
+    if (g_lack[NOX_BSLOT(b)] && (g_now & 8)) {
+        return;                          /* short of power: half the pace; the same halving applies to the work below */
     }
     if (b_qn[b]) {
         if (b_ql[b]) {
             b_ql[b]--;
         } else {
-            for (n = nox_u_pack[b_qk[b]]; n; n--) {
-                u = born_at(b, b_qk[b]);
-                if (u == NOX_NONE) {
-                    break;
-                }
+            pk = b_qk[b];
+            n = b_qo[b] ? b_qo[b] : nox_u_pack[pk];      /* units of the front pack still to come */
+            while (n && born_at(b, pk) != NOX_NONE) {
+                n--;
             }
-            if (n != nox_u_pack[b_qk[b]] || c_unit[b_qk[b]] >= NOX_UPS) {
+            b_qo[b] = n;                                 /* the rest waits for room; its price is paid already */
+            if (!n) {
                 b_qn[b]--;
-                b_ql[b] = (u8)((nox_u_seconds[b_qk[b]] * 5) >> 1);
+                b_ql[b] = (u8)((nox_u_seconds[pk] * 5) >> 1);
             }
         }
     }
-    if ((g_now & 0x1C) == 4 && (k == NOX_B_CORE || k == NOX_B_LANDING || k == NOX_B_MINEHEAD)) {
+    if ((g_now & (g_lack[NOX_BSLOT(b)] ? 0x3C : 0x1C)) == 4 && (k == NOX_B_CORE || k == NOX_B_LANDING || k == NOX_B_MINEHEAD)) {
         g_sand[NOX_BSLOT(b)]++;          /* scraped together round the main building: never quite out of the game */
     }
     if (g_now & 4) {
@@ -304,15 +313,31 @@ u8 beside(u8 u, u8 b)
     return (u8)(u_x[u] + 1 - b_x[b]) <= (u8)(nox_b_w[k] + 1) && (u8)(u_y[u] + 1 - b_y[b]) <= (u8)(nox_b_h[k] + 1);
 }
 
-static u8 find_home(u8 u, u8 kind)
+/* The finished building of this kind, one of the unit's own, that is nearest to it (the first one of its kind on a tie). */
+static u8 nearest_home(u8 u, u8 kind)
 {
-    u8 b = NOX_USLOT(u) ? NOX_BPS : 0, end = g_btop[NOX_USLOT(u)];
+    u8 b = NOX_USLOT(u) ? NOX_BPS : 0, end = g_btop[NOX_USLOT(u)], best = NOX_NONE, d, e, least = 0xFF;
     for (; b < end; b++) {
         if (b_kind[b] == kind && !b_left[b]) {
-            return b;
+            d = far(u_x[u], b_x[b]);
+            e = far(u_y[u], b_y[b]);
+            if (e > d) {
+                d = e;
+            }
+            if (d < least) {
+                least = d;
+                best = b;
+            }
         }
     }
-    return NOX_NONE;
+    return best;
+}
+
+/* A mote delivers to the nearest own hive, or else to its core: the hive it came from may be gone. */
+static u8 find_home(u8 u, u8 kind)
+{
+    u8 b = nearest_home(u, kind);
+    return b == NOX_NONE && kind == NOX_B_HIVE ? nearest_home(u, NOX_B_CORE) : b;
 }
 
 static void walk(u8 u, u8 x, u8 y, u8 job)
@@ -322,7 +347,7 @@ static void walk(u8 u, u8 x, u8 y, u8 job)
     u_wake[u] = (u8)(g_now + 1);
 }
 
-/* The borer: digs itself in and sends sand home under the ground, from the tiles within 2. */
+/* The borer: loads sand from its own tile or one within 2, and sends it home. It stays where it stands; it does not dig in. */
 static void borer(u8 u)
 {
     u8 x = u_x[u], y = u_y[u], slot = NOX_USLOT(u);
@@ -460,8 +485,12 @@ void job_act(u8 u)
 /* ---- what a player does ---- */
 nox_u8 nox_can_build(nox_u8 kind, nox_u8 x, nox_u8 y)
 {
-    u8 w, h, i, j, g, b, slot = slot_of(nox_b_side[kind]), end, need;
+    u8 w, h, i, j, g, b, slot, end, need;
     u16 t;
+    if (kind >= NOX_NBLDS) {
+        return 0;
+    }
+    slot = slot_of(nox_b_side[kind]);
     if (slot == NOX_NONE) {
         return 0;
     }
@@ -482,8 +511,9 @@ nox_u8 nox_can_build(nox_u8 kind, nox_u8 x, nox_u8 y)
     t = NOX_TILE(x, y);
     for (j = 0; j < h; j++) {
         for (i = 0; i < w; i++) {
+            /* the ground type is bits 0..2; a mine (bit 3) on sand or dark ground does not make it buildable */
             g = m_ground[t + i];
-            if (m_occ[t + i] || (g & SHUT_WALK) || g == NOX_G_SAND || g == NOX_G_DARK) {
+            if (m_occ[t + i] || (g & SHUT_WALK) || (g & 7) == NOX_G_SAND || (g & 7) == NOX_G_DARK) {
                 return 0;
             }
         }
@@ -575,11 +605,23 @@ u8 bld_put(u8 kind, u8 x, u8 y, u8 left)
 
 nox_u8 nox_put_bld(nox_u8 kind, nox_u8 x, nox_u8 y) { return bld_put(kind, x, y, 0); }
 
+/* A side with every unit number in use can take no unit: the order is refused before anything is paid. */
+static u8 side_room(u8 slot)
+{
+    u8 u = slot ? NOX_UPS : 0, n = NOX_UPS;
+    do {
+        if (u_kind[u++] == NOX_NONE) {
+            return 1;
+        }
+    } while (--n);
+    return 0;
+}
+
 static nox_u8 make_at(nox_u8 bld, nox_u8 kind)
 {
     u8 need;
     if (bld >= NOX_BLDS || kind >= NOX_NUNITS || b_kind[bld] == NOX_NONE || b_left[bld] ||
-        nox_u_made_at[kind] != b_kind[bld]) {
+        nox_u_made_at[kind] != b_kind[bld] || !side_room(NOX_BSLOT(bld))) {
         return 0;
     }
 #ifdef NOX_MISSIONS
@@ -604,7 +646,7 @@ static nox_u8 make_at(nox_u8 bld, nox_u8 kind)
 
 void nox_field(nox_u8 bld, nox_u8 x, nox_u8 y)
 {
-    if (bld < NOX_BLDS && x < NOX_W && y < NOX_W) {
+    if (bld < NOX_BLDS && NOX_INNER(x, y)) {
         b_fx[bld] = x;
         b_fy[bld] = y;
     }
@@ -622,13 +664,15 @@ NOX_LATE static u8 hammer(u8 slot, u8 x, u8 y)
             if ((u8)(y - b_y[b]) < h) {
                 lo = x < b_x[b] ? (b_x[b] > 8 ? (u8)(b_x[b] - 8) : 0) : (u8)(b_x[b] + w);
                 if ((u8)(x - lo) < 8) {
-                    house_hit(n, (u8)(n + NOX_BPS), lo, y, 8, 1, HAMMER_DMG);
+                    /* west of the shaft the line ends at the shaft, also where the map edge cut it short */
+                    house_hit(n, (u8)(n + NOX_BPS), lo, y, x < b_x[b] ? (u8)(b_x[b] - lo) : 8, 1, HAMMER_DMG);
                     return 1;
                 }
             } else if ((u8)(x - b_x[b]) < w) {
                 lo = y < b_y[b] ? (b_y[b] > 8 ? (u8)(b_y[b] - 8) : 0) : (u8)(b_y[b] + h);
                 if ((u8)(y - lo) < 8) {
-                    house_hit(n, (u8)(n + NOX_BPS), x, lo, 1, 8, HAMMER_DMG);
+                    /* north of the shaft the line ends at the shaft, also where the map edge cut it short */
+                    house_hit(n, (u8)(n + NOX_BPS), x, lo, 1, y < b_y[b] ? (u8)(b_y[b] - lo) : 8, HAMMER_DMG);
                     return 1;
                 }
             }

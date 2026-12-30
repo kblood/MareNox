@@ -11,8 +11,8 @@ import tempfile
 HOME = Path.home()
 sys.path.insert(0, str(HOME / "rust-amiga" / "bare" / "test"))
 import emulate
-from make import MARK0, WAIT_PICTURES, click_at, leave_scene, move_to, play_orders, press, wait_state
-from layout import BOOT, DIRECTORY, DISK, SAVE_TRACK, SECTOR, TRACK, read_directory
+from make import MARK0, WAIT_PICTURES, click_at, leave_scene, move_to, play_orders, press, wait_idle, wait_state
+from layout import BOOT, DIRECTORY, DISK, SAVE_TRACK, SECTOR, TRACK, WAR_SAVE_FIRST_TRACK, read_directory
 
 BUILT = Path("amiga/built")
 OUT = Path("test-results/amiga")
@@ -143,7 +143,7 @@ def save_orders():
     enter_war = (wait_state("intro", 1) + leave_scene() + wait_state("story", 1) + leave_scene()
                  + wait_state("task") + press("44") + wait_state("goal") + press("44") + wait_state("war"))
     first = (settings + press("4D") + press("4E") + "told 84 6 600\nword 89 0\n"
-             + press("45") + "told 89 1 800\n" + press("4C") * 4 + press("44")
+             + press("45") + "told 89 1 800\n" + wait_state("title", 1) + press("4C") * 4 + press("44")
              + wait_state("sides") + press("44") + wait_state("missions") + press("44") + enter_war
              + press("5F") + "told 89 2 800\n" + wait_state("won", 1) + "picture saved 1\ndisk saved.adf\n")
     restart = (wait_state("title", 1) + "word 96 1\nword 84 6\n" + press("4D") * 5 + "word 63 5\n"
@@ -200,6 +200,70 @@ def save_protected(roms, config):
         if not after.exists() or after.read_bytes() != (folder / "protected.adf").read_bytes():
             return name, False, "the protected disk changed"
     return name, ok, report
+
+
+def war_save_orders(expected=None):
+    """The first mission of Quorum (English), Esc, then Save and Save 1 (the leave box: Go on is the first choice, so one Down),
+    and the disk is exported. expected: the checksum the save must write (told word 99, TELL_WAR_SAVED), when known."""
+    text = wait_state("title", 0) + "run 1\n"
+    for state in ("sides", "missions", "intro", "story", "task", "goal", "war"):
+        text += press("44") + wait_state(state)
+    text += press("45") + "told 88 1 800\n"            # Esc: the leave box is shown (word 88: 1)
+    text += press("4D") + press("44") + "told 88 4 800\n"  # Down to Save, Return: word 88 is 4 (pick Save)
+    text += press("44") + wait_idle() + "run 300\n"      # Return: Save 1; the write ends before the saved box is waited for
+    text += press("44") + wait_state("war")               # Return on the saved box: the war goes on
+    if expected is not None:
+        text += "told 99 %d 1200\n" % expected            # TELL_WAR_SAVED is the checksum the disk holds
+    text += "picture war-saved 1\ndisk saved-war.adf\n"
+    return text
+
+
+def war_restart_orders(expected):
+    """A cold start with the exported disk: the title's Continue (five Downs), then Save 1; the war resumes with the checksum the
+    save wrote (told word 100, TELL_WAR_LOADED)."""
+    # Continue reads both places before its menu: the run after it lets the reads end before Save 1 is pressed
+    return (wait_state("title", 0) + press("4D") * 5 + "word 63 5\n" + "picture continue-war 1\n"
+            + press("44") + "run 100\n" + press("44") + wait_state("war")
+            + "told 100 %d 1200\n" % expected + "picture resumed-war 1\n")
+
+
+def war_checksum(image):
+    """The checksum of the newest war save of slot 0 (Save 1) on an exported disk: the copy's head (war_save.c) starts MNW1, the generation
+    is little-endian in bytes 4 to 7, and the core checksum is little-endian in bytes 25 and 26. None when no copy is there."""
+    data = image.read_bytes()
+    best = None
+    for copy in (0, 1):
+        at = (WAR_SAVE_FIRST_TRACK + 2 * copy) * TRACK
+        head = data[at:at + 32]
+        if head[:4] != b"MNW1":
+            continue
+        generation = int.from_bytes(head[4:8], "little")
+        if best is None or generation > best[0]:
+            best = (generation, int.from_bytes(head[25:27], "little"))
+    return None if best is None else best[1]
+
+
+def save_war_reboot(roms, config):
+    """A war saved in the middle of a mission, then started again from its disk: three emulator runs. The first saves and exports
+    the disk, and the checksum on it is the one the save wrote. The second saves again on a fresh copy and waits for told word 99
+    (TELL_WAR_SAVED) to be that checksum. The third starts from the exported disk, Continue, Save 1, and waits for told word 100
+    (TELL_WAR_LOADED) to be the same checksum."""
+    (BUILT / "save-war.orders").write_text(war_save_orders())
+    name, ok, report = run(roms, config, "save-war", "campaign-test", "save-war", ["save-war"])
+    if not ok:
+        return name, False, report
+    saved = OUT / f"save-war-{config}" / "saved-war.adf"
+    expected = war_checksum(saved) if saved.exists() else None
+    if expected is None:
+        return name, False, report + "no war save on the exported disk\n"
+    (BUILT / "save-war-check.orders").write_text(war_save_orders(expected))
+    _, ok, checked = run(roms, config, "save-war-check", "campaign-test", "save-war-check", ["save-war-check"])
+    if not ok:
+        return name, False, report + checked
+    (BUILT / "save-war-restart.orders").write_text(war_restart_orders(expected))
+    _, ok, restarted = run(roms, config, "save-war-restart", "campaign-test", "save-war-restart", ["save-war-restart"],
+                           image=saved)
+    return name, ok, report + checked + restarted
 
 
 def asset_retry(roms, case, asset):
@@ -273,6 +337,7 @@ def main():
         with ThreadPoolExecutor(max_workers=4) as pool:
             jobs = [pool.submit(save_reboot, roms, config) for config in ("a500-1mb", "aga")]
             jobs += [pool.submit(save_protected, roms, config) for config in ("a500-1mb", "aga")]
+            jobs += [pool.submit(save_war_reboot, roms, "a500-1mb")]
             jobs += [pool.submit(asset_retry, roms, case, asset) for case, asset in ASSET_CASES.items()]
             jobs += [pool.submit(run, roms, *case) for case in cases]
             for job in as_completed(jobs):

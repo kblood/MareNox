@@ -22,10 +22,17 @@ extern void nox_mark(nox_u8 part);
 #ifndef NOX_LATE
 #define NOX_LATE
 #endif
+/* NOX_HIGH: code the computer player's decisions never call directly. The C64 puts it above $A000, where those decisions,
+ * which run from the cartridge, cannot see it: what they read must lie below. */
+#ifndef NOX_HIGH
+#define NOX_HIGH
+#endif
 
 #define SHUT_AIR 0x40
 #define SHUT_WALK 0x80
 #define GROUND(t) (m_ground[t] & 7)
+/* a goal: inside the wall (the outermost ring of tiles is never a place to stand or drive to) */
+#define NOX_INNER(x, y) ((nox_u8)((x) - 1) < NOX_W - 2 && (nox_u8)((y) - 1) < NOX_W - 2)
 
 /* ---- numbers of the rules that are not in the roster ---- */
 #define SEEKS 3                /* target searches a side, a tick */
@@ -37,6 +44,8 @@ extern void nox_mark(nox_u8 part);
 #define HELP_TICKS 12          /* so long a call for help is heard: every idle one looks once in 8 */
 #define FOG_FRESH 3            /* a seen cell stays seen 16 to 32 ticks */
 #define HIVE_MOTES 4
+/* a radius of t tiles, in cells of fog (rounded to the nearest cell): 10 is 5 cells on the 32 x 32 map */
+#define SIG_CELLS(t) ((u8)(((t) + ((1 << NOX_FS) / 2)) >> NOX_FS))
 #define NEAR_BASE 6            /* Mandate and Remnant build within so many tiles of their own */
 #define GLASS_CHG 225          /* x 8 ticks = 180 s */
 #define DRIVER_CHG 75          /* 60 s */

@@ -7,7 +7,7 @@
    (pnl_box). A right click is pnl_do with PNL_RIGHT (the map's orders, a cancel on the panel). A second left click on the
    same dot within half a second is a double click (PNL_DBL). Keys of the PC's (hand.c there) go to the panel; the others,
    and Esc when the panel has nothing to cancel, go to the caller (war_keep_key). Near the edge of the window the window moves
-   on by a tile, at most every EDGE_STEP pictures.
+   on by a tile, at most every EDGE_STEP pictures. The arrow keys move the map too: a tile a press, and on while held (arrows).
 
    The pointer's colours are the sprite palette of registers 17 to 19 (OCS: sprite 0 has no other), which the picture also
    uses; so the pointer is outlined in red and filled in amber, the colours those registers have in the palette. */
@@ -20,6 +20,8 @@
 
 #define EDGE 6                       /* dots from the edge of the window where it moves on */
 #define EDGE_STEP 4                  /* pictures between two steps of the window at the edge */
+#define ARROW_FIRST 12               /* pictures a held arrow key waits before the map moves on (after its press step) */
+#define ARROW_STEP 4                 /* pictures between two steps of a held arrow key */
 #define DRAG 4                       /* dots the pointer may move between press and release: a click, not a box */
 #define DBL_FRAMES 25                /* pictures in which a second click on the same dot is a double click */
 #define SPRITE_TOP 44                /* the first line of the screen: a sprite's line is this plus the screen's */
@@ -52,6 +54,8 @@ static int press_on, press_x, press_y;
 static int last_x = -1000, last_y = -1000;
 static unsigned long last_click;
 static int edge_wait;
+static int press_dx, press_dy;        /* the arrow keys pressed in this picture (arrow_press), one tile an axis */
+static int arrow_wait;                /* pictures until a held arrow key moves the map again */
 
 /* The Amiga's key codes of the letters (raw, as the keyboard sends them), in the order of the alphabet. */
 static const nox_u8 LETTER_RAW[26] = {
@@ -84,6 +88,8 @@ void hand_start(void)
     last_x = last_y = -1000;
     last_click = 0;
     edge_wait = 0;
+    arrow_wait = 0;
+    press_dx = press_dy = 0;
     in_flush_edges();
     war_pointer(-1, -1);
     pnl_point(mx, my);
@@ -174,6 +180,54 @@ static int panel_code(int raw)
     return 0;
 }
 
+/* An arrow key of the war moves the map a tile in this picture (arrows). Up and Down go to the panel's list instead while the
+   pointer is off the map: the list has no other keys. The play test keeps the keys as they were (its replay does not move
+   the camera for them). Returns 1 when the key was taken. */
+static int arrow_press(int k)
+{
+#ifdef PLAY_TEST
+    (void)k;
+    return 0;
+#else
+    if (k == KEY_LEFT) press_dx = -1;
+    else if (k == KEY_RIGHT) press_dx = 1;
+    else if (k == KEY_UP && on_window(mx, my)) press_dy = -1;
+    else if (k == KEY_DOWN && on_window(mx, my)) press_dy = 1;
+    else return 0;
+    return 1;
+#endif
+}
+
+/* The arrow keys: a press moves the map a tile, and a key still held moves it on, after ARROW_FIRST pictures and then a tile
+   every ARROW_STEP pictures. The held keys are read from input.c (in_held), so the map goes on while a key is down, in a war
+   that is paused too (hand_frame runs in every picture). Up and Down move it only with the pointer on the map. */
+#ifndef PLAY_TEST
+static void arrows(void)
+{
+    int dx = 0, dy = 0;
+    if (in_held(KEY_LEFT)) dx--;
+    if (in_held(KEY_RIGHT)) dx++;
+    if (on_window(mx, my)) {
+        if (in_held(KEY_UP)) dy--;
+        if (in_held(KEY_DOWN)) dy++;
+    }
+    if (press_dx || press_dy) {
+        cam_move(press_dx, press_dy);
+        arrow_wait = ARROW_FIRST;
+    } else if (dx || dy) {
+        if (arrow_wait > 0) {
+            arrow_wait--;
+        } else {
+            cam_move(dx, dy);
+            arrow_wait = ARROW_STEP;
+        }
+    } else {
+        arrow_wait = 0;
+    }
+    press_dx = press_dy = 0;
+}
+#endif
+
 /* The keys of this picture: the panel's take their own; the rest go to the caller. Esc is the panel's only when it has
    something to cancel (a choice, a placing, an aim); else it leaves the war, as before. */
 static void keys(void)
@@ -190,6 +244,8 @@ static void keys(void)
             continue;
         }
         war_say_close();                                 /* any other key takes the say box away */
+        if (arrow_press(k))
+            continue;
         if (k == KEY_ESC) {
             if (pnl_has_choice()) {
                 pnl_key(PNL_KEY_ESC, 0);
@@ -199,7 +255,7 @@ static void keys(void)
             }
             continue;
         }
-        if (c && pnl_key(c, 0)) {
+        if (c && pnl_key(c, in_held(KEY_CTRL))) {
             picture_changed();
             continue;
         }
@@ -270,6 +326,9 @@ void hand_frame(void)
         }
     }
     keys();
+#ifndef PLAY_TEST
+    arrows();
+#endif
     edge_scroll();
     pnl_cam(&cx, &cy);
     if (on_window(mx, my))

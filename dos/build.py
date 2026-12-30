@@ -13,6 +13,7 @@ The data file is made first by pc/words.py and pc/pack.py (Python with numpy and
 Nothing here runs a program.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -27,9 +28,15 @@ SRC = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tab
 CORE_GAME = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables mission save".split()]
 PARTS = {0: 300, 1: 300, 2: 1500}  # ticks, as in core/test/run.py
 
-# the licence texts in the DOS zip, in dos/licences/: Open Watcom (OW public licence) and the DOS/32A extender (its BSD-style licence)
-LICENCE_FILES = ["OPEN-WATCOM-LICENSE.txt", "DOS32A-LICENSE.txt"]
-OWN_LICENCES = ["LICENSE-MIT", "LICENSE-APACHE"]     # the repository's own two
+# the licence texts in the DOS zip's licences/ folder, under 8.3 names (a DOS unzip stores only those):
+# Open Watcom (OW public licence) and the DOS/32A extender (its BSD-style licence) from dos/licences/, and the
+# repository's own two from the root. dos/README.TXT names the four.
+LICENCES = [
+    (os.path.join(HERE, "licences", "OPEN-WATCOM-LICENSE.txt"), "WATCOM.TXT"),
+    (os.path.join(HERE, "licences", "DOS32A-LICENSE.txt"), "DOS32A.TXT"),
+    (os.path.join(ROOT, "LICENSE-MIT"), "MIT.TXT"),
+    (os.path.join(ROOT, "LICENSE-APACHE"), "APACHE.TXT"),
+]
 
 # Watcom flags: flat 32-bit code for 486 and later, DOS/32A extender (BSD licence, see docs/DOS.md)
 WATCOM_FLAGS = ["-bt=dos", "-l=dos32a", "-4r", "-ox", "-zq", "-w3", "-wcd=202", "-za"]  # 202: maps.h keeps unused maps
@@ -119,16 +126,17 @@ def build_game(root):
     readme = os.path.join(HERE, "README.TXT")
     zip_path = os.path.join(OUT, "marenox-dos.zip")
     # the licence texts of the tools in the program (docs/DOS.md): the zip must not go out without them
-    licences = [os.path.join(HERE, "licences", n) for n in LICENCE_FILES] + [os.path.join(ROOT, n) for n in OWN_LICENCES]
-    for path in licences:
+    for path, name in LICENCES:
         if not os.path.isfile(path):
             raise SystemExit("missing licence text for the zip: " + path)
+        if not re.fullmatch(r"[A-Z0-9]{1,8}\.[A-Z0-9]{1,3}", name):
+            raise SystemExit("not an 8.3 name: " + name)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(exe, "MARENOX.EXE")
         z.write(os.path.join(OUT, "MARENOX.DAT"), "MARENOX.DAT")
         z.write(readme, "README.TXT")
-        for path in licences:
-            z.write(path, "licences/" + os.path.basename(path))
+        for path, name in LICENCES:
+            z.write(path, "licences/" + name)
     # the map file (-fm) lists the segments: the program's code and static data, for docs/DOS.md (memory)
     print("built: MARENOX.EXE %d bytes, MARENOX.DAT %d bytes, %s" % (
         os.path.getsize(exe), os.path.getsize(os.path.join(OUT, "MARENOX.DAT")), os.path.basename(zip_path)))

@@ -75,7 +75,7 @@ static int step_to(const struct ui_row *rows, int count, int at, int dir)
     }
 }
 
-int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state)
+int ui_menu_after(const struct ui_row *rows, int count, int *at, int y, int state, int (*after)(void))
 {
     static int last_x = -1, last_y = -1;
     int dirty = 0;
@@ -95,6 +95,10 @@ int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state)
         told[TELL_MENU_AT] = (nox_u16)*at;
         told[TELL_STATE] = (nox_u16)state;
     }
+    /* once, with the rows on the screen: a call that may read the disk. The keys and clicks it meets are kept (the disk's
+       reads poll the mouse and the keyboard), and the rows are drawn again when it changed them (it returns 1). */
+    if (after && after())
+        draw_rows(rows, count, *at, y);
     for (;;) {
         int k, hit, moved = 0;
         ui_frame();
@@ -147,6 +151,11 @@ int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state)
     }
 }
 
+int ui_menu(const struct ui_row *rows, int count, int *at, int y, int state)
+{
+    return ui_menu_after(rows, count, at, y, state, 0);
+}
+
 int ui_wait(unsigned long frames)
 {
     unsigned long start = scr_frames(), n = 0;
@@ -190,7 +199,7 @@ int ui_help(const nox_u8 *s, int n, int page, int pages, const nox_u8 *keys, int
             txt_draw(2 * CHAR_W, y, C_NORMAL, s + start[i], len[i]);
         y += HELP_LINE;
     }
-    klines = txt_wrap(keys, nkeys, 32, kstart, klen, 2);   /* "Esc: back." stays on its line */
+    klines = txt_wrap(keys, nkeys, 32, kstart, klen, 2);   /* "Esc: close." stays on its line */
     for (i = 0; i < klines; i++)
         txt_draw((SCR_W - CHAR_W * klen[i]) / 2, HELP_KEYS_Y + HELP_LINE * i, C_NORMAL, keys + kstart[i], klen[i]);
     x0 = (SCR_W - (8 * (pages - 1) + 5)) / 2;     /* the marks: 5 x 3 dots, 8 apart, centred */

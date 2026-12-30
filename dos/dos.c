@@ -34,6 +34,7 @@ static u8 pal[768];                       /* as set by plat_palette: the PNG pic
 static u8 *vga;                           /* 0xA0000 */
 static char exe_dir[200];
 static int inited, script_on, bench_on, mute_on, mouse_ok, timer_on, key_on, sb_on;
+static int danish_keys;                   /* -dk: the keys of a Danish keyboard (the speed keys differ in place) */
 static FILE *script;
 static unsigned long bench_left, bench_frames, bench_t0, bench_t1;
 static volatile unsigned long ms_now;     /* the timer's clock: real */
@@ -55,8 +56,11 @@ static volatile unsigned long sb_blocks;
 static int sb_vec_set;
 static int saved_m1, saved_m2;
 
-/* ---- the scan codes of the keys the game uses; letters by their place on the keyboard (US and Danish agree) ---- */
-static void keys_table(void)
+/* ---- the scan codes of the keys the game uses; letters by their place on the keyboard (US and Danish agree).
+   The speed keys are the only keys that differ: on a US keyboard the main minus is at 0x0C and the main equals at
+   0x0D; on a Danish one the '+' key is at 0x0C, the acute accent is at 0x0D and the '-' key is at 0x35. The program
+   reads scan codes, not characters, so the layout is chosen with -dk. ---- */
+static void keys_table(int danish)
 {
     static const char row1[] = "QWERTYUIOP";
     static const char row2[] = "ASDFGHJKL";
@@ -66,6 +70,16 @@ static void keys_table(void)
     key_of[0x01] = K_ESC;
     for (i = 0; i < 9; i++) key_of[0x02 + i] = (u8)('1' + i);
     key_of[0x0B] = '0';
+    /* the war speed (hand.c): '+' and '=' speed up, '-' slows down; the keypad's minus and plus as well */
+    if (danish) {
+        key_of[0x0C] = '+';
+        key_of[0x35] = '-';
+    } else {
+        key_of[0x0C] = '-';
+        key_of[0x0D] = '=';
+    }
+    key_of[0x4A] = '-';
+    key_of[0x4E] = '=';
     key_of[0x0F] = K_TAB;
     key_of[0x1C] = K_ENTER;
     key_of[0x1D] = K_CTRL;
@@ -303,7 +317,7 @@ static void timer_stop(void)
 
 static void key_start(void)
 {
-    keys_table();
+    keys_table(danish_keys);
     old_key = _dos_getvect(9);
     _dos_setvect(9, key_isr);
     key_on = 1;
@@ -503,6 +517,8 @@ int plat_start(int argc, char **argv)
     for (i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "-mute")) {
             mute_on = 1;
+        } else if (!strcmp(argv[i], "-dk")) {
+            danish_keys = 1;
         } else if (!strcmp(argv[i], "-script") && i + 1 < argc) {
             script = fopen(argv[++i], "r");
             if (!script) {
@@ -514,7 +530,7 @@ int plat_start(int argc, char **argv)
             bench_left = (unsigned long)atol(argv[++i]);
             bench_on = 1;
         } else {
-            printf("usage: MARENOX [-mute] [-script FILE] [-bench N]\n");
+            printf("usage: MARENOX [-mute] [-dk] [-script FILE] [-bench N]\n");
             return 1;
         }
     }
@@ -542,6 +558,15 @@ int plat_start(int argc, char **argv)
     return 0;
 }
 
+void plat_alert(const char *text)     /* a message at the start: text mode, the message, and a key to go on */
+{
+    union REGS r;
+    if (inited) plat_end();           /* graphics mode and the handlers go first, so the message is not wiped */
+    printf("%s\n", text);
+    r.x.eax = 0;                       /* the BIOS keyboard: wait for a key (the handler is back by now) */
+    int386(0x16, &r, &r);
+}
+
 void plat_end(void)
 {
     union REGS r;
@@ -553,6 +578,19 @@ void plat_end(void)
     if (timer_on) timer_stop(), timer_on = 0;
     r.x.eax = 3;                           /* text mode again */
     int386(0x10, &r, &r);
+    if (mouse_ok) {                        /* mouse_start hid the pointer and set the 320 x 200 ranges: undo both */
+        r.x.eax = 1;                       /* show (one hide, one show) */
+        int386(0x33, &r, &r);
+        r.x.eax = 7;                       /* the text mode's range, as the driver has it at start-up */
+        r.x.ecx = 0;
+        r.x.edx = 639;
+        int386(0x33, &r, &r);
+        r.x.eax = 8;
+        r.x.ecx = 0;
+        r.x.edx = 199;
+        int386(0x33, &r, &r);
+        mouse_ok = 0;
+    }
     if (bench_on) {
         ms = bench_t1 - bench_t0;
         printf("dos bench pictures %lu ms %lu a picture %lu.%lu ms\n", bench_frames, ms,

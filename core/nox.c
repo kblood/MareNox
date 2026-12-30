@@ -13,7 +13,7 @@ u8 u_cell[NOX_UNITS], u_tx[NOX_UNITS], u_ty[NOX_UNITS], u_shot[NOX_UNITS], u_pre
 u8 u_stuck[NOX_UNITS], u_way[NOX_UNITS], u_job[NOX_UNITS], u_dark[NOX_UNITS], u_home[NOX_UNITS];
 
 u8 b_kind[NOX_BLDS], b_x[NOX_BLDS], b_y[NOX_BLDS], b_hp[NOX_BLDS], b_left[NOX_BLDS];
-u8 b_qn[NOX_BLDS], b_qk[NOX_BLDS], b_ql[NOX_BLDS], b_chg[NOX_BLDS];
+u8 b_qn[NOX_BLDS], b_qk[NOX_BLDS], b_ql[NOX_BLDS], b_chg[NOX_BLDS], b_qo[NOX_BLDS];
 u8 b_fx[NOX_BLDS], b_fy[NOX_BLDS], b_dx[NOX_BLDS], b_dy[NOX_BLDS], b_tgt[NOX_BLDS], b_wake[NOX_BLDS];
 u8 b_ax[NOX_BLDS], b_ay[NOX_BLDS], b_aim[NOX_BLDS];
 
@@ -142,7 +142,7 @@ u8 unit_put(u8 slot, u8 kind, u8 x, u8 y)
     }
     unit_stand(u, x, y);
     if (kind == NOX_U_RELAY) {
-        sig_disc(u_cell[u], 3, 1);
+        sig_disc(u_cell[u], SIG_CELLS(6), 1);
     }
     return u;
 }
@@ -150,12 +150,21 @@ u8 unit_put(u8 slot, u8 kind, u8 x, u8 y)
 /* A unit leaves the map (dead, or gone home). */
 void unit_gone(u8 u)
 {
-    u8 kind = u_kind[u];
+    u8 kind = u_kind[u], j, end;
+    if (kind == NOX_U_MOLE || kind == NOX_U_HOPPER) {
+        /* whoever rides with it dies with it, here and now: its number may be given to a new unit this same tick */
+        for (j = NOX_USLOT(u) ? NOX_UPS : 0, end = (u8)(j + NOX_UPS); j < end; j++) {
+            if (u_kind[j] != NOX_NONE && u_job[j] == JOB_RIDE && u_home[j] == u) {
+                event(NOX_EV_DIE, u_kind[j], u_x[j], u_y[j]);
+                unit_gone(j);
+            }
+        }
+    }
     if (u_mode[u] < NOX_UNDER) {
         m_occ[NOX_TILE(u_x[u], u_y[u])] = 0;
     }
     if (kind == NOX_U_RELAY) {
-        sig_disc(u_cell[u], 3, 0xFF);
+        sig_disc(u_cell[u], SIG_CELLS(6), 0xFF);
     }
     c_unit[kind]--;
     u_kind[u] = NOX_NONE;
@@ -207,7 +216,7 @@ NOX_COLD nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u
     }
     for (x = 0; x < NOX_BLDS; x++) {
         b_kind[x] = NOX_NONE;
-        b_x[x] = b_y[x] = b_hp[x] = b_left[x] = b_qn[x] = b_qk[x] = b_ql[x] = b_chg[x] = 0;
+        b_x[x] = b_y[x] = b_hp[x] = b_left[x] = b_qn[x] = b_qk[x] = b_ql[x] = b_chg[x] = b_qo[x] = 0;
         b_fx[x] = b_fy[x] = b_dx[x] = b_dy[x] = b_tgt[x] = b_wake[x] = b_ax[x] = b_ay[x] = b_aim[x] = 0;
     }
     for (x = 0; x < NOX_NUNITS; x++) {
@@ -222,6 +231,7 @@ NOX_COLD nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u
         g_sand[x] = NOX_START_SAND;
         g_he4[x] = NOX_START_HELIUM * 4;
         g_made[x] = g_used[x] = g_nb[x] = g_lack[x] = g_ai[x] = g_alarm[x] = g_alx[x] = g_aly[x] = g_help[x] = 0;
+        g_hx[x] = g_hy[x] = 0;
         g_utop[x] = x ? NOX_UPS : 0;
         g_btop[x] = x ? NOX_BPS : 0;
     }
@@ -243,7 +253,7 @@ NOX_COLD nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u
     return 0;
 }
 
-static void units_of(u8 slot)
+NOX_HIGH static void units_of(u8 slot)
 {
     u8 u = slot ? NOX_UPS : 0, end = g_utop[slot], now = g_now;
     u8 left = ACTS;
@@ -329,6 +339,9 @@ void nox_tick(void)
         g_live = 1;
     } else if (g_live) {
         g_won = g_nb[0] ? g_side[0] : g_side[1];
+        if (!g_nb[0] && !g_nb[1]) {
+            g_won = NOX_DRAW;
+        }
     }
 }
 
@@ -352,7 +365,11 @@ void nox_order(nox_u8 unit, nox_u8 order, nox_u8 x, nox_u8 y)
 #ifdef NOX_DUMP
     fprintf(stderr, "order tick %u unit %u order %u x %u y %u\n", (unsigned)g_tick, (unsigned)unit, (unsigned)order, (unsigned)x, (unsigned)y);
 #endif
-    if (unit >= NOX_UNITS || u_kind[unit] == NOX_NONE || u_mode[unit] >= NOX_UNDER || x >= NOX_W || y >= NOX_W) {
+    /* the goal is on the wall (nothing can stand or drive there) unless the order is a stop: refused */
+    if (unit >= NOX_UNITS || u_kind[unit] == NOX_NONE || u_mode[unit] >= NOX_UNDER || order > NOX_ATTACK) {
+        return;
+    }
+    if (order != NOX_STOP && !NOX_INNER(x, y)) {
         return;
     }
     u_prey[unit] = NOX_NONE;
@@ -369,7 +386,9 @@ void nox_hit(nox_u8 unit, nox_u8 target)
 #ifdef NOX_DUMP
     fprintf(stderr, "hit tick %u unit %u target %u\n", (unsigned)g_tick, (unsigned)unit, (unsigned)target);
 #endif
-    if (unit < NOX_UNITS && u_kind[unit] != NOX_NONE && u_mode[unit] < NOX_UNDER && nox_u_damage[u_kind[unit]]) {
+    if (unit < NOX_UNITS && u_kind[unit] != NOX_NONE && u_mode[unit] < NOX_UNDER && nox_u_damage[u_kind[unit]] &&
+        (target & NOX_BLD ? (u8)(target & 0x7F) < NOX_BLDS && b_kind[target & 0x7F] != NOX_NONE :
+                            target < NOX_UNITS && u_kind[target] != NOX_NONE)) {
         unit_goto(unit, NOX_ATTACK, u_x[unit], u_y[unit]);
         u_prey[unit] = target;
     }
@@ -408,7 +427,7 @@ nox_u16 nox_checksum(void)
     ck(u_shot, NOX_UNITS); ck(u_prey, NOX_UNITS); ck(u_stuck, NOX_UNITS); ck(u_way, NOX_UNITS);
     ck(u_job, NOX_UNITS); ck(u_dark, NOX_UNITS); ck(u_home, NOX_UNITS);
     ck(b_kind, NOX_BLDS); ck(b_x, NOX_BLDS); ck(b_y, NOX_BLDS); ck(b_hp, NOX_BLDS);
-    ck(b_left, NOX_BLDS); ck(b_qn, NOX_BLDS); ck(b_qk, NOX_BLDS); ck(b_ql, NOX_BLDS);
+    ck(b_left, NOX_BLDS); ck(b_qn, NOX_BLDS); ck(b_qk, NOX_BLDS); ck(b_ql, NOX_BLDS); ck(b_qo, NOX_BLDS);
     ck(b_chg, NOX_BLDS); ck(b_fx, NOX_BLDS); ck(b_fy, NOX_BLDS); ck(b_tgt, NOX_BLDS);
     ck(b_wake, NOX_BLDS); ck(b_aim, NOX_BLDS);
     ck(m_ground, NOX_TILES); ck(m_occ, NOX_TILES); ck(m_amt, NOX_TILES);
@@ -416,6 +435,7 @@ nox_u16 nox_checksum(void)
     ck16(g_sand[0]); ck16(g_sand[1]); ck16(g_he4[0]); ck16(g_he4[1]);
     ck16(g_tick); ck16(g_rng);
     ck(&g_front, 1); ck(&g_won, 1);
+    ck(g_help, 2); ck(g_hx, 2); ck(g_hy, 2); ck(g_alarm, 2); ck(g_alx, 2); ck(g_aly, 2); ck(g_ai, 2);
 #ifdef NOX_MISSIONS
     if (g_mission) {
         ck16(mission_sum());
@@ -430,7 +450,7 @@ STATE_BEGIN(nox_state)
     SV8(u_kind) SV8(u_x) SV8(u_y) SV8(u_dir) SV8(u_hp) SV8(u_mode) SV8(u_wake)
     SV8(u_tgt) SV8(u_kills) SV8(u_load) SV8(u_cell) SV8(u_tx) SV8(u_ty) SV8(u_shot)
     SV8(u_prey) SV8(u_stuck) SV8(u_way) SV8(u_job) SV8(u_dark) SV8(u_home)
-    SV8(b_kind) SV8(b_x) SV8(b_y) SV8(b_hp) SV8(b_left) SV8(b_qn) SV8(b_qk) SV8(b_ql)
+    SV8(b_kind) SV8(b_x) SV8(b_y) SV8(b_hp) SV8(b_left) SV8(b_qn) SV8(b_qk) SV8(b_ql) SV8(b_qo)
     SV8(b_chg) SV8(b_fx) SV8(b_fy) SV8(b_dx) SV8(b_dy) SV8(b_tgt) SV8(b_wake) SV8(b_ax)
     SV8(b_ay) SV8(b_aim)
     SV8(m_ground) SV8(m_occ) SV8(m_amt)

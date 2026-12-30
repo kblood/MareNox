@@ -4,6 +4,9 @@
 #define AMIGA_GAME_CAMPAIGN_H
 
 #include "../../core/nox_types.h"
+#ifdef NOX_SAVE
+#include "../disk/war_save.h"
+#endif
 
 #define CAMP_MISSIONS 18             /* mission-00 .. mission-17 on the disk: 3 sides, 6 each */
 #define CAMP_LOST 0
@@ -29,12 +32,15 @@ const nox_u8 *camp_text(const nox_u8 *blob, int i, int lang, int *n);
 /* The number of words of a mission (the goal is the one after them). */
 int camp_count(const nox_u8 *blob);
 
+#ifdef NOX_SAVE
 /* One mission: its war (seed: the rules' start), then the end box (Next, Try again, To missions, or Go on). idx: the mission's
    number (side * 6 + k). Returns CAMP_WON (on to the next one), CAMP_TO, CAMP_LOST, or CAMP_QUIT (Esc, and Leave). */
-int camp_mission_war(const nox_u8 *blob, int idx, nox_u16 seed);
+int camp_mission_war(const nox_u8 *blob, int idx, nox_u16 seed, const WarSave *saved);
 
 /* One free war (the sides, the map 0 to 7, the computer's level 0 to 2), then its end box (Go on). Returns CAMP_WON, CAMP_LOST,
    or CAMP_QUIT. */
 int camp_free_war(int side, int foe, int map, int level, nox_u16 seed);
+int camp_free_resume(const WarSave *saved);
+#endif
 
 #endif

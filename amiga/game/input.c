@@ -26,6 +26,7 @@ struct edge {
 };
 static struct edge pending[IN_EDGES], current[IN_EDGES];
 static int keys[KEYS], keys_n;
+static nox_u8 held[16];                /* one bit a key code (0 .. 127): set by its press, cleared by its key-up code (in_held) */
 
 /* Every button edge also goes into a queue of EVQ places, in the order it happened, with its place: two clicks in one picture
    are both kept (the hand takes them one by one, in_event). A full queue drops the newest edge and counts it. */
@@ -50,11 +51,16 @@ static void key_event(nox_u8 byte)
 {
     nox_u8 raw = (nox_u8)~byte;
     nox_u8 code = (nox_u8)((raw >> 1) | (raw << 7));     /* ror.b #1 */
-    if (code & 0x80)                                      /* released */
+    if (code & 0x80) {                                    /* released: the key-up code is the key's code plus $80 */
+        code &= 0x7F;
+        if (code < 0x78)
+            held[code >> 3] &= (nox_u8)~(1 << (code & 7));
         return;
+    }
     code &= 0x7F;
     if (code >= 0x78)                                     /* the keyboard's own messages (power-up and the like) */
         return;
+    held[code >> 3] |= (nox_u8)(1 << (code & 7));
     if (keys_n < KEYS) {
         keys[keys_n] = code;
         keys_n++;
@@ -202,6 +208,13 @@ int in_event(int *kind, int *x, int *y)
 void in_flush_edges(void)
 {
     ev_head = ev_n = 0;
+}
+
+int in_held(int code)
+{
+    if (code < 0 || code >= 0x78)
+        return 0;
+    return (held[code >> 3] >> (code & 7)) & 1;
 }
 
 int in_key(void)

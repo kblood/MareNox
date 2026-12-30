@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { encodeTune, renderFrames, toPcm16, machine } from '../sid.js';
 import { createSound, makeLimiter, isTestAddress } from '../sound.js';
 import { workletSource } from '../worklet.js';
-import { EFFECT_NAMES, EFFECTS, effectText, renderEffect } from '../sound-effects.js';
+import { EFFECT_NAMES, EFFECTS, SCENE_CUES, effectText, renderEffect } from '../sound-effects.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const TUNES = ['briefing', 'defeat', 'mandate-battle', 'mandate-calm', 'mandate-victory', 'quorum-battle', 'quorum-calm',
@@ -251,4 +251,29 @@ test('without AudioWorklet the tune is rendered ahead in pieces, and stops', asy
   assert.equal(sound.chunks, null, 'the piece player is gone after the fade');
   assert.equal(sound.playing, null);
   sound.close();
+});
+
+// music(null) fades the bus to 0; a tune of the same family asked at once must bring the bus back up (the scene's win -> end)
+test('a same-family tune right after a fade to silence brings the music back up', async () => {
+  const ctx = fakeCtx();
+  const tunes = { 'quorum-victory': tuneText('quorum-victory'), 'quorum-calm': tuneText('quorum-calm') };
+  const sound = await createSound({ ctx, search: '', tunes });
+  sound.music('quorum-victory', { fade: 0.2 });
+  let target = null;
+  sound.musicBus.gain.linearRampToValueAtTime = (v) => { target = v; };
+  sound.music(null, { fade: 0.5 });
+  assert.equal(target, 0, 'the fade to silence starts');
+  sound.music('quorum-calm', { fade: 0.5 });
+  assert.ok(target > 0, 'the bus ramps back up, to ' + target);
+  sound.close();
+});
+
+test('every sound word of a scene plays an effect that exists (tools/scene.py SOUNDS)', () => {
+  const src = readFileSync(fileURLToPath(new URL('../../tools/scene.py', import.meta.url)), 'utf8');
+  const words = src.match(/^SOUNDS = \((.*)\)$/m)[1].match(/"([a-z]+)"/g).map((w) => w.slice(1, -1));
+  assert.ok(words.length >= 6, 'the scene words are read from tools/scene.py');
+  for (const w of words) {
+    const name = SCENE_CUES[w] || w;
+    assert.ok(EFFECT_NAMES.includes(name), 'scene sound ' + w + ' plays ' + name + ', which is not an effect');
+  }
 });

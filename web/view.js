@@ -76,6 +76,7 @@ export function createView(canvas, core, opt = {}) {
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   let cw = canvas.width, ch = canvas.height;
+  let dotScale = 1;                          // device pixels a dot of the art is (web/screen.mjs): whole numbers
 
   // ---- pictures, made once ----
   const pixels = (src) => {
@@ -362,7 +363,7 @@ export function createView(canvas, core, opt = {}) {
   }
 
   // ---- camera ----
-  const tileSize = () => TILE * view.camera.zoom;
+  const tileSize = () => TILE * view.camera.zoom * dotScale;   // a tile in the canvas's dots
   const sxOf = (x) => Math.round((x - view.camera.x) * tileSize());
   const syOf = (y) => Math.round((y - view.camera.y) * tileSize());
   const onScreen = (x, y, w, h) => {
@@ -392,12 +393,20 @@ export function createView(canvas, core, opt = {}) {
     sprites: { unit: unitSprite, building: buildingSprite },
     unitAt: (u, alpha = 0) => unitPos(u, alpha, core.ticks()),
     get effects() { return fx; },
-    resize(w, h) {
+    // w, h: the canvas's pixels; scale: the device pixels of one dot of the art (web/screen.mjs)
+    resize(w, h, scale = 1) {
       canvas.width = w;
       canvas.height = h;
+      ctx.imageSmoothingEnabled = false;     // assigning the size resets the context to its defaults (smoothing on)
       cw = w;
       ch = h;
+      dotScale = scale;
     },
+    get scale() { return dotScale; },
+    // a tile's size in the canvas's dots (zoom and scale on)
+    tileDots() { return tileSize(); },
+    // the ground is painted again at the next picture (a building placed while the war is paused)
+    groundChanged() { groundTick = -1; },
     toTile(px, py) {
       const t = tileSize();
       return { x: view.camera.x + px / t, y: view.camera.y + py / t };
@@ -491,7 +500,7 @@ export function createView(canvas, core, opt = {}) {
         ctx.drawImage(s, frame * w * TILE, 0, w * TILE, h * TILE, sxOf(core.b_x[b]), syOf(core.b_y[b]),
           sxOf(core.b_x[b] + w) - sxOf(core.b_x[b]), syOf(core.b_y[b] + h) - syOf(core.b_y[b]));
         ctx.fillStyle = slot === me ? CYAN : RED;
-        ctx.fillRect(sxOf(core.b_x[b]), syOf(core.b_y[b] + h) - Math.max(2, 2 * c.zoom), sxOf(core.b_x[b] + w) - sxOf(core.b_x[b]), Math.max(2, 2 * c.zoom));
+        ctx.fillRect(sxOf(core.b_x[b]), syOf(core.b_y[b] + h) - Math.max(2, 2 * c.zoom * dotScale), sxOf(core.b_x[b] + w) - sxOf(core.b_x[b]), Math.max(2, 2 * c.zoom * dotScale));
       }
       // units, from the top down; a unit that is hit or chosen gets its bar
       // a unit under the ground is not drawn; a hopper in the air is drawn lifted, after everything (see below)
@@ -506,7 +515,7 @@ export function createView(canvas, core, opt = {}) {
       const flying = (u) => core.u_mode[u] === MODE_FLY;
       const lifted = (u, y) => (flying(u) ? y - 1 / 3 : y);   // a third of a tile up
       // who is whose: a ring under each unit, a bar under each building (cyan ours, red theirs), so the two sides never look alike
-      const ts = tileSize(), zz = Math.max(1, c.zoom);
+      const ts = tileSize(), zz = Math.max(1, c.zoom * dotScale);
       for (const [u, x, y] of uList) {
         if (flying(u)) continue;
         ctx.strokeStyle = slotOfUnit(u) === me ? CYAN : RED;
@@ -544,7 +553,7 @@ export function createView(canvas, core, opt = {}) {
           ctx.drawImage(images.effects.cursor, e.frame * TILE, 0, TILE, TILE, sxOf(e.x), syOf(e.y), tileSize(), tileSize());
         } else if (e.kind === 'chips') {
           // four code-made chips, flying out from the blow and falling
-          const p = Math.min(1, a / e.life), dot = Math.max(2, 2 * c.zoom);
+          const p = Math.min(1, a / e.life), dot = Math.max(2, 2 * c.zoom * dotScale);
           ctx.fillStyle = CHIP;
           for (const [dx, dy] of [[-0.3, -0.2], [0.2, -0.3], [0.3, 0.1], [-0.1, 0.25]]) {
             const x = e.x + dx * (0.5 + p), y = e.y + dy * (0.5 + p) + p * p * 0.5;
@@ -564,7 +573,7 @@ export function createView(canvas, core, opt = {}) {
           sxOf(x), syOf(lifted(u, y)), sxOf(x + 1) - sxOf(x), syOf(y + 1) - syOf(y));
       }
       // choice marks and bars
-      const z = c.zoom, bar = Math.max(2, 2 * z);
+      const z = c.zoom, bar = Math.max(2, 2 * z * dotScale);
       const drawBar = (px, py, w, frac) => {
         ctx.fillStyle = INK;
         ctx.fillRect(px, py, w, bar);
@@ -604,7 +613,7 @@ export function createView(canvas, core, opt = {}) {
       // the way out or the goal: a frame round each place of the win line, blinking (0.8 s on, 0.8 s off)
       if (ui.goals && ui.goals.length && Math.floor(T / 8) % 2 === 0) {
         ctx.strokeStyle = goalColour;
-        ctx.lineWidth = Math.max(2, c.zoom || 2);
+        ctx.lineWidth = Math.max(2, (c.zoom || 2) * dotScale);
         for (const g of ui.goals) {
           const x0 = sxOf(g.x - g.r), y0 = syOf(g.y - g.r), x1 = sxOf(g.x + g.r + 1), y1 = syOf(g.y + g.r + 1);
           ctx.strokeRect(x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2);
@@ -614,7 +623,7 @@ export function createView(canvas, core, opt = {}) {
       // the way lost: a red frame round each place of the lose line, blinking the same way
       if (ui.loses && ui.loses.length && Math.floor(T / 8) % 2 === 0) {
         ctx.strokeStyle = RED;
-        ctx.lineWidth = Math.max(2, c.zoom || 2);
+        ctx.lineWidth = Math.max(2, (c.zoom || 2) * dotScale);
         for (const g of ui.loses) {
           const x0 = sxOf(g.x - g.r), y0 = syOf(g.y - g.r), x1 = sxOf(g.x + g.r + 1), y1 = syOf(g.y + g.r + 1);
           ctx.strokeRect(x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2);

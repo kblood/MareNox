@@ -74,6 +74,18 @@ NOX_LATE static void watch(u8 u)
     }
 }
 
+/* A free unit number on this side? */
+static u8 room_in(u8 slot)
+{
+    u8 u = slot ? NOX_UPS : 0, end = (u8)(u + NOX_UPS);
+    for (; u < end; u++) {
+        if (u_kind[u] == NOX_NONE) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* The whisper talks to a machine that is more than half broken: after 40 ticks beside it, it is ours. */
 NOX_LATE static void whisper(u8 u)
 {
@@ -95,8 +107,14 @@ NOX_LATE static void whisper(u8 u)
     }
     found(u);
     event(NOX_EV_SHOT, u, j, 0);
-    if (++u_stuck[u] == 6) {
+    if (u_stuck[u] < 6) {
+        u_stuck[u]++;
+    }
+    if (u_stuck[u] == 6) {
         n = NOX_USLOT(u);
+        if (!room_in(n)) {
+            return;                      /* no number left for it: the machine is not taken, and nothing is paid */
+        }
         g_sand[n] += u_load[j];
         x = u_x[j];
         y = u_y[j];
@@ -301,6 +319,10 @@ void unit_act(u8 u)
         unit_away(u);
         return;
     }
+    if (k == NOX_U_HOPPER && u_dark[u]) {
+        /* its rest counts down whether it fights, walks or stands: a landed hopper with a target in reach too */
+        u_dark[u] = c_bld[NOX_B_PAD] && u_dark[u] > 3 ? (u8)(u_dark[u] - 3) : (u8)(u_dark[u] - 1);
+    }
     if (nox_u_damage[k]) {
         r = nox_u_range[k];
         least = nox_u_role[k] == NOX_ROLE_LONG ? 4 : 0;
@@ -384,8 +406,6 @@ void unit_act(u8 u)
         } else if (k == NOX_U_RIDER && g_ai[d] && !random8()) {
             unit_send(u, NOX_MOVE, u_x[u], u_y[u]);      /* the computer mines the ground its riders stand on */
         }
-    } else if (k == NOX_U_HOPPER && u_dark[u]) {
-        u_dark[u] = c_bld[NOX_B_PAD] && u_dark[u] > 3 ? (u8)(u_dark[u] - 3) : (u8)(u_dark[u] - 1);
     }
     /* somebody near is under fire: go and help */
     if (g_help[d] && nox_u_damage[k] && far(u_x[u], g_hx[d]) <= HELP_NEAR && far(u_y[u], g_hy[d]) <= HELP_NEAR) {
@@ -490,7 +510,7 @@ NOX_LATE void house_hit(u8 j, u8 end, u8 x, u8 y, u8 w, u8 h, u8 dmg)
 }
 
 /* The big weapons: everything in a rectangle, whoever it belongs to. */
-NOX_LATE void area_hit(u8 x, u8 y, u8 w, u8 h, u8 dmg)
+NOX_HIGH void area_hit(u8 x, u8 y, u8 w, u8 h, u8 dmg)
 {
     u8 j;
     for (j = 0; j < NOX_UNITS; j++) {

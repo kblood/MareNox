@@ -11,7 +11,8 @@ For every unit the page gets these bullet lines, and only these are touched:
     (PC_CLANG, default C:/Program Files/LLVM/bin/clang.exe). --no-arena keeps the lines already in the page.
 
 Rules (docs/UNITS.md, section 1):
-  eff = max(1, damage x versus[attacker role][target role] / 100), rounded down.
+  eff = max(1, damage x versus[attacker role][target role] / 100), rounded to the nearest, halves up
+  (core/tables.py dmg_row: (damage x v + 50) // 100).
   shots = ceil(hp / eff); ticks = shots x reload; the side that kills first (fewer ticks) wins.
   "(no return)" when the unit that is hit has no weapon.
 """
@@ -41,7 +42,7 @@ def armed(u):
 
 def eff(r, att, tgt):
     row = r["versus"][att["role"]]
-    return max(1, att["damage"] * row[ROLES.index(tgt["role"])] // 100)
+    return max(1, (att["damage"] * row[ROLES.index(tgt["role"])] + 50) // 100)
 
 
 def shots(r, att, tgt):

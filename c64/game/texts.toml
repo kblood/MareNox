@@ -22,7 +22,7 @@ en = "Free war"
 da = "Fri krig"
 [campaign]
 en = "Campaign"
-da = "Felttog"
+da = "Kampagne"
 [quorum]
 en = "Quorum"
 da = "Kvorum"
@@ -68,6 +68,12 @@ da = "Ikke på skaktlinjen"
 [no_sand]
 en = "Too little sand"
 da = "For lidt sand"
+[no_helium]
+en = "Too little He3"
+da = "For lidt He3"
+[queue_busy]
+en = "Queue busy"
+da = "Køen er optaget"
 [busy]
 en = "Still building"
 da = "Bygger endnu"
@@ -83,6 +89,9 @@ da = "NEDERLAG: alt er væk"
 [lost_task]
 en = "DEFEAT: task failed"
 da = "NEDERLAG: opgaven tabt"
+[draw]
+en = "DRAW: nobody holds it."
+da = "Ingen holder stedet."
 [needs]
 en = "Needs"
 da = "Kræver"
@@ -179,7 +188,7 @@ en = "Easy"
 da = "Let"
 [lvl_1]
 en = "Normal"
-da = "Normal"
+da = "Middel"
 [lvl_2]
 en = "Hard"
 da = "Svær"
@@ -277,7 +286,7 @@ en = "Fetches sand and helium"
 da = "Henter sand og helium"
 [_what.trooper]
 en = "Cheap and fast soldier"
-da = "Billig, hurtig soldat"
+da = "Billig, rask astronaut"
 [_what.bulwark]
 en = "Heavy: stands in front"
 da = "Tung: står forrest"
@@ -289,7 +298,7 @@ en = "Mends what is near"
 da = "Lapper dem omkring sig"
 [_what.hopper]
 en = "Flies two soldiers"
-da = "Flyver to soldater"
+da = "Flyver to astronauter"
 [_what.borer]
 en = "Digs sand under a field"
 da = "Graver sand op nedefra"
@@ -343,7 +352,7 @@ en = "Sand in, helium out"
 da = "Får sand, giver helium"
 [_what.barracks]
 en = "Makes soldiers"
-da = "Laver soldater"
+da = "Laver astronauter"
 [_what.bay]
 en = "Makes the vehicles"
 da = "Laver køretøjerne"

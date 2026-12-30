@@ -2,6 +2,7 @@
 import { ROSTER, WASM } from './built/data.js';
 
 export const NONE = 255, BLD = 0x80;
+export const DRAW = 0xFE;                  // the winner of a free war both sides lost their last building in, in one tick
 export const ORDER = { STOP: 0, MOVE: 1, ATTACK: 2 };
 export const EV = { STEP: 1, SHOT: 2, DIE: 3, BLD: 4, BORN: 5, GROUND: 6, BIG: 7, SAY: 8, DOWN: 9, BLOW: 10, MINE: 11 };
 // the campaign, as core/mission.h has them (the numbers are in the mission files)
@@ -58,7 +59,7 @@ export async function loadCore() {
   // ---- deeds ----
   c.trial = ({ a = 0, b = 1, map: m = 0, front: f = 0, seed = 1, watch = false }) => {
     if (typeof m === 'number') e.web_take_map(m); else for (let i = 0; i < 256; i++) map[i] = m.charCodeAt(i);
-    e.web_trial(a, b, f, seed, watch ? 1 : 0);
+    return e.web_trial(a, b, f, seed, watch ? 1 : 0);      // 0 when the war starts; else the core's refusal (the same side twice)
   };
   c.start = (letters, a, b, f, seed) => { for (let i = 0; i < 256; i++) map[i] = letters.charCodeAt(i); e.nox_start(e.web_map.value, a, b, f, seed); };
   c.tick = () => e.nox_tick();

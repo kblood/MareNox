@@ -6,6 +6,7 @@
 //
 // sound: music(name | null, {fade}) and effect(name); both optional. Scene music stops at the end and on Esc.
 import { W, H, getScene, timelineOf, stateAt, renderFrame, toRGB, defaultAssets } from './scenes.js';
+import { SCENE_CUES } from './sound-effects.js';
 
 const ANSWER_ROWS = [168, 184];   // the screen rows of the two answers (8 dots high each)
 
@@ -38,7 +39,7 @@ export function createStory({ canvas, lang = 'da', sound = null } = {}) {
       }
       run.ei++;
       if (e.op === 'music') sound?.music?.(e.name, { fade: 0.5 });
-      else if (e.op === 'sound' && !jumping) sound?.effect?.(e.name);
+      else if (e.op === 'sound' && !jumping) sound?.effect?.(SCENE_CUES[e.name] || e.name);
     }
     run.T = target;
     if (target >= run.tl.duration - 1e-9) run.done = true;
@@ -77,8 +78,9 @@ export function createStory({ canvas, lang = 'da', sound = null } = {}) {
       return;                                      // at an answer: only 1, 2 or a click on it
     }
     const st = stateAt(run.tl.events, run.T);
-    if (st.say && run.T < st.say.end - 1e-9) goTo(st.say.end, true);
-    else goTo(nextStop(), true);
+    // a key moves the scene on as if the time ran out: the sound cues it passes are played (only a pick or a resume skips them)
+    if (st.say && run.T < st.say.end - 1e-9) goTo(st.say.end, false);
+    else goTo(nextStop(), false);
     after();
   }
 

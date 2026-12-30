@@ -1,0 +1,10 @@
+# only the sources of the trials are kept
+*.exe
+*.pdb
+*.ilk
+*.lib
+*.exp
+*.wasm
+out/
+built/
+results-*.json

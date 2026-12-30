@@ -31,12 +31,22 @@ build petals 4,1
 until houses 2 petals
 build foundry 13,1
 until houses 1 foundry
-make 6 spark
-make 4 stilt
+make 2 spark
+make 2 spark
+make 2 spark
+make 2 stilt
+make 2 stilt
 wait 250
 army attack @guard
+make 2 spark
+make 2 spark
+make 2 spark
+make 2 stilt
+make 2 stilt
+wait 330
+army attack @guard
 """, """
-wait 420
+wait 385
 fire glass @landing
 """]
 timetable = """
@@ -55,7 +65,6 @@ timetable = """
 170 move @hive
 170 unit 3 trooper @west
 170 attack @glass
-180 say charged
 208 say sun
 270 say raid
 290 unit 4 trooper @west
@@ -93,17 +102,14 @@ da = "Lagune er brændt. Hovedbogen tabt.|Vi tæller en fragt mindre."
 en = "Lagune got away with the ledger.|We will be billed for it, again."
 da = "Lagune slap væk med hovedbogen.|Vi bliver faktureret for det igen."
 [say.start]
-en = "Keep the Burning Glass in the sun.|It charges in three minutes.|Watch the west: the escort comes."
-da = "Hold Brændglasset i solen.|Det lader op på tre minutter.|Hold øje mod vest: eskorten kommer."
-[say.charged]
-en = "The Burning Glass is charged.|It fires 160 on 3 by 3, in sun.|Three troopers come from the west."
-da = "Brændglasset er ladet op.|Det skyder 160 på 3 x 3, i solen.|Tre astronauter kommer fra vest."
+en = "Keep the Burning Glass in the sun.|It needs power and sun to charge.|Watch the west: the escort comes."
+da = "Hold Brændglasset i solen.|Det lader kun op med strøm og sol.|Hold øje mod vest: eskorten kommer."
 [say.shadow]
 en = "The shadow covers the Burning Glass.|It cannot fire into shadow.|It will be back in the sun soon."
 da = "Skyggen dækker Brændglasset nu.|Det skyder ikke ind i skyggen.|Det kommer snart tilbage i solen."
 [say.raid]
-en = "A second raid comes at it.|Four troopers, two bulwarks.|A petrel flies behind them."
-da = "En ny styrke går mod den.|Fire astronauter, to bolværker.|En stormsvale flyver bagved."
+en = "Save the shot: it is for Lagune.|Four troopers, two bulwarks.|A petrel flies behind them."
+da = "Gem skuddet: det er til Lagune.|Fire astronauter, to bolværker.|En stormsvale flyver bagved."
 
 [say.sun]
 en = "The Burning Glass is in sun again.|It can fire now, at what is in sun."

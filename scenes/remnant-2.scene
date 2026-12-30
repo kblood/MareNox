@@ -12,7 +12,7 @@ say en "Their refinery stands on top of us.|The haulers come to fetch.|Let them 
 wait 3.4
 effect shake 0.5
 say da "Skrotpladsen laver okser.|En okse slår et hus hårdt.|Byg den nu."
-say en "The scrapyard makes oxen.|An ox hits a house hard.|Build it now."
+say en "The Scrapyard makes oxen.|An ox hits a building hard.|Build it now."
 wait 3.4
 say da "Kvorums støvfnug er ved nordkanten.|De bærer sand og rører ikke ved os.|Lad dem være."
 say en "Quorum motes are at the north edge.|They carry sand and leave us alone.|Leave them be."

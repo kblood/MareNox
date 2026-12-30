@@ -17,7 +17,10 @@ OUT = HERE / "built"
 SHOTS = OUT / "shots"
 UP, DOWN, LEFT, RIGHT, FIRE = 1, 2, 4, 8, 16
 NONE = 0xFF
+NOX_DRAW = 0xFE                          # core/nox.h: both sides lost their last building in one tick
 NOX_B_HAMMER = 23                      # core/tables.h
+NOX_B_LATTICE = 5                      # core/tables.h
+DO_BUILD, DO_MAKE = 1, 2               # c64/game/hand.c: what a menu place does
 
 
 class Player:
@@ -192,6 +195,9 @@ def part_play():
     had = p.units()
     for i in (1, 1, 1):
         p.menu(i)
+    p.menu(1)                              # a fourth: the queue holds three, and says that it is full
+    m = p.text(1, 9, 15)
+    check(m in ("Køen er optaget", "Queue busy"), f"a fourth unit is refused by the queue, not the sand ('{m}')")
     check(p.wait(lambda: len(p.units()) >= len(had) + 2, 60), "units come out of it")
     p.snap("play-3")
     fast = {u: k for u, k in p.units().items() if u not in had}
@@ -212,6 +218,41 @@ def part_play():
     p.joy(0, 15)
     check(p.at("n_sel") >= 2, f"a drag chooses {p.at('n_sel')} units")
     p.snap("play-6")
+
+
+def part_refuse():
+    """A refusal says why. Short of He3 says so; a full queue says that; the sand is named only when the sand is short."""
+    p = start(0)
+    lattice = [i for i in range(24) if p.at("item_do", i) == DO_BUILD and p.at("item_arg", i) == NOX_B_LATTICE]
+    check(len(lattice) == 1, "the menu offers a lattice")
+    if lattice:
+        p.menu(lattice[0])
+        m = p.text(1, 9, 14)               # the message's words, not what the line holds after them
+        print(f"     lattice with no He3: '{m}'")
+        check(m in ("For lidt He3", "Too little He3"), f"a lattice short of He3 says so, not the sand ('{m}')")
+    p.snap("refuse-he3")
+
+
+def part_figures():
+    """The He3 figure in the top bar has four places: 1000 is not drawn as 100."""
+    p = start(0)
+    a = p.sym["g_he4"]                     # He3 is kept in quarters
+    for v, want in ((4000, "1000"), (4996, "1249"), (396, "99")):
+        p.ram[a], p.ram[a + 1] = v & 255, v >> 8
+        p.m.frames(10)
+        got = p.text(0, 21, 4)
+        check(got == want, f"He3 {v // 4} is drawn '{want}' ('{got}')")
+        gaps = [c for c in (11, 16, 20, 25, 31) if p.text(0, c, 1)]
+        check(not gaps, f"He3 {v // 4}: the top bar has a blank cell between each figure and the next label (cells {gaps} not blank)")
+    p.snap("figures-he3")
+
+
+def part_clock():
+    """In a free war the clock has no task to tell: a press on it gives no words."""
+    p = start(0)
+    p.press(8, 196)
+    check(p.at("radio_time") == 0, f"a free war's clock says nothing (radio_time {p.at('radio_time')})")
+    check(p.at("g_mission") == 0, "a free war has no task")
 
 
 def part_words():
@@ -349,6 +390,20 @@ def part_campaign(side=0):
     check(p.at("demo") == 1, "after the sixth the end, and the choice of a side again")
 
 
+def part_draw():
+    """Both sides lose their last building in one tick: a draw. In a free war the end page says so (hand.c: T_DRAW, the
+    line 'DRAW: nobody holds it.'); the war's end is set as the rules set it (g_won)."""
+    p = start(2)
+    p.m.frames(100)
+    p.ram[p.sym["g_won"]] = NOX_DRAW
+    p.m.frames(100)
+    end = p.text(1).upper()
+    # the Danish line (the page's words are Danish here: 'INGEN HOLDER STEDET.') or the English one
+    check(("INGEN HOLDER" in end or "NOBODY" in end), f"a draw in a free war says so on the end page: '{end}'")
+    check(not any(w in end for w in ("SEJR", "NEDERLAG", "VICTORY", "DEFEAT")), "and not as a victory or a defeat")
+    p.snap("draw")
+
+
 def part_campaign_mandate():
     part_campaign(1)
 
@@ -398,26 +453,41 @@ def part_long():
 
 
 def part_rich():
-    """Two computers with all the sand they can use: large armies. How far the pace falls. Normal is held to 8 ticks a
-    second, easy to 7.8; hard is only reported."""
-    for level, name, limit in ((1, "normal", 8), (0, "easy", 7.8), (2, "hard", None)):
-        p, worst, most = rich(level, name)
+    """Two computers with all the sand they can use. How far the pace falls, and whether the armies grow.
+
+    normal: an ordinary war, each side from its main building. The two must make GROWN units more than they start with. (The same
+        wars on the PC, 8 maps and all pairs, 192 of them: the most units at once are 17 to 61, 33 on average.)
+    crowd: the same with 18 units a side put down at the start (seed_armies). It says nothing of growth, for such a war is over in
+        two minutes; it holds the pace while CROWD units or more are on the map, and that they are there for CROWD_TIMES measures.
+    Normal and crowd are held to 8 ticks a second, easy to 7.8; hard is only reported."""
+    GROWN, CROWD, CROWD_TIMES = 15, 30, 2
+    for level, name, limit in ((1, "normal", 8), (1, "crowd", 8), (0, "easy", 7.8), (2, "hard", None)):
+        p, paces, start = rich(level, name)
+        worst, most = min(r for r, _ in paces), max(n for _, n in paces)
+        text = f"{name}: from {start} units to {most} at most; never under {worst:.1f} ticks a second of 10"
         if limit is None:
-            print(f"     {name}: at most {most} units; never under {worst:.1f} ticks a second of 10 (reported, not held)")
+            print(f"     {text} (reported, not held)")
         elif name == "normal":
-            check(most >= 30 and worst > limit, f"{name}: at most {most} units; never under {worst:.1f} ticks a second of 10")
+            check(most - start >= GROWN and worst > limit, text)
+        elif name == "crowd":
+            full = [r for r, n in paces if n >= CROWD]
+            check(len(full) >= CROWD_TIMES and worst > limit, f"{text}; {len(full)} measures with {CROWD} units or more")
         else:                                   # easy looks an eighth as often: its armies stay small
-            check(worst > limit, f"{name}: at most {most} units; never under {worst:.1f} ticks a second of 10")
+            check(worst > limit, text)
         check(p.late < 60, f"{name}: no colour is written while its line is shown ({p.late})")
 
 
 def rich(level, name):
-    """Both computers at one level (0 easy, 1 normal, 2 hard) as nox_level sets it: the armies of the demo."""
+    """Both computers at one level (0 easy, 1 normal, 2 hard) as nox_level sets it: the armies of the demo. Returns the machine,
+    (ticks a second, units on the map) for each ten seconds, and the units at the start."""
     p = Player()
     for s in (0, 1):
         poke(p, "a_level", s, level)
         poke(p, "a_wave", s, 3 if level == 2 else 5)
-    worst, most = 99, 0
+    if name == "crowd":
+        seed_armies(p)
+    start = len(p.units()) + len(p.units(1))
+    paces = []
     for i in range(90):
         for side in (0, 1):
             for k, v in (("g_sand", 3000), ("g_he4", 2000)):
@@ -427,12 +497,11 @@ def rich(level, name):
         p.m.frames(500)
         if p.word("g_tick") < t:
             break
-        r, n = (p.word("g_tick") - t) / 10, len(p.units()) + len(p.units(1))
-        worst, most = min(worst, r), max(most, n)
+        paces.append(((p.word("g_tick") - t) / 10, len(p.units()) + len(p.units(1))))
         if i % 10 == 9:
-            print(f"     {name} {i * 10 + 10} s: {n} units, {len(p.blds()) + len(p.blds(1))} buildings, {r:.1f} ticks a second")
+            print(f"     {name} {i * 10 + 10} s: {paces[-1][1]} units, {len(p.blds()) + len(p.blds(1))} buildings, {paces[-1][0]:.1f} ticks a second")
             p.snap(f"rich-{name}-{i}")
-    return p, worst, most
+    return p, paces, start
 
 
 def poke(p, name, i, v):
@@ -449,6 +518,28 @@ def put_unit(p, u, kind, x, y):
                     ("u_load", 0), ("u_tgt", NONE), ("u_kills", 0), ("u_cell", cell_of(x, y))):
         poke(p, name, u, v)
     poke(p, "m_occ", 32 * y + x, u + 1)
+
+
+def seed_armies(p):
+    """Set up the crowded part of a war before measuring pace or saving it."""
+    for slot in (0, 1):
+        kind = (1, 7, 13)[p.at("g_side", slot)]   # spark, trooper, rider
+        base = 24 * slot
+        x, y = p.at("b_x", base), p.at("b_y", base)
+        tiles = ((tx, ty) for ty in range(max(1, y - 5), min(31, y + 6))
+                 for tx in range(max(1, x - 5), min(31, x + 6))
+                 if not p.at("m_occ", 32 * ty + tx) and not p.at("m_ground", 32 * ty + tx) & 0x80)
+        first = p.at("g_utop", slot)
+        count = 18 - len(p.units(slot))
+        for u, (tx, ty) in zip(range(first, first + count), tiles):
+            put_unit(p, u, kind, tx, ty)
+            for name, value in (("u_tx", tx), ("u_ty", ty), ("u_cell", (ty >> 1) * 16 + (tx >> 1)),
+                                ("u_job", 0), ("u_home", NONE), ("u_prey", NONE), ("u_way", NONE),
+                                ("u_wake", p.at("g_now") + 1 + (u & 7))):
+                poke(p, name, u, value)
+            poke(p, "c_unit", kind, p.at("c_unit", kind) + 1)
+            poke(p, "g_utop", slot, u + 1)
+        assert len(p.units(slot)) == 18
 
 
 def screen_at(p, tx, ty):
@@ -573,7 +664,7 @@ def part_air():
     check(at(row) == top and at(row - 1) != top and p.at("v_lift", 0) == 0, "and landed it is drawn where it stands, with no letters left above")
 
 
-LEVELS = ("Let", "Normal", "Svær")     # the menu's words for the computer's level, in Danish (the default language)
+LEVELS = ("Let", "Middel", "Svær")     # the menu's words for the computer's level, in Danish (the default language)
 
 
 def part_levels():

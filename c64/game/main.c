@@ -83,6 +83,10 @@ static void code_in(u8 *to, u16 at)
 static void mission_bank(u8 side)
 {
     u8 i = (u8)(6 * side + war);
+    if (war >= FREE_WAR) {                 /* a free war has no mission: no bank is named (the rules read none) */
+        msn_bank = NOX_NONE;
+        return;
+    }
     msn_bank = (u8)(BANK_MISSIONS + (i >> 1));
     msn_at = i & 1 ? 0xA000 : 0x8000;
 }
@@ -289,7 +293,7 @@ COLD2 static u8 resume_game(void)
             panel_clock(sec_left);
         }
     }
-    if (saved.radio_time) {
+    if (saved.radio_time && saved.war < FREE_WAR) {     /* a save of a free war may still say so: it has no words */
         radio(saved.radio_nr, saved.radio_time);
     }
     tune((u8)(TUNE_SIDES + 3 * saved.side + was_war));

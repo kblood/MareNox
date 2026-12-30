@@ -12,23 +12,60 @@ static u32 data_n;
 
 static u32 le(const u8 *p) { return p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24; }
 
-/* MARENOX.DAT: "NOXP", number of files, then 24 bytes each: name (16, ends with 0), offset, size */
-int pak_start(void)
+/* MARENOX.DAT: "NOXP", number of files, then 24 bytes each: name (16, ends with 0), offset, size.
+ * pak_start: 0 when all is well; 1 when the file is missing; 2 when it is not a data file (too short, or no "NOXP");
+ * 3 when it is damaged: cut short, a directory cut short, or an entry that runs past the end of the file. */
+int pak_load(const char *path)
 {
-    FILE *f = fopen(plat_file("MARENOX.DAT"), "rb");
+    FILE *f = fopen(path, "rb");
     long n;
+    u32 i, count;
     if (!f) return 1;
     fseek(f, 0, SEEK_END);
     n = ftell(f);
     fseek(f, 0, SEEK_SET);
-    data = (u8 *)malloc(n > 0 ? (size_t)n : 1);
-    if (!data || n < 8 || fread(data, 1, (size_t)n, f) != (size_t)n || memcmp(data, "NOXP", 4)) {
+    if (n < 8) {
         fclose(f);
         return 2;
     }
+    data = (u8 *)malloc((size_t)n);
+    if (!data) {
+        fclose(f);
+        return 3;
+    }
+    if (fread(data, 1, (size_t)n, f) != (size_t)n) {
+        fclose(f);
+        free(data);
+        data = 0;
+        return 3;
+    }
     fclose(f);
+    if (memcmp(data, "NOXP", 4)) {
+        free(data);
+        data = 0;
+        return 2;
+    }
+    count = le(data + 4);
+    if (count > ((u32)n - 8) / 24) {
+        free(data);
+        data = 0;
+        return 3;
+    }
+    for (i = 0; i < count; i++) {
+        const u8 *e = data + 8 + 24 * i;
+        if (le(e + 20) > (u32)n || le(e + 16) > (u32)n - le(e + 20)) {
+            free(data);
+            data = 0;
+            return 3;
+        }
+    }
     data_n = (u32)n;
     return 0;
+}
+
+int pak_start(void)
+{
+    return pak_load(plat_file("MARENOX.DAT"));
 }
 
 void pak_end(void)                        /* the data file is given back at the end of the program */

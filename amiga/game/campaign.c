@@ -2,6 +2,7 @@
    the rules run by core/mission.c, the map, and the words. Plain C89. */
 #include "../../core/nox.h"
 #include "../../core/mission.h"
+#include "../../core/save.h"
 #include "../bench/tell.h"
 #include "box.h"
 #include "campaign.h"
@@ -9,6 +10,7 @@
 #include "input.h"
 #include "panel.h"
 #include "setup.h"
+#include "sfx.h"
 #include "text.h"
 #include "war.h"
 #include "words_ids.h"
@@ -147,13 +149,12 @@ static int goal_progress(const nox_u8 *rules, unsigned long secs, nox_u8 *out, i
     return 0;
 }
 
-/* Esc in a war: the question. 1 when the war is left (Leave); 0 when it goes on (Go on is highlighted first, so one Return
-   does not leave). */
+/* Esc in a war: Leave, Go on (selected first), or Save. */
 static int leave_box(void)
 {
     static nox_u8 head[40], leave[40], go[32];
     struct box_text lines[1];
-    struct box_row rows[2];
+    struct box_row rows[3];
     int pick;
     lines[0].s = head;
     lines[0].n = word_plain(head, sizeof head, AW_LEAVE_HEAD);
@@ -164,10 +165,100 @@ static int leave_box(void)
     rows[1].s = go;
     rows[1].n = word_plain(go, sizeof go, AW_M_GO_ON);
     rows[1].ok = 1;
+    rows[2].s = txt_word(AW_M_SAVE, war_get_lang(), &rows[2].n);
+    rows[2].ok = 1;
     told[TELL_LEAVE] = 1;
-    pick = box_show(lines, 1, rows, 2, 1);
+    pick = box_show(lines, 1, rows, 3, 1);
     told[TELL_LEAVE] = pick == 0 ? 2 : pick == 1 ? 3 : 4;
-    return pick == 0;
+    return pick;
+}
+
+static int save_result(int status, int slot)
+{
+    struct box_text lines[2];
+    struct box_row rows[2];
+    nox_u8 message[40];
+    int lang = war_get_lang(), n = 1, word = 0;
+    lines[0].colour = PC_CYAN2;
+    rows[0].ok = rows[1].ok = 1;
+    war_redraw_now();
+    if (status == SAVE_OK) {
+        int number = slot + 1;
+        lines[0].s = message;
+        lines[0].n = word_fmt(message, sizeof message, AW_SAVE_DONE, &number, 1);
+        rows[0].s = txt_word(AW_M_GO_ON, lang, &rows[0].n);
+        box_show(lines, 1, rows, 1, 0);
+        return 0;
+    }
+    told[TELL_DISK_ERROR] = (nox_u16)status;
+    lines[0].s = txt_word(AW_WAR_WRITE, lang, &lines[0].n);
+    if (status == SAVE_NO_DISK) word = AW_DK_NO_DISK;
+    if (status == SAVE_WRONG_DISK) word = AW_DK_WRONG_DISK;
+    if (status == SAVE_PROTECTED) word = AW_DK_PROTECTED;
+    if (status == SAVE_IO) word = AW_WAR_OLD_READ;     /* the place's old save did not read: Try again may write over it */
+    /* SAVE_WRITE: the drive refused the write; the header says the war could not be saved, and no old copy is blamed. */
+    if (status == SAVE_VERIFY) word = AW_DK_VERIFY;
+    if (word) {
+        lines[1].s = txt_word(word, lang, &lines[1].n);
+        lines[1].colour = PC_WHITE;
+        n++;
+    }
+    rows[0].s = txt_word(AW_M_RETRY, lang, &rows[0].n);
+    rows[1].s = txt_word(AW_DK_SKIP_SAVE, lang, &rows[1].n);
+    return box_show(lines, n, rows, 2, 1) == 0;
+}
+
+static void save_war(int mission)
+{
+    struct box_text head;
+    struct box_row rows[WAR_SAVE_SLOTS];
+    nox_u8 names[WAR_SAVE_SLOTS][32];   /* txt_format keeps 12 of them free for a number */
+    WarSave info;
+    unsigned long made, lost;
+    int i, slot, status, force;
+    head.s = txt_word(AW_M_SAVE_HEAD, war_get_lang(), &head.n);
+    head.colour = PC_CYAN2;
+    for (i = 0; i < WAR_SAVE_SLOTS; i++) {
+        int number = i + 1;
+        rows[i].s = names[i];
+        rows[i].n = word_fmt(names[i], sizeof names[i], AW_WAR_SLOT, &number, 1);
+        rows[i].ok = 1;
+    }
+    war_redraw_now();
+    slot = box_show(&head, 1, rows, WAR_SAVE_SLOTS, 0);
+    if (slot < 0) return;
+    war_counts(&made, &lost);
+    info.made = (unsigned short)made;
+    info.lost = (unsigned short)lost;
+    info.checksum = nox_checksum();
+    info.mission = (unsigned char)(mission + 1);
+    info.x = (unsigned char)cam_x;
+    info.y = (unsigned char)cam_y;
+    info.speed = (unsigned char)(pnl_running_speed() | (pnl_speed() ? 0 : WAR_SAVE_PAUSED));
+    info.battle = (unsigned char)sfx_battle_left();
+    force = 0;
+    for (;;) {
+        status = dk_war_write(slot, &info, force);
+        if (!save_result(status, slot)) return;
+        if (status == SAVE_IO) force = 1;     /* Try again after an unreadable copy: the player allows writing over it */
+        dk_retry_disk();
+    }
+}
+
+/* The end box's lines: at most this many (the box_text array of war_end). A line past the last is not added. The most a box has
+   is 7: the head, the draw line (a free war only, which has no mission text), time, built, lost, one or two lines of the reason,
+   and the goal. */
+#define END_LINES 8
+
+/* Adds a line to the end box (lines, nl lines so far) and returns the new count; nothing is written past END_LINES. */
+static int end_line(struct box_text *lines, int nl, const nox_u8 *s, int n, int colour)
+{
+    if (nl >= END_LINES)
+        return nl;
+    lines[nl].s = s;
+    lines[nl].n = n;
+    lines[nl].colour = colour;
+    return nl + 1;
 }
 
 /* The end of a war, in a box over the map: Victory or Defeat, the time used, the units made and lost; a lost war gives the
@@ -175,30 +266,31 @@ static int leave_box(void)
    a lost mission (Try again, To missions), a free war (Go on). Esc gives the last choice. Returns the code for the campaign. */
 static int war_end(int res, const nox_u8 *blob, int idx)
 {
-    static nox_u8 head[24], t_time[40], t_made[40], t_lost[40], why[160], goal[48], t_row[3][32];
-    struct box_text lines[8];
+    static nox_u8 head[24], drawn[48], t_time[40], t_made[40], t_lost[40], why[160], goal[48], t_row[3][32];
+    struct box_text lines[END_LINES];
     struct box_row rows[3];
-    int codes[3], nums[2], nl = 0, nr = 0, pick, has_next = 0, k, len, p = 0, parts = 1, keep, why_id = -1, nw = 0, gn;
+    int codes[3], nums[2], nl = 0, nr = 0, pick, has_next = 0, k, len, p = 0, parts = 1, keep, why_id = -1, nw = 0, gn, n;
+    int draw = idx < 0 && res != CAMP_WON && nox_winner() == NOX_DRAW;   /* a free war both sides lost in one tick; a mission's draw is a defeat */
     const nox_u8 *rules = 0, *map = 0, *say = 0;
     unsigned long made = 0, lost = 0, secs = nox_ticks() / 10;
 
     war_counts(&made, &lost);
-    lines[nl].s = head;
-    lines[nl].n = word_plain(head, sizeof head, res == CAMP_WON ? AW_M_VICTORY : AW_M_DEFEAT);
-    lines[nl++].colour = PC_CYAN2;
+    n = word_plain(head, sizeof head, res == CAMP_WON ? AW_M_VICTORY : draw ? AW_M_DRAW : AW_M_DEFEAT);
+    nl = end_line(lines, nl, head, n, PC_CYAN2);
+    if (draw) {
+        n = word_plain(drawn, sizeof drawn, AW_M_DRAW_LINE);
+        nl = end_line(lines, nl, drawn, n, PC_WHITE);
+    }
     nums[0] = (int)(secs / 60);
     nums[1] = (int)(secs % 60);
-    lines[nl].s = t_time;
-    lines[nl].n = word_fmt(t_time, sizeof t_time, AW_M_TIME, nums, 2);
-    lines[nl++].colour = PC_WHITE;
+    n = word_fmt(t_time, sizeof t_time, AW_M_TIME, nums, 2);
+    nl = end_line(lines, nl, t_time, n, PC_WHITE);
     nums[0] = (int)made;
-    lines[nl].s = t_made;
-    lines[nl].n = word_fmt(t_made, sizeof t_made, AW_M_MADE, nums, 1);
-    lines[nl++].colour = PC_WHITE;
+    n = word_fmt(t_made, sizeof t_made, AW_M_MADE, nums, 1);
+    nl = end_line(lines, nl, t_made, n, PC_WHITE);
     nums[0] = (int)lost;
-    lines[nl].s = t_lost;
-    lines[nl].n = word_fmt(t_lost, sizeof t_lost, AW_M_LOST, nums, 1);
-    lines[nl++].colour = PC_WHITE;
+    n = word_fmt(t_lost, sizeof t_lost, AW_M_LOST, nums, 1);
+    nl = end_line(lines, nl, t_lost, n, PC_WHITE);
 
     if (res != CAMP_WON) {
         if (blob && camp_parts(blob, &rules, &map))
@@ -208,9 +300,8 @@ static int war_end(int res, const nox_u8 *blob, int idx)
         else if (!say || (main_in_timetable(rules, g_side[0]) && !main_stands(g_side[0])))
             why_id = g_side[0] == 1 ? AW_M_WHY_LANDING : g_side[0] == 2 ? AW_M_WHY_MINEHEAD : AW_M_WHY_CORE;
         if (why_id >= 0) {
-            lines[nl].s = why;
-            lines[nl].n = word_plain(why, sizeof why, why_id);
-            lines[nl++].colour = PC_WHITE;
+            n = word_plain(why, sizeof why, why_id);
+            nl = end_line(lines, nl, why, n, PC_WHITE);
         } else {
             /* the mission's own words of the loss, all but the last part (We count again), at most two parts */
             len = nw < (int)sizeof why - 1 ? nw : (int)sizeof why - 1;
@@ -226,18 +317,13 @@ static int war_end(int res, const nox_u8 *blob, int idx)
                 int st = p;
                 while (p < len && why[p] != G_BAR)
                     p++;
-                lines[nl].s = why + st;
-                lines[nl].n = p - st;
-                lines[nl++].colour = PC_WHITE;
+                nl = end_line(lines, nl, why + st, p - st, PC_WHITE);
                 p++;
             }
         }
         gn = goal_progress(rules, secs, goal, sizeof goal);
-        if (gn > 0) {
-            lines[nl].s = goal;
-            lines[nl].n = gn;
-            lines[nl++].colour = PC_WHITE;
-        }
+        if (gn > 0)
+            nl = end_line(lines, nl, goal, gn, PC_WHITE);
     }
 
     if (res == CAMP_WON && idx >= 0) {
@@ -271,13 +357,22 @@ static int camp_skip, free_done;
 
 /* The war until it ends: the rules are ticked by war_frame; Esc asks whether to leave (CAMP_QUIT when it is left). The result
    is the player's (slot 0). blob: the mission's, or NULL for a free war. */
-static int run_war(int state, const nox_u8 *blob)
+static int run_war(int state, const nox_u8 *blob, int mission, const WarSave *saved)
 {
     camp_skip = 0;
     war_begin(0);
-    war_look_at_ours();
     war_mission(blob);
-    pnl_tip(blob == 0 && !free_done);
+    if (saved) {
+        cam_move(saved->x, saved->y);
+        pnl_restore_speed(saved->speed & 7, saved->speed & WAR_SAVE_PAUSED);
+        sfx_restore_battle(saved->battle);
+        war_restore_counts(saved->made, saved->lost);
+        war_say_close();
+        war_resume_clock();
+    } else {
+        war_look_at_ours();
+    }
+    pnl_tip(!saved && blob == 0 && !free_done);
     for (;;) {
         int k;
 
@@ -290,9 +385,13 @@ static int run_war(int state, const nox_u8 *blob)
         if (!war_take_key(&k))
             k = -1;
         if (k == KEY_ESC) {
-            if (leave_box())
+            int pick = leave_box();
+            if (pick == 0)
                 return CAMP_QUIT;
+            if (pick == 2)
+                save_war(mission);
             war_redraw();
+            war_resume_clock();
         }
 #ifdef CAMP_TEST
         if (k == KEY_HELP) {             /* the test's win: the progress and the scenes after it */
@@ -309,7 +408,7 @@ static int run_war(int state, const nox_u8 *blob)
 }
 
 /* One mission: the war, then its end box. Try again plays the same war once more. idx: the mission's number (side * 6 + k). */
-int camp_mission_war(const nox_u8 *blob, int idx, nox_u16 seed)
+int camp_mission_war(const nox_u8 *blob, int idx, nox_u16 seed, const WarSave *saved)
 {
     const nox_u8 *rules, *map;
     int r;
@@ -317,9 +416,13 @@ int camp_mission_war(const nox_u8 *blob, int idx, nox_u16 seed)
     if (!camp_parts(blob, &rules, &map))
         return CAMP_LOST;
     for (;;) {
-        if (nox_mission(rules, map, seed))
-            return CAMP_LOST;
-        r = run_war(ST_WAR, blob);
+        if (!saved) {
+            if (nox_mission(rules, map, seed))
+                return CAMP_LOST;
+            nox_save_mission((nox_u8)idx, rules);
+        }
+        r = run_war(ST_WAR, blob, idx, saved);
+        saved = 0;
         if (r == CAMP_QUIT || camp_skip)
             return r;
         r = war_end(r, blob, idx);
@@ -328,19 +431,23 @@ int camp_mission_war(const nox_u8 *blob, int idx, nox_u16 seed)
     }
 }
 
-int camp_free_war(int side, int foe, int map, int level, nox_u16 seed)
+int camp_free_resume(const WarSave *saved)
 {
-    int r;
-    nox_start(war_map(map), (nox_u8)side, (nox_u8)foe, (nox_u8)(seed % NOX_SUN_LOOP), seed);
-    nox_put_bld(MAIN[side], 3, 3);
-    nox_put_bld(MAIN[foe], 26, 27);
-    nox_computer(1);
-    nox_level(1, (nox_u8)level);
-    r = run_war(ST_FREEWAR, 0);
+    int r = run_war(ST_FREEWAR, 0, -1, saved);
     if (r == CAMP_QUIT)
         return r;
     free_done = 1;
     if (camp_skip)
         return r;
     return war_end(r, 0, -1);
+}
+
+int camp_free_war(int side, int foe, int map, int level, nox_u16 seed)
+{
+    nox_start(war_map(map), (nox_u8)side, (nox_u8)foe, (nox_u8)(seed % NOX_SUN_LOOP), seed);
+    nox_put_bld(MAIN[side], 3, 3);
+    nox_put_bld(MAIN[foe], 26, 27);
+    nox_computer(1);
+    nox_level(1, (nox_u8)level);
+    return camp_free_resume(0);
 }

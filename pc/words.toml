@@ -75,7 +75,7 @@ da = "Byggeriet er i gang"
 en = "Queued: %s"
 da = "I køen: %s"
 [group_set]
-en = "Group %d made"
+en = "Group %d stored"
 da = "Gruppe %d gemt"
 [attack]
 en = "Under attack"
@@ -184,7 +184,7 @@ en = "Back"
 da = "Tilbage"
 [m_start]
 en = "Start"
-da = "Start"
+da = "Begynd"
 [m_you]
 en = "You play: < %s >"
 da = "Du spiller: < %s >"
@@ -236,6 +236,12 @@ da = "Nederlag"
 [m_over]
 en = "The war is over"
 da = "Krigen er slut"
+[m_draw]
+en = "Draw"
+da = "Remis"
+[m_draw_line]
+en = "Nobody holds this ground."
+da = "Ingen holder dette sted."
 [m_pick]
 en = "Choose a side"
 da = "Vælg en side"
@@ -273,8 +279,8 @@ da = "%d af %d helium"
 en = "%d to destroy"
 da = "%d skal ødelægges"
 [m_time_missing]
-en = "Time missing: %d:%02d"
-da = "Der mangler %d:%02d"
+en = "Time left %d:%02d"
+da = "Tid tilbage %d:%02d"
 [side_quorum_note]
 en = "Machines that rule themselves. Many, cheap, strong in a crowd."
 da = "Selvstyrende maskiner. Mange, billige og stærke i flok."
@@ -363,8 +369,8 @@ da = "til"
 en = "off"
 da = "fra"
 [how_keys]
-en = "Left/Right: pages. Enter: next. Esc: back."
-da = "Piletaster: sider. Enter: næste. Esc: tilbage."
+en = "Left/Right: pages. Enter: next. Esc: close."
+da = "Piletaster: sider. Enter: næste. Esc: luk."
 [how_1]
 en = "The goal|Every side has a main building and a base around it. Destroy the enemy's buildings, or do what the mission asks: hold a place, get somebody out, or hold on until the shadow has passed often enough. A free war ends when one side is beaten."
 da = "Målet|Hver side har en hovedbygning og en base omkring den. Ødelæg fjendens bygninger, eller gør det missionen beder om: hold et sted, få nogen ud, eller hold ud, til skyggen har været forbi nok gange. En fri krig slutter, når en side er slået."
@@ -375,8 +381,8 @@ da = "Sand, helium og strøm|Sand betaler bygninger og enkle enheder. Helium, fr
 en = "The mouse|Click a unit to choose it, drag a box for several. A click on the ground moves them, on an enemy attacks. Right click sends the chosen units there too, and cancels a building or an aim you are placing. Pick a building in the panel, then click where it goes. Move the mouse to the edge of the map to scroll."
 da = "Musen|Klik på en enhed for at vælge den, træk en boks for flere. Klik på jorden for at flytte dem, på en fjende for at angribe. Højreklik sender også de valgte derhen og annullerer det, du sætter. Vælg en bygning i panelet, og klik så der den skal stå. Flyt musen til kanten af kortet for at rulle."
 [how_4]
-en = "The keys|Arrows or WASD scroll the map. P pauses, + and - change the speed. 1-9 are groups; Ctrl with a number makes one. A switches attack on the way, S stops, M lays a mine under a rider. T says the words again. Space looks at the last alarm. Esc lets go of what is chosen; with nothing chosen it opens the menu."
-da = "Tastaturet|Piletaster eller WASD ruller kortet. P pauser, + og - ændrer farten. 1-9 er grupper; Ctrl og et tal gemmer en. A skifter angreb undervejs, S stopper, M lægger en mine under en rytter. T siger ordene igen. Mellemrum ser på det sidste alarm. Esc slipper det, du har valgt; uden valg åbner den menuen."
+en = "The keys|Arrows scroll the map, and W A S D too on PC and DOS. P pauses, + and - change the speed. 1-9 are groups; Ctrl with a number makes one. A switches attack on the way, S stops, M lays a mine under a rider. T says the words again. Space looks at the last alarm. Esc lets go of what is chosen; with nothing chosen it opens the menu."
+da = "Tastaturet|Piletaster ruller kortet, og W A S D gør det også på pc og DOS. P pauser, + og - ændrer farten. 1-9 er grupper; Ctrl og et tal gemmer en. A skifter angreb undervejs, S stopper, M lægger en mine under en rytter. T siger ordene igen. Mellemrum ser på det sidste alarm. Esc slipper det, du har valgt; uden valg åbner den menuen."
 [how_5]
 en = "The three sides|The Quorum: many, and near each other. Outside its signal its units go at two thirds of the pace: break its masts. Swarm: units beside each other hit harder.|The Mandate: few, and worth keeping. Veterans grow strong after kills; haulers are dear. A crew gets out of a lost vehicle.|The Remnant: from below. Shafts and tunnels take units from one shaft to another; a unit that stands still for three seconds is hard to see."
 da = "De tre sider|Quorum: mange, og tæt sammen. Uden dets signal går dets enheder med to tredjedele af farten: bryd dens master. Sværm: enheder ved siden af hinanden slår hårdere.|Mandatet: få, og værd at beholde. Veteraner bliver stærke efter drab; høsterne er dyre. En besætning kommer ud af et tabt køretøj.|De efterladte: nedefra. Skakter og tunneller fører enheder fra skakt til skakt; en enhed, der står stille i tre sekunder, er svær at se."
@@ -385,7 +391,7 @@ en = "Tips for the first war|Build power before more buildings. When use is more
 da = "Råd til den første krig|Byg strøm før flere bygninger. Er forbruget større end det, der laves, går værker og tårne i halv fart.|Hold to samlere i gang hele tiden: støvfnug fra bistaden, høstere fra værkstedet, bor fra minen.|Brug sandet. Sand i banken vinder ingen krig; byg den næste ting, mens samlerne henter mere."
 [how_7]
 en = "More tips|Fight near your turret first. Let the enemy come to it, then go out with ten units of mixed kinds, not ten of one kind.|A hurt Mandate unit heals on a Service Pad, or beside a mender: bring it home to one."
-da = "Flere råd|Kæmp ved dit tårn først. Lad fjenden komme til det, og gå så ud med ti enheder af flere slags, ikke ti af den samme.|En såret Mandat-enhed heler på et servicedæk, eller ved siden af en lapper: tag den hjem til et af dem."
+da = "Flere råd|Kæmp ved dit tårn først. Lad fjenden komme til det, og gå så ud med ti enheder af flere slags, ikke ti af den samme.|En såret Mandatenhed heler på et servicedæk, eller ved siden af en lapper: tag den hjem til et af dem."
 
 [m_level]
 en = "Computer: %s"
@@ -395,7 +401,7 @@ en = "easy"
 da = "let"
 [lvl_1]
 en = "normal"
-da = "normal"
+da = "middel"
 [lvl_2]
 en = "hard"
 da = "svær"
@@ -419,7 +425,7 @@ en = "free war"
 da = "fri krig"
 [save_mission]
 en = "mission %d"
-da = "mission %d"
+da = "opgave %d"
 [save_empty]
 en = "empty"
 da = "tom"
@@ -482,7 +488,7 @@ en = "Slow truck: carries sand home."
 da = "Langsom lastbil: bringer sand hjem."
 [what_trooper]
 en = "Soldier with a rifle: cheap and fast."
-da = "Soldat med gevær: billig og hurtig."
+da = "Astronaut med gevær: billig og hurtig."
 [what_bulwark]
 en = "Armoured truck with a turret: the line."
 da = "Pansret lastbil med tårn: linjen."
@@ -494,7 +500,7 @@ en = "Repair truck: mends the next unit."
 da = "Reparationsvogn: lapper en enhed."
 [what_hopper]
 en = "Flies two troopers in and out."
-da = "Flyver to soldater ind og ud."
+da = "Flyver to astronauter ind og ud."
 [what_borer]
 en = "Digs under a field: sand goes home."
 da = "Graver under et felt: sand går hjem."
@@ -548,13 +554,13 @@ en = "Unloads sand; dark sand gives helium."
 da = "Losser sand; mørkt sand giver helium."
 [what_barracks]
 en = "Makes troopers, the only people."
-da = "Laver soldater, de eneste mennesker."
+da = "Laver astronauter, de eneste mennesker."
 [what_bay]
 en = "Makes trucks, guns and hoppers."
 da = "Laver lastbiler, kanoner og hoppere."
 [what_pad]
-en = "Heals units on it; refuels hoppers."
-da = "Heler enheder på den; fylder hoppere."
+en = "Heals units by it; hoppers rest faster."
+da = "Heler ved den; hoppere hviler hurtigere."
 [what_gatekeeper]
 en = "Turret: range 5, hits hard."
 da = "Tårn: række 5, hårde slag."
@@ -775,3 +781,6 @@ da = "%s: opgaver"
 [story_keys]
 en = "Enter: next. Esc: skip."
 da = "Enter: næste. Esc: spring over."
+[r_night]
+en = "No sun in the night band"
+da = "Ingen sol i natbæltet"

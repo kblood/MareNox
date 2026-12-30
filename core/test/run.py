@@ -7,8 +7,12 @@
   - cycles a tick on the 6502 stay under the limits below;
   - the hard computer beats the normal one in 60 of 100 games or more, the normal one the easy one in 75;
   - at least 9 of 10 computer games on the PC have a winner within 33 minutes, and each side wins a fifth or more against each other;
+  - the computer's choices (ai.c, test/ai.c) hold on the PC, and built as the cartridge builds them (-DNOX_AI_ROM, test/ai_rom_host.c);
   - attack orders (attack.c): every unit that hits buildings shoots within a minute at each enemy building, from eight sides;
   - the goal for a view (goal.c): an "at" goal named at once, a "gone" goal only where it was seen;
+  - orders for things that do not exist (junk.py, junk.c): a million calls; the refused ones (an order above the last, a goal on the
+    wall, a level or a kind or a target that does not exist) change no checksum, the same on the PC and as WebAssembly, no fault
+    under the sanitizers;
   - saved games (save.c, -DNOX_SAVE): every round trip gives the same checksums, every damaged file is refused, on the PC (also with
     the address and undefined-behaviour sanitizers, when clang has them, and with a file read by a second process) and on the 6502.
 
@@ -54,13 +58,15 @@ def mos(main, name, *opts):
 
 
 def rules(where):
+    """Every rule, on the PC in one program, on the 6502 in two (-DPART): one program no longer fits its 64 KB."""
     if where == "PC":
-        code, text = sh([pc("rules.c", "rules")])
+        texts = [sh([pc("rules.c", "rules")])[1]]
     else:
-        code, text = sh([MOS + "/mos-sim.exe", mos("rules.c", "rules")])
+        texts = [sh([MOS + "/mos-sim.exe", mos("rules.c", "rules%d" % n, "-DPART=%d" % n)])[1] for n in (1, 2)]
+    text = "\n".join(texts)
     fails = re.findall(r"^FAIL .*$", text, re.M)
     good = len(re.findall(r"^ok ", text, re.M))
-    done = "0 wrong" in text and good
+    done = all(re.search(r"^0 wrong$", t, re.M) for t in texts) and good and not fails   # "10 wrong" contains "0 wrong"
     return bool(done), "rules on the %s: %d hold%s" % (where, good, "" if done else "\n  " + "\n  ".join(fails or [text[-400:]]))
 
 
@@ -100,6 +106,19 @@ def goal(_):
     return ok, "goal: " + ("10 ok" if ok else "FAILED\n" + out[-400:])
 
 
+def computer(_):
+    """The computer's choices (test/ai.c) on the PC, and built as the cartridge builds it (-DNOX_AI_ROM, the calls of test/ai_rom_host.c)."""
+    code, out = sh([pc("ai.c", "ai")])
+    rom = os.path.join(OUT, "ai-rom.exe")
+    b, berr = sh([PC, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-O2", "-DNOX_AI_ROM",
+                  "-I", os.path.join(os.path.dirname(CORE), "c64", "game"), "-I", CORE, os.path.join(HERE, "ai.c"),
+                  os.path.join(HERE, "ai_rom_host.c"), *SRC, "-o", rom])
+    r, rout = sh([rom]) if b == 0 else (1, berr)
+    ok = code == 0 and b == 0 and r == 0
+    return ok, "computer choices: %d hold, %d with the cartridge's calls%s" % (
+        out.count("ok  "), rout.count("ok  "), "" if ok else "\n" + out + berr + rout)
+
+
 def missions(_):
     """The missions of missions/: the same on both machines; that they can be won is core/missions.py test."""
     opts = ["-DNOX_MISSIONS", "-DTICKS=600", os.path.join(CORE, "mission.c")]
@@ -111,22 +130,33 @@ def missions(_):
     return ok, "missions: %d, checksums %s, words %s" % (a.count(" ends "), "same" if same else "DIFFER\n%s\n%s" % (a[-300:], b[-300:]), "ok" if words else "FAIL")
 
 
+def junk(_):
+    """A million orders for things that do not exist (junk.py): no fault, nothing changed by a refused call, the same on the PC and as WebAssembly."""
+    code, out = sh([sys.executable, os.path.join(HERE, "junk.py")], limit=900)
+    text = re.sub(r"^(ok|FAIL)\s+", "", out.strip())
+    return code == 0, text or "junk orders: FAILED"
+
+
 def games(exe, seeds):
     jobs = [(a, b, m, s) for a in range(3) for b in range(3) if a != b for m in range(8) for s in range(1, seeds + 1)]
     with ThreadPoolExecutor(8) as pool:
         res = list(pool.map(lambda j: sh([exe, *map(str, j), "20000"])[1].strip().splitlines()[-1], jobs))
-    wins, open_, length = {}, 0, []
+    wins, open_, draws, length = {}, 0, 0, []
     for (a, b, _, _), line in zip(jobs, res):
         w = re.search(r": (\w+) at (\d+)", line)
         if w.group(1) == "none":
             open_ += 1
             continue
+        if w.group(1) == "draw":
+            draws += 1
+            length.append(int(w.group(2)))
+            continue
         length.append(int(w.group(2)))
         win = a if w.group(1) == "first" else b
         key = tuple(sorted((a, b)))
         wins.setdefault(key, {a: 0, b: 0})[win] += 1
-    text = "computer games: %d, without a winner: %d, minutes: %.1f to %.1f" % (
-        len(jobs), open_, min(length or [0]) / 600, max(length or [0]) / 600)
+    text = "computer games: %d, without a winner: %d, draws: %d, minutes: %.1f to %.1f" % (
+        len(jobs), open_, draws, min(length or [0]) / 600, max(length or [0]) / 600)
     for (a, b), w in sorted(wins.items()):
         text += "\n     %s %d - %d %s" % (SIDES[a], w[a], w[b], SIDES[b])
     fair = all(min(w.values()) * 5 >= sum(w.values()) for w in wins.values()) and len(wins) == 3
@@ -178,7 +208,8 @@ def saves(_):
         ok = ok and got is not None and r.returncode == 0
         lines.append("PC with address and undefined sanitizers: " + (got or "FAILED\n" + (r.stdout + r.stderr)[-400:]))
     sim = os.path.join(OUT, "save-small.sim")
-    code, text = sh([MOS + "/clang.exe", "--config=mos-sim.cfg", "-Os", "-DSMALL", "-DNOX_UPS=20", "-DNOX_BPS=12", "-DNOX_SAVE",
+    code, text = sh([MOS + "/clang.exe", "--config=mos-sim.cfg", "-Oz", "-Wl,-mllvm,-inline-threshold=0",
+                     "-DSMALL", "-DNOX_UPS=20", "-DNOX_BPS=12", "-DNOX_SAVE",
                      "-DNOX_MISSIONS", os.path.join(HERE, "save.c"), *SRC, *SAVE_SRC, "-o", sim])
     if code:
         raise SystemExit("6502 build of save.c failed:\n%s" % text)
@@ -214,7 +245,9 @@ def main():
         jobs += [pool.submit(bench, p) for p in PARTS] + [pool.submit(missions, 0), pool.submit(games, exe, seeds), pool.submit(levels, lev)]
         jobs.append(pool.submit(attacks, 0))
         jobs.append(pool.submit(goal, 0))
+        jobs.append(pool.submit(computer, 0))
         jobs.append(pool.submit(saves, 0))
+        jobs.append(pool.submit(junk, 0))
         res = [j.result() for j in jobs]
     for ok, text in res:
         print("ok  " if ok else "FAIL", text)

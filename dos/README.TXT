@@ -1,4 +1,4 @@
-MARE NOX 0.1.0 - DOS
+MARE NOX 0.2.0 - DOS
 ====================
 
 ENGLISH
@@ -9,7 +9,9 @@ Files (keep them together in one folder):
   MARENOX.EXE  the program (32-bit code, DOS/32 Advanced DOS Extender)
   MARENOX.DAT  pictures, letters, tunes and story; beside the program
   README.TXT   this file
-  LICENCES\    the licences of the game, Open Watcom and DOS/32A
+  LICENCES\    the licences, with 8.3 names:
+               WATCOM.TXT (Open Watcom), DOS32A.TXT (DOS/32A),
+               MIT.TXT and APACHE.TXT (Mare Nox)
 
 This product uses DOS/32 Advanced DOS Extender technology.
 Mare Nox is MIT or Apache-2.0, as you like.
@@ -27,8 +29,10 @@ What it needs
 Start
   MARENOX               with sound, mouse and the timer
   MARENOX -mute         without sound
+  MARENOX -dk           the keys of a Danish keyboard (see Keys)
   MARENOX -bench 300    times 300 pictures and prints the time of one
-  Esc in a war gives the war menu: go on, leave, give up, save, load.
+  Esc in a war gives the war menu: go on, the task (in a mission), save,
+  load, leave, give up.
 
 Saving
   Saves are written beside the program: NOX1.SAV, NOX2.SAV and NOX3.SAV
@@ -36,13 +40,17 @@ Saving
   war and when the war is closed. The settings (language, volume) are in
   MARENOX.SAV. A damaged save is refused with a message.
 
-Keys (as on Windows and Linux; not yet tried on a real 486 keyboard)
+Keys (a US keyboard; with -dk the speed keys of a Danish one; the letters
+are by their place on the keyboard; not yet tried on a real 486 keyboard)
   Arrows or W A S D   scroll the map
   P                   pause
-  + and -             speed of the war
+  + and -             speed of the war (the = key on a US keyboard, and the
+                      keypad's + and -; with -dk the + key of a Danish one and
+                      the - key beside the right Shift)
   1 to 9              call a control group; Ctrl with a number sets it
   A                   attack orders on or off
   S                   stop the chosen units
+  M                   a rider lays a mine under itself
   T                   the mission's words again
   Space               look at the last alarm
   Enter               choose in a menu
@@ -60,7 +68,8 @@ Sound
   Without a card, or with -mute, nothing is played.
 
 Packages and checks
-  The pictures are checked against the Windows and Linux programs; the
+  The pictures are checked against a headless build of the same PC sources
+  (pc/build.py head), not against the Windows or Linux programs; the
   repository has the details (docs/DOS.md).
 
 The project
@@ -78,7 +87,9 @@ Filer (hold dem sammen i en mappe):
   MARENOX.EXE  programmet (32-bit kode, DOS/32 Advanced DOS Extender)
   MARENOX.DAT  billeder, bogstaver, melodier og historie; ved siden af
   README.TXT   denne fil
-  LICENCES\    licenserne for spillet, Open Watcom og DOS/32A
+  LICENCES\    licenserne, med 8.3-navne:
+               WATCOM.TXT (Open Watcom), DOS32A.TXT (DOS/32A),
+               MIT.TXT og APACHE.TXT (Mare Nox)
 
 Dette produkt bruger DOS/32 Advanced DOS Extender-teknologi.
 Mare Nox er MIT eller Apache-2.0, som du vil.
@@ -96,8 +107,10 @@ Hvad det kraever
 Start
   MARENOX               med lyd, mus og timeren
   MARENOX -mute         uden lyd
+  MARENOX -dk           tasterne paa et dansk tastatur (se Taster)
   MARENOX -bench 300    tager 300 billeder og skriver tiden for et
-  Esc i en krig giver krigsmenuen: fortsaet, forlad, giv op, gem, hent.
+  Esc i en krig giver krigsmenuen: fortsaet, opgaven (i en mission), gem,
+  hent, forlad, giv op.
 
 Gemme
   Gemmer skrives ved siden af programmet: NOX1.SAV, NOX2.SAV og
@@ -105,10 +118,12 @@ Gemme
   i en krig og naar krigen lukkes. Indstillingerne (sprog, lydstyrke)
   ligger i MARENOX.SAV. En oedelagt gemmefil afvises med en besked.
 
-Taster (som paa Windows og Linux; ikke proevet paa et rigtigt 486-tastatur)
+Taster (paa et US-tastatur; med -dk paa et dansk; bogstaverne efter plads;
+ikke proevet paa et rigtigt 486-tastatur)
   Piletaster eller W A S D   flytter kortet
   P                          pause
-  + og -                     krigens fart
+  + og -                     krigens fart (med -dk: + tasten, og - tasten
+                             ved hoejre Shift)
   1 til 9                    kalder en gruppe; Ctrl og et tal gemmer den
   A                          angrebsordrer til eller fra
   S                          stopper de valgte enheder
@@ -129,8 +144,9 @@ Lyd
   Uden kort, eller med -mute, spilles intet.
 
 Pakker og kontroller
-  Billederne er kontrolleret mod Windows- og Linux-programmerne; lageret
-  har detaljerne (docs/DOS.md).
+  Billederne er kontrolleret mod et build uden vindue af de samme
+  pc-kildefiler (pc/build.py head), ikke mod Windows- eller
+  Linux-programmerne; lageret har detaljerne (docs/DOS.md).
 
 Projektet
   Mare Nox er open source. Koden, reglerne, dokumentationen og

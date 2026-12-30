@@ -40,6 +40,8 @@
 #define TELL_SAVE_COUNT 89
 #define TELL_SAVE_RESTORED 96
 #define TELL_DISK_ERROR 97
+#define TELL_WAR_SAVED 99            /* core checksum of the last verified war save */
+#define TELL_WAR_LOADED 100          /* core checksum immediately after restoring a war */
 #define TELL_MISSION 98              /* mission index plus one */
 
 enum {

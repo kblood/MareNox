@@ -38,8 +38,8 @@ static void go(u8 u, u16 from, u16 to, u8 d)
         u_cell[u] = c;
         see_mark(NOX_USLOT(u), c, nox_u_sight[k], y);
         if (k == NOX_U_RELAY) {
-            sig_disc(old, 3, 0xFF);
-            sig_disc(c, 3, 1);
+            sig_disc(old, SIG_CELLS(6), 0xFF);
+            sig_disc(c, SIG_CELLS(6), 1);
         }
     }
     if (k <= NOX_U_RELAY && !s_sig[c]) {
@@ -322,6 +322,8 @@ NOX_LATE void unit_away(u8 u)
         if (u_mode[u] == NOX_UNDER && !u_stuck[u]) {
             u_stuck[u] = 1;                      /* the ground shakes for two seconds */
             u_wake[u] = (u8)(g_now + 20);
+        } else if (!t && NOX_TILE(x, y)) {
+            /* no room within 6 tiles: the goal stays, and the next try comes in a moment (room_near gives 0 for none) */
         } else if (t != NOX_TILE(x, y)) {
             u_tx[u] = (u8)(t & (NOX_W - 1));     /* somebody is there: beside it */
             u_ty[u] = (u8)(t >> NOX_WS);

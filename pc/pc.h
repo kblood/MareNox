@@ -41,6 +41,7 @@ extern Input in;
 #define K_PGDN 8
 
 int plat_start(int argc, char **argv);    /* 0 when all is well */
+void plat_alert(const char *text);        /* a message for the player (a box in the window; printed on a console, head.c, dos.c) */
 void plat_end(void);
 void plat_palette(const u8 *rgb, int first, int n);        /* 3 bytes of 0..255 a colour */
 void plat_frame(void);                    /* shows scr, waits for the next picture (50 to 70 a second), reads the input */
@@ -52,7 +53,8 @@ int plat_is_full(void);                  /* 1 when the window is full screen; DO
 const char *plat_save_file(const char *name);   /* where a file of the user lies: saves, settings (sdl.c: the preferences folder) */
 
 /* ---- base.c: the data file, letters, simple drawing ---- */
-int pak_start(void);                      /* reads MARENOX.DAT; 0 when all is well */
+int pak_start(void);                      /* reads MARENOX.DAT; 0 when all is well, 1 missing, 2 not a data file, 3 damaged (base.c) */
+int pak_load(const char *path);           /* the same for the file at path (pak_start gives it the data file's own path) */
 void pak_end(void);                       /* gives it back: the last thing the program does */
 const u8 *pak(const char *name, u32 *size);                /* 0 when it is not there; size may be 0 */
 void box(int x, int y, int w, int h, u8 colour);           /* all of these clip at the edges of the screen */
@@ -159,7 +161,7 @@ int story_backdrop(const char *name, int l, u32 combo, u32 t); /* the same frame
 typedef struct {
     int kind;                             /* 0 free war, 1 mission */
     int idx, side, map, level, speed, cam_x, cam_y, made, lost;
-    u16 ticks;                            /* the game time: nox_ticks() */
+    u32 ticks;                            /* the game time in ticks (a tenth of a second): the war's clock in game.c */
     u32 when;                             /* seconds since 1970 */
     int say_n;
     char say[SAVE_SAY];                   /* the words on the map */

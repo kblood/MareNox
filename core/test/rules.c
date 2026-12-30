@@ -1,5 +1,9 @@
-/* The rules, one by one. Prints "ok name" or "FAIL name"; the exit code counts the failures. */
+/* The rules, one by one. Prints "ok name" or "FAIL name"; the exit code counts the failures.
+ * With -DPART=1 and -DPART=2 it is two programs with half the rules each: all of them no longer fit the 6502's memory at once. */
 #include <stdio.h>
+#ifndef PART
+#define PART 0
+#endif
 #include "../nox_int.h"
 #include "../maps/maps.h"
 
@@ -231,7 +235,7 @@ static int goes(u8 u, int n)
 /* tunnels, moles, hoppers, hiding, whispers, mines, boulders, the hammer */
 static void tricks(void)
 {
-    u8 a, b, c, d, hp, one, x;
+    u8 a, b, c, d, hp, one, x, y;
     int t, n;
 
     fresh(2, 0, 0);
@@ -273,6 +277,21 @@ static void tricks(void)
     rule("a mole digs under a wall of boulders with two others",
          n && u_x[a] == 19 && u_y[a] == 11 && steps(b, 19, 11) <= 3 && steps(c, 19, 11) <= 3 && sound());
     rule("and breaks what stands beside it when it comes up", hp - b_hp[d] == MOLE_DMG);
+
+    /* a mole under with no room within 6 tiles keeps its goal and does not walk to tile 0 */
+    fresh(2, 0, 0);
+    a = nox_put_unit(NOX_U_MOLE, 8, 11);
+    for (y = 5; y < 18; y++) {
+        for (x = 2; x < 15; x++) {
+            m_occ[NOX_TILE(x, y)] = 1;
+        }
+    }
+    u_mode[a] = NOX_UNDER;
+    u_stuck[a] = 1;
+    u_tx[a] = 8;
+    u_ty[a] = 11;
+    unit_away(a);
+    rule("no room near an underground mole: its goal stays where it is", u_tx[a] == 8 && u_ty[a] == 11);
 
     fresh(1, 0, 0);
     nox_put_bld(NOX_B_LANDING, 4, 4);
@@ -386,14 +405,237 @@ static void tricks(void)
     d = b_hp[b];
     rule("on a line it hits every house of the enemy there, once",
          nox_fire(a, 15, 10) && (b_kind[b] == NOX_NONE || d - b_hp[b] == 120) && b_hp[c] == hp && !b_chg[a] && sound());
+
+    /* a shaft at the west and north edges: the line ends at the shaft, it does not run on past it */
+    fresh(2, 1, 0);
+    nox_put_bld(NOX_B_SHAFT, 4, 10);
+    a = nox_put_bld(NOX_B_HAMMER, 20, 20);
+    b = nox_put_bld(NOX_B_LANDING, 6, 10);
+    b_chg[a] = 250;
+    rule("a west line from a shaft at the edge does not reach the houses east of it",
+         b != NOX_NONE && nox_fire(a, 2, 10) && b_hp[b] == nox_b_hp[NOX_B_LANDING]);
+    fresh(2, 1, 0);
+    nox_put_bld(NOX_B_SHAFT, 20, 4);
+    a = nox_put_bld(NOX_B_HAMMER, 20, 20);
+    b = nox_put_bld(NOX_B_LANDING, 20, 6);
+    b_chg[a] = 250;
+    rule("a north line from a shaft at the edge does not reach the houses south of it",
+         b != NOX_NONE && nox_fire(a, 20, 2) && b_hp[b] == nox_b_hp[NOX_B_LANDING]);
+}
+
+/* the repairs of the review: each rule fails on the core before its repair */
+static void repairs(void)
+{
+    u8 a, b, c, h, h1, h2, i, o, p, t1, t2;
+    u16 s0;
+    int t, lo, full, lack, placed;
+
+    /* a site on sand with a mine on it is not a site (the ground type is its own three bits) */
+    fresh(1, 2, 0);
+    nox_put_bld(NOX_B_LANDING, 11, 11);
+    rule("a site on dust is open", nox_can_build(NOX_B_BARRACKS, 15, 15) == 1);
+    for (i = 0; i < 4; i++) m_ground[NOX_TILE(15 + (i & 1), 15 + (i >> 1))] = NOX_G_SAND | NOX_MINE;
+    rule("not on sand, even with a mine laid on it", nox_can_build(NOX_B_BARRACKS, 15, 15) == 0);
+    for (i = 0; i < 4; i++) m_ground[NOX_TILE(15 + (i & 1), 15 + (i >> 1))] = NOX_G_DARK | NOX_MINE;
+    rule("nor on dark sand with a mine", nox_can_build(NOX_B_BARRACKS, 15, 15) == 0);
+
+    /* a rider whose carrier dies is taken with it, even when its number is given to a new unit that same tick */
+    fresh(1, 0, 0);
+    h = nox_put_unit(NOX_U_HOPPER, 5, 5);
+    t1 = nox_put_unit(NOX_U_TROOPER, 4, 4);
+    t2 = nox_put_unit(NOX_U_TROOPER, 5, 4);
+    nox_order(h, NOX_MOVE, 20, 5);
+    nox_order(t1, NOX_MOVE, 20, 5);
+    nox_order(t2, NOX_MOVE, 20, 5);
+    for (t = 0; t < 60 && !(u_job[t1] == JOB_RIDE && u_job[t2] == JOB_RIDE); t++) nox_tick();
+    rule("two troopers ride a hopper", u_job[t1] == JOB_RIDE && u_job[t2] == JOB_RIDE && u_home[t1] == h);
+    hurt(h, 255, NOX_NONE);
+    run(40);
+    rule("the riders die with the hopper, the new crew trooper takes its number only",
+         u_kind[t1] == NOX_NONE && u_kind[t2] == NOX_NONE && u_kind[h] == NOX_U_TROOPER && sound());
+
+    /* a hopper's rest runs down while it fights */
+    fresh(1, 2, 0);
+    h = nox_put_unit(NOX_U_HOPPER, 10, 10);
+    o = nox_put_unit(NOX_U_OX, 13, 10);
+    u_dark[h] = REST;
+    nox_hit(h, o);
+    run(30);
+    rule("a landed hopper that fights still rests down", u_tgt[h] != NOX_NONE && u_dark[h] < REST);
+
+    /* a whisper cannot take a machine when its side has no unit number left */
+    fresh(2, 1, 0);
+    a = nox_put_unit(NOX_U_WHISPER, 10, 10);
+    b = nox_put_unit(NOX_U_HAULER, 11, 10);          /* the enemy's, a machine broken below half */
+    u_hp[b] = 1;
+    for (i = 0; i < NOX_UPS - 1; i++) unit_put(0, NOX_U_HAULER, (u8)(2 + i % 28), (u8)(26 + i / 28));
+    s0 = g_sand[0];
+    run(120);
+    rule("a full side takes no machine, and pays nothing for it", u_kind[b] == NOX_U_HAULER && g_sand[0] == s0 && a != NOX_NONE);
+
+    /* a pack of two with room for one: the unplaced share of the price comes back */
+    fresh(0, 1, 0);                      /* no core here: its sand scraps would count in the test */
+    p = nox_put_bld(NOX_B_FOUNDRY, 12, 12);
+    for (i = 8; i <= 17; i++) for (t = 8; t <= 17; t++) m_ground[NOX_TILE(i, t)] |= SHUT_WALK | SHUT_AIR;
+    m_ground[NOX_TILE(12, 12 + nox_b_h[NOX_B_FOUNDRY])] &= (u8)~(SHUT_WALK | SHUT_AIR);   /* the first tile of its ring */
+    g_sand[0] = 1000;
+    rule("a spark is paid for", nox_make(p, NOX_U_SPARK) == 1 && g_sand[0] < 1000);
+    run(400);
+    rule("the one spark that fits comes out; the other waits in the queue, its price paid",
+         c_unit[NOX_U_SPARK] == 1 && b_qn[p] == 1 && g_sand[0] == 1000 - nox_u_sand[NOX_U_SPARK]);
+    m_ground[NOX_TILE(13, 12 + nox_b_h[NOX_B_FOUNDRY])] &= (u8)~(SHUT_WALK | SHUT_AIR);   /* room for it */
+    run(100);
+    rule("and comes out when there is room, without a second price", c_unit[NOX_U_SPARK] == 2 && b_qn[p] == 0 &&
+         g_sand[0] == 1000 - nox_u_sand[NOX_U_SPARK]);
+
+    /* a side with every unit number in use takes no order, and no sand is paid */
+    fresh(0, 1, 0);
+    p = nox_put_bld(NOX_B_FOUNDRY, 12, 12);
+    for (i = 0; i < NOX_UPS; i++) unit_put(0, NOX_U_HAULER, (u8)(2 + i % 28), (u8)(26 + i / 28));
+    g_sand[0] = 1000;
+    rule("a side with no unit number left takes no order and no sand",
+         nox_make(p, NOX_U_SPARK) == 0 && g_sand[0] == 1000 && b_qn[p] == 0);
+
+    /* a mote with no hive of its own goes to the nearest hive of its side, not to the first one in the table */
+    fresh(0, 1, 0);
+    h1 = nox_put_bld(NOX_B_HIVE, 8, 8);
+    h2 = nox_put_bld(NOX_B_HIVE, 20, 20);
+    a = nox_put_unit(NOX_U_MOTE, 17, 17);
+    u_home[a] = NOX_NONE;
+    job_act(a);
+    rule("a mote with no hive goes to the nearest one of its side", h1 != NOX_NONE && h2 != NOX_NONE && u_home[a] == h2);
+
+    /* no hive left: a mote goes to its core */
+    fresh(0, 1, 0);
+    c = nox_put_bld(NOX_B_CORE, 3, 3);
+    a = nox_put_unit(NOX_U_MOTE, 10, 10);
+    u_home[a] = NOX_NONE;
+    job_act(a);
+    rule("with no hive, a mote goes to its core", c != NOX_NONE && u_home[a] == c);
+
+    /* the checksum sees the call for help, the alarms and the computer's flags */
+    fresh(1, 0, 0);
+    s0 = (u16)nox_checksum();
+    g_help[0] = 9; g_hx[0] = 4; g_hy[0] = 4;
+    rule("the checksum sees a call for help", nox_checksum() != s0);
+    g_help[0] = 0; g_hx[0] = 0; g_hy[0] = 0;
+    s0 = (u16)nox_checksum();
+    g_alarm[1] = 1;
+    rule("the checksum sees an alarm", nox_checksum() != s0);
+    g_alarm[1] = 0;
+    s0 = (u16)nox_checksum();
+    g_ai[1] = 1;
+    rule("and the computer's flag", nox_checksum() != s0);
+
+    /* a short of power: a glass still charges, at half the pace of a side with power to spare (20 made, 30 used against 40 made) */
+    fresh(0, 1, 0);
+    nox_put_bld(NOX_B_CORE, 3, 3);
+    p = nox_put_bld(NOX_B_GLASS, 20, 20);
+    run(400);
+    lo = b_chg[p];
+    lack = g_lack[0];
+    fresh(0, 1, 0);
+    nox_put_bld(NOX_B_CORE, 3, 3);
+    nox_put_bld(NOX_B_CORE, 9, 3);
+    p = nox_put_bld(NOX_B_GLASS, 20, 20);
+    run(400);
+    full = b_chg[p];
+    printf("     a glass in 400 ticks: %d charges short of power, %d with power\n", lo, full);
+    rule("short of power, a glass charges at half the pace (not never)",
+         lack && !g_lack[0] && lo > 0 && full >= 40 && full <= 60 && lo * 2 >= full - 4 && lo * 2 <= full + 4);
+
+    /* nine burning glasses use 270 power against 20 made: a shortage, though 270 does not fit in 8 bits (the count stops at 255) */
+    fresh(0, 1, 0);
+    nox_put_bld(NOX_B_CORE, 3, 3);
+    placed = 0;
+    for (i = 0; i < 9; i++) {
+        if (nox_put_bld(NOX_B_GLASS, (u8)(6 + 4 * (i % 6)), (u8)(8 + 12 * (i / 6))) != NOX_NONE) placed++;
+    }
+    run(400);                      /* the power is counted when the sun moves */
+    rule("a use above 255 is still a shortage, and the stored use stops at 255",
+         placed == 9 && g_lack[0] && g_used[0] == 255 && g_made[0] == 20);
+}
+
+/* the refusals of the review: an order or a hit that is not one, or a goal on the wall, does nothing; a draw is a draw */
+static void refusals(void)
+{
+    u8 u, t, c, d;
+    u16 s0;
+
+    fresh(0, 1, 0);
+    nox_put_bld(NOX_B_CORE, 3, 3);
+    nox_put_bld(NOX_B_LANDING, 26, 27);
+    u = nox_put_unit(NOX_U_HAULER, 10, 10);
+    t = nox_put_unit(NOX_U_TROOPER, 10, 12);
+    nox_order(u, NOX_MOVE, 0, 5);
+    rule("a goal on the first column is refused", u_mode[u] == NOX_STOP && u_tx[u] == 10);
+    nox_order(u, NOX_ATTACK, 5, 31);
+    rule("on the last row too", u_mode[u] == NOX_STOP && u_tx[u] == 10);
+    nox_order(u, NOX_MOVE, 31, 31);
+    rule("and in the corner", u_mode[u] == NOX_STOP);
+    s0 = (u16)nox_checksum();
+    nox_order(u, NOX_STOP, 0, 0);
+    rule("a stop needs no goal", u_mode[u] == NOX_STOP && nox_checksum() == s0);
+    nox_order(u, NOX_MOVE, 1, 1);
+    rule("a goal just inside the wall is taken", u_mode[u] == NOX_MOVE && u_tx[u] == 1 && u_ty[u] == 1);
+    nox_field(0, 0, 5);
+    rule("a rally point on the wall is refused", b_fx[0] != 0 || b_fy[0] != 5);
+    nox_field(0, 7, 8);
+    rule("and inside it is kept", b_fx[0] == 7 && b_fy[0] == 8);
+
+    nox_order(u, 3, 12, 12);
+    rule("an order above attack does nothing (no mode the core keeps for itself)", u_mode[u] == NOX_MOVE && u_mode[u] < NOX_UNDER);
+    nox_order(u, 200, 12, 12);
+    rule("nor a code of 200", u_mode[u] == NOX_MOVE);
+
+    s0 = (u16)nox_checksum();
+    nox_hit(t, (u8)(NOX_UNITS + 5));
+    rule("a hit on a unit number that is not a unit is refused", nox_checksum() == s0 && u_prey[t] == NOX_NONE);
+    nox_hit(t, NOX_NONE);
+    rule("nor on NONE", nox_checksum() == s0);
+    nox_hit(t, (u8)(NOX_BLD | 100));
+    rule("nor on a building number that is not one", nox_checksum() == s0);
+    c = nox_put_unit(NOX_U_TROOPER, 20, 20);
+    nox_hit(t, c);
+    rule("a hit on a unit that stands is taken", u_prey[t] == c);
+    d = (u8)(NOX_BLD | 0);
+    nox_hit(t, d);
+    rule("and on a building that stands", u_prey[t] == d);
+
+    rule("a kind that does not exist cannot be built", nox_can_build(200, 15, 15) == 0 && nox_can_build(NOX_NBLDS, 15, 15) == 0);
+    nox_level(0, 9);
+    rule("a level that does not exist is refused (and nothing breaks)", sound());
+
+    /* both lose their last building in the same tick: a draw; one side only: the other wins */
+    fresh(0, 1, 0);
+    nox_put_bld(NOX_B_CORE, 3, 3);
+    nox_put_bld(NOX_B_LANDING, 26, 27);
+    run(1);
+    hurt(NOX_BLD | 0, 255, NOX_NONE);
+    hurt(NOX_BLD | NOX_BPS, 255, NOX_NONE);
+    run(1);
+    rule("both lose their last building in one tick: a draw", nox_winner() == NOX_DRAW);
+    fresh(0, 1, 0);
+    nox_put_bld(NOX_B_CORE, 3, 3);
+    nox_put_bld(NOX_B_LANDING, 26, 27);
+    run(1);
+    hurt(NOX_BLD | NOX_BPS, 255, NOX_NONE);
+    run(1);
+    rule("only the Mandate loses: the Quorum wins", nox_winner() == NOX_SIDE_QUORUM && sound());
 }
 
 int main(void)
 {
+#if PART != 2
     fights();
     ways();
     work();
+#endif
+#if PART != 1
     tricks();
+    repairs();
+    refusals();
+#endif
     printf("%d wrong\n", bad);
     return bad;
 }

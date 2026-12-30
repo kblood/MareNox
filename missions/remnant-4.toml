@@ -115,17 +115,17 @@ burrowat = [4, 2]
 mh = [10, 7]
 yardat = [22, 2]
 [goal]
-en = "Two shafts stand until the clock is at 0"
-da = "To skakter står til uret er nul"
+en = "Two field shafts stand at 0"
+da = "To feltskakter står ved 0"
 [task]
-en = "Keep at least two field shafts|standing until the clock is at 0.|The rim by the field opens."
-da = "Hold mindst to skakter under feltet|til uret er nul.|Randen ved marken åbner sig."
+en = "Keep two of the three field shafts|standing until the clock is at 0.|The rim by the field opens."
+da = "Hold to af de tre feltskakter|oppe, til uret er nul.|Randen ved marken åbner sig."
 [won]
-en = "Dawn. Two shafts stand.|The names go on."
-da = "Daggry. To skakter står.|Navnene fortsætter."
+en = "Dawn. Two field shafts stand.|The names go on."
+da = "Daggry. To feltskakter står.|Navnene fortsætter."
 [lost]
-en = "Fewer than two shafts stand.|The names are not counted."
-da = "Færre end to skakter står.|Navnene bliver ikke talt."
+en = "Fewer than two field shafts stand.|The names are not read."
+da = "Færre end to feltskakter står.|Navnene bliver ikke læst."
 [say.masts]
 en = "The masts are the Quorum's army.|Break the signal, and they crawl."
 da = "Masterne er Kvorums eneste hær.|Bryd signalet, så kravler de."

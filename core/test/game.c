@@ -17,4 +17,4 @@ int main(int c,char**v){int a=atoi(v[1]),b=atoi(v[2]),m=atoi(v[3]),seed=atoi(v[4
    printf(" | %c sand %5d he %4d blds %2d units %2d fight %2d pow %d/%d",SN[g_side[s]],g_sand[s],g_he4[s]/4,g_nb[s],n,f,g_used[s],g_made[s]);}printf("\n");}
  }
  if(verb)show();
- printf("%c-%c map%d seed%d: %s at %d sum %04x\n",SN[a],SN[b],m,seed,nox_winner()==NOX_NONE?"none":nox_winner()==a?"first":"second",i,nox_checksum());return 0;}
+ printf("%c-%c map%d seed%d: %s at %d sum %04x\n",SN[a],SN[b],m,seed,nox_winner()==NOX_NONE?"none":nox_winner()==NOX_DRAW?"draw":nox_winner()==a?"first":"second",i,nox_checksum());return 0;}

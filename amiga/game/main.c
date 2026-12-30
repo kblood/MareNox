@@ -126,7 +126,7 @@ static void row_word(struct ui_row *row, int id, int ok)
 }
 
 /* A single prompt for a disk operation. The picture above the text stays in place. */
-static int disk_problem(int status, int saving)
+static int disk_problem_as(int status, int saving, int heading)
 {
     struct ui_row rows[2];
     int at = 0, n, word, choice;
@@ -134,14 +134,16 @@ static int disk_problem(int status, int saving)
     scr_palette(pal, 0);
     scr_night(0, 0);
     ui_clear_text();
-    word = saving ? AW_DK_WRITE : AW_DK_READ;
+    word = heading;
     s = txt_word(word, lang, &n);
     ui_centre(157, 1, s, n);
     if (status == SAVE_NO_DISK) word = AW_DK_NO_DISK;
     if (status == SAVE_WRONG_DISK) word = AW_DK_WRONG_DISK;
     if (status == SAVE_PROTECTED) word = AW_DK_PROTECTED;
     if (status == SAVE_VERIFY) word = AW_DK_VERIFY;
-    if (status != SAVE_IO) {
+    if (status == SAVE_DAMAGED) word = AW_SAVE_BROKEN;
+    if (status == SAVE_MISSING) word = AW_WAR_NO_SAVE;
+    if (status != SAVE_IO && status != SAVE_WRITE) {      /* these two have no line of their own: the heading says it */
         s = txt_word(word, lang, &n);
         ui_centre(175, 15, s, n);
     }
@@ -157,21 +159,27 @@ static int disk_problem(int status, int saving)
     return 1;
 }
 
+static int disk_problem(int status, int saving)
+{
+    return disk_problem_as(status, saving, saving ? AW_DK_WRITE : AW_DK_READ);
+}
+
 static void save_progress(void)
 {
     SaveData progress;
-    int side, k, r;
+    int side, k, r, force = 0;
     for (side = 0; side < SAVE_SIDES; side++)
         for (k = 0; k < SAVE_MISSIONS; k++)
             progress.won[side][k] = won[side][k];
     progress.lang = (nox_u8)lang;
     progress.sound = (nox_u8)sfx_volume();
     do {
-        r = dk_progress_write(&progress);
+        r = dk_progress_write(&progress, force);
         if (r == SAVE_OK) {
             told[TELL_SAVE_COUNT]++;
             return;
         }
+        if (r == SAVE_IO) force = 1;     /* Try again after an unreadable record: the player allows writing over it */
     } while (disk_problem(r, 1));
 }
 
@@ -294,10 +302,11 @@ static int read_art(void)
 }
 
 /* One mission and the ones after it while they are won: the story, the briefing, the war, the win or the loss. */
-static void play_from(int side, int k)
+static void play_from(int side, int k, const WarSave *saved)
 {
     char name[24];
 
+    if (saved) intro_seen = 1;
     while (!scenes_ready) {
         dk_clear_error();
         if (!scenes_file) scenes_file = dk_file("scenes", 0);
@@ -316,27 +325,30 @@ static void play_from(int side, int k)
             blob = camp_mission(side * 6 + k);
         } while (!blob && disk_problem(dk_error() ? dk_error() : SAVE_IO, 0));
         if (!blob) return;
-        if (!intro_seen) {
-            intro_seen = 1;
-            scene("intro", ST_INTRO);
+        if (!saved) {
+            if (!intro_seen) {
+                intro_seen = 1;
+                scene("intro", ST_INTRO);
+            }
+            scene_mission(name, side, k);
+            scene(name, ST_STORY);
+            sfx_tune("briefing");
+            scr_palette(pal, 0);                     /* a scene left early may have faded its colours to black, or be in a shadow */
+            scr_night(0, 0);
+            go = txt_word(AW_SAY_GO, lang, &ngo);    /* "Click or key to go on" */
+            s = camp_text(blob, 0, lang, &n);        /* the task: word 0 */
+            ui_clear_text();
+            if (s && n && ui_page(s, n, go, ngo, ST_TASK))
+                return;
+            s = camp_text(blob, camp_count(blob), lang, &n);   /* the goal */
+            ui_clear_text();
+            if (s && ui_page(s, n, go, ngo, ST_GOAL))
+                return;
+            if (read_art() < 0)
+                return;
         }
-        scene_mission(name, side, k);
-        scene(name, ST_STORY);
-        sfx_tune("briefing");
-        scr_palette(pal, 0);                     /* a scene left early may have faded its colours to black, or be in a shadow */
-        scr_night(0, 0);
-        go = txt_word(AW_SAY_GO, lang, &ngo);    /* "Click or key to go on" */
-        s = camp_text(blob, 0, lang, &n);        /* the task: word 0 */
-        ui_clear_text();
-        if (s && n && ui_page(s, n, go, ngo, ST_TASK))
-            return;
-        s = camp_text(blob, camp_count(blob), lang, &n);   /* the goal */
-        ui_clear_text();
-        if (s && ui_page(s, n, go, ngo, ST_GOAL))
-            return;
-        if (read_art() < 0)
-            return;
-        r = camp_mission_war(blob, side * 6 + k, (nox_u16)scr_frames());
+        r = camp_mission_war(blob, side * 6 + k, (nox_u16)scr_frames(), saved);
+        saved = 0;
         full_paint = 1;
         menu_screen();
         if (r == CAMP_QUIT)
@@ -387,7 +399,7 @@ static void side_menu(int side)
         if (r == UI_BACK)
             return;
         if (r == UI_CHOSEN)
-            play_from(side, at);
+            play_from(side, at, 0);
     }
 }
 
@@ -497,16 +509,129 @@ static int next_mission(void)
     return next;
 }
 
+static void resume_war(int slot)
+{
+    WarSave info;
+    const nox_u8 *blob, *rules = 0, *map;
+    int r, mission;
+    do {
+        r = dk_war_read(slot, &info);
+        if (r == SAVE_OK) {
+            mission = info.mission - 1;
+            if (mission >= 0) {
+                dk_clear_error();
+                blob = camp_mission(mission);
+                if (!blob || !camp_parts(blob, &rules, &map))
+                    r = dk_error() ? dk_error() : SAVE_DAMAGED;
+            }
+            if (r == SAVE_OK && read_art() < 0)
+                return;
+            if (r == SAVE_OK)
+                r = dk_war_load(&info, rules);
+            if (r == SAVE_OK) {
+                if (mission >= 0)
+                    play_from(mission / SAVE_MISSIONS, mission % SAVE_MISSIONS, &info);
+                else
+                    camp_free_resume(&info);
+                full_paint = 1;
+                return;
+            }
+        }
+    } while (disk_problem_as(r, 0, AW_WAR_READ));
+}
+
+/* A save place opens its war when its copy reads (SAVE_OK), or when it is damaged (the player is told so). Missing saves,
+   a wrong disk and an unreadable copy give a grey row. */
+static int war_ready(int r)
+{
+    return r == SAVE_OK || r == SAVE_DAMAGED;
+}
+
+/* Whether some save place opens a war (war_ready). The title reads the disk for this only when no mission is open. */
+static int any_war(void)
+{
+    WarSave info;
+    int slot, ready = 0;
+    dk_hold(1);
+    for (slot = 0; slot < WAR_SAVE_SLOTS && !ready; slot++)
+        ready = war_ready(dk_war_read(slot, &info));
+    dk_hold(0);
+    return ready;
+}
+
+static void continue_game(int next)
+{
+    struct ui_row rows[WAR_SAVE_SLOTS + 1];
+    WarSave info;
+    int slot, at = 0, r, available;
+    available = 0;
+    dk_hold(1);
+    for (slot = 0; slot < WAR_SAVE_SLOTS; slot++) {
+        struct txt_arg number;
+        r = dk_war_read(slot, &info);
+        row_word(&rows[slot], AW_WAR_SLOT, war_ready(r));
+        number.is_text = 0;
+        number.num = slot + 1;
+        number.s = 0;
+        number.sn = 0;
+        rows[slot].n = txt_format(text[slot], sizeof text[slot], rows[slot].s, rows[slot].n, &number, 1);
+        rows[slot].s = text[slot];
+        available |= rows[slot].ok;
+    }
+    dk_hold(0);
+    menu_screen();
+    if (available) {
+        row_word(&rows[WAR_SAVE_SLOTS], AW_WAR_CAMPAIGN, next >= 0);
+        do {
+            r = ui_menu(rows, WAR_SAVE_SLOTS + 1, &at, ROW_Y, ST_TITLE);
+        } while (r == UI_LEFT || r == UI_RIGHT);
+        if (r != UI_CHOSEN) return;
+        if (at < WAR_SAVE_SLOTS) {
+            resume_war(at);
+            return;
+        }
+    }
+    if (next >= 0)
+        play_from(next / SAVE_MISSIONS, next % SAVE_MISSIONS, 0);
+    else {
+        int n, nk;
+        const nox_u8 *s = txt_word(AW_WAR_NO_SAVE, lang, &n);
+        const nox_u8 *keys = txt_word(AW_SAY_GO, lang, &nk);
+        ui_page(s, n, keys, nk, ST_TITLE);
+    }
+}
+
+static struct ui_row title_rows[6];
+static int war_known;                    /* the save places have been read at least once (title_war) */
+static int war_found;                    /* a save place opens a war, by that read */
+static unsigned long war_read_at;        /* dk_war_writes() at that read: a war saved since means the places are read again */
+
+/* The title's check of the save places for Continue (ui_menu_after: the rows are on the screen, Continue grey, while it
+   reads). Enables Continue when a war is saved; returns 1 when the row changed, so the menu draws it again. */
+static int title_war(void)
+{
+    int found = any_war();
+    int changed = title_rows[5].ok != found;
+    title_rows[5].ok = found;
+    war_found = found;
+    war_known = 1;
+    war_read_at = dk_war_writes();
+    return changed;
+}
+
 static void title_menu(void)
 {
-    struct ui_row rows[6];
+    struct ui_row *rows = title_rows;
     struct txt_arg volume;
     int at = 0, r, before_lang = lang, before_sound = sfx_volume();
 
     for (;;) {
-        int next = next_mission();
+        int next = next_mission(), check;
         menu_screen();
         sfx_tune("title");
+        /* Continue needs a won mission or a saved war. With no mission open, the save places are read once, after the rows are
+           drawn (Continue grey until then), and read again only after a war was saved since (dk_war_writes). */
+        check = next < 0 && (!war_known || war_read_at != dk_war_writes());
         row_word(&rows[0], AW_M_CAMPAIGN, 1);
         row_word(&rows[1], AW_M_FREE, 1);
         row_word(&rows[2], AW_M_HOWTO, 1);
@@ -518,9 +643,9 @@ static void title_menu(void)
         volume.sn = 0;
         rows[4].n = txt_format(text[4], sizeof text[4], rows[4].s, rows[4].n, &volume, 1);
         rows[4].s = text[4];
-        row_word(&rows[5], AW_M_CONTINUE, next >= 0);
+        row_word(&rows[5], AW_M_CONTINUE, next >= 0 || (!check && war_found));     /* grey when neither a won mission nor a saved war is open */
         told[TELL_LANG] = (nox_u16)lang;
-        r = ui_menu(rows, 6, &at, ROW_Y, ST_TITLE);
+        r = ui_menu_after(rows, 6, &at, ROW_Y, ST_TITLE, check ? title_war : 0);
         if (at == 4 && (r == UI_CHOSEN || r == UI_LEFT || r == UI_RIGHT)) {
             int change = r == UI_LEFT ? -1 : 1;
             sfx_set_volume((sfx_volume() + change + 9) % 9);
@@ -540,8 +665,8 @@ static void title_menu(void)
                 free_menu();
             else if (at == 2)
                 how_to();
-            else if (at == 5 && next >= 0)
-                play_from(next / SAVE_MISSIONS, next % SAVE_MISSIONS);
+            else if (at == 5)
+                continue_game(next);
         }
     }
 }

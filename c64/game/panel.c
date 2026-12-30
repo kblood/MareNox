@@ -90,8 +90,8 @@ void panel_fresh(void)
     was_line = was_two = NO_TEXT - 1;
     was_n1 = was_n2 = was_sand = was_he = 0xFFFE;
     was_made = was_used = 0xFF;
-    say_text(0, 8, 4, 7, T_SAND);
-    say_text(0, 18, 3, 7, T_HELIUM);
+    say_text(0, 7, 4, 7, T_SAND);           /* one blank cell between the figures and the next label: 11, 16, 20, 25 */
+    say_text(0, 17, 3, 7, T_HELIUM);
     say_text(0, 26, 5, 7, T_POWER);
 }
 
@@ -227,11 +227,11 @@ void panel_words(void)
     u8 i, r, c;
     if (g_sand[ME] != was_sand) {
         was_sand = g_sand[ME];
-        say_number(0, 13, 4, 1, was_sand);
+        say_number(0, 12, 4, 1, was_sand);
     }
     if (g_he4[ME] != was_he) {
         was_he = g_he4[ME];
-        say_number(0, 22, 3, 1, was_he >> 2);
+        say_number(0, 21, 4, 1, was_he >> 2);       /* four figures (21 to 24): up to 9999; the blank at 25 sets them off from Power at 26 */
     }
     if (g_made[ME] != was_made || g_used[ME] != was_used) {
         was_made = g_made[ME];

@@ -3,6 +3,127 @@
 The changelog is for players. Each release has its own section, named by its version (the release workflow takes the
 section as the notes of the GitHub release). See [docs/RELEASE.md](docs/RELEASE.md).
 
+## 0.2.0
+
+The changes from the state that the 0.1.0 section below describes.
+
+### Saves
+- **Amiga war saves.** In a free war or a campaign mission, Esc and then Save writes the war to one of two places on
+  the game disk, which must not be write-protected. Continue on the title lists the saved places. After a restart a
+  resumed war has its camera, speed, pause state and calm or battle music; the tune starts again from its beginning.
+  Selection and control groups are not saved.
+- **Amiga: a save the disk refuses** says so, and offers Try again or Go on without saving. A place whose old copy
+  cannot be read is not written over until you choose Try again.
+- **Amiga: "Could not save your progress" with nothing wrong** is mended. The game's clock was now and then read wrong,
+  and the save gave up before the disk had answered. 0.1.0 has the fault: there, choose Try again.
+- **Windows, Linux and DOS: the game time in a save** no longer wraps after about 109 minutes; a two-hour war showed
+  the wrong time. Saves in the old format are refused.
+- **Windows, Linux and DOS: a war that ends while its words are up** is kept when the window is closed. A won campaign
+  mission counts as won.
+- **Windows, Linux and DOS: a cut or damaged data file** (MARENOX.DAT) is refused with a message, not started with
+  parts of it missing.
+- **DOS: the message for a missing or damaged data file** is shown in text mode and waits for a key. It was wiped from
+  the screen at once.
+- **Web: Continue** lists every save the browser holds, the newest first. Save and File are off once a war is over, and
+  a save the browser refuses is said in the bar. The language is kept between visits, and a war between one side and
+  itself is refused.
+- **Web: the autosave is kept per tab.** Two open tabs no longer write over each other's war, a duplicated tab gets its
+  own id, and the bar says when another tab keeps its war. A war that has ended is dropped from the autosave.
+
+### Keys and screens
+- **The speed keys work on Windows, Linux and DOS.** + and - change the speed of the war, as do = and the keypad's +
+  and -. On Windows and Linux the keypad's digits are the digit keys.
+- **DOS: `-dk` gives the speed keys of a Danish keyboard.** Without it the keys are those of a US keyboard: on a Danish
+  one the + key slowed the war and the - key did nothing.
+- **Amiga: Ctrl with 1 to 9 makes a control group** from the chosen units; 1 to 9 calls it back.
+- **Amiga: the arrow keys move the war's map**, a tile a press, and on while a key is held. Up and Down scroll the
+  panel's list when the pointer is not on the map.
+- **Amiga: speed 2 and speed 4 run at two and four times the normal pace.** They ran at 2.5 and 5 times before.
+- **Amiga: the title's Continue is grey** only when no mission is open to continue and no saved war can be opened.
+- **Amiga: the save places are numbered 1 and 2** in the save box, and a choice of four or more kinds shows at most
+  three rows in the panel, with "+N" for the rest.
+- **Amiga: a machine with 1 MB of memory and no slow RAM** gets the message that it has no slow RAM. The old message
+  said the machine had 512 KB only, which was false for it.
+- **Web: while the How to play pages cover the war, its keys wait**, and Esc does not clear a choice or a placement
+  before the pages close. The minimap centres on the right place on small screens, and the pictures stay sharp at
+  zoom 2 and 3.
+- **PC: a press in the black border or on the full-screen bars is ignored**, and the placement frame is drawn once.
+- **PC: a burning glass or a driver that will not fire** says why: the glass is in the night band, or the driver has
+  sand under it. It used to say "Still charging" every time.
+- **PC: the Made and Lost counts are right** when a new unit takes the number of one that died in the same tick. The
+  new unit no longer takes over the old unit's selection or control groups.
+- **DOS: the mouse pointer and its range are given back** when the program ends.
+
+### Refusals and endings
+- **A war that ends with both sides' last buildings lost in the same tick is a draw.** Each version words it on its
+  end page: "Draw" on Windows, Linux, Amiga and web, "DRAW: nobody holds it." on the C64.
+- **C64: a refusal says why.** Too little He3 says so; a full unit queue says "Queue busy"; a shortage of sand is named
+  only when sand is the cause.
+- **C64: the He3 figure has four digits**, so 1250 is no longer shown as 125.
+- **C64: a free war has no clock words**, and its missions' briefings are not restored from a save.
+
+### The computer players
+- **The computer levels pay and wait differently.** Easy pays 2 eighths of the sand a load brings home (was 3), its
+  Remnant diggers dig slower (26 ticks a grain, was 21), and its first wave waits 6.8 minutes (was 6). Normal's Mandate
+  sand pays 6 eighths (was 8), its Remnant diggers dig faster (8 ticks a grain, was 11), and its first wave waits 3.2
+  minutes (was 4). Hard's Quorum sand pays 8 eighths (was 7), and its Remnant diggers dig at normal's pace (was slower).
+- **The computer's shaft and mast aims** go to your main building only after it has been seen. Before that they aim at
+  the middle of the map; they used to aim at a place that mirrored its own base.
+- **The computer's riders** lay their mine only when a mine is really laid.
+- **The computer's tactics** follow its side. Quorum keeps its waves together and sends relays behind them. Mandate uses
+  rested hoppers to carry nearby troopers, and its troopers clear boulders on the march. Remnant uses forward shafts,
+  moles, mines and whispers. Normal and Hard send reserves to help collectors under fire. Hard attacks sooner and
+  favours visible, damaged buildings. At every level a big weapon waits for an enemy building to come into sight.
+- **The computer's home** is its first building that stands, not the first place of its list, which may be empty.
+
+### Rules
+- **A mine laid on sand or dark ground** no longer makes that ground buildable again.
+- **A landed hopper's rest counts down while it fights**, as well as while it stands or walks.
+- **Riders die with the mole or hopper they ride** when it leaves the map.
+- **A whisper that finds its side full** takes no machine and pays nothing; before, the load was paid and the machine
+  lost.
+- **Power short: the pads, the sand scraping and the big weapons keep working** at half pace. Before, they stopped while
+  a side used more power than it made.
+- **A spark pack that does not fit** comes out as the room allows; the rest waits in the queue, its price already paid. Before, the units that did not fit were dropped and their sand lost.
+- **A side with every unit number in use** is refused an order for a unit before anything is paid. Before, the sand was taken and the unit never came.
+- **A mole or hopper under the ground with no room near its goal** waits there. Before, it walked to the corner of the map.
+- **Motes whose hive is gone** deliver to the nearest hive of their side, else to their core. Before, they went to the first hive in the list. Haulers now also take the nearest refinery.
+- **A power use above 255** still counts as a shortage. Before, the count wrapped around, so a side with many big users could look as if it had power to spare.
+- **The Deep Hammer's west and north lines** stop at the shaft when a shaft stands within 8 tiles of the map edge. Before, the strike also reached the houses on the far side of the shaft.
+
+### Missions
+- **Mandate 1**: the win also needs 100 helium banked. The task names the refinery field and all three targets.
+- **Mandate 2**: the troopers no longer walk to the motes at the start.
+- **Mandate 6**: one mender, not two, and the units gather at a rally place.
+- **Quorum 1**: the clock is 448 seconds (was 800). The hauler stops where the motes can see it, and the shadow words
+  come at 390 seconds.
+- **Quorum 2**: after the barracks falls, three more troopers come at 840 seconds and two at 900 seconds.
+- **Quorum 5**: the glass charges only with power and sun, and no line says it is charged at 180 seconds.
+- **Quorum 6**: the start words say where the army stands (ten tiles south of Core A) and where power comes from
+  (petals, by day).
+- **Remnant 1**: half of each south wave comes by the behind road, and the task names the yard and the ox the bank can
+  buy. **Remnant 5**: two troopers come to the ramp at 180 seconds. **Remnant 6**: the warning about the bulwarks comes
+  at 240 seconds, not 280.
+- **The task and the words of the missions** name the places, units and goals that the game checks, and promise no
+  guns that a mission does not have. Quorum 3's exit is named, and Remnant 4 needs two of its three field shafts.
+
+### Words and the Danish text
+- **One name per thing** on Windows, Linux, the web and the C64: "Free war" (Danish: Fri krig) on the title menu, "Time
+  left" on the goal line, "Middel" for the middle level, "Begynd" to start, and "Group n stored" when a group is kept.
+- **The Danish text has had a second reading** on the game's texts and the main pages: Kvorum, Mandatet and De
+  Efterladte as the names of the sides, opgave for a mission, tik for a tick, and plainer sentences.
+- **Descriptions of the pad and the hopper** say what the core does.
+
+### Sound
+- **The web: a tune of the same family after a fade to silence is heard.** The end music after a win or a loss plays.
+- **The web: a key that moves a story scene on plays the sounds it passes.**
+- **The web: the story's radio, door, hum, rumble, beep and blip sounds play.** They were silent.
+- **PC: the story's tunes and sounds are set without a race** with the sound thread.
+
+### Documents
+- **The public site** has the play page, the story and the docs for each version, in English and Danish, with the
+  pictures of the game.
+
 ## 0.1.0
 
 Mare Nox is a small real-time strategy game about a war for the Moon. You look down on the Moon's ground, build a base

@@ -32,10 +32,15 @@ extern void (*nox_floppy_poll)(void);
 /* Reads track t (cylinder t / 2, head t % 2) into out (NOX_TRACK_BYTES). Returns 0 when all eleven sectors are good. */
 int nox_floppy_track(unsigned long track, unsigned char *out);
 
-/* Read the reserved save track, keeping any individual sectors that passed the MFM checks. */
-int nox_floppy_save_read(unsigned char *out, unsigned char *got);
+/* Read a save or marker track, re-establishing the head position if the disk changed. */
+int nox_floppy_save_read(unsigned long track, unsigned char *out, unsigned char *got);
 
 /* Write one revolution of the save track. The second origin reaches the second copy first. */
 int nox_floppy_save_write(const unsigned char *data, int second);
+
+/* After the marker track has identified the disk, these calls refuse a disk change.
+   Reads retain the sectors that passed MFM checks, including on a damaged track. */
+int nox_floppy_war_read(unsigned long track, unsigned char *out, unsigned char *got);
+int nox_floppy_war_write(unsigned long track, const unsigned char *data);
 
 #endif
