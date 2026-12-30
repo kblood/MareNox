@@ -2,6 +2,7 @@
 """Journals of a war (net/net.h, "the journal"): reads and writes them, and records the wars in core/test/wars/.
 
   python tools/war_file.py show FILE                 the records of a journal, one per line
+  python tools/war_file.py long [NAME ...]           two wars of 60 minutes with a person's rate of orders from both slots, made and played (BUILT/long)
   python tools/war_file.py record [NAME ...]         builds core/test/wars/rec.c, plays the recorded wars and writes
                                                      core/test/wars/NAME.war and NAME.sums (the checksums every 10 steps, as play prints them)
 
@@ -20,6 +21,7 @@ import re
 import struct
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -69,6 +71,14 @@ MISSION_SPECS = [
     ("msn-remnant-3", 14, 1, 1, 7, 2, 1, 20000),
 ]
 NET_WAR_MISSION_ALONE = 4                 # net/net.h: a mission with one seat (the war byte of the start)
+
+# The long wars (tools/war_file.py long): two wars of 60 minutes (36 000 steps) with a made-up person's rate of orders from both slots
+# (core/test/wars/rate.c). Not kept in the repository: made in CI, played natively (-O0, -O2) and as WebAssembly, and compared with the
+# recorder's own checksums. name, map, side of slot 0, side of slot 1, seed, steps.
+LONG_SPECS = [
+    ("long-open", 0, 0, 1, 21, 36000),
+    ("long-strait", 2, 1, 2, 22, 36000),
+]
 
 
 def rules_print():
@@ -234,6 +244,66 @@ def build_person():
     return exe
 
 
+def build_rate():
+    """core/test/wars/rate.c: the long wars' recorder (a person's rate of orders from both slots)"""
+    BUILT.mkdir(parents=True, exist_ok=True)
+    exe = BUILT / ("rate.exe" if os.name == "nt" else "rate")
+    src = [WARS / "rate.c", WARS / "war.c"]
+    subprocess.run([CLANG, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-O2", *war_flags(),
+                    *map(str, src + core_sources()), "-o", str(exe)], check=True)
+    return exe
+
+
+def long_wars(names):
+    """the long wars: recorded, played as in record() (natively at -O0 and -O2 and as WebAssembly), and the time of each play is printed.
+    The journals and their sums are made in BUILT/long, not in the repository."""
+    rate = build_rate()
+    play0 = build_play("-O0")
+    play2 = build_play("-O2")
+    wasm = build_wasm() if WASM_CLANG and NODE else None
+    fingerprint = rules_print()
+    out = BUILT / "long"
+    out.mkdir(parents=True, exist_ok=True)
+    ok = True
+    for name, map_no, side0, side1, seed, steps in LONG_SPECS:
+        if names and name not in names:
+            continue
+        front = (seed * 7) % 44
+        t0 = time.perf_counter()
+        r = subprocess.run([str(rate), str(map_no), str(side0), str(side1), str(seed), str(front), str(steps)],
+                           capture_output=True, text=True)
+        t_rec = time.perf_counter() - t0
+        if r.returncode:
+            raise SystemExit("%s: the recorder failed: %s" % (name, r.stderr))
+        orders, sums, refused, end = link_lines(r.stderr.splitlines())
+        if refused or end is None:
+            raise SystemExit("%s: %d orders refused, or no end: no journal is made" % (name, len(refused)))
+        start = start_bytes(seed, front, map_no, side0, side1)
+        bundles = orders_to_bundles(orders)
+        war = out / f"{name}.war"
+        war.write_bytes(write_journal(start, bundles, end[0], sums, fingerprint))
+        (out / f"{name}.sums").write_text(r.stdout, encoding="ascii")
+        per_slot = [sum(1 for o in orders if o[1] == k) for k in (0, 1)]
+        if end[0] != steps or not all(per_slot):
+            raise SystemExit("%s: the war must run %d steps with orders from both slots (it ran %d, orders %s)" % (
+                name, steps, end[0], per_slot))
+        print("%-12s recorded in %.2f s: %d steps, winner %d, orders %d (slot 0: %d, slot 1: %d), sums32 %d, journal %d bytes" % (
+            name, t_rec, end[0], end[1], len(orders), per_slot[0], per_slot[1], len(sums), war.stat().st_size))
+        same = True
+        for label, exe in (("-O0", play0), ("-O2", play2)):
+            t0 = time.perf_counter()
+            text = run_lines([str(exe), str(war)]).decode("ascii").replace("\r\n", "\n")
+            print("    play %s: %.2f s, same as the recorder: %s" % (label, time.perf_counter() - t0, "yes" if text == r.stdout else "NO"))
+            same = same and text == r.stdout
+        if wasm:
+            t0 = time.perf_counter()
+            js = run_lines([NODE, str(WARS / "play.js"), str(wasm), str(war)]).decode("ascii")
+            print("    play WebAssembly: %.2f s, same as the recorder: %s" % (time.perf_counter() - t0, "yes" if js == r.stdout else "NO"))
+            same = same and js == r.stdout
+        ok = ok and same
+    return 0 if ok else 1
+
+
 def build_rec():
     BUILT.mkdir(parents=True, exist_ok=True)
     exe = BUILT / ("rec.exe" if os.name == "nt" else "rec")
@@ -365,11 +435,15 @@ def main(argv):
     s.add_argument("file")
     r = sub.add_parser("record")
     r.add_argument("names", nargs="*")
+    lg = sub.add_parser("long")
+    lg.add_argument("names", nargs="*")
     a = ap.parse_args(argv)
     if a.cmd == "show":
         show(a.file)
     elif a.cmd == "record":
         return record(a.names)
+    elif a.cmd == "long":
+        return long_wars(a.names)
     return 0
 
 

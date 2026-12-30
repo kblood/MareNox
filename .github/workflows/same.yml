@@ -3,6 +3,7 @@
 #             under node, and as 32-bit (gcc -m32). Every one must give the checksums the recorder wrote (*.sums); the files must be
 #             the ones the tool makes today (a changed file fails the check). Their sums are 32-bit too (checked in the player).
 #             The recorded missions (msn-*.war: a made-up person plays one of each side to its end) are in the same checks.
+#             Two wars of 60 minutes with a made-up person's rate of orders from both slots are made again each run (tools/war_file.py long).
 #   compare   the release (v0.2.0, on this tree's map open) and this tree play all the scripts of pc/test/play.py and their dumps are
 #             compared tick by tick (tools/same_war.py). The programs are built once (job build) and handed on to the shards.
 #             Every push and pull request: all scripts, in 14 shards of about 7 (each a few tens of seconds on the runner, run 52739166731).
@@ -74,6 +75,9 @@ jobs:
 
       - name: The recorded files are the ones the tool makes today
         run: git diff --exit-code -- core/test/wars
+
+      - name: Two wars of 60 minutes with a person's rate of orders from both slots (made, played natively and as WebAssembly; about 6 s)
+        run: python3 tools/war_file.py long
 
       - name: "32 bits (gcc -m32, -O2): the same sums as the recorder"
         run: |
