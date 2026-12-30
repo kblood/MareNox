@@ -599,32 +599,44 @@ HOT void sp_image(int x, int y, int wb, int h, const nox_u8 *mask, const nox_u8 
 /* The face's new frame over the old one, with no background put back first: the old way drew the face plane by plane on the
    screen in sight after the background, so a face was half gone for a while (on the A500). Only for an opaque image (no mask)
    that is the last overlay drawn, at the same place and size: the ground under it is still the one saved. Row by row, all
-   four planes of a row together (and plane 4 cleared, as sp_image does), so a row is old or new for a moment only, and the
-   copy starts when the beam is at the top: it stays ahead of the beam. Takes no memory: the frame is read where it lies.
+   four planes of a row together (and plane 4 cleared, as sp_image does), so a row is old or new for a moment only. The copy
+   starts at the top of the frame, but on the 68000 a row takes about three lines, so near the bottom of a face the beam can
+   overtake the copy: those rows then show the old frame for one frame. The face is never missing from the screen. Takes no
+   memory: the frame is read where it lies.
    0 and nothing drawn when that does not hold (the caller then draws the full way). */
 HOT int sp_face_swap(int x, int y, int wb, int h, const nox_u8 *planes)
 {
     struct ov *o;
-    int r, p, k, nw = wb >> 1, x0 = x >> 4;
-    nox_u16 *dst[SCR_PLANES];
-    const nox_u16 *src[4];
+    int r, k, nw = wb >> 1, x0 = x >> 4;
+    /* the screen's planes are one array: plane p starts PLANE_WORDS after plane 0; the frame's planes are wb * h bytes apart */
+    const unsigned long plane_words = (unsigned long)SCR_ROW_WORDS * SCR_H;
+    const unsigned long frame_words = (unsigned long)wb * h / 2;
+    nox_u16 *d;
+    const nox_u16 *s0, *s1, *s2, *s3;
     if (!planes || n_ovs < 1 || (x & 15) || (wb & 1) || x < 0 || y < 0 || y + h > SP_PH || x + 8 * wb > SCR_W || n_star_under)
         return 0;
     o = &ovs[n_ovs - 1];
     if (o->x != x0 || o->y != y || o->h != h || o->nw != nw)
         return 0;
+    /* the loop is written out with the pointers in registers: a generic loop over the planes costs about four times as much
+       on the 68000, and the copy must stay ahead of the beam */
     for (r = 0; r < h; r++) {
-        for (p = 0; p < SCR_PLANES; p++)
-            dst[p] = (nox_u16 *)scr_bits[p] + (y + r) * ROW_WORDS + x0;
-        for (p = 0; p < 4; p++)
-            src[p] = (const nox_u16 *)(planes + p * wb * h + r * wb);
+        d = (nox_u16 *)scr_bits + (y + r) * ROW_WORDS + x0;
+        s0 = (const nox_u16 *)(planes + r * wb);
+        s1 = s0 + frame_words;
+        s2 = s1 + frame_words;
+        s3 = s2 + frame_words;
         for (k = 0; k < nw; k++) {
-            for (p = 0; p < 4; p++) {
-                dst[p][k] = src[p][k];
-                SP_WRITTEN(dst[p] + k);
-            }
-            dst[4][k] = 0;
-            SP_WRITTEN(dst[4] + k);
+            d[k] = s0[k];
+            SP_WRITTEN(d + k);
+            d[k + plane_words] = s1[k];
+            SP_WRITTEN(d + k + plane_words);
+            d[k + 2 * plane_words] = s2[k];
+            SP_WRITTEN(d + k + 2 * plane_words);
+            d[k + 3 * plane_words] = s3[k];
+            SP_WRITTEN(d + k + 3 * plane_words);
+            d[k + 4 * plane_words] = 0;
+            SP_WRITTEN(d + k + 4 * plane_words);
         }
     }
     return 1;

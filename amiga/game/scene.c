@@ -815,7 +815,7 @@ static void draw(void)
         list_face(&s, R.T, f.dx, f.dy);
     twinkles = s.stars && s.stars[1] > 0;
     MARK(0);
-    /* a face's new frame alone is copied in place, first thing: the beam is at the top here (ui_frame waited for it) */
+    /* a face's new frame alone is copied in place; the copy starts with the beam near the top (ui_frame waited for it) */
     if (twinkles || stars_on || (!items_same() && !face_copy(&v)) || !sp_same(&v)) {
         sp_ov_restore();
         sp_show(&v);
