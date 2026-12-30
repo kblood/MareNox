@@ -93,6 +93,14 @@ async function openPlayer(browser, who, { lang, phone, url, seed }) {
   const context = await browser.newContext(phone
     ? { viewport: PHONE, deviceScaleFactor: 1, isMobile: true, hasTouch: true }
     : { viewport: DESK, deviceScaleFactor: 1 });
+  // a trace of the page's address and history calls (diagnostic only: what the page did with its #room= link)
+  await context.addInitScript(() => {
+    window.__trace = ['start ' + location.href];
+    const rs = history.replaceState.bind(history);
+    history.replaceState = (...args) => { window.__trace.push('replaceState ' + String(args[2])); return rs(...args); };
+    window.addEventListener('hashchange', () => window.__trace.push('hashchange ' + location.hash));
+    window.addEventListener('load', () => window.__trace.push('load ' + location.hash));
+  });
   const page = await context.newPage();
   const p = { who, lang, phone: !!phone, context, page, errors: [], seed, picks: picks(seed, 4000), i: 0, wire: { out: 0, inn: 0 } };
   await countWire(p);
@@ -184,6 +192,7 @@ async function makeRoom(host, guest, { shared = false } = {}) {
     }).catch((e) => ({ error: String(e) }));
     say('guest at the link: ' + JSON.stringify(shown));
     say('guest console: ' + JSON.stringify(guest.log.slice(-25)));
+    say('guest trace: ' + JSON.stringify(await guest.page.evaluate(() => window.__trace || 'none').catch((e) => String(e).slice(0, 80))));
     await press(guest, 'menu.together');
     await press(guest, 'room.join');
     await guest.page.locator('.room-code-in').first().fill(code);
