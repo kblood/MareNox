@@ -936,6 +936,17 @@ static void on_journal(struct net *n, const nox_u8 *b, nox_u16 len, net_u32 now)
             }
             finish_journal(n, now);
             break;                          /* the progress is the last record before the end */
+        } else if (t == NET_REC_CLOSED) {
+            /* the relay closed a seat while we were away: from its step on, every bundle of it is empty */
+            nox_u8 x;
+            if ((nox_u16)(len - at) < 6 || !n->more[MORE_STARTED]) break;
+            x = b[at + 1];
+            if (x > 1 || x == n->me) break;
+            n->seat[x].closed = 1;
+            n->seat[x].last_step = get32(b + at + 2);
+            at = (nox_u16)(at + 6);
+            tell(n, NET_NEWS_CLOSED, x, 0);   /* the program may now order the computer for the slot */
+            catch_up(n);
         } else if (t == NET_REC_END) {
             finish_journal(n, now);
             break;
