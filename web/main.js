@@ -549,6 +549,8 @@ function startBattle({ a, b, map, seed, watch = false, ticks = null, mission = n
     if (refused) { showMenu(); return; }     // the same side in both rows: no war starts, the menu is shown
     core.level(1, level);          // the computer (slot 1) at its level; the start sets normal
   }
+  // the war goes through net/ (docs/MULTIPLAYER.md): alone, one seat with lead 0; it starts from the state the core has now
+  core.netAlone(0, core.front());
   const view = createView(canvas, core, { me: 0, images });
   const ui = createUI({
     root, canvas, core, view, sound, lang, me: 0, picture: pictureOf,
@@ -632,6 +634,7 @@ function showTask() {
 function setSpeed(s) {
   if (!battle) return;
   battle.speed = s;
+  battle.ui.order({ code: 9, what: s });        // the speed is an order too: net/ carries it out at its step
   battle.speedBtns.forEach((x, i) => x.classList.toggle('on', SPEEDS[i] === s));
 }
 
@@ -670,17 +673,19 @@ function scoreMusic(evs) {
 // one core tick, with the view and the hand told; the end of the war is noticed here
 function doTicks(n) {
   for (let i = 0; i < n && !battle.over; i++) {
-    core.tick();
-    const evs = core.events();
+    // one step of the war: its orders are carried out, then its tick, unless the war is paused (then no tick, and no events)
+    if (core.netStep(Math.round(performance.now())) !== 1) break;
+    const paused = core.netPaused();
+    const evs = paused ? [] : core.events();
     battle.view.events(evs);
     for (const ev of evs) if (ev.what === EV.BORN && ev.a < core.UPS) battle.made++;   // our units that came out
-    if (battle.words) {
+    if (battle.words && !paused) {
       // the timetable's words, one at a time on the map
       for (const ev of evs) if (ev.what === EV.SAY) battle.words.push(missionWords(ev.a));
       battle.words.tick(1);
       if (battle.taskLeft > 0 && --battle.taskLeft === 0) battle.taskEl.classList.add('off');
     }
-    battle.ui.tick();
+    battle.ui.tick();                   // the answers to the orders of this step come now, paused or not
     scoreMusic(evs);
     const w = core.winner();
     if (w !== null) endBattle(w);
@@ -763,7 +768,8 @@ function endBattle(winner) {
 // one frame: the ticks it owes (web/pace.mjs: none while paused or over, at most a quarter second after a hidden tab)
 function frame(now) {
   if (!battle || !battle.running) return;
-  const step = paceFrame({ acc: battle.acc, last: battle.last, now, speed: battle.speed, paused: battle.ui.paused || battle.over });
+  // a pause does not stop the steps (the orders of a pause are carried out at once); the war's tick is left out by net/
+  const step = paceFrame({ acc: battle.acc, last: battle.last, now, speed: battle.speed, paused: battle.over });
   battle.acc = step.acc;
   battle.last = step.last;
   doTicks(step.ticks);

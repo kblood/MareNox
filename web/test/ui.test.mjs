@@ -144,6 +144,22 @@ function fakeCore() {
   c.hit = (u, t) => { c.calls.push(['hit', u, t]); };
   c.field = (b, x, y) => { c.calls.push(['field', b, x, y]); };
   c.fire = (b, x, y) => { c.calls.push(['fire', b, x, y]); return true; };
+  // the orders go one way out (core.netOrder): recorded as the calls above, and answered at the next netEvents (the page's ui.tick)
+  c.answers = [];
+  c.netOrder = (o) => {
+    const k = [];
+    for (let u = 0; u < 40; u++) if ((o.mask || [])[u >> 3] & (1 << (u & 7))) k.push(u);
+    if (o.code <= 2) for (const u of k) c.calls.push(['order', u, o.code, o.x || 0, o.y || 0]);
+    else if (o.code === 3) for (const u of k) c.calls.push(['hit', u, o.what]);
+    else if (o.code === 4) c.answers.push(c.build(o.kind, o.x, o.y));
+    else if (o.code === 5) c.answers.push(c.make(o.what, o.made) ? 0 : 255);
+    else if (o.code === 6) c.field(o.what, o.x, o.y);
+    else if (o.code === 7) c.answers.push(c.fire(o.what, o.x, o.y) ? 0 : 255);
+    return true;
+  };
+  c.netEvents = () => c.answers.splice(0).map((a) => ({ type: 1, answer: a === null || a === undefined ? 255 : a }));
+  c.netStep = () => 1;
+  c.netPaused = () => false;
   c.putUnit = (slot, kind, x, y) => {
     const u = slot * 40 + [...c.u_kind.slice(slot * 40, slot * 40 + 40)].indexOf(NO);
     c.u_kind[u] = kind; c.u_x[u] = x; c.u_y[u] = y; c.u_hp[u] = ROSTER.units[kind].hp;
@@ -975,9 +991,16 @@ function openPair(c, x0, y0) {
   return null;
 }
 
+// the war's step as the page runs it (web/main.js doTicks): the orders of the step, then the tick; the page's answers after it
+function step(c, env) {
+  c.netStep(0);
+  env.ui.tick();
+}
+
 test('real core: the squares are canBuild, and a click builds and pays', async () => {
   const c = await loadCore();
   c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
   itemsWith(env.panel, 'Hive')[0].dispatch('click');
   env.overlay.getContext().log.length = 0;
@@ -994,6 +1017,7 @@ test('real core: the squares are canBuild, and a click builds and pays', async (
   for (let y = 1; y <= 15 && !spot; y++) for (let x = 1; x <= 20 && !spot; x++) if (c.canBuild(BK('hive'), x, y)) spot = [x, y];
   const before = c.g_sand[0];
   press(env, spot[0], spot[1]);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.equal(c.g_sand[0], before - 150, 'the hive is paid for');
   let found = false;
   for (let b = 0; b < c.BPS; b++) if (c.b_x[b] === spot[0] && c.b_y[b] === spot[1] && c.b_kind[b] === BK('hive')) found = true;
@@ -1003,47 +1027,63 @@ test('real core: the squares are canBuild, and a click builds and pays', async (
 test('real core: a click orders a unit, the attack button makes it an attack-move', async () => {
   const c = await loadCore();
   c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
   const [x, y] = openTile(c, 8, 8);
   const u = c.putUnit(UK('spark'), x, y);
   assert.notEqual(u, NONE);
   press(env, x, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.ok(env.ui.selected.has(u));
   press(env, x + 2, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.equal(c.u_mode[u], ORDER.MOVE);
   byClass(env.panel, 'mn-attack').dispatch('click');
   press(env, x + 3, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.equal(c.u_mode[u], ORDER.ATTACK);
 });
 
 test('real core: a click on a visible enemy sets its target', async () => {
   const c = await loadCore();
   c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
   const [x, y] = openTile(c, 8, 8);
   const u = c.putUnit(UK('spark'), x, y);
   const e = c.putUnit(UK('trooper'), x + 2, y);
-  c.tick();
+  c.netStep(0);
   env.ui.tick();
   press(env, x, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   press(env, x + 2, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.equal(c.u_mode[u], ORDER.ATTACK, 'the click was an attack and not a walk to the tile');
-  for (let i = 0; i < 20 && c.u_tgt[u] !== e; i++) c.tick();      // the aim is taken at the unit's next deed
+  for (let i = 0; i < 20 && c.u_tgt[u] !== e; i++) c.netStep(0);      // the aim is taken at the unit's next deed
   assert.equal(c.u_tgt[u], e, 'target is the enemy');
 });
 
 test('real core: an enemy in sight can be clicked in every tick, also where the fog says 3 (looked at a moment ago)', async () => {
   const c = await loadCore();
   c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
   const hits = [];
-  c.hit = (u, code) => hits.push(code);            // only heard, so nobody shoots the enemy away
+  // only heard, so nobody shoots the enemy away: the hit is taken and answered as the engine answers, but not carried out
+  const net = c.netOrder, netEv = c.netEvents, heard = [];
+  c.netOrder = (o) => {
+    if (o.code !== 3) return net(o);
+    hits.push(o.what);
+    heard.push({ type: 1, answer: 0, code: 3 });
+    return true;
+  };
+  c.netEvents = () => [...heard.splice(0), ...netEv()];
   const [x, y] = openPair(c, 8, 8);
   const u = c.putUnit(UK('spark'), x, y);
   const e = c.putUnit(UK('trooper'), x + 2, y);
   const values = new Set();
   for (let i = 0; i < 40; i++) {
-    c.tick();
+    c.netStep(0);
     env.ui.tick();
     if (c.u_kind[u] === NONE || c.u_kind[e] === NONE) break;
     const f = c.fog(0, c.u_x[e], c.u_y[e]);
@@ -1052,6 +1092,7 @@ test('real core: an enemy in sight can be clicked in every tick, also where the 
     hits.length = 0;
     env.setNow(2000 + 1000 * i);                   // not a double click
     press(env, c.u_x[e], c.u_y[e]);
+    step(c, env);     // the war's step: the order is carried out, the answer comes
     assert.equal(hits.length, f >= 2 ? 1 : 0, 'tick ' + i + ', fog ' + f);
   }
   assert.ok(values.has(3) && values.has(2), 'both kinds of seen-now came by: ' + [...values]);
@@ -1060,17 +1101,21 @@ test('real core: an enemy in sight can be clicked in every tick, also where the 
 test('real core: a hive makes a mote for its pack and takes a field', async () => {
   const c = await loadCore();
   c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
   const [x, y] = openTile(c, 6, 6);
   const b = c.putBuilding(BK('hive'), x, y);
   assert.notEqual(b, NONE);
   press(env, x, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.equal(env.ui.building, b);
   const before = c.g_sand[0];
   itemsWith(env.panel, 'Mote')[0].dispatch('click');
+  step(c, env);     // the war's step: the order is carried out
   assert.equal(c.b_qn[b], 1);
   assert.equal(c.g_sand[0], before - 40);
   press(env, x + 4, y + 1);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.equal(c.b_fx[b], x + 4);
   assert.equal(c.b_fy[b], y + 1);
 });
@@ -1078,6 +1123,7 @@ test('real core: a hive makes a mote for its pack and takes a field', async () =
 test('real core: a few hundred ticks with frames and clicks, no error', async () => {
   const c = await loadCore();
   c.trial({ a: 0, b: 1, map: 0, seed: 2 });
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
   const [x, y] = openTile(c, 8, 8);
   c.putUnit(UK('spark'), x, y);
@@ -1087,7 +1133,7 @@ test('real core: a few hundred ticks with frames and clicks, no error', async ()
     if (i % 5 === 0) press(env, rnd(30), rnd(30), rnd(3) === 2 ? 2 : 0);
     if (i % 11 === 0) env.win.dispatch('keydown', { key: String(1 + rnd(9)) });
     if (i % 13 === 0) env.canvas.dispatch('wheel', { deltaY: rnd(2) ? 1 : -1 });
-    c.tick();
+    c.netStep(0);
     env.ui.tick();
     env.ui.frame();
   }
@@ -1096,8 +1142,24 @@ test('real core: a few hundred ticks with frames and clicks, no error', async ()
 
 // ---- the rules of the new core, on the real core: the choice, orders, tunnels, mines, boulders, the hammer, the comeback ----
 // a spy on one of the core's functions: every call is recorded, the real one still runs
+// the orders go through netOrder now: a spy on one of them records each unit's call in the old form
+const ORDER_SPY = {
+  order: (o) => (o.code <= 2 ? unitsOf(o).map((u) => [u, o.code, o.x || 0, o.y || 0]) : []),
+  hit: (o) => (o.code === 3 ? unitsOf(o).map((u) => [u, o.what]) : []),
+  fire: (o) => (o.code === 7 ? [[o.what, o.x, o.y]] : []),
+};
+function unitsOf(o) {
+  const out = [];
+  for (let u = 0; u < 40; u++) if (o.mask[u >> 3] & (1 << (u & 7))) out.push(u);
+  return out;
+}
 const spy = (c, name) => {
   const calls = [];
+  if (ORDER_SPY[name]) {
+    const net = c.netOrder;
+    c.netOrder = (o) => { for (const a of ORDER_SPY[name](o)) calls.push(a); return net(o); };
+    return calls;
+  }
   const orig = c[name];
   c[name] = (...a) => { calls.push(a); return orig(...a); };
   return calls;
@@ -1124,19 +1186,22 @@ function boulderWithRoom(c) {
 test('real core: a mole under the ground is not chosen by a click or a box, and stays in its group', async () => {
   const c = await loadCore();
   c.trial({ a: 2, b: 1, map: 0, seed: 1 });   // we are the Remnant
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
   const [x, y] = openTile(c, 8, 8);
   const m = c.putUnit(UK('mole'), x, y);
   press(env, x, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.ok(env.ui.selected.has(m), 'on the surface a click chooses it');
   env.win.dispatch('keydown', { key: '1', ctrlKey: true });   // group 1 keeps it
   c.order(m, ORDER.MOVE, x + 3, y);
-  for (let i = 0; i < 200 && c.u_mode[m] !== 3; i++) { c.tick(); env.ui.tick(); }
+  for (let i = 0; i < 200 && c.u_mode[m] !== 3; i++) { c.netStep(0); env.ui.tick(); }
   assert.equal(c.u_mode[m], 3, 'the mole is under the ground');
   env.ui.frame();
   assert.equal(byClass(env.panel, 'mn-sel').textContent, '', 'the choice does not show it');
   env.win.dispatch('keydown', { key: 'Escape' });
   press(env, x, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.equal(env.ui.selected.size, 0, 'a click on its tile does not choose it');
   drag(env, [x - 1, y - 1], [x + 1, y + 1]);
   assert.equal(env.ui.selected.size, 0, 'a box does not choose it');
@@ -1148,22 +1213,26 @@ test('real core: a mole under the ground is not chosen by a click or a box, and 
 test('real core: a hopper in the air takes no order, but it can be chosen', async () => {
   const c = await loadCore();
   c.trial({ a: 1, b: 2, map: 0, seed: 1 });   // we are the Mandate: the hopper is ours
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
   const [x, y] = openTile(c, 8, 8);
   const h = c.putUnit(UK('hopper'), x, y);
   c.order(h, ORDER.MOVE, x + 8, y);
-  for (let i = 0; i < 300 && c.u_mode[h] !== 4; i++) { c.tick(); env.ui.tick(); }
+  for (let i = 0; i < 300 && c.u_mode[h] !== 4; i++) { c.netStep(0); env.ui.tick(); }
   assert.equal(c.u_mode[h], 4, 'the hopper took off');
   press(env, x, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.ok(env.ui.selected.has(h), 'it can be chosen');
   const orders = spy(c, 'order');
   press(env, x + 2, y + 3);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.equal(orders.length, 0, 'no order goes to a hopper in the air');
 });
 
 test('real core: an enemy hidden fighter cannot be clicked: no hit is sent to it', async () => {
   const c = await loadCore();
   c.trial({ a: 1, b: 2, map: 0, seed: 1 });   // Mandate ours, Remnant the enemy
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
   const [x, y] = openPair(c, 8, 8);
   const u = c.putUnit(UK('trooper'), x, y);
@@ -1176,10 +1245,13 @@ test('real core: an enemy hidden fighter cannot be clicked: no hit is sent to it
   c.u_dark = dark;
   const hits = spy(c, 'hit');
   press(env, x, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   press(env, x + 2, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.equal(hits.length, 0, 'hidden: no hit');
   dark[r] = 0;
   press(env, x + 2, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.equal(hits.length, 1, 'not hidden: the hit goes');
   assert.equal(hits[0][1], r);
 });
@@ -1187,25 +1259,33 @@ test('real core: an enemy hidden fighter cannot be clicked: no hit is sent to it
 test('real core: a rider lays a mine with the button and with M; two at most, and not twice on one tile', async () => {
   const c = await loadCore();
   c.trial({ a: 2, b: 1, map: 0, seed: 1 });
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
   const [x, y] = openTile(c, 8, 8);
   const r = c.putUnit(UK('rider'), x, y);
   press(env, x, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.ok(env.ui.selected.has(r));
   itemsWith(env.panel, 'Lay mine')[0].dispatch('click');
+  step(c, env);     // the war's step: the order is carried out
   assert.equal(c.u_load[r], 1, 'the first mine is laid by the button');
   assert.equal(c.m_ground[y * c.W + x] & 8, 8);
   env.win.dispatch('keydown', { key: 'm' });
+  step(c, env);     // the war's step: the order is carried out
   env.ui.frame();
   assert.ok(msgTexts(env).includes('a mine is here already'), msgTexts(env).join('|'));
   press(env, x + 1, y);
-  for (let i = 0; i < 100 && c.u_x[r] !== x + 1; i++) { c.tick(); env.ui.tick(); }
+  step(c, env);     // the war's step: the order is carried out, the answer comes
+  for (let i = 0; i < 100 && c.u_x[r] !== x + 1; i++) { c.netStep(0); env.ui.tick(); }
   assert.equal(c.u_x[r], x + 1);
   env.win.dispatch('keydown', { key: 'M' });
+  step(c, env);     // the war's step: the order is carried out
   assert.equal(c.u_load[r], 2, 'the second mine is laid with M');
-  for (let i = 0; i < 100 && c.u_x[r] !== x; i++) { c.tick(); env.ui.tick(); }
+  for (let i = 0; i < 100 && c.u_x[r] !== x; i++) { c.netStep(0); env.ui.tick(); }
   press(env, x, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   env.win.dispatch('keydown', { key: 'm' });
+  step(c, env);     // the war's step: the order is carried out
   assert.equal(c.u_load[r], 2, 'never more than two');
   env.ui.frame();
   assert.ok(msgTexts(env).includes('both mines are laid'), msgTexts(env).join('|'));
@@ -1214,6 +1294,7 @@ test('real core: a rider lays a mine with the button and with M; two at most, an
 test('real core: a click on our shaft sends the Remnant units through the tunnel; the shaft is not chosen', async () => {
   const c = await loadCore();
   c.trial({ a: 2, b: 1, map: 0, seed: 1 });   // our main building is a minehead, a shaft
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
   let mh = -1;
   for (let b = 0; b < c.BPS; b++) if (c.b_kind[b] === BK('minehead')) mh = b;
@@ -1221,12 +1302,14 @@ test('real core: a click on our shaft sends the Remnant units through the tunnel
   const [x, y] = openTile(c, 8, 8);
   const borer = c.putUnit(UK('borer'), x, y);
   press(env, x, y);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.ok(env.ui.selected.has(borer));
   const orders = spy(c, 'order');
   env.canvas.dispatch('mousemove', ev(...at(c.b_x[mh], c.b_y[mh])));
   env.ui.frame();
   assert.equal(hintText(env), 'Click to go through the tunnel');
   press(env, c.b_x[mh], c.b_y[mh]);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.deepEqual(orders.at(-1), [borer, ORDER.MOVE, c.b_x[mh], c.b_y[mh]], 'a move to the shaft tile');
   assert.equal(env.ui.building, null, 'the shaft is not chosen');
   assert.ok(env.ui.selected.has(borer), 'the unit stays chosen');
@@ -1235,6 +1318,7 @@ test('real core: a click on our shaft sends the Remnant units through the tunnel
 test('real core: troopers sent to a boulder attack it; the hint says so', async () => {
   const c = await loadCore();
   c.trial({ a: 1, b: 2, map: 6, seed: 1 });   // Mandate ours, map 6 with boulders
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
   const spot = boulderWithRoom(c);
   assert.ok(spot, 'a boulder with room beside it');
@@ -1242,26 +1326,30 @@ test('real core: troopers sent to a boulder attack it; the hint says so', async 
   const tr = c.putUnit(UK('trooper'), bx - 1, by);
   assert.ok(tr < c.UPS);
   press(env, bx - 1, by);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.ok(env.ui.selected.has(tr));
   const orders = spy(c, 'order');
   env.canvas.dispatch('mousemove', ev(...at(bx, by)));
   env.ui.frame();
   assert.equal(hintText(env), 'Click to break the boulder');
   press(env, bx, by);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.deepEqual(orders.at(-1), [tr, ORDER.ATTACK, bx, by], 'an attack on the boulder');
 });
 
 test('real core: the Deep Hammer is aimed where it reaches; a refused aim says why, in words', async () => {
   const c = await loadCore();
   c.trial({ a: 2, b: 1, map: 0, seed: 1 });   // we are the Remnant: our minehead is a shaft
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
   let mh = -1;
   for (let b = 0; b < c.BPS; b++) if (c.b_kind[b] === BK('minehead')) mh = b;
   const hb = c.putBuilding(BK('hammer'), 12, 12);
   assert.notEqual(hb, NONE);
-  for (let i = 0; i < 1300 && c.b_chg[hb] < 150; i++) c.tick();   // the hammer charges: one step each 8 ticks (work.c), 150 steps
+  for (let i = 0; i < 1300 && c.b_chg[hb] < 150; i++) c.netStep(0);   // the hammer charges: one step each 8 ticks (work.c), 150 steps
   assert.ok(c.b_chg[hb] >= 150, 'charged');
   press(env, 12, 12);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.equal(env.ui.building, hb);
   itemsWith(env.panel, 'Big weapon')[0].dispatch('click');
   assert.equal(env.ui.aim, hb, 'the aim is on');
@@ -1279,6 +1367,7 @@ test('real core: the Deep Hammer is aimed where it reaches; a refused aim says w
   env.ui.frame();
   assert.equal(hintText(env), 'Click a green square: 8 tiles straight from one of your shafts');
   press(env, tx, ty);
+  step(c, env);     // the war's step: the order is carried out, the answer comes
   assert.equal(fires.length, 1, 'in reach: fired');
   assert.equal(fires[0][1], tx);
   assert.equal(env.ui.aim, null);
@@ -1287,19 +1376,20 @@ test('real core: the Deep Hammer is aimed where it reaches; a refused aim says w
 test('real core: a unit that comes up again from under the ground is not counted as made', async () => {
   const c = await loadCore();
   c.trial({ a: 2, b: 1, map: 0, seed: 1 });
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
   const [x, y] = openTile(c, 8, 8);
   const m = c.putUnit(UK('mole'), x, y);
-  c.tick();
+  c.netStep(0);
   env.ui.tick();                                   // the placing is the first tick: its events are taken here
-  for (let i = 0; i < 80; i++) { c.tick(); env.ui.tick(); }
+  for (let i = 0; i < 80; i++) { c.netStep(0); env.ui.tick(); }
   const born = [];
   const orig = c.events;
   c.events = () => { const list = orig(); for (const e of list) if (e.what === EV.BORN) born.push(e.a); return list; };
   c.order(m, ORDER.MOVE, x + 2, y);
   const said = new Set();
   for (let i = 0; i < 500; i++) {
-    c.tick();
+    c.netStep(0);
     env.ui.tick();
     env.ui.frame();
     for (const s of msgTexts(env)) said.add(s);

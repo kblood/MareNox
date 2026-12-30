@@ -221,11 +221,11 @@ static void wc_keep(void *who, const nox_u8 *r, nox_u16 n) { (void)who; (void)r;
 static void wc_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) { (void)who; ev_put(WEB_EV_NEWS, seat, news, 0, 0, value); }
 static void wc_done(void *who, nox_u8 seat, const struct link_order *o, nox_u8 answer) { (void)who; ev_put(WEB_EV_DONE, seat, o->code, answer, o, 0); }
 
-/* a war alone: me is the slot the player plays (0 or 1), front the first row of the night (0 to 43). The sides are the core's now. */
+/* a war alone: me is the slot the player plays (0 or 1), front the first row of the night as the core has it. The sides are the core's now. */
 nox_u8 web_net_alone(nox_u8 me, nox_u8 front)
 {
     struct net_start s;
-    if (me > 1 || front > 43) return 0;
+    if (me > 1) return 0;
     web_war.start = wc_start;
     web_war.order = wc_order;
     web_war.tick = wc_tick;
