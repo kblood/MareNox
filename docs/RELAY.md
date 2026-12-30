@@ -2,7 +2,7 @@
 
 The relay joins two or more players of Mare Nox (and the host and guests of Salt & Glow) in one room. It passes messages between them. It does not run the game and does not know the rules.
 
-The relay is plain Node.js 20 or newer with no npm packages. The code is in `relay/`. Tests: `cd relay && npm test` (or `node --test test/*.test.js`). They start the relay on a free port of 127.0.0.1 and stop it themselves.
+The relay is plain Node.js 20 or newer with no npm packages. The code is in `relay/`. Tests: `cd relay && npm test` (or `node --test test/*.test.js`). They start the relay on a free port of 127.0.0.1 and stop it themselves. The engine's two-process test over this relay (`net/test/relay_two.mjs`, run by `net/test/run.py`) uses `relay/server.js` the same way.
 
 ## What it keeps
 
