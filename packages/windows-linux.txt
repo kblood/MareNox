@@ -1,4 +1,4 @@
-MARE NOX 0.2.0 - a war for the Moon
+MARE NOX 0.2.1 - a war for the Moon
 ===================================
 
 ENGLISH

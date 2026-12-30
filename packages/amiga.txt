@@ -1,4 +1,4 @@
-MARE NOX 0.2.0 - Amiga
+MARE NOX 0.2.1 - Amiga
 ======================
 
 ENGLISH

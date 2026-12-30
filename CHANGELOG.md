@@ -3,6 +3,16 @@
 The changelog is for players. Each release has its own section, named by its version (the release workflow takes the
 section as the notes of the GitHub release). See [docs/RELEASE.md](docs/RELEASE.md).
 
+## 0.2.1
+
+One fault mended. The rules, the missions and the saves are those of 0.2.0.
+
+- **Web, Windows, Linux, DOS and Amiga: an enemy in sight can always be clicked.** With units chosen, a click on an
+  enemy was taken as an order to walk to its place in more than half of the game's ticks, so the units did not attack it.
+  0.1.0 and 0.2.0 have the fault. The C64 does not.
+- **Amiga: the small map shows every enemy in sight.** The same fault left some of them out from tick to tick.
+- **C64:** nothing is changed; the cartridge plays as 0.2.0.
+
 ## 0.2.0
 
 The changes from the state that the 0.1.0 section below describes.
