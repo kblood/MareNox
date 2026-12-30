@@ -334,15 +334,17 @@ async function startMeasures(p) {
     const netOrder = c.netOrder;
     c.netOrder = (o) => {
       const ok = netOrder(o);
-      if (ok) { m.sent++; (m.pending[o.code] = m.pending[o.code] || []).push(performance.now()); }
+      if (ok) { m.sent++; (m.pending[o.code] = m.pending[o.code] || []).push({ t: performance.now(), x: o.x, y: o.y }); }
       return ok;
     };
     const news = t.onNews;
     t.onNews = (ev) => {
       if (ev.kind === 'done' && ev.seat === nox.battle.me) {
         m.done++;
-        const q = m.pending[ev.code];
-        if (q && q.length) m.answers.push(performance.now() - q.shift());
+        // the answer goes to the order with its code and place; the older ones of that code were refused (no answer): dropped
+        const q = m.pending[ev.code] || [];
+        const i = q.findIndex((e) => e.x === undefined || (e.x === ev.x && e.y === ev.y));
+        if (i >= 0) { m.answers.push(performance.now() - q[i].t); q.splice(0, i + 1); }
       }
       return news(ev);
     };
@@ -433,7 +435,7 @@ async function clickTile(p, x, y, button = 'left') {
 
 // the core's building kinds (core/tables.h): the barracks is the list of the troopers; the order of the first builds
 const BARRACKS = 11;
-const BUILD_ORDER = [11, 10, 1, 2, 8];   // barracks (the troopers), refinery (the sand), mast, petals, landing
+const BUILD_ORDER = [3, 11, 10, 4, 1, 2, 8];   // hive (motes), barracks (troopers), refinery (sand), foundry, mast, petals, landing: the side's own list decides which can be bought
 const RESERVE_SAND = 120;                // the sand kept for troopers (50 each) when a random building is picked
 const stats = { acts: 0, misses: 0, builds: 0, placed: 0, makes: 0, made: 0, orders: 0, keys: 0 };
 async function act(p, k1, k2, k3) {
