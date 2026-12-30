@@ -136,5 +136,8 @@ jobs:
           name: same-programs
           path: .
 
+      - name: "Executable bit back (an artifact does not keep it)"
+        run: chmod +x core/built/same/release/pc/built/head-dump pc/built/head-dump
+
       - name: Same war, the scripts of shard ${{ matrix.shard }} of 14
         run: python3 tools/same_war.py --prebuilt --shard ${{ matrix.shard }}/14
