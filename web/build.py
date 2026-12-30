@@ -25,7 +25,7 @@ else:
 SRC = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables mission save link".split()] + [
     os.path.join(ROOT, "net", "net.c"), os.path.join(HERE, "glue.c")]
 FUNCS = """nox_start nox_tick nox_ticks nox_checksum nox_winner nox_put_unit nox_put_bld nox_order nox_hit nox_can_build nox_build
-nox_make nox_field nox_fire nox_computer web_maps web_take_map web_trial web_msn_count web_msn_made web_mission web_word web_hidden
+nox_make nox_field nox_fire nox_computer web_maps web_take_map web_trial web_trial_as web_msn_count web_msn_made web_mission web_word web_hidden
 nox_may_build nox_may_make nox_level web_save web_save_mission web_load web_goal web_progress web_win_places web_win_get web_lose_places web_lose_get web_hold
 web_net_alone web_net_order web_net_step web_net_paused web_net_speed web_net_steps web_net_lead""".split()
 STATE = """web_map web_size u_kind u_x u_y u_dir u_hp u_mode u_wake u_tgt u_kills u_load u_cell u_job b_kind b_x b_y b_hp b_left b_qn b_qk b_ql

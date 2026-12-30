@@ -19,18 +19,26 @@ void web_take_map(nox_u8 n)
     nox_u16 i;
     for (i = 0; i < 256; i++) web_map[i] = m[i];
 }
-/* the two main buildings of the trial, and a computer player for the second side. 0 when the war starts; else nox_start's
+/* the two main buildings of the trial, and a computer player for the side that is not the player's (me: slot 0 or 1). 0 when the war starts; else nox_start's
  * code (1: the sides are not two different ones), and nothing is placed */
-nox_u8 web_trial(nox_u8 a, nox_u8 b, nox_u8 front, nox_u16 seed, nox_u8 watch)
+nox_u8 web_trial_as(nox_u8 a, nox_u8 b, nox_u8 front, nox_u16 seed, nox_u8 watch, nox_u8 me)
 {
     static const nox_u8 main_of[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
-    nox_u8 code = nox_start(web_map, a, b, front, seed);
+    nox_u8 code;
+    if (me > 1) me = 0;
+    code = nox_start(web_map, a, b, front, seed);
     if (code) return code;
     nox_put_bld(main_of[a], 3, 3);
     nox_put_bld(main_of[b], 26, 27);
-    nox_computer(1);
-    if (watch) nox_computer(0);
+    /* the computer plays the slot that is not the player's; a watched war has it on both */
+    nox_computer(1 - me);
+    if (watch) nox_computer(me);
     return 0;
+}
+/* the war as slot 0 (the player is slot 0, the missions' way) */
+nox_u8 web_trial(nox_u8 a, nox_u8 b, nox_u8 front, nox_u16 seed, nox_u8 watch)
+{
+    return web_trial_as(a, b, front, seed, watch, 0);
 }
 /* any memcpy or memset the compiler puts in */
 void *memset(void *p, int c, unsigned long n) { nox_u8 *q = p; while (n--) *q++ = (nox_u8)c; return p; }

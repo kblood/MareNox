@@ -57,9 +57,10 @@ export async function loadCore() {
   c.winner = () => { const w = e.nox_winner(); return w === NONE ? null : w; };   // a side number or null
 
   // ---- deeds ----
-  c.trial = ({ a = 0, b = 1, map: m = 0, front: f = 0, seed = 1, watch = false }) => {
+  // me: the slot the player plays (0 or 1; the computer takes the other). Missions and the menu's wars are me 0.
+  c.trial = ({ a = 0, b = 1, map: m = 0, front: f = 0, seed = 1, watch = false, me = 0 }) => {
     if (typeof m === 'number') e.web_take_map(m); else for (let i = 0; i < 256; i++) map[i] = m.charCodeAt(i);
-    return e.web_trial(a, b, f, seed, watch ? 1 : 0);      // 0 when the war starts; else the core's refusal (the same side twice)
+    return e.web_trial_as(a, b, f, seed, watch ? 1 : 0, me ? 1 : 0);   // 0 when the war starts; else the core's refusal (the same side twice)
   };
   c.start = (letters, a, b, f, seed) => { for (let i = 0; i < 256; i++) map[i] = letters.charCodeAt(i); e.nox_start(e.web_map.value, a, b, f, seed); };
   c.tick = () => e.nox_tick();
