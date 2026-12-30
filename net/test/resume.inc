@@ -369,14 +369,14 @@ static int wrong_case(int which) {
     journal[jn++] = 0;
     net_start_write(journal + jn, &st);
     jn = (nox_u16)(jn + NET_START_BYTES);
-    /* record 6: which 0 seat 7; 1 our own seat 0; 2 seat 1 closed at a step far away */
+    /* record 6: which 0 seat 7; 1 our own seat 0; 2 seat 1 closed at a step far away; 3 the progress of seat 0 far away */
     journal[jn++] = 6;
     journal[jn++] = (nox_u8)(which == 0 ? 7 : (which == 1 ? 0 : 1));
     put32(journal + jn, which == 2 ? 9999999u : 4u);
     jn = (nox_u16)(jn + 4);
-    journal[jn++] = 3;                  /* progress: seat 0 next 5, seat 1 next 4 */
+    journal[jn++] = 3;                  /* progress: seat 0 next 5, seat 1 next 4 (3: seat 0 far away, 100000000) */
     journal[jn++] = 2;
-    put32(journal + jn, 5);
+    put32(journal + jn, which == 3 ? 100000000u : 5u);
     jn = (nox_u16)(jn + 4);
     put32(journal + jn, 4);
     jn = (nox_u16)(jn + 4);
@@ -395,7 +395,7 @@ static int wrong_case(int which) {
     if (w.bad < 1) ok = 0;                          /* the program is told */
     if (runs > 0 && n.state == 3) ok = 0;          /* a war that runs on must have been a right journal */
     printf("wrong record 6 (%s): %u BAD message(s), %u steps run in 200 tries, state %u: %s\n",
-           which == 0 ? "seat 7" : (which == 1 ? "our own seat" : "seat 1, step 9999999"), (unsigned)w.bad, (unsigned)runs,
+           which == 0 ? "seat 7" : (which == 1 ? "our own seat" : (which == 2 ? "seat 1, step 9999999" : "progress of seat 0, 100000000")), (unsigned)w.bad, (unsigned)runs,
            (unsigned)n.state, ok ? "PASS" : "FAIL");
     return ok;
 }
@@ -405,6 +405,212 @@ static int mode_wrong(void) {
     ok = wrong_case(0) && ok;
     ok = wrong_case(1) && ok;
     ok = wrong_case(2) && ok;
+    ok = wrong_case(3) && ok;
     printf("wrong: %s\n", ok ? "PASS" : "FAIL");
+    return ok;
+}
+
+/* ---- journal: random journals (valid and broken, cut into pieces anywhere, records 1 to 6 with wrong seats and steps) into a
+ * process that comes back. Seeded (sim's generator). Invariant: a journal with its end is never a silent wait: the war runs, or
+ * the program is told (BAD_MESSAGE), or the seat is gone. Nothing crashes, nothing loops (run under the sanitizers). ---- */
+#define JN_MAX 1400             /* bytes of one journal */
+
+static nox_u16 jn_put_bundle(nox_u8 *p, nox_u8 seat, net_u32 step) {
+    nox_u16 olen = (nox_u16)rr(0, 24), i, at = 0, body = 0;
+    nox_u8 flags = (nox_u8)(rnd() % 4);
+    nox_u8 tmp[64];
+    if (rnd() % 20 == 0) flags = (nox_u8)(rnd() % 256);     /* a flag this engine does not know */
+    put32(tmp, step);
+    tmp[4] = flags;
+    at = 5;
+    if (flags & 2) {
+        put32(tmp + at, (net_u32)rr(0, 60));
+        put32(tmp + at + 4, rnd());
+        at = (nox_u16)(at + 8);
+    }
+    put16(tmp + at, olen);
+    at = (nox_u16)(at + 2);
+    for (i = 0; i < olen && at < 60; i++) tmp[at++] = (nox_u8)(rnd() % 16);
+    body = at;
+    if (rnd() % 30 == 0) body = (nox_u16)(body - 1);       /* a length that does not add up */
+    p[0] = 2;
+    p[1] = seat;
+    put16(p + 2, body);
+    memcpy(p + 4, tmp, body);
+    return (nox_u16)(4 + body);
+}
+
+static nox_u16 jn_put_start(nox_u8 *p, int valid) {
+    struct net_start st;
+    memset(&st, 0, sizeof st);
+    st.pace = 10;
+    st.sums = 10;
+    st.war = NET_WAR_DUEL;
+    st.side[0] = 0;
+    st.side[1] = 1;
+    st.slot[0] = 0;
+    st.slot[1] = 1;
+    st.front = NET_NOBODY;
+    st.seed = (nox_u16)rnd();
+    st.draw = rnd();
+    p[0] = 1;
+    put16(p + 1, valid ? NET_START_BYTES : (nox_u16)rr(0, 30));
+    if (valid) net_start_write(p + 3, &st);
+    else { nox_u16 i; for (i = 0; i < 30; i++) p[3 + i] = (nox_u8)rnd(); }
+    return (nox_u16)(3 + (valid ? NET_START_BYTES : 30));
+}
+
+/* one journal: records, cut into pieces; returns its length in bytes, with the pieces' ends in cut[] and the last piece's end flag */
+static nox_u16 jn_make(nox_u8 *j, nox_u16 *cut, int *ncut, int *with_end) {
+    nox_u16 at = 0, nrec, r;
+    int valid_start = rnd() % 5 != 0;
+    *with_end = rnd() % 10 != 0;
+    at = jn_put_start(j, valid_start);
+    nrec = (nox_u16)rr(0, 12);
+    for (r = 0; r < nrec && at < JN_MAX - 80; r++) {
+        net_u32 k = rnd() % 100;
+        if (k < 45) {
+            at = (nox_u16)(at + jn_put_bundle(j + at, (nox_u8)(rnd() % 3 == 0 ? rnd() % 4 : rnd() % 2), rr(0, 40)));
+        } else if (k < 60) {
+            nox_u8 cnt = (nox_u8)(rnd() % 10 == 0 ? rnd() % 4 : 2);
+            nox_u8 x;
+            j[at] = 3;
+            j[at + 1] = cnt;
+            at = (nox_u16)(at + 2);
+            for (x = 0; x < cnt; x++) { put32(j + at, rr(0, 45)); at = (nox_u16)(at + 4); }
+        } else if (k < 80) {
+            j[at] = 6;
+            j[at + 1] = (nox_u8)(rnd() % 10 == 0 ? rnd() % 256 : rnd() % 2 + (rnd() % 5 == 0 ? 2 : 0));
+            put32(j + at + 2, rnd() % 10 == 0 ? rnd() : rr(0, 45));
+            at = (nox_u16)(at + 6);
+        } else if (k < 88) {
+            at = (nox_u16)(at + jn_put_start(j + at, rnd() % 2));    /* a start again */
+        } else {
+            j[at] = (nox_u8)(rnd() % 10);                        /* junk */
+            at = (nox_u16)(at + 1);
+        }
+    }
+    if (*with_end) { j[at] = 4; at = (nox_u16)(at + 1); }
+    *ncut = 0;
+    if (rnd() % 3 == 0 && at > 10) {
+        /* cut into up to three pieces at a random place, sometimes in the middle of a record */
+        int c;
+        for (c = 0; c < 2; c++) cut[(*ncut)++] = (nox_u16)rr(1, at - 1);
+    }
+    return at;
+}
+
+static int mode_journal(net_u32 count) {
+    static struct net n;
+    static struct rz_war w;
+    net_u32 i, silent = 0, told = 0, wars = 0;
+    for (i = 0; i < count; i++) {
+        nox_u8 j[JN_MAX + 16], m[NET_MESSAGE];
+        nox_u16 cut[2], total, from = 0, p, stop;
+        int ncut, with_end, c;
+        struct net_hello h;
+        net_u32 t = 0;
+        total = jn_make(j, cut, &ncut, &with_end);
+        memset(&n, 0, sizeof n);
+        memset(&w, 0, sizeof w);
+        memset(&h, 0, sizeof h);
+        h.mode = NET_COME_BACK;
+        h.pace = 10;
+        net_meet(&n, &rz_ops, &w, &h, 0);
+        /* pieces: up to the cuts (sorted), the last one holds the end */
+        if (ncut == 2 && cut[0] > cut[1]) { nox_u16 x = cut[0]; cut[0] = cut[1]; cut[1] = x; }
+        for (c = 0; c <= ncut; c++) {
+            nox_u16 to = c < ncut ? cut[c] : total;
+            nox_u16 mlen;
+            if (to <= from) continue;
+            mlen = (nox_u16)(to - from);
+            if (mlen + 4 > NET_MESSAGE) mlen = (nox_u16)(NET_MESSAGE - 4);
+            m[0] = 134;
+            put16(m + 1, (nox_u16)c);
+            m[3] = (nox_u8)(c == ncut && with_end ? 1 : 0);
+            memcpy(m + 4, j + from, mlen);
+            net_message(&n, m, (nox_u16)(4 + mlen), t);
+            from = to;
+            t += 3;
+        }
+        /* the war goes on (or waits, and says so): a few steps, orders, a message of the same war */
+        stop = 0;
+        for (p = 0; p < 40; p++) {
+            t += 100;
+            net_step(&n, t);
+            if (p % 5 == 0) {
+                struct link_order o;
+                memset(&o, 0, sizeof o);
+                o.code = LINK_PAUSE;
+                o.what = (nox_u8)(rnd() % 2);
+                net_order(&n, &o);
+            }
+        }
+        if (n.state == 3) wars++;
+        if (w.bad) told++;
+        if (with_end && n.state == 2 && w.bad == 0) { silent++; }   /* back, the journal read, nothing said: a silent wait */
+        (void)stop;
+    }
+    printf("journal: %u journals, %u wars run on, %u told the program (BAD), %u silent waits\n", (unsigned)count, (unsigned)wars, (unsigned)told, (unsigned)silent);
+    return silent == 0;
+}
+
+/* ---- filmclose: a war with a closed seat kept as a file (records 1 to 6 and the sums), played again by the film reader: the
+ * same sums, the same steps, the computer taken, the closing read at its place. ---- */
+static int mode_filmclose(void) {
+    static const struct leg legs_def = { 40, 8, 5, 0 };
+    struct scn sc;
+    struct leg legs[2];
+    struct world *w;
+    struct eng *e0, *fe;
+    struct net_film f;
+    nox_u8 *file, head[12];
+    net_u32 flen, at, steps, sixes = 0;
+    int ok = 1;
+    legs[0] = legs_def;
+    legs[1] = legs_def;
+    rs_scn(&sc, 0);
+    sc.film = 1;
+    w = new_world(21u, &sc, legs);
+    if (!run(w, LIMIT) || !w->e[0]) { printf("filmclose: the war did not finish\n"); free_world(w); return 0; }
+    e0 = w->e[0];
+    net_report_end(&e0->n);
+    net_report_head(head, FP);
+    flen = 12 + e0->recn;
+    file = malloc(flen);
+    if (!file) die("out of memory");
+    memcpy(file, head, 12);
+    memcpy(file + 12, e0->rec, e0->recn);
+    steps = net_steps(&e0->n);
+    /* the records of the file: count the closing records (type 6) */
+    at = 12;
+    while (at < flen) {
+        nox_u8 t = file[at];
+        net_u32 l;
+        if (t == 1) l = 3 + get16(file + at + 1);
+        else if (t == 2) l = 4 + get16(file + at + 2);
+        else if (t == 3) l = 2 + 4 * file[at + 1];
+        else if (t == 4) l = 1;
+        else if (t == 5) l = 10;
+        else if (t == 6) { l = 6; sixes++; }
+        else { printf("filmclose: the file has a record %u we did not write\n", (unsigned)t); free(file); free_world(w); return 0; }
+        if (at + l > flen) { printf("filmclose: the file is cut\n"); ok = 0; break; }
+        at += l;
+    }
+    if (sixes != 1) { printf("filmclose: %u closing records in the file, 1 expected\n", (unsigned)sixes); ok = 0; }
+    fe = new_eng(w, -1);
+    memset(&f, 0, sizeof f);
+    if (!net_film(&fe->n, &fe->ops, fe, &f, file, flen, FP)) { printf("filmclose: the file was not read\n"); free(file); free_world(w); return 0; }
+    while (net_film_step(&fe->n, &f)) { }
+    if (f.bad || net_steps(&fe->n) != steps || fe->fw != e0->fw || fe->computers != e0->computers || fe->applied != e0->applied) {
+        printf("filmclose: bad %u, steps %u of %u, state %s, computers %d of %d, orders %u of %u\n", (unsigned)f.bad,
+               (unsigned)net_steps(&fe->n), (unsigned)steps, fe->fw == e0->fw ? "the same" : "DIFFERENT", fe->computers, e0->computers,
+               (unsigned)fe->applied, (unsigned)e0->applied);
+        ok = 0;
+    }
+    printf("filmclose: the war with a closed seat read back from its file: %u steps, %u closing record, the same state, the computer %s: %s\n",
+           (unsigned)net_steps(&fe->n), (unsigned)sixes, fe->computers ? "taken" : "NOT taken", ok ? "PASS" : "FAIL");
+    free(file);
+    free_world(w);
     return ok;
 }

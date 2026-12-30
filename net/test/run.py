@@ -11,6 +11,11 @@ Builds net/test/sim.c with net.c, report.c and the form part of core/link.c, the
   size      sizeof(struct net) for the default sizes and for the Amiga sizes (NET_RING 16, NET_ORDERS 64)
   long      a bundle longer than NET_ORDERS from the other seat: read up to it, whole orders, and reported; the war goes on
   alone     a war alone: pause, speeds 1, 2 and 4, orders in a pause, giving up; the lead is 0; an order is in its own step
+  resume    a survivor's process dies at step 175 and comes back as a new process: same sums, the computer at the same step
+  resend    a bundle sent again after a cut: the same bytes, its sum at the receiver; a changed byte is found
+  wrong     a journal with record 6 for seat 7, own seat, a far step or a far progress: BAD told, no crash, no hang
+  filmclose a war with a closed seat kept as a film and read back
+  journal   200000 random journals (20000 with --quick) cut into pieces, record 6 included; no silent waits
 The relay test (relay-two) runs the real relay with two engine processes: net/test/relay_two.mjs, needs node 24.
 Exit code 0 only when every mode holds. Built files go to core/built (git-ignored)."""
 import argparse
@@ -119,6 +124,11 @@ def main():
     results.append(("rules", run(binary, ["rules"], "rules (the engine's own orders, scripted)")))
     results.append(("long", run(binary, ["long"], "long")))
     results.append(("alone", run(binary, ["alone"], "alone (a war alone: pause, speeds, orders in a pause, giving up)")))
+    results.append(("resume", run(binary, ["resume"], "resume (a survivor dies at step 175, comes back as a new process)")))
+    results.append(("resend", run(binary, ["resend"], "resend (a bundle sent again after a cut carries its sum; a changed byte is found)")))
+    results.append(("wrong", run(binary, ["wrong"], "wrong (record 6 for seat 7, own seat, far step, far progress: told, no hang)")))
+    results.append(("filmclose", run(binary, ["filmclose"], "filmclose (a closed seat kept as a film and read back)")))
+    results.append(("journal", run(binary, ["journal", "20000" if a.quick else "200000"], "journal (random journals cut into pieces, records 1-6)")))
     results.append(("size", run(binary, ["size"], "size")))
     small = build(cc, os.path.join(BUILT, "sim_small" + (".exe" if os.name == "nt" else "")),
                   extra + ["-DNET_RING=16", "-DNET_ORDERS=64"], False, None)

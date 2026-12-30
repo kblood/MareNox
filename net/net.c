@@ -29,6 +29,9 @@
 /* A step of a seat that comes back is known for sure when the newest record seen is this many steps later:
  * a seat never sends a bundle more than NET_LEAD_FAST steps ahead of what it has run, so 2 * NET_LEAD_FAST is safe. */
 #define LEAD_SURE (2 * NET_LEAD_FAST)
+/* The most steps a war has: the relay ends a war after three hours (relay/limits.js), 20 steps a second is 216000. A step or a
+ * progress beyond this is a wrong journal or a broken bundle: a replay that ran a few hundred million steps would hang. */
+#define NET_STEPS_MAX 262144UL
 
 /* ---- bytes, low byte first ---- */
 static void put16(nox_u8 *p, nox_u16 v) {
@@ -542,7 +545,7 @@ static nox_u8 ingest_bundle(struct net *n, nox_u8 x, const nox_u8 *b, nox_u16 le
     too_long = olen > NET_ORDERS;
     if (too_long) olen = whole_orders(b + p, olen);   /* the same rule on every machine: see whole_orders */
     step = get32(b);
-    if (step == 0xFFFFFFFFUL) return 0;
+    if (step >= NET_STEPS_MAX) return 0;
     if (n->seat[x].closed) return 1;          /* after its last step: nothing comes from a closed seat */
     nx = n->seat[x].next;
     if (step < nx) return 1;                  /* late or doubled */
@@ -959,7 +962,8 @@ static void on_journal(struct net *n, const nox_u8 *b, nox_u16 len, net_u32 now)
             if (cnt != 2 || (nox_u16)(len - at) < 2 + 4 * cnt) break;
             /* a closed seat has no bundle after its last step, so the progress has that step for it: any other, the journal is wrong */
             for (x = 0; x < 2; x++) {
-                if (x != n->me && n->seat[x].closed && n->seat[x].last_step != get32(b + at + 2 + 4 * x)) break;
+                net_u32 p = get32(b + at + 2 + 4 * x);
+                if (p > NET_STEPS_MAX || (x != n->me && n->seat[x].closed && n->seat[x].last_step != p)) break;
             }
             if (x < 2) { tell(n, NET_NEWS_BAD_MESSAGE, x, 134); break; }
             for (x = 0; x < 2; x++) {

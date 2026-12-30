@@ -2,7 +2,8 @@
 // over WebSockets. Run by net/test/run.py: node net/test/relay_two.mjs <built peer program>.
 // The story: a room is made and joined by its code, both ready, the war starts; some hundred steps with random orders at
 // the pace of 10 a second; then seat 1's process is killed and it comes back in a NEW process, through the journal; then
-// seat 1 goes away for good: after the silence time seat 0 closes it and orders the computer, and the war goes on.
+// seat 1 goes away for good: after the silence time seat 0 closes it and orders the computer, and the war goes on; then seat 0's
+// process dies too and a NEW process of seat 0 comes back through the journal: it runs the same war, the same hashes, the computer.
 // Every step both engines ran has the same hash of the war. Any NOT_SAME, refusal or bad message fails the test. All the
 // processes end when it ends, and also when it fails (the exit hook and the finally block).
 import { createRequire } from 'node:module';
@@ -272,6 +273,23 @@ async function main() {
     const at = a.maxStep;
     await waitFor(() => a.maxStep >= at + 40, 30000, 'the war goes on with the computer');
     console.log('phase 3: seat 1 closed after ' + closed + ' asks, the computer took slot 1, the war went on to step ' + a.maxStep);
+
+    // phase 4: the survivor's process dies (its line goes with it) and a NEW process of seat 0 comes back from the journal; the
+    // closed seat stays closed and the computer keeps its slot. The new process replays the steps: its hashes are compared with
+    // the old process's (every process that ran a step is in the comparison), and it runs on past the old process's last step.
+    const died = a.maxStep;
+    const comparedBefore = compared;
+    a.kill();
+    await sleep(1500);
+    const d = new Peer('seat 0 again', 4);
+    peers.push(d);
+    d.start();
+    await line(port, d);
+    d.send('H', Buffer.concat([Buffer.from([3]), a.code, a.secret, u32(now())]));
+    await waitFor(() => d.has(NEWS.CAUGHT_UP), 10000, 'seat 0 caught up from the journal (new process)');
+    await waitFor(() => d.maxStep >= died + 40, 30000, 'the new process runs on past the old one');
+    if (compared - comparedBefore < died / 2) fail('the new process was not compared with the old one: ' + (compared - comparedBefore) + ' hashes');
+    console.log('phase 4: seat 0 in a new process from step ' + died + ', ' + (compared - comparedBefore) + ' hashes compared with the old process, the war now at step ' + d.maxStep);
     if (compared < 100) fail('too few hashes compared: ' + compared);
     if (failure) throw new Error(failure);
     console.log('relay two: PASS, ' + compared + ' hashes of the two engines compared, the last step ' + a.maxStep);

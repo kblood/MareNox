@@ -1268,6 +1268,8 @@ int main(int argc, char **argv) {
     else if (strcmp(mode, "resume") == 0) ok = mode_resume();
     else if (strcmp(mode, "resend") == 0) ok = mode_resend();
     else if (strcmp(mode, "wrong") == 0) ok = mode_wrong();
+    else if (strcmp(mode, "filmclose") == 0) ok = mode_filmclose();
+    else if (strcmp(mode, "journal") == 0) ok = mode_journal(count ? count : 200000);
     else if (strcmp(mode, "size") == 0) printf("sizeof(struct net) = %lu\n", (unsigned long)sizeof(struct net));
     else { fprintf(stderr, "sim: unknown mode %s\n", mode); return 3; }
     return ok ? 0 : 1;
