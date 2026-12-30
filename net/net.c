@@ -957,6 +957,11 @@ static void on_journal(struct net *n, const nox_u8 *b, nox_u16 len, net_u32 now)
             if ((nox_u16)(len - at) < 2) break;
             cnt = b[at + 1];
             if (cnt != 2 || (nox_u16)(len - at) < 2 + 4 * cnt) break;
+            /* a closed seat has no bundle after its last step, so the progress has that step for it: any other, the journal is wrong */
+            for (x = 0; x < 2; x++) {
+                if (x != n->me && n->seat[x].closed && n->seat[x].last_step != get32(b + at + 2 + 4 * x)) break;
+            }
+            if (x < 2) { tell(n, NET_NEWS_BAD_MESSAGE, x, 134); break; }
             for (x = 0; x < 2; x++) {
                 net_u32 p = get32(b + at + 2 + 4 * x);
                 /* steps before p with no record are empty: cleared, so no old bundle of the ring is taken for them */
