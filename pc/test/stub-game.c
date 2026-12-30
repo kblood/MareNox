@@ -8,6 +8,11 @@ int game_in_war(void)
     return 0;
 }
 
+void game_me(int slot)
+{
+    (void)slot;                            /* without the game there is no free war to give a slot to */
+}
+
 void game_lead(int n)
 {
     (void)n;                               /* without the engine there is no lead */

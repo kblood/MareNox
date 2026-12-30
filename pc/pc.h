@@ -99,7 +99,7 @@ const char *cell_name(int bld, int k);          /* the name a cell shows: the fu
 #define SMALL_Y 10
 
 /* ---- view.c: the map ---- */
-extern u8 me;                             /* our slot: 0 */
+extern u8 me;                             /* our slot: 0, or 1 in a free war that a test begins with game_me (base.c defines it) */
 extern int cam_x, cam_y;                  /* the dot of the map in the window's corner: 0 .. 32 * 16 - MAP_WW (or MAP_HH) */
 void view_start(void);                    /* a war begins: the core has been started */
 void view_events(void);                   /* once after every nox_tick */
@@ -129,6 +129,7 @@ void hand_order_done(nox_u8 seat, const struct link_order *o, nox_u8 answer);   
 void hand_give_up(void);                  /* the player gives up: order 10 */
 void hand_pace_sync(void);                /* a war begins or a save brings it back: pause and speed are ordered as they stand */
 void hand_start(void);
+int hand_sel_n(void);                   /* tests: how many of our units are chosen */
 int hand_chosen(void);                   /* something is chosen or being placed: Esc lets go of it before it opens the war menu */
 int hand_saying(void);                   /* a story box is up: the end of a war waits for it to be read */
 void hand_frame(void);                    /* once a picture, after plat_frame: input, scrolling */
@@ -175,6 +176,7 @@ int story_backdrop(const char *name, int l, u32 combo, u32 t); /* the same frame
 typedef struct {
     int kind;                             /* 0 free war, 1 mission */
     int idx, side, map, level, speed, cam_x, cam_y, made, lost;
+    int me;                               /* our slot: 0, or 1 in a free war; a save of 0.2 has 0 */
     u32 ticks;                            /* the game time in ticks (a tenth of a second): the war's clock in game.c */
     u32 when;                             /* seconds since 1970 */
     int say_n;
@@ -192,5 +194,6 @@ void game_run(void);
 int game_in_war(void);                /* 1 while a war is played (a script checks it with expect war) */
 nox_u8 game_order(const struct link_order *o);   /* hand.c's orders reach the engine here: 1 taken into the bundle, 0 not now */
 void game_lead(int n);                /* tests: the steps an order waits before it is carried out (the engine's lead; alone it is 0) */
+void game_me(int slot);               /* tests: our slot (0 or 1) in the free war begun next; missions are always 0 */
 
 #endif

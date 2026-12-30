@@ -12,8 +12,6 @@
 
 #define SMALL_STEP (64 / NOX_W)           /* the small map: dots a tile */
 
-u8 me = 0;
-int cam_x, cam_y;
 
 /* ---- stand-ins for the view ---- */
 static void map_box(int x, int y, int w, int h, u8 colour)

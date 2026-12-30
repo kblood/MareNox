@@ -1719,6 +1719,8 @@ int hand_chosen(void)
     return placing >= 0 || aiming >= 0 || sel_bld >= 0 || n_sel() > 0;
 }
 
+int hand_sel_n(void) { return n_sel(); }
+
 int hand_saying(void)
 {
     return say_on;

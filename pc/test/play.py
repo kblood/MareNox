@@ -695,6 +695,59 @@ def holds_pages():
     return [holds_pale(), holds_clicks(), holds_houses(), holds_refused(), holds_save()]
 
 
+# ---- the player is slot 1 (docs/MULTIPLAYER.md, "What changes in the game" 3): the same free war for slot 0 and slot 1. The
+# head's "me N" makes our side slot N (the computer has the other); its commands find our things by slot (own, own unit, the
+# checks, the sand). The war is played the way a player plays it: a hive, motes, a box is not needed (a mote is chosen by its
+# click), an order by the right button, then the computer's attack shows the alarm, and the enemy's core is given up (give
+# enemy: the test's own shortcut) so that the victory comes.
+
+def me_war(slot):
+    """the free war (Quorum against Mandate) with the player in slot `slot`: our core on the window, our sand (slot's own, the
+    other slot's is 400 at the start), a hive and a mote of ours, an order that moves the mote, the alarm, and the victory"""
+    s = Script(f"free-me-{slot}")
+    s.wait(5)
+    s.click(100, 122)                            # title: free war (row 2)
+    s.wait(3)
+    s.lines.append(f"me {slot}")                 # our side is slot N: the start corner, the sand and the clicks are ours
+    s.click(160, 118)                            # setup: Start
+    s.wait(3)
+    s.war_begins()
+    s.move(300, 190)                             # the pointer off the lists, so the keys pick the row
+    s.wait(3)
+    s.lines.append("check view own 0")           # our core is on the window: the camera starts on it
+    s.lines.append("set sand 300")               # our sand is slot N's: the shown sand must be this, not the other slot's 400
+    s.wait(2)
+    s.lines.append("check sand 300")
+    s.lines.append("check core 300")
+    hive = (6, 6) if slot == 0 else (23, 24)     # a spot near our core, on either corner (not on the sand)
+    panel_item(s, 3)                             # hive (150 sand)
+    s.lines.append(f"tile {hive[0]} {hive[1]}")
+    s.wait(1000)                                 # 20 s: it stands
+    s.lines.append("own 3")                      # our hive: its panel (motes, 40 sand each)
+    s.wait(3)
+    panel_item(s, 0)                             # a mote
+    s.wait(900)                                  # the mote stands
+    s.lines.append("own unit 0")                 # a click on our mote chooses it
+    s.wait(3)
+    s.lines.append("check chosen 1")
+    target = (12, 12) if slot == 0 else (18, 18)
+    s.lines.append(f"rtile {target[0]} {target[1]}")   # the right button: an order, the mote goes there
+    s.lines.append(f"until near 3 0 {target[0]},{target[1]}")
+    s.shot("mote-moved")
+    near = (target[0] + 2, target[1])
+    s.lines.append(f"put 7 {near[0]} {near[1]}")  # a Mandate trooper of the computer's, two tiles from our mote: it shoots
+    s.lines.append("until says Angreb")          # the computer's attack on us: the alarm on the map ("Angreb fra øst!", Danish)
+    s.shot("alarm")
+    s.lines.append("give enemy")                 # the computer gives up: our side has won
+    s.lines.append("until won")
+    s.wait(170)                                  # the end box comes after its 3 s
+    s.shot("victory")
+    s.key("ENTER")
+    s.wait(3)
+    s.quit()
+    return s
+
+
 def generated():
     """the scripts that are written and run: the core ones (pc/test/NAME.txt), the free wars, then the missions and their endings"""
     core = [
@@ -713,6 +766,7 @@ def generated():
         free_lost(0, 1), free_lost(1, 0), free_lost(2, 0),
         free_army(0, 1, 0),
         *holds_pages(),
+        me_war(0), me_war(1),
     ]
     missions = []
     for side in range(3):

@@ -23,6 +23,11 @@ int hand_waiting(void)
     return 0;
 }
 
+int hand_sel_n(void)
+{
+    return 0;
+}
+
 int hand_pale(void)
 {
     return 0;

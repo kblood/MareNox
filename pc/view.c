@@ -6,8 +6,6 @@
 #include <string.h>
 #include "pc.h"
 
-u8 me;
-int cam_x, cam_y;
 u32 view_bytes;                            /* bytes written to scr by the view, since the start: for the tests and the budget */
 
 #define TILE 16

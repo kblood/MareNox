@@ -1,0 +1,36 @@
+wait 5
+click 100 122
+wait 3
+me 1
+click 160 118
+wait 3
+move 300 190
+wait 3
+check view own 0
+set sand 300
+wait 2
+check sand 300
+check core 300
+click 300 178
+tile 23 24
+wait 1000
+own 3
+wait 3
+click 260 136
+wait 900
+own unit 0
+wait 3
+check chosen 1
+rtile 18 18
+until near 3 0 18,18
+shot test-results/pc/free-me-1-00m38s-mote-moved.png
+put 7 20 18
+until says Angreb
+shot test-results/pc/free-me-1-00m38s-alarm.png
+give enemy
+until won
+wait 170
+shot test-results/pc/free-me-1-00m41s-victory.png
+key ENTER
+wait 3
+quit
