@@ -336,7 +336,7 @@ def mos_check(names):
         subprocess.run([mos_tool("clang"), "--config=mos-sim.cfg", "-Os", "-DNOX_LINK", "-DPLAY_STEPS=%d" % MOS_STEPS,
                         "-I" + str(d), "-I" + str(WARS), str(WARS / "play6502.c"),
                         *[str(ROOT / "core" / (n + ".c")) for n in MOS_CORE], "-o", str(sim)], check=True)
-        r = subprocess.run([mos_tool("mos-sim"), str(sim)], capture_output=True, text=True, timeout=900)
+        r = subprocess.run([mos_tool("mos-sim"), str(sim)], capture_output=True, text=True, timeout=2400)
         got = [ln.strip() for ln in r.stdout.splitlines() if ln.startswith("step ")]
         want = [ln.strip() for ln in (WARS / f"{name}.sums").read_text(encoding="ascii").splitlines()
                 if ln.startswith("step ") and int(ln.split()[1]) <= MOS_STEPS]

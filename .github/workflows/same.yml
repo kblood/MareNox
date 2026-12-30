@@ -80,20 +80,6 @@ jobs:
       - name: Two wars of 60 minutes with a person's rate of orders from both slots (made, played natively and as WebAssembly; about 6 s)
         run: python3 tools/war_file.py long
 
-      - name: llvm-mos (the 6502 simulator, as the C64 workflow gets it)
-        id: mos
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with: { path: /home/runner/llvm-mos, key: "mos-0b1dbc8a2b15db88a1a400a687ea24cf1a38548c5ba9fdd61a473e4580ba00c1" }
-      - if: steps.mos.outputs.cache-hit != 'true'
-        run: |
-          curl -sSfL -o /tmp/mos.tar.xz "https://github.com/llvm-mos/llvm-mos-sdk/releases/download/v23.4.0/llvm-mos-linux.tar.xz" && echo "0b1dbc8a2b15db88a1a400a687ea24cf1a38548c5ba9fdd61a473e4580ba00c1  /tmp/mos.tar.xz" | sha256sum -c
-          tar -xJf /tmp/mos.tar.xz -C ~
-
-      - name: The first 300 steps of two recorded wars on the 6502 (llvm-mos simulator) give the recorder's checksums
-        env:
-          MOS_BIN: /home/runner/llvm-mos/bin
-        run: python3 tools/war_file.py mos
-
       - name: "32 bits (gcc -m32, -O2): the same sums as the recorder"
         run: |
           mkdir -p core/built/wars
@@ -107,6 +93,33 @@ jobs:
             core/built/wars/play32 "$w" | diff -u "core/test/wars/$n.sums" - || { echo "32 bits differ: $n"; exit 1; }
           done
           echo "all recorded wars equal in 32 bits"
+
+  mos6502:
+    # its own job: the 6502 simulator is slow, and it must not hold up the recorder's checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: llvm-mos (the 6502 simulator, as the C64 workflow gets it)
+        id: mos
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with: { path: /home/runner/llvm-mos, key: "mos-0b1dbc8a2b15db88a1a400a687ea24cf1a38548c5ba9fdd61a473e4580ba00c1" }
+      - if: steps.mos.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL -o /tmp/mos.tar.xz "https://github.com/llvm-mos/llvm-mos-sdk/releases/download/v23.4.0/llvm-mos-linux.tar.xz" && echo "0b1dbc8a2b15db88a1a400a687ea24cf1a38548c5ba9fdd61a473e4580ba00c1  /tmp/mos.tar.xz" | sha256sum -c
+          tar -xJf /tmp/mos.tar.xz -C ~
+
+      - name: The first 300 steps of two recorded wars on the 6502 (llvm-mos simulator) give the recorder's checksums
+        env:
+          MOS_BIN: /home/runner/llvm-mos/bin
+        run: python3 tools/war_file.py mos
 
   build:
     runs-on: ubuntu-24.04
