@@ -402,7 +402,7 @@ the relay through Apache and TLS; a war that runs for hours.
   recorded and played by C at -O0 and -O2 and by WebAssembly; the whole `long` run takes about 6 seconds, so it runs in `same.yml` on every push.
   **Fault tests** (`core/test/wars_faults.py`, run by `core/test/run.py`): the same war with one order a step late, two orders of a step swapped, or a
   wrong side must each say NOT the same and at which step; the unchanged war must say same.
-  **6502:** `core/test/wars/play6502.c` plays the first 300 steps of two journals on llvm-mos (`tools/war_file.py mos`), and the 16-bit checksums must match the recorder's.
+  **6502:** `core/test/wars/play6502.c` plays the first 100 steps of two journals in llvm-mos's simulator (`tools/war_file.py mos`, job `mos6502` in `same.yml`), and the 16-bit checksums must match the recorder's. *Measured in CI on 2026-12-30:* 300 steps of `qm-open` matched all 31 checksums; 300 steps of `mr-strait` did not finish in 40 minutes, so the window is 100 steps.
 - **Same war on the plan's programs, every push:** `same.yml` builds the release and this tree once (job `build`), hands them on, and
   compares the 98 scripts of `pc/test/play.py` that play a war in 14 shards (`compare`); the other 15 (menus, pages, saves) are listed by
   `tools/same_war.py --list` and not compared. The release is v0.2.0 with this tree's map open (the one mended file of the map), so the
