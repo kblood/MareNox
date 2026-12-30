@@ -602,7 +602,12 @@ test('two menus through the real relay: the host makes, the guest joins by the c
 
 test('a relay that is not there: the menu says so in words and the page can go back; it never waits for ever', async () => {
   const core = await loadCore();
-  const { r, t } = await menuOn('ws://127.0.0.1:1/relay', core);
+  // a port that was open a moment ago and is closed now: the line is refused at once, on every machine
+  const { createRelay } = require('../../relay/server.js');
+  const gone = createRelay({ logSink: () => {} });
+  const port = await gone.listen(0);
+  await gone.close();
+  const { r, t } = await menuOn(`ws://127.0.0.1:${port}/relay`, core);
   try {
     r.openHome();
     r.make();

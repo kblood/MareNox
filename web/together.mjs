@@ -40,7 +40,7 @@ export class Together {
     // wireNow: the five minutes of tries are the real ones, whatever clock the war has
     this.wire = new Wire({ url, WebSocket, now: wireNow, setTimeout: st, clearTimeout: ct,
       onOpen: () => this.opened(), onMessage: (b) => this.received(b), onLost: () => this.lost(), onGaveUp: () => this.gaveUp(),
-      onFailed: () => this.failedTry() });
+      onFailed: (why) => this.failedTry(why) });
   }
 
   // ---- how a room is entered ----
@@ -204,11 +204,11 @@ export class Together {
     this.onNews({ kind: 'gave_up' });
   }
 
-  // a try to open the line failed before this seat is in its room: after three in a row the page is told the relay cannot be reached
-  // (the wire would go on for five minutes, and a page that waits so long with no word is of no use to the player)
-  failedTry() {
+  // a try to open the line failed before this seat is in its room. A try that did not open in 8 s (the wire's CONNECT_MS) is given up
+  // at once, and after three refusals in a row the page is told the relay cannot be reached: a player waits no longer with no word
+  failedTry(why) {
     if (this.seated) return;
-    if (++this.fails < 3) return;
+    if (why !== 'timeout' && ++this.fails < 3) return;
     this.halt();
     this.onNews({ kind: 'failed' });
   }

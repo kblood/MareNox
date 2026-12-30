@@ -4,6 +4,8 @@
 // to five minutes (RETRY_FOR_MS) from the first loss; nothing is tried after stop() (a refusal, a room that is over, leaving).
 
 export const RETRY_FOR_MS = 5 * 60 * 1000;
+// a try to open that has not opened in this time gives up (docs/MULTIPLAYER.md: whoever joins gives up after 8 seconds and says why)
+export const CONNECT_MS = 8000;
 
 // the seconds before try k (0, 1, ...): 1, 2, 4, then 8 for ever
 export function retryDelayMs(k) {
@@ -28,7 +30,8 @@ export function relayUrl(loc, given = null) {
 export class Wire {
   // url: the relay's address. WebSocket: the class to use (the browser's, or node's in tests). timers, now: injected for tests.
   // onOpen(): the line is open (send the hello here). onMessage(bytes: Uint8Array). onLost(): the line closed; the next try is
-  // already timed. onFailed(): a try to open failed (the next is timed as well). onGaveUp(): no line for five minutes; nothing more is tried.
+  // already timed. onFailed(why): a try to open failed, 'refused' or 'timeout' (the next is timed as well). onGaveUp(): no line for
+  // five minutes; nothing more is tried.
   constructor({ url, WebSocket = globalThis.WebSocket, setTimeout: st = globalThis.setTimeout, clearTimeout: ct = globalThis.clearTimeout,
     now = () => Date.now(), onOpen = () => {}, onMessage = () => {}, onLost = () => {}, onGaveUp = () => {}, onFailed = () => {} }) {
     Object.assign(this, { url, WebSocket, st, ct, now, onOpen, onMessage, onLost, onGaveUp, onFailed });
@@ -38,6 +41,7 @@ export class Wire {
     this.lostAt = null;                    // when the line was first lost in this outage; null: none
     this.tries = 0;
     this.timer = null;
+    this.connectTimer = null;              // the give-up of a try to open that has not opened yet
   }
 
   // Opens the line now (the first time, or after stop() by the page). A line that is already open is left alone.
@@ -51,8 +55,10 @@ export class Wire {
     const ws = new this.WebSocket(this.url);
     ws.binaryType = 'arraybuffer';
     this.ws = ws;
+    this.connectTimer = this.st(() => this.connectTimeout(ws), CONNECT_MS);
     ws.onopen = () => {
       if (this.ws !== ws) return;
+      this.clearConnect();
       this.up = true;
       this.onOpen();
     };
@@ -62,14 +68,34 @@ export class Wire {
     ws.onerror = () => {};                 // a failed line is closed next: onclose says it
     ws.onclose = () => {
       if (this.ws !== ws) return;
+      this.clearConnect();
       this.ws = null;
       const was = this.up;
       this.up = false;
       if (this.stopped) return;
       if (was) this.onLost();
-      else this.onFailed();              // a try to open that failed: the page may say so before the next one
+      else this.onFailed('refused');     // a try to open that failed: the page may say so before the next one
       this.retry();
     };
+  }
+
+  // a try that has not opened in CONNECT_MS is given up: its handlers go, and the next try is timed as after a failed one
+  connectTimeout(ws) {
+    this.connectTimer = null;
+    if (this.ws !== ws || this.up) return;
+    this.ws = null;
+    ws.onopen = null;
+    ws.onmessage = null;
+    ws.onclose = null;
+    try { ws.close(); } catch (e) { /* a line that never opened */ }
+    if (this.stopped) return;
+    this.onFailed('timeout');
+    this.retry();
+  }
+
+  clearConnect() {
+    if (this.connectTimer !== null) this.ct(this.connectTimer);
+    this.connectTimer = null;
   }
 
   // A try after a lost line, or after a line that failed to open. Gives up when five minutes have gone since the first loss.
@@ -118,6 +144,7 @@ export class Wire {
     this.stopped = true;
     if (this.timer !== null) this.ct(this.timer);
     this.timer = null;
+    this.clearConnect();
     const ws = this.ws;
     this.ws = null;
     this.up = false;

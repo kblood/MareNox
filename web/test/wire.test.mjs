@@ -1,7 +1,7 @@
 // The line's address, its tries and the step clock's due count (web/wire.js, web/pace.mjs), in node: node --test web/test/wire.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { relayUrl, retryDelayMs, RETRY_FOR_MS, Wire } from '../wire.js';
+import { relayUrl, retryDelayMs, RETRY_FOR_MS, Wire, CONNECT_MS } from '../wire.js';
 import { stepsDue, stepMsAt, STEP_MS } from '../pace.mjs';
 
 test('the relay is beside the game, with wss on https', () => {
@@ -52,4 +52,24 @@ test('the steps due by time: step k at k times 100 ms, 50 ms at double speed, a 
   assert.equal(stepsDue(1000, 1), 11);
   assert.equal(stepsDue(1000, 2), 21);
   assert.equal(stepsDue(-5, 1), 0);
+});
+
+test('a try to open that never opens is given up after 8 seconds and said at once; the next try is timed as after a failure', () => {
+  const timers = [];
+  const sockets = [];
+  class Fake {
+    constructor(url) { this.url = url; this.closed = false; sockets.push(this); }
+    close() { this.closed = true; }
+  }
+  const why = [];
+  const w = new Wire({ url: 'ws://x/relay', WebSocket: Fake, setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; },
+    clearTimeout: () => {}, onFailed: (x) => why.push(x) });
+  w.open();
+  assert.equal(CONNECT_MS, 8000, 'the plan: eight seconds');
+  const give = timers.find((t) => t.ms === CONNECT_MS);
+  assert.ok(give, 'a give-up timer for the try');
+  give.f();
+  assert.deepEqual(why, ['timeout']);
+  assert.equal(sockets[0].closed, true, 'the line that never opened is closed');
+  assert.equal(timers.at(-1).ms, 1000, 'the next try is timed');
 });
