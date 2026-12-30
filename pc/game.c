@@ -9,6 +9,11 @@
 #include "../core/missions.h"             /* nox_msn_rules, nox_msn_map, nox_msn_words: made by core/missions.py */
 #include "../core/mission.h"              /* the NOX_MC_* conditions of a mission (the rules bytes) */
 #include "../core/maps/maps.h"            /* map_open .. map_poor: the eight free maps */
+#include "../net/net.h"                   /* the engine of a war (docs/MULTIPLAYER.md): alone here, with one seat and lead 0 */
+
+#ifndef PC_NET_SUMS
+#define PC_NET_SUMS 10                    /* steps between two checksums: 10 here, 50 on DOS (dos/build.py) */
+#endif
 
 
 /* ---- the menu's colours: 208..215 (the menu's own range of pc.h), set by main ---- */
@@ -336,6 +341,46 @@ static int load_place(int place, Fight *f, SaveInfo *ld)
     rows[0] = word(W_M_BACK);
     menu(word(W_SAVE_BAD), rows, 0, ok, 1, 0, 300);
     return 0;
+}
+
+/* ---- the war through net/ (docs/MULTIPLAYER.md): one engine with one seat and lead 0. The core is still written by the
+ * callbacks alone: the orders go through link_do, the steps through nox_tick, the sums through nox_checksum32. ---- */
+static struct net g_net;
+static void wc_start(void *who, const struct net_start *s) { (void)who; (void)s; }
+static nox_u8 wc_order(void *who, nox_u8 slot, const struct link_order *o) { (void)who; return link_do(slot, o); }
+static void wc_tick(void *who) { (void)who; nox_tick(); }
+static net_u32 wc_sum(void *who) { (void)who; return (net_u32)nox_checksum32(); }
+static nox_u8 wc_over(void *who) { (void)who; return nox_winner() != NOX_NONE; }
+static void wc_lost(void *who, nox_u8 slot) { (void)who; nox_end(slot); }
+static void wc_computer(void *who, nox_u8 slot, nox_u8 level) { (void)who; nox_level(slot, level); nox_computer(slot); }
+static void wc_send(void *who, const nox_u8 *m, nox_u16 n) { (void)who; (void)m; (void)n; }     /* alone: nothing goes to a relay */
+static void wc_keep(void *who, const nox_u8 *r, nox_u16 n) { (void)who; (void)r; (void)n; }     /* alone: no journal yet */
+static void wc_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) { (void)who; (void)news; (void)seat; (void)value; }
+static void wc_done(void *who, nox_u8 seat, const struct link_order *o, nox_u8 answer) { (void)who; hand_order_done(seat, o, answer); }
+static struct net_war g_war = {wc_start, wc_order, wc_tick, wc_sum, wc_over, wc_lost, wc_computer, wc_send, wc_keep, wc_tell, wc_done};
+
+/* the orders of hand.c go to the engine (pc.h): 1 when taken into the next bundle */
+nox_u8 game_order(const struct link_order *o) { return net_order(&g_net, o); }
+
+/* the war has been started or loaded by the core: the engine begins it at step 0, after the core is set up. kind: NET_WAR_... */
+static void war_net(int idx, int map)
+{
+    struct net_start s;
+    s.flags = 0;
+    s.seed = 0;
+    s.draw = 0;
+    s.pace = 10;
+    s.war = (nox_u8)(idx >= 0 ? NET_WAR_MISSION_ALONE : NET_WAR_ALONE);
+    s.map = (nox_u8)(idx >= 0 ? idx : map);
+    s.side[0] = g_side[0];
+    s.side[1] = g_side[1];
+    s.slot[0] = 0;
+    s.slot[1] = NET_NOBODY;
+    s.level = (nox_u8)war_level;
+    s.front = g_front;
+    s.sums = PC_NET_SUMS;
+    s.bits = 0;
+    net_alone(&g_net, &g_war, 0, &s);
 }
 
 /* the speed, camera and words a save brought back (after war_begin, which resets them) */
@@ -733,6 +778,8 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
         else if (u_kind[0] != NOX_NONE) view_look(u_x[0], u_y[0]);
         if (idx >= 0) hand_say(say_of(idx, 0));
     }
+    war_net(idx, map);
+    hand_pace_sync();
     tune_now(side_tune(side, "calm"));
     last = plat_ms();
     next_auto = last + G_AUTO_MS;
@@ -805,6 +852,8 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
                     war_begin(&f, watch);
                     ours_begin();
                     apply_loaded(&ld);
+                    war_net(idx, map);
+                    hand_pace_sync();
                     f.battle = 0;
                     tune_now(side_tune(side, "calm"));
                 }
@@ -824,16 +873,19 @@ static int war(int idx, int side, int foe, int watch, int map, u16 seed, int pla
         if (dt > 400) dt = 400;
         if (!ended) {
             if (give) {
+                hand_give_up();
                 ended = 1, res = WAR_LOST, end_at = now;
             } else {
-                acc = speed ? acc + (int)dt * speed : 0;
+                /* the steps go on in a pause too: the engine runs them without the tick, so an order is carried out at once */
+                acc = acc + (int)dt * (speed ? speed : 1);
                 if (acc > G_LAG) acc = G_LAG;
                 for (cut = 0; acc >= G_TICK && cut < 8 && !ended; cut++) {
-                    nox_tick();
+                    if (net_step(&g_net, now) != NET_RAN) break;
+                    acc -= G_TICK;
+                    if (net_paused(&g_net)) continue;
                     war_ticks++;
                     view_events();
                     hand_tick();
-                    acc -= G_TICK;
                     after_tick(&f);
                     k = nox_winner();
                     if (k != NOX_NONE) {

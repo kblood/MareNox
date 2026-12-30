@@ -4,6 +4,7 @@
 #define PC_H
 #include "../core/nox.h"
 #include "../core/mission.h"
+#include "../core/link.h"                /* the orders as bytes: hand.c makes them, game.c gives them to the engine (net/) */
 #include "gen/words.h"                    /* W_*: made by pc/words.py from pc/words.toml and rules/roster.toml */
 
 typedef nox_u8 u8;
@@ -120,6 +121,12 @@ extern int sel_bld, placing, aiming;      /* a building's number, a kind to plac
 extern int drag_on, drag_x0, drag_y0, drag_x1, drag_y1;    /* the box being pulled, in dots of the screen */
 extern int want_end;                      /* the player gives up */
 extern int speed;                         /* 0 stands still, 1, 2 or 4 */
+/* Every order of the game leaves hand.c by order_give and nowhere else (docs/MULTIPLAYER.md): the engine takes it into the
+ * next bundle, the core carries it out at the next step, and the answer comes to hand_order_done. 1: taken; 0: refused now. */
+nox_u8 order_give(const struct link_order *o);
+void hand_order_done(nox_u8 seat, const struct link_order *o, nox_u8 answer);   /* the engine's answer (game.c calls it) */
+void hand_give_up(void);                  /* the player gives up: order 10 */
+void hand_pace_sync(void);                /* a war begins or a save brings it back: pause and speed are ordered as they stand */
 void hand_start(void);
 int hand_chosen(void);                   /* something is chosen or being placed: Esc lets go of it before it opens the war menu */
 int hand_saying(void);                   /* a story box is up: the end of a war waits for it to be read */
@@ -176,5 +183,6 @@ void save_clear(int place);               /* the place is empty */
 /* ---- game.c: main, menus, the war's clock, campaign ---- */
 void game_run(void);
 int game_in_war(void);                /* 1 while a war is played (a script checks it with expect war) */
+nox_u8 game_order(const struct link_order *o);   /* hand.c's orders reach the engine here: 1 taken into the bundle, 0 not now */
 
 #endif

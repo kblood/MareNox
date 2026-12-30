@@ -524,32 +524,119 @@ static const char *item_text(const Item *it)
     return buf;
 }
 
-/* ---- orders ---- */
+/* ---- orders ----
+ * Every order leaves here by order_give, and nowhere else: the engine (net/) takes it into the next bundle, and the core
+ * carries it out at the next step (game.c). The answer comes to hand_order_done; a refusal is said in the bar then. The
+ * list keeps what was given and not answered yet, so the answer can be matched to it. */
+#define HAND_PENDING 16
+static struct link_order pending[HAND_PENDING];
+static nox_u8 pending_used[HAND_PENDING];
+static int pending_at;
+
+static int same_order(const struct link_order *a, const struct link_order *b)
+{
+    return a->code == b->code && a->what == b->what && a->kind == b->kind && a->made == b->made && a->x == b->x && a->y == b->y
+        && !memcmp(a->mask, b->mask, LINK_MASK);
+}
+
+nox_u8 order_give(const struct link_order *o)
+{
+    int i = pending_at;
+    pending[i] = *o;                    /* listed before it goes: an answer can come at once (a test without the engine) */
+    pending_used[i] = 1;
+    pending_at = (pending_at + 1) % HAND_PENDING;
+    if (!game_order(o)) {
+        pending_used[i] = 0;
+        msg_plain(W_ORDER_REFUSED);
+        return 0;
+    }
+    return 1;
+}
+
+/* the engine's answer for an order given by order_give: LINK_NO is a refusal, and says so in the bar */
+void hand_order_done(nox_u8 seat, const struct link_order *o, nox_u8 answer)
+{
+    int i;
+    (void)seat;
+    for (i = 0; i < HAND_PENDING; i++) {
+        if (!pending_used[i] || !same_order(&pending[i], o)) continue;
+        pending_used[i] = 0;
+        if (answer == LINK_NO) msg_plain(W_ORDER_REFUSED);
+        return;
+    }
+}
+
+/* an order with its code and place, and no units yet */
+static void order_fill(struct link_order *o, nox_u8 code, int x, int y)
+{
+    memset(o, 0, sizeof *o);
+    o->code = code;
+    o->x = (nox_u8)x;
+    o->y = (nox_u8)y;
+    link_mask_none(o->mask);
+}
+
+void hand_give_up(void)
+{
+    struct link_order o;
+    order_fill(&o, LINK_GIVE_UP, 0, 0);
+    order_give(&o);
+}
+
+/* pause and speed are orders too: the war goes on in the engine at the step after it */
+void hand_pace_sync(void)
+{
+    struct link_order o;
+    order_fill(&o, LINK_PAUSE, 0, 0);
+    o.what = speed ? 0 : 1;
+    if (!speed || o.what != 0) order_give(&o);
+    if (speed > 1) {
+        order_fill(&o, LINK_SPEED, 0, 0);
+        o.what = (nox_u8)speed;
+        order_give(&o);
+    }
+}
+
 static int order_mode(void) { return attack_on || down('a') ? NOX_ATTACK : NOX_MOVE; }
 
-/* troopers and oxen sent to a boulder break it: NOX_ATTACK there, the rest walk as ordered */
+/* troopers and oxen sent to a boulder break it: NOX_ATTACK there, the rest walk as ordered (two orders: one mask each) */
 static void order_ground(int x, int y)
 {
-    int u, mode = order_mode(), m, boulder = boulder_at(x, y);
+    int u, boulder = boulder_at(x, y), walk_n = 0, break_n = 0;
+    struct link_order walk, brk;
+    order_fill(&walk, (nox_u8)order_mode(), x, y);
+    order_fill(&brk, NOX_ATTACK, x, y);
     for (u = 0; u < NOX_UNITS; u++) {
         if (!orderable(u)) continue;
         if (u_kind[u] == NOX_U_BORER) borer_sent = 1;
-        m = boulder && (u_kind[u] == NOX_U_TROOPER || u_kind[u] == NOX_U_OX) ? NOX_ATTACK : mode;
-        nox_order((nox_u8)u, (nox_u8)m, (nox_u8)x, (nox_u8)y);
+        if (boulder && (u_kind[u] == NOX_U_TROOPER || u_kind[u] == NOX_U_OX)) {
+            link_mask_add(brk.mask, (nox_u8)u);
+            break_n++;
+        } else {
+            link_mask_add(walk.mask, (nox_u8)u);
+            walk_n++;
+        }
     }
+    if (walk_n) order_give(&walk);
+    if (break_n) order_give(&brk);
     effect(SFX_ORDER, 255);
 }
 
-/* a rider lays a mine under itself: nox_order to its own tile; the core keeps 2 in all */
+/* a rider lays a mine under itself: a move to its own tile, one order each; the core keeps 2 in all */
 static void lay_mines(void)
 {
     int u, n = 0, none = 0;
+    struct link_order o;
     for (u = 0; u < NOX_UNITS; u++) {
         if (!orderable(u) || u_kind[u] != NOX_U_RIDER) continue;
         n++;
         if (u_load[u] >= 2) none = 1;
         else if (mine_at(u_x[u], u_y[u])) msg_plain(W_MINE_HERE);
-        else nox_order((nox_u8)u, NOX_MOVE, u_x[u], u_y[u]);
+        else {
+            order_fill(&o, NOX_MOVE, u_x[u], u_y[u]);
+            link_mask_add(o.mask, (nox_u8)u);
+            order_give(&o);
+        }
     }
     if (none) msg_plain(W_MINE_NONE);
     if (n) effect(SFX_ORDER, 255);
@@ -559,14 +646,17 @@ static void lay_mines(void)
 static int shaft_go(int b)
 {
     int u, n = 0;
+    struct link_order o;
     if (!is_shaft(b)) return 0;
+    order_fill(&o, NOX_MOVE, b_x[b], b_y[b]);
     for (u = 0; u < NOX_UNITS; u++) {
         if (orderable(u) && nox_u_side[u_kind[u]] == NOX_SIDE_REMNANT) {
-            nox_order((nox_u8)u, NOX_MOVE, (nox_u8)b_x[b], (nox_u8)b_y[b]);
+            link_mask_add(o.mask, (nox_u8)u);
             n++;
         }
     }
     if (n) {
+        order_give(&o);
         msg_plain(W_TO_SHAFT);
         effect(SFX_ORDER, 255);
     }
@@ -576,24 +666,37 @@ static int shaft_go(int b)
 static void order_hit(int eu, int eb)
 {
     int u, code = eu >= 0 ? eu : (eb | NOX_BLD);
-    for (u = 0; u < NOX_UNITS; u++) if (orderable(u)) nox_hit((nox_u8)u, (nox_u8)code);
+    struct link_order o;
+    order_fill(&o, LINK_HIT, 0, 0);
+    o.what = (nox_u8)code;
+    o.kind = (nox_u8)(eu >= 0 ? u_kind[eu] : b_kind[eb]);
+    for (u = 0; u < NOX_UNITS; u++) if (orderable(u)) link_mask_add(o.mask, (nox_u8)u);
+    order_give(&o);
     effect(SFX_ORDER, 255);
 }
 
 static void order_stop(void)
 {
     int u;
-    for (u = 0; u < NOX_UNITS; u++) if (orderable(u)) nox_order((nox_u8)u, NOX_STOP, 0, 0);
+    struct link_order o;
+    order_fill(&o, LINK_STOP, 0, 0);
+    for (u = 0; u < NOX_UNITS; u++) if (orderable(u)) link_mask_add(o.mask, (nox_u8)u);
+    order_give(&o);
 }
 
 static void place_at(int x, int y)
 {
     int arg = 0, r = place_check(placing, x, y, &arg);
-    if (r == RS_NONE && nox_build((nox_u8)placing, (nox_u8)x, (nox_u8)y) != NOX_NONE) {
-        msg_plain(W_STARTED);
-        placing = -1;
-        effect(SFX_PLACE, 255);
-        return;
+    struct link_order o;
+    if (r == RS_NONE) {
+        order_fill(&o, LINK_BUILD, x, y);
+        o.kind = (nox_u8)placing;
+        if (order_give(&o)) {
+            msg_plain(W_STARTED);
+            placing = -1;
+            effect(SFX_PLACE, 255);
+            return;
+        }
     }
     effect(SFX_NO, 255);                                /* the red line at the bottom says why, as long as the pointer is there */
 }
@@ -616,12 +719,28 @@ static int hammer_in_line(int x, int y)
     return 0;
 }
 
+/* a shot the core will take, by the rules of the aim (aim_reason, fire_word): the same as nox_fire refuses or takes */
+static int fire_ok(int b, int x, int y)
+{
+    int k = b_kind[b];
+    if (aim_reason(b) != RS_NONE) return 0;
+    if (k == NOX_B_GLASS && NOX_DARK(y)) return 0;
+    if (k == NOX_B_HAMMER && !hammer_in_line(x, y)) return 0;
+    return 1;
+}
+
 static void fire_at(int x, int y)
 {
     int b = aiming;
-    if (nox_fire((nox_u8)b, (nox_u8)x, (nox_u8)y)) {
-        aiming = -1;
-        return;
+    struct link_order o;
+    if (fire_ok(b, x, y)) {
+        order_fill(&o, LINK_FIRE, x, y);
+        o.what = (nox_u8)b;
+        o.kind = (nox_u8)b_kind[b];
+        if (order_give(&o)) {
+            aiming = -1;
+            return;
+        }
     }
     if (b_kind[b] == NOX_B_HAMMER && b_chg[b] >= HAND_HAMMER_CHG && !hammer_in_line(x, y)) {
         msg_plain(W_R_NO_LINE);                  /* the hammer stays aimed: the lines show where it reaches */
@@ -736,10 +855,15 @@ static void map_left(int tx, int ty, int shift, int dbl)
         return;
     }
     if (sel_bld >= 0 && is_host(sel_bld)) {
-        nox_field((nox_u8)sel_bld, (nox_u8)tx, (nox_u8)ty);
-        field_x[sel_bld] = tx;
-        field_y[sel_bld] = ty;
-        msg_plain(W_FIELD_SET);
+        struct link_order o;
+        order_fill(&o, LINK_FIELD, tx, ty);
+        o.what = (nox_u8)sel_bld;
+        o.kind = (nox_u8)b_kind[sel_bld];
+        if (order_give(&o)) {
+            field_x[sel_bld] = tx;
+            field_y[sel_bld] = ty;
+            msg_plain(W_FIELD_SET);
+        }
         return;
     }
     sel_bld = -1;
@@ -775,15 +899,32 @@ static void item_click(const Item *it)
     } else if (it->act == ACT_AIM) {
         aiming = it->bld;
         effect(SFX_CHOOSE, 255);
-    } else if (nox_make((nox_u8)it->bld, (nox_u8)it->kind)) {
-        msg_name(W_QUEUED, NAME_UNIT(it->kind));
-        effect(SFX_READY, 255);
+    } else {
+        struct link_order o;
+        order_fill(&o, LINK_MAKE, 0, 0);
+        o.what = (nox_u8)it->bld;
+        o.kind = (nox_u8)b_kind[it->bld];
+        o.made = (nox_u8)it->kind;
+        if (order_give(&o)) {
+            msg_name(W_QUEUED, NAME_UNIT(it->kind));
+            effect(SFX_READY, 255);
+        }
     }
 }
 
 /* ---- speed, pause, the words of a mission ---- */
+static void order_speed(void)
+{
+    struct link_order o;
+    if (!speed) return;
+    order_fill(&o, LINK_SPEED, 0, 0);
+    o.what = (nox_u8)speed;
+    order_give(&o);
+}
+
 static void pause_toggle(void)
 {
+    struct link_order o;
     if (speed) {
         paused_speed = speed;
         speed = 0;
@@ -791,18 +932,23 @@ static void pause_toggle(void)
         speed = paused_speed ? paused_speed : 1;
         paused_speed = 0;
     }
+    order_fill(&o, LINK_PAUSE, 0, 0);
+    o.what = speed ? 0 : 1;
+    order_give(&o);
 }
 
 static void speed_up(void)
 {
     if (speed == 0) { pause_toggle(); return; }
     if (speed < 4) speed *= 2;
+    order_speed();
     msg_number(W_SPEED, speed);
 }
 
 static void speed_down(void)
 {
     if (speed > 1) speed /= 2;
+    order_speed();
     if (speed) msg_number(W_SPEED, speed);
 }
 

@@ -344,6 +344,9 @@ da = "Der ligger allerede en mine her"
 [mine_none]
 en = "No mines left: a rider lays 2 in all"
 da = "Ingen miner: en rytter lægger 2 i alt"
+[order_refused]
+en = "The order is not carried out"
+da = "Ordren bliver ikke udført"
 [r_no_line]
 en = "No shaft of ours in line with it"
 da = "Ingen skakt af vores i linje med stedet"

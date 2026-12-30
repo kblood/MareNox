@@ -1121,6 +1121,7 @@ class Emitter:
             cells = plan.panel_build()
             self.cell(cells.index(k), len(cells))
             self.tile(x, y)
+            self.raw("wait 4")               # the order is carried out at the next step (100 ms, 5 pictures): the plan's next line needs it
             self.sel = None
         elif kind == "field":
             host = HOUSES["hive"] if HOUSES["hive"] in plan.may_build else HOUSES["refinery"]

@@ -12,6 +12,7 @@ wait 3
 ? wait 2
 ? tile 8 28
 ? wait 2
+? wait 4
 ? until time 27
 ? own 11
 ? wait 3
