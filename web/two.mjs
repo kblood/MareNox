@@ -18,7 +18,7 @@
 import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'node:http';
 import { createServer as createTcp } from 'node:net';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { TEXT } from './texts.js';
@@ -65,12 +65,16 @@ function picks(seed, n) {
 }
 
 // ---- the bundle on 127.0.0.1, and the relay beside it ----
-const html = readFileSync(bundle);
+const site = path.join(path.dirname(bundle), 'site');     // bundle.py: the page and music/full/ beside it
+const MIME = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.js': 'text/javascript' };
 const pageServer = createServer((req, res) => {
-  if (req.url === '/favicon.ico') { res.writeHead(204); res.end(); return; }
-  if (req.method !== 'GET' || !/^\/mare-nox\.html(\?.*)?$/.test(req.url)) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-  res.end(html);
+  if (req.method !== 'GET') { res.writeHead(405); res.end(); return; }
+  const rel = decodeURIComponent(req.url.split('?')[0]);
+  if (rel === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+  const file = path.join(site, rel === '/' ? 'mare-nox.html' : rel);
+  if (!file.startsWith(site + path.sep) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+  res.end(readFileSync(file));
 });
 await new Promise((r) => pageServer.listen(0, '127.0.0.1', r));
 const pageOrigin = 'http://127.0.0.1:' + pageServer.address().port;
@@ -123,6 +127,12 @@ async function press(p, key, timeout = 15000) {
 }
 const dataBtn = (p, k) => p.page.locator('[data-key="' + k + '"]').first();
 
+// what a page shows when a step fails: a picture, and its words in the report
+async function dumpPage(p, name) {
+  await snap(p, name).catch(() => {});
+  const words = await p.page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 400)).catch(() => '(no page)');
+  say('page says (' + p.who + ', ' + name + '): ' + words);
+}
 async function snap(p, name) {
   await p.page.screenshot({ path: path.join(out, 'two-' + name + '.png') });
   say('picture two-' + name + '.png');
@@ -152,7 +162,10 @@ async function makeRoom(host, guest, { shared = false } = {}) {
   guestLink.searchParams.set('lang', guest.lang);
   await guest.page.goto(guestLink.href, { waitUntil: 'load' });
   await guest.page.waitForFunction(() => document.title === 'ready', undefined, { timeout: 60000 });
-  await guest.page.locator('.room-code').first().waitFor({ timeout: 20000 });
+  await guest.page.locator('.room-code').first().waitFor({ timeout: 20000 }).catch(async (e) => {
+    await dumpPage(guest, 'guest-join-failed');
+    throw e;
+  });
   const seen = (await guest.page.locator('.room-code').first().innerText()).trim();
   check(seen === code, 'the guest joined by the link (the same code ' + seen + ')');
   await host.page.getByText(tx('room.other', host.lang) + ': ' + tx('room.here', host.lang)).first()
