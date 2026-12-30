@@ -362,11 +362,19 @@ start at once. G waits until D and E work.
 - **The release against this tree (step 0.3.0):** `tools/same_war.py` plays the same scripts with v0.2.0 and with this tree, and compares
   the dumps tick by tick (checksums, winner, orders with their ticks). A difference that is wanted is written in
   `core/test/wars/differs.txt` with the commit and the reason; anything else fails. "Same orders, n ticks later" is its own word there.
-- **Recorded wars:** `core/test/wars/*.war` are journals (net/net.h) of six wars, written by `tools/war_file.py record` from `rec.c`.
-  `play.c` (native at -O0 and -O2, and -m32 in CI) and `play.js` (WebAssembly in node) carry the orders out and print the same checksums.
-  `same.yml` plays them every time. The journal's fingerprint is 0 until the rules' fingerprint is written down.
+- **Recorded wars:** `core/test/wars/*.war` are journals (net/net.h) of nine wars, written by `tools/war_file.py record`. `rec.c` plays each
+  one the way a player's program does: every order goes through `link_do` (core/link.c), and the bytes of each order it gave are written
+  down, so a computer's own orders (made inside the tick) are never recorded; a computer that takes a slot is order 12, and the replay
+  makes the computer's orders the same way. Three of the wars have a computer (one side, or both). The recorder stops if the core refuses
+  an order it gave. Every journal carries the rules' fingerprint (`tools/rules_print.py`) and the 32-bit sums (`nox_checksum32`) after
+  step 0, 10, 20 …; `play.c` (native at -O0 and -O2, and -m32 in CI) and `play.js` (WebAssembly in node) carry the orders out through
+  `link_do`, check the 32-bit sums and print the 16-bit checksums. A journal with another fingerprint plays with a warning. `same.yml` plays
+  them every time. **Not done:** the recorded missions (one of each side from `core/test/plans`, to their end).
+- **Same war on the plan's programs, every push:** `same.yml` builds the release and this tree once (job `build`), hands them on, and
+  compares all 98 scripts of `pc/test/play.py` in 14 shards (`compare`). The release is v0.2.0 with this tree's map open (the one
+  mended file of the map), so the rules are compared on the same map. *Measured on 2026-12-30 on this PC:* 98 scripts, 0 differences.
 - **DOS and the 68000 are not in CI yet.** The toolchains are there (DOSBox-X in `dos.yml`, vAmiga and the GCC for the 68000 in
-  `amiga.yml`); what is missing is a test program for each that reads a journal and prints the sums in the same form. Not built yet.
+  `amiga.yml`); what is missing is a program for each that reads a journal and prints the sums in the same form. Not built yet.
 - **On the real line:** delay through Apache and TLS is not measured. First thing when the relay is up, and the table above is filled in again with it.
 
 ## What can go wrong

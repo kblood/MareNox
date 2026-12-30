@@ -28,7 +28,16 @@ int main(int argc, char **argv)
     n = (nox_u16)fread(in, 1, WAR_IN, f);
     fclose(f);
     k = war_run(n);
+    if (war_rules_differ()) {
+        fprintf(stderr, "warning: %s was made with another rules fingerprint; its sums may differ\n", argv[1]);
+    }
+    if (war_refused()) {
+        fprintf(stderr, "warning: %u orders refused by link_do\n", (unsigned)war_refused());
+    }
     if (!k) {
+        if (war_sum_bad()) {
+            fprintf(stderr, "a 32-bit sum differs from the journal's at step %lu: %s\n", war_sum_at(), argv[1]);
+        }
         fprintf(stderr, "not a war this program can play: %s\n", argv[1]);
         return 1;
     }
