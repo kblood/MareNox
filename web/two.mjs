@@ -433,7 +433,7 @@ async function clickTile(p, x, y, button = 'left') {
 
 // the core's building kinds (core/tables.h): the barracks is the list of the troopers; the order of the first builds
 const BARRACKS = 11;
-const BUILD_ORDER = [10, 11, 8, 1, 2];   // refinery, barracks, landing, mast, petals
+const BUILD_ORDER = [11, 10, 1, 2, 8];   // barracks (the troopers), refinery (the sand), mast, petals, landing
 const RESERVE_SAND = 120;                // the sand kept for troopers (50 each) when a random building is picked
 const stats = { acts: 0, misses: 0, builds: 0, placed: 0, makes: 0, made: 0, orders: 0, keys: 0 };
 async function act(p, k1, k2, k3) {
@@ -443,7 +443,7 @@ async function act(p, k1, k2, k3) {
     const shut = p.page.locator('.two-menu:not(.off)').getByRole('button', { name: tx('menu.back', p.lang), exact: true });
     if (await shut.count()) await shut.first().click({ timeout: 5000 });
     const s = await p.page.evaluate(snapshot);
-    if (k1 < 0.3) return await doBuild(p, s, k2, k3);
+    if (k1 < 0.2) return await doBuild(p, s, k2, k3);
     if (k1 < 0.5) return await doMake(p, s, k2, k3);
     if (k1 < 0.85) return await doOrder(p, s, k2, k3);
     stats.keys++;
@@ -510,7 +510,7 @@ async function doMake(p, s, k2, k3) {
   stats.makes++;
   // seven times in ten a barracks is picked (only a barracks has a list of troopers); otherwise any building
   const barracks = built.filter((x) => x.kind === BARRACKS);
-  const b = barracks.length && k2 < 0.7 ? barracks[Math.floor(k3 * barracks.length)] : built[Math.floor(k2 * built.length)];
+  const b = barracks.length && k2 < 0.9 ? barracks[Math.floor(k3 * barracks.length)] : built[Math.floor(k2 * built.length)];
   await clickTile(p, b.x + 1, b.y + 1);                       // select the building
   const cmds = p.page.locator('.mn-cmd .mn-item:not(.mn-off)');
   const n = await cmds.count();
@@ -566,9 +566,11 @@ async function coverTab(p) {
   // the tab is made by the browser in the guest's own context, in a window that exists already (newWindow false)
   const opened = p.context.waitForEvent('page', { timeout: 8000 }).catch(() => null);
   try {
-    const cdp = await p.context.newCDPSession(p.page);
-    const { targetInfo } = await cdp.send('Target.getTargetInfo');
-    await cdp.send('Target.createTarget', { url: 'about:blank', browserContextId: targetInfo.browserContextId, newWindow: false, background: false });
+    const pageCdp = await p.context.newCDPSession(p.page);
+    const { targetInfo } = await pageCdp.send('Target.getTargetInfo');
+    // Target.createTarget is a browser command: it goes on the browser's own session
+    const browserCdp = await p.context.browser().newBrowserCDPSession();
+    await browserCdp.send('Target.createTarget', { url: 'about:blank', browserContextId: targetInfo.browserContextId, newWindow: false, background: false });
   } catch (e) {
     say('the cover tab could not be made: ' + String(e.message).split('\n')[0].slice(0, 160));
   }
