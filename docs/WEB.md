@@ -69,6 +69,34 @@ Menu (title picture, tune `title`): *Free war* (your side, enemy, map, seed), *W
 picture rate, speed x1, x2, x4; music `<side>-calm`, `<side>-battle` from the first shot near ones own until 12 s without one, `<side>-victory` or `defeat` at the end; the end screen shows time, made,
 lost. `?test=1&a=0&b=1&map=0&seed=1&ticks=600&lang=da` starts muted, plays that many ticks at once, draws one picture and sets `document.title` to `ready`: for the pictures the build machine takes.
 
+## How two play
+Two people, one war, two browsers (`web/together.mjs`, `web/room.mjs`, `web/room-page.mjs`, `web/war-two.mjs`; the relay in `relay/`, see `docs/RELAY.md`).
+The war is the same on both pages: each page runs the whole war, and the players send each other only their orders (`docs/MULTIPLAYER.md`).
+
+1. **Make a room.** On the title, Together, then Make a room. The page shows the code (six letters) and a link to the room. The link is
+   the game's address with `#room=CODE` after it, so the other player can open it directly. Copy it with Copy the link (the page says so
+   when the browser lets it copy; otherwise the link is selected to copy by hand).
+2. **Join.** The other player opens the link, or Together, then Join with a code, and types the code (small letters and spaces are fine).
+   Both pages say who is here.
+3. **Kind and sides.** The host chooses the kind of war: against each other, or side by side against the computer. It also chooses the map
+   and the sides. The relay draws the corners and the night, so the two pages never disagree on them.
+4. **Ready and start.** Each player presses I am ready. The host presses Start the war once both are ready. The war screen comes up on both pages
+   at the same step.
+5. **In the war.** The mouse and the keys are as in a war alone: click to choose, right-click to order, the build and make lists, M lays mines,
+   S stops, Esc clears. The top bar has the war menu (Pause, Offer a draw, Give up, Leave), the speed (x1 and x2; only the host sets it), and
+   Look here (then a click on the map, or Alt with a click), which puts a mark on the other player's map.
+6. **When the other is gone.** A line that stands still for one second shows "Waiting for the other player" with the seconds; after ten
+   seconds the host is asked whether the computer should take the other side (Let the computer take over, Go on waiting, Leave). A
+   line that is lost is tried again by the page on its own; the page says so and says when it is back.
+7. **The end.** Victory, Defeat or Draw, the time, the units made and lost, as in a war alone. Give up ends the war for the other side as
+   a win. A draw needs both players to agree. Back to the menu leaves the room.
+
+Leaving the page during a war together asks first: the other player's war goes on without you, and the computer may take your side.
+
+Tests: `node --test web/test/war-two.test.mjs` (two real engines through the relay in node) and `node web/two.mjs web/built/mare-nox.html
+test-results/shots` in the `two` job of `web.yml` (two browsers, one English and one Danish on a phone-sized page, through the real relay).
+The pictures are `test-results/shots/two-*.png`, the report `two-report.txt`. Nothing here runs on the owner's PC.
+
 ## Tests
 `node web/test.mjs`: whole games have the PC's checksums. `.github/workflows/web.yml`: builds, runs the tests, opens the bundle in a browser without a window, takes pictures and clicks through a
 battle; fails on any error in the console. Then `web/play.mjs` (the campaign and orders with the mouse), `web/ends.mjs` (a won and a lost

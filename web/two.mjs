@@ -67,6 +67,7 @@ function picks(seed, n) {
 // ---- the bundle on 127.0.0.1, and the relay beside it ----
 const html = readFileSync(bundle);
 const pageServer = createServer((req, res) => {
+  if (req.url === '/favicon.ico') { res.writeHead(204); res.end(); return; }
   if (req.method !== 'GET' || !/^\/mare-nox\.html(\?.*)?$/.test(req.url)) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
   res.end(html);
@@ -80,21 +81,6 @@ const relayWs = 'ws://127.0.0.1:' + relayPort + '/relay';
 const pageAddress = (relayAddress) => pageOrigin + '/mare-nox.html?test=1&relay=' + encodeURIComponent(relayAddress);
 const pageUrl = pageAddress(relayWs);
 
-// counts the bytes the page sends and gets on its WebSocket line (window.__wire; read by the test)
-const COUNT_BYTES = `(() => {
-  const S = window.WebSocket;
-  window.__wire = { out: 0, inn: 0 };
-  const W = function (u, p) {
-    const ws = p === undefined ? new S(u) : new S(u, p);
-    ws.addEventListener('message', (e) => { if (e.data && e.data.byteLength) window.__wire.inn += e.data.byteLength; });
-    const send = ws.send.bind(ws);
-    ws.send = (d) => { window.__wire.out += d.byteLength || d.length || 0; return send(d); };
-    return ws;
-  };
-  W.prototype = S.prototype; W.OPEN = S.OPEN; W.CONNECTING = S.CONNECTING; W.CLOSING = S.CLOSING; W.CLOSED = S.CLOSED;
-  window.WebSocket = W;
-})();`;
-
 // ---- players ----
 // the page's errors, without the lines' own noise (a closed socket is told by the browser as an error in the console)
 const realErrors = (p) => p.errors.filter((e) => !/WebSocket|ERR_CONNECTION|ERR_FAILED/.test(e));
@@ -103,15 +89,28 @@ async function openPlayer(browser, who, { lang, phone, url, seed }) {
   const context = await browser.newContext(phone
     ? { viewport: PHONE, deviceScaleFactor: 1, isMobile: true, hasTouch: true }
     : { viewport: DESK, deviceScaleFactor: 1 });
-  await context.addInitScript(COUNT_BYTES);
   const page = await context.newPage();
-  const p = { who, lang, phone: !!phone, context, page, errors: [], seed, picks: picks(seed, 4000), i: 0 };
+  const p = { who, lang, phone: !!phone, context, page, errors: [], seed, picks: picks(seed, 4000), i: 0, wire: { out: 0, inn: 0 } };
+  await countWire(p);
   page.on('console', (m) => { if (m.type() === 'error') p.errors.push('console error (' + who + '): ' + m.text()); });
   page.on('pageerror', (e) => p.errors.push('page error (' + who + '): ' + e.message));
   await page.goto(url + '&lang=' + lang, { waitUntil: 'load' });
   await page.waitForFunction(() => document.title === 'ready', undefined, { timeout: 120000 });
   players.push(p);
   return p;
+}
+
+// the bytes of the page's WebSocket frames, counted by the DevTools protocol (Chromium only; the numbers are empty elsewhere)
+async function countWire(p) {
+  try {
+    const cdp = await p.context.newCDPSession(p.page);
+    await cdp.send('Network.enable');
+    const bytesOf = (e) => (e.response.opcode === 2 ? Buffer.byteLength(e.response.payloadData, 'base64') : Buffer.byteLength(e.response.payloadData));
+    cdp.on('Network.webSocketFrameSent', (e) => { p.wire.out += bytesOf(e); });
+    cdp.on('Network.webSocketFrameReceived', (e) => { p.wire.inn += bytesOf(e); });
+  } catch (e) {
+    p.wire = null;
+  }
 }
 
 const btn = (p, key) => p.page.getByRole('button', { name: tx(key, p.lang), exact: true }).first();
@@ -133,7 +132,7 @@ const twoOf = (p) => p.page.evaluate(() => (nox.battle && nox.battle.two ? {
   notSame: nox.battle.two.notSame, roomOver: nox.battle.two.roomOver, myLost: nox.battle.two.myLost,
   computerSent: !!nox.battle.computerSent, closing: !!nox.battle.closing,
 } : null));
-const wireOf = (p) => p.page.evaluate(() => window.__wire);
+const wireOf = async (p) => (p.wire ? { out: p.wire.out, inn: p.wire.inn } : { out: 0, inn: 0 });
 
 // ---- a room: the host makes it; the guest joins by the link of the room ----
 async function hostRoom(host) {
