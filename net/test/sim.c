@@ -8,6 +8,8 @@
  *   sim film        a war kept as a file, played again: same sums; one changed order byte is found
  *   sim rules       the engine's own orders (draw, give up, pause, speed) scripted, two engines wired straight together
  *   sim size        sizeof(struct net)
+ *   sim long        a bundle longer than NET_ORDERS from the other seat: read up to it and reported; the war goes on
+ *   sim alone       a war alone: pause, speeds 1, 2 and 4, orders in a pause, giving up; the lead is 0
  * The exit code is the verdict: 0 when every check of the mode holds. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -939,14 +941,14 @@ struct variant { const char *name; net_u32 victims, never, fresh; int pause, clo
 
 static int mode_breaks(void) {
     static const struct variant vs[] = {
-        { "seat 0 out at 100, back after 3 s", 1, 0, 0, 0, 0, 3000 },
-        { "seat 1 out at 100, back after 3 s", 2, 0, 0, 0, 0, 3000 },
-        { "seat 1 out at 100, back after 40 s (no close)", 2, 0, 0, 0, 0, 40000 },
-        { "both out at 100, back after 3 s", 3, 0, 0, 0, 0, 3000 },
-        { "seat 1 out in pause, back after 3 s", 2, 0, 0, 1, 0, 3000 },
-        { "seat 1 back in a new process", 2, 0, 2, 0, 0, 3000 },
-        { "seat 0 back in a new process", 1, 0, 1, 0, 0, 3000 },
-        { "both back in new processes", 3, 0, 3, 0, 0, 3000 },
+        { "seat 0 out at 100, back after 3 s", 1, 0, 0, 0, 0, 3000, 0 },
+        { "seat 1 out at 100, back after 3 s", 2, 0, 0, 0, 0, 3000, 0 },
+        { "seat 1 out at 100, back after 40 s (no close)", 2, 0, 0, 0, 0, 40000, 0 },
+        { "both out at 100, back after 3 s", 3, 0, 0, 0, 0, 3000, 0 },
+        { "seat 1 out in pause, back after 3 s", 2, 0, 0, 1, 0, 3000, 0 },
+        { "seat 1 back in a new process", 2, 0, 2, 0, 0, 3000, 0 },
+        { "seat 0 back in a new process", 1, 0, 1, 0, 0, 3000, 0 },
+        { "both back in new processes", 3, 0, 3, 0, 0, 3000, 0 },
         { "seat 1 never back: closed, computer takes its slot", 2, 2, 0, 0, 1, 0, 0 },
         { "seat 1 never back, seat 0 drops as it asks, back in a new process", 2, 2, 1, 0, 1, 3000, 1 }
     };
@@ -1211,6 +1213,7 @@ static int mode_film(void) {
 }
 
 #include "rules.inc"
+#include "modes.inc"
 
 int main(int argc, char **argv) {
     const char *mode = argc > 1 ? argv[1] : "wars";
@@ -1222,6 +1225,8 @@ int main(int argc, char **argv) {
     else if (strcmp(mode, "fuzz") == 0) ok = mode_fuzz(count ? count : 1000000);
     else if (strcmp(mode, "film") == 0) ok = mode_film();
     else if (strcmp(mode, "rules") == 0) ok = mode_rules();
+    else if (strcmp(mode, "long") == 0) ok = mode_long();
+    else if (strcmp(mode, "alone") == 0) ok = mode_alone();
     else if (strcmp(mode, "size") == 0) printf("sizeof(struct net) = %lu\n", (unsigned long)sizeof(struct net));
     else { fprintf(stderr, "sim: unknown mode %s\n", mode); return 3; }
     return ok ? 0 : 1;

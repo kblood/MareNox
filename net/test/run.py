@@ -9,6 +9,8 @@ Builds net/test/sim.c with net.c, report.c and the form part of core/link.c, the
   film      a war kept as a file and played again; one changed order byte must be found
   rules     the engine's own orders (draw, give up, pause, speed) scripted between two engines and one alone
   size      sizeof(struct net) for the default sizes and for the Amiga sizes (NET_RING 16, NET_ORDERS 64)
+  long      a bundle longer than NET_ORDERS from the other seat: read up to it, whole orders, and reported; the war goes on
+  alone     a war alone: pause, speeds 1, 2 and 4, orders in a pause, giving up; the lead is 0; an order is in its own step
 The relay test against the real relay/index.js is not in this file yet: it is reported as skipped.
 Exit code 0 only when every mode holds. Built files go to core/built (git-ignored)."""
 import argparse
@@ -82,6 +84,8 @@ def main():
     results.append(("fuzz", run(binary, ["fuzz", "100000" if a.quick else "1000000"], "fuzz")))
     results.append(("film", run(binary, ["film"], "film")))
     results.append(("rules", run(binary, ["rules"], "rules (the engine's own orders, scripted)")))
+    results.append(("long", run(binary, ["long"], "long")))
+    results.append(("alone", run(binary, ["alone"], "alone (a war alone: pause, speeds, orders in a pause, giving up)")))
     results.append(("size", run(binary, ["size"], "size")))
     small = build(cc, os.path.join(BUILT, "sim_small" + (".exe" if os.name == "nt" else "")),
                   extra + ["-DNET_RING=16", "-DNET_ORDERS=64"], False, None)

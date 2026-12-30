@@ -19,6 +19,7 @@
 #define MORE_FILM 14            /* 1: a film: no line, no waiting, no records kept */
 #define MORE_FILM_STEPS 16      /* 4 bytes: a film: the steps the war ran, from the report's progress */
 #define MORE_FILM_KNOWN 20      /* 1: the steps of the film are known */
+#define MORE_FLAGS 24           /* NET_RING bytes: for my bundle in each ring place, its flags (bit 0 waited, bit 1 a sum, bits 2-3 which sum) */
 
 /* the times, in milliseconds (the plan) */
 #define LEAD_RAISE_MS 20        /* a wait over this raises both leads */
@@ -439,16 +440,17 @@ static void close_one(struct net *n, net_u32 k, net_u32 now) {
     }
     for (i = 0; i < 4 && !(flags & 2); i++) {
         if (n->sum_to_send & (1 << i)) {
-            flags = (nox_u8)(flags | 2);
+            flags = (nox_u8)(flags | 2 | (i << 2));   /* the sum's index goes with the flags: resend_mine sends it again */
             n->sum_to_send = (nox_u8)(n->sum_to_send & ~(1 << i));
             put32(buf + 6, n->sum_step[i]);
             put32(buf + 10, n->sum_mine[i]);
             at = 14;
         }
     }
+    n->more[MORE_FLAGS + idx] = (nox_u8)(flags & 0x0F);
     buf[0] = 3;
     put32(buf + 1, k);
-    buf[5] = flags;
+    buf[5] = (nox_u8)(flags & 3);
     put16(buf + at, len);
     copy_bytes(buf + at + 2, me->orders[idx], len);
     send_msg(n, buf, (nox_u16)(at + 2 + len));
@@ -462,19 +464,30 @@ static void close_to(struct net *n, net_u32 target, net_u32 now) {
     while (n->closed_up_to <= target) close_one(n, n->closed_up_to, now);
 }
 
-/* After a line comes back: the bundles from step p on are sent again from the ring. */
+/* After a line comes back: the bundles from step p on are sent again from the ring, with the flags they had (the wait, and a
+ * sum with its step and value, while the sum is still in its place of the four). */
 static void resend_mine(struct net *n, net_u32 from) {
     net_u32 k;
     nox_u8 buf[NET_MESSAGE];
     for (k = from; k < n->closed_up_to; k++) {
         nox_u8 idx = (nox_u8)(k % NET_RING);
+        nox_u8 was = n->more[MORE_FLAGS + idx];
+        nox_u8 flags = (nox_u8)(was & 1);
+        nox_u8 si = (nox_u8)((was >> 2) & 3);
         nox_u16 len = n->seat[n->me].len[idx];
-        buf[0] = 3;                         /* bundle, without flags: the sums and waits went with the first send */
+        nox_u16 at = 6;
+        if ((was & 2) && n->sum_have[si]) {
+            flags = (nox_u8)(flags | 2);
+            put32(buf + 6, n->sum_step[si]);
+            put32(buf + 10, n->sum_mine[si]);
+            at = 14;
+        }
+        buf[0] = 3;
         put32(buf + 1, k);
-        buf[5] = 0;
-        put16(buf + 6, len);
-        copy_bytes(buf + 8, n->seat[n->me].orders[idx], len);
-        send_msg(n, buf, (nox_u16)(8 + len));
+        buf[5] = flags;
+        put16(buf + at, len);
+        copy_bytes(buf + at + 2, n->seat[n->me].orders[idx], len);
+        send_msg(n, buf, (nox_u16)(at + 2 + len));
     }
     put32(n->more + MORE_SENT, n->closed_up_to);
 }
@@ -488,6 +501,20 @@ static void clear_gap(struct net *n, nox_u8 x, net_u32 from, net_u32 to) {
     for (k = from; k < to; k++) n->seat[x].len[k % NET_RING] = 0;
 }
 
+/* The bytes of a bundle's orders that are read when it carries more than NET_ORDERS: the whole orders at its start that fit
+ * in NET_ORDERS. Every machine reads the same bundle the same way, so they agree; the rest is dropped and reported. A bundle
+ * longer than that is not sent by this engine, so this is for a broken or a cheating seat: its sums then differ and the war stops. */
+static nox_u16 whole_orders(const nox_u8 *p, nox_u16 n) {
+    nox_u16 at = 0;
+    while (at < n) {
+        struct link_order o;
+        nox_u8 got = link_read(p + at, (nox_u16)(n - at), &o);
+        if (!got || at + got > NET_ORDERS) break;
+        at = (nox_u16)(at + got);
+    }
+    return at;
+}
+
 /* A bundle as it is on the wire (also in the journal). 1: taken, or late and dropped; 0: broken, dropped. */
 static nox_u8 ingest_bundle(struct net *n, nox_u8 x, const nox_u8 *b, nox_u16 len, nox_u8 journal, net_u32 now) {
     net_u32 step;
@@ -498,6 +525,7 @@ static nox_u8 ingest_bundle(struct net *n, nox_u8 x, const nox_u8 *b, nox_u16 le
     nox_u16 olen;
     net_u32 nx;
     nox_u8 idx;
+    nox_u8 too_long;
     if (len < 7) return 0;
     flags = b[4];
     if (flags & 0xFC) return 0;
@@ -510,7 +538,9 @@ static nox_u8 ingest_bundle(struct net *n, nox_u8 x, const nox_u8 *b, nox_u16 le
     if (len < p + 2) return 0;
     olen = get16(b + p);
     p = (nox_u16)(p + 2);
-    if (olen > NET_ORDERS || (net_u32)len != (net_u32)p + olen) return 0;
+    if ((net_u32)len != (net_u32)p + olen) return 0;
+    too_long = olen > NET_ORDERS;
+    if (too_long) olen = whole_orders(b + p, olen);   /* the same rule on every machine: see whole_orders */
     step = get32(b);
     if (step == 0xFFFFFFFFUL) return 0;
     if (n->seat[x].closed) return 1;          /* after its last step: nothing comes from a closed seat */
@@ -524,6 +554,7 @@ static nox_u8 ingest_bundle(struct net *n, nox_u8 x, const nox_u8 *b, nox_u16 le
     n->seat[x].len[idx] = olen;
     copy_bytes(n->seat[x].orders[idx], b + p, olen);
     n->seat[x].next = step + 1;
+    if (too_long) tell(n, NET_NEWS_BAD_MESSAGE, x, 132);   /* read up to NET_ORDERS, the rest is dropped and said */
     if (!journal) {
         put32(n->more + MORE_HEARD + 4 * x, now);
         if (flags & 1) raise_lead(n);         /* the other waited: both leads go up */
