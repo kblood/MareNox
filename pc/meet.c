@@ -41,6 +41,7 @@ static struct net *mn;                  /* the engine of this war (game.c's g_ne
 static const struct net_war *mw;        /* its callbacks, as the game gave them */
 static int wanted;                      /* meet_want or meet_ask was called */
 static int automatic;                   /* the head's way: this seat says ready and begins the war by itself */
+static int want_shared;                 /* the head's --shared: the room's war is the shared side (both seats on slot 0, the computer on 1) */
 static nox_u8 want_mode;                /* NET_MAKE or NET_JOIN: the first hello */
 static char want_url[MEET_URL];
 static nox_u8 want_code[6];
@@ -112,6 +113,11 @@ void meet_want(nox_u8 mode, const char *url, const char *code) {
     want_url[sizeof want_url - 1] = 0;
     for (i = 0; i < 6; i++) want_code[i] = (nox_u8)(code && code[i] ? code[i] : ' ');
     trace = 1;
+}
+
+/* the head's --shared: the war the host begins is the shared side (meet_open); the other seat gets it from the start message */
+void meet_want_shared(void) {
+    want_shared = 1;
 }
 
 /* the menu: the relay of the game, the room made or joined; the players press ready and start (meet_ready_set, meet_start_asked) */
@@ -540,6 +546,11 @@ int meet_open(struct net *n, const struct net_war *war) {
     start.side[1] = 1;
     start.slot[0] = 0;
     start.slot[1] = 1;
+    if (want_shared) {                  /* both seats on slot 0; the computer keeps slot 1 at level 1 (as web/room.mjs starts it) */
+        start.war = NET_WAR_SHARED;
+        start.slot[1] = 0;
+        start.level = 1;
+    }
     start.front = NET_NOBODY;
     start.sums = 10;
     start.bits = 0;                     /* no swap of the places: seat 0 keeps slot 0 */

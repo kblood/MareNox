@@ -16,6 +16,7 @@ const char *meet_relay(void);
  * players press ready and start). Call one of them before meet_open. */
 void meet_want(nox_u8 mode, const char *url, const char *code);
 void meet_ask(nox_u8 mode, const char *code);
+void meet_want_shared(void);                    /* the head's --shared: the host's war is the shared side (both seats on one side) */
 int meet_wanted(void);                          /* 1 when meet_want or meet_ask was called */
 
 /* The room: starts the wire and the engine's meeting. war: the callbacks of the game (net.h). 0: not started, meet_reason() says why. */

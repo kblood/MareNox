@@ -456,7 +456,17 @@ static const struct net_war g_war_tog = {wc_start_together, wc_order, wc_tick, w
 #endif
 
 /* the orders of hand.c go to the engine (pc.h): 1 when taken into the next bundle */
-nox_u8 game_order(const struct link_order *o) { return net_order(&g_net, o); }
+static long g_n_orders, g_n_shots, g_n_deaths;   /* counts for the tests (game_counts): orders taken, shots and deaths in the war */
+nox_u8 game_order(const struct link_order *o)
+{
+    nox_u8 r = net_order(&g_net, o);
+    if (r) g_n_orders++;
+    return r;
+}
+void game_counts(long *orders, long *shots, long *deaths)
+{
+    *orders = g_n_orders, *shots = g_n_shots, *deaths = g_n_deaths;
+}
 /* tests: the orders wait this many steps before the core carries them out (alone the lead is 0 and nothing lowers it) */
 void game_lead(int n) { g_net.lead = (nox_u8)n; }
 /* tests: the player's slot in the free war begun next (1: our side is slot 1, the computer has slot 0); a mission is always slot 0 */
@@ -669,6 +679,7 @@ static void after_tick(Fight *f)
             if (s) hand_say(s);
             break;
         case NOX_EV_SHOT:
+            g_n_shots++;
             if (mine(a) || mine(b)) shot = 1;
             if (a & NOX_BLD) {
                 if ((a & 0x7F) < NOX_BLDS && b_kind[a & 0x7F] != NOX_NONE) effect(SFX_SHOT0 + 18, view_near(b_x[a & 0x7F], b_y[a & 0x7F]));
@@ -677,6 +688,7 @@ static void after_tick(Fight *f)
             }
             break;
         case NOX_EV_DIE:
+            g_n_deaths++;
             died = 1;
             effect(a & NOX_BLD ? SFX_BIGBOOM : SFX_BOOM, view_near(b, c));
             break;

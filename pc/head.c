@@ -142,6 +142,11 @@ int plat_start(int argc, char **argv)
 {
     const char *file;
 #ifdef PC_MEET
+    if (argc >= 2 && !strcmp(argv[1], "--shared")) {    /* the host's war is the shared side (pc/meet.c meet_want_shared) */
+        meet_want_shared();
+        argv[1] = argv[0];
+        argv++, argc--;
+    }
     if (argc >= 3 && !strcmp(argv[1], "--relay")) {    /* the relay for the room's pages: only 127.0.0.1 or localhost is taken (meet.c) */
         meet_relay_option(argv[2]);
         meet_trace_set(1);                             /* the pages of the room: the sums are printed for the test (two.mjs) */
@@ -561,9 +566,12 @@ void plat_frame(void)
         }
         if (!strcmp(w[0], "show")) {         /* our houses (finished), our units and sand: for the tests of a war for two */
             int houses = 0, units = 0, bi, ui;
+            long n_orders, n_shots, n_deaths;
             for (bi = (int)me * NOX_BPS; bi < (int)me * NOX_BPS + NOX_BPS; bi++) if (b_kind[bi] != NOX_NONE && !b_left[bi]) houses++;
             for (ui = (int)me * NOX_UPS; ui < (int)me * NOX_UPS + NOX_UPS; ui++) if (u_kind[ui] != NOX_NONE) units++;
             printf("SHOW houses %d units %d sand %d\n", houses, units, (int)g_sand[me]);
+            game_counts(&n_orders, &n_shots, &n_deaths);
+            printf("ORDERS %ld shots %ld deaths %ld\n", n_orders, n_shots, n_deaths);
             fflush(stdout);
             continue;
         }
