@@ -1049,10 +1049,15 @@ test('real core: a click on a visible enemy sets its target', async () => {
   c.trial({ a: 0, b: 1, map: 0, seed: 1 });
   c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
   const env = setup(c);
-  const [x, y] = openTile(c, 8, 8);
+  const [x, y] = openPair(c, 8, 8);
   const u = c.putUnit(UK('spark'), x, y);
   const e = c.putUnit(UK('trooper'), x + 2, y);
+<<<<<<< HEAD
   c.netStep(0);
+=======
+  assert.notEqual(e, NONE, 'the enemy stands there');
+  c.tick();
+>>>>>>> origin/next
   env.ui.tick();
   press(env, x, y);
   step(c, env);     // the war's step: the order is carried out, the answer comes

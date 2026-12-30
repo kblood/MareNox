@@ -8,6 +8,8 @@
  *   sim film        a war kept as a file, played again: same sums; one changed order byte is found
  *   sim rules       the engine's own orders (draw, give up, pause, speed) scripted, two engines wired straight together
  *   sim size        sizeof(struct net)
+ *   sim long        a bundle longer than NET_ORDERS from the other seat: read up to it and reported; the war goes on
+ *   sim alone       a war alone: pause, speeds 1, 2 and 4, orders in a pause, giving up; the lead is 0
  * The exit code is the verdict: 0 when every check of the mode holds. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -117,6 +119,7 @@ struct scn {
     int pause;                         /* seat 0 pauses at pause_at, goes on at unpause_at */
     net_u32 pause_at, unpause_at;
     int close;                         /* seat 0 closes the silent seat and orders the computer */
+    int drop;                          /* seat 0 loses its line the moment it has asked for the closing: the answer never comes */
     net_u32 orders;                    /* per 100000 ms: chance that an engine gives an order */
     net_u32 pace, sums, skew, target;
     int film, capture;
@@ -217,6 +220,7 @@ static net_u32 rec_len(const nox_u8 *b, net_u32 left) {
     case 2: return left < 4 ? 0 : 4 + get16(b + 2);
     case 3: return 10;
     case 4: return 1;
+    case 6: return left < 6 ? 0 : 6;
     default: return 0;
     }
 }
@@ -394,6 +398,11 @@ static void relay_msg(struct world *w, int ci, const nox_u8 *m, nox_u16 len) {
         if (t - r->last_seen[y] >= 10000) {
             nox_u8 out[NET_MESSAGE];
             r->closed[y] = 1;
+            {                                 /* the journal: from the seat's next step on, its bundles are empty */
+                nox_u8 cr[6];
+                cr[0] = 6; cr[1] = y; put32(cr + 2, r->next[y]);
+                jr_add(r, cr, 6);
+            }
             out[0] = 133; out[1] = 5; out[2] = y;
             if (r->has_last[y]) {
                 out[3] = 1;
@@ -721,6 +730,8 @@ static void return_seat(struct world *w, int s) {
 }
 
 /* One step of the scenario: the set-up of the room, breaks and returns, pause, closing. */
+static net_u32 drop_at;                /* when seat 0 loses its line after asking for a closing (0: not asked) */
+
 static void scenario(struct world *w) {
     struct eng *e0 = w->e[0], *e1 = w->e[1];
     int s;
@@ -782,6 +793,12 @@ static void scenario(struct world *w) {
         o.what = 0;
         if (net_order(&e0->n, &o)) w->unpause_on = 1;
     }
+    if (w->sc.drop && drop_at && w->t >= drop_at && !w->broke[0]) {
+        /* the answer to the closing is lost with the line: the closing is in the journal only */
+        drop_at = 0;
+        break_seat(w, 0);
+        w->back_at[0] = w->t + w->sc.back_after;
+    }
     if (w->sc.close && !w->closed_ordered && w->broke[1] && !e0->lost && e0->started) {
         if (e0->closed_seen[1]) {
             struct link_order o;
@@ -791,7 +808,7 @@ static void scenario(struct world *w) {
             o.kind = 1;                       /* the computer's level */
             if (net_order(&e0->n, &o)) w->closed_ordered = 1;
         } else if (w->t % 500 == 0) {
-            net_close_seat(&e0->n, 1, w->t);
+            if (net_close_seat(&e0->n, 1, w->t) && w->sc.drop) drop_at = w->t + 60;   /* the relay has the request by then (40 ms and jitter), its answer not yet */
         }
     }
 }
@@ -920,19 +937,20 @@ static int mode_wars(net_u32 count) {
     return fails == 0;
 }
 
-struct variant { const char *name; net_u32 victims, never, fresh; int pause, close; net_u32 back_after; };
+struct variant { const char *name; net_u32 victims, never, fresh; int pause, close; net_u32 back_after; int drop; };
 
 static int mode_breaks(void) {
     static const struct variant vs[] = {
-        { "seat 0 out at 100, back after 3 s", 1, 0, 0, 0, 0, 3000 },
-        { "seat 1 out at 100, back after 3 s", 2, 0, 0, 0, 0, 3000 },
-        { "seat 1 out at 100, back after 40 s (no close)", 2, 0, 0, 0, 0, 40000 },
-        { "both out at 100, back after 3 s", 3, 0, 0, 0, 0, 3000 },
-        { "seat 1 out in pause, back after 3 s", 2, 0, 0, 1, 0, 3000 },
-        { "seat 1 back in a new process", 2, 0, 2, 0, 0, 3000 },
-        { "seat 0 back in a new process", 1, 0, 1, 0, 0, 3000 },
-        { "both back in new processes", 3, 0, 3, 0, 0, 3000 },
-        { "seat 1 never back: closed, computer takes its slot", 2, 2, 0, 0, 1, 0 }
+        { "seat 0 out at 100, back after 3 s", 1, 0, 0, 0, 0, 3000, 0 },
+        { "seat 1 out at 100, back after 3 s", 2, 0, 0, 0, 0, 3000, 0 },
+        { "seat 1 out at 100, back after 40 s (no close)", 2, 0, 0, 0, 0, 40000, 0 },
+        { "both out at 100, back after 3 s", 3, 0, 0, 0, 0, 3000, 0 },
+        { "seat 1 out in pause, back after 3 s", 2, 0, 0, 1, 0, 3000, 0 },
+        { "seat 1 back in a new process", 2, 0, 2, 0, 0, 3000, 0 },
+        { "seat 0 back in a new process", 1, 0, 1, 0, 0, 3000, 0 },
+        { "both back in new processes", 3, 0, 3, 0, 0, 3000, 0 },
+        { "seat 1 never back: closed, computer takes its slot", 2, 2, 0, 0, 1, 0, 0 },
+        { "seat 1 never back, seat 0 drops as it asks, back in a new process", 2, 2, 1, 0, 1, 3000, 1 }
     };
     int fails = 0, v, s;
     for (v = 0; v < (int)(sizeof vs / sizeof vs[0]); v++) {
@@ -958,6 +976,8 @@ static int mode_breaks(void) {
         sc.pause_at = 90;
         sc.unpause_at = 150;
         sc.close = vs[v].close;
+        sc.drop = vs[v].drop;
+        drop_at = 0;
         sc.orders = vs[v].pause ? 0 : 150;
         sc.capture = 0;
         w = new_world((net_u32)(v + 1), &sc, legs);
@@ -1193,6 +1213,7 @@ static int mode_film(void) {
 }
 
 #include "rules.inc"
+#include "modes.inc"
 
 int main(int argc, char **argv) {
     const char *mode = argc > 1 ? argv[1] : "wars";
@@ -1204,6 +1225,8 @@ int main(int argc, char **argv) {
     else if (strcmp(mode, "fuzz") == 0) ok = mode_fuzz(count ? count : 1000000);
     else if (strcmp(mode, "film") == 0) ok = mode_film();
     else if (strcmp(mode, "rules") == 0) ok = mode_rules();
+    else if (strcmp(mode, "long") == 0) ok = mode_long();
+    else if (strcmp(mode, "alone") == 0) ok = mode_alone();
     else if (strcmp(mode, "size") == 0) printf("sizeof(struct net) = %lu\n", (unsigned long)sizeof(struct net));
     else { fprintf(stderr, "sim: unknown mode %s\n", mode); return 3; }
     return ok ? 0 : 1;
