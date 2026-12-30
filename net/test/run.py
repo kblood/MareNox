@@ -11,7 +11,7 @@ Builds net/test/sim.c with net.c, report.c and the form part of core/link.c, the
   size      sizeof(struct net) for the default sizes and for the Amiga sizes (NET_RING 16, NET_ORDERS 64)
   long      a bundle longer than NET_ORDERS from the other seat: read up to it, whole orders, and reported; the war goes on
   alone     a war alone: pause, speeds 1, 2 and 4, orders in a pause, giving up; the lead is 0; an order is in its own step
-The relay test against the real relay/index.js is not in this file yet: it is reported as skipped.
+The relay test (relay-two) runs the real relay with two engine processes: net/test/relay_two.mjs, needs node 24.
 Exit code 0 only when every mode holds. Built files go to core/built (git-ignored)."""
 import argparse
 import os
@@ -53,6 +53,39 @@ def build(cc, out, extra, sanitize, unused):
     return out
 
 
+def build_peer(cc, extra, sanitize):
+    """net/test/peer.c: one engine of a war with a fake war, for net/test/relay_two.mjs."""
+    out = os.path.join(BUILT, "peer_asan" if sanitize else "peer") + (".exe" if os.name == "nt" else "")
+    sources = [os.path.join(ROOT, "net", "net.c"), os.path.join(ROOT, "net", "report.c"),
+               os.path.join(ROOT, "core", "link.c"), os.path.join(HERE, "peer.c")]
+    cmd = [cc] + WARN + ["-O1", "-g", "-DNOX_LINK", "-DLINK_FORM_ONLY", "-I", ROOT] + extra + sources + ["-o", out]
+    if sanitize:
+        cmd += ["-fsanitize=address,undefined", "-fno-sanitize-recover=undefined"]
+    res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    if res.returncode != 0:
+        sys.stdout.write(res.stdout + res.stderr)
+        sys.exit("build of peer failed")
+    return out
+
+
+def run_relay_two(peer):
+    """Two engines joined through relay/server.js on a free port: the driver starts and ends every process."""
+    node = shutil.which("node")
+    if not node:
+        print("relay two: FAIL, node is not on the PATH (the relay test needs node 24)")
+        return False
+    try:
+        res = subprocess.run([node, os.path.join(HERE, "relay_two.mjs"), peer], cwd=ROOT,
+                             capture_output=True, text=True, timeout=150)
+    except subprocess.TimeoutExpired:
+        print("relay two: FAIL, the test did not end in 150 s")
+        return False
+    sys.stdout.write(res.stdout)
+    sys.stdout.write(res.stderr[-3000:])
+    sys.stdout.flush()
+    return res.returncode == 0
+
+
 def run(binary, args, label):
     print("== %s" % label)
     res = subprocess.run([binary] + args, cwd=ROOT, capture_output=True, text=True)
@@ -91,8 +124,9 @@ def main():
                   extra + ["-DNET_RING=16", "-DNET_ORDERS=64"], False, None)
     print("== size with the Amiga sizes (NET_RING 16, NET_ORDERS 64)")
     results.append(("size-small", run(small, ["size"], "size")))
-    print("== relay")
-    print("skipped: the test against the real relay (relay/index.js, two engine processes) is not written yet")
+    print("== relay two: the real relay (relay/server.js) with two engine processes (net/test/peer.c)")
+    peer = build_peer(cc, extra, a.sanitize)
+    results.append(("relay-two", run_relay_two(peer)))
 
     failed = [n for n, ok in results if not ok]
     print("verdict: %s" % ("PASS" if not failed else "FAIL (" + ", ".join(failed) + ")"))
