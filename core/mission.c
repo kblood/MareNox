@@ -256,9 +256,28 @@ void mission_tick(void)
     }
 }
 
-NOX_COLD nox_u8 nox_mission(const nox_u8 *m, const nox_u8 *map, nox_u16 seed)
+/* Clears all mission state, so a war does not depend on the last mission. */
+void mission_reset(void)
 {
     u8 i;
+    for (i = 0; i < HEAD; i++) {
+        m_head[i] = 0;
+    }
+    for (i = 0; i < 6; i++) {
+        m_line[i] = 0;
+    }
+    for (i = 0; i < 8; i++) {
+        m_new[i] = 0;
+    }
+    m_at = 0;
+    m_due = 0;
+    m_n = 0;
+    m_held = 0;
+}
+
+NOX_COLD nox_u8 nox_mission(const nox_u8 *m, const nox_u8 *map, nox_u16 seed)
+{
+    u8 i, w0, h0, t0;
 #ifdef NOX_DUMP
     fprintf(stderr, "mission seed %u\n", (unsigned)seed);
 #endif
@@ -271,7 +290,11 @@ NOX_COLD nox_u8 nox_mission(const nox_u8 *m, const nox_u8 *map, nox_u16 seed)
     m_all = m;
 #endif
     nox_far(m_head, 0, HEAD);
-    i = nox_start(map, m_head[0], m_head[1], m_head[3], seed);
+    w0 = m_head[0];
+    h0 = m_head[1];
+    t0 = m_head[3];
+    i = nox_start(map, w0, h0, t0, seed);   /* clears m_head too: read it again below */
+    nox_far(m_head, 0, HEAD);
     if (i) {
         return i;
     }

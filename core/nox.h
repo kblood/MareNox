@@ -68,6 +68,7 @@ nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u8 front, 
 void nox_tick(void);                      /* a tenth of a second */
 nox_u16 nox_ticks(void);
 nox_u16 nox_checksum(void);
+unsigned long nox_checksum32(void);       /* 32 bits, over the save's list (save.c, -DNOX_LINK -DNOX_SAVE): for playing together */
 nox_u8 nox_winner(void);                  /* a side, NOX_DRAW for a draw, or NOX_NONE while the war goes on */
 nox_u8 nox_goal(nox_u8 *x, nox_u8 *y);     /* a mission's goal for a view: its tile in *x, *y and the radius 2 (0: none, nothing set) */
 
@@ -89,6 +90,10 @@ nox_u8 nox_build(nox_u8 kind, nox_u8 x, nox_u8 y);                 /* the buildi
 nox_u8 nox_make(nox_u8 bld, nox_u8 kind);                          /* 1 when queued and paid */
 void nox_field(nox_u8 bld, nox_u8 x, nox_u8 y);                    /* where a hive or refinery gathers */
 nox_u8 nox_fire(nox_u8 bld, nox_u8 x, nox_u8 y);                   /* the big weapon; 1 when it is on its way */
+#ifdef NOX_LINK
+/* a slot gives up: the other side wins; NOX_NONE (0xFF): a draw. Nothing when the war is over. Only for the net (docs/MULTIPLAYER.md) */
+void nox_end(nox_u8 slot);
+#endif
 void nox_computer(nox_u8 slot);                                    /* the computer plays this slot */
 void nox_level(nox_u8 slot, nox_u8 level);                         /* how well: 0 easy, 1 normal (after every start), 2 hard; ai.c has the numbers; another level is refused */
 #ifdef NOX_TUNE

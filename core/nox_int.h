@@ -119,6 +119,7 @@ u8 slot_of(u8 side);
 #ifdef NOX_MISSIONS
 void mission_tick(void);
 void mission_gone(u8 code);
+void mission_reset(void);
 u16 mission_sum(void);
 #endif
 
@@ -185,6 +186,7 @@ struct save_field { void *p; nox_u16 bytes; };
 #define STATE_END }
 #endif
 #ifdef NOX_SAVE
+void save_list(save_fn h);                   /* save.c: the whole list of a save, in its order (the sum and the tests use it) */
 void nox_state(save_fn h);                   /* nox.c: units, buildings, ground, fog, sides, the clock */
 void way_state(save_fn h);                   /* way.c */
 void ai_state(save_fn h);                    /* ai.c */

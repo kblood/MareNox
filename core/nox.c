@@ -246,9 +246,15 @@ NOX_COLD nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u
 #ifdef NOX_MISSIONS
     g_mission = 0;
     g_limit = 0;                             /* a free war after a mission has no clock */
+    for (i = 0; i < 8; i++) {
+        g_tag[i] = NOX_NONE;                 /* the tags of a mission are not the next war's (mission_gone writes them in every war) */
+    }
+    mission_reset();                         /* the timetable and head of the last mission are not the next war's */
 #endif
     g_power = 1;
     g_nev = 0;
+    g_seeks = 0;                             /* scratch of the tick, but in the sum: a war must not begin with the last one's */
+    g_busy = 0;
     way_reset();
     ai_reset();
     return 0;
@@ -347,6 +353,21 @@ void nox_tick(void)
 }
 
 void nox_computer(nox_u8 slot) { g_ai[slot & 1] = 1; }
+
+#ifdef NOX_LINK
+/* A slot gives up (the other side wins), or both agree on a draw (NOX_NONE, 0xFF). Nothing once the war is over. */
+void nox_end(nox_u8 slot)
+{
+    if (g_won != NOX_NONE) {
+        return;
+    }
+    if (slot == NOX_NONE) {
+        g_won = NOX_DRAW;
+    } else if (slot < 2) {
+        g_won = g_side[slot ^ 1];
+    }
+}
+#endif
 
 nox_u8 nox_put_unit(nox_u8 kind, nox_u8 x, nox_u8 y)
 {
