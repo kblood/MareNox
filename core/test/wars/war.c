@@ -29,6 +29,7 @@ static nox_u8 begun;
 static war_u32 sum_step[WAR_SUMS];        /* the journal's 32-bit sums: the step and the sum */
 static war_u32 sum_val[WAR_SUMS];
 static nox_u16 sums_in;
+static nox_u8 sum_done[WAR_SUMS];          /* the sum was checked at its step: a sum the war never reaches is a failure */
 static nox_u16 refused;
 static nox_u8 rules_differ;
 static nox_u8 sum_bad;
@@ -79,11 +80,11 @@ static void note(void)
     for (j = 0; j < sums_in; j++) {
         if (sum_step[j] == ticks) {
             s32 = (war_u32)nox_checksum32();
+            sum_done[j] = 1;
             if (s32 != sum_val[j] && !sum_bad) {
                 sum_bad = 1;
                 sum_bad_at = ticks;
             }
-            break;
         }
     }
 }
@@ -155,7 +156,11 @@ static nox_u8 scan_sums(const nox_u8 *p, nox_u16 n)
             break;
         case REC_SUM:
             len = 10;
-            if (at + len <= n && sums_in < WAR_SUMS) {
+            if (at + len <= n) {
+                if (sums_in >= WAR_SUMS || p[at + 9] > 1) {
+                    return 0;            /* more sums than the program keeps: not checked all, so not played; the seat is 0 or 1 */
+                }
+                sum_done[sums_in] = 0;
                 sum_step[sums_in] = rd32(p + at + 1);
                 sum_val[sums_in] = rd32(p + at + 5);
                 sums_in++;
@@ -273,6 +278,14 @@ nox_u16 war_run(nox_u16 n)
     }
     if (ticks % 10 != 0) {
         note();                          /* the last step, too */
+    }
+    /* every sum of the journal must have been checked: one at a step the war does not reach, or at a step that is not a multiple
+     * of 10 (note() checks those), is not a war this program can play */
+    for (i = 0; i < sums_in; i++) {
+        if (!sum_done[i] && !sum_bad) {
+            sum_bad = 1;
+            sum_bad_at = sum_step[i];
+        }
     }
     if (sum_bad) {
         return 0;

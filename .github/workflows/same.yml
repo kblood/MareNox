@@ -4,7 +4,7 @@
 #             the ones the tool makes today (a changed file fails the check). Their sums are 32-bit too (checked in the player).
 #   compare   the release (v0.2.0, on this tree's map open) and this tree play all the scripts of pc/test/play.py and their dumps are
 #             compared tick by tick (tools/same_war.py). The programs are built once (job build) and handed on to the shards.
-#             Every push and pull request: all scripts, in 14 shards of about 7 (each about 5 minutes on the runner).
+#             Every push and pull request: all scripts, in 14 shards of about 7 (each a few tens of seconds on the runner, run 52739166731).
 # DOS and 68000 are not here yet: see docs/MULTIPLAYER.md, "How it is tested".
 name: Same
 

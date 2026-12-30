@@ -27,7 +27,8 @@ nox_u16 war_run(nox_u16 n);
 nox_u8 war_rules_differ(void);
 /* orders the core refused (link_do said no) in the last war; 0 for a journal that the recorder made */
 nox_u16 war_refused(void);
-/* 1 when a 32-bit sum differed from the journal's; war_sum_at is the step of the first one */
+/* 1 when a 32-bit sum of the journal differed, or was never checked (a step the war does not reach or does not check, see war.c);
+ * war_sum_at is the step of the first one */
 nox_u8 war_sum_bad(void);
 war_u32 war_sum_at(void);
 /* the rules of a war, from the start record's 18 bytes; 1: begun */

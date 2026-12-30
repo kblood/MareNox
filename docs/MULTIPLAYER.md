@@ -371,8 +371,9 @@ start at once. G waits until D and E work.
   `link_do`, check the 32-bit sums and print the 16-bit checksums. A journal with another fingerprint plays with a warning. `same.yml` plays
   them every time. **Not done:** the recorded missions (one of each side from `core/test/plans`, to their end).
 - **Same war on the plan's programs, every push:** `same.yml` builds the release and this tree once (job `build`), hands them on, and
-  compares all 98 scripts of `pc/test/play.py` in 14 shards (`compare`). The release is v0.2.0 with this tree's map open (the one
-  mended file of the map), so the rules are compared on the same map. *Measured on 2026-12-30 on this PC:* 98 scripts, 0 differences.
+  compares the 98 scripts of `pc/test/play.py` that play a war in 14 shards (`compare`); the other 15 (menus, pages, saves) are listed by
+  `tools/same_war.py --list` and not compared. The release is v0.2.0 with this tree's map open (the one mended file of the map), so the
+  rules are compared on the same map. *Measured on 2026-12-30 on this PC:* 98 scripts, 0 failures, every one "same".
 - **DOS and the 68000 are not in CI yet.** The toolchains are there (DOSBox-X in `dos.yml`, vAmiga and the GCC for the 68000 in
   `amiga.yml`); what is missing is a program for each that reads a journal and prints the sums in the same form. Not built yet.
 - **On the real line:** delay through Apache and TLS is not measured. First thing when the relay is up, and the table above is filled in again with it.

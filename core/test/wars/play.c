@@ -36,7 +36,7 @@ int main(int argc, char **argv)
     }
     if (!k) {
         if (war_sum_bad()) {
-            fprintf(stderr, "a 32-bit sum differs from the journal's at step %lu: %s\n", war_sum_at(), argv[1]);
+            fprintf(stderr, "a 32-bit sum of the journal differs, or is not checked (its step is one the war does not check): step %lu: %s\n", war_sum_at(), argv[1]);
         }
         fprintf(stderr, "not a war this program can play: %s\n", argv[1]);
         return 1;

@@ -49,7 +49,7 @@ SKIPPED = []                                             # core scripts scripts(
 DIFFERS = ROOT / "core" / "test" / "wars" / "differs.txt"
 TIMEOUT = 900
 # The scripts of same.yml on every push: a sample of the core scripts and of the missions (one of each side, a loss, a win, a time-out),
-# about 70 s a script and program on the CI runner. The whole list runs on the schedule and by hand (same.yml, job "full").
+# used by --smoke only (a local check); same.yml compares every script on every push.
 SMOKE = ["free-army-quorum", "free-lost-quorum", "remnant-war", "mission-quorum-1", "mission-mandate-1", "mission-remnant-1",
          "mission-quorum-1-idle", "mission-quorum-1-time"]
 JOBS = 4
@@ -204,9 +204,12 @@ def compare(a, b):
                 d = deltas.pop()
                 tokens.add("shift:%+d" % d)
                 info.append("the %d orders are the same, %+d ticks later" % (len(ra), d))
-            else:
+            else:                        # some orders later than others: the list says which ticks moved how many orders
                 tokens.add("orders")
-                info.append("orders are the same with different ticks")
+                moved = {}
+                for x, y in zip(ra, rb):
+                    moved[y[1] - x[1]] = moved.get(y[1] - x[1], 0) + 1
+                info.append("the %d orders are the same, moved by %s" % (len(ra), ", ".join("%+d ticks x%d" % (k, moved[k]) for k in sorted(moved))))
         else:
             tokens.add("orders")
             n = next((i for i, (x, y) in enumerate(zip(ra, rb)) if x != y), min(len(ra), len(rb)))
