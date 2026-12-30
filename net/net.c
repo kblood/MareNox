@@ -250,9 +250,9 @@ static nox_u8 engine_order(struct net *n, nox_u8 x, const struct link_order *o) 
         tell(n, NET_NEWS_PAUSE, x, o->what);
         return 0;
     case LINK_SPEED:
-        /* seat 0 only; 2 only when the start's pace allows it; alone, a speed of 4 is allowed as well */
-        if (x != 0 || o->what == 0 || o->what > 4) return LINK_NO;
-        if (n->seats == 2 && (o->what > 2 || (o->what == 2 && n->start.pace < 20))) return LINK_NO;
+        /* seat 0 only; 2 only when the start's pace allows it; alone, 4 (four times) is allowed as well, 3 is not in the plan */
+        if (x != 0 || o->what == 0 || o->what > 4 || o->what == 3) return LINK_NO;
+        if (n->seats == 2 && (o->what == 4 || (o->what == 2 && n->start.pace < 20))) return LINK_NO;
         n->speed = o->what;
         tell(n, NET_NEWS_SPEED, x, o->what);
         return 0;
