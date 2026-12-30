@@ -67,6 +67,7 @@ jobs:
         run: |
           set -eu
           python3 pc/build.py head
+          python3 pc/test/orders.py
           python3 pc/test/play.py
           git diff --exit-code -- pc/test/
           python3 pc/test/play.py run

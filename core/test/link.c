@@ -338,11 +338,12 @@ static void refusals(void)
     allowed("fire: the charged glass is aimed", 0, &o);
     mk(&o, LINK_FIRE, 0, glass, k_glass, 0, 15, 15);
     refused("fire: the glass of the other slot is refused", 1, &o);
-    /* a house under construction has no place yet and takes no field or fire (as make refuses it) */
+    /* a house under construction takes its field (nox_field has no such check; the release set it at once, and same_war compares) */
     b_left[hive] = 8;
-    mk(&o, LINK_FIELD, 0, hive, k_hive, 0, 13, 13);
-    refused("field: a house under construction takes no field", 0, &o);
+    mk(&o, LINK_FIELD, 0, hive, k_hive, 0, 14, 14);
+    allowed("field: a house under construction takes its field", 0, &o);
     b_left[hive] = 0;
+    mk(&o, LINK_FIELD, 0, hive, k_hive, 0, 11, 11);     /* other coordinates: the state must change */
     allowed("field: the same house, finished, takes it", 0, &o);
     b_chg[glass] = GLASS_CHG;
     b_left[glass] = 8;

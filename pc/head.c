@@ -31,7 +31,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "pc.h"
-extern nox_u8 u_prey[NOX_UNITS];       /* the one a fighter was told to attack (the check of click sight); core/nox_int.h says the same */
+/* the one a fighter was told to attack (the check of click sight); core/nox_int.h says the same */
+extern nox_u8 u_prey[NOX_UNITS];
+/* our slot is 0 here (pc.h's me is view.c's, and the tests without view.c link this file too) */
 
 #define RATE 22050
 static u8 pal[768];
@@ -216,10 +218,10 @@ static int enemy_in_sight(int bld)
     int i;
     if (!bld) {
         for (i = 0; i < 2 * NOX_UPS; i++)
-            if (u_kind[i] != NOX_NONE && NOX_USLOT(i) != (int)me && s_fog[me][NOX_CELL(u_x[i], u_y[i])] == 3) return i;
+            if (u_kind[i] != NOX_NONE && NOX_USLOT(i) != 0 && s_fog[0][NOX_CELL(u_x[i], u_y[i])] == 3) return i;
     } else {
         for (i = 0; i < NOX_BLDS; i++)
-            if (b_kind[i] != NOX_NONE && NOX_BSLOT(i) != (int)me && s_fog[me][NOX_CELL(b_x[i], b_y[i])] == 3) return i;
+            if (b_kind[i] != NOX_NONE && NOX_BSLOT(i) != 0 && s_fog[0][NOX_CELL(b_x[i], b_y[i])] == 3) return i;
     }
     return -1;
 }

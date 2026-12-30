@@ -6,3 +6,11 @@ int hand_saying(void)
 {
     return 0;
 }
+
+/* the engine's answer to an order (hand.c): without hand.c nothing is waiting for it */
+void hand_order_done(nox_u8 seat, const struct link_order *o, nox_u8 answer)
+{
+    (void)seat;
+    (void)o;
+    (void)answer;
+}

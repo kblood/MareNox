@@ -91,7 +91,8 @@ def build_head(tree):
     subprocess.run([sys.executable, str(tree / "pc" / "pack.py")], check=True, stdout=subprocess.DEVNULL)
     bld = load(tree / "pc" / "build.py", "same_build_" + hashlib.sha1(str(tree).encode()).hexdigest()[:8])
     exe = tree / "pc" / "built" / ("head-dump.exe" if os.name == "nt" else "head-dump")
-    bld.build("head-dump", bld.CORE + bld.GAME + [bld.HERE / "head.c"], flags=["-DNOX_DUMP"], exe=exe)
+    net = getattr(bld, "NET", [])                       # the engine of a war (net/): this tree has it, the release does not
+    bld.build("head-dump", bld.CORE + net + bld.GAME + [bld.HERE / "head.c"], flags=["-DNOX_DUMP"], exe=exe)
     return exe
 
 
