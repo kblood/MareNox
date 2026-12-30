@@ -16,6 +16,9 @@
 #ifndef SP_WORD                        /* a word as the screen has it, the left dot first; the PC test turns its bytes round */
 #define SP_WORD(v) (v)
 #endif
+#ifndef SP_WRITTEN                     /* the PC test looks at the screen after each word written; nothing here */
+#define SP_WRITTEN(p) ((void)0)
+#endif
 #define BLIT_BUSY 0x4000
 /* What runs for every word of a picture is made for speed; the rest of the program is made for size (make.py). */
 #ifdef __GNUC__
@@ -485,10 +488,14 @@ HOT static void words_copy(nox_u16 *dst, const nox_u16 *src, int nw, int h, int 
     for (r = 0; r < h; r++) {
         for (k = nw >> 1; k > 0; k--) {
             *dst++ = *src++;
+            SP_WRITTEN(dst - 1);
             *dst++ = *src++;
+            SP_WRITTEN(dst - 1);
         }
-        if (nw & 1)
+        if (nw & 1) {
             *dst++ = *src++;
+            SP_WRITTEN(dst - 1);
+        }
         dst += dst_skip;
         src += src_skip;
     }
@@ -587,6 +594,40 @@ HOT void sp_image(int x, int y, int wb, int h, const nox_u8 *mask, const nox_u8 
             image_plane(dst, mask ? mask + cut : 0, bits, wb, y1 - y0, s, k0, k1);
         }
     }
+}
+
+/* The face's new frame over the old one, with no background put back first: the old way drew the face plane by plane on the
+   screen in sight after the background, so a face was half gone for a while (on the A500). Only for an opaque image (no mask)
+   that is the last overlay drawn, at the same place and size: the ground under it is still the one saved. Row by row, all
+   four planes of a row together (and plane 4 cleared, as sp_image does), so a row is old or new for a moment only, and the
+   copy starts when the beam is at the top: it stays ahead of the beam. Takes no memory: the frame is read where it lies.
+   0 and nothing drawn when that does not hold (the caller then draws the full way). */
+HOT int sp_face_swap(int x, int y, int wb, int h, const nox_u8 *planes)
+{
+    struct ov *o;
+    int r, p, k, nw = wb >> 1, x0 = x >> 4;
+    nox_u16 *dst[SCR_PLANES];
+    const nox_u16 *src[4];
+    if (!planes || n_ovs < 1 || (x & 15) || (wb & 1) || x < 0 || y < 0 || y + h > SP_PH || x + 8 * wb > SCR_W || n_star_under)
+        return 0;
+    o = &ovs[n_ovs - 1];
+    if (o->x != x0 || o->y != y || o->h != h || o->nw != nw)
+        return 0;
+    for (r = 0; r < h; r++) {
+        for (p = 0; p < SCR_PLANES; p++)
+            dst[p] = (nox_u16 *)scr_bits[p] + (y + r) * ROW_WORDS + x0;
+        for (p = 0; p < 4; p++)
+            src[p] = (const nox_u16 *)(planes + p * wb * h + r * wb);
+        for (k = 0; k < nw; k++) {
+            for (p = 0; p < 4; p++) {
+                dst[p][k] = src[p][k];
+                SP_WRITTEN(dst[p] + k);
+            }
+            dst[4][k] = 0;
+            SP_WRITTEN(dst[4] + k);
+        }
+    }
+    return 1;
 }
 
 /* ---- the stars ---- */

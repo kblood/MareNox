@@ -4,6 +4,8 @@ and by the Amiga's player (amiga/game/scene.c, scene_pic.c, text.c) on the same 
 
   python amiga/test-scene/run.py
 
+It also builds and runs face_test.c (the face's frame change: at most one row of the face is neither frame at a time).
+
 For each scene and language it prints the length on both sides (the difference must be at most 3 %), and checks that the
 words, the pictures, the parts and the faces come in the same order, and that the words' dots are lit the same frame by
 frame (the text area). The player is the same on both: an answer one second after a choice, Enter one second after a
@@ -105,6 +107,11 @@ def main():
         return 1
     am_src = [HERE / "amiga_side.c", GAME / "text.c"]
     if not build(am_exe, am_src, ["-I", ROOT, "-I", BUILT, "-I", GAME, "-I", HERE]):
+        return 1
+    face_exe = BUILT / ("face_test.exe" if os.name == "nt" else "face_test")
+    if not build(face_exe, [HERE / "face_test.c"], []):      # the face's frame change: no row seen half changed
+        return 1
+    if run([face_exe]).returncode:
         return 1
     pc_trace, am_trace = TRACE / "pc.txt", TRACE / "amiga.txt"
     r = run([pc_exe, PCDATA, pc_trace, *scenes])
