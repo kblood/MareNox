@@ -188,7 +188,8 @@ static struct net_war web_war;
 static void ev_put(nox_u8 type, nox_u8 seat, nox_u8 code, nox_u8 answer, const struct link_order *o, nox_u16 value)
 {
     nox_u8 *r;
-    if (web_ev_head - web_ev_tail >= WEB_EV_MAX) {
+    /* the counts wrap at 65536: the difference is taken as 16 bits, so a full ring is seen across the wrap too */
+    if ((nox_u16)(web_ev_head - web_ev_tail) >= WEB_EV_MAX) {
         web_ev_lost++;
         return;
     }

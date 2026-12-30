@@ -242,8 +242,7 @@ export function createUI(opt) {
     for (const u of riders) {
       const r = mineReason(u);
       if (r) { first = first || r; continue; }
-      giveOrder({ code: LINK.MOVE, mask: maskOf([u]), x: core.u_x[u], y: core.u_y[u] });
-      laid++;
+      if (giveOrder({ code: LINK.MOVE, mask: maskOf([u]), x: core.u_x[u], y: core.u_y[u] })) laid++;   // only what the war took
     }
     msg(laid ? t('m.mine') : why(first));
   }
@@ -615,8 +614,10 @@ export function createUI(opt) {
     lastGroup = { d, t: clock() };
   }
   function togglePause() {
-    ui.paused = !ui.paused;
-    giveOrder({ code: LINK.PAUSE, what: ui.paused ? 1 : 0 });      // the war stops its ticks at the step; the rounds go on
+    const next = !ui.paused;
+    // the page shows the pause only when the war has taken the order (a full waiting room refuses it)
+    if (!giveOrder({ code: LINK.PAUSE, what: next ? 1 : 0 })) return;   // the war stops its ticks at the step; the rounds go on
+    ui.paused = next;
     if (opt.onPause) opt.onPause(ui.paused);
   }
   function unlock() {
