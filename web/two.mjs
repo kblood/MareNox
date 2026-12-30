@@ -1,0 +1,606 @@
+// The war for two people, in two browsers through the real relay (docs/MULTIPLAYER.md, "How it is tested"; docs/WEB.md, "How two play"):
+//   node web/two.mjs web/built/mare-nox.html test-results/shots
+// The bundle is served from 127.0.0.1 (a few lines of node). The relay is created with createRelay from relay/server.js, the module
+// that relay/index.js starts; index.js has no switch for the limits, so this test raises the limits that count rooms and lines per
+// address (every room of the test comes from one address). Scenes, all with the real relay and the page's own buttons:
+//   (a) the host (English, desktop) makes a room, the guest (Danish, phone-sized) joins by the link; both ready; start; both play
+//       three minutes of war (1800 steps) at double speed with the mouse and the keys, from a fixed list of picks. On the way the
+//       guest's tab is hidden behind another tab for 30 s (its steps a second are printed). The 32-bit sums of both pages at the same
+//       step (every 50 steps) must be equal, and no "not the same" may come.
+//   (b) the guest's line is cut (its socket is closed): the page says so, comes back, runs on; the sums still agree.
+//   (c) the guest's page is closed: after the ten seconds the host is asked and lets the computer take over; the war goes on.
+//   (d) side by side against the computer: two people on one side, two minutes at double speed; the sums agree.
+//   (e) the guest gives up (the host wins); then a draw (offered by the host, accepted by the guest).
+//   (f) a wrong code; a relay that is not there; another version (a node engine joins a room with another fingerprint: refused 3).
+// Firefox and WebKit: the hidden-tab measurement only, if they start and the time allows; otherwise "not run" is printed.
+// Pictures go to the folder given, as two-*.png; the report is two-report.txt. Any error on a page, a "not the same", a failed check
+// makes the run fail. Nothing is put on any server.
+import { chromium, firefox, webkit } from 'playwright';
+import { createServer } from 'node:http';
+import { createServer as createTcp } from 'node:net';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { TEXT } from './texts.js';
+import { loadCore, NET } from './core.js';
+
+const require = createRequire(import.meta.url);
+const { createRelay } = require('../relay/server.js');
+const { T } = require('../relay/proto.js');
+
+const [, , bundleArg = 'web/built/mare-nox.html', outArg = 'test-results/shots'] = process.argv;
+const bundle = path.resolve(bundleArg);
+const out = path.resolve(outArg);
+mkdirSync(out, { recursive: true });
+
+const DESK = { width: 1280, height: 720 };
+const PHONE = { width: 360, height: 640 };
+const STEPS_3MIN = 1800;           // three minutes of war: 1800 steps of 100 ms; at double speed (50 ms a step) that is 90 s
+const STEPS_2MIN = 1200;           // two minutes: 60 s at double speed
+const BUDGET_MS = 6.5 * 60 * 1000; // Firefox and WebKit are tried only while this much of the job's 12 minutes is left
+const T0 = Date.now();
+const elapsed = () => Math.round((Date.now() - T0) / 1000);
+
+const lines = [];
+const fails = [];
+const notes = [];
+const players = [];
+const say = (m) => { lines.push(m); console.log(m); };
+const check = (ok, what) => { say((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); return !!ok; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const tx = (key, lang) => (TEXT[key] ? TEXT[key][lang] : key);
+
+// a seeded list of picks in [0, 1): the same list in every run
+function picks(seed, n) {
+  let s = seed >>> 0;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    out.push(((t ^ (t >>> 14)) >>> 0) / 4294967296);
+  }
+  return out;
+}
+
+// ---- the bundle on 127.0.0.1, and the relay beside it ----
+const html = readFileSync(bundle);
+const pageServer = createServer((req, res) => {
+  if (req.method !== 'GET' || !/^\/mare-nox\.html(\?.*)?$/.test(req.url)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(html);
+});
+await new Promise((r) => pageServer.listen(0, '127.0.0.1', r));
+const pageOrigin = 'http://127.0.0.1:' + pageServer.address().port;
+const RAISED = { ROOMS_MADE_PER_HOUR: 500, OPEN_ROOMS_PER_ADDRESS: 500, LINES_PER_ADDRESS: 500, WRONG_CODES_PER_MINUTE: 500, ROOMS_MAX: 400, LINES_MAX: 800 };
+const relay = createRelay({ origins: [pageOrigin], limits: RAISED, logSink: () => {} });
+const relayPort = await relay.listen(0, '127.0.0.1');
+const relayWs = 'ws://127.0.0.1:' + relayPort + '/relay';
+const pageAddress = (relayAddress) => pageOrigin + '/mare-nox.html?test=1&relay=' + encodeURIComponent(relayAddress);
+const pageUrl = pageAddress(relayWs);
+
+// counts the bytes the page sends and gets on its WebSocket line (window.__wire; read by the test)
+const COUNT_BYTES = `(() => {
+  const S = window.WebSocket;
+  window.__wire = { out: 0, inn: 0 };
+  const W = function (u, p) {
+    const ws = p === undefined ? new S(u) : new S(u, p);
+    ws.addEventListener('message', (e) => { if (e.data && e.data.byteLength) window.__wire.inn += e.data.byteLength; });
+    const send = ws.send.bind(ws);
+    ws.send = (d) => { window.__wire.out += d.byteLength || d.length || 0; return send(d); };
+    return ws;
+  };
+  W.prototype = S.prototype; W.OPEN = S.OPEN; W.CONNECTING = S.CONNECTING; W.CLOSING = S.CLOSING; W.CLOSED = S.CLOSED;
+  window.WebSocket = W;
+})();`;
+
+// ---- players ----
+// the page's errors, without the lines' own noise (a closed socket is told by the browser as an error in the console)
+const realErrors = (p) => p.errors.filter((e) => !/WebSocket|ERR_CONNECTION|ERR_FAILED/.test(e));
+
+async function openPlayer(browser, who, { lang, phone, url, seed }) {
+  const context = await browser.newContext(phone
+    ? { viewport: PHONE, deviceScaleFactor: 1, isMobile: true, hasTouch: true }
+    : { viewport: DESK, deviceScaleFactor: 1 });
+  await context.addInitScript(COUNT_BYTES);
+  const page = await context.newPage();
+  const p = { who, lang, phone: !!phone, context, page, errors: [], seed, picks: picks(seed, 4000), i: 0 };
+  page.on('console', (m) => { if (m.type() === 'error') p.errors.push('console error (' + who + '): ' + m.text()); });
+  page.on('pageerror', (e) => p.errors.push('page error (' + who + '): ' + e.message));
+  await page.goto(url + '&lang=' + lang, { waitUntil: 'load' });
+  await page.waitForFunction(() => document.title === 'ready', undefined, { timeout: 120000 });
+  players.push(p);
+  return p;
+}
+
+const btn = (p, key) => p.page.getByRole('button', { name: tx(key, p.lang), exact: true }).first();
+async function press(p, key, timeout = 15000) {
+  const b = btn(p, key);
+  await b.waitFor({ state: 'visible', timeout });
+  await b.click();
+  await p.page.waitForTimeout(300);
+}
+const dataBtn = (p, k) => p.page.locator('[data-key="' + k + '"]').first();
+
+async function snap(p, name) {
+  await p.page.screenshot({ path: path.join(out, 'two-' + name + '.png') });
+  say('picture two-' + name + '.png');
+}
+
+const steps = (p) => p.page.evaluate(() => (window.nox && nox.core ? nox.core.netSteps() : -1));
+const twoOf = (p) => p.page.evaluate(() => (nox.battle && nox.battle.two ? {
+  notSame: nox.battle.two.notSame, roomOver: nox.battle.two.roomOver, myLost: nox.battle.two.myLost,
+  computerSent: !!nox.battle.computerSent, closing: !!nox.battle.closing,
+} : null));
+const wireOf = (p) => p.page.evaluate(() => window.__wire);
+
+// ---- a room: the host makes it; the guest joins by the link of the room ----
+async function hostRoom(host) {
+  await press(host, 'menu.together');
+  await press(host, 'room.make');
+  await host.page.locator('.room-code').first().waitFor({ timeout: 20000 });
+  const code = (await host.page.locator('.room-code').first().innerText()).trim();
+  const link = await host.page.locator('[data-key="link"]').first().inputValue();
+  return { code, link };
+}
+async function makeRoom(host, guest, { shared = false } = {}) {
+  const { code, link } = await hostRoom(host);
+  check(/#room=[A-Z2-9]{6}$/i.test(link), 'the host has a link to the room (' + code + ')');
+  // the guest opens the link; its own language goes in the address
+  const guestLink = new URL(link);
+  guestLink.searchParams.set('lang', guest.lang);
+  await guest.page.goto(guestLink.href, { waitUntil: 'load' });
+  await guest.page.waitForFunction(() => document.title === 'ready', undefined, { timeout: 60000 });
+  await guest.page.locator('.room-code').first().waitFor({ timeout: 20000 });
+  const seen = (await guest.page.locator('.room-code').first().innerText()).trim();
+  check(seen === code, 'the guest joined by the link (the same code ' + seen + ')');
+  await host.page.getByText(tx('room.other', host.lang) + ': ' + tx('room.here', host.lang)).first()
+    .waitFor({ timeout: 20000 }).then(() => check(true, 'the host sees the other player here'), () => check(false, 'the host does not see the other player'));
+  if (shared) await press(host, 'room.kind1');   // side by side against the computer
+  return code;
+}
+// both press ready; the host starts; both pages have the war (the screen of two)
+async function readyAndStart(host, guest) {
+  await dataBtn(host, 'ready').click();
+  await host.page.waitForTimeout(300);
+  await dataBtn(guest, 'ready').click();
+  await guest.page.waitForTimeout(300);
+  await host.page.waitForFunction(() => {
+    const b = document.querySelector('[data-key="start"]');
+    return !!b && !b.disabled;
+  }, undefined, { timeout: 20000 });
+  await dataBtn(host, 'start').click();
+  for (const p of [host, guest]) {
+    await p.page.waitForFunction(() => !!(window.nox && nox.battle && nox.battle.together), undefined, { timeout: 40000 });
+  }
+  await sleep(400);
+  return host.page.evaluate(() => nox.core.netWar().war);
+}
+// the sums at each 50 steps, kept in the page (read-only: the checksum does not change the war)
+async function startSampler(p) {
+  await p.page.evaluate(() => {
+    window.__sums = {};
+    setInterval(() => {
+      const c = window.nox && nox.core;
+      if (!c || !nox.battle || !nox.battle.together) return;
+      const s = c.netSteps();
+      if (s > 0 && s % 50 === 0 && !(s in window.__sums)) window.__sums[s] = c.checksum32();
+    }, 10);
+  });
+}
+async function speedDouble(host) {
+  const b = host.page.getByRole('button', { name: 'x2', exact: true }).first();
+  await b.waitFor({ state: 'visible', timeout: 15000 });
+  await b.click();
+  await host.page.waitForTimeout(200);
+}
+
+// ---- the mouse and the keys: one pick of the list, made as a person would make it ----
+const snapshot = () => {
+  const c = nox.core, me = nox.battle.me;
+  const mine = [], foes = [], units = [], enemyUnits = [];
+  for (let b = 0; b < c.BPS; b++) {
+    if (c.b_kind[b] === 255) continue;
+    const rec = { x: c.b_x[b], y: c.b_y[b], left: c.b_left[b] };
+    if (b >= me * c.BPS && b < me * c.BPS + c.BPS) mine.push(rec); else foes.push(rec);
+  }
+  for (let u = 0; u < c.UPS * 2; u++) {
+    if (c.u_kind[u] === 255) continue;
+    const rec = { x: c.u_x[u], y: c.u_y[u] };
+    if (u >= me * c.UPS && u < me * c.UPS + c.UPS) units.push(rec); else enemyUnits.push(rec);
+  }
+  return { steps: c.netSteps(), mine, foes, units, enemyUnits };
+};
+
+async function clickTile(p, x, y, button = 'left') {
+  const pg = p.page;
+  await pg.evaluate(({ x, y }) => nox.centre(x, y), { x, y });
+  const at = await pg.evaluate(({ x, y }) => nox.pageAt(x, y), { x, y });
+  await pg.mouse.move(at.x, at.y);
+  await pg.waitForTimeout(60);
+  await pg.mouse.click(at.x, at.y, { button });
+  await pg.waitForTimeout(200);
+}
+
+const stats = { acts: 0, misses: 0, builds: 0, placed: 0, makes: 0, orders: 0, keys: 0 };
+async function act(p, k1, k2, k3) {
+  stats.acts++;
+  try {
+    const s = await p.page.evaluate(snapshot);
+    if (k1 < 0.3) return await doBuild(p, s, k2, k3);
+    if (k1 < 0.5) return await doMake(p, s, k2, k3);
+    if (k1 < 0.85) return await doOrder(p, s, k2, k3);
+    stats.keys++;
+    await p.page.keyboard.press(k2 < 0.5 ? 'Escape' : 's');
+    await p.page.waitForTimeout(150);
+  } catch (e) {
+    stats.misses++;
+    if (notes.length < 20) notes.push('miss (' + p.who + '): ' + String(e.message).split('\n')[0].slice(0, 160));
+  }
+}
+async function doBuild(p, s, k2, k3) {
+  const items = p.page.locator('.mn-build .mn-item:not(.mn-off)');
+  const n = await items.count();
+  if (!n) return;
+  stats.builds++;
+  await items.nth(Math.floor(k2 * n)).click();
+  await p.page.waitForTimeout(250);
+  const kind = await p.page.evaluate(() => nox.ui.placing);   // the building's kind while it is being placed
+  if (kind === null || kind === undefined) return;
+  const home = s.mine.find((b) => b.left === 0) || s.mine[0];
+  if (!home) { await p.page.keyboard.press('Escape'); return; }
+  const squares = await p.page.evaluate(({ kind, x0, y0 }) => {
+    const c = nox.core, out = [];
+    for (let r = 2; r < 9 && out.length < 6; r++) {
+      for (let y = y0 - r; y <= y0 + r; y++) {
+        for (let x = x0 - r; x <= x0 + r; x++) {
+          if (Math.max(Math.abs(x - x0), Math.abs(y - y0)) !== r) continue;
+          if (x < 1 || y < 1 || x >= c.W - 1 || y >= c.W - 1) continue;
+          if (c.canBuild(kind, x, y)) out.push({ x, y });
+        }
+      }
+    }
+    return out;
+  }, { kind, x0: home.x, y0: home.y });
+  if (!squares.length) { await p.page.keyboard.press('Escape'); return; }
+  const sq = squares[Math.floor(k3 * squares.length)];
+  const before = await p.page.evaluate(() => nox.core.g_nb[nox.battle.me]);
+  await clickTile(p, sq.x, sq.y);
+  if (await p.page.evaluate((n) => nox.core.g_nb[nox.battle.me] > n, before)) stats.placed++;
+  if (await p.page.evaluate(() => nox.ui.placing !== null)) await p.page.keyboard.press('Escape');
+}
+async function doMake(p, s, k2, k3) {
+  const built = s.mine.filter((b) => b.left === 0);
+  if (!built.length) return;
+  stats.makes++;
+  const b = built[Math.floor(k2 * built.length)];
+  await clickTile(p, b.x + 1, b.y + 1);                       // select the building
+  const cmds = p.page.locator('.mn-cmd .mn-item:not(.mn-off)');
+  const n = await cmds.count();
+  if (n) await cmds.nth(Math.floor(k3 * n)).click();          // make the unit of its list
+  await p.page.waitForTimeout(200);
+}
+async function doOrder(p, s, k2, k3) {
+  if (!s.units.length) return;
+  stats.orders++;
+  const u = s.units[Math.floor(k2 * s.units.length)];
+  await clickTile(p, u.x, u.y, 'left');                       // select one of ours
+  let t;
+  if (s.enemyUnits.length && k3 < 0.5) t = s.enemyUnits[Math.floor(k3 * 2 * s.enemyUnits.length) % s.enemyUnits.length];
+  else if (s.foes.length) t = s.foes[Math.floor(k3 * s.foes.length)];   // a building of the other side: attack it
+  else t = { x: Math.max(3, Math.min(28, u.x + 4)), y: Math.max(3, Math.min(28, u.y + 3)) };
+  await clickTile(p, t.x, t.y, 'right');                      // the order: attack what is there, or go there
+}
+
+// plays the players, each from its own picks, until all have run `until` steps or maxMs has gone; returns the leads sampled
+async function playUntil(ps, until, maxMs) {
+  const end = Date.now() + maxMs;
+  const leads = [];
+  while (Date.now() < end) {
+    const st = await Promise.all(ps.map(steps));
+    if (st.every((s) => s >= until)) break;
+    if (st.length === 2) leads.push(Math.abs(st[0] - st[1]));
+    for (const p of ps) {
+      if (Date.now() >= end) break;
+      const k = p.i;
+      p.i = (p.i + 3) % 3996;
+      await act(p, p.picks[k], p.picks[k + 1], p.picks[k + 2]);
+      await p.page.waitForTimeout(120);
+    }
+  }
+  return leads;
+}
+
+// the sums of both pages at the same steps: every step both have is compared; at least ten must be shared
+async function compareSums(a, b, label) {
+  const sa = await a.page.evaluate(() => window.__sums);
+  const sb = await b.page.evaluate(() => window.__sums);
+  const keys = Object.keys(sa).filter((k) => k in sb);
+  const bad = keys.filter((k) => sa[k] !== sb[k]);
+  check(keys.length >= 10 && bad.length === 0, label + ': the sums of both pages at the same step are equal (' + keys.length + ' steps compared, ' + bad.length + ' different)');
+  return keys.length;
+}
+const median = (xs) => (xs.length ? xs.slice().sort((x, y) => x - y)[Math.floor(xs.length / 2)] : -1);
+
+// ---- scene (a)-(c): the duel: three minutes, the guest hidden, the line cut, the guest gone and the computer ----
+async function sceneDuel(browser) {
+  const H = await openPlayer(browser, 'host', { lang: 'en', phone: false, url: pageUrl, seed: 11 });
+  const G = await openPlayer(browser, 'guest', { lang: 'da', phone: true, url: pageUrl, seed: 12 });
+  await snap(H, 'title-en');
+  await snap(G, 'title-da-phone');
+  await makeRoom(H, G);
+  await snap(H, 'room-host-en');
+  await snap(G, 'room-guest-da-phone');
+  const war = await readyAndStart(H, G);
+  check(war === 0, 'the war of two is a duel (war ' + war + ')');
+  await startSampler(H);
+  await startSampler(G);
+  await snap(H, 'war-start-host-en');
+  await snap(G, 'war-start-guest-da-phone');
+  await speedDouble(H);
+
+  // (a) three minutes of war; the guest's tab is hidden behind another tab for 30 s on the way
+  const wireH0 = await wireOf(H), t0 = Date.now();
+  const leads = await playUntil([H, G], 600, 240000);
+  await snap(H, 'war-mid-host-en');
+  await snap(G, 'war-mid-guest-da-phone');
+  const cover = await G.context.newPage();
+  await cover.setContent('<title>cover</title><h1>cover</h1>');
+  await cover.bringToFront();
+  await sleep(300);
+  const vis = await G.page.evaluate(() => document.visibilityState);
+  const g0 = await steps(G), tH = Date.now();
+  await playUntil([H], Infinity, 30000);
+  const g1 = await steps(G), tH1 = Date.now();
+  say('hidden guest tab (Chromium): ' + ((g1 - g0) / ((tH1 - tH) / 1000)).toFixed(1) + ' steps a second over 30 s (its page visibility: ' + vis + ')');
+  await cover.close();
+  await G.page.bringToFront();
+  leads.push(...(await playUntil([H, G], STEPS_3MIN, 240000)));
+  const sH = await steps(H), sG = await steps(G);
+  check(sH >= STEPS_3MIN && sG >= STEPS_3MIN, 'three minutes of the war (host ' + sH + ' steps, guest ' + sG + ' steps)');
+  const wireH1 = await wireOf(H), wireG1 = await wireOf(G);
+  const secs = (Date.now() - t0) / 1000;
+  say('lead between the two pages while playing (steps): median ' + median(leads) + ', largest ' + Math.max(0, ...leads));
+  say('bytes a second on the host line over the ' + secs.toFixed(0) + ' s (out ' + (wireH1.out - wireH0.out) + ', in ' + (wireH1.inn - wireH0.inn) + '): '
+    + ((wireH1.out - wireH0.out) / secs).toFixed(0) + ' out, ' + ((wireH1.inn - wireH0.inn) / secs).toFixed(0) + ' in');
+  say('bytes on the guest line since its page loaded (out ' + wireG1.out + ', in ' + wireG1.inn + ')');
+  const wH = await twoOf(H), wG = await twoOf(G);
+  check(!!wH && !!wG && !wH.notSame && !wG.notSame, 'no "not the same" on either page');
+  check(!!wH && !!wG && wH.roomOver === null && wG.roomOver === null, 'the room is not over');
+  await compareSums(H, G, 'war (a)');
+  await snap(H, 'war-3min-host-en');
+  await snap(G, 'war-3min-guest-da-phone');
+
+  // (b) the guest's line is cut: its socket is closed; the page says so, comes back and runs on
+  const before = await steps(G);
+  await G.page.evaluate(() => nox.together.wire.ws.close());
+  const lost = await G.page.waitForFunction(() => nox.battle.two.myLost === true, undefined, { timeout: 8000 }).then(() => true, () => false);
+  check(lost, 'the guest page says its line is lost');
+  await snap(G, 'line-lost-guest-da-phone');
+  const back = await G.page.waitForFunction(() => nox.battle.two.myLost === false, undefined, { timeout: 30000 }).then(() => true, () => false);
+  check(back, 'the guest page is in the war again after its line was cut');
+  await playUntil([H, G], Infinity, 15000);
+  const after = await steps(G);
+  check(after > before + 20, 'the guest runs on after the line came back (' + before + ' to ' + after + ' steps)');
+  await compareSums(H, G, 'after the cut (b)');
+  await snap(G, 'back-guest-da-phone');
+
+  // (c) the guest's page is closed: after the ten seconds the host is asked and lets the computer take the side
+  await G.context.close();
+  const asked = await H.page.getByRole('button', { name: tx('two.computer', 'en'), exact: true }).first()
+    .waitFor({ state: 'visible', timeout: 40000 }).then(() => true, () => false);
+  check(asked, 'the host is asked after the ten seconds whether the computer takes over');
+  await snap(H, 'wait-ask-host-en');
+  const sBefore = await steps(H);
+  let taken = false;
+  for (let i = 0; i < 25 && !taken; i++) {
+    const b = H.page.getByRole('button', { name: tx('two.computer', 'en'), exact: true }).first();
+    if (await b.isVisible().catch(() => false)) await b.click().catch(() => {});
+    await H.page.waitForTimeout(1000);
+    taken = !!(await twoOf(H)).computerSent;
+  }
+  check(taken, 'the computer takes the guest\'s side');
+  await playUntil([H], Infinity, 30000);
+  const sAfter = await steps(H);
+  check(sAfter > sBefore + 200, 'the war goes on with the computer (' + sBefore + ' to ' + sAfter + ' steps)');
+  await snap(H, 'computer-host-en');
+  await H.context.close();
+}
+
+// ---- scene (d): side by side against the computer, two minutes at double speed ----
+async function sceneShared(browser) {
+  const H = await openPlayer(browser, 'host', { lang: 'en', phone: false, url: pageUrl, seed: 21 });
+  const G = await openPlayer(browser, 'guest', { lang: 'da', phone: true, url: pageUrl, seed: 22 });
+  await makeRoom(H, G, { shared: true });
+  await snap(H, 'shared-room-host-en');
+  await snap(G, 'shared-room-guest-da-phone');
+  const war = await readyAndStart(H, G);
+  check(war === NET.WAR_SHARED, 'side by side against the computer: the war is shared (war ' + war + ')');
+  await startSampler(H);
+  await startSampler(G);
+  await speedDouble(H);
+  const leads = await playUntil([H, G], STEPS_2MIN, 150000);
+  check((await steps(H)) >= STEPS_2MIN && (await steps(G)) >= STEPS_2MIN, 'two minutes of the shared war at double speed');
+  say('shared war lead while playing (steps): median ' + median(leads) + ', largest ' + Math.max(0, ...leads));
+  await snap(H, 'shared-war-host-en');
+  await snap(G, 'shared-war-guest-da-phone');
+  await compareSums(H, G, 'shared war (d)');
+  for (const p of [H, G]) await p.context.close();
+}
+
+// ---- scene (e): give up; and a draw ----
+async function sceneGiveUpAndDraw(browser) {
+  const H = await openPlayer(browser, 'host', { lang: 'en', phone: false, url: pageUrl, seed: 31 });
+  const G = await openPlayer(browser, 'guest', { lang: 'da', phone: true, url: pageUrl, seed: 32 });
+  await makeRoom(H, G);
+  await readyAndStart(H, G);
+  await startSampler(H);
+  await startSampler(G);
+  await playUntil([H, G], 150, 60000);
+  // the guest gives up: the war menu, Give up, Yes
+  await press(G, 'two.menu');
+  await G.page.locator('.two-menu').getByRole('button', { name: tx('two.give_up', 'da'), exact: true }).click();
+  await G.page.locator('.two-menu').getByRole('button', { name: tx('two.yes', 'da'), exact: true }).click();
+  const gEnd = await G.page.locator('.end').first().waitFor({ timeout: 20000 }).then(() => true, () => false);
+  const hEnd = await H.page.locator('.end').first().waitFor({ timeout: 20000 }).then(() => true, () => false);
+  check(gEnd && hEnd, 'both pages show the end box when the guest gave up');
+  if (gEnd) {
+    const title = (await G.page.locator('.end-title').first().innerText()).trim();
+    check(title === tx('game.defeat', 'da'), 'the guest who gave up sees the defeat (' + title + ')');
+    await snap(G, 'end-gave-up-guest-da-phone');
+  }
+  if (hEnd) {
+    const title = (await H.page.locator('.end-title').first().innerText()).trim();
+    check(title === tx('game.victory', 'en'), 'the host sees the victory when the other gave up (' + title + ')');
+    await snap(H, 'end-gave-up-host-en');
+  }
+  for (const p of [H, G]) await p.context.close();
+
+  // a draw: the host offers it, the guest accepts it
+  const H2 = await openPlayer(browser, 'host', { lang: 'en', phone: false, url: pageUrl, seed: 41 });
+  const G2 = await openPlayer(browser, 'guest', { lang: 'da', phone: true, url: pageUrl, seed: 42 });
+  await makeRoom(H2, G2);
+  await readyAndStart(H2, G2);
+  await startSampler(H2);
+  await startSampler(G2);
+  await playUntil([H2, G2], 100, 60000);
+  await press(H2, 'two.menu');
+  await H2.page.locator('.two-menu').getByRole('button', { name: tx('two.offer_draw', 'en'), exact: true }).click();
+  await G2.page.waitForTimeout(800);
+  await press(G2, 'two.menu');
+  await snap(G2, 'draw-offered-guest-da-phone');
+  await G2.page.locator('.two-menu').getByRole('button', { name: tx('two.accept', 'da'), exact: true }).click();
+  const hDraw = await H2.page.locator('.end-title').first().waitFor({ timeout: 20000 }).then(() => true, () => false);
+  const gDraw = await G2.page.locator('.end-title').first().waitFor({ timeout: 20000 }).then(() => true, () => false);
+  check(hDraw && gDraw, 'both pages end the war in a draw');
+  if (hDraw) {
+    const title = (await H2.page.locator('.end-title').first().innerText()).trim();
+    check(title === tx('game.draw', 'en'), 'the host sees Draw (' + title + ')');
+    await snap(H2, 'end-draw-host-en');
+  }
+  if (gDraw) await snap(G2, 'end-draw-guest-da-phone');
+  for (const p of [H2, G2]) await p.context.close();
+}
+
+// ---- scene (f): a wrong code; a relay that is not there; another version ----
+async function sceneNoRoom(browser) {
+  const W = await openPlayer(browser, 'guest', { lang: 'da', phone: true, url: pageUrl, seed: 61 });
+  await press(W, 'menu.together');
+  await press(W, 'room.join');
+  await W.page.locator('.room-code-in').first().fill('AAAAAA');
+  await W.page.locator('.room-go').first().click();
+  const said = tx('room.refused.4', 'da');
+  const got = await W.page.getByText(said, { exact: false }).first().waitFor({ timeout: 15000 }).then(() => true, () => false);
+  check(got, 'a wrong code is said: "' + said + '"');
+  await snap(W, 'wrong-code-da-phone');
+  await W.context.close();
+
+  // the relay is not there: a port with nobody listening; the page tries, then says so
+  const probe = createTcp();
+  await new Promise((r) => probe.listen(0, '127.0.0.1', r));
+  const deadPort = probe.address().port;
+  await new Promise((r) => probe.close(r));
+  const N = await openPlayer(browser, 'lonely', { lang: 'en', phone: false, url: pageAddress('ws://127.0.0.1:' + deadPort + '/relay'), seed: 62 });
+  await press(N, 'menu.together');
+  await press(N, 'room.make');
+  const said2 = tx('room.unreachable', 'en');
+  const got2 = await N.page.getByText(said2, { exact: false }).first().waitFor({ timeout: 40000 }).then(() => true, () => false);
+  check(got2, 'with no relay the page says that playing together is not to be had: "' + said2 + '"');
+  await snap(N, 'unreachable-en');
+  await N.context.close();
+}
+
+// another version: a room made by the page (Danish, desktop), then a node engine joins it with another build's fingerprint
+async function sceneOtherVersion(browser) {
+  const H = await openPlayer(browser, 'host', { lang: 'da', phone: false, url: pageUrl, seed: 71 });
+  const { code } = await hostRoom(H);
+  const core = await loadCore();
+  core.netMeet({ mode: NET.JOIN, code, secret: null, language: 0, fingerprint: (core.fingerprint() ^ 1) >>> 0, now: Date.now() });
+  const first = core.netOut();
+  const reply = await new Promise((resolve) => {
+    const ws = new WebSocket(relayWs);
+    ws.binaryType = 'arraybuffer';
+    const timer = setTimeout(() => { ws.close(); resolve(null); }, 8000);
+    ws.onopen = () => { for (const m of first) ws.send(m); };
+    ws.onmessage = (ev) => { clearTimeout(timer); ws.close(); resolve(new Uint8Array(ev.data)); };
+    ws.onclose = () => { clearTimeout(timer); resolve(null); };
+  });
+  check(!!reply && reply[0] === T.REFUSED && reply[1] === 3, 'another version is refused by the relay (refusal 3)');
+  await snap(H, 'room-host-da-desk');
+  await H.context.close();
+}
+
+// ---- Firefox and WebKit: the hidden tab only, if they start and there is time left ----
+async function hiddenIn(type, name) {
+  if (Date.now() - T0 > BUDGET_MS) { say('not run: ' + name + ' (the time of the job is used up)'); return; }
+  let b = null;
+  try {
+    b = await type.launch({ headless: true });
+  } catch (e) {
+    say('not run: ' + name + ' does not start here (' + String(e.message).split('\n')[0].slice(0, 160) + ')');
+    return;
+  }
+  try {
+    const H = await openPlayer(b, 'host', { lang: 'en', phone: false, url: pageUrl, seed: 81 });
+    const G = await openPlayer(b, 'guest', { lang: 'en', phone: false, url: pageUrl, seed: 82 });
+    await makeRoom(H, G);
+    await readyAndStart(H, G);
+    await speedDouble(H);
+    await playUntil([H, G], 100, 60000);
+    const cover = await G.context.newPage();
+    await cover.setContent('<title>cover</title><h1>cover</h1>');
+    await cover.bringToFront();
+    await sleep(300);
+    const vis = await G.page.evaluate(() => document.visibilityState);
+    const g0 = await steps(G), t0 = Date.now();
+    await playUntil([H], Infinity, 20000);
+    const g1 = await steps(G), t1 = Date.now();
+    say('hidden guest tab (' + name + '): ' + ((g1 - g0) / ((t1 - t0) / 1000)).toFixed(1) + ' steps a second over 20 s (page visibility: ' + vis + ')');
+    await cover.close();
+    await G.page.bringToFront();
+    for (const p of [H, G]) await p.context.close();
+  } catch (e) {
+    say('not run: ' + name + ' hidden tab failed here (' + String(e.message).split('\n')[0].slice(0, 160) + ')');
+  } finally {
+    await b.close().catch(() => {});
+  }
+}
+
+// ---- the run ----
+const browser = await chromium.launch({
+  headless: true,
+  args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-sandbox', '--disable-gpu-sandbox'],
+});
+try {
+  await sceneDuel(browser);
+  await sceneShared(browser);
+  await sceneGiveUpAndDraw(browser);
+  await sceneNoRoom(browser);
+  await sceneOtherVersion(browser);
+  await hiddenIn(firefox, 'Firefox');
+  await hiddenIn(webkit, 'WebKit');
+} catch (e) {
+  const msg = e && e.message ? e.message.split('\n')[0] : String(e);
+  fails.push('the run stopped: ' + msg);
+  say('FAIL the run stopped: ' + msg);
+} finally {
+  for (const p of players) {
+    for (const e of realErrors(p)) fails.push(e);
+  }
+  await browser.close().catch(() => {});
+  await relay.close().catch(() => {});
+  await new Promise((r) => pageServer.close(r));
+}
+
+say('actions ' + stats.acts + ' (builds ' + stats.builds + ', placed ' + stats.placed + ', makes ' + stats.makes + ', orders ' + stats.orders
+  + ', keys ' + stats.keys + '), missed ' + stats.misses);
+for (const n of notes) say('note: ' + n);
+say('time: ' + elapsed() + ' s');
+writeFileSync(path.join(out, 'two-report.txt'), lines.join('\n') + '\n');
+if (fails.length) {
+  console.log('FAILED: ' + fails.join(' | '));
+  process.exitCode = 1;
+} else {
+  console.log('two: all checks passed');
+}

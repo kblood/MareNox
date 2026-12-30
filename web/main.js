@@ -24,6 +24,7 @@ import { readAdvice, writeAdvice } from './tips.js';
 import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, mayAutosave, pageTabId, dropOwnAutosave, releaseAutosave, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, KEY_LANG, AUTO_MS } from './save.js';
 import { paceFrame } from './pace.mjs';
 import { Together, ROOM_KEY } from './together.mjs';
+import { relayUrl } from './wire.js';
 import { TwoWar, WAIT_SHOW_MS, TWO_CSS } from './war-two.mjs';
 import { RoomMenu, codeFromHash } from './room.mjs';
 import { drawRoom } from './room-page.mjs';
@@ -241,8 +242,9 @@ function sessionOrNull() {
 
 function ensureTogether() {
   if (together) return;
+  // ?relay= names the relay for a test on this machine (relayUrl takes only 127.0.0.1 and localhost); otherwise it is beside the game
   together = new Together({
-    core, store: sessionOrNull(), language: lang === 'da' ? 1 : 0,
+    core, store: sessionOrNull(), language: lang === 'da' ? 1 : 0, url: relayUrl(location, params.get('relay')),
     onNews: (n) => togetherNews(n),
   });
   together.onStep = () => { if (battle && battle.together) afterStep(); };
@@ -1100,6 +1102,8 @@ function startTogetherWar() {
   nox.view = view;
   nox.battle = battle;
   nox.pageAt = pageAt;
+  nox.centre = centre;
+  nox.together = together;               // the line and the step clock (the test reads the line's wire)
   // the look (Alt + click, or the Look button then a click): the place goes to the partner as an order
   root.addEventListener('pointerdown', (e) => {
     if (!battle || !battle.together || battle.over) return;
