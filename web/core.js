@@ -224,6 +224,20 @@ export async function loadCore() {
     : { war: e.web_net_war_get(0), map: e.web_net_war_get(1), side0: e.web_net_war_get(2), side1: e.web_net_war_get(3), level: e.web_net_war_get(4) };
   // a letter of trial map n (0 to 7), i from 0 to 255: the map's ground as core/maps/README.md has it
   c.mapLetter = (n, i) => e.web_map_letter(n, i);
+  // the report of the war so far (NOXREP01.REP, net/report.c): a copy of its bytes, or null when a record did not fit (1 MB)
+  const rep = u8('web_rep', 1048576), chosen = u8('web_chosen', 10);
+  c.report = () => {
+    const n = e.web_report();
+    return n ? rep.slice(0, n) : null;
+  };
+  // a report played again in a fresh core (tests and the page's check): reportLoad, then filmBegin with its length and the rules' print;
+  // filmStep gives 1 for a step run, 0 at its end, and filmBad then 1 (a sum is not ours) or 2 (the file is broken)
+  c.reportLoad = (bytes) => rep.set(bytes.subarray(0, 1048576), 0);
+  c.filmBegin = (n, fingerprint = c.fingerprint()) => !!e.web_film_begin(n, fingerprint >>> 0);
+  c.filmStep = () => !!e.web_film_step();
+  c.filmBad = () => e.web_film_bad();
+  // the units a seat has chosen (its own slot's mask, 5 bytes), as its last LINK_CHOSEN took: a copy
+  c.netChosen = (seat) => chosen.slice(5 * (seat ? 1 : 0), 5 * (seat ? 1 : 0) + 5);
   return c;
 }
 

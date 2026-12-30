@@ -182,6 +182,7 @@ nox_u8 web_load(nox_u16 n, nox_u8 nr)
 /* ---- the war through net/ (docs/MULTIPLAYER.md): one engine, alone with one seat and lead 0. The page writes an order into
  * web_ord and calls web_net_order; the answers and the news come back in web_ev, a ring the page reads after every step. ---- */
 #include "../net/net.h"
+#include "../net/report.h"
 #define WEB_EV_MAX 256
 #define WEB_EV_BYTES 12           /* type, seat, code, answer, x, y, what, kind, made, value (2), and one spare */
 #define WEB_EV_DONE 1             /* an order has had its step: code, answer, and the order's fields */
@@ -192,6 +193,18 @@ nox_u16 web_ev_head, web_ev_tail; /* records written and read, counted up; the r
 nox_u16 web_ev_lost;              /* records dropped because the page did not read them in time */
 static struct net web_net;
 static struct net_war web_war;
+
+/* ---- reports (net/report.c): every record the engine keeps is copied here as the war runs, so that a war that stopped (not the same)
+ * can be saved as NOXREP01.REP. The first 12 bytes are the head (written when the war's record starts); the records follow. A report
+ * that does not fit (1 MB: about an hour of two busy people) is not kept: web_report then gives 0. ---- */
+#define WEB_REP_MAX 1048576
+#define WEB_REP_HEAD 12
+nox_u8 web_rep[WEB_REP_MAX];
+net_u32 web_rep_len;              /* bytes in web_rep, the head included */
+nox_u8 web_rep_cut;               /* 1: a record did not fit */
+nox_u8 web_rep_sealed;            /* 1: the end records are in: web_report gives the same bytes again */
+static void rep_put(const nox_u8 *r, nox_u16 n);
+static void rep_begin(void);
 
 static void ev_put(nox_u8 type, nox_u8 seat, nox_u8 code, nox_u8 answer, const struct link_order *o, nox_u16 value)
 {
@@ -226,9 +239,20 @@ static nox_u8 wc_over(void *who) { (void)who; return nox_winner() != NOX_NONE; }
 static void wc_lost(void *who, nox_u8 slot) { (void)who; nox_end(slot); }
 static void wc_computer(void *who, nox_u8 slot, nox_u8 level) { (void)who; nox_level(slot, level); nox_computer(slot); }
 static void wc_send(void *who, const nox_u8 *m, nox_u16 n) { (void)who; (void)m; (void)n; }
-static void wc_keep(void *who, const nox_u8 *r, nox_u16 n) { (void)who; (void)r; (void)n; }
+static void wc_keep(void *who, const nox_u8 *r, nox_u16 n) { (void)who; rep_put(r, n); }
+/* a film plays the reports' records; they must not be kept again (the input is the report buffer itself) */
+static void wc_keep_none(void *who, const nox_u8 *r, nox_u16 n) { (void)who; (void)r; (void)n; }
 static void wc_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) { (void)who; ev_put(WEB_EV_NEWS, seat, news, 0, 0, value); }
-static void wc_done(void *who, nox_u8 seat, const struct link_order *o, nox_u8 answer) { (void)who; ev_put(WEB_EV_DONE, seat, o->code, answer, o, 0); }
+/* the units a seat has chosen, as its last LINK_CHOSEN carried out: 5 bytes a seat, the mask of its own slot (the page draws them for a partner on the same slot) */
+nox_u8 web_chosen[2 * LINK_MASK];
+static void wc_done(void *who, nox_u8 seat, const struct link_order *o, nox_u8 answer)
+{
+    nox_u8 i;
+    (void)who;
+    if (o->code == LINK_CHOSEN && answer != LINK_NO && seat < 2)
+        for (i = 0; i < LINK_MASK; i++) web_chosen[seat * LINK_MASK + i] = o->mask[i];
+    ev_put(WEB_EV_DONE, seat, o->code, answer, o, 0);
+}
 
 /* a war alone: me is the slot the player plays (0 or 1), front the first row of the night as the core has it. The sides are the core's now. */
 nox_u8 web_net_alone(nox_u8 me, nox_u8 front)
@@ -261,6 +285,7 @@ nox_u8 web_net_alone(nox_u8 me, nox_u8 front)
     s.sums = 10;
     s.bits = 0;
     web_ev_head = web_ev_tail = web_ev_lost = 0;
+    rep_begin();
     net_alone(&web_net, &web_war, 0, &s);
     return 1;
 }
@@ -377,7 +402,12 @@ void web_net_meet(nox_u8 mode, nox_u8 language, net_u32 fingerprint, net_u32 now
 {
     struct net_hello h;
     nox_u8 i;
-    if (mode != NET_COME_BACK) memset(&web_net, 0, sizeof web_net);
+    if (mode != NET_COME_BACK) {
+        memset(&web_net, 0, sizeof web_net);
+        memset(web_chosen, 0, sizeof web_chosen);
+    }
+    /* a new report starts with a new room; a page that was reloaded starts its report from the journal's records */
+    if (mode != NET_COME_BACK || !web_rep_len) rep_begin();
     h.fingerprint = fingerprint;
     h.mode = mode;
     for (i = 0; i < 6; i++) h.code[i] = web_code[i];
@@ -435,3 +465,49 @@ nox_u8 web_net_slot(void) { return net_my_slot(&web_net); }
 nox_u16 web_net_behind_now(void) { return net_behind(&web_net); }
 net_u32 web_net_waited(net_u32 now) { return net_waited(&web_net, now); }
 nox_u8 web_net_lead_now(void) { return net_lead(&web_net); }
+
+/* ---- reports, the other end (docs/MULTIPLAYER.md, step 0.3.1): the records of the war, kept by wc_keep, with the head in front ---- */
+static void rep_put(const nox_u8 *r, nox_u16 n)
+{
+    nox_u16 i;
+    if (web_rep_cut) return;
+    if (web_rep_len + n > WEB_REP_MAX) {
+        web_rep_cut = 1;                  /* not kept: the report says so (web_report gives 0) */
+        return;
+    }
+    for (i = 0; i < n; i++) web_rep[web_rep_len + i] = r[i];
+    web_rep_len += n;
+}
+static void rep_begin(void)
+{
+    web_rep_len = 0;
+    web_rep_cut = 0;
+    web_rep_sealed = 0;
+    net_report_head(web_rep, (net_u32)NOX_RULES);
+    web_rep_len = WEB_REP_HEAD;
+}
+/* the report of the war so far, as a file (NOXREP01.REP): the head, the records and the end (progress and end, once). The length, or 0
+ * when a record did not fit (1 MB). Calling it again gives the same bytes. */
+net_u32 web_report(void)
+{
+    if (web_rep_cut) return 0;
+    if (!web_rep_sealed) {
+        net_report_end(&web_net);
+        web_rep_sealed = 1;
+    }
+    return web_rep_len;
+}
+/* the same reading of a report as a film: web_rep holds the file (the page writes it there), then web_film_begin with its length and the
+ * rules' fingerprint; web_film_step runs one step of it (1), 0 at its end or when it is broken (web_film_bad: 1 a sum is not ours, 2 broken) */
+static struct net web_film_net;
+static struct net_film web_film_f;
+static const struct net_war web_war_film = {
+    wc_start_war, wc_order, wc_tick, wc_sum, wc_over, wc_lost, wc_computer, wc_send_out, wc_keep_none, wc_tell, wc_done
+};
+nox_u8 web_film_begin(net_u32 len, net_u32 fp)
+{
+    if (len > WEB_REP_MAX) return 0;
+    return net_film(&web_film_net, &web_war_film, 0, &web_film_f, web_rep, len, fp);
+}
+nox_u8 web_film_step(void) { return net_film_step(&web_film_net, &web_film_f); }
+nox_u8 web_film_bad(void) { return web_film_f.bad; }
