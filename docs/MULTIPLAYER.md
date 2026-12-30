@@ -399,20 +399,25 @@ a war that runs for hours. The relay through Apache and TLS is measured with two
 - **The release against this tree (step 0.3.0):** `tools/same_war.py` plays the same scripts with v0.2.0 and with this tree, and compares
   the dumps tick by tick (checksums, winner, orders with their ticks). A difference that is wanted is written in
   `core/test/wars/differs.txt` with the commit and the reason; anything else fails. "Same orders, n ticks later" is its own word there.
-- **Recorded wars:** `core/test/wars/*.war` are journals (net/net.h) of nine wars, written by `tools/war_file.py record`. `rec.c` plays each
+- **Recorded wars:** `core/test/wars/*.war` are journals (net/net.h) of nine skirmish wars, written by `tools/war_file.py record`. `rec.c` plays each
   one the way a player's program does: every order goes through `link_do` (core/link.c), and the bytes of each order it gave are written
   down, so a computer's own orders (made inside the tick) are never recorded; a computer that takes a slot is order 12, and the replay
   makes the computer's orders the same way. Three of the wars have a computer (one side, or both). The recorder stops if the core refuses
   an order it gave. Every journal carries the rules' fingerprint (`tools/rules_print.py`) and the 32-bit sums (`nox_checksum32`) after
   step 0, 10, 20 …; `play.c` (native at -O0 and -O2, and -m32 in CI) and `play.js` (WebAssembly in node) carry the orders out through
   `link_do`, check the 32-bit sums and print the 16-bit checksums. A journal with another fingerprint plays with a warning. `same.yml` plays
-  them every time. **Not done:** the recorded missions (one of each side from `core/test/plans`, to their end).
+  them every time. Three recorded missions (`core/test/wars/msn-*.war`, one per side and one with two seats, played to their end) are in the same set.
+  **Two 60-minute wars** (`core/test/wars/long-*.war`, 36000 steps each, seeded "good person" orders from both slots, `core/test/wars/rate.c`) are
+  recorded and played by C at -O0 and -O2 and by WebAssembly; the whole `long` run takes about 6 seconds, so it runs in `same.yml` on every push.
+  **Fault tests** (`core/test/wars_faults.py`, run by `core/test/run.py`): the same war with one order a step late, two orders of a step swapped, or a
+  wrong side must each say NOT the same and at which step; the unchanged war must say same.
+  **6502:** `core/test/wars/play6502.c` plays the first 100 steps of two journals in llvm-mos's simulator (`tools/war_file.py mos`, job `mos6502` in `same.yml`), and the 16-bit checksums must match the recorder's. *Measured in CI on 2026-12-30:* 300 steps of `qm-open` matched all 31 checksums; 300 steps of `mr-strait` did not finish in 40 minutes, so the window is 100 steps.
 - **Same war on the plan's programs, every push:** `same.yml` builds the release and this tree once (job `build`), hands them on, and
   compares the 98 scripts of `pc/test/play.py` that play a war in 14 shards (`compare`); the other 15 (menus, pages, saves) are listed by
   `tools/same_war.py --list` and not compared. The release is v0.2.0 with this tree's map open (the one mended file of the map), so the
   rules are compared on the same map. *Measured on 2026-12-30 on this PC:* 98 scripts, 0 failures, every one "same".
-- **DOS and the 68000 are not in CI yet.** The toolchains are there (DOSBox-X in `dos.yml`, vAmiga and the GCC for the 68000 in
-  `amiga.yml`); what is missing is a program for each that reads a journal and prints the sums in the same form. Not built yet.
+- **DOS:** `WARPLAY.EXE` (dos/build.py `wars`, Open Watcom) plays the recorded wars in DOSBox-X (`dos.yml`, `dos/run.py wars`) and must print the recorder's
+  checksums line for line. **Not done:** the 68000. The amiga build has no 32-bit sums, so a 68000 player would need the sums in slices first; `amiga.yml` runs no journal yet.
 - **On the real line:** delay through Apache and TLS is not measured. First thing when the relay is up, and the table above is filled in again with it.
 
 ## What can go wrong

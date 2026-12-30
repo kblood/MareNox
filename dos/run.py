@@ -223,13 +223,52 @@ def game_main():
     return 0 if ok_all else 1
 
 
+def wars_main():
+    """WARPLAY.EXE (dos/build.py wars) plays every recorded war of core/test/wars/*.war in DOSBox-X, one batch file, and its checksums
+    must be the recorder's own (the .sums file), line for line. The journals are copied under 8.3 names (W01.WAR ...)."""
+    import glob
+    wars = sorted(glob.glob(os.path.join(ROOT, "core", "test", "wars", "*.war")))
+    if not wars:
+        print("FAIL no recorded wars in core/test/wars")
+        return 1
+    if not os.path.exists(os.path.join(OUT, "WARPLAY.EXE")):
+        print("FAIL no WARPLAY.EXE: run dos/build.py wars first")
+        return 1
+    lines = []
+    for i, war in enumerate(wars, 1):
+        shutil.copyfile(war, os.path.join(OUT, "W%02d.WAR" % i))
+        for old in ("W%02d.TXT" % i,):
+            if os.path.exists(os.path.join(OUT, old)):
+                os.remove(os.path.join(OUT, old))
+        lines.append("warplay W%02d.WAR > W%02d.TXT" % (i, i))
+    with open(os.path.join(OUT, "wars.bat"), "w", newline="\r\n") as f:
+        f.write("\r\n".join(lines) + "\r\n")
+    err = dosbox("wars", "wars.bat")
+    if err:
+        print("FAIL the batch of the wars: " + err)
+        return 1
+    ok_all = True
+    for i, war in enumerate(wars, 1):
+        name = os.path.splitext(os.path.basename(war))[0]
+        txt = os.path.join(OUT, "W%02d.TXT" % i)
+        got = open(txt, errors="replace").read().splitlines() if os.path.exists(txt) else []
+        want = open(os.path.splitext(war)[0] + ".sums", errors="replace").read().splitlines()
+        same = bool(got) and got == want
+        ok_all = ok_all and same
+        print("%s %-16s DOS: %d checksums, %s the recorder's" % ("ok  " if same else "FAIL", name, len(got),
+                                                             "equal to" if same else "DIFFER from"))
+    return 0 if ok_all else 1
+
+
 def main(argv):
     what = argv[0] if argv else "bench"
     if what == "bench":
         return bench_main()
     if what == "game":
         return game_main()
-    raise SystemExit("unknown check %r: bench or game" % what)
+    if what == "wars":
+        return wars_main()
+    raise SystemExit("unknown check %r: bench, game or wars" % what)
 
 
 if __name__ == "__main__":

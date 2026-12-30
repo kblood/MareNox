@@ -11,7 +11,7 @@ if (!wasmPath || !journalPath) {
 }
 const exp = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(wasmPath)), {}).exports;
 const journal = fs.readFileSync(journalPath);
-if (journal.length > 32768) {
+if (journal.length > 131072) {
     console.error("not a war this program can play: " + journalPath);
     process.exit(1);
 }

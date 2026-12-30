@@ -82,6 +82,32 @@ def build_dos_bench(root):
     return exes
 
 
+WARS = os.path.join(ROOT, "core", "test", "wars")
+
+
+def rules_print_value():
+    """the fingerprint of the rules (tools/rules_print.py), as the journals carry it"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("rules_print", os.path.join(ROOT, "tools", "rules_print.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.rules_print(ROOT)
+
+
+def build_dos_wars(root):
+    """WARPLAY.EXE: the recorded wars (core/test/wars/*.war) played by the DOS build of the core: play.c and war.c as on the PC, with
+    the core's orders (link.c), the 32-bit sums (save.c) and the missions (mission.c). dos/run.py wars plays them in DOSBox-X."""
+    env, tool = watcom_env(root)
+    exe = os.path.join(OUT, "WARPLAY.EXE")
+    text = run([tool] + WATCOM_FLAGS + ["-DNOX_LINK", "-DNOX_SAVE", "-DNOX_MISSIONS", "-DWAR_RULES=0x%08XUL" % rules_print_value(),
+                "-fe=" + exe, os.path.join(WARS, "play.c"), os.path.join(WARS, "war.c")] + CORE_GAME, cwd=OUT, env=env)
+    if text.strip():
+        print(text.strip())
+    if "Error" in text:
+        raise SystemExit("Watcom reported an error for WARPLAY")
+    return [exe]
+
+
 def build_host_bench():
     cc = os.environ.get("CC") or next((c for c in ("clang", "gcc", "cc") if shutil.which(c)), None)
     if cc is None:
@@ -158,8 +184,10 @@ def main(argv):
         print("built:", ", ".join(dos + host))
     elif what == "game":
         print("built:", ", ".join(build_game(root)))
+    elif what == "wars":
+        print("built:", ", ".join(build_dos_wars(root)))
     else:
-        raise SystemExit("unknown part %r: bench or game" % what)
+        raise SystemExit("unknown part %r: bench, game or wars" % what)
     return 0
 
 

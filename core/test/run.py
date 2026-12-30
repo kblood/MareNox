@@ -305,6 +305,13 @@ def rules_print_check(_):
     return code == 0, text.strip().splitlines()[-1] if text.strip() else "rules print: no output"
 
 
+def wars_faults_check(_):
+    """Three faults in a recorded war (a late order, two orders swapped, an order from the other seat) are seen by play (wars_faults.py)."""
+    code, text = sh([sys.executable, os.path.join(HERE, "wars_faults.py")], limit=600)
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    return code == 0, "wars faults: " + " | ".join(lines[-4:]) if lines else "wars faults: no output"
+
+
 def main():
     seeds = int(sys.argv[sys.argv.index("--games") + 1]) if "--games" in sys.argv else 3
     os.makedirs(OUT, exist_ok=True)
@@ -323,6 +330,7 @@ def main():
         jobs.append(pool.submit(link_junk, 0))
         jobs.append(pool.submit(coverage_check, 0))
         jobs.append(pool.submit(rules_print_check, 0))
+        jobs.append(pool.submit(wars_faults_check, 0))
         res = [j.result() for j in jobs]
     for ok, text in res:
         print("ok  " if ok else "FAIL", text)
