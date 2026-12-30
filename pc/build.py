@@ -8,6 +8,9 @@
                                      Windows: clang with the SDL2 VC package; with gcc, the mingw package.
   python pc/build.py win64           pc/built/win64/marenox.exe: the same program for Windows, cross-built with mingw-w64
                                      (x86_64-w64-mingw32-gcc, or CC_WIN64), no console window, with the icon.
+  python pc/build.py wire            pc/built/wire/: wire_test, wire_fuzz and wire_war (the line's tests, docs/PC.md "The wire"); this
+                                     machine's line: wire_win.c on Windows, wire_linux.c elsewhere. Run them with
+                                     node pc/test/wire/run.mjs pc/built/wire [--tls]. Not part of the game; DOS never builds them.
 Game parts: pc/game.c and the others when they exist (view, hand, snd, story), else pc/test/ground.c as the program
 (and pc/test/quiet.c for the sound when snd.c is not there yet).
 SDL2 2.32.10: the official development package, downloaded into SDL2_DIR (or the cache: MARENOX_CACHE, else
@@ -274,8 +277,30 @@ def game_sources():
     return parts
 
 
+# ---- the wire's test programs (pc/wire*.c, pc/test/wire/): no window, no game; the line of this system and the tests of it ----
+WIRE_BASE = [HERE / "wire.c", HERE / "wire_ws.c"]
+WIRE_LINE = HERE / ("wire_win.c" if os.name == "nt" else "wire_linux.c")
+WIRE_LINKS = ["-lws2_32", "-lwinhttp", "-ladvapi32"] if os.name == "nt" else ["-pthread"]
+WIRE_EXE = ".exe" if os.name == "nt" else ""
+WIRE_FLAGS = [] if os.name == "nt" else ["-D_POSIX_C_SOURCE=200112L"]     # clock_gettime and pthreads under -std=c89
+
+
+def wire_tests():
+    folder = OUT / "wire"
+    tests = HERE / "test" / "wire"
+    build("wire-test", WIRE_BASE + [WIRE_LINE, tests / "wire_test.c"], flags=WIRE_FLAGS, links=WIRE_LINKS,
+          exe=folder / ("wire_test" + WIRE_EXE))
+    build("wire-fuzz", [HERE / "wire_ws.c", tests / "fuzz.c"], flags=WIRE_FLAGS, links=WIRE_LINKS,
+          exe=folder / ("wire_fuzz" + WIRE_EXE))
+    war_net = [ROOT / "net" / "net.c", ROOT / "net" / "report.c", ROOT / "core" / "link.c"]
+    build("wire-war", WIRE_BASE + [WIRE_LINE, tests / "wire_war.c"] + war_net,
+          flags=WIRE_FLAGS + ["-DLINK_FORM_ONLY", "-I", str(ROOT)],
+          links=WIRE_LINKS, exe=folder / ("wire_war" + WIRE_EXE))
+
+
 def main(argv):
-    subprocess.run([sys.executable, str(HERE / "words.py")], check=True)
+    if argv[:1] != ["wire"]:                # the wire's tests need no words (words.py reads TOML: Python 3.11 or later)
+        subprocess.run([sys.executable, str(HERE / "words.py")], check=True)
     if argv[:1] == ["head"]:
         build("head", CORE + NET + GAME + [HERE / "head.c"])
     elif argv[:1] == ["test"] and len(argv) == 2:
@@ -287,6 +312,8 @@ def main(argv):
         if not (HERE / "game.c" in more or "../game.c" in src.read_text(encoding="utf-8")):   # head.c and sdl.c ask the game: a stub
             stub.append(HERE / "test" / "stub-game.c")
         build("test-" + argv[1], CORE + NET + [HERE / "base.c", HERE / "head.c", src] + more + stub)
+    elif argv[:1] == ["wire"] and len(argv) == 1:
+        wire_tests()
     elif argv in (["sdl"], ["win64"]):
         sdl_program(argv[0])
     else:

@@ -8,9 +8,9 @@ name: PC
 
 on:
   push:
-    paths: ["pc/**", "core/**", "art/**", "rules/**", "tools/**", "scenes/**", "music/**", "packages/**", ".github/workflows/pc.yml"]
+    paths: ["pc/**", "core/**", "net/**", "relay/**", "art/**", "rules/**", "tools/**", "scenes/**", "music/**", "packages/**", ".github/workflows/pc.yml"]
   pull_request:
-    paths: ["pc/**", "core/**", "art/**", "rules/**", "tools/**", "scenes/**", "music/**", "packages/**", ".github/workflows/pc.yml"]
+    paths: ["pc/**", "core/**", "net/**", "relay/**", "art/**", "rules/**", "tools/**", "scenes/**", "music/**", "packages/**", ".github/workflows/pc.yml"]
   workflow_dispatch:
 
 permissions:
@@ -304,3 +304,32 @@ jobs:
                 ;;
             esac
           done
+
+  # The wire (docs/PC.md "The wire"): the Linux line and its tests on the relay and servers of 127.0.0.1, with TLS against a
+  # certificate made in the job; then the same under AddressSanitizer and UBSan. Node is the runner's.
+  wire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Build - wire_test, wire_fuzz and wire_war (C89, -Werror)
+        run: python3 pc/build.py wire
+      - name: Tests - the line, the nonsense servers, the relay, TLS (trusted, untrusted, another name), the 200000-stream fuzz, two seats of a war
+        run: node pc/test/wire/run.mjs pc/built/wire --tls
+      - name: Build and test under AddressSanitizer and UBSan
+        run: |
+          set -eu
+          MARENOX_SANITIZE=1 python3 pc/build.py wire
+          node pc/test/wire/run.mjs pc/built/wire --tls
+
+  wire-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Build - the WinHTTP line and the tests (clang from the runner's LLVM)
+        run: python pc/build.py wire
+      - name: Tests - the line (WinHTTP), the nonsense servers, the relay, two seats of a war; the TLS checks are on Linux only
+        run: node pc/test/wire/run.mjs pc/built/wire
