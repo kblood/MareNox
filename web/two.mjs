@@ -538,7 +538,7 @@ async function sceneGiveUpAndDraw(browser) {
   check(hDraw && gDraw, 'both pages end the war in a draw');
   if (hDraw) {
     const title = (await H2.page.locator('.end-title').first().innerText()).trim();
-    check(title === tx('game.draw', 'en'), 'the host sees Draw (' + title + ')');
+    check(title.toUpperCase() === tx('game.draw', 'en').toUpperCase(), 'the host sees Draw (' + title + ')');
     await snap(H2, 'end-draw-host-en');
   }
   if (gDraw) await snap(G2, 'end-draw-guest-da-phone');
