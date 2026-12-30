@@ -57,6 +57,19 @@ the war, and a 2-byte check. A 32 x 32 war with 40 units and 24 buildings a side
 `mission_state` hand their variables over, one list for saving and loading alike. A load checks the head first and refuses a wrong one
 without touching the war; a file that is cut, damaged or longer ends in an empty war. A mission is given again by its number and its
 rows (`nox_save_mission`); the rows are not in the file. `test/save.c` plays the round trips and the damaged files.
+`nox_checksum32()` (`save.c`) is a 32-bit sum over the same list, without the events (`g_nev`, `g_ev`): two machines that play one war compare it.
+`nox_checksum()` keeps its 16 bits. `test/coverage.py` finds every variable of `core/*.c` and fails when one is neither in that list nor named in its
+`EXCEPT` with a reason (scratch of a call, the caller's callbacks, the mission data the caller gave).
+
+## Orders as bytes (`-DNOX_LINK`)
+`link.c` (`link.h`) reads and writes the orders of one bundle (codes 0 to 7 are the core's; 8 to 14 are the engine's and are refused),
+checks each order and carries out the ones that pass: `link_do`. A refused order changes nothing, and `link_apply` returns how many it did not do.
+`nox_end(slot)` (`nox.c`) ends a war for one slot or agrees a draw. `test/link.c` plays the round trips of every code, one refusal
+for each check with an allowed twin that does change the war, the mission refusals, every single byte of the sum list, and a million
+random bytes into running wars (all three pairs of sides, a free war and missions); `test/run.py` runs it on the PC at -O0 and -O2, under
+the address and undefined-behaviour sanitizers, and as WebAssembly, and wants the same sum everywhere. Without `NOX_LINK` none of it is built.
+The rules print (`tools/rules_print.py`, a CRC-32 over `core/*.c`, `core/*.h`, `core/maps/*.txt` and `missions/*.toml`; `--header` writes
+`NOX_RULES`) is checked by `test/rules_print.py`.
 
 ## Rules as built, where the plan left them open
 - Range is a circle: `dx*dx + dy*dy <= r*r + r`. Long units cannot hit a unit nearer than 2 tiles. A long unit beside a building (its
@@ -96,8 +109,9 @@ rows (`nox_save_mission`); the rows are not in the file. `test/save.c` plays the
 - **The junk test** (`test/junk.c`, `test/junk.py`): a million calls of every entry point with numbers that do not exist, from a fixed
   seed. A refused call must leave the checksum as it was; the sum is the same on the PC and as WebAssembly; the PC run is also clean under
   the address and undefined-behaviour sanitizers.
+- **C64 cost, this branch (2026-12-30).** `NOX_LINK` is not built for the C64. `c64/game/build.py` builds and prints 658 bytes free for the program, the same as before the link and the sum (measured in this worktree). The start code (`.cold`, 4 KB before `.resume`) fits; `mission.c` keeps the head with a flag instead of reading it twice, which kept it inside.
 - **C64 cost.** When these checks were added, the C64 build measured about 110 bytes of program code (the free bytes went from 212 to 102).
-  On 2026-12-29 `c64/game/build.py` prints 1254 bytes free for the program in one piece (the game is 38716 bytes). Nothing was left out for the C64: its program can send every one of them, and the checks are in every build.
+  On 2026-12-29 `c64/game/build.py` printed 1254 bytes free. On 2026-12-30 it printed 658 both on `next` and on the lane branch (a build of `next` made from `git archive`), so the 1254 figure does not reproduce. Nothing was left out for the C64: its program can send every one of them, and the checks are in every build.
   The draw's decision is a plain statement in `nox_tick`: moving it to a helper marked `NOX_LATE` overflowed the `.late` section.
 
 ## Not in the core yet

@@ -143,9 +143,12 @@ built, so it is the same number in the browser, on DOS and on the Amiga when the
 ### Checksums
 
 `nox_checksum()` has 16 bits and does not see everything: the way fields, the computer's thoughts, the timing of a mission and the aim of the Glass are missing. For playing
-together there will be `nox_checksum32()` (not written yet), which goes through the **same list as a save** (`all_state` in `core/save.c`), without the view's events (`g_nev`, `g_ev`), and takes a 16-bit
-number low byte first, as the save does. One list, so the save and the sum cannot disagree; a test looks for variables of the core that are in neither. The old one stays as
-it is for the tests that have its numbers.
+together there is `nox_checksum32()` (`save.c`), which goes through the **same list as a save** (`all_state`), without the view's events (`g_nev`, `g_ev`), and takes the
+bytes low byte first, as the save does, into a 32-bit number. One list, so the save and the sum cannot disagree; `core/test/coverage.py` (run by `run.py`) finds every variable of
+the core and fails it unless it is in that list or named with its reason. The old one stays as it is for the tests that have its numbers.
+
+*Measured:* the list is 10 246 bytes; `nox_checksum32` takes 0.003 ms a call natively at -O2 (mean of 300). For the 68000 at 7 MHz: *estimate, not run*: the loop is about
+34 cycles a byte (a byte load, two 32-bit adds, the loop), so about 350 000 cycles, about 50 ms. Over 10 ms: it has to be taken in slices over several steps, which is not written yet.
 
 A field that `nox_start` does not reset makes two machines differ from the first tick. A war that came after another war had left
 `g_hx` and `g_hy` (the place of the last call for help) behind, so its checksums differed from those of a fresh program. `nox_start`
@@ -256,11 +259,12 @@ Small things, and the first four are faults today, multiplayer or not:
 | `nox.c` `nox_order` | after the branch for stop (which is called with 0,0): refuse orders to the wall ring: way finding reads outside the map from there (*measured*: an order to 0,0 or 31,31 does it). Refuse an order code above 2 |
 | `nox.c` `nox_hit` | refuse a target that is no unit or building |
 | `work.c` `nox_can_build`, `ai.c` `nox_level` | refuse a kind or level that does not exist |
-| `nox.c`, end of the tick | both sides lose their last building in the same tick: today slot 1 wins. It must be a draw: a value of its own from `nox_winner()`, which every view and every end picture must know |
-| `nox.c` new `nox_end()` | a slot gives up, or both agree on a draw |
-| `save.c` | `nox_checksum32()` (planned) over the save's list |
-| new `core/link.c`, `link.h` | `link_apply(slot, bytes, n)`: read a bundle's orders, check them, carry them out; and the same for writing them. Only with `NOX_LINK`, so the C64 does not pay for it. The C64 does pay for the mended faults: its free bytes are looked at first |
-| `amiga/make.py` | the Amiga builds without `core/save.c` today; the sum needs it. What it takes of memory and time on a 68000 is measured first; over 10 ms it is taken in slices |
+| `nox.c`, end of the tick | done on this branch: both sides losing their last building in one tick is `NOX_DRAW` (`nox_winner()`); see `core/README.md` |
+| `nox.c` `nox_end()` | done: `nox_end(slot)` under `NOX_LINK`: a slot gives up (the other side wins), `NOX_NONE` agrees on a draw; nothing once the war is over |
+| `save.c` `nox_checksum32()` | done: over `all_state` without `g_nev`/`g_ev`; `nox_checksum()` is unchanged. Numbers above |
+| `nox.c` `nox_start` | done: clears the mission tags, `g_seeks`, `g_busy` and the mission state (`mission_reset`, `mission.c`); a war after another, or after a mission, gives the sums of a fresh program |
+| new `core/link.c`, `link.h` | done: `link_read`, `link_write`, `link_sane`, `link_do`, `link_apply(slot, bytes, n)`, and mask helpers. Only with `NOX_LINK`, so the C64 does not get it. The checks of "The orders" are made in `link_do`, before the engine is called; a refused order changes nothing |
+| `amiga/make.py` | not changed: the Amiga builds without `core/save.c` today, and the sum needs it. The 68000 estimate above says the sum must come in slices |
 
 What the core cannot do, and what we leave as it is: the same side against itself (`nox_start` refuses it and units find their slot by their side: about ten places), and four
 players (two slots, everywhere). Both are bigger jobs than the net itself.

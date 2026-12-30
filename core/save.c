@@ -194,3 +194,54 @@ NOX_LATE nox_u8 nox_load(nox_u16 (*get)(void *bytes, nox_u16 n))
     }
     return NOX_SAVE_OK;
 }
+
+/* ---- the sum for playing together (docs/MULTIPLAYER.md, "Checksums") ----
+ * The same list as a save, without the events of the last tick (g_nev, g_ev: the view's, not the war's). Two sums, each only adding:
+ * a adds every byte, b adds a after every byte; so a single byte that changes moves b by its change times the bytes after it, which
+ * is never 0 mod 2^32 here. Only addition and shifts: a 68000 has no quick multiply. A 16-bit number goes in low byte first.
+ * The sums are carried in unsigned long; only their low 32 bits are kept, which addition keeps exact on every machine. */
+#if defined(NOX_SAVE) && !defined(NOX_SAVE_FIELDS)
+static unsigned long s32_a, s32_b;
+
+static void sum32_byte(nox_u8 c)
+{
+    s32_a += c;
+    s32_b += s32_a;
+}
+
+static void sum32_item(void *p, nox_u16 n, nox_u8 w)
+{
+    nox_u16 i, v;
+    const nox_u8 *b = (const nox_u8 *)p;
+    if (p == (void *)&g_nev || p == (void *)&g_ev[0][0]) {
+        return;
+    }
+    if (w == 1) {
+        for (i = 0; i < n; i++) {
+            sum32_byte(b[i]);
+        }
+        return;
+    }
+    for (i = 0; i < n; i++) {
+        v = ((const nox_u16 *)p)[i];
+        sum32_byte((nox_u8)v);
+        sum32_byte((nox_u8)(v >> 8));
+    }
+}
+
+void save_list(save_fn h)
+{
+    all_state(h);
+}
+
+unsigned long nox_checksum32(void)
+{
+    unsigned long a, b;
+    s32_a = 1;
+    s32_b = 0;
+    all_state(sum32_item);
+    a = s32_a & 0xFFFFFFFFUL;
+    b = s32_b & 0xFFFFFFFFUL;
+    return (a ^ (((b << 16) | (b >> 16)) & 0xFFFFFFFFUL)) & 0xFFFFFFFFUL;
+}
+#endif
