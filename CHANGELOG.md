@@ -36,6 +36,10 @@ Two people can play one war in the browser, and the free war's corners are faire
 ### Web
 - **The title menu fits a short phone** (360 by 640) without scrolling.
 - **A try to open the line gives up after eight seconds** and says so, instead of waiting for ever.
+- **A room link pasted into the open title page** joins its room, as a link that opens the page does.
+- **A draw offered while the war menu is open** shows at once, with Accept.
+- **The room page on a phone** fits its frame: the link box and its button stay inside it.
+- **The enemy click fix is 0.2.1's** (listed there); this version keeps it.
 
 ## 0.2.1
 

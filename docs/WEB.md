@@ -97,6 +97,12 @@ Tests: `node --test web/test/war-two.test.mjs` (two real engines through the rel
 test-results/shots` in the `two` job of `web.yml` (two browsers, one English and one Danish on a phone-sized page, through the real relay).
 The pictures are `test-results/shots/two-*.png`, the report `two-report.txt`. Nothing here runs on the owner's PC.
 
+*Measured in the `two` job on 2026-12-30 (GitHub, Chromium, Firefox and WebKit):* a link joins the room in all three. The lead between the two
+pages while they play is 0 steps at the median and 0 at the largest in the shared war (1 step at the largest in the duel of another run).
+The sums of both pages are equal at every 50th step: 36, 42 and 24 steps compared, 0 different. The host's line over 90 s is 175 bytes a second
+out and 391 in. **Not measured:** a page in a hidden tab. The headless browsers did not hide the tab (its visibility stayed "visible"), so the
+20 steps a second they reached are the open page's, not a hidden one's.
+
 ## Tests
 `node web/test.mjs`: whole games have the PC's checksums. `.github/workflows/web.yml`: builds, runs the tests, opens the bundle in a browser without a window, takes pictures and clicks through a
 battle; fails on any error in the console. Then `web/play.mjs` (the campaign and orders with the mouse), `web/ends.mjs` (a won and a lost
