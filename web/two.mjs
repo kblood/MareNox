@@ -517,6 +517,10 @@ async function sceneGiveUpAndDraw(browser) {
   await startSampler(G2);
   await playUntil([H2, G2], 100, 60000);
   await press(H2, 'two.menu');
+  say('host menu state: ' + JSON.stringify(await H2.page.evaluate(() => {
+    const b = nox.battle; const m = document.querySelector('.two-menu');
+    return { over: !!(b && b.over), together: !!(b && b.together), menuClass: m ? m.className : '(none)', steps: nox.core ? nox.core.netSteps() : -1, buttons: [...document.querySelectorAll('.two-menu button')].map((x) => x.textContent).join(' | ') };
+  }).catch((e) => String(e).slice(0, 120))));
   await H2.page.locator('.two-menu:not(.off)').first().waitFor({ state: 'visible', timeout: 15000 });
   await snap(H2, 'war-menu-host-en');
   await H2.page.locator('.two-menu:not(.off)').getByRole('button', { name: tx('two.offer_draw', 'en'), exact: true }).click({ timeout: 15000 });
