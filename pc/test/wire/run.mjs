@@ -235,6 +235,70 @@ async function relayGone() {
   }
 }
 
+// ---- two seats of a war over the real wire and the real relay: one engine process each (wire_war.c). Seat 0 makes the room, seat 1
+// joins by its code; both print the sum of every step, and the sums of the two must be the same at every step they both ran ----
+function exitOf(child) {
+  return new Promise((resolve) => child.on('exit', (code) => resolve(code)));
+}
+
+function sumsOf(out) {
+  const m = new Map();
+  let end = null;
+  for (const line of out.split(/\r?\n/)) {
+    const t = line.match(/^T (\d+) ([0-9a-f]{8})$/);
+    if (t) m.set(Number(t[1]), t[2]);
+    const e = line.match(/^END (\d+) ([0-9a-f]{8})$/);
+    if (e) end = e;
+  }
+  return { m, end };
+}
+
+async function warTwo(steps) {
+  const relay = createRelay({ origins: [] });
+  const port = await relay.listen(0);
+  const url = `ws://127.0.0.1:${port}/relay`;
+  const a = spawn(exe('wire_war'), ['make', url, '1', String(steps)], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const b = { child: null };
+  kids.push(a);
+  const exitA = exitOf(a);                          // attached now: a seat that ends early must not be missed
+  let outA = '';
+  let outB = '';
+  a.stdout.on('data', (d) => { outA += d; });
+  a.stderr.on('data', (d) => { outA += d; });
+  try {
+    const [, code] = await readUntil(a.stdout, /CODE ([A-Za-z2-9]{6})\r?\n/, 20000);
+    b.child = spawn(exe('wire_war'), ['join', url, code, '2', String(steps)], { stdio: ['ignore', 'pipe', 'pipe'] });
+    kids.push(b.child);
+    b.child.stdout.on('data', (d) => { outB += d; });
+    b.child.stderr.on('data', (d) => { outB += d; });
+    const exitB = exitOf(b.child);
+    const exits = await Promise.race([
+      Promise.all([exitA, exitB]),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('the two seats took too long')), 150000)),
+    ]);
+    const A = sumsOf(outA);
+    const B = sumsOf(outB);
+    let common = 0;
+    let differ = null;
+    for (const [st, h] of A.m) {
+      if (!B.m.has(st)) continue;
+      common++;
+      if (B.m.get(st) !== h && differ === null) differ = st;
+    }
+    const ok = exits.every((c) => c === 0) && A.end && B.end && Number(A.end[1]) >= steps && Number(B.end[1]) >= steps &&
+      differ === null && common >= steps;
+    const detail = ok ? `${common} steps the same on both, end ${A.end[2]}` : `exits ${exits}, common ${common}, differ at ${differ}, ` +
+      `${(outA + outB).trim().split('\n').filter((l) => /FAIL/.test(l)).join(' / ') || 'no FAIL line'}`;
+    return { ok: !!ok, detail };
+  } catch (e) {
+    return { ok: false, detail: e.message + ' ' + outA.split('\n').slice(-3).join(' / ') };
+  } finally {
+    a.kill();
+    if (b.child) b.child.kill();
+    await relay.close();
+  }
+}
+
 // ---- TLS: certificates made here: a CA (trusted through SSL_CERT_FILE), a server for localhost, one for another name ----
 function makeCerts(tmp) {
   const sh = (cmd, argv) => {
@@ -325,7 +389,10 @@ async function main() {
     }
   }
 
-  // 8. two engines with two wires through the real relay: see pc/test/wire/war.mjs (its own run)
+  // 8. two seats of a war, two wires, one real relay: the sums of every step are the same on both
+  const war = await warTwo(120);
+  report('war: two seats, two wires, one relay: the sums of every step are the same', war.ok, war.detail);
+
   const failed = results.filter(([, ok]) => !ok).map(([n]) => n);
   console.log('verdict: ' + (failures ? 'FAIL (' + failed.length + ' of ' + results.length + ')' : 'PASS, ' + results.length + ' checks'));
   process.exitCode = failures ? 1 : 0;
