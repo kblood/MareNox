@@ -106,6 +106,7 @@ const itemsWith = (host, label) => findAll(host, (e) => e.classes.has('mn-item')
 function makeView() {
   return {
     camera: { x: 0, y: 0, zoom: 1 },
+    pale: [],
     minimapCalls: 0,
     toTile(px, py) {
       const s = 32 * this.camera.zoom;
@@ -146,15 +147,19 @@ function fakeCore() {
   c.fire = (b, x, y) => { c.calls.push(['fire', b, x, y]); return true; };
   // the orders go one way out (core.netOrder): recorded as the calls above, and answered at the next netEvents (the page's ui.tick)
   c.answers = [];
+  // every order taken gets its answer at its step, as the engine does (the answer of a move or a hit is 0)
+  c.refuse = false;                          // tests: the waiting room is full, net_order says no
   c.netOrder = (o) => {
+    if (c.refuse) return false;
     const k = [];
     for (let u = 0; u < 40; u++) if ((o.mask || [])[u >> 3] & (1 << (u & 7))) k.push(u);
     if (o.code <= 2) for (const u of k) c.calls.push(['order', u, o.code, o.x || 0, o.y || 0]);
     else if (o.code === 3) for (const u of k) c.calls.push(['hit', u, o.what]);
-    else if (o.code === 4) c.answers.push(c.build(o.kind, o.x, o.y));
+    if (o.code === 4) c.answers.push(c.build(o.kind, o.x, o.y));
     else if (o.code === 5) c.answers.push(c.make(o.what, o.made) ? 0 : 255);
-    else if (o.code === 6) c.field(o.what, o.x, o.y);
+    else if (o.code === 6) { c.field(o.what, o.x, o.y); c.answers.push(0); }
     else if (o.code === 7) c.answers.push(c.fire(o.what, o.x, o.y) ? 0 : 255);
+    else if (o.code <= 3) c.answers.push(0);
     return true;
   };
   c.netEvents = () => c.answers.splice(0).map((a) => ({ type: 1, answer: a === null || a === undefined ? 255 : a }));
@@ -1410,4 +1415,179 @@ test('mayBuild and mayMake take things out of the lists, and what they refuse is
   assert.ok(itemsWith(env.panel, 'Foundry').length > 0 || itemsWith(env.panel, 'Mote').length === 0);
   env.ui.frame();
   assert.equal(itemsWith(env.panel, 'Mote').length, 0, 'refused: not in the make list');
+});
+
+// ---- the holds (docs/MULTIPLAYER.md, "What changes in the game" 1 and 2): an order waits for its answer ----
+const shownSand = (env) => { env.ui.frame(); return Number(byClass(env.root, 'mn-sand').textContent.replace(/\D+/g, '')); };
+// places for kind k that do not touch: canBuild squares, at least 5 tiles apart
+function spotsFor(c, k, n) {
+  const out = [];
+  for (let y = 1; y <= 15 && out.length < n; y++) for (let x = 1; x <= 20 && out.length < n; x++) {
+    if (!c.canBuild(k, x, y)) continue;
+    if (out.every(([a, b]) => Math.abs(a - x) >= 5 || Math.abs(b - y) >= 5)) out.push([x, y]);
+  }
+  assert.equal(out.length, n, 'enough places for the test');
+  return out;
+}
+const hivesAt = (c, x, y) => { let n = 0; for (let b = 0; b < c.BPS; b++) if (c.b_kind[b] === BK('hive') && c.b_x[b] === x && c.b_y[b] === y) n++; return n; };
+// with the lead at 8 the first steps carry nothing: the engine closes its bundles 8 ahead. An order given after 8 steps is
+// answered at the 9th step call (8 full steps after the first one due)
+const LEAD = 8;
+function settled(c, env) {
+  c.netSetLead(LEAD);
+  for (let i = 0; i < LEAD; i++) step(c, env);
+}
+
+test('real core: an ordered house is pale at its place until its answer; its price is held, and the sand shown does not jump', async () => {
+  const c = await loadCore();
+  c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  c.netAlone(0, c.front());     // the war goes through net/, as the page starts it
+  const env = setup(c);
+  settled(c, env);
+  const [[x, y]] = spotsFor(c, BK('hive'), 1);
+  const sand0 = c.g_sand[0];
+  itemsWith(env.panel, 'Hive')[0].dispatch('click');
+  press(env, x, y);
+  assert.equal(env.ui.waiting(), 1, 'the house waits for its answer');
+  assert.deepEqual(env.view.pale, [{ k: BK('hive'), x, y }], 'pale at its place');
+  assert.equal(shownSand(env), sand0 - 150, 'its price is held back from the sand shown');
+  for (let i = 0; i < LEAD; i++) step(c, env);
+  assert.equal(env.view.pale.length, 1, 'still pale after 8 steps');
+  assert.equal(hivesAt(c, x, y), 0, 'not begun yet');
+  const gBefore = c.g_sand[0], shownBefore = shownSand(env);
+  step(c, env);                 // the 9th call: the core takes the price and begins the house; the answer comes in it
+  assert.equal(env.view.pale.length, 0, 'no longer pale after its answer');
+  assert.equal(env.ui.waiting(), 0);
+  assert.equal(hivesAt(c, x, y), 1, 'the house stands');
+  assert.equal(shownBefore, gBefore - 150, 'the held price was not shown before the answer');
+  const gAfter = c.g_sand[0];
+  assert.ok(gAfter - (gBefore - 150) >= 0 && gAfter - (gBefore - 150) <= 5, 'the core took the price (and any sand that came in that step)');
+  assert.equal(shownSand(env), gAfter, 'the sand shown is the core\'s after the answer: it does not jump');
+});
+
+test('real core: three quick clicks on a unit with sand for two: two are ordered, the third says too little sand at the click', async () => {
+  const c = await loadCore();
+  c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  c.netAlone(0, c.front());
+  const env = setup(c);
+  const [x, y] = openTile(c, 6, 6);
+  const b = c.putBuilding(BK('hive'), x, y);
+  press(env, x, y);
+  step(c, env);
+  assert.equal(env.ui.building, b);
+  const sand = ROSTER.units[UK('mote')].sand;
+  c.g_sand[0] = 2 * sand;       // sand for two
+  env.ui.frame();
+  const item = itemsWith(env.panel, 'Mote')[0];
+  item.dispatch('click');
+  item.dispatch('click');
+  item.dispatch('click');       // no frame between: the reason is read at each click
+  env.ui.frame();               // the messages are drawn at the picture
+  assert.equal(env.ui.waiting(), 2, 'two are ordered');
+  assert.ok(msgTexts(env).some((m) => m.includes('too little sand')), msgTexts(env).join('|'));
+  assert.equal(shownSand(env), 0, 'the sand shown is what is left after the two');
+  step(c, env);
+  assert.equal(c.b_qn[b], 2, 'the house has two in its queue');
+  assert.equal(env.ui.waiting(), 0);
+  assert.equal(shownSand(env), c.g_sand[0], 'the sand shown is the core\'s');
+});
+
+test('real core: two quick houses with sand for one: the second says too little sand at the click, and is not placed', async () => {
+  const c = await loadCore();
+  c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  c.netAlone(0, c.front());
+  const env = setup(c);
+  settled(c, env);
+  const [[x1, y1], [x2, y2]] = spotsFor(c, BK('hive'), 2);
+  c.g_sand[0] = 150 + 2 * LEAD;  // sand for one hive, with the sand of the steps before it
+  itemsWith(env.panel, 'Hive')[0].dispatch('click');
+  press(env, x1, y1);
+  itemsWith(env.panel, 'Hive')[0].dispatch('click');
+  assert.equal(env.ui.placing, null, 'the second click does not take a place');
+  press(env, x2, y2);
+  assert.equal(env.ui.waiting(), 1, 'one house is ordered');
+  assert.deepEqual(env.view.pale, [{ k: BK('hive'), x: x1, y: y1 }]);
+  assert.ok(msgTexts(env).some((m) => m.includes('too little sand')), msgTexts(env).join('|'));
+  for (let i = 0; i < LEAD + 1; i++) step(c, env);
+  assert.equal(hivesAt(c, x1, y1), 1);
+  assert.equal(hivesAt(c, x2, y2), 0);
+});
+
+test('real core: two pale houses at once, both held, both begun at their answers', async () => {
+  const c = await loadCore();
+  c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  c.netAlone(0, c.front());
+  const env = setup(c);
+  settled(c, env);
+  const [[x1, y1], [x2, y2]] = spotsFor(c, BK('hive'), 2);
+  const sand0 = c.g_sand[0];
+  itemsWith(env.panel, 'Hive')[0].dispatch('click');
+  press(env, x1, y1);
+  itemsWith(env.panel, 'Hive')[0].dispatch('click');
+  press(env, x2, y2);
+  assert.equal(env.view.pale.length, 2, 'both pale');
+  assert.equal(shownSand(env), sand0 - 300, 'both prices held');
+  for (let i = 0; i < LEAD + 1; i++) step(c, env);
+  assert.equal(env.view.pale.length, 0);
+  assert.equal(hivesAt(c, x1, y1) + hivesAt(c, x2, y2), 2, 'both stand');
+  assert.equal(shownSand(env), c.g_sand[0]);
+});
+
+test('real core: a refused house goes away, the reason is said then, and the money is back', async () => {
+  const c = await loadCore();
+  c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  c.netAlone(0, c.front());
+  const env = setup(c);
+  settled(c, env);
+  const [[x, y]] = spotsFor(c, BK('hive'), 1);
+  const sand0 = c.g_sand[0];
+  itemsWith(env.panel, 'Hive')[0].dispatch('click');
+  press(env, x, y);
+  assert.equal(env.view.pale.length, 1);
+  assert.equal(shownSand(env), sand0 - 150);
+  c.putUnit(UK('trooper'), x, y);   // somebody else's unit steps on the place meanwhile
+  for (let i = 0; i < LEAD + 1; i++) step(c, env);
+  assert.equal(env.view.pale.length, 0, 'the pale house goes away');
+  assert.equal(hivesAt(c, x, y), 0, 'no house stands there');
+  assert.equal(shownSand(env), c.g_sand[0], 'the money is back: nothing is held');
+  assert.ok(c.g_sand[0] - sand0 <= 5, 'and only the sand that came in is more');
+  assert.ok(msgTexts(env).some((m) => m.includes('no room here') || m.includes('cannot be built here')), msgTexts(env).join('|'));
+});
+
+test('real core: a load with orders waiting carries none of them into the loaded war', async () => {
+  const c = await loadCore();
+  c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  c.netAlone(0, c.front());
+  const war = c.save(null);
+  const sandSaved = c.g_sand[0];
+  const env = setup(c);
+  const [[x, y]] = spotsFor(c, BK('hive'), 1);
+  itemsWith(env.panel, 'Hive')[0].dispatch('click');
+  press(env, x, y);
+  assert.equal(env.ui.waiting(), 1);
+  assert.equal(c.load(war, null), 0, 'the saved war loads');
+  c.netAlone(0, c.front());     // the page starts the loaded war through net/, as it does at a start
+  const env2 = setup(c);
+  assert.equal(env2.ui.waiting(), 0, 'no order waits in the loaded war');
+  assert.deepEqual(env2.view.pale, [], 'no pale house');
+  assert.equal(shownSand(env2), sandSaved, 'no price held');
+  for (let i = 0; i < 12; i++) step(c, env2);
+  assert.equal(hivesAt(c, x, y), 0, 'the order given before the load is not carried out');
+  assert.equal(shownSand(env2), c.g_sand[0]);
+});
+
+test('a full waiting room refuses the order: the player is told in both languages, nothing is marked done or held', () => {
+  for (const lang of ['en', 'da']) {
+    const core = fakeCore();
+    core.refuse = true;
+    const env = setup(core, { lang });
+    itemsWith(env.panel, lang === 'en' ? 'Hive' : 'Bistade')[0].dispatch('click');
+    press(env, 5, 5);
+    const want = lang === 'en' ? 'Too many orders at once' : 'For mange ordrer på én gang';
+    assert.ok(msgTexts(env).some((m) => m.includes(want)), msgTexts(env).join('|'));
+    assert.equal(env.ui.waiting(), 0, 'nothing waits');
+    assert.deepEqual(env.view.pale, [], 'nothing pale');
+    assert.equal(env.view.groundChanges, undefined, 'nothing was marked done');
+    assert.equal(core.g_sand[0], 400, 'no sand held');
+  }
 });
