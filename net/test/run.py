@@ -7,6 +7,7 @@ Builds net/test/sim.c with net.c, report.c and core/link.c (or net/test/linkstub
   waits     the waits table for the lines of trial/lead/lead.py, 20 minutes each, 4 seeds (prints, no verdict on the numbers)
   fuzz      1000000 mutated messages (100000 with --quick), for --sanitize
   film      a war kept as a file and played again; one changed order byte must be found
+  rules     the engine's own orders (draw, give up, pause, speed) scripted between two engines and one alone
   size      sizeof(struct net) for the default sizes and for the Amiga sizes (NET_RING 16, NET_ORDERS 64)
 The relay test against the real relay/index.js is not in this file yet: it is reported as skipped.
 Exit code 0 only when every mode holds. Built files go to core/built (git-ignored)."""
@@ -81,6 +82,7 @@ def main():
     results.append(("waits", run(binary, ["waits"], "waits (numbers, compare with trial/lead/lead.py 100)")))
     results.append(("fuzz", run(binary, ["fuzz", "100000" if a.quick else "1000000"], "fuzz")))
     results.append(("film", run(binary, ["film"], "film")))
+    results.append(("rules", run(binary, ["rules"], "rules (the engine's own orders, scripted)")))
     results.append(("size", run(binary, ["size"], "size")))
     small = build(cc, os.path.join(BUILT, "sim_small" + (".exe" if os.name == "nt" else "")),
                   extra + ["-DNET_RING=16", "-DNET_ORDERS=64"], False, None)

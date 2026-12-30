@@ -6,6 +6,7 @@
  *   sim waits       the waits table: the same lines as trial/lead/lead.py, 20 minutes, 4 seeds; prints what the engine did
  *   sim fuzz N      N mutated messages (from a real war and its journal) into an engine, plus calls; for the sanitizers
  *   sim film        a war kept as a file, played again: same sums; one changed order byte is found
+ *   sim rules       the engine's own orders (draw, give up, pause, speed) scripted, two engines wired straight together
  *   sim size        sizeof(struct net)
  * The exit code is the verdict: 0 when every check of the mode holds. */
 #include <stdio.h>
@@ -1191,6 +1192,8 @@ static int mode_film(void) {
     return ok;
 }
 
+#include "rules.inc"
+
 int main(int argc, char **argv) {
     const char *mode = argc > 1 ? argv[1] : "wars";
     net_u32 count = argc > 2 ? (net_u32)atol(argv[2]) : 0;
@@ -1200,6 +1203,7 @@ int main(int argc, char **argv) {
     else if (strcmp(mode, "waits") == 0) ok = mode_waits();
     else if (strcmp(mode, "fuzz") == 0) ok = mode_fuzz(count ? count : 1000000);
     else if (strcmp(mode, "film") == 0) ok = mode_film();
+    else if (strcmp(mode, "rules") == 0) ok = mode_rules();
     else if (strcmp(mode, "size") == 0) printf("sizeof(struct net) = %lu\n", (unsigned long)sizeof(struct net));
     else { fprintf(stderr, "sim: unknown mode %s\n", mode); return 3; }
     return ok ? 0 : 1;
