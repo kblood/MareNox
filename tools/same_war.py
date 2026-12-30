@@ -107,8 +107,9 @@ def plays_war(text):
     return acts and waits >= 600
 
 
-# head's commands that came with the holds (docs/MULTIPLAYER.md): a script with one of them cannot run on the release
-NEWER = re.compile(r"^(lead \d|set sand |check (sand|core|waits|pale|says) |until waits )", re.M)
+# head's commands that came with the holds and with the player in slot 1 (docs/MULTIPLAYER.md): a script with one of them cannot run on the release
+NEWER = re.compile(r"^(lead \d|set sand |check (sand|core|waits|pale|says|chosen|view) |until (waits|near|says) |me \d|own unit |put \d|give enemy)", re.M)
+NEWER_LEFT = set()                                    # the scripts NEWER leaves out: named in the report
 
 
 def scripts():
@@ -121,6 +122,7 @@ def scripts():
     for s in core:
         if NEWER.search(s.text()):          # the commands of the holds (pc/head.c) are not in the release: nothing to compare with
             SKIPPED.append(s.name)
+            NEWER_LEFT.add(s.name)
         elif plays_war(s.text()):
             out.append((s.name, s.text(), play.CORE_SAVE.get(s.name, ""), play.CORE_FILES.get(s.name, {}), "core script gives orders"))
         else:
@@ -261,7 +263,8 @@ def main(argv):
         for j in jobs:
             print("%-28s %s" % (j[0], j[4]))
         for name in SKIPPED:
-            print("%-28s not compared: plays_war says it gives no orders (menus, pages, saves)" % name)
+            why = "the release cannot run its commands (holds, slot 1)" if name in NEWER_LEFT else "plays_war says it gives no orders (menus, pages, saves)"
+            print("%-28s not compared: %s" % (name, why))
         return 0
     SCRATCH.mkdir(parents=True, exist_ok=True)
     if a.prebuilt:
