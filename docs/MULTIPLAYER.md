@@ -265,7 +265,7 @@ Small things, and the first four are faults today, multiplayer or not:
 What the core cannot do, and what we leave as it is: the same side against itself (`nox_start` refuses it and units find their slot by their side: about ten places), and four
 players (two slots, everywhere). Both are bigger jobs than the net itself.
 
-One thing is unfair and must be measured before we say one against one is fair: the turrets of slot 0 fire before those of slot 1 in every tick. The units already take turns.
+The turrets of slot 0 fire before those of slot 1 in every tick. *Measured* (docs/BALANCE.md, round 10): the same wars with the turn order changed give the same checksum in all 9600 wars, and the duels give the same winners, so the order is left as it is. The computer's wars still favour the north-west corner (54.6 % of the decided ones, not the night), and that is not from the turrets nor the buildings' order either: the cause is open.
 
 ## What changes in the game
 
@@ -292,8 +292,8 @@ One thing is unfair and must be measured before we say one against one is fair: 
 | 4 | Watching, and looking at a war again | the journal is already the film; a third seat that sends nothing |
 | later | the same side on both ends; two against two | big changes in the core |
 
-**Maps:** boulders, crater, islands, plain, poor, rims and strait are the same seen from both ends. **Open** is not: 7 sand tiles near the north-west and 16 near the
-south-east (*measured*). It is mended, or left out. Only crater, open and rims have dark sand, so what costs helium cannot be had on the others; the menu must say so.
+**Maps:** boulders, crater, islands, plain, poor, rims and strait are the same seen from both ends. **Open** was not: 7 sand tiles near the north-west and 16 near the
+south-east (*measured*). It is mended now: nine letters in the north-west changed, and the check in `core/maps/mapgen.py` fails a map that is not the same from both ends (docs/BALANCE.md, round 10). Only crater, open and rims have dark sand, so what costs helium cannot be had on the others; the menu must say so.
 
 **Balance between people is not known.** All our numbers are against the computer. There the median war is 7 to 8 minutes, and 4 to 5 of 100 have no winner after 33. So together
 needs *give up* and *draw*, and we count results (side, map, length; nothing about people) only if the owner wants it.

@@ -1138,3 +1138,79 @@ What this says: most rows move by a few points either way, and the two rows that
 
 - Two of the made-up person's rows are less than a point outside their goals. With 96 games a cell the chance alone is about 5 points
   either way, so nothing was retuned.
+
+## Round 10 (2026-12-30, lane mp3-rules): one against one, and the places
+
+Measured for the two-people plan (`docs/MULTIPLAYER.md`, part F). Tools: `balance/wars.py` with `balance/wars_many.c` (computer against computer, 200 seeds, every pair of sides, every map, both places: 9600 wars), `balance/duel.c` (turret against turret), `balance/night.c` (the night, tick by tick with the core's own darkness). Nothing in the rules changed; the map `open` was mended.
+
+### The map open
+
+- `core/maps/mapgen.py` now checks every map before it writes `maps.h`: each letter against its turn, and the south-east base as the turn of the north-west one (a 3 x 2 building at 3,3 turns to 26,27). Missions are not checked here: each mission has its own map in its `.toml`, and no mission uses `open`.
+- `open` had 9 pairs of letters that differed. Two mends were tried. The first (south-east follows north-west) took the 6502 cycles of `walk` and `game` over their limits (62633 of 62000, 20801 of 20000), so it was dropped. The one kept changes 9 letters in the north-west and none in the south-east: fight 55644, walk 59215, game 15437 cycles a tick, every check of `core/test/run.py` passes.
+
+### Turret order (bld_tick: slot 0's turrets fire before slot 1's)
+
+| Test | Result |
+|---|---|
+| 9600 wars, final map, order as now and taking turns by tick | winner, length and the 16-bit checksum the same in all 9600 |
+| Turret duels, 6 ordered pairs of sides, 34 or 62 places each (plain map) | the same winners and ticks in both orders |
+| Same-tick shots from both sides (60 wars) | 4594 happen, and none changes the state |
+| Turrets with 10 hit points (a copy, to make a shot kill in its tick) | the order now decides a same-tick kill: slot 0 always wins it as now, and with turns it goes by tick |
+
+Decided: the order is not changed. In the real rules no shot kills a turret in the tick its own turret would fire, so the order changes nothing measured. The turn-taking variant (a loop over the slots by `g_now & 1`, 14 lines in `bld_tick`) costs C64 program memory: see "Cycle budget and C64" below.
+
+### The start places: the night
+
+Run with the core's own darkness (`NOX_DARK`), all 44 first rows, all 8 maps (the result is the same on all 8: the night does not depend on the map). First tick at which a row of the base is dark:
+
+| First row of the night | Reaches first | Rows | Dark at tick 0 |
+|---|---|---|---|
+| 17 to 40 | north-west (rows 3, 4) | 24 | north-west in 28 to 40 (13 rows) |
+| 0 to 16, 41 to 43 | south-east (rows 27, 28) | 20 | south-east in 4 to 16 (13 rows) |
+
+Under the current draw (corner first, then a row of that corner's rows), each corner is first half the time by construction. Taking the 44 rows alike would give north-west first in 24 of 44 (54.5 %).
+
+| Draw | P(north-west dark at start) | P(south-east dark at start) | Mean time to the first night | Mean time to the corner's own night |
+|---|---|---|---|---|
+| now: corner 1/2, then rows alike | 27.1 % | 32.5 % | 220 ticks (north-west branch), 112 (south-east branch) | 970 / 836 |
+| *proposal*: as now, but in each branch the rows where that corner is dark at start get half the weight | 25.0 % | 25.0 % | 240 / 160 | 1040 / 880 |
+
+One tick is a tenth of a second; a turn of the night is 44 steps of 80 ticks, so about 6 minutes. Each base (two rows) is dark for 13 of the 44 steps whatever the draw. The sides with sun: the Quorum's Petals and the Mandate's Panels (`solar` in `rules/roster.toml`); the Remnant has none. A corner that is dark at start has its sun buildings in the dark from the first tick. That is 32.5 % of the draws for the south-east corner and 27.1 % for the north-west one, so the side that sits south-east is the one that loses sun most often at the start. Which side sits where is the seat draw, so the answer to "which side matters most" is: the one at the south-east corner, and the Quorum only if it is drawn there. The proposal evens the start share; it lengthens the wait in both branches (by 20 and 48 ticks).
+
+### One against one, computer against computer (9600 wars, final map)
+
+Each unordered pair of sides, each map, seeds 1 to 200, twice: the sides as they are and with their places swapped. Ticks are tenths of a second. 156 of 9600 wars (1.6 %) had no winner by 33 minutes.
+
+| Pair | Wars (no winner) | Wins of the first named side, of the decided | North-west wins, of the decided | Length, mean |
+|---|---|---|---|---|
+| Q-M | 3200 (56) | Q 52.9 %, M 47.1 % | 55.6 % | 9.8 min |
+| Q-R | 3200 (81) | Q 54.9 %, R 45.1 % | 54.8 % | 10.0 min |
+| M-R | 3200 (19) | M 38.1 %, R 61.9 % | 55.2 % | 9.6 min |
+
+By side, over all its wars: Quorum 53.9 % of decided, Remnant 53.6 %, **Mandate 42.6 %** (at the north-west corner 48.0 %, at the south-east 37.2 %).
+
+| Map | North-west share of decided wars (95 % +-) | Length, mean |
+|---|---|---|
+| 0 open | 65.5 % (+-2.7) | 9.2 min |
+| 1 crater | 54.7 % (+-2.9) | 10.9 min |
+| 2 strait | 55.0 % (+-2.8) | 10.0 min |
+| 3 islands | 57.3 % (+-2.8) | 9.9 min |
+| 4 rims | 55.5 % (+-2.8) | 9.8 min |
+| 5 plain | 51.8 % (+-2.8) | 9.2 min |
+| 6 boulders | 41.7 % (+-2.8) | 9.6 min |
+| 7 poor | 59.8 % (+-2.8) | 9.4 min |
+
+All decided wars: north-west 55.2 %, length median 8.5 min (10 % at 4.8, 90 % at 16.4, longest 33.3).
+
+What the north-west advantage is **not**: the night (north-west first 54.8 %, south-east first 54.5 %, same seeds); the turret order (no change, above); the order of building actions (a copy with both building loops taking turns, on the first map mend, gave the same 9600 results). It is still there with all three. Its cause is not found; candidates that are not tested: the order in which way-finding fields are served (`way.c`, by field number) and the order of the fog update. Until it is found, no unit number should be changed for the sake of one-against-one balance.
+
+### Proposals, for the owner and the lead (not tried in the game)
+
+1. Find the north-west cause (above) before any number is moved: 55 % is more than the numbers in this table can fairly be asked to fix, and it is not in the roster.
+2. The night draw: the weighting in the table above (25 % each), if the owner wants the corners equal in both the odds and the dark at start. It changes only the relay's draw of the first row of the night (`net_start_draw` in `net/`, not yet written), not the rules.
+3. The Mandate: 42.6 % of its decided wars against the computer. A change to its numbers is needed, but none is tried here; the next step is `balance/arena.py` with one change at a time and `balance/wars.py` on the result, aiming at 50 +- 2 %.
+4. The turret order: keep as it is. If a later change makes turrets one-shot (hit points below a shot), the turn order would then matter and must be measured again.
+
+### Cycle budget and C64
+
+See the next part of this round (added after the C64 build, below).
