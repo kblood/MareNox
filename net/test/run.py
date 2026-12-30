@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Tests of the net engine: python net/test/run.py [--long] [--sanitize] [--cc CC] [--extra FLAGS]
+
+Builds net/test/sim.c with net.c, report.c and core/link.c (or net/test/linkstub.c until core/link.c exists), then runs:
+  wars      100 wars with random lines and orders (1000 with --long)
+  breaks    nine scenarios of lines broken at step 100, coming back, pause, closing and the computer
+  waits     the waits table for the lines of trial/lead/lead.py, 20 minutes each, 4 seeds (prints, no verdict on the numbers)
+  fuzz      1000000 mutated messages (100000 with --quick), for --sanitize
+  film      a war kept as a file and played again; one changed order byte must be found
+  rules     the engine's own orders (draw, give up, pause, speed) scripted between two engines and one alone
+  size      sizeof(struct net) for the default sizes and for the Amiga sizes (NET_RING 16, NET_ORDERS 64)
+The relay test against the real relay/index.js is not in this file yet: it is reported as skipped.
+Exit code 0 only when every mode holds. Built files go to core/built (git-ignored)."""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
+BUILT = os.path.join(ROOT, "core", "built")
+WARN = ["-std=c89", "-pedantic", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Wno-deprecated-declarations"]
+
+
+def find_cc(given):
+    if given:
+        return given
+    for name in ("clang", "gcc", "cc"):
+        path = shutil.which(name)
+        if path:
+            return path
+    fallback = r"C:\Program Files\LLVM\bin\clang.exe"
+    if os.path.exists(fallback):
+        return fallback
+    sys.exit("no C compiler found: pass --cc")
+
+
+def build(cc, out, extra, sanitize, unused):
+    link = os.path.join(ROOT, "core", "link.c")
+    stub = os.path.join(HERE, "linkstub.c")
+    sources = [os.path.join(ROOT, "net", "net.c"), os.path.join(ROOT, "net", "report.c"),
+               link if os.path.exists(link) else stub, os.path.join(HERE, "sim.c")]
+    cmd = [cc] + WARN + ["-O1", "-g", "-I", ROOT] + extra + sources + ["-o", out]
+    if sanitize:
+        cmd += ["-fsanitize=address,undefined", "-fno-sanitize-recover=undefined"]
+    res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    if res.returncode != 0:
+        sys.stdout.write(res.stdout + res.stderr)
+        sys.exit("build failed")
+    print("built with %s: %s" % (os.path.basename(cc), "core/link.c" if os.path.exists(link) else "linkstub.c stand-in"))
+    return out
+
+
+def run(binary, args, label):
+    print("== %s" % label)
+    res = subprocess.run([binary] + args, cwd=ROOT, capture_output=True, text=True)
+    sys.stdout.write(res.stdout)
+    if res.stderr.strip():
+        sys.stdout.write(res.stderr[-2000:])
+    sys.stdout.flush()
+    return res.returncode == 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--long", action="store_true", help="1000 wars")
+    ap.add_argument("--quick", action="store_true", help="100000 fuzz messages")
+    ap.add_argument("--sanitize", action="store_true", help="build with address and undefined behaviour sanitizers")
+    ap.add_argument("--cc", default=os.environ.get("CC", ""), help="C compiler (default: clang, gcc, cc)")
+    ap.add_argument("--extra", default="", help="extra compiler flags, e.g. -m32")
+    a = ap.parse_args()
+    cc = find_cc(a.cc)
+    extra = a.extra.split() if a.extra else []
+    os.makedirs(BUILT, exist_ok=True)
+    name = "sim_asan" if a.sanitize else "sim"
+    binary = build(cc, os.path.join(BUILT, name + (".exe" if os.name == "nt" else "")), extra, a.sanitize, None)
+
+    results = []
+    results.append(("wars", run(binary, ["wars", "1000" if a.long else "100"], "wars")))
+    results.append(("breaks", run(binary, ["breaks"], "breaks")))
+    results.append(("waits", run(binary, ["waits"], "waits (numbers, compare with trial/lead/lead.py 100)")))
+    results.append(("fuzz", run(binary, ["fuzz", "100000" if a.quick else "1000000"], "fuzz")))
+    results.append(("film", run(binary, ["film"], "film")))
+    results.append(("rules", run(binary, ["rules"], "rules (the engine's own orders, scripted)")))
+    results.append(("size", run(binary, ["size"], "size")))
+    small = build(cc, os.path.join(BUILT, "sim_small" + (".exe" if os.name == "nt" else "")),
+                  extra + ["-DNET_RING=16", "-DNET_ORDERS=64"], False, None)
+    print("== size with the Amiga sizes (NET_RING 16, NET_ORDERS 64)")
+    results.append(("size-small", run(small, ["size"], "size")))
+    print("== relay")
+    print("skipped: the test against the real relay (relay/index.js, two engine processes) is not written yet")
+
+    failed = [n for n, ok in results if not ok]
+    print("verdict: %s" % ("PASS" if not failed else "FAIL (" + ", ".join(failed) + ")"))
+    return 0 if not failed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
