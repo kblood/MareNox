@@ -1222,3 +1222,51 @@ Re-run on seeds 201 to 400 (all pairs, maps and places, 9600 wars, 185 with no w
 - The cartridge as it is (`python c64/game/build.py` on this commit) builds with 658 bytes free for the program in one piece, as before.
 - With the turn-taking order in `bld_tick` it does **not** link: `.late` overflows by 9 bytes, `.bss` by 33 and `.noinit` by 68 (llvm-mos keeps the new loop's variables in static memory). So the change would need room found first; the order is not changed, and the C64 keeps its 658 bytes.
 - The cycle tests of `core/test/run.py` pass on this commit (fight 55644 of 62000, walk 59215 of 62000, game 15437 of 20000 cycles a tick, mean); the first mend of `open` had failed them (see the map section).
+
+## Round 11 (2026-12-30, lane mp4-fair): the north-west corner
+
+The north-west side won 55.2 % of the decided computer wars between equal sides (round 10). Tools: `balance/wars_many.c` (same set-up)
+and a seat driver that plays each war with the sides' slots and places set apart (scratch, not in the repo). Seeds were always fresh;
+"share" is the north-west side's share of the decided wars, all pairs, both ways, all 8 maps, 95 % +-.
+
+**Seat, not slot.** Seeds 1001 to 1400, slot 0 at the north-west (as in the rounds before) against slot 0 at the south-east:
+the north-west share is 56.0 % and 55.7 %; the slot 0 share is 56.0 % and 44.3 %. The advantage follows the corner, not the
+slot, so the order of the sides (thinking tick, slot 0 first in `bld_tick`) is not the cause.
+
+**Tested and not the cause (same seeds, share):**
+| Change (scratch build) | Share |
+|---|---|
+| none (seeds 1801 to 2200) | 55.8 |
+| the first house's anchor at the inner corner of the 3 x 2 house (`ai.c`) | 55.8 |
+| sand rings scanned south-east first (`work.c`, `sand_near`): the early sand gap goes (+26 to +2 at minute 0.5) but the share does not | 54.7 |
+| the rings turned each tick as well (on top of the way fix below) | 52.7 (against 51.6 without) |
+| a refinery or hive gathers at the inner corner (on top of the way fix) | 53.4 (against 51.8) |
+
+**The cause: the way fields' tie-break (`way.c`).** A way field is worked out from its goal outwards; a tile reached from two sides
+takes the first look that reaches it, and the looks go east, south, west, north. With the order reversed the north-west share is
+46.9 % (seeds 1801 to 2200): the tie-break decides the side.
+
+**The mend (commit "Way fields: the neighbours are looked at in turn in both orders").** The order is turned over each time a field
+is made (one bit, `g_rev`, saved with the war). Every field is made again when a building changes, so every goal gets both orders
+over time. The verdict on seeds never used before (2851 to 3200, 16536 decided wars with the mend, 16533 without): the share is
+51.2 % with the mend against 55.7 % without. Pooled over four fresh seed sets (2201 to 2850 and 1801 to 2200 included): 51.6 %
+(66110 decided, 95 % +-0.4) against 55.8 % (66129 decided).
+
+**Not explained.** The mirror-exact rule (the order turns with the goal's x, so a goal and its mirror get opposite orders, and the
+building's tiles are seeded in reverse for the other order) gave 54.7 % on seeds 2201 to 2500, not 50. The rule is mirror-exact in
+`way.c`, so some other tie or order still favours the north-west by about 1.5 points (the mend's 51.6 % +-0.4). Not found: a mirror test
+of the whole war (scratch harness, places turned and RNG draws complemented) first differs at the first house (tick 3), and the
+same-tick order of the slots and of `units_of` is not the cause (seat table above).
+
+**Costs and checks.** C64: 658 bytes free before the mend, 476 after (182 bytes; the dynamic order costs more than the one bit). 6502
+cycles a tick (`core/test/run.py`): fight 58200 of 62000, walk 61652 of 62000 (close to the limit), game 16609 of 20000. `core/test/run.py`
+passes in full (PC and 6502 checksums, levels, attacks, saves on the 6502). Missions: 17 of 18 pass; **mandate-2 fails "who does nothing
+must lose"** (the idle run now wins at 664 s; before it lost): the computer's second wave is beaten by the defence. Not changed here:
+that needs the owner's choice (a mission number, or the wave). `tools/same_war.py` will show the play as different from v0.2.0; it is not
+listed in `core/test/wars/differs.txt`, and that list is the owner's, so it is not written there. One-against-one: the tie is in the rules
+core and applies to every unit's walk, so two people also get it, but this round measured computer against computer only.
+
+**Play scripts (`python pc/test/play.py run`, headless `pc/build.py head`).** With the mend: 111 of 113 scripts run to the end. Two
+scripted wins lose: `mission-quorum-5-win` and `mission-mandate-2-win` ("the war is lost"). Before the mend (`dfc9f74`, built from a
+clean copy): 113 of 113. So the mend changes the computer's play enough to break two planned wins. This is open: the mend is on the
+lane branch only, and it should not be merged until the owner decides how to handle the two scripts (the plans or the mend).
