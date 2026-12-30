@@ -1,7 +1,8 @@
 # The DOS version on Open Watcom v2 (32-bit, DOS/32A extender), run in DOSBox-X without a window or sound:
 #  - the rules core's bench, compared with the same bench built for this host (checksums);
 #  - MARENOX.EXE plays dos/picture.txt (-mute -script); its pictures must equal the host's pc/head.c pictures, dot for dot;
-#  - MARENOX.EXE -bench 300 gives the time of a picture in DOSBox-X (fixed cycles: a regression signal, not a 486 time).
+#  - MARENOX.EXE -bench 300 gives the time of a picture in DOSBox-X (fixed cycles: a regression signal, not a 486 time);
+#  - WARPLAY.EXE plays the recorded wars (core/test/wars/*.war, the missions too): the checksums must be the recorder's (.sums).
 # dos/built/marenox-dos.zip is the program with its data file for a MiSTer ao486 (docs/DOS.md).
 name: DOS
 
@@ -48,6 +49,12 @@ jobs:
         run: python3 dos/build.py bench
       - name: Run the bench in DOSBox-X and compare with the host
         run: timeout 900 python3 dos/run.py bench
+      - name: The recorded wars (core/test/wars) played by WARPLAY.EXE in DOSBox-X give the recorder's checksums line for line
+        env:
+          WATCOM_ROOT: /home/runner/ow
+        run: |
+          python3 dos/build.py wars
+          timeout 900 python3 dos/run.py wars
       - name: Build the game for DOS (pc/ parts, data file, zip for ao486)
         env:
           WATCOM_ROOT: /home/runner/ow
