@@ -252,9 +252,13 @@ def sdl_program(target):
         shutil.copy2(dll, folder / "SDL2.dll")
     copy_tunes(folder)
     # the war for two (docs/MULTIPLAYER.md, step 2): the line of this system and meet.c, with PC_MEET (as the head program has them)
-    sources = CORE + NET + [HERE / "base.c", HERE / "sdl.c"] + game_sources() + MUSIC + WIRE_BASE + [WIRE_LINE, HERE / "meet.c"]
-    return build(name, sources, flags=cflags + ["-DMUSIC_SDL", "-DPC_MEET"] + WIRE_FLAGS, links=links + WIRE_LINKS + ([icon] if icon else []),
-                 exe=exe, cc=cc)
+    # the Windows program's line is wire_win.c, also when it is cross-built from Linux (win64); the Linux line is wire_linux.c
+    win = target == "win64" or os.name == "nt"
+    wire_line = HERE / "wire_win.c" if win else WIRE_LINE
+    wire_flags = [] if win else WIRE_FLAGS
+    sources = CORE + NET + [HERE / "base.c", HERE / "sdl.c"] + game_sources() + MUSIC + WIRE_BASE + [wire_line, HERE / "meet.c"]
+    return build(name, sources, flags=cflags + ["-DMUSIC_SDL", "-DPC_MEET"] + wire_flags,
+                 links=links + (WIRE_LINKS_WIN if win else WIRE_LINKS) + ([icon] if icon else []), exe=exe, cc=cc)
 
 
 def copy_tunes(folder):
@@ -285,6 +289,7 @@ def game_sources():
 WIRE_BASE = [HERE / "wire.c", HERE / "wire_ws.c"]
 WIRE_LINE = HERE / ("wire_win.c" if os.name == "nt" else "wire_linux.c")
 WIRE_LINKS = ["-lws2_32", "-lwinhttp", "-ladvapi32"] if os.name == "nt" else ["-pthread"]
+WIRE_LINKS_WIN = ["-lws2_32", "-lwinhttp", "-ladvapi32"]     # the Windows program, also when it is cross-built (win64 with mingw on Linux)
 WIRE_EXE = ".exe" if os.name == "nt" else ""
 WIRE_FLAGS = [] if os.name == "nt" else ["-D_POSIX_C_SOURCE=200112L"]     # clock_gettime and pthreads under -std=c89
 
