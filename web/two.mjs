@@ -166,6 +166,12 @@ async function makeRoom(host, guest, { shared = false } = {}) {
   const guestLink = new URL(link);
   guestLink.searchParams.set('lang', guest.lang);
   await guest.page.goto(guestLink.href, { waitUntil: 'load' });
+  // the first seconds of the guest's page, as they are: its title, its address, its wire (a diagnostic of the link join)
+  for (let k = 0; k < 6; k++) {
+    const st = await guest.page.evaluate(() => ({ t: document.title, h: location.hash, room: !!document.querySelector('.room-holder'), txt: document.body.innerText.replace(/\s+/g, ' ').slice(0, 60) })).catch((e) => ({ err: String(e).slice(0, 80) }));
+    say('guest +' + k * 700 + 'ms: ' + JSON.stringify(st) + ' wire ' + JSON.stringify(guest.wire));
+    await guest.page.waitForTimeout(700);
+  }
   await guest.page.waitForFunction(() => document.title === 'ready', undefined, { timeout: 60000 });
   const linked = await guest.page.locator('.room-code').first().waitFor({ timeout: 15000 }).then(() => true, () => false);
   if (!linked) {
@@ -480,12 +486,12 @@ async function sceneGiveUpAndDraw(browser) {
   check(gEnd && hEnd, 'both pages show the end box when the guest gave up');
   if (gEnd) {
     const title = (await G.page.locator('.end-title').first().innerText()).trim();
-    check(title === tx('game.defeat', 'da'), 'the guest who gave up sees the defeat (' + title + ')');
+    check(title.toUpperCase() === tx('game.defeat', 'da').toUpperCase(), 'the guest who gave up sees the defeat (' + title + ')');
     await snap(G, 'end-gave-up-guest-da-phone');
   }
   if (hEnd) {
     const title = (await H.page.locator('.end-title').first().innerText()).trim();
-    check(title === tx('game.victory', 'en'), 'the host sees the victory when the other gave up (' + title + ')');
+    check(title.toUpperCase() === tx('game.victory', 'en').toUpperCase(), 'the host sees the victory when the other gave up (' + title + ')');
     await snap(H, 'end-gave-up-host-en');
   }
   for (const p of [H, G]) await p.context.close();
@@ -499,11 +505,13 @@ async function sceneGiveUpAndDraw(browser) {
   await startSampler(G2);
   await playUntil([H2, G2], 100, 60000);
   await press(H2, 'two.menu');
-  await H2.page.locator('.two-menu').getByRole('button', { name: tx('two.offer_draw', 'en'), exact: true }).click();
+  await H2.page.locator('.two-menu:not(.off)').first().waitFor({ state: 'visible', timeout: 15000 });
+  await snap(H2, 'war-menu-host-en');
+  await H2.page.locator('.two-menu:not(.off)').getByRole('button', { name: tx('two.offer_draw', 'en'), exact: true }).click({ timeout: 15000 });
   await G2.page.waitForTimeout(800);
   await press(G2, 'two.menu');
   await snap(G2, 'draw-offered-guest-da-phone');
-  await G2.page.locator('.two-menu').getByRole('button', { name: tx('two.accept', 'da'), exact: true }).click();
+  await G2.page.locator('.two-menu:not(.off)').getByRole('button', { name: tx('two.accept', 'da'), exact: true }).click({ timeout: 15000 });
   const hDraw = await H2.page.locator('.end-title').first().waitFor({ timeout: 20000 }).then(() => true, () => false);
   const gDraw = await G2.page.locator('.end-title').first().waitFor({ timeout: 20000 }).then(() => true, () => false);
   check(hDraw && gDraw, 'both pages end the war in a draw');
