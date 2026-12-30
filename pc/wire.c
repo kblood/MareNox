@@ -1,6 +1,9 @@
 /* The wire's queues, state and thread: the same on Windows and Linux. The systems' parts are in wire_win.c and wire_linux.c.
  * The game calls wire_send, wire_take and wire_state from its own thread; the line runs in a thread of its own, so a slow relay
  * or a bad line never holds up a picture. C89. See wire.h for the contract. */
+#ifndef _WIN32
+#define _POSIX_C_SOURCE 200112L     /* clock_gettime, nanosleep, pthreads under -std=c89 */
+#endif
 #include <string.h>
 #include "wire_int.h"
 #ifdef _WIN32
@@ -254,6 +257,7 @@ int wire_next_out(nox_u8 *buf, wire_u32 *n) {
 int wire_put_in(const nox_u8 *p, wire_u32 n) {
     nox_u8 head[2];
     int kept = 0;
+    if (n == 0) return 1;                   /* an empty message carries nothing: dropped here, so wire_take never shows it as "none" */
     wire_lock();
     if (in_q.used + n + 2 <= in_q.cap) {
         head[0] = (nox_u8)(n & 0xFF);
@@ -322,6 +326,15 @@ static void *thread_main(void *arg) {
 }
 #endif
 
+/* 1 while the thread of the last line has not ended (a DNS lookup can take 30 s and wire_close does not wait for it longer than 3 s) */
+static int still_running(void) {
+    int r;
+    wire_lock();
+    r = running;
+    wire_unlock();
+    return r;
+}
+
 int wire_open(const char *url) {
     struct wire_url u;
     int st;
@@ -333,6 +346,11 @@ int wire_open(const char *url) {
 #endif
     st = wire_state();
     if (st == WIRE_OPENING || st == WIRE_OPEN) return 0;     /* one line at a time */
+    /* the old thread still uses the queues and the URL: a new line must wait for it to end */
+    if (still_running()) {
+        wire_set_state(WIRE_NONE, "The last line is still closing; try again in a moment");
+        return 0;
+    }
     if (!wire_url_parse(url, &u)) {
         wire_set_state(WIRE_NONE, "The address is not a wire address (ws:// only to 127.0.0.1)");
         return 0;
@@ -370,14 +388,6 @@ int wire_open(const char *url) {
     thread_made = 1;
 #endif
     return 1;
-}
-
-static int still_running(void) {
-    int r;
-    wire_lock();
-    r = running;
-    wire_unlock();
-    return r;
 }
 
 void wire_close(void) {

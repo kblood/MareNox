@@ -40,7 +40,7 @@ static fn_timeouts_t p_timeouts;
 static int loaded = 0;                  /* 0: not tried yet; 1: all there; -1: not there */
 
 /* the handles of the line in use: guarded by the wire lock; whoever takes one from here closes it */
-static HINTERNET live_sess = 0, live_conn = 0, live_ws = 0;
+static HINTERNET live_sess = 0, live_conn = 0, live_req = 0, live_ws = 0;
 
 static int load_winhttp(void) {
     HMODULE m;
@@ -80,18 +80,33 @@ static void to_wide(const char *s, wchar_t *w, size_t cap) {
     w[i] = 0;
 }
 
-/* the line's handles are closed by whoever takes them out of live_* first */
+/* the line's handles are closed by whoever takes them out of live_* first, children before their parents: a child
+   handle is never closed after its parent, and never twice */
 static void close_live(void) {
-    HINTERNET a, b, c;
+    HINTERNET a, b, c, d;
     wire_lock();
     a = live_ws;
-    b = live_conn;
-    c = live_sess;
-    live_ws = live_conn = live_sess = 0;
+    b = live_req;
+    c = live_conn;
+    d = live_sess;
+    live_ws = live_req = live_conn = live_sess = 0;
     wire_unlock();
     if (a) p_closeh(a);
     if (b) p_closeh(b);
     if (c) p_closeh(c);
+    if (d) p_closeh(d);
+}
+
+/* the request handle: closed here unless close_live or the abort has taken it already */
+static void release_req(HINTERNET req) {
+    int mine = 0;
+    wire_lock();
+    if (live_req == req) {
+        live_req = 0;
+        mine = 1;
+    }
+    wire_unlock();
+    if (mine) p_closeh(req);
 }
 
 /* the receiver: a whole message at a time (fragments joined), into the queue for the game */
@@ -154,6 +169,10 @@ static DWORD WINAPI rx_main(LPVOID arg) {
         while (!wire_put_in(msg, n)) {          /* the game takes its messages slowly: wait, unless the line ends */
             if (wire_closing()) break;
             wire_sleep_ms(5);
+            /* the game is slow to take messages, not the relay: the line is alive while we wait */
+            wire_lock();
+            last_rx = GetTickCount();
+            wire_unlock();
         }
         if (wire_closing()) break;
     }
@@ -169,7 +188,8 @@ void wire_backend_run(const struct wire_url *u) {
     static nox_u8 tx[WIRE_MESSAGE_MAX];
     wchar_t host[256], path[512];
     char text[WIRE_REASON_MAX];
-    HINTERNET sess, conn, req, ws = 0;
+    HINTERNET sess, conn, req = 0, ws = 0;
+    DWORD feature = WINHTTP_DISABLE_REDIRECTS;
     HANDLE rx = 0;
     wire_u32 n = 0;
     DWORD err;
@@ -210,18 +230,30 @@ void wire_backend_run(const struct wire_url *u) {
         wire_set_state(WIRE_LOST, text);
         return;
     }
+    wire_lock();
+    live_req = req;
+    wire_unlock();
+    /* a redirect would send the line to another address: the relay's address is the only one we accept */
+    if (!p_setopt(req, WINHTTP_OPTION_DISABLE_FEATURE, &feature, sizeof feature)) {
+        close_live();
+        wire_set_state(WIRE_LOST, "The system would not switch redirects off");
+        return;
+    }
     /* the upgrade is asked for on the request; WinHTTP checks the answer and the certificate */
-    p_setopt(req, WINHTTP_OPTION_UPGRADE_TO_WEB_SOCKET, NULL, 0);
+    if (!p_setopt(req, WINHTTP_OPTION_UPGRADE_TO_WEB_SOCKET, NULL, 0)) {
+        close_live();
+        wire_set_state(WIRE_LOST, "The system would not ask for a WebSocket");
+        return;
+    }
     if (!p_sendreq(req, WINHTTP_NO_ADDITIONAL_HEADERS, 0, NULL, 0, 0, 0) || !p_recvresp(req, NULL)) {
         err = GetLastError();
-        p_closeh(req);
         close_live();
         sprintf(text, "The relay did not take the line (error %lu)", (unsigned long)err);
         wire_set_state(WIRE_LOST, text);
         return;
     }
     ws = p_upgrade(req, 0);
-    p_closeh(req);
+    release_req(req);
     if (!ws) {
         err = GetLastError();
         close_live();
@@ -287,18 +319,9 @@ void wire_backend_run(const struct wire_url *u) {
     if (lost_now && !wire_closing()) wire_set_state(WIRE_LOST, text);
 }
 
-/* wire_close: closing the session ends every handle of the line at once; the sending loop then finds the line closed */
+/* wire_close: the line's handles are closed at once; the sending loop then finds the line closed */
 void wire_backend_abort(void) {
-    HINTERNET a, b, c;
-    wire_lock();
-    a = live_ws;
-    b = live_conn;
-    c = live_sess;
-    live_ws = live_conn = live_sess = 0;
-    wire_unlock();
-    if (a) p_closeh(a);
-    if (b) p_closeh(b);
-    if (c) p_closeh(c);
+    close_live();
 }
 
 int wire_random(nox_u8 *p, wire_u32 n) {
