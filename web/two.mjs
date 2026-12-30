@@ -4,9 +4,13 @@
 // that relay/index.js starts; index.js has no switch for the limits, so this test raises the limits that count rooms and lines per
 // address (every room of the test comes from one address). Scenes, all with the real relay and the page's own buttons:
 //   (a) the host (English, desktop) makes a room, the guest (Danish, phone-sized) joins by the link; both ready; start; both play
-//       three minutes of war (1800 steps) at double speed with the mouse and the keys, from a fixed list of picks. On the way the
-//       guest's tab is hidden behind another tab for 30 s (its steps a second are printed). The 32-bit sums of both pages at the same
-//       step (every 50 steps) must be equal, and no "not the same" may come.
+//       three minutes of war (1800 steps) at double speed with the mouse and the keys, from a fixed list of picks. The line goes
+//       through a delay proxy (40 ms each way, 0 to 15 ms jitter, order kept). Chromium is headed under xvfb (TWO_HEADED=1 in the
+//       job), so a tab behind another tab is really hidden (document.visibilityState 'hidden'): the guest's tab is hidden for 30 s
+//       and its steps a second are printed. Each random player must end the three minutes with at least 5 built houses and 5
+//       units, and shots must have been fired. The 32-bit sums of both pages at the same step (every 50 steps) must be equal, and
+//       no "not the same" may come. Delay numbers: click to the engine's answer (median, 90 %), waits over 100 ms a minute.
+//       Pictures at 1:00 and 3:00 with the player's own base in view.
 //   (b) the guest's line is cut (its socket is closed): the page says so, comes back, runs on; the sums still agree.
 //   (c) the guest's page is closed: after the ten seconds the host is asked and lets the computer take over; the war goes on.
 //   (d) side by side against the computer: two people on one side, two minutes at double speed; the sums agree.
@@ -17,7 +21,7 @@
 // makes the run fail. Nothing is put on any server.
 import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'node:http';
-import { createServer as createTcp } from 'node:net';
+import { connect as netConnect, createServer as createTcp } from 'node:net';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -84,6 +88,48 @@ const relayPort = await relay.listen(0, '127.0.0.1');
 const relayWs = 'ws://127.0.0.1:' + relayPort + '/relay';
 const pageAddress = (relayAddress) => pageOrigin + '/mare-nox.html?test=1&relay=' + encodeURIComponent(relayAddress);
 const pageUrl = pageAddress(relayWs);
+
+// A line with delay: a TCP proxy between the page and the relay. Each chunk of bytes waits 40 ms plus 0 to 15 ms of jitter, in each
+// direction; the due times never go back, so the order of the bytes is kept (a WebSocket stream cannot be reordered). Bytes only:
+// the proxy knows nothing of the protocol. Closed with the test.
+const proxies = [];
+function startDelayProxy(targetPort, { ms = 40, jitter = 15 } = {}) {
+  const sockets = new Set();
+  const server = createTcp((client) => {
+    const up = netConnect(targetPort, '127.0.0.1');
+    sockets.add(client);
+    sockets.add(up);
+    const pipe = (from, to) => {
+      let last = 0;                       // the due time of the last chunk sent this way
+      from.on('data', (chunk) => {
+        const due = Math.max(last, Date.now() + ms + Math.random() * jitter);
+        last = due;
+        setTimeout(() => { if (!to.destroyed) to.write(chunk); }, Math.max(0, due - Date.now()));
+      });
+      from.on('end', () => setTimeout(() => { if (!to.destroyed) to.end(); }, Math.max(0, last - Date.now())));
+      from.on('error', () => to.destroy());
+      to.on('error', () => from.destroy());
+    };
+    pipe(client, up);
+    pipe(up, client);
+    const done = () => { sockets.delete(client); sockets.delete(up); };
+    client.on('close', () => { up.destroy(); done(); });
+    up.on('close', () => { client.destroy(); done(); });
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      const proxy = {
+        port: server.address().port,
+        close: () => new Promise((r) => {
+          for (const s of sockets) s.destroy();
+          server.close(() => r());
+        }),
+      };
+      proxies.push(proxy);
+      resolve(proxy);
+    });
+  });
+}
 
 // ---- players ----
 // the page's errors, without the lines' own noise (a closed socket is told by the browser as an error in the console)
@@ -243,6 +289,80 @@ async function startSampler(p) {
     }, 10);
   });
 }
+// The measures of one page in a war (read-only; they change nothing in the war): the time from each of its own orders to the
+// engine's answer (EVENT.DONE of the same code, from the same seat, first in first out), the waits over 100 ms (each time a wait
+// goes over 100 ms), the shots fired (the core's events, counted at each step) and the longest time a placing or the war's menu
+// stays open. Taken from the war's start, so the numbers are the war's own.
+async function startMeasures(p) {
+  await p.page.evaluate(() => {
+    const t = nox.together;
+    window.__m = { answers: [], waitEpisodes: 0, shots: 0, openMax: { placing: 0, menu: 0 }, pending: {}, sinceP: 0, sinceM: 0 };
+    const m = window.__m;
+    const order = t.order.bind(t);
+    t.order = (o) => {
+      const ok = order(o);
+      if (ok) (m.pending[o.code] = m.pending[o.code] || []).push(performance.now());
+      return ok;
+    };
+    const news = t.onNews;
+    t.onNews = (ev) => {
+      if (ev.kind === 'done' && ev.seat === nox.battle.me) {
+        const q = m.pending[ev.code];
+        if (q && q.length) m.answers.push(performance.now() - q.shift());
+      }
+      return news(ev);
+    };
+    const step = t.onStep;
+    t.onStep = () => {
+      for (const e of nox.core.events()) if (e.what === 2) m.shots++;
+      return step();
+    };
+    let inWait = false;
+    setInterval(() => {
+      const w = t.waited();
+      if (w > 100 && !inWait) { inWait = true; m.waitEpisodes++; }
+      if (w === 0) inWait = false;
+    }, 10);
+    // placing and the war's menu: how long each has been open without a break
+    let placingFrom = 0, menuFrom = 0;
+    const now = () => performance.now();
+    setInterval(() => {
+      const placing = nox.ui && nox.ui.placing !== null && nox.ui.placing !== undefined;
+      const menu = !!document.querySelector('.two-menu:not(.off)');
+      placingFrom = placing ? (placingFrom || now()) : 0;
+      menuFrom = menu ? (menuFrom || now()) : 0;
+      if (placing) m.openMax.placing = Math.max(m.openMax.placing, now() - placingFrom);
+      if (menu) m.openMax.menu = Math.max(m.openMax.menu, now() - menuFrom);
+    }, 100);
+  });
+}
+// the view centred on the player's own base (the first built building of its side); returns whether it is on the screen
+async function centreBase(p) {
+  await p.page.evaluate(() => {
+    const c = nox.core, me = nox.battle.me;
+    for (let i = 0; i < c.BPS; i++) {
+      const b = me * c.BPS + i;
+      if (c.b_kind[b] !== 255 && c.b_left[b] === 0) { nox.centre(c.b_x[b] + 1, c.b_y[b] + 1); return; }
+    }
+  });
+  await p.page.waitForTimeout(300);
+  return p.page.evaluate(() => {
+    const c = nox.core, me = nox.battle.me;
+    for (let i = 0; i < c.BPS; i++) {
+      const b = me * c.BPS + i;
+      if (c.b_kind[b] !== 255 && c.b_left[b] === 0) {
+        const at = nox.pageAt(c.b_x[b] + 1, c.b_y[b] + 1);
+        const r = nox.battle.canvas.getBoundingClientRect();
+        return at.x >= r.left && at.x <= r.right && at.y >= r.top && at.y <= r.bottom;
+      }
+    }
+    return false;
+  });
+}
+const measures = (p) => p.page.evaluate(() => {
+  const m = window.__m;
+  return { answers: m.answers.slice(), waitEpisodes: m.waitEpisodes, shots: m.shots, openMax: { ...m.openMax } };
+});
 async function speedDouble(host) {
   const b = host.page.getByRole('button', { name: 'x2', exact: true }).first();
   await b.waitFor({ state: 'visible', timeout: 15000 });
@@ -384,8 +504,11 @@ const median = (xs) => (xs.length ? xs.slice().sort((x, y) => x - y)[Math.floor(
 
 // ---- scene (a)-(c): the duel: three minutes, the guest hidden, the line cut, the guest gone and the computer ----
 async function sceneDuel(browser) {
-  const H = await openPlayer(browser, 'host', { lang: 'en', phone: false, url: pageUrl, seed: 11 });
-  const G = await openPlayer(browser, 'guest', { lang: 'da', phone: true, url: pageUrl, seed: 12 });
+  // the line of this scene goes through the delay proxy (40 ms each way, jitter 0 to 15 ms): a real line is not on loopback
+  const delay = await startDelayProxy(relayPort);
+  const duelUrl = pageAddress('ws://127.0.0.1:' + delay.port + '/relay');
+  const H = await openPlayer(browser, 'host', { lang: 'en', phone: false, url: duelUrl, seed: 11 });
+  const G = await openPlayer(browser, 'guest', { lang: 'da', phone: true, url: duelUrl, seed: 12 });
   await snap(H, 'title-en');
   await snap(G, 'title-da-phone');
   await makeRoom(H, G);
@@ -395,29 +518,51 @@ async function sceneDuel(browser) {
   check(war === 0, 'the war of two is a duel (war ' + war + ')');
   await startSampler(H);
   await startSampler(G);
+  await startMeasures(H);
+  await startMeasures(G);
   await snap(H, 'war-start-host-en');
   await snap(G, 'war-start-guest-da-phone');
   await speedDouble(H);
 
-  // (a) three minutes of war; the guest's tab is hidden behind another tab for 30 s on the way
+  // (a) three minutes of war; the guest's tab is really hidden (another tab in front, 30 s) on the way
   const wireH0 = await wireOf(H), t0 = Date.now();
   const leads = await playUntil([H, G], 600, 240000);
-  await snap(H, 'war-mid-host-en');
-  await snap(G, 'war-mid-guest-da-phone');
+  const baseMid = { host: await centreBase(H), guest: await centreBase(G) };
+  check(baseMid.host && baseMid.guest, 'at one minute each player\'s own base is on the screen (' + JSON.stringify(baseMid) + ')');
+  await snap(H, 'war-1min-host-en');
+  await snap(G, 'war-1min-guest-da-phone');
   const cover = await G.context.newPage();
   await cover.setContent('<title>cover</title><h1>cover</h1>');
   await cover.bringToFront();
   await sleep(300);
   const vis = await G.page.evaluate(() => document.visibilityState);
-  const g0 = await steps(G), tH = Date.now();
+  check(vis === 'hidden', 'the guest\'s tab is really hidden (document.visibilityState: ' + vis + ')');
+  const g0 = await steps(G), h0 = await steps(H), tH = Date.now();
+  const hw0 = (await measures(H)).waitEpisodes;
   await playUntil([H], Infinity, 30000);
-  const g1 = await steps(G), tH1 = Date.now();
-  say('hidden guest tab (Chromium): ' + ((g1 - g0) / ((tH1 - tH) / 1000)).toFixed(1) + ' steps a second over 30 s (its page visibility: ' + vis + ')');
+  const g1 = await steps(G), h1 = await steps(H), tH1 = Date.now();
+  const hidSecs = (tH1 - tH) / 1000;
+  const rateG = (g1 - g0) / hidSecs, rateH = (h1 - h0) / hidSecs;
+  const hw1 = (await measures(H)).waitEpisodes;
+  say('hidden guest tab (Chromium, headed, visibility ' + vis + '): guest ' + rateG.toFixed(1) + ' steps a second, host ' + rateH.toFixed(1)
+    + ' steps a second, over ' + hidSecs.toFixed(0) + ' s; host waits over 100 ms in that time: ' + (hw1 - hw0));
+  check(rateH > 5 && rateG >= 0.8 * rateH, 'the hidden guest keeps up with the war (guest ' + g1 + ' steps, host ' + h1 + ' steps)');
   await cover.close();
   await G.page.bringToFront();
   leads.push(...(await playUntil([H, G], STEPS_3MIN, 240000)));
   const sH = await steps(H), sG = await steps(G);
-  check((H.placed || 0) >= 3 && (G.placed || 0) >= 3, 'both players have built houses, whichever corner they have (host ' + (H.placed || 0) + ', guest ' + (G.placed || 0) + ')');
+  // three minutes: each random player has at least five built houses and five units, and the war has shots in it
+  const sideH = await H.page.evaluate(snapshot), sideG = await G.page.evaluate(snapshot);
+  const houses = (s) => s.mine.filter((b) => b.left === 0).length;
+  say('at three minutes: host ' + houses(sideH) + ' houses, ' + sideH.units.length + ' units; guest ' + houses(sideG) + ' houses, '
+    + sideG.units.length + ' units');
+  check(houses(sideH) >= 5 && sideH.units.length >= 5, 'the host has at least 5 houses and 5 units at three minutes');
+  check(houses(sideG) >= 5 && sideG.units.length >= 5, 'the guest has at least 5 houses and 5 units at three minutes');
+  check(H.placed >= 5 && G.placed >= 5, 'both players built at least five houses in the war (host ' + (H.placed || 0) + ', guest ' + (G.placed || 0) + ')');
+  for (const p of [H, G]) await centreBase(p);   // the three-minute pictures: each player's own base in view
+  const shotsH = (await measures(H)).shots, shotsG = (await measures(G)).shots;
+  say('shots fired in the war so far (both sides, as the host\'s and the guest\'s pages count them): ' + shotsH + ' and ' + shotsG);
+  check(shotsH > 0 && shotsG > 0, 'shots were fired in the three minutes');
   for (const p of [H, G]) {
     const out_ = await p.page.evaluate(() => {
       const v = nox.battle.view, t = v.tileDots(), c = nox.battle.canvas;
@@ -429,6 +574,20 @@ async function sceneDuel(browser) {
   check(sH >= STEPS_3MIN && sG >= STEPS_3MIN, 'three minutes of the war (host ' + sH + ' steps, guest ' + sG + ' steps)');
   const wireH1 = await wireOf(H), wireG1 = await wireOf(G);
   const secs = (Date.now() - t0) / 1000;
+  // the delay numbers: from a click (an order) to the engine's answer on each page, and the waits over 100 ms a minute
+  const mH = await measures(H), mG = await measures(G);
+  const answers = [...mH.answers, ...mG.answers].sort((a, b) => a - b);
+  const p90 = answers.length ? answers[Math.min(answers.length - 1, Math.floor(answers.length * 0.9))] : -1;
+  const minutes = secs / 60;
+  say('through the delay proxy (40 ms each way, 0 to 15 ms jitter): click to the engine\'s answer, ' + answers.length + ' orders, '
+    + 'median ' + median(answers).toFixed(0) + ' ms, 90 % under ' + p90.toFixed(0) + ' ms (host ' + mH.answers.length + ' orders, median '
+    + median(mH.answers).toFixed(0) + ' ms; guest ' + mG.answers.length + ' orders, median ' + median(mG.answers).toFixed(0) + ' ms)');
+  say('waits over 100 ms a minute: host ' + (mH.waitEpisodes / minutes).toFixed(1) + ' (' + mH.waitEpisodes + ' in ' + secs.toFixed(0)
+    + ' s), guest ' + (mG.waitEpisodes / minutes).toFixed(1) + ' (' + mG.waitEpisodes + ')');
+  check(mH.answers.length >= 20 && mG.answers.length >= 20, 'both pages had at least 20 orders answered by the engine');
+  check(mH.openMax.placing < 20000 && mH.openMax.menu < 20000 && mG.openMax.placing < 20000 && mG.openMax.menu < 20000,
+    'no placing and no menu stayed open for 20 s (host: placing ' + mH.openMax.placing.toFixed(0) + ' ms, menu '
+    + mH.openMax.menu.toFixed(0) + ' ms; guest: placing ' + mG.openMax.placing.toFixed(0) + ' ms, menu ' + mG.openMax.menu.toFixed(0) + ' ms)');
   say('lead between the two pages while playing (steps): median ' + median(leads) + ', largest ' + Math.max(0, ...leads));
   say('bytes a second on the host line over the ' + secs.toFixed(0) + ' s (out ' + (wireH1.out - wireH0.out) + ', in ' + (wireH1.inn - wireH0.inn) + '): '
     + ((wireH1.out - wireH0.out) / secs).toFixed(0) + ' out, ' + ((wireH1.inn - wireH0.inn) / secs).toFixed(0) + ' in');
@@ -632,7 +791,10 @@ async function hiddenIn(type, name) {
     const g0 = await steps(G), t0 = Date.now();
     await playUntil([H], Infinity, 20000);
     const g1 = await steps(G), t1 = Date.now();
-    say('hidden guest tab (' + name + '): ' + ((g1 - g0) / ((t1 - t0) / 1000)).toFixed(1) + ' steps a second over 20 s (page visibility: ' + vis + ')');
+    const rate = ((g1 - g0) / ((t1 - t0) / 1000)).toFixed(1);
+    say(vis === 'hidden'
+      ? 'hidden guest tab (' + name + '): ' + rate + ' steps a second over 20 s (visibility hidden)'
+      : 'not a hidden tab here (' + name + ', visibility ' + vis + '): ' + rate + ' steps a second is not the hidden tab\'s number');
     await cover.close();
     await G.page.bringToFront();
     for (const p of [H, G]) await p.context.close();
@@ -644,8 +806,10 @@ async function hiddenIn(type, name) {
 }
 
 // ---- the run ----
+// Chromium is headed under xvfb in the job (TWO_HEADED=1): a headless page is never hidden, so its visibility would stay 'visible'
+const HEADED = process.env.TWO_HEADED === '1';
 const browser = await chromium.launch({
-  headless: true,
+  headless: !HEADED,
   args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-sandbox', '--disable-gpu-sandbox'],
 });
 try {
@@ -665,6 +829,7 @@ try {
     for (const e of realErrors(p)) fails.push(e);
   }
   await browser.close().catch(() => {});
+  for (const proxy of proxies) await proxy.close().catch(() => {});
   await relay.close().catch(() => {});
   await new Promise((r) => pageServer.close(r));
 }

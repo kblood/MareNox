@@ -137,19 +137,19 @@ jobs:
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" \
             push --force "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/web-shots
 
-  # Two people in two browsers through the real relay (web/two.mjs): its own job, beside the one above, under 12 minutes.
+  # Two people in two browsers through the real relay (web/two.mjs): its own job, beside the one above, under 20 minutes.
   two:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Tools (clang and lld for WebAssembly)
+      - name: Tools (clang and lld for WebAssembly, xvfb for a headed Chromium whose tabs really hide)
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq clang lld
+          sudo apt-get install -yq clang lld xvfb
           if ! command -v wasm-ld >/dev/null 2>&1; then
             sudo ln -sf "$(ls /usr/bin/wasm-ld-* | sort -V | tail -1)" /usr/local/bin/wasm-ld
           fi
@@ -179,8 +179,10 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.52.0
           npx playwright install --with-deps chromium firefox webkit
 
-      - name: "Two people in two browsers through the real relay (web/two.mjs)"
-        run: node web/two.mjs web/built/mare-nox.html test-results/shots
+      - name: "Two people in two browsers through the real relay (web/two.mjs; Chromium headed under xvfb)"
+        env:
+          TWO_HEADED: "1"
+        run: xvfb-run -a node web/two.mjs web/built/mare-nox.html test-results/shots
 
       - name: Keep the pictures and the report as an artifact
         if: always()
