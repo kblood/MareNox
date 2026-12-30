@@ -328,7 +328,7 @@ async function startSampler(p) {
 async function startMeasures(p) {
   await p.page.evaluate(() => {
     const t = nox.together, c = nox.core;
-    window.__m = { answers: [], waitEpisodes: 0, shots: 0, openMax: { placing: 0, menu: 0 }, pending: {}, sent: 0, done: 0 };
+    window.__m = { answers: [], waitEpisodes: 0, shots: 0, openMax: { placing: 0, menu: 0 }, pending: {}, sent: 0, done: 0, stale: 0 };
     const m = window.__m;
     // every order of this page goes through the core (the hand's orders and the wire's ones alike): the time it was taken
     const netOrder = c.netOrder;
@@ -342,9 +342,12 @@ async function startMeasures(p) {
       if (ev.kind === 'done' && ev.seat === nox.battle.me) {
         m.done++;
         // the answer goes to the order with its code and place; the older ones of that code were refused (no answer): dropped
-        const q = m.pending[ev.code] || [];
+        // an order with no answer within 3 s was refused without a DONE (a stale entry): dropped, or it would take a later answer's place
+        const now = performance.now();
+        const q = (m.pending[ev.code] || []).filter((e) => { if (now - e.t <= 3000) return true; m.stale++; return false; });
+        m.pending[ev.code] = q;
         const i = q.findIndex((e) => e.x === undefined || (e.x === ev.x && e.y === ev.y));
-        if (i >= 0) { m.answers.push(performance.now() - q[i].t); q.splice(0, i + 1); }
+        if (i >= 0) { m.answers.push(now - q[i].t); q.splice(0, i + 1); }
       }
       return news(ev);
     };
@@ -682,7 +685,8 @@ async function sceneDuel(browser) {
   const minutes = secs / 60;
   say('through the delay proxy (40 ms each way, 0 to 15 ms jitter): click to the engine\'s answer, ' + answers.length + ' orders, '
     + 'median ' + median(answers).toFixed(0) + ' ms, 90 % under ' + p90.toFixed(0) + ' ms (host ' + mH.answers.length + ' orders, median '
-    + median(mH.answers).toFixed(0) + ' ms; guest ' + mG.answers.length + ' orders, median ' + median(mG.answers).toFixed(0) + ' ms)');
+    + median(mH.answers).toFixed(0) + ' ms; guest ' + mG.answers.length + ' orders, median ' + median(mG.answers).toFixed(0) + ' ms); '
+    + 'orders with no answer in 3 s: host ' + (mH.stale || 0) + ', guest ' + (mG.stale || 0));
   say('orders sent and answered (host ' + mH.sent + ' sent, ' + mH.done + ' answered; guest ' + mG.sent + ' sent, ' + mG.done + ' answered)');
   say('waits over 100 ms a minute: host ' + (mH.waitEpisodes / minutes).toFixed(1) + ' (' + mH.waitEpisodes + ' in ' + secs.toFixed(0)
     + ' s), guest ' + (mG.waitEpisodes / minutes).toFixed(1) + ' (' + mG.waitEpisodes + ')');
