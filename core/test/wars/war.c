@@ -1,9 +1,12 @@
 /* A war from a journal: see war.h. The record and order layouts are docs/MULTIPLAYER.md's and core/link.h's; a change there is a change here.
- * Built with -DNOX_LINK -DNOX_SAVE: core/link.c reads and checks the orders, nox_checksum32 (save.c) gives the 32-bit sums. */
+ * Built with -DNOX_LINK -DNOX_SAVE -DNOX_MISSIONS: core/link.c reads and checks the orders, nox_checksum32 (save.c) gives the 32-bit
+ * sums, and a mission (mission.c, missions.h) starts from its number in the start record. */
 #include "war.h"
 #include "../../maps/maps.h"
 #include "../../tables.h"
 #include "../../link.h"
+#include "../../mission.h"
+#include "../../missions.h"
 
 #define REC_START 1
 #define REC_BUNDLE 2
@@ -45,10 +48,25 @@ war_u32 war_sum_at(void) { return sum_bad_at; }
 static nox_u16 rd16(const nox_u8 *p) { return (nox_u16)(p[0] | (p[1] << 8)); }
 static war_u32 rd32(const nox_u8 *p) { return (war_u32)p[0] | ((war_u32)p[1] << 8) | ((war_u32)p[2] << 16) | ((war_u32)p[3] << 24); }
 
+/* a mission of one seat (net/net.h: NET_WAR_MISSION_ALONE, war byte 4): the mission's number is the map byte; its level is the
+ * computer's, as person.c starts it (nox_mission, then nox_level of slot 1). The seed is the one person.c gives nox_mission */
+static nox_u8 war_begin_mission(const nox_u8 *s)
+{
+    nox_u8 nr = s[9];
+    if (nr >= 18 || !nox_msn_rules[nr] || nox_mission(nox_msn_rules[nr], nox_msn_map[nr], rd16(s + 1))) {
+        return 0;
+    }
+    nox_level(1, s[14]);
+    return 1;
+}
+
 nox_u8 war_begin(const nox_u8 *s)
 {
     nox_u8 side0 = s[10], side1 = s[11], map = s[9], front = s[15], i;
     nox_u16 seed = rd16(s + 1);
+    if (s[8] == 4) {
+        return war_begin_mission(s);
+    }
     if (map >= 8 || side0 > 2 || side1 > 2 || side0 == side1) {
         return 0;
     }
@@ -140,9 +158,9 @@ static nox_u8 carry_all(nox_u8 slot, const nox_u8 *p, nox_u16 n)
 }
 
 /* the journal's 32-bit sum records, before the war runs (they come after the bundles): 0 when the records cannot be walked */
-static nox_u8 scan_sums(const nox_u8 *p, nox_u16 n)
+static nox_u8 scan_sums(const nox_u8 *p, war_u32 n)
 {
-    nox_u16 at = (nox_u16)(FIRST_RECORD + 3 + START_LEN), len;
+    war_u32 at = FIRST_RECORD + 3 + START_LEN, len;
     sums_in = 0;
     while (at < n) {
         switch (p[at]) {
@@ -177,15 +195,16 @@ static nox_u8 scan_sums(const nox_u8 *p, nox_u16 n)
         if (at + len > n) {
             return 0;
         }
-        at = (nox_u16)(at + len);
+        at = at + len;
     }
     return 0;
 }
 
-nox_u16 war_run(nox_u16 n)
+nox_u16 war_run(war_u32 n)
 {
     const nox_u8 *p = war_in;
-    nox_u16 at = FIRST_RECORD, i;
+    war_u32 at = FIRST_RECORD;
+    nox_u16 i;
     war_u32 len, step, to = 0;
     nox_u8 flags, seat, count, k;
     const nox_u8 *body;
@@ -216,7 +235,7 @@ nox_u16 war_run(nox_u16 n)
     }
     begun = 1;
     note();
-    at = (nox_u16)(at + 3 + START_LEN);
+    at = at + 3 + START_LEN;
     while (at < n) {
         if (p[at] == REC_BUNDLE) {
             if (at + 4 > n) {
@@ -245,7 +264,7 @@ nox_u16 war_run(nox_u16 n)
             if (!carry_all(seat, body + k + 2, rd16(body + k))) {
                 return 0;
             }
-            at = (nox_u16)(at + 4 + len);
+            at = at + 4 + len;
         } else if (p[at] == REC_PROGRESS) {
             if (at + 2 > n) {
                 return 0;
@@ -262,13 +281,13 @@ nox_u16 war_run(nox_u16 n)
                 }
             }
             run_to(to);
-            at = (nox_u16)(at + 2 + 4 * count);
+            at = at + 2 + 4 * count;
         } else if (p[at] == REC_END) {
             break;
         } else if (p[at] == REC_SUM) {
-            at = (nox_u16)(at + 10);     /* checked at its step, in note() */
+            at = at + 10;     /* checked at its step, in note() */
         } else if (p[at] == REC_CLOSED) {
-            at = (nox_u16)(at + 6);      /* seat 1, step 4 */
+            at = at + 6;      /* seat 1, step 4 */
         } else {
             return 0;
         }

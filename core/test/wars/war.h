@@ -8,9 +8,9 @@
 /* 32 bits: unsigned long is 32 bits on every target this runs on (the core itself needs no 32-bit type) */
 typedef unsigned long war_u32;
 
-#define WAR_IN 32768                      /* the biggest journal kept */
-#define WAR_OUT 1024                      /* checksums kept: one every 10 steps, 3 numbers each (step, sum, winner) */
-#define WAR_SUMS 1024                     /* 32-bit sum records of a journal kept */
+#define WAR_IN 131072                     /* the biggest journal kept: a 60-minute war with its sums is about 100 KB */
+#define WAR_OUT 4096                      /* checksums kept: one every 10 steps (a 60-minute war is 3600), 3 numbers each (step, sum, winner) */
+#define WAR_SUMS 4096                     /* 32-bit sum records of a journal kept */
 
 /* the fingerprint of the rules (tools/rules_print.py) this program was built with; a journal with another one plays with a warning */
 #ifndef WAR_RULES
@@ -22,7 +22,7 @@ nox_u8 *war_in_ptr(void);
 nox_u16 *war_out_ptr(void);
 /* plays the journal in war_in; gives the number of checksum records in war_out (0: not such a journal, a bad piece in it, or a
  * 32-bit sum that differs from the journal's: see war_sum_bad) */
-nox_u16 war_run(nox_u16 n);
+nox_u16 war_run(war_u32 n);
 /* the rules' fingerprint of the journal differs from WAR_RULES (1), so the sums may differ; the war is played all the same */
 nox_u8 war_rules_differ(void);
 /* orders the core refused (link_do said no) in the last war; 0 for a journal that the recorder made */

@@ -11,7 +11,8 @@ int main(int argc, char **argv)
 {
     FILE *f;
     nox_u8 *in = war_in_ptr();
-    nox_u16 n, k, i;
+    war_u32 n;
+    nox_u16 k, i;
     nox_u16 *o = war_out_ptr();
     if (argc != 2) {
         fprintf(stderr, "usage: play JOURNAL\n");
@@ -25,7 +26,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "no such file: %s\n", argv[1]);
         return 2;
     }
-    n = (nox_u16)fread(in, 1, WAR_IN, f);
+    n = (war_u32)fread(in, 1, WAR_IN, f);
     fclose(f);
     k = war_run(n);
     if (war_rules_differ()) {

@@ -31,9 +31,9 @@ NOX_UPS = 40                              # units a side (core/nox.h)
 NOX_BPS = 24                              # buildings a side
 ORDER_BYTES = [6, 8, 8, 8, 4, 4, 5, 5, 2, 2, 1, 2, 3, 3, 6]   # core/link.h, "bytes in all"
 CLANG = os.environ.get("PC_CLANG", "C:/Program Files/LLVM/bin/clang.exe" if os.name == "nt" else "clang")
-CORE_SRC = ["nox", "see", "way", "move", "fight", "work", "ai", "tables", "link", "save"]   # link and save: the orders, the 32-bit sums
-# the core is built with these for the war programs: the orders (link.c), the 32-bit sums (save.c)
-CORE_FLAGS = ["-DNOX_LINK", "-DNOX_SAVE"]
+CORE_SRC = ["nox", "see", "way", "move", "fight", "work", "ai", "tables", "link", "save", "mission"]   # link and save: the orders, the 32-bit sums; mission: the missions
+# the core is built with these for the war programs: the orders (link.c), the 32-bit sums (save.c), the missions (mission.c)
+CORE_FLAGS = ["-DNOX_LINK", "-DNOX_SAVE", "-DNOX_MISSIONS"]
 ZIG = "E:/Devstuff/GameDev/MareNox-tools/zig/ziglang/zig.exe"     # the same compiler web/build.py uses for WebAssembly (zig cc)
 if os.path.exists(ZIG):
     WASM_CLANG = [ZIG, "cc", "--target=wasm32-freestanding"]
@@ -58,6 +58,17 @@ WAR_SPECS = [
     ("qr-open-cb", 0, 0, 2, 19, 1500, 2),
 ]
 EVERY = 40                                # the recorder's orders: every 40 steps
+
+# The recorded missions: one of each side, played to its end by a made-up person (core/test/person.c, built with -DNOX_REC: its orders go
+# through link_do and are written down). name, mission number (missions/ order: Quorum 1-6, Mandate 1-6, Remnant 1-6), the person's kind
+# (0 beginner, 1 ordinary, 2 good) and level of the computer (0 easy, 1 normal, 2 hard), the person's seed, the side of the person, the
+# side of the computer, the limit in steps. The journal's start has the mission's number and the seed nox_mission gets (person.c).
+MISSION_SPECS = [
+    ("msn-quorum-5", 4, 1, 1, 3, 0, 1, 20000),
+    ("msn-mandate-5", 10, 1, 1, 5, 1, 0, 20000),
+    ("msn-remnant-3", 14, 1, 1, 7, 2, 1, 20000),
+]
+NET_WAR_MISSION_ALONE = 4                 # net/net.h: a mission with one seat (the war byte of the start)
 
 
 def rules_print():
@@ -213,6 +224,16 @@ def war_flags():
     return CORE_FLAGS + ["-DWAR_RULES=0x%08XUL" % rules_print()]
 
 
+def build_person():
+    """core/test/person.c as the mission recorder: its orders through link_do, written to stderr (core/test/rec_person.h)"""
+    BUILT.mkdir(parents=True, exist_ok=True)
+    exe = BUILT / ("person-rec.exe" if os.name == "nt" else "person-rec")
+    src = [WARS.parent / "person.c"]
+    subprocess.run([CLANG, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-O2", "-DNOX_REC", "-D_CRT_SECURE_NO_WARNINGS",
+                    *CORE_FLAGS, *map(str, src + core_sources()), "-o", str(exe)], check=True)
+    return exe
+
+
 def build_rec():
     BUILT.mkdir(parents=True, exist_ok=True)
     exe = BUILT / ("rec.exe" if os.name == "nt" else "rec")
@@ -250,12 +271,57 @@ def run_lines(cmd):
     return r.stdout
 
 
+def record_mission(person, play0, play2, wasm, fingerprint, spec):
+    """one recorded mission: the person plays it to its end (or the limit); the journal is checked like the wars' ones"""
+    name, nr, kind, level, seed, side0, side1, limit = spec
+    r = subprocess.run([str(person), "mission", str(kind), str(level), str(nr), str(seed), str(limit)], capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit("%s: the person failed: %s" % (name, r.stderr))
+    orders, sums, refused, end = link_lines(r.stderr.splitlines())
+    if refused or end is None:
+        raise SystemExit("%s: %d orders refused, or no end (%s): no journal is made" % (name, len(refused), refused[:3]))
+    mission_seed = (seed * 7919 + nr) & 0xFFFF          # person.c: nox_mission(rules, map, seed * 7919 + nr)
+    start = start_bytes(mission_seed, 0, nr, side0, side1, war=NET_WAR_MISSION_ALONE, level=level)
+    bundles = orders_to_bundles(orders)
+    steps_run, winner = end
+    war = WARS / f"{name}.war"
+    war.write_bytes(write_journal(start, bundles, steps_run, sums, fingerprint))
+    with open(WARS / f"{name}.sums", "w", encoding="ascii", newline="\n") as f:
+        f.write(r.stdout)
+    BUILT.mkdir(parents=True, exist_ok=True)
+    (BUILT / f"{name}.rec").write_text(r.stderr, encoding="ascii")
+    return check_journal(name, war, r.stdout, play0, play2, wasm, steps_run, winner, bundles, sums)
+
+
+def check_journal(name, war, sums_text, play0, play2, wasm, steps_run, winner, bundles, sums):
+    """the journal played natively at -O2 and -O0 and as WebAssembly: the same lines as the recorder's checksums"""
+    sums16 = sums_text.replace("\r\n", "\n")
+    o2 = run_lines([str(play2), str(war)]).decode("ascii").replace("\r\n", "\n")
+    o0 = run_lines([str(play0), str(war)]).decode("ascii").replace("\r\n", "\n")
+    same = o2 == sums16 and o0 == o2
+    js = "not run"
+    if wasm:
+        js = run_lines([NODE, str(WARS / "play.js"), str(wasm), str(war)]).decode("ascii")
+        same = same and js == o2
+        js = "yes" if js == o2 else "NO"
+    print("%-14s steps %5d winner %3d orders %4d sums32 %4d bytes %6d  play -O2 = recorder %s, -O0 = -O2 %s, wasm %s" % (
+        name, steps_run, winner, sum(len(b[2]) for b in bundles), len(sums), war.stat().st_size,
+        "yes" if o2 == sums16 else "NO", "yes" if o0 == o2 else "NO", js))
+    return same
+
+
 def record(names):
     rec = build_rec()
     play0 = build_play("-O0")
     play2 = build_play("-O2")
     wasm = build_wasm() if WASM_CLANG and NODE else None
     fingerprint = rules_print()
+    person = build_person()
+    for spec in MISSION_SPECS:
+        if names and spec[0] not in names:
+            continue
+        if not record_mission(person, play0, play2, wasm, fingerprint, spec):
+            return 1
     specs = [w for w in WAR_SPECS if not names or w[0] in names]
     for name, map_no, side0, side1, seed, steps, computer in specs:
         front = (seed * 7) % 44              # NOX_SUN_LOOP is 44 (32 tiles and 40 % of them: core/tables.h)

@@ -18,6 +18,9 @@
 #include "../mission.h"
 #include "../missions.h"
 #endif
+#ifdef NOX_REC
+#include "rec_person.h"                     /* the orders go through link_do and are written down: a recording (tools/war_file.py record) */
+#endif
 
 #define BEG 0
 #define ORD 1
@@ -1402,6 +1405,9 @@ static int mission_main(int argc, char **argv)
     for (i = 0; i < 256; i++) {
         known[i] = 0;
     }
+#ifdef NOX_REC
+    rec_start();
+#endif
     for (t = 0; t < limit && nox_winner() == NOX_NONE; t++) {
         if (nox_ticks() % per_look == 0) {
             act();
@@ -1450,7 +1456,14 @@ static int mission_main(int argc, char **argv)
                 tag_bld[i] = 1;
             }
         }
+#ifdef NOX_REC
+        rec_step();
+#endif
     }
+#ifdef NOX_REC
+    rec_end();
+    return 0;
+#endif
     w = nox_winner();
     tk = nox_ticks();
     printf("%d %d %d %d %d %d %s %u %04x %d %s\n", kind, level, nr, sp, sc_side, seed,
