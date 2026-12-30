@@ -28,10 +28,10 @@ export function relayUrl(loc, given = null) {
 export class Wire {
   // url: the relay's address. WebSocket: the class to use (the browser's, or node's in tests). timers, now: injected for tests.
   // onOpen(): the line is open (send the hello here). onMessage(bytes: Uint8Array). onLost(): the line closed; the next try is
-  // already timed. onGaveUp(): no line for five minutes; nothing more is tried.
+  // already timed. onFailed(): a try to open failed (the next is timed as well). onGaveUp(): no line for five minutes; nothing more is tried.
   constructor({ url, WebSocket = globalThis.WebSocket, setTimeout: st = globalThis.setTimeout, clearTimeout: ct = globalThis.clearTimeout,
-    now = () => Date.now(), onOpen = () => {}, onMessage = () => {}, onLost = () => {}, onGaveUp = () => {} }) {
-    Object.assign(this, { url, WebSocket, st, ct, now, onOpen, onMessage, onLost, onGaveUp });
+    now = () => Date.now(), onOpen = () => {}, onMessage = () => {}, onLost = () => {}, onGaveUp = () => {}, onFailed = () => {} }) {
+    Object.assign(this, { url, WebSocket, st, ct, now, onOpen, onMessage, onLost, onGaveUp, onFailed });
     this.ws = null;
     this.up = false;
     this.stopped = false;
@@ -67,6 +67,7 @@ export class Wire {
       this.up = false;
       if (this.stopped) return;
       if (was) this.onLost();
+      else this.onFailed();              // a try to open that failed: the page may say so before the next one
       this.retry();
     };
   }

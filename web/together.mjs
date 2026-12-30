@@ -11,7 +11,8 @@ import { stepsDue, stepMsAt, STEP_MS, CATCH_UP_SLICE } from './pace.mjs';
 import { blobBeat } from './clock.mjs';
 
 const EVENT = NET.EVENT;
-const KEY = 'marenox-room';                 // sessionStorage: the code and the secret, so that a reloaded page can come back
+export const ROOM_KEY = 'marenox-room';   // sessionStorage: the code and the secret, so that a reloaded page can come back
+const KEY = ROOM_KEY;
 
 const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 const unhex = (s) => Uint8Array.from(s.match(/../g) || [], (h) => parseInt(h, 16));
@@ -32,11 +33,14 @@ export class Together {
     this.room = null;                      // {code, secret} once the relay has welcomed this seat
     this.running = false;                  // the war has begun and has not ended
     this.catching = false;                 // after coming back: steps run as fast as the bundles allow
+    this.seated = false;                   // the relay has welcomed this seat (it is in its room)
+    this.fails = 0;                        // tries to open the line that failed, before the seat was welcomed
     this.t0 = 0;                           // step k is due at t0 + k * stepMs (rebased when the speed changes or after catching up)
     this.beatJob = null;
     // wireNow: the five minutes of tries are the real ones, whatever clock the war has
     this.wire = new Wire({ url, WebSocket, now: wireNow, setTimeout: st, clearTimeout: ct,
-      onOpen: () => this.opened(), onMessage: (b) => this.received(b), onLost: () => this.lost(), onGaveUp: () => this.gaveUp() });
+      onOpen: () => this.opened(), onMessage: (b) => this.received(b), onLost: () => this.lost(), onGaveUp: () => this.gaveUp(),
+      onFailed: () => this.failedTry() });
   }
 
   // ---- how a room is entered ----
@@ -102,6 +106,8 @@ export class Together {
     const N = NET.NEWS;
     switch (ev.code) {
       case N.WELCOME: {
+        this.seated = true;
+        this.fails = 0;
         this.room = this.core.netRoom();
         if (this.store) this.store.setItem(KEY, JSON.stringify({ code: this.room.code, secret: hex(this.room.secret) }));
         this.onNews({ kind: 'welcome', code: this.room.code, seat: ev.seat });
@@ -196,6 +202,15 @@ export class Together {
   gaveUp() {
     this.halt();
     this.onNews({ kind: 'gave_up' });
+  }
+
+  // a try to open the line failed before this seat is in its room: after three in a row the page is told the relay cannot be reached
+  // (the wire would go on for five minutes, and a page that waits so long with no word is of no use to the player)
+  failedTry() {
+    if (this.seated) return;
+    if (++this.fails < 3) return;
+    this.halt();
+    this.onNews({ kind: 'failed' });
   }
 
   // the step clock: a step is due when its time has come; a step that waits stays due. After coming back the steps are run as the
