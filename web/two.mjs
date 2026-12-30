@@ -434,7 +434,7 @@ async function clickTile(p, x, y, button = 'left') {
 // the core's building kinds (core/tables.h): the barracks is the list of the troopers; the order of the first builds
 const BARRACKS = 11;
 const BUILD_ORDER = [10, 11, 8, 1, 2];   // refinery, barracks, landing, mast, petals
-const RESERVE_SAND = 200;                // the sand kept for troopers (50 each) when a random building is picked
+const RESERVE_SAND = 120;                // the sand kept for troopers (50 each) when a random building is picked
 const stats = { acts: 0, misses: 0, builds: 0, placed: 0, makes: 0, made: 0, orders: 0, keys: 0 };
 async function act(p, k1, k2, k3) {
   stats.acts++;
@@ -563,13 +563,16 @@ const median = (xs) => (xs.length ? xs.slice().sort((x, y) => x - y)[Math.floor(
 // a new window when the browser is headed (no tab of the same window), so the tab is opened by the page itself: window.open puts
 // it in the same window. Returns the cover page, or null when no tab opened.
 async function coverTab(p) {
-  const before = new Set(p.context.pages());
-  await p.page.evaluate(() => { window.open('about:blank', '_blank'); });
-  let cover = null;
-  for (let i = 0; i < 30 && !cover; i++) {
-    cover = p.context.pages().find((x) => !before.has(x)) || null;
-    if (!cover) await sleep(100);
+  // the tab is made by the browser in the guest's own context, in a window that exists already (newWindow false)
+  const opened = p.context.waitForEvent('page', { timeout: 8000 }).catch(() => null);
+  try {
+    const cdp = await p.context.newCDPSession(p.page);
+    const { targetInfo } = await cdp.send('Target.getTargetInfo');
+    await cdp.send('Target.createTarget', { url: 'about:blank', browserContextId: targetInfo.browserContextId, newWindow: false, background: false });
+  } catch (e) {
+    say('the cover tab could not be made: ' + String(e.message).split('\n')[0].slice(0, 160));
   }
+  const cover = await opened;
   if (!cover) return null;
   await cover.setContent('<title>cover</title><h1>cover</h1>');
   await cover.bringToFront();
@@ -642,6 +645,9 @@ async function sceneDuel(browser) {
   const houses = (s) => s.mine.filter((b) => b.left === 0).length;
   say('at three minutes: host ' + houses(sideH) + ' houses, ' + sideH.units.length + ' units; guest ' + houses(sideG) + ' houses, '
     + sideG.units.length + ' units');
+  const kinds = (s) => s.mine.filter((b) => b.left === 0).map((b) => b.kind).join(',');
+  say('built kinds at three minutes: host [' + kinds(sideH) + '], guest [' + kinds(sideG) + ']; sand host '
+    + (await H.page.evaluate(() => nox.core.g_sand[nox.battle.me])) + ', guest ' + (await G.page.evaluate(() => nox.core.g_sand[nox.battle.me])));
   check(houses(sideH) >= 5 && sideH.units.length >= 5, 'the host has at least 5 houses and 5 units at three minutes');
   check(houses(sideG) >= 5 && sideG.units.length >= 5, 'the guest has at least 5 houses and 5 units at three minutes');
   check(H.placed >= 5 && G.placed >= 5, 'both players built at least five houses in the war (host ' + (H.placed || 0) + ', guest ' + (G.placed || 0) + ')');
