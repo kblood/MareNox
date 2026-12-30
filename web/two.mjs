@@ -96,7 +96,11 @@ async function openPlayer(browser, who, { lang, phone, url, seed }) {
   const page = await context.newPage();
   const p = { who, lang, phone: !!phone, context, page, errors: [], seed, picks: picks(seed, 4000), i: 0, wire: { out: 0, inn: 0 } };
   await countWire(p);
-  page.on('console', (m) => { if (m.type() === 'error') p.errors.push('console error (' + who + '): ' + m.text()); });
+  p.log = [];
+  page.on('console', (m) => {
+    if (p.log.length < 120) p.log.push(m.type() + ': ' + m.text().slice(0, 200));
+    if (m.type() === 'error') p.errors.push('console error (' + who + '): ' + m.text());
+  });
   page.on('pageerror', (e) => p.errors.push('page error (' + who + '): ' + e.message + ' ' + String(e.stack || '').split('\n').slice(0, 3).join(' | ')));
   page.on('response', (r) => { if (r.status() >= 400) p.errors.push('bad answer ' + r.status() + ' for ' + r.url()); });
   await page.goto(url + '&lang=' + lang, { waitUntil: 'load' });
@@ -168,6 +172,12 @@ async function makeRoom(host, guest, { shared = false } = {}) {
     // the link did not join: said as a failure, then the guest joins by the code, so that the rest of the run is still seen
     check(false, 'the guest joined by the link');
     await dumpPage(guest, 'guest-join-failed');
+    const shown = await guest.page.evaluate(() => {
+      const h = document.querySelector('.room-holder');
+      return { hash: location.hash, room: h ? h.innerText.replace(/\s+/g, ' ').slice(0, 300) : '(no room holder)', title: document.title };
+    }).catch((e) => ({ error: String(e) }));
+    say('guest at the link: ' + JSON.stringify(shown));
+    say('guest console: ' + JSON.stringify(guest.log.slice(-25)));
     await press(guest, 'menu.together');
     await press(guest, 'room.join');
     await guest.page.locator('.room-code-in').first().fill(code);
@@ -461,8 +471,10 @@ async function sceneGiveUpAndDraw(browser) {
   await playUntil([H, G], 150, 60000);
   // the guest gives up: the war menu, Give up, Yes
   await press(G, 'two.menu');
-  await G.page.locator('.two-menu').getByRole('button', { name: tx('two.give_up', 'da'), exact: true }).click();
-  await G.page.locator('.two-menu').getByRole('button', { name: tx('two.yes', 'da'), exact: true }).click();
+  await G.page.locator('.two-menu:not(.off)').first().waitFor({ state: 'visible', timeout: 15000 });
+  await snap(G, 'war-menu-guest-da-phone');
+  await G.page.locator('.two-menu:not(.off)').getByRole('button', { name: tx('two.give_up', 'da'), exact: true }).click({ timeout: 15000 });
+  await G.page.locator('.two-menu:not(.off)').getByRole('button', { name: tx('two.yes', 'da'), exact: true }).click({ timeout: 15000 });
   const gEnd = await G.page.locator('.end').first().waitFor({ timeout: 20000 }).then(() => true, () => false);
   const hEnd = await H.page.locator('.end').first().waitFor({ timeout: 20000 }).then(() => true, () => false);
   check(gEnd && hEnd, 'both pages show the end box when the guest gave up');
