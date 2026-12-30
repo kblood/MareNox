@@ -13,6 +13,7 @@ static u8 f_used[FIELDS];               /* low byte of tick / 8 of its last use 
 static u16 q_t[256];                    /* tiles whose neighbours are still to be looked at */
 static u8 q_head, q_tail;
 static u8 g_run, g_wipe;                /* the field being made; pages wiped so far */
+static u8 g_rev;                        /* 1: the field being made looks at its neighbours in the other order (see way_tick) */
 
 void way_reset(void)
 {
@@ -27,6 +28,7 @@ void way_reset(void)
     g_run = NOX_NONE;
     g_wipe = 0;
     q_head = q_tail = 0;
+    g_rev = 0;
 }
 
 /* A building came or went: every field is made again. */
@@ -98,7 +100,7 @@ static const u8 BACK_LOW[7] = {3, 0, 4, 0, 1, 0, 2}, BACK_HIGH[7] = {0x30, 0, 0x
 
 void way_tick(void)
 {
-    u8 n, k, b, w, h, shut;
+    u8 n, k, b, w, h, shut, j;
     u16 t, m;
     u8 *dir, *p;
 
@@ -113,6 +115,9 @@ void way_tick(void)
         }
         g_run = n;
         g_wipe = 0;
+        /* a neighbour reached from two tiles at once takes the first one looked at: the order of the four looks decides
+         * which way round the ties go, so the order turns over from field to field (a field made again turns over too) */
+        g_rev ^= 1;
     }
     dir = f_dir[g_run];
     if (g_wipe < HALF / 256) {
@@ -151,7 +156,8 @@ void way_tick(void)
             return;
         }
         t = q_t[q_head++];
-        for (k = 0; k < 8; k += 2) {
+        for (j = 0; j < 8; j += 2) {
+            k = g_rev ? (u8)(6 - j) : j;
             m = (u16)(t + D8[k]);
             if (!(m_ground[m] & shut)) {
                 p = dir + (m & (HALF - 1));
@@ -176,6 +182,6 @@ void way_tick(void)
 /* The way fields and the queue of the one being made. See save.c. */
 STATE_BEGIN(way_state)
     SV8(f_dir) SV8(f_tx) SV8(f_ty) SV8(f_shut) SV8(f_state) SV8(f_used)
-    SV16(q_t) SV8(q_head) SV8(q_tail) SV8(g_run) SV8(g_wipe)
+    SV16(q_t) SV8(q_head) SV8(q_tail) SV8(g_run) SV8(g_wipe) SV8(g_rev)
 STATE_END
 #endif
