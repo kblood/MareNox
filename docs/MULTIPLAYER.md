@@ -124,7 +124,7 @@ some steps older. What fails the check does nothing at all, alike everywhere:
 - the target belongs to the other slot and is still of the kind the sender saw (its number may have gone to another in the meantime);
 - the house or unit kind belongs to the slot's side. In a mission where a slot has things of the third side too, it is the core's own `slot_of` that says so.
 
-One order that is too long to read ends its bundle: the rest is dropped, alike everywhere, and written to the report.
+A bundle longer than the seat can hold (NET_ORDERS, 240 orders) is read up to its last whole order; the rest is dropped, alike everywhere, and written to the report as a bad message (132). The war goes on. A bundle that comes back after a lost line carries its waited flag and its sum again, as it did the first time.
 
 ### The start of a war
 
@@ -198,7 +198,7 @@ puts the player's address in a header that the relay believes from Apache alone.
 | | `start` (131) | the same bytes to all, with the seed |
 | | `bundle` (132) | the seat, then as sent |
 | | `people` (133) | who is here, ready, gone, back; the last bundle of a closed seat; why a room ends |
-| | `journal` (134) | for coming back, in pieces of at most 16 KB: the start, all bundles with orders in them, and how far each seat had come. Sums are compared again from the first live one |
+| | `journal` (134) | for coming back, in pieces of at most 16 KB: the start, all bundles with orders in them, the seats the relay closed, and how far each seat had come. Sums are compared again from the first live one |
 | | `pong` (135) | |
 | to it and from it | `pass` (8, 136) | Salt & Glow only: the host's bytes to the guests, or a guest's to the host, as sent. Not in the plan's table before; added when the relay was built |
 
@@ -208,7 +208,7 @@ Byte layouts as built (`relay/proto.js`):
 
 - `hello` body: protocol u16, fingerprint u32, mode u8 (1 make, 2 join, 3 come back), code 6 bytes, secret 16 bytes, machine u8, language u8, pace u8; 32 bytes, or 33 with a game byte at the end (0 Mare Nox, 1 Salt & Glow; missing means 0).
 - `start` from seat 0: flags u8 (bit 0: the relay draws seed and draw), seed u16, draw u32, pace u8, then the settings, opaque to the relay. The relay writes the lower pace of the two in the start it passes on, and writes its own seed and draw when bit 0 is set.
-- Journal pieces: `journal` (134), piece number u16, last flag u8, then records. A record is one of: start (1, u16 length, body), bundle (2, seat, u16 length, body; only bundles with orders are kept), progress (3, count, then u32 next step per seat), end (4).
+- Journal pieces: `journal` (134), piece number u16, last flag u8, then records. A record is one of: start (1, u16 length, body), bundle (2, seat, u16 length, body; only bundles with orders are kept), progress (3, count, then u32 next step per seat), end (4), closed (6, seat u8, u32 step: the seat was closed by the relay at that step; the engine marks it closed and the computer takes it over when it reads the record).
 
 **A room:** *open* (one seat) → *full* → *playing* ⇄ *waiting for a seat* → *over*. A code has 6 letters and digits without 0, O, 1 and I: a thousand million codes, and one address may
 guess wrong 10 times a minute. The link `…/play/#room=K7M2QX` opens the game and joins.
@@ -358,15 +358,25 @@ start at once. G waits until D and E work.
 - **Every kind of machine against every other** in CI, as recorded bundles: one machine writes the journal of a war, all others play it and must get the same sums. This runs from
   0.3.0 on, before there is any net.
 - **Falling out in the middle of a fight** at a hundred different steps, also with a pause, a closed seat and a changed lead on the way.
+- **Two processes through the real relay:** `net/test/relay_two.mjs` starts `relay/server.js` on a free loopback port and runs two `peer` engine processes over WebSockets (create, join, ready, start, random orders, a line cut and back in a new process, a seat closed after silence and the computer taking over). `net/test/run.py` runs it as `relay-two`; it takes about 40 seconds and all its processes end when it ends or fails.
 - **Nonsense:** random bytes as orders, orders for the other's units, late, doubled and cut messages. The war goes on or ends with a message; it never crashes and never differs.
 - **The release against this tree (step 0.3.0):** `tools/same_war.py` plays the same scripts with v0.2.0 and with this tree, and compares
   the dumps tick by tick (checksums, winner, orders with their ticks). A difference that is wanted is written in
   `core/test/wars/differs.txt` with the commit and the reason; anything else fails. "Same orders, n ticks later" is its own word there.
-- **Recorded wars:** `core/test/wars/*.war` are journals (net/net.h) of six wars, written by `tools/war_file.py record` from `rec.c`.
-  `play.c` (native at -O0 and -O2, and -m32 in CI) and `play.js` (WebAssembly in node) carry the orders out and print the same checksums.
-  `same.yml` plays them every time. The journal's fingerprint is 0 until the rules' fingerprint is written down.
+- **Recorded wars:** `core/test/wars/*.war` are journals (net/net.h) of nine wars, written by `tools/war_file.py record`. `rec.c` plays each
+  one the way a player's program does: every order goes through `link_do` (core/link.c), and the bytes of each order it gave are written
+  down, so a computer's own orders (made inside the tick) are never recorded; a computer that takes a slot is order 12, and the replay
+  makes the computer's orders the same way. Three of the wars have a computer (one side, or both). The recorder stops if the core refuses
+  an order it gave. Every journal carries the rules' fingerprint (`tools/rules_print.py`) and the 32-bit sums (`nox_checksum32`) after
+  step 0, 10, 20 …; `play.c` (native at -O0 and -O2, and -m32 in CI) and `play.js` (WebAssembly in node) carry the orders out through
+  `link_do`, check the 32-bit sums and print the 16-bit checksums. A journal with another fingerprint plays with a warning. `same.yml` plays
+  them every time. **Not done:** the recorded missions (one of each side from `core/test/plans`, to their end).
+- **Same war on the plan's programs, every push:** `same.yml` builds the release and this tree once (job `build`), hands them on, and
+  compares the 98 scripts of `pc/test/play.py` that play a war in 14 shards (`compare`); the other 15 (menus, pages, saves) are listed by
+  `tools/same_war.py --list` and not compared. The release is v0.2.0 with this tree's map open (the one mended file of the map), so the
+  rules are compared on the same map. *Measured on 2026-12-30 on this PC:* 98 scripts, 0 failures, every one "same".
 - **DOS and the 68000 are not in CI yet.** The toolchains are there (DOSBox-X in `dos.yml`, vAmiga and the GCC for the 68000 in
-  `amiga.yml`); what is missing is a test program for each that reads a journal and prints the sums in the same form. Not built yet.
+  `amiga.yml`); what is missing is a program for each that reads a journal and prints the sums in the same form. Not built yet.
 - **On the real line:** delay through Apache and TLS is not measured. First thing when the relay is up, and the table above is filled in again with it.
 
 ## What can go wrong

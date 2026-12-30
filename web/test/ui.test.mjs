@@ -1020,9 +1020,10 @@ test('real core: a click on a visible enemy sets its target', async () => {
   const c = await loadCore();
   c.trial({ a: 0, b: 1, map: 0, seed: 1 });
   const env = setup(c);
-  const [x, y] = openTile(c, 8, 8);
+  const [x, y] = openPair(c, 8, 8);
   const u = c.putUnit(UK('spark'), x, y);
   const e = c.putUnit(UK('trooper'), x + 2, y);
+  assert.notEqual(e, NONE, 'the enemy stands there');
   c.tick();
   env.ui.tick();
   press(env, x, y);
