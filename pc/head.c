@@ -22,11 +22,16 @@
  *   hunt army TAG     the core's nox_hit: every fighter of ours shoots at the thing named TAG
  *   hunt kind K TAG, hunt unit I TAG   the same for every unit of ours of kind K, or for our unit with the name I
  *   ? LINE            LINE only while the war goes on (a repeat of an 'again' list after the war is won is skipped)
+ *   sight | sight bld  (until only) an enemy unit, or an enemy building, that is in sight now: its cell is fog 3 for us (core/see.c)
+ *   click sight unit | click sight bld   a click on the first such enemy, as tile does: the ground or the thing under it
+ *   check hit unit | check hit bld       the script fails unless a fighter of ours is in attack mode, aimed at the last enemy clicked
+ *                                        by click sight: the click was an attack (nox_hit), not a walk to the ground
  *   quit              (also at the end of the script) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "pc.h"
+#include "../core/nox_int.h"             /* u_prey: the one a fighter was told to attack (the check of click sight) */
 
 #define RATE 22050
 static u8 pal[768];
@@ -204,6 +209,24 @@ static int max_d(int x1, int y1, int x2, int y2)
     return dx > dy ? dx : dy;
 }
 
+/* the first enemy unit (bld 0) or building (bld 1) that is in sight now: its cell has fog 3 for us, the value the views must
+ * take as seen (pc/hand.c seen()). -1: none */
+static int enemy_in_sight(int bld)
+{
+    int i;
+    if (!bld) {
+        for (i = 0; i < 2 * NOX_UPS; i++)
+            if (u_kind[i] != NOX_NONE && NOX_USLOT(i) != (int)me && s_fog[me][NOX_CELL(u_x[i], u_y[i])] == 3) return i;
+    } else {
+        for (i = 0; i < NOX_BLDS; i++)
+            if (b_kind[i] != NOX_NONE && NOX_BSLOT(i) != (int)me && s_fog[me][NOX_CELL(b_x[i], b_y[i])] == 3) return i;
+    }
+    return -1;
+}
+
+/* the code of the last enemy clicked by "click sight": a unit's number, or a building's with NOX_BLD (as the core's nox_hit takes it) */
+static int sight_code;
+
 /* 1 when an until's condition holds (the words after until: see the usage at the top) */
 static int holds(const char *c)
 {
@@ -243,6 +266,8 @@ static int holds(const char *c)
         if (nox_winner() == g_side[0]) return 1;
         fail_script("the war is lost");
     }
+    if (!strcmp(c, "sight")) return enemy_in_sight(0) >= 0;
+    if (!strcmp(c, "sight bld")) return enemy_in_sight(1) >= 0;
     if (!strcmp(c, "reading")) return !hand_saying();   /* the words of a mission are up: a click or a key would only close them */
     fail_script(c);
     return 0;
@@ -333,6 +358,21 @@ void plat_frame(void)
         if (!strcmp(w[0], "up")) { in.left = 0, in.left_up = 1; return; }
         if (!strcmp(w[0], "rdown")) { in.right = in.right_hit = 1; return; }
         if (!strcmp(w[0], "rup")) { in.right = 0; return; }
+        if (!strcmp(w[0], "click") && n > 2 && !strcmp(w[1], "sight")) {   /* click sight unit | bld: the first enemy in sight now */
+            int bld = !strcmp(w[2], "bld");
+            k = enemy_in_sight(bld);
+            if (k < 0) fail_script(line);
+            sight_code = bld ? (k | NOX_BLD) : k;
+            tile_click(0, bld ? b_x[k] : u_x[k], bld ? b_y[k] : u_y[k], 0);
+            return;
+        }
+        if (!strcmp(w[0], "check") && n > 2 && !strcmp(w[1], "hit")) {     /* check hit unit | bld: the click was an attack */
+            int ok = 0;
+            for (i = 0; i < NOX_UPS; i++)
+                if (u_kind[i] != NOX_NONE && u_mode[i] == NOX_ATTACK && (int)u_prey[i] == sight_code) ok = 1;
+            if (!ok) { printf("the script says: %s", line); exit(1); }
+            continue;
+        }
         if (!strcmp(w[0], "click") && n > 2) { in.x = atoi(w[1]), in.y = atoi(w[2]), in.left = in.left_hit = 1, after = 1, pause_ = 1; return; }
         if (!strcmp(w[0], "rclick") && n > 2) { in.x = atoi(w[1]), in.y = atoi(w[2]), in.right = in.right_hit = 1, after = 1, pause_ = 1; return; }
         if (!strcmp(w[0], "tile") && n > 2) { tile_click(0, atoi(w[1]), atoi(w[2]), moved); return; }
