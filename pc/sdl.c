@@ -11,6 +11,7 @@
  *                    no waiting, no sound device, the pointer and keys are the script's only
  *   --shot FILE.png  the picture as it stands when the program ends
  *   --mute           no sound device
+ *   --relay URL      the relay for Together (ws:// to 127.0.0.1 or localhost only; else the game's own relay)
  * C89, whole numbers: the only float is none. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,6 +20,9 @@
 #include "pc.h"
 #include "winsize.h"
 #include "music.h"
+#ifdef PC_MEET
+#include "meet.h"                         /* the room for two: --relay (127.0.0.1 or localhost only) */
+#endif
 
 #define RATE 44100                        /* the window's sound; a script's sound is the same */
 #define FRAME_MS 20                       /* a script's clock: 20 ms a picture */
@@ -158,6 +162,12 @@ static const char *folder_of_tunes(void)
     return f;
 }
 
+/* the Together page's copy (pc.h): the code goes to the system clipboard; the program has no paste (SDL here gives no clipboard read) */
+void plat_copy(const char *utf8)
+{
+    SDL_SetClipboardText(utf8);
+}
+
 int plat_start(int argc, char **argv)
 {
     int i;
@@ -165,6 +175,9 @@ int plat_start(int argc, char **argv)
         if (!strcmp(argv[i], "--mute")) muted = 1;
         else if (!strcmp(argv[i], "--script") && i + 1 < argc) script_name = argv[++i];
         else if (!strcmp(argv[i], "--shot") && i + 1 < argc) shot_name = argv[++i];
+#ifdef PC_MEET
+        else if (!strcmp(argv[i], "--relay") && i + 1 < argc) meet_relay_option(argv[++i]);
+#endif
         else {
             printf("usage: %s [--script FILE] [--shot FILE.png] [--mute]; see pc/sdl.c\n", argv[0]);
             return 1;
@@ -343,6 +356,7 @@ static int code_of(SDL_Keycode k)
     case SDLK_TAB: return K_TAB;
     case SDLK_PAGEUP: return K_PGUP;
     case SDLK_PAGEDOWN: return K_PGDN;
+    case SDLK_BACKSPACE: return K_BACK;                     /* the room's code: the last letter goes */
     case SDLK_PLUS: case SDLK_KP_PLUS: return '+';          /* the speed keys: + and - (also on the keypad), = as well */
     case SDLK_MINUS: case SDLK_KP_MINUS: return '-';
     case SDLK_EQUALS: return '=';

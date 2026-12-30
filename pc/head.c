@@ -144,9 +144,12 @@ int plat_start(int argc, char **argv)
 #ifdef PC_MEET
     if (argc >= 3 && !strcmp(argv[1], "--relay")) {    /* the relay for the room's pages: only 127.0.0.1 or localhost is taken (meet.c) */
         meet_relay_option(argv[2]);
+        meet_trace_set(1);                             /* the pages of the room: the sums are printed for the test (two.mjs) */
+        real_clock = 1;
         argv[2] = argv[0];                             /* argv[0] (the name) is kept for the usage line */
         argv += 2, argc -= 2;
     }
+    if (getenv("NOX_RELAY")) meet_relay_option(getenv("NOX_RELAY"));   /* the tests' relay (127.0.0.1 only: a closed port refuses the line) */
     file = argc >= 2 ? argv[1] : 0;
     if (argc >= 4 && !strcmp(argv[1], "make")) {
         meet_want(NET_MAKE, argv[2], 0);

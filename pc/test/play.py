@@ -748,12 +748,62 @@ def me_war(slot):
     return s
 
 
+def together_pages():
+    """the Together pages in both languages with no net: the title's Together row, the make and the join pages, the join's letters
+    (a 0 and an O are told, Enter with too few letters is told), the join; the relay on port 9 refuses the line, so the end's page
+    shows its words. Both languages: the title's language row switches between the two in the same script."""
+    s = Script("together")
+    s.wait(5)
+    for tag in ("first", "second"):
+        s.click(100, 177)                        # title: Together (row 9)
+        s.wait(3)
+        s.shot_menu(f"together-{tag}")
+        s.click(100, 54)                         # Make a room (row 0): the line is refused
+        s.wait(300)
+        s.shot_menu(f"over-make-{tag}")
+        s.key("ESC")
+        s.wait(3)
+        s.click(100, 70)                         # Join with a code (row 1)
+        s.wait(3)
+        s.shot_menu(f"join-{tag}-empty")
+        s.key("ENTER")                           # Join with no letters: told
+        s.wait(3)
+        s.shot_menu(f"join-{tag}-none")
+        s.key("O")                               # O is not in a code: told
+        s.wait(3)
+        s.shot_menu(f"join-{tag}-bad")
+        s.key("A")
+        s.key("B")
+        s.key("C")
+        s.wait(3)
+        s.shot_menu(f"join-{tag}-letters")
+        s.key("BACK")
+        s.key("1")
+        s.key("C")
+        s.key("D")
+        s.key("E")
+        s.key("F")
+        s.wait(3)
+        s.shot_menu(f"join-{tag}-six")
+        s.key("ENTER")                           # Join: refused by the line
+        s.wait(300)
+        s.shot_menu(f"over-join-{tag}")
+        s.key("ESC")
+        s.wait(3)
+        s.key("ESC")                             # back to the title
+        s.wait(3)
+        s.click(100, 150)                        # title: language (row 6): the other language
+        s.wait(3)
+    s.quit()
+    return s
+
 def generated():
     """the scripts that are written and run: the core ones (pc/test/NAME.txt), the free wars, then the missions and their endings"""
     core = [
         saves_pages("saves-da", 1), saves_pages("saves-en", 0), damaged_pages(),
         quorum_game(free_war("free-quorum", 0)),
         menus_both_languages(),
+        together_pages(),
         menu_pages(),
         keys_test(),
         howto_pages(),
@@ -828,7 +878,7 @@ def run_all(head):
             (d / "MARENOX.SAV").write_text(save, encoding="ascii")
         for fname, blob in CORE_FILES.get(name, {}).items():
             (d / fname).write_bytes(blob)
-        env = dict(os.environ, NOX_DATA=str(d))
+        env = dict(os.environ, NOX_DATA=str(d), NOX_RELAY="ws://127.0.0.1:9")   # nothing listens on port 9: the line is refused, no net
         r = subprocess.run([head, str(script)], env=env, cwd=str(ROOT), capture_output=True, text=True, timeout=120)
         return r.returncode == 0 and "the script says" not in r.stdout, name, r.stdout.strip()[:200]
 

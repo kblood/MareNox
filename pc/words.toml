@@ -800,19 +800,19 @@ en = "Make a room"
 da = "Lav et rum"
 [tg_join]
 en = "Join with a code"
-da = "Vær med med en kode"
+da = "Deltag med en kode"
 [tg_code_label]
 en = "Room code: six letters"
 da = "Rumkode: seks bogstaver"
 [tg_code_hint]
-en = "Small letters, spaces and dashes are fine."
-da = "Små bogstaver, mellemrum og bindestreger går fint."
+en = "Small letters are fine too."
+da = "Små bogstaver går også fint."
 [tg_join_go]
 en = "Join the room"
 da = "Gå ind i rummet"
 [tg_code_bad]
-en = "Not in a code: %s. Codes have no I, O, 0 or 1."
-da = "Ikke i en kode: %s. Koder har ikke I, O, 0 eller 1."
+en = "Not in a code: %s."
+da = "Ikke i en kode: %s."
 [tg_code_len]
 en = "A code has 6 letters. This one has %d."
 da = "En kode har 6 bogstaver. Denne har %d."
@@ -907,8 +907,8 @@ da = "Dette kort har ikke mørkt sand: ingen helium her."
 en = "Only orders go over the net. No names are asked for."
 da = "Kun ordrer går over nettet. Der spørges ikke om navne."
 [tg_leave_note]
-en = "Going back leaves the room. Nothing about you is kept."
-da = "Går du tilbage, forlader du rummet. Intet om dig gemmes."
+en = "Back leaves the room."
+da = "Tilbage forlader rummet."
 [tg_lost]
 en = "The line is gone. Trying to get back into the room."
 da = "Forbindelsen er væk. Prøver at komme ind i rummet igen."

@@ -1,0 +1,96 @@
+wait 5
+click 100 177
+wait 3
+move 30 190
+shot test-results/pc/together-00m00s-together-first.png
+click 100 54
+wait 300
+move 30 190
+shot test-results/pc/together-00m06s-over-make-first.png
+key ESC
+wait 3
+click 100 70
+wait 3
+move 30 190
+shot test-results/pc/together-00m06s-join-first-empty.png
+key ENTER
+wait 3
+move 30 190
+shot test-results/pc/together-00m06s-join-first-none.png
+key O
+wait 3
+move 30 190
+shot test-results/pc/together-00m06s-join-first-bad.png
+key A
+key B
+key C
+wait 3
+move 30 190
+shot test-results/pc/together-00m06s-join-first-letters.png
+key BACK
+key 1
+key C
+key D
+key E
+key F
+wait 3
+move 30 190
+shot test-results/pc/together-00m07s-join-first-six.png
+key ENTER
+wait 300
+move 30 190
+shot test-results/pc/together-00m13s-over-join-first.png
+key ESC
+wait 3
+key ESC
+wait 3
+click 100 150
+wait 3
+click 100 177
+wait 3
+move 30 190
+shot test-results/pc/together-00m13s-together-second.png
+click 100 54
+wait 300
+move 30 190
+shot test-results/pc/together-00m19s-over-make-second.png
+key ESC
+wait 3
+click 100 70
+wait 3
+move 30 190
+shot test-results/pc/together-00m19s-join-second-empty.png
+key ENTER
+wait 3
+move 30 190
+shot test-results/pc/together-00m20s-join-second-none.png
+key O
+wait 3
+move 30 190
+shot test-results/pc/together-00m20s-join-second-bad.png
+key A
+key B
+key C
+wait 3
+move 30 190
+shot test-results/pc/together-00m20s-join-second-letters.png
+key BACK
+key 1
+key C
+key D
+key E
+key F
+wait 3
+move 30 190
+shot test-results/pc/together-00m20s-join-second-six.png
+key ENTER
+wait 300
+move 30 190
+shot test-results/pc/together-00m26s-over-join-second.png
+key ESC
+wait 3
+key ESC
+wait 3
+click 100 150
+wait 3
+quit

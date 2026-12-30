@@ -928,7 +928,7 @@ static void tg_layout(int on)             /* the room's pages: the rows of 9 dot
     static int py, top, row, logo;
     if (on) {
         py = m_py, top = m_top, row = m_row, logo = m_logo;
-        m_py = 4, m_top = 14, m_row = 9, m_logo = 0;
+        m_py = 4, m_top = 24, m_row = 9, m_logo = 0;     /* the head at py + 6 sits above the first row */
     } else {
         m_py = py, m_top = top, m_row = row, m_logo = logo;
     }
@@ -1044,7 +1044,7 @@ static void tg_over_page(void)           /* the end's words (both languages) and
 
 static int tg_run(nox_u8 mode, const char *code)   /* a room: made (NET_MAKE) or joined with the code; the room's pages until the war or the end */
 {
-    int r, act, n;
+    int r, act, n, left = 0;
     tg_mode = mode;
     memset(&g_net, 0, sizeof g_net);
     if (mode == NET_MAKE) meet_ask(NET_MAKE, 0);
@@ -1065,6 +1065,7 @@ static int tg_run(nox_u8 mode, const char *code)   /* a room: made (NET_MAKE) or
         if (r == TG_LEAVE) break;
         if (r < 0) {
             meet_stop();
+            left = 1;
             break;
         }
         tg_last = r;
@@ -1078,6 +1079,7 @@ static int tg_run(nox_u8 mode, const char *code)   /* a room: made (NET_MAKE) or
         else if (act == A_START) meet_start_asked();
         else if (act == A_BACK) {
             meet_stop();
+            left = 1;
             break;
         }
     }
@@ -1086,8 +1088,8 @@ static int tg_run(nox_u8 mode, const char *code)   /* a room: made (NET_MAKE) or
         meet_hold(0);
         together_war();
         if (meet_state() == MEET_OVER && meet_why() >= 0) tg_over_page();
-    } else if (meet_state() == MEET_OVER) {
-        tg_over_page();
+    } else if (meet_state() == MEET_OVER && !left) {
+        tg_over_page();                  /* the relay ended the room or refused it; a Back or Esc goes straight back */
     }
     return 0;
 }

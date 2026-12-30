@@ -42,6 +42,7 @@ void meet_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value);
 net_u32 meet_clock(void);
 /* the sums of the head's test: printed as "T step sum" every tenth step, when a test asks for it (meet_want sets it) */
 void meet_trace_sum(net_u32 step, net_u32 sum);
+void meet_trace_set(int on);                    /* the head's test with --relay (the pages): the sums are printed as a meet_want's are */
 
 /* the room's code letters: 32 signs, no 0, O, 1 or I (relay/proto.js CODE_CHARS) */
 #define MEET_CODE_CHARS "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"

@@ -214,19 +214,72 @@ async function refusedFingerprint(port) {
   return { type: reply[0], num: reply[1], words: reply.subarray(2).toString('latin1') };
 }
 
-async function duel(relayPort, steps, cutAt) {
+// the room by the pages (the title's Together row, Make a room, C copies the code, both ready, Start), then the war by the same
+// scripts as the command line's: the host's page script and the guest's join by typed letters (the code of the room)
+// the pictures of the room pages are kept in test-results/pc (checked by eye: nothing runs over the frame)
+const SHOTS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../test-results/pc').replace(/\\/g, '/');
+fs.mkdirSync(SHOTS, { recursive: true });
+function pageHost() {
+  return [
+    'wait 5',
+    'click 100 177',                       // title: Together (row 9)
+    'wait 3',
+    'click 100 54',                        // Make a room (row 0)
+    'wait 3',
+    'until room seated',
+    'key C',                               // the code is copied (COPIED line)
+    'wait 3',
+    `shot ${SHOTS}/room-host-alone.png`,
+    'until room here',                     // the guest is in the room
+    'wait 3',
+    `shot ${SHOTS}/room-host-guest-in.png`,
+    'click 100 73',                        // I am ready (row 5)
+    'wait 3',
+    'until room both',                     // both are ready
+    'wait 3',
+    `shot ${SHOTS}/room-host-both.png`,
+    'click 100 118',                       // Start the war (row 10)
+    'wait 3',
+  ].join('\n') + '\n';
+}
+function pageGuest(code) {
+  return [
+    'wait 5',
+    'click 100 177',                       // title: Together (row 9)
+    'wait 3',
+    'click 100 70',                        // Join with a code (row 1)
+    'wait 3',
+    ...code.split('').map((c) => `key ${c}`),
+    'wait 3',
+    'key ENTER',                           // Join: the row under the pointer is Join
+    'wait 3',
+    'until room seated',
+    'wait 3',
+    `shot ${SHOTS}/room-guest-in.png`,
+    'click 100 73',                        // I am ready (row 5)
+    'wait 3',
+    'until room both',
+    'wait 3',
+    `shot ${SHOTS}/room-guest-both.png`,
+  ].join('\n') + '\n';
+}
+async function duel(relayPort, steps, cutAt, pages = false) {
   const proxy = await proxyTo(relayPort);
   const url = `ws://127.0.0.1:${proxy.port}/relay`;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-two-'));
   try {
     const s0 = path.join(dir, 'seat0.txt');
     const s1 = path.join(dir, 'seat1.txt');
-    fs.writeFileSync(s0, quorumScript(steps));
-    fs.writeFileSync(s1, mandateScript(steps));
-    const a = headRun(['make', url, s0], 'make');
+    if (pages) fs.writeFileSync(s0, pageHost() + quorumScript(steps));
+    else {
+      fs.writeFileSync(s0, quorumScript(steps));
+      fs.writeFileSync(s1, mandateScript(steps));
+    }
+    const a = pages ? headRun(['--relay', url, s0], 'make') : headRun(['make', url, s0], 'make');
     const code = await Promise.race([waitFor(a, /^CODE ([A-Za-z2-9]{6})$/), timeout(20000, 'the room')]);
     if (!code) return { ok: false, why: 'the first seat did not get a room code' };
-    const b = headRun(['join', url, code[1], s1], 'join');
+    if (pages) fs.writeFileSync(s1, pageGuest(code[1]) + mandateScript(steps));
+    const b = pages ? headRun(['--relay', url, s1], 'join') : headRun(['join', url, code[1], s1], 'join');
     let cut = null;
     if (cutAt) {
       // seat 1's line is cut once both play: its second connection (the first is the join's own)
@@ -266,6 +319,13 @@ async function main() {
   const port = await relay.listen(0);
   try {
     // 1. the duel: both build, both make units, double speed, 300 steps; the sums agree every tenth step
+    const pd = await duel(port, STEPS, 0, true);
+    if (!pd.ok) check('pages: the room by the pages and a war', false, pd.why);
+    else {
+      const copied = pd.lines[0].some((l) => /^COPIED [A-Z2-9]{6}$/.test(l));
+      check('pages: the room by the pages and a war', pd.ea === 0 && pd.eb === 0 && pd.same > 0 && pd.diff === 0 && copied,
+        `${pd.same} sums compared, ${pd.diff} different, exits ${pd.ea} and ${pd.eb}, code copied ${copied}`);
+    }
     const d = await duel(port, STEPS, 0);
     if (!d.ok) check('duel', false, d.why);
     else {

@@ -222,6 +222,7 @@ def icon_object(cc, folder):
 
 def sdl_program(target):
     icon = None
+    rules_header()
     if target == "win64":
         cc = os.environ.get("CC_WIN64") or "x86_64-w64-mingw32-gcc"
         if not shutil.which(cc):
@@ -250,8 +251,10 @@ def sdl_program(target):
     if dll:
         shutil.copy2(dll, folder / "SDL2.dll")
     copy_tunes(folder)
-    sources = CORE + NET + [HERE / "base.c", HERE / "sdl.c"] + game_sources() + MUSIC
-    return build(name, sources, flags=cflags + ["-DMUSIC_SDL"], links=links + ([icon] if icon else []), exe=exe, cc=cc)
+    # the war for two (docs/MULTIPLAYER.md, step 2): the line of this system and meet.c, with PC_MEET (as the head program has them)
+    sources = CORE + NET + [HERE / "base.c", HERE / "sdl.c"] + game_sources() + MUSIC + WIRE_BASE + [WIRE_LINE, HERE / "meet.c"]
+    return build(name, sources, flags=cflags + ["-DMUSIC_SDL", "-DPC_MEET"] + WIRE_FLAGS, links=links + WIRE_LINKS + ([icon] if icon else []),
+                 exe=exe, cc=cc)
 
 
 def copy_tunes(folder):

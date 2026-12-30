@@ -45,6 +45,7 @@ static nox_u8 want_mode;                /* NET_MAKE or NET_JOIN: the first hello
 static char want_url[MEET_URL];
 static nox_u8 want_code[6];
 static int trace;                       /* the head's test: "T step sum" lines */
+static int trace_test;                  /* set by the head's test (meet_trace_set): meet_ask keeps it */
 static int phase, state;
 static int seated, ready_sent, begun;   /* seated: the relay has welcomed this seat; begun: seat 0 has sent the start */
 static int start_asked;                 /* the page's Start was pressed: seat 0 begins the war when the engine can */
@@ -122,7 +123,7 @@ void meet_ask(nox_u8 mode, const char *code) {
     strncpy(want_url, relay_url, sizeof want_url - 1);
     want_url[sizeof want_url - 1] = 0;
     for (i = 0; i < 6; i++) want_code[i] = (nox_u8)(code && code[i] ? code[i] : ' ');
-    trace = 0;
+    trace = trace_test;
 }
 
 int meet_wanted(void) { return wanted; }
@@ -562,6 +563,10 @@ void meet_frame(void (*each)(void)) {
     default:
         break;
     }
+}
+
+void meet_trace_set(int on) {
+    trace_test = trace = on != 0;
 }
 
 void meet_trace_sum(net_u32 step, net_u32 sum) {
