@@ -267,6 +267,9 @@ void mission_reset(void)
         m_line[i] = 0;
     }
     for (i = 0; i < 8; i++) {
+        g_tag[i] = NOX_NONE;                 /* the tags of a mission are not the next war's (mission_gone writes them in every war) */
+    }
+    for (i = 0; i < 8; i++) {
         m_new[i] = 0;
     }
     m_at = 0;
@@ -305,11 +308,6 @@ NOX_COLD nox_u8 nox_mission(const nox_u8 *m, const nox_u8 *map, nox_u16 seed)
     g_sand[1] = (u16)(m_head[6] * 10);
     g_he4[1] = (u16)(m_head[7] << 4);
     g_limit = (u16)(m_head[8] << 3);
-    for (i = 0; i < 8; i++) {
-        g_tag[i] = NOX_NONE;
-    }
-    m_n = m_held = 0;
-    m_due = 0;
     m_at = (u16)(m_head[18] | ((u16)m_head[19] << 8));
     next_line();
     while (m_line[1] != NOX_MO_END && !m_due) {      /* what stands at the start; its words wait for the first look */

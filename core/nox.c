@@ -246,10 +246,7 @@ NOX_COLD nox_u8 nox_start(const nox_u8 *map, nox_u8 side_a, nox_u8 side_b, nox_u
 #ifdef NOX_MISSIONS
     g_mission = 0;
     g_limit = 0;                             /* a free war after a mission has no clock */
-    for (i = 0; i < 8; i++) {
-        g_tag[i] = NOX_NONE;                 /* the tags of a mission are not the next war's (mission_gone writes them in every war) */
-    }
-    mission_reset();                         /* the timetable and head of the last mission are not the next war's */
+    mission_reset();                         /* the tags, the timetable and the head of the last mission are not the next war's */
 #endif
     g_power = 1;
     g_nev = 0;
