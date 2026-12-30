@@ -571,8 +571,8 @@ def load_orders(values, profile, sound=False):
     return "\n".join(lines) + "\n"
 
 
-INPUT_TICK = 183                   # the computer's first unit of slot 0 stands at tile (7, 7) from tick 183 to 188 (the PC's run)
-INPUT_UNIT = (7, 7)                # tile of that unit; the pointer starts at (160, 128), the centre of a tile is 8 dots in
+INPUT_TICK = 190                   # the computer's first unit of slot 0 stands at tile (8, 7) from tick 190 to 196 (the PC's run)
+INPUT_UNIT = (8, 7)                # tile of that unit; the pointer starts at (160, 128), the centre of a tile is 8 dots in
 
 
 def war_input_orders():
