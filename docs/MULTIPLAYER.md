@@ -265,7 +265,7 @@ Small things, and the first four are faults today, multiplayer or not:
 What the core cannot do, and what we leave as it is: the same side against itself (`nox_start` refuses it and units find their slot by their side: about ten places), and four
 players (two slots, everywhere). Both are bigger jobs than the net itself.
 
-The turrets of slot 0 fire before those of slot 1 in every tick. *Measured* (docs/BALANCE.md, round 10): the same wars with the turn order changed give the same checksum in all 9600 wars, and the duels give the same winners, so the order is left as it is. The computer's wars still favour the north-west corner (54.6 % of the decided ones, not the night), and that is not from the turrets nor the buildings' order either: the cause is open.
+The turrets of slot 0 fire before those of slot 1 in every tick. *Measured* (docs/BALANCE.md, round 10): the same wars with the turn order changed give the same checksum in all 9600 wars, and the duels give the same winners, so the order is left as it is. The computer's wars still favour the north-west corner (55 % of the decided ones, not the night), and that is not from the turrets nor the buildings' order either: the cause is open.
 
 ## What changes in the game
 
