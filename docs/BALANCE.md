@@ -1255,10 +1255,9 @@ of v0.2.0), so free wars are still compared with the release, and every other ru
 | 7 poor | 53.6 | 60.5 |
 
 Outside 47 to 53 %: **open (58.2)**, **plain (43.3)** and **boulders (39.7)**, and poor (53.6) only just. The fix takes the whole
-map from 56.4 to 49.7, but it does not make each map even: the difference is a map's own layout (the sand and the walls are
-not the same from the two ends). Likely reason, a guess not tested: the maps are not the same from both ends in their sand and walls, so the
-tie-break is not the only thing that favours a corner. The early sand (below) does not show it: at minute 0.5 to 3 the corners
-differ by 3 to 6 %.
+map from 56.4 to 49.7, but it does not make each map even. The guess that followed (the maps differ between their two ends) was
+wrong: see Round 12, where `python core/maps/mapgen.py --check` shows every map the same from both ends and the leaning is traced to
+the code's fixed orders. The early sand (below) does not show it: at minute 0.5 to 3 the corners differ by 3 to 6 %.
 
 **Walks turned 180 degrees (2000 random walkable pairs per map, both ends walkable; ticks, one unit, no other units).** A single unit goes
 straight on where nothing is in the way, so most pairs take the same time both ways; the tie-break shows only on the walled maps.
@@ -1295,3 +1294,98 @@ the games differ). All under the limits (62000, 20000). The look order is now co
 
 **Open.** The per-map spread (open, plain, boulders). The C64's 124 bytes and the walk's 765 cycles. The fix is for free wars and
 later wars between two people; a mission's ties are the release's (owner's choice whether a mission should be fair too).
+
+## Round 12 (2026-12-30, lane mp6-ties): where the north-west lean comes from
+
+Question: why do some maps lean to one corner in a free war between equal computers? Nothing in `core/` changed; the experiments
+are builds with one `-D` switch each (scratch copies, not committed). Correction to Round 11 above: `python core/maps/mapgen.py --check`
+says every map is the same from both ends (sand letters, dark tiles, both corners equal), so the map is not the cause. The leaning comes
+from the code's fixed orders (the first look that wins a tie, the order of a ring scan, the sign of a draw, the front of the night).
+
+### Fixed orders that decide ties (file and line, and the corner each favours)
+
+1. `core/work.c` `sand_near()` (63-88): the four sides of each ring are scanned north, south, west, east; the first free sand wins. Favours
+   north, then west, on ties. Used for hive and refinery places, collectors' sand and the aim of a shaft (`work.c` 129, 381, 443-464).
+   Switch `TIE_SAND`: the side order reversed for the acting slot (`g_who`).
+2. `core/nox.c` `room_near()` (75-92): rings scanned from the north-west corner (y up, x up). Favours north-west for a unit's room.
+   Switch `TIE_ROOM`: the same rings from the south-east corner for slot 1.
+3. `core/ai.c` `try_place()` (235-238): the four draws give the offset of a place; the sign is the same for both slots. Slot 0's place
+   is `a_px - 7 + draws`, so the two corners do not get mirrored offsets. Switch `TIE_DRAW`: slot 1's offset point-reflected.
+4. `core/ai.c` `aim_place()` (197-198): the aim at the middle of the map is `NOX_W / 2` (16) for both slots; its mirror is 15.
+   A half-tile rounding. Switch `TIE_AIM`: slot 1 aims at 15.
+5. `core/nox.h` `NOX_DARK()` (144): the night enters from the south (rows 31 first, then north). Favours the north-west in the dark.
+   Switch `TIE_NIGHT`: the night enters from the north.
+6. `core/way.c` `way_tick()` (116-120): the next field to work is the lowest index waiting (the Round 11 order turns over per field,
+   not per corner). Switch `TIE_FIELD`: the highest index first.
+7. `core/work.c` `bld_tick()` (296-302): in every quarter tick slot 0's buildings act before slot 1's. Switch `TIE_BLD`: slot 1 first.
+8. `core/fight.c` `mend()` (279-295): the worst hurt friend wins a tie in D8 order. Switch `TIE_MEND`: reversed for slot 1.
+9. `core/ai.c` `army()` (hard only, 455-470): a tie on the score goes to the first building. Switch `TIE_HARD`: the later one for slot 1.
+   Hard is not in these wars (the computer is normal), so this is inert here.
+10. Not switched: `core/work.c` `ring()` (12-30) walks from the building's south-west corner, so a unit is born on the first free tile
+    of that walk, and the mirror starts from another corner; `core/move.c` side-step order (57-61, 97-102, 151-152);
+    `core/fight.c` `next_near()` and `watch()` (index order of the enemy list). Fair by design, not a lean: `core/nox.c` `units_of()`
+    (the first side alternates by tick) and `core/ai.c` `ai_tick()` (slot 0 looks at tick 3 of each 16, slot 1 at 11).
+
+### The switches, computer against computer (wars_many, normal, both orders)
+
+Same set-up as `balance/wars.py`: pairs Quorum-Mandate, Quorum-Remnant, Mandate-Remnant, both corners, computers on both sides, the
+north-west share of the decided wars with 95 % +- (binomial). Built from `core/` at `next` (the Round 11 way order per field).
+
+Seeds 3601 to 3850 (1500 wars a map; the decided count in brackets):
+
+| switch | rims | plain | boulders | open |
+|---|---|---|---|---|
+| none (`next`) | 51.5 +-2.5 (1478) | 45.3 +-2.5 (1493) | 39.3 +-2.5 (1462) | 55.5 +-2.5 (1486) |
+| `TIE_SAND` | 50.9 (1486) | 45.6 (1495) | 40.5 (1461) | 55.7 (1484) |
+| `TIE_ROOM` | 51.5 (1478) | 45.2 (1494) | 39.1 (1462) | 55.4 (1486) |
+| `TIE_DRAW` | 52.4 (1482) | 42.4 (1499) | 39.1 (1450) | 59.1 (1484) |
+| `TIE_AIM` | 51.8 (1480) | 45.4 (1496) | 39.3 (1462) | 55.5 (1484) |
+| `TIE_NIGHT` | 51.7 (1484) | 46.8 (1493) | 40.7 (1457) | 55.7 (1480) |
+| `TIE_FIELD` | 50.8 (1488) | 42.8 (1496) | 40.1 (1462) | 56.2 (1487) |
+| `TIE_MEND` | 51.5 (1478) | 45.3 (1493) | 39.3 (1462) | 55.5 (1486) |
+| `TIE_BLD` | 51.5 (1478) | 45.3 (1493) | 39.3 (1462) | 55.5 (1486) |
+| all of the above but `TIE_HARD` | 50.1 (1492) | 41.3 (1492) | 39.0 (1460) | 56.7 (1482) |
+
+Seeds 4001 to 4500, fresh (3000 wars a map, +-1.8):
+
+| switch | rims | plain | boulders | open |
+|---|---|---|---|---|
+| none (`next`) | 52.1 (2963) | 42.9 (2988) | 39.8 (2920) | 57.8 (2954) |
+| `TIE_SAND` | 52.9 (2971) | 43.4 (2990) | 40.0 (2917) | 57.9 (2960) |
+| `TIE_ROOM` | 52.1 (2964) | 42.9 (2988) | 39.7 (2922) | 57.8 (2953) |
+| `TIE_DRAW` | 51.9 (2963) | 44.0 (2985) | 37.2 (2922) | 58.0 (2968) |
+| `TIE_AIM` | 52.1 (2967) | 42.9 (2988) | 39.7 (2917) | 57.6 (2958) |
+| `TIE_HARD` | 52.1 (2963) | 42.9 (2988) | 39.8 (2920) | 57.8 (2954) |
+| `TIE_NIGHT` | 52.1 (2962) | 42.8 (2992) | 39.3 (2908) | 58.0 (2964) |
+| `TIE_FIELD` | 52.4 (2961) | 42.0 (2985) | 39.4 (2918) | 58.3 (2962) |
+| `TIE_MEND` | 52.1 (2963) | 42.9 (2988) | 39.8 (2920) | 57.8 (2954) |
+| `TIE_BLD` | 52.1 (2963) | 42.9 (2988) | 39.8 (2920) | 57.8 (2954) |
+| all of the above but `TIE_HARD` | 51.6 (2973) | 43.5 (2989) | 41.4 (2916) | 57.8 (2964) |
+
+Reading the tables:
+- No single switch moves boulders or plain to 45 to 55. The one that looked best on the first seeds, `TIE_NIGHT` for plain (46.8),
+  went back to the base on fresh seeds (42.8): that was noise.
+- `TIE_DRAW` moves plain and open the other way (plain 44.0, open 58.0 on fresh seeds) and boulders down (37.2): the draws matter, but
+  not in the direction needed.
+- `TIE_HARD`, `TIE_MEND` and `TIE_BLD` give the same counts as none. `TIE_BLD` changed no war: 0 of 6000 wars (seeds 3601 to 3850) differ
+  in winner or end tick. They are inert in these wars, so they carry no lean.
+- All together lifts boulders to 41.4 and leaves plain at 43.5 and open at 57.8: the lean is not carried by these switches.
+
+### Mirror check (not used for the verdict)
+
+`balance/mirror.c` (lane/mp5-fair) turns one war by half a turn. On rims seed 1 the first difference is at tick 3, the first computer
+look. The likely cause (not traced) is slot 0 building on a tile its offset draws place without turning. A draw that is not turned is
+a difference of realisation, not a lean, so this test cannot tell a lean from a draw. It is not a fairness measure as it stands.
+
+### What to do
+
+- No code. Nothing reaches the bar (rims, plain and boulders all within 45 to 55 with one mend of at most 60 bytes), so nothing is
+  committed in `core/`. C64 bytes and cycles were not measured: no candidate passed the gate, and the nearest (`TIE_DRAW`, a
+  point reflection of four draws) moves the wrong way.
+- Next to test, in this order: `ring()` in `core/work.c` (the walk from the south-west corner), the side-step order in `core/move.c`
+  (57-61, 97-102, 151-152), and the order of `next_near()`. Each as one `-D` switch with the tables above, 3000 fresh wars a map.
+- The owner decides whether a lean of 5 to 10 points on boulders and plain is acceptable for a free war. It is not decided here.
+
+Checks in this round: `python core/maps/mapgen.py --check` exit 0 (every map the same from both ends). The switch builds are
+`clang -std=c89 -O2 balance/wars_many.c core/nox.c core/see.c core/way.c core/move.c core/fight.c core/work.c core/ai.c core/tables.c`
+with one define each; the base build reproduces the sums of `balance/wars_many.c` on seeds 1 to 3 (45d2, 2012, 8a0e).
