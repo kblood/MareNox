@@ -1,6 +1,7 @@
 # Two at the war
 
-The plan for playing Mare Nox with another person. **Nothing of it is built yet.** It says how it will work, who writes what, how it is tested and what the owner
+The plan for playing Mare Nox with another person. **It cannot be played yet.** Built so far: the relay (`relay/`, not put up anywhere) and the agreement
+between the parts (`core/link.h`, `net/net.h`). Being built: step 0.3.0, see *Steps to the player*. This page says how it will work, who writes what, how it is tested and what the owner
 still has to decide. Numbers marked *measured* come from trials on 2026-12-29; the rest are estimates and say so.
 
 ## The short of it
