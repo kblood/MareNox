@@ -25,3 +25,19 @@ export function paceFrame({ acc, last, now, speed, paused }) {
 function clampAlpha(a) {
   return Math.min(1, Math.max(0, a));
 }
+
+// ---- together (docs/MULTIPLAYER.md, "The lead"): a step is due by time, not by picture ----
+// Step n of a war is due at start + n * stepMs. At speed 2 (double speed, offered only when both machines promise it) the steps are
+// half as far apart. A step that waits for the other's bundle stays due: nothing is forgotten; the engine says waiting.
+export const STEP_MS = 100;
+export const CATCH_UP_SLICE = 40;          // steps run in one call after coming back, so the page stays alive; the rest go on the next beat
+
+export function stepMsAt(speed) {
+  return speed >= 2 ? STEP_MS / 2 : STEP_MS;
+}
+
+// how many steps (0, 1, ...) are due after elapsedMs since the war began at its speed: step 0 is due at once
+export function stepsDue(elapsedMs, speed) {
+  if (!(elapsedMs >= 0)) return 0;
+  return Math.floor(elapsedMs / stepMsAt(speed)) + 1;
+}
