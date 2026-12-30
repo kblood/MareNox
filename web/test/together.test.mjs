@@ -74,7 +74,10 @@ async function player(ctx, { name = '', store = memStore(), fingerprint = null }
 
 const has = (p, news, seat) => p.news.some((e) => e.news === news && (seat === undefined || e.seat === seat));
 const lastCode = (p) => (p.events || []).filter((e) => e.kind === 'welcome').pop()?.code;
-const bad = (p) => p.news.filter((e) => e.news === N.NOT_SAME || e.news === N.BAD_MESSAGE || e.news === N.ROOM_OVER || e.news === N.REFUSED)
+// the news that must not come in a good war. A soft refusal is not one of them: 17 says that a seat is not silent long enough to be
+// closed yet, and the page asks again later; 15 says the war cannot start now (net/ keeps the line open for both, as the plan says)
+const soft = (e) => e.news === N.REFUSED && (e.value === 15 || e.value === 17);
+const bad = (p) => p.news.filter((e) => !soft(e) && (e.news === N.NOT_SAME || e.news === N.BAD_MESSAGE || e.news === N.ROOM_OVER || e.news === N.REFUSED))
   .map((e) => `news ${e.news} seat ${e.seat} value ${e.value}`);
 const failures = (p) => (p.events || []).filter((e) => ['full', 'nostart', 'long', 'gave_up', 'failed'].includes(e.kind)).map((e) => e.kind);
 
