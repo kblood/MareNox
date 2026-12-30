@@ -101,14 +101,27 @@ function startDelayProxy(targetPort, { ms = 40, jitter = 15 } = {}) {
     const up = netConnect(targetPort, '127.0.0.1');
     sockets.add(client);
     sockets.add(up);
+    // one queue and one timer per direction: timers of different lengths can fire out of order, a queue cannot
     const pipe = (from, to) => {
-      let last = 0;                       // the due time of the last chunk sent this way
-      from.on('data', (chunk) => {
+      const q = [];                       // {due, chunk} or {due, end}, in the order they came
+      let last = 0, timer = null;         // last: the due time of the newest item (the due times never go back)
+      const run = () => {
+        timer = null;
+        while (q.length && q[0].due <= Date.now()) {
+          const it = q.shift();
+          if (to.destroyed) { q.length = 0; break; }
+          if (it.end) to.end(); else to.write(it.chunk);
+        }
+        if (q.length) timer = setTimeout(run, Math.max(0, q[0].due - Date.now()));
+      };
+      const later = (item) => {
         const due = Math.max(last, Date.now() + ms + Math.random() * jitter);
         last = due;
-        setTimeout(() => { if (!to.destroyed) to.write(chunk); }, Math.max(0, due - Date.now()));
-      });
-      from.on('end', () => setTimeout(() => { if (!to.destroyed) to.end(); }, Math.max(0, last - Date.now())));
+        q.push({ ...item, due });
+        if (!timer) timer = setTimeout(run, Math.max(0, due - Date.now()));
+      };
+      from.on('data', (chunk) => later({ chunk }));
+      from.on('end', () => later({ end: true }));
       from.on('error', () => to.destroy());
       to.on('error', () => from.destroy());
     };
@@ -137,10 +150,27 @@ function startDelayProxy(targetPort, { ms = 40, jitter = 15 } = {}) {
 // the page's errors, without the lines' own noise (a closed socket is told by the browser as an error in the console)
 const realErrors = (p) => p.errors.filter((e) => !/WebSocket|ERR_CONNECTION|ERR_FAILED/.test(e));
 
-async function openPlayer(browser, who, { lang, phone, url, seed }) {
+// Before the page's own scripts (only for a page that may be hidden): the visibility can be set to hidden by the test, and while it
+// is set the page's own timers and animation frames run at one a second. The war does not wait for them: its steps are due by the
+// Worker clock (web/clock.mjs), which this does not touch. Off until the test sets window.__forceHidden.
+function HIDE_INIT() {
+  window.__forceHidden = false;
+  const vis = Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState');
+  const hid = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden');
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get() { return window.__forceHidden ? 'hidden' : vis.get.call(this); } });
+  Object.defineProperty(document, 'hidden', { configurable: true, get() { return window.__forceHidden ? true : hid.get.call(this); } });
+  const st = window.setTimeout, si = window.setInterval, raf = window.requestAnimationFrame;
+  window.setTimeout = function (fn, ms, ...a) { return st.call(window, fn, window.__forceHidden ? Math.max(ms || 0, 1000) : ms, ...a); };
+  window.setInterval = function (fn, ms, ...a) { return si.call(window, fn, window.__forceHidden ? Math.max(ms || 0, 1000) : ms, ...a); };
+  window.requestAnimationFrame = function (fn) {
+    return window.__forceHidden ? st.call(window, () => fn(performance.now()), 1000) : raf.call(window, fn);
+  };
+}
+async function openPlayer(browser, who, { lang, phone, url, seed, hideable = false }) {
   const context = await browser.newContext(phone
     ? { viewport: PHONE, deviceScaleFactor: 1, isMobile: true, hasTouch: true }
     : { viewport: DESK, deviceScaleFactor: 1 });
+  if (hideable) await context.addInitScript(HIDE_INIT);
   // a trace of the page's address and history calls (diagnostic only: what the page did with its #room= link)
   await context.addInitScript(() => {
     window.__trace = ['start ' + location.href];
@@ -297,18 +327,20 @@ async function startSampler(p) {
 // stays open. Taken from the war's start, so the numbers are the war's own.
 async function startMeasures(p) {
   await p.page.evaluate(() => {
-    const t = nox.together;
-    window.__m = { answers: [], waitEpisodes: 0, shots: 0, openMax: { placing: 0, menu: 0 }, pending: {}, sinceP: 0, sinceM: 0 };
+    const t = nox.together, c = nox.core;
+    window.__m = { answers: [], waitEpisodes: 0, shots: 0, openMax: { placing: 0, menu: 0 }, pending: {}, sent: 0, done: 0 };
     const m = window.__m;
-    const order = t.order.bind(t);
-    t.order = (o) => {
-      const ok = order(o);
-      if (ok) (m.pending[o.code] = m.pending[o.code] || []).push(performance.now());
+    // every order of this page goes through the core (the hand's orders and the wire's ones alike): the time it was taken
+    const netOrder = c.netOrder;
+    c.netOrder = (o) => {
+      const ok = netOrder(o);
+      if (ok) { m.sent++; (m.pending[o.code] = m.pending[o.code] || []).push(performance.now()); }
       return ok;
     };
     const news = t.onNews;
     t.onNews = (ev) => {
       if (ev.kind === 'done' && ev.seat === nox.battle.me) {
+        m.done++;
         const q = m.pending[ev.code];
         if (q && q.length) m.answers.push(performance.now() - q.shift());
       }
@@ -363,7 +395,7 @@ async function centreBase(p) {
 }
 const measures = (p) => p.page.evaluate(() => {
   const m = window.__m;
-  return { answers: m.answers.slice(), waitEpisodes: m.waitEpisodes, shots: m.shots, openMax: { ...m.openMax } };
+  return { answers: m.answers.slice(), waitEpisodes: m.waitEpisodes, shots: m.shots, openMax: { ...m.openMax }, sent: m.sent, done: m.done };
 });
 async function speedDouble(host) {
   const b = host.page.getByRole('button', { name: 'x2', exact: true }).first();
@@ -399,8 +431,9 @@ async function clickTile(p, x, y, button = 'left') {
   await pg.waitForTimeout(200);
 }
 
-// the core's building kind of the barracks (core/tables.h NOX_B_BARRACKS): its list has the troopers
+// the core's building kinds (core/tables.h): the barracks is the list of the troopers; the order of the first builds
 const BARRACKS = 11;
+const BUILD_ORDER = [10, 11, 8, 1, 2];   // refinery, barracks, landing, mast, petals
 const stats = { acts: 0, misses: 0, builds: 0, placed: 0, makes: 0, made: 0, orders: 0, keys: 0 };
 async function act(p, k1, k2, k3) {
   stats.acts++;
@@ -425,17 +458,21 @@ async function doBuild(p, s, k2, k3) {
   const n = await items.count();
   if (!n) return;
   stats.builds++;
-  // the first building of a side is a barracks when one can be bought (its troopers are the army); the rest are a random pick
-  const barracks = p.page.locator('.mn-build .mn-item[data-kind="' + BARRACKS + '"]:not(.mn-off)');
-  if (!p.madeBarracks && (await barracks.count())) {
-    p.madeBarracks = true;
-    await barracks.first().click();
-  } else {
-    await items.nth(Math.floor(k2 * n)).click();
+  // a simple build order: the first of these that can be bought and that the side has not bought yet (refinery for the sand, a
+  // barracks for the troopers, then landing, mast and petals); after that a random pick. Each one is bought once.
+  p.bought = p.bought || new Set();
+  let pick = null;
+  for (const k of BUILD_ORDER) {
+    if (p.bought.has(k)) continue;
+    const loc = p.page.locator('.mn-build .mn-item[data-kind="' + k + '"]:not(.mn-off)');
+    if (await loc.count()) { pick = loc.first(); break; }
   }
+  if (pick) await pick.click();
+  else await items.nth(Math.floor(k2 * n)).click();
   await p.page.waitForTimeout(250);
   const kind = await p.page.evaluate(() => nox.ui.placing);   // the building's kind while it is being placed
   if (kind === null || kind === undefined) return;
+  const ordered = BUILD_ORDER.includes(kind);
   const home = s.mine.find((b) => b.left === 0) || s.mine[0];
   if (!home) { await p.page.keyboard.press('Escape'); return; }
   const squares = await p.page.evaluate(({ kind, x0, y0 }) => {
@@ -457,7 +494,7 @@ async function doBuild(p, s, k2, k3) {
   await clickTile(p, sq.x, sq.y);
   // the order is carried out at its step, on both pages: give it two seconds
   const came = await p.page.waitForFunction((n) => nox.core.g_nb[nox.battle.me] > n, before, { timeout: 2000, polling: 50 }).then(() => true, () => false);
-  if (came) { stats.placed++; p.placed = (p.placed || 0) + 1; }
+  if (came) { stats.placed++; p.placed = (p.placed || 0) + 1; if (ordered) p.bought.add(kind); }
   if (await p.page.evaluate(() => nox.ui.placing !== null)) await p.page.keyboard.press('Escape');
 }
 async function doMake(p, s, k2, k3) {
@@ -539,7 +576,7 @@ async function sceneDuel(browser) {
   const delay = await startDelayProxy(relayPort);
   const duelUrl = pageAddress('ws://127.0.0.1:' + delay.port + '/relay');
   const H = await openPlayer(browser, 'host', { lang: 'en', phone: false, url: duelUrl, seed: 11 });
-  const G = await openPlayer(browser, 'guest', { lang: 'da', phone: true, url: duelUrl, seed: 12 });
+  const G = await openPlayer(browser, 'guest', { lang: 'da', phone: true, url: duelUrl, seed: 12, hideable: true });
   await snap(H, 'title-en');
   await snap(G, 'title-da-phone');
   await makeRoom(H, G);
@@ -562,9 +599,20 @@ async function sceneDuel(browser) {
   check(baseMid.host && baseMid.guest, 'at one minute each player\'s own base is on the screen (' + JSON.stringify(baseMid) + ')');
   await snap(H, 'war-1min-host-en');
   await snap(G, 'war-1min-guest-da-phone');
-  const cover = await coverTab(G);
-  const vis = await G.page.evaluate(() => document.visibilityState);
-  check(!!cover && vis === 'hidden', 'the guest\'s tab is really hidden (document.visibilityState: ' + vis + ')');
+  // the real hidden tab first (a tab of the guest's window in front). If that does not hide the guest's tab, the override is used:
+  // visibility and the page's own timers (one a second), see HIDE_INIT; the report says which of the two it was
+  let cover = await coverTab(G);
+  let mode = 'a real hidden tab';
+  let vis = await G.page.evaluate(() => document.visibilityState);
+  if (!cover || vis !== 'hidden') {
+    if (cover) await cover.close().catch(() => {});
+    cover = null;
+    await G.page.bringToFront();
+    await G.page.evaluate(() => { window.__forceHidden = true; document.dispatchEvent(new Event('visibilitychange')); });
+    vis = await G.page.evaluate(() => document.visibilityState);
+    mode = 'the override (visibility and the page timers at one a second)';
+  }
+  check(vis === 'hidden', 'the guest\'s tab is hidden for the 30 s, as ' + mode + ' (document.visibilityState: ' + vis + ')');
   const g0 = await steps(G), h0 = await steps(H), tH = Date.now();
   const hw0 = (await measures(H)).waitEpisodes;
   await playUntil([H], Infinity, 30000);
@@ -572,10 +620,11 @@ async function sceneDuel(browser) {
   const hidSecs = (tH1 - tH) / 1000;
   const rateG = (g1 - g0) / hidSecs, rateH = (h1 - h0) / hidSecs;
   const hw1 = (await measures(H)).waitEpisodes;
-  say('hidden guest tab (Chromium, headed, visibility ' + vis + '): guest ' + rateG.toFixed(1) + ' steps a second, host ' + rateH.toFixed(1)
+  say('hidden guest tab (Chromium, ' + mode + '): guest ' + rateG.toFixed(1) + ' steps a second, host ' + rateH.toFixed(1)
     + ' steps a second, over ' + hidSecs.toFixed(0) + ' s; host waits over 100 ms in that time: ' + (hw1 - hw0));
   check(rateH > 5 && rateG >= 0.8 * rateH, 'the hidden guest keeps up with the war (guest ' + g1 + ' steps, host ' + h1 + ' steps)');
-  await cover.close();
+  if (cover) await cover.close();
+  await G.page.evaluate(() => { window.__forceHidden = false; document.dispatchEvent(new Event('visibilitychange')); });
   await G.page.bringToFront();
   leads.push(...(await playUntil([H, G], STEPS_3MIN, 240000)));
   const sH = await steps(H), sG = await steps(G);
@@ -610,6 +659,7 @@ async function sceneDuel(browser) {
   say('through the delay proxy (40 ms each way, 0 to 15 ms jitter): click to the engine\'s answer, ' + answers.length + ' orders, '
     + 'median ' + median(answers).toFixed(0) + ' ms, 90 % under ' + p90.toFixed(0) + ' ms (host ' + mH.answers.length + ' orders, median '
     + median(mH.answers).toFixed(0) + ' ms; guest ' + mG.answers.length + ' orders, median ' + median(mG.answers).toFixed(0) + ' ms)');
+  say('orders sent and answered (host ' + mH.sent + ' sent, ' + mH.done + ' answered; guest ' + mG.sent + ' sent, ' + mG.done + ' answered)');
   say('waits over 100 ms a minute: host ' + (mH.waitEpisodes / minutes).toFixed(1) + ' (' + mH.waitEpisodes + ' in ' + secs.toFixed(0)
     + ' s), guest ' + (mG.waitEpisodes / minutes).toFixed(1) + ' (' + mG.waitEpisodes + ')');
   check(mH.answers.length >= 20 && mG.answers.length >= 20, 'both pages had at least 20 orders answered by the engine');

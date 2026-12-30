@@ -36,6 +36,7 @@ class El {
     this.parentNode = null;
     this.listeners = [];
     this.style = {};
+    this.dataset = {};                  // data-* attributes (a build row's kind, web/ui.js)
     this.classes = new Set();
     this._text = '';
     this.id = '';
