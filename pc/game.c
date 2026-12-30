@@ -256,10 +256,6 @@ static int menu(const char *head, const char *const *rows, const char *const *ta
         cursor();
         plat_frame();
         if (in.quit) return -1;
-        if (menu_idle) {
-            int got = menu_idle();
-            if (got) return got;
-        }
         for (k = 0; k < in.n_hit; k++) {
             int key = in.hit[k];
             if (key == K_UP || key == K_DOWN) {
@@ -282,6 +278,10 @@ static int menu(const char *head, const char *const *rows, const char *const *ta
             }
         }
         if (in.right_hit) return -1;
+        if (menu_idle) {                 /* after the player's click and keys: a page that is built again now must not lose them */
+            int got = menu_idle();
+            if (got) return got;
+        }
     }
 }
 
@@ -1168,16 +1168,19 @@ static void tw_chosen_send(void)
 /* the partner's chosen units on the same side: a thin frame round each of them that is alive */
 static void tw_chosen_draw(void)
 {
-    nox_u8 x[TW_LOOKS], y[TW_LOOKS];
-    int k, n = 0, me_seat = net_me(&g_net), u;
+    int k, me_seat = net_me(&g_net), u;
     if (!tog_shared) return;
-    for (k = 0; k < NOX_UPS && n < TW_LOOKS; k++) {
+    for (k = 0; k < NOX_UPS; k++) {
         if (!(tw_chosen[1 - me_seat][k >> 3] & (1 << (k & 7)))) continue;
         u = (int)tog_slot_of[me_seat] * NOX_UPS + k;
-        if (u_kind[u] == NOX_NONE) continue;
-        x[n] = u_x[u], y[n] = u_y[u], n++;
+        if (u_kind[u] != NOX_NONE) view_partner(u, P_AMBER2);
     }
-    view_looks(n, x, y, P_DUST4);
+}
+int game_partner_chosen(void)             /* how many units the partner on our side has chosen, as told over the line */
+{
+    int k, n = 0;
+    for (k = 0; k < NOX_UPS; k++) n += tw_chosen[1 - net_me(&g_net)][k >> 3] >> (k & 7) & 1;
+    return n;
 }
 /* the looks still on the map (both seats), drawn after the picture of the war */
 static void tw_marks_draw(void)
@@ -1352,6 +1355,13 @@ static void tg_room_paint(void)          /* the room's code, twice as large, ove
     txt_big(menu_x0 + (menu_w - 2 * txt_w(s)) / 2, menu_y0 + 2, s, MN_WHITE);
 }
 
+static int tg_dark(int map)              /* 1 when the map has dark sand (the letter d of core/maps): without it no helium can be had */
+{
+    int i;
+    for (i = 0; i < 256; i++) if (MAPS[map][i] == 'd') return 1;
+    return 0;
+}
+
 static int tg_room_build(void)           /* the rows of the room for what the relay has told now; the picks go by tg_act */
 {
     int s = meet_seat(), n = 0, host, can, other;
@@ -1383,7 +1393,7 @@ static int tg_room_build(void)           /* the rows of the room for what the re
         sprintf(t, word(W_TG_MAP), word(W_MAP_0 + tg_choice.map));
         n = tg_add(n, A_MAP, 1, t);
         t = tg_txt[n];
-        sprintf(t, word(W_TG_YOUR_SIDE), sname(tg_choice.side0));
+        sprintf(t, word(tg_choice.kind ? W_TG_YOUR_SIDE : W_TG_YOUR_SIDE_ONE), sname(tg_choice.side0));
         n = tg_add(n, A_SIDE0, 1, t);
         t = tg_txt[n];
         sprintf(t, word(tg_choice.kind ? W_TG_COMP_SIDE : W_TG_SECOND_SIDE), sname(tg_choice.side1));
@@ -1398,7 +1408,7 @@ static int tg_room_build(void)           /* the rows of the room for what the re
     if (!host) n = tg_add(n, A_INFO, 2, word(W_TG_GUEST_NOTE));
     else if (!can)
         n = tg_add(n, A_INFO, 2, word(meet_lost() ? W_TG_WHY_LOST : !meet_here(1) ? W_TG_WHY_WAIT : !meet_readied(0) ? W_TG_WHY_READY_FIRST : W_TG_WHY_OTHER_READY));
-    else n = tg_add(n, A_INFO, 2, "");
+    else n = tg_add(n, A_INFO, 2, word(!tg_dark(tg_choice.map) ? W_TG_NO_DARK : tg_choice.kind ? W_TG_CORNERS_SHARED : W_TG_CORNERS));
     n = tg_add(n, A_INFO, 2, word(W_TG_LEAVE_NOTE));
     t = tg_txt[n];
     t[0] = 0;
@@ -1513,12 +1523,36 @@ static void tg_join_paint(void)          /* the letters typed so far, large; a d
     txt_big(menu_x0 + (menu_w - 2 * txt_w(s)) / 2, menu_y0 + 11, s, MN_WHITE);
 }
 
+static int tg_paste(void)                /* Ctrl+V: the code from the clipboard, alone, with spaces or dashes in it, or at the end of a room's link */
+{
+    char s[400];
+    int i, n = 0;
+    if (!plat_paste(s, sizeof s)) return 0;
+    for (i = 0; s[i]; i++) {
+        int c = s[i] >= 'a' && s[i] <= 'z' ? s[i] - 32 : s[i];
+        if (c == ' ' || c == '-' || c == '\r' || c == '\n' || c == '\t') continue;
+        if (!strchr(MEET_CODE_CHARS, c)) n = 0;             /* the link's part before the code ends at its = */
+        else {
+            if (n < 6) tg_typed[n] = (char)c;
+            n++;
+        }
+    }
+    tg_n = n < 6 ? n : 6;
+    tg_jnote = -1;
+    if (n != 6) tg_jnote = n ? W_TG_CODE_LEN : W_TG_CODE_EMPTY, tg_jlen = n, tg_n = 0;
+    return 1;
+}
+
 static int tg_join_idle(void)            /* letters: capitals only; 0, 1, I and O are not in a code and are told; K_BACK takes the last one */
 {
     int k, key, changed = 0;
     for (k = 0; k < in.n_hit; k++) {
         key = in.hit[k];
         if (key >= 'a' && key <= 'z') key -= 32;
+        if (in.held[K_CTRL]) {
+            if (key == 'V' && tg_paste()) changed = 1;
+            continue;
+        }
         if (key == K_BACK && tg_n > 0) tg_n--, tg_jnote = -1, changed = 1;
         else if ((key >= 'A' && key <= 'Z') || (key >= '0' && key <= '9')) {
             if (strchr(TG_CODE_BAD, key)) {

@@ -805,8 +805,8 @@ da = "Deltag med en kode"
 en = "Room code: six letters"
 da = "Rumkode: seks bogstaver"
 [tg_code_hint]
-en = "Small letters are fine too."
-da = "Små bogstaver går også fint."
+en = "Small letters are fine. Ctrl+V pastes."
+da = "Små bogstaver er fine. Ctrl+V sætter ind."
 [tg_join_go]
 en = "Join the room"
 da = "Gå ind i rummet"
@@ -821,7 +821,7 @@ en = "Type the code of the room first."
 da = "Skriv rummets kode først."
 [tg_wait]
 en = "Getting in touch with the room..."
-da = "Får fat i rummet..."
+da = "Kontakter rummet..."
 [tg_room_code]
 en = "Room code"
 da = "Rumkode"
@@ -873,9 +873,12 @@ da = "Jeres side: %s"
 [tg_first_side]
 en = "First side: %s"
 da = "Første side: %s"
+[tg_your_side_one]
+en = "Your side: %s"
+da = "Din side: %s"
 [tg_second_side]
-en = "Second side: %s"
-da = "Anden side: %s"
+en = "The other's side: %s"
+da = "Den andens side: %s"
 [tg_comp_side]
 en = "Computer's side: %s"
 da = "Computerens side: %s"
@@ -900,6 +903,9 @@ da = "Værten vælger kortet og siderne."
 [tg_corners]
 en = "The relay draws the corners and the night."
 da = "Serveren trækker hjørnerne og natten."
+[tg_corners_shared]
+en = "The relay draws the night."
+da = "Serveren trækker natten."
 [tg_no_dark]
 en = "This map has no dark sand: no helium here."
 da = "Dette kort har ikke mørkt sand: ingen helium her."
@@ -979,8 +985,8 @@ da = "Krigen kunne ikke starte."
 en = "The war could not start: this page does not know the war that was asked for."
 da = "Krigen kunne ikke starte: siden kender ikke den krig, der blev bedt om."
 [tg_unreachable]
-en = "Playing together is not to be had just now. The rest of the game works as always."
-da = "At spille sammen er ikke til at få lige nu. Resten af spillet virker som altid."
+en = "Playing together does not work just now. The rest of the game works as always."
+da = "Man kan ikke spille sammen lige nu. Resten af spillet virker som altid."
 [tg_ref1]
 en = "The game could not say hello to the relay. Start the game again."
 da = "Spillet kunne ikke sige hej til serveren. Start spillet igen."
@@ -1009,14 +1015,14 @@ da = "For mange rum venter på en anden person herfra. Prøv igen senere."
 en = "Too many rooms were made from this place in an hour. Try again later."
 da = "For mange rum er lavet herfra i den time. Prøv igen senere."
 [tg_ref10]
-en = "Playing together is not to be had just now. Try again later."
-da = "At spille sammen er ikke til at få lige nu. Prøv igen senere."
+en = "Playing together does not work just now. Try again later."
+da = "Man kan ikke spille sammen lige nu. Prøv igen senere."
 [tg_ref11]
 en = "The relay did not answer in time. Try again."
 da = "Serveren svarede ikke i tide. Prøv igen."
 [tg_ref12]
-en = "Playing together is not to be had from this game just now."
-da = "At spille sammen er ikke til at få fra dette spil lige nu."
+en = "Playing together does not work from this game just now."
+da = "Man kan ikke spille sammen fra dette spil lige nu."
 [tg_ref13]
 en = "That place cannot be come back to. The room may be over."
 da = "Den plads kan ikke tages tilbage. Rummet er måske slut."
@@ -1054,8 +1060,8 @@ da = "De to spil kom ud af takt. Start spillet igen."
 en = "Nothing came from the other end for too long, so the line is closed."
 da = "Der kom intet fra den anden ende i for lang tid, så forbindelsen er lukket."
 [tg_ref_other]
-en = "Playing together is not to be had just now."
-da = "At spille sammen er ikke til at få lige nu."
+en = "Playing together does not work just now."
+da = "Man kan ikke spille sammen lige nu."
 [tg_over1]
 en = "Nobody came back for five minutes. The war ends without a result."
 da = "Ingen kom tilbage i fem minutter. Krigen slutter uden resultat."
@@ -1154,7 +1160,7 @@ en = "Give up"
 da = "Giv op"
 [tw_give_up_ask]
 en = "Give up the war? Your side loses."
-da = "Give op krigen? Din side taber."
+da = "Vil du give op? Din side taber."
 [tw_offer_draw]
 en = "Offer a draw"
 da = "Tilbyd remis"

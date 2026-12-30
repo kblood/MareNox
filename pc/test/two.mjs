@@ -1,7 +1,7 @@
 // A war for two in the head program over the real line and a relay (docs/MULTIPLAYER.md, step 0.3.0): node pc/test/two.mjs [head program]
 //
 // Starts relay/server.js on 127.0.0.1 (closed at the end), and a TCP proxy in front of it, so that a test can cut one seat's line. Seat 0
-// makes the room with pc/built/head "make", seat 1 joins it with "join CODE"; both play a war of 300 steps at double speed by a script
+// makes the room with pc/built/head "make", seat 1 joins it with "join CODE"; both play a war of 600 steps at double speed by a script
 // (houses, units, the + key), and the sums that both print every tenth step must be equal. Then: a second war in which seat 1's line is cut
 // and comes back; and two refusals (a wrong fingerprint, a wrong code). Every process is ended by this script, and the scripts it wrote
 // are removed. Exit 0 only when every check holds. Nothing goes to the web server: the relay is local.
@@ -18,13 +18,15 @@ const { createRelay } = require('../../relay/server.js');
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
-const exe = process.argv[2] || path.join(ROOT, 'pc', 'built', 'head' + (process.platform === 'win32' ? '.exe' : ''));
-const STEPS = 300;
+const exe = process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(ROOT, 'pc', 'built', 'head' + (process.platform === 'win32' ? '.exe' : ''));
+const STEPS = 600;                         // 30 s at double speed: both sides have built and made their units by then
 
-const kids = [];
+const kids = [], runs = [];
 process.on('exit', () => { for (const k of kids) if (k.exitCode === null && k.signalCode === null) k.kill(); });
 
 let failures = 0;
+// a folder a program still uses (the test failed and it was not ended yet) cannot be removed on Windows: that must not hide the failure
+function drop(dir) { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* left for the system's own cleaning */ } }
 function check(name, ok, detail = '') {
   if (!ok) failures++;
   console.log((ok ? 'ok   ' : 'FAIL ') + name + (detail ? ': ' + detail : ''));
@@ -56,10 +58,18 @@ function proxyTo(port) {
 }
 
 // ---- the head program: its lines go to a list, the test waits for words in them ----
-function headRun(args, label) {
-  const child = spawn(exe, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+// each has a folder of its own for its settings: they run at the same time and one of them changes the language
+const homes = [];
+process.on('exit', () => { for (const d of homes) try { fs.rmSync(d, { recursive: true, force: true }); } catch { /* the program is just ending */ } });
+function headRun(args, label, lang = 'da') {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-home-'));
+  homes.push(home);
+  fs.copyFileSync(path.join(path.dirname(exe), 'MARENOX.DAT'), path.join(home, 'MARENOX.DAT'));
+  fs.writeFileSync(path.join(home, 'MARENOX.SAV'), `lang ${lang === 'da' ? 1 : 0}\nvol 0\nintro 1\n`);
+  const child = spawn(exe, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NOX_DATA: home } });
   kids.push(child);
   const run = { label, child, out: '', lines: [], exit: null };
+  runs.push(run);
   const take = (d) => {
     run.out += d;
     const parts = run.out.split(/\r?\n/);
@@ -92,7 +102,7 @@ function waitFor(run, pattern, ms = 90000) {
 }
 
 function timeout(ms, what) {
-  return new Promise((_, reject) => setTimeout(() => reject(new Error(what + ' took longer than ' + ms + ' ms')), ms));
+  return new Promise((_, reject) => { setTimeout(() => reject(new Error(what + ' took longer than ' + ms + ' ms')), ms).unref(); });
 }
 
 // the sums of a program's output: step -> sum hex (every tenth step), and the last T line
@@ -107,6 +117,8 @@ function sums(run) {
 
 // ---- the scripts: the same primitives as pc/test/play.py (panel cells, tiles); the panel's cells are 40 dots apart, 42 a row ----
 const PANEL = (i) => [260 + 40 * (i % 2), 136 + 42 * Math.floor(i / 2)];
+// Each side builds two houses and makes two units. The script waits for what it needs (the house stands, the sand is there), never for a
+// number of pictures that a slow machine may not have had; the war's end is a time both reach.
 function quorumScript(steps) {
   const [mx, my] = PANEL(1);             // Quorum's mast (kind 1) is the second cell
   const [hx, hy] = PANEL(3);             // its hive (kind 3) the fourth
@@ -115,20 +127,21 @@ function quorumScript(steps) {
     'wait 10',
     'key +',                              // double speed: the most a war for two runs
     'wait 3',
+    `limit ${Math.round(steps / 10) - 8}`,   // a click that missed must not hold the test up: the counts at the end tell it
     `click ${hx} ${hy}`,
     'wait 3',
     'tile 9 4',                           // the hive on the ground
-    'wait 150',
+    'until own 1 3',
     `click ${mx} ${my}`,
     'wait 3',
     'tile 6 6',                           // a mast: a house
-    'wait 150',
+    'until own 1 1',
     'tile 9 4',                           // the hive: its motes (its first cell)
     'wait 3',
     'click 260 136',
-    'wait 60',
+    'until made 1 0',
     'click 260 136',
-    'wait 60',
+    'until made 2 0',
     'key ESC',
     'wait 3',
     `until time ${Math.round(steps / 10)}`,
@@ -144,20 +157,21 @@ function mandateScript(steps) {
     'wait 10',
     'key +',                              // the same double speed as seat 0 (seat 0 orders it; this one only shows it)
     'wait 3',
+    `limit ${Math.round(steps / 10) - 8}`,
     `click ${bx} ${by}`,
     'wait 3',
-    'tile 22 25',                         // the barracks first: it takes longer than the rest to stand
-    'wait 20',
+    'tile 22 25',                         // the barracks
+    'until own 1 11',
     `click ${px} ${py}`,
     'wait 3',
     'tile 24 24',                         // panels
-    'wait 500',                           // 10 s: the barracks stands
+    'until own 1 9',
     'tile 22 25',                         // the barracks: its units
     'wait 3',
     'click 260 136',
-    'wait 60',
+    'until made 1 7',
     'click 260 136',
-    'wait 60',
+    'until made 2 7',
     'key ESC',
     'wait 3',
     `until time ${Math.round(steps / 10)}`,
@@ -293,6 +307,7 @@ async function duel(relayPort, steps, cutAt, pages = false) {
       Promise.race([a.done, timeout(120000, 'seat 0 ends')]),
       Promise.race([b.done, timeout(120000, 'seat 1 ends')]),
     ]);
+    for (const x of [a, b]) if (x.exit !== 0) console.log(`   ${x.label} ended with ${x.exit}, its last lines: ${x.lines.slice(-6).join(' | ')}`);
     const sa = sums(a), sb = sums(b);
     let same = 0, diff = 0;
     for (const [k, v] of sa) {
@@ -306,7 +321,105 @@ async function duel(relayPort, steps, cutAt, pages = false) {
     return { ok: true, ea, eb, same, diff, sa, sb, ha, hb, lostB, backB, cutAt: cut, lines: [a.lines, b.lines] };
   } finally {
     await proxy.close();
-    fs.rmSync(dir, { recursive: true, force: true });
+    drop(dir);
+  }
+}
+
+// side by side against the computer, by the pages: the host picks the kind, the guest pastes the room's link with Ctrl+V. Both are on the
+// host's side (Quorum), whatever the relay draws: each of them uses a house of Quorum's. The guest has chosen a unit: the host sees its frame.
+function sharedHost(steps) {
+  return [
+    ...pageHost().split('\n').filter((l) => l && !/^(shot|click 100 118)/.test(l)).flatMap((l) => (l === 'click 100 73' ? ['click 100 82', 'wait 3', l] : [l])),
+    `shot ${SHOTS}/room-host-shared.png`,
+    'click 100 127',                       // Start the war: one row lower than in a duel (the computer's level)
+    ...quorumScript(steps).split('\n').filter((l) => l && l !== 'show' && l !== 'quit' && !/^until time/.test(l)),
+    `limit ${Math.round(steps / 10) - 2}`, 'until room chosen', 'wait 3',         // the guest has chosen a unit: its frame is on our map too
+    `shot ${SHOTS}/shared-host-partner.png`,
+    `until time ${Math.round(steps / 10)}`, 'show', 'quit',
+  ].join('\n') + '\n';
+}
+function sharedGuest(code, steps) {
+  const page = pageGuest('').split('\n').filter((l) => l && !/^shot/.test(l));
+  const at = page.indexOf('key ENTER');
+  page.splice(at, 0, `clip https://example.org/play/#room=${code.toLowerCase()}`, 'hold CTRL', 'key V', 'free CTRL', 'wait 3', `shot ${SHOTS}/join-pasted.png`);
+  return [
+    ...page,
+    'until war', 'wait 10',
+    `limit ${Math.round(steps / 10) - 5}`,
+    'until own 1 1',                       // the partner's mast stands: we build beside it
+    'until sand 80', `click ${PANEL(1)[0]} ${PANEL(1)[1]}`, 'wait 3', 'tile 4 6', 'until own 2 1',   // a house by the guest on the same side
+    'key ESC', 'wait 3',
+    ...Array(4).fill(['own unit 0', 'wait 40']).flat(),   // it walks: a click may miss it, and a miss leaves the choice as it was
+    `shot ${SHOTS}/shared-guest-chosen.png`,
+    `until time ${Math.round(steps / 10)}`, 'show', 'quit',
+  ].join('\n') + '\n';
+}
+async function shared(port) {
+  const url = `ws://127.0.0.1:${port}/relay`;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-two-'));
+  try {
+    const s0 = path.join(dir, 'seat0.txt'), s1 = path.join(dir, 'seat1.txt');
+    fs.writeFileSync(s0, sharedHost(STEPS));
+    const a = headRun(['--relay', url, s0], 'shared host');
+    const code = await Promise.race([waitFor(a, /^CODE ([A-Za-z2-9]{6})$/), timeout(20000, 'the shared room')]);
+    if (!code) { check('shared: the room', false, 'no code: ' + a.lines.slice(-4).join(' | ')); return; }
+    fs.writeFileSync(s1, sharedGuest(code[1], STEPS));
+    const b = headRun(['--relay', url, s1], 'shared guest');
+    // a program that fails ends the other one too: nothing waits for a partner that is gone
+    for (const [x, y] of [[a, b], [b, a]]) x.done.then((code) => { if (code !== 0 && y.exit === null) y.child.kill(); });
+    const [ea, eb] = await Promise.all([a, b].map((x) => Promise.race([x.done, timeout(120000, x.label + ' ends')])));
+    const show = (x) => x.lines.filter((l) => /^(SHOW|ORDERS) /.test(l)).join(', ');
+    for (const x of [a, b]) if (x.exit !== 0) console.log(`   ${x.label} ended with ${x.exit}, its last lines: ${x.lines.slice(-6).join(' | ')}`);
+    const sa = sums(a), sb = sums(b);
+    let same = 0, diff = 0;
+    for (const [k, v] of sa) if (sb.has(k)) { if (sb.get(k) === v) same++; else diff++; }
+    check('shared: the host is told which unit the guest has chosen', a.lines.some((l) => /^PARTNER [1-9]/.test(l)), a.lines.filter((l) => /^PARTNER/.test(l)).join(', '));
+    check('shared: both play the host\'s side by the pages, the sums are equal', ea === 0 && eb === 0 && same > 0 && diff === 0 && b.lines.some((l) => /^SHOW houses 4 /.test(l)),
+      `${same} compared, ${diff} different; host ${show(a)}; guest ${show(b)}`);
+  } finally {
+    drop(dir);
+  }
+}
+
+// the draw turns the corners round: the host (Quorum) begins in the second slot, the guest (Mandate) in the first; each of them has its own
+// side's main building on its window when the war begins
+async function turned() {
+  const relay = createRelay({ origins: [], rand: () => ({ seed: 1234, draw: 0x80000005 }) });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-two-'));
+  try {
+    const url = `ws://127.0.0.1:${await relay.listen(0)}/relay`;
+    const s0 = path.join(dir, 'seat0.txt'), s1 = path.join(dir, 'seat1.txt');
+    const end = (kind) => ['until war', 'wait 10', `check view own ${kind}`, 'until time 15', 'show', 'quit'].join('\n') + '\n';
+    const noShots = (t) => t.split('\n').filter((l) => !/^shot/.test(l)).join('\n');
+    fs.writeFileSync(s0, noShots(pageHost()) + end(0));
+    const a = headRun(['--relay', url, s0], 'turned host');
+    const code = await Promise.race([waitFor(a, /^CODE ([A-Za-z2-9]{6})$/), timeout(20000, 'the turned room')]);
+    fs.writeFileSync(s1, noShots(pageGuest(code[1])) + end(8));
+    const b = headRun(['--relay', url, s1], 'turned guest');
+    for (const [x, y] of [[a, b], [b, a]]) x.done.then((c) => { if (c !== 0 && y.exit === null) y.child.kill(); });
+    await Promise.all([a, b].map((x) => Promise.race([x.done, timeout(60000, x.label + ' ends')])));
+    const sa = sums(a), sb = sums(b);
+    const same = [...sa].filter(([k, v]) => sb.get(k) === v).length, diff = [...sa].filter(([k, v]) => sb.has(k) && sb.get(k) !== v).length;
+    check('turned: with the corners turned round each has its own side', a.exit === 0 && b.exit === 0 && same > 5 && diff === 0,
+      `exits ${a.exit} and ${b.exit}, ${same} sums equal, ${diff} different; ${a.lines.slice(-1)} | ${b.lines.slice(-1)}`);
+  } finally {
+    await relay.close();
+    drop(dir);
+  }
+}
+
+// no relay there: the page says so in the player's language, with Back (pictures for the eye)
+async function unreachable(lang) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-two-'));
+  try {
+    const s = path.join(dir, 'over.txt');
+    fs.writeFileSync(s, ['wait 5', 'click 100 177', 'wait 3', 'click 100 54', 'until room over', 'wait 10',
+      `shot ${SHOTS}/room-over-${lang}.png`, 'quit'].join('\n') + '\n');
+    const r = headRun(['--relay', 'ws://127.0.0.1:9/relay', s], 'no relay', lang);
+    await Promise.race([r.done, timeout(120000, 'the program without a relay')]);
+    check(`no relay (${lang}): the page says so`, r.exit === 0, r.exit === 0 ? '' : r.lines.slice(-4).join(' | '));
+  } finally {
+    drop(dir);
   }
 }
 
@@ -315,18 +428,20 @@ async function main() {
     console.log('no head program at ' + exe + ': run python pc/build.py head first');
     return 2;
   }
-  const relay = createRelay({ origins: [] });
+  const relay = createRelay({ origins: [], limits: { OPEN_ROOMS_PER_ADDRESS: 20 }, rand: () => ({ seed: 1234, draw: 5 }) });
   const port = await relay.listen(0);
   try {
     // 1. the duel: both build, both make units, double speed, 300 steps; the sums agree every tenth step
-    const pd = await duel(port, STEPS, 0, true);
+    //    (the wars are played at the same time, each in its own room of the one relay)
+    if (process.argv.includes('--shared-only')) { await shared(port); return failures ? 1 : 0; }
+    const [pd, d, c] = await Promise.all([duel(port, STEPS, 0, true), duel(port, STEPS, 0), duel(port, STEPS, 100),
+      shared(port), turned(), unreachable('da'), unreachable('en')]);
     if (!pd.ok) check('pages: the room by the pages and a war', false, pd.why);
     else {
       const copied = pd.lines[0].some((l) => /^COPIED [A-Z2-9]{6}$/.test(l));
       check('pages: the room by the pages and a war', pd.ea === 0 && pd.eb === 0 && pd.same > 0 && pd.diff === 0 && copied,
         `${pd.same} sums compared, ${pd.diff} different, exits ${pd.ea} and ${pd.eb}, code copied ${copied}`);
     }
-    const d = await duel(port, STEPS, 0);
     if (!d.ok) check('duel', false, d.why);
     else {
       const last = (m) => Math.max(...m.keys());
@@ -341,7 +456,6 @@ async function main() {
         `${last(d.sa)} and ${last(d.sb)}`);
     }
     // 2. a line cut in the middle and back: seat 1 is cut after 100 steps, comes back, and the sums still agree
-    const c = await duel(port, STEPS, 100);
     if (!c.ok) check('cut: a war with a line cut', false, c.why);
     else {
       check('cut: seat 1 saw its line lost and back', c.lostB && c.backB, `lost ${c.lostB}, back ${c.backB}`);
@@ -361,10 +475,11 @@ async function main() {
       await Promise.race([w.done, timeout(30000, 'the wrong-code program')]);
       check('refused: a wrong code is refused with number 4', !!hit && w.exit === 0, hit ? hit[0] : 'no refusal line');
     } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
+      drop(dir);
     }
   } catch (e) {
     check('two', false, e.message);
+    for (const r of runs) if (r.exit === null) console.log(`   ${r.label} still runs, its last lines: ${r.lines.slice(-6).join(' | ')}`);
   } finally {
     await relay.close();
   }

@@ -2,6 +2,7 @@
 """Builds the PC version.
   python pc/build.py head            pc/built/head(.exe): the whole game without a window; plays a script (pc/head.c). It has the
                                      war for two (pc/meet.c, the line of this system: make and join, pc/head.c) with PC_MEET
+  python pc/build.py alone           pc/built/head-alone(.exe): the same without the war for two, as DOS has it (dos/run.py compares pictures)
   python pc/build.py test NAME       pc/built/test-NAME(.exe): pc/test/NAME.c with base.c, head.c, the core and the files its first line names:
                                      /* with: view.c quiet */     quiet: pc/test/quiet.c, a sound that makes none
   python pc/build.py sdl             pc/built/marenox(.exe): the program with a window (pc/sdl.c, SDL2), for this machine.
@@ -322,6 +323,8 @@ def main(argv):
         rules_header()
         build("head", CORE + NET + GAME + WIRE_BASE + [WIRE_LINE, HERE / "meet.c", HERE / "head.c"], flags=["-DPC_MEET"] + WIRE_FLAGS,
               links=WIRE_LINKS)
+    elif argv == ["alone"]:
+        build("head-alone", CORE + NET + GAME + [HERE / "head.c"])
     elif argv[:1] == ["test"] and len(argv) == 2:
         src = HERE / "test" / f"{argv[1]}.c"
         m = re.match(r"/\* with: (.*?) \*/", src.read_text(encoding="utf-8"))

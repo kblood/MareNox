@@ -97,7 +97,7 @@ function hostScript() {
     'wait 5',
     `shot ${SHOTS}/screen-host-menu.png`,
     'key ENTER',                          // the first row: Pause
-    'wait 40',
+    'wait 150',                           // three seconds: a war that went on would have given three sums
     'key ESC',                            // paused: the first row is Go on
     'wait 5',
     'key ENTER',
@@ -134,7 +134,7 @@ function guestScript() {
     'free ALT',
     'wait 20',
     `shot ${SHOTS}/screen-guest-look.png`,
-    'wait 400',
+    'wait 550',
     `shot ${SHOTS}/screen-guest-end.png`,
     'key ENTER',
     'wait 5',
@@ -182,7 +182,8 @@ function waitHostScript() {
     'until waitbox',                       // the box after ten seconds of standing still
     `shot ${SHOTS}/screen-host-choices.png`,
     'key ENTER',                           // Go on waiting (the first row)
-    'wait 200',
+    'until room here',                     // the guest's line is back
+    'wait 60',
     `shot ${SHOTS}/screen-host-back.png`,
     'quit',
   ].join('\n') + '\n';
@@ -190,7 +191,7 @@ function waitHostScript() {
 function waitGuestScript() {
   return [
     'until war',
-    'wait 600',
+    'wait 1100',                           // 22 s: longer than the cut and the host's last look
     'key ENTER',
     'wait 5',
     'quit',
@@ -279,10 +280,10 @@ async function main() {
     // point 3: the menu's pause reached the other seat (it prints the other's pause), and the resume after it
     check('point 3: the menu\'s pause reached the other seat', has(b, /^OTHER paused$/), 'guest lines with OTHER');
     check('point 3: going on after the pause reached the other seat', has(b, /^OTHER resumed$/));
-    // the pause holds the war: no sum is printed between the other's pause and its going on (the engine prints none while paused)
+    // the pause holds the war: no sum is printed between the other's pause and its going on (the engine prints none while paused; the step of the pause itself may be a tenth one)
     const pi = b.lines.findIndex((l) => l === 'OTHER paused'), ri = b.lines.findIndex((l) => l === 'OTHER resumed');
     const held = pi >= 0 && ri > pi ? b.lines.slice(pi, ri).filter((l) => /^T \d+ /.test(l)).length : -1;
-    check('point 3: the war stood still while paused', pi >= 0 && ri > pi && held === 0, `sums between pause and go on: ${held}`);
+    check('point 3: the war stood still while paused', pi >= 0 && ri > pi && held >= 0 && held <= 1, `sums between pause and go on: ${held}`);
     // point 4 (gave up): the other seat's end is "you win", the giver's is "you gave up"
     check('point 3: give up (asked, Yes) reached the other seat', has(b, /^OTHER gave up$/));
     check('point 4: the giver\'s end is "I gave up"', has(a, /^RESULT i_gave_up$/));

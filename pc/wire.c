@@ -73,6 +73,7 @@ static void wait_wake(int which, wire_u32 ms) {
 #ifdef _WIN32
     HANDLE ev = which ? ev_in : ev_out;
     if (ev) WaitForSingleObject(ev, ms);
+    else Sleep(ms);                 /* no line has been opened yet: nothing wakes it, and a wait is still a wait */
 #else
     struct timespec until;
     int *flag = which ? &wake_in : &wake_out;

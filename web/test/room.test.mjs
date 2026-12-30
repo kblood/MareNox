@@ -519,7 +519,7 @@ test('the words of the page are plain: no name asked for, and the privacy line i
   assert.match(TEXT['room.privacy'].en, /orders only|only the orders/);
   assert.match(TEXT['room.privacy'].en, /No names are asked for/);
   assert.match(TEXT['room.privacy'].da, /Der spørges ikke om navne/);
-  assert.match(TEXT['room.unreachable'].en, /Playing together is not to be had just now/);
+  assert.match(TEXT['room.unreachable'].en, /Playing together does not work just now/);
   assert.match(TEXT['room.refused.2'].en, /Load the page again; the two of you have different versions/);
   assert.match(TEXT['room.code_bad'].en, /no I, O, 0 or 1/);
   assert.equal(TEXT['room.guest_note'].en, 'The host chooses the map and the sides.');

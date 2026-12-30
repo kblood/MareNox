@@ -53,6 +53,7 @@ static int start_asked;                 /* the page's Start was pressed: seat 0 
 static int back;                        /* the lost line: the next hello comes back with the room's code and secret */
 static int catching;                    /* after coming back: steps run as fast as the bundles allow, a slice a picture */
 static int hold;                        /* the page is up: no step runs here (the war's own loop runs them once it has begun) */
+static int stood;                       /* the step that is due has had to wait for the other's bundle */
 static net_u32 t0;                      /* step k is due at t0 + k * step ms (rebased when the speed changes) */
 static net_u32 try_at, retry_at, lost_at;
 static int lost_set, tries, fails;
@@ -313,11 +314,21 @@ static void run_steps(void (*each)(void), net_u32 now) {
     while (budget-- > 0 && (catching || net_steps(mn) < due)) {
         r = net_step(mn, now);
         if (r == NET_RAN) {
+            /* after a wait the war goes on from there and does not hurry to where it would have been: the two machines' clocks fall into
+             * step with each other, and the lead need only cover the line (docs/MULTIPLAYER.md, "The lead"; web/together.mjs pump) */
+            if (stood) {
+                stood = 0;
+                if (!catching) {
+                    t0 = now - (net_steps(mn) - 1) * sm;
+                    due = net_steps(mn);
+                }
+            }
             if (each) each();
             if (state != MEET_WAR) break;
             continue;
         }
         if (r == NET_WAITING) {
+            stood = 1;
             if (catching) {
                 catching = 0;
                 rebase();
@@ -553,11 +564,11 @@ int meet_open(struct net *n, const struct net_war *war) {
     }
     start.front = NET_NOBODY;
     start.sums = 10;
-    start.bits = 0;                     /* no swap of the places: seat 0 keeps slot 0 */
+    start.bits = automatic || trace_test ? 0 : 1;   /* the draw decides who begins where, as on the page; a test's script knows its places */
     state = MEET_ROOM;
     phase = PH_IDLE;
     seated = ready_sent = begun = back = catching = lost_set = tries = fails = 0;
-    start_asked = hold = 0;
+    start_asked = hold = stood = 0;
     here[0] = here[1] = ready_of[0] = ready_of[1] = resend = my_ready = 0;
     code_txt[0] = 0;
     why_w = note_w = -1;

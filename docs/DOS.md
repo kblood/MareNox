@@ -68,7 +68,7 @@ The rules core (C89, `core/`) runs as a 32-bit DOS program and draws. Lane: `dos
   `dos/built/MARENOX.EXE`, `MARENOX.DAT`, `marenox-dos.zip`, and `MARENOX.MAP` (the Watcom map: the segments, see Memory).
 - Timing in CI: the picture script took about 15 minutes in DOSBox-X (run 52228284581; `cycles=max`, the pictures do not depend on it).
 - `python dos/run.py game`: plays `dos/picture.txt` (`MARENOX.EXE -mute -script SCRIPT.TXT`) in DOSBox-X and compares `P1.PNG` .. `P5.PNG`
-  with the pictures of `pc/built/head` (the host's headless build of the whole game, `NOX_REF` to choose another) played with the same script
+  with the pictures of `pc/built/head-alone` (the host's headless build of the whole game, `NOX_REF` to choose another) played with the same script
   in its own folder: width, height, palette and dots must be equal. Both runs start from the same save file (`lang 0`, `intro 1`, English).
   The script: the title menu; a free war, Quorum against the Mandate, Start; the war menu given up (the defeat summary); Go on, Back to
   the title; campaign, the sides; mission 1 (its briefing). Then `MARENOX.EXE -bench 20` prints the time of a picture (20 pictures: the

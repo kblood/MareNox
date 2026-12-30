@@ -2,6 +2,11 @@
  *   <program> make URL <script>          a war for two over the relay at URL (ws:// to 127.0.0.1 only, for tests; wss:// else): this
  *   <program> join URL CODE <script>     program makes the room or joins it, both are sides of a duel; no title, no menu. The clock is the
  *                                        real one then (a picture is 20 ms, as a war over the wire needs). Only built with PC_MEET.
+ *   until own N KIND | until made N KIND   ours only: N finished houses of the kind, N units of the kind
+ *   limit S                              from game second S on no until waits any more, but for until time
+ *   clip TEXT                            the clipboard has this text (Ctrl+V on the join page puts the code in)
+ *   until room seated | here | both | over | chosen   a war for two: we have the code, the other is in, both are ready, it is
+ *                                        over, the partner on our side has chosen units
  *   until war                            waits until the war is on (the room has begun it)
  *   show                                 prints the houses (finished) and units of our slot, and our sand: "SHOW houses N units M sand S"
  *   wait N            N pictures (20 ms each)
@@ -134,6 +139,8 @@ static int key_of(const char *s)
 }
 
 /* the Together page's copy: the code goes to the clipboard of the program (sdl.c); here the test reads it from the line COPIED */
+static char clip[120];                    /* what the script's clip command put there, for Ctrl+V */
+int plat_paste(char *to, int size) { strncpy(to, clip, (size_t)size - 1), to[size - 1] = 0; return to[0] != 0; }
 void plat_copy(const char *utf8) { printf("COPIED %s\n", utf8); fflush(stdout); }
 
 #ifdef PC_MEET
@@ -320,6 +327,16 @@ static int holds(const char *c)
         for (b = 0; b < NOX_BLDS; b++) if (b_kind[b] == k && !b_left[b]) cnt++;     /* both sides, as the core's mission counts */
         return cnt >= n;
     }
+    if (sscanf(c, "own %d %d", &n, &k) == 2) {                  /* ours only: n finished houses of kind k */
+        lo = (int)me * NOX_BPS;
+        for (b = lo; b < lo + NOX_BPS; b++) if (b_kind[b] == k && !b_left[b]) cnt++;
+        return cnt >= n;
+    }
+    if (sscanf(c, "made %d %d", &n, &k) == 2) {                 /* ours only: n units of kind k */
+        lo = (int)me * NOX_UPS;
+        for (u = lo; u < lo + NOX_UPS; u++) if (u_kind[u] == k) cnt++;
+        return cnt >= n;
+    }
     if (sscanf(c, "units %d %d", &n, &k) == 2) {
         for (u = 0; u < NOX_UNITS; u++) if (u_kind[u] == k) cnt++;
         return cnt >= n;
@@ -348,6 +365,8 @@ static int holds(const char *c)
     if (!strcmp(c, "room seated")) return meet_seated();      /* the seat has the room's code (meet.c) */
     if (!strcmp(c, "room here")) return meet_here(1);         /* the other seat is in the room */
     if (!strcmp(c, "room both")) return meet_both_ready();    /* both seats are ready: the host may start */
+    if (!strcmp(c, "room chosen")) return game_in_war() && game_partner_chosen() > 0;   /* the partner on our side has chosen units */
+    if (!strcmp(c, "room over")) return meet_state() == MEET_OVER;   /* the relay could not be reached, refused or closed the room */
 #endif
     if (!strcmp(c, "over")) return nox_winner() != NOX_NONE;
     if (!strcmp(c, "won")) {                /* a lost war ends the script at once: it cannot be won then */
@@ -365,9 +384,12 @@ static int holds(const char *c)
 
 /* 1 when an until may go on: its condition holds, or the war is over (then only won and over look at the war; a finished war has no
  * more of the plan to wait for) */
+static int limit_s;                       /* limit S: from this game second on no until waits (a war for two: the sand or the house may never come) */
 static int passes(const char *c)
 {
+    if (!strcmp(c, "war") || !strcmp(c, "waitbox") || (!strncmp(c, "room ", 5) && strcmp(c, "room chosen"))) return holds(c);   /* before a war the core has a winner (0) */
     if (nox_winner() != NOX_NONE && strcmp(c, "won") && strcmp(c, "over")) return 1;
+    if (limit_s && nox_ticks() >= 10 * limit_s && strncmp(c, "time ", 5)) return 1;
     return holds(c);
 }
 
@@ -391,7 +413,22 @@ void plat_frame(void)
     int i, n, k, t, moved;
     ms += 20;
 #ifdef PC_MEET
-    if (real_clock) wire_wait(20);      /* a picture is 20 ms of the real clock; a message from the line ends the wait early */
+    if (real_clock) {                   /* a picture is 20 ms of the real clock, however many messages wake it; a program that never
+                                           opened the line has nothing that wakes it, and sleeps */
+        static u32 next_at;
+        u32 now = meet_clock();
+        if (!next_at || now - next_at < 0x80000000u) {
+            next_at = now + 20;         /* the script's next word; a machine that is late does not hurry */
+        } else {
+            wire_wait(next_at - now);   /* a message from the line is read at once: the game's picture, not the script's */
+            now = meet_clock();
+            if (next_at - now < 0x80000000u && next_at != now) {
+                in.left_hit = in.right_hit = in.left_up = in.n_hit = 0, in.wheel = 0;
+                return;
+            }
+            next_at += 20;
+        }
+    }
 #endif
     snd_mix(s, RATE / 50);
     if (wav_left) {
@@ -533,6 +570,11 @@ void plat_frame(void)
                 }
             continue;
         }
+        if (!strcmp(w[0], "limit") && n > 1) { limit_s = atoi(w[1]); continue; }
+        if (!strcmp(w[0], "clip")) {            /* clip TEXT: the clipboard has this text (Ctrl+V on the join page) */
+            strncpy(clip, line + 5, sizeof clip - 1), clip[strcspn(clip, "\r\n")] = 0;
+            continue;
+        }
         if (!strcmp(w[0], "key") && n > 1) { press(let_key = key_of(w[1])); return; }
         if (!strcmp(w[0], "hold") && n > 1) { press(key_of(w[1])); return; }
         if (!strcmp(w[0], "free") && n > 1) { in.held[key_of(w[1]) & 127] = 0; return; }
@@ -578,6 +620,9 @@ void plat_frame(void)
             printf("SHOW houses %d units %d sand %d\n", houses, units, (int)g_sand[me]);
             game_counts(&n_orders, &n_shots, &n_deaths);
             printf("ORDERS %ld shots %ld deaths %ld\n", n_orders, n_shots, n_deaths);
+#ifdef PC_MEET
+            printf("PARTNER %d\n", real_clock ? game_partner_chosen() : 0);     /* the units the partner on our side has chosen */
+#endif
             fflush(stdout);
             continue;
         }

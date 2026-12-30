@@ -1251,6 +1251,28 @@ static int mode_film(void) {
     return ok;
 }
 
+/* the draw: seats with slots of their own are turned round by bit 31, a shared side and a seat with nobody never are */
+static int mode_draw(void) {
+    static const nox_u8 slots[3][2] = {{0, 1}, {0, 0}, {0, NET_NOBODY}};
+    int ok = 1, k, hi, bit, turned, good;
+    for (k = 0; k < 3; k++) for (hi = 0; hi < 2; hi++) for (bit = 0; bit < 2; bit++) {
+        struct net_start s;
+        memset(&s, 0, sizeof s);
+        s.side[0] = 2, s.side[1] = 1;
+        s.slot[0] = slots[k][0], s.slot[1] = slots[k][1];
+        s.front = NET_NOBODY, s.bits = (nox_u8)bit;
+        s.draw = (hi ? 0x80000000UL : 0UL) | 5UL;
+        net_start_draw(&s);
+        turned = k == 0 && hi && bit;
+        good = s.side[0] == (turned ? 1 : 2) && s.side[1] == (turned ? 2 : 1) && s.slot[0] == slots[k][turned ? 1 : 0]
+            && s.slot[1] == slots[k][turned ? 0 : 1] && !s.bits && s.front == 17 + (s.draw >> 1) % 24;
+        if (!good) printf("draw: slots %d %d, bit 31 %d, asked %d: sides %d %d slots %d %d row %d\n", slots[k][0], slots[k][1], hi, bit,
+                          s.side[0], s.side[1], s.slot[0], s.slot[1], s.front), ok = 0;
+    }
+    printf("draw: %s\n", ok ? "PASS" : "FAIL");
+    return ok;
+}
+
 #include "rules.inc"
 #include "modes.inc"
 #include "resume.inc"
@@ -1272,6 +1294,7 @@ int main(int argc, char **argv) {
     else if (strcmp(mode, "wrong") == 0) ok = mode_wrong();
     else if (strcmp(mode, "filmclose") == 0) ok = mode_filmclose();
     else if (strcmp(mode, "journal") == 0) ok = mode_journal(count ? count : 200000);
+    else if (strcmp(mode, "draw") == 0) ok = mode_draw();
     else if (strcmp(mode, "size") == 0) printf("sizeof(struct net) = %lu\n", (unsigned long)sizeof(struct net));
     else { fprintf(stderr, "sim: unknown mode %s\n", mode); return 3; }
     return ok ? 0 : 1;

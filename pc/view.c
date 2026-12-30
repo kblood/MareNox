@@ -752,6 +752,11 @@ void view_looks(int n, const u8 *x, const u8 *y, u8 colour)
     for (g = 0; g < n; g++) r[g] = 1;
     frames_draw(n, x, y, r, colour);
 }
+/* a unit the partner on our side has chosen: a thin frame of one tile round it, where it was drawn (our own choice has the white corners) */
+void view_partner(int u, u8 colour)
+{
+    if (ud_on[u]) outline(ud_x[u], ud_y[u], TILE, TILE, colour);
+}
 /* the tile under a dot of the screen, when it is in the map window and inside the wall ring (1 to 30): 1, and its tile in tx, ty */
 int view_tile(int sx, int sy, int *tx, int *ty)
 {

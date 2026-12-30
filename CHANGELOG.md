@@ -23,13 +23,14 @@ Two people can play one war in the browser, and the free war's corners are faire
 - **The report.** When the two wars stop being the same, the page offers to save the war so far as a report
   (NOXREP01.REP), to be played again.
 - **The relay** is to run on the web server beside the game. Until it is up, the page says that playing together is
-  not to be had just now, and the rest of the game works as before.
+  not possible just now, and the rest of the game works as before.
 
 ### Together on Windows and Linux (not yet on the web server)
 - **The same rooms.** The Windows and Linux program has the Together row in its title menu: make a room and send the code,
   or join with a code. A room can be joined from the browser page and from the program, and the other way round.
 - **Windows** uses the system's own secure line (Windows 8 and later). Nothing to install.
 - **Linux** needs OpenSSL 3 or 1.1 on the system for playing together. Without it the game plays alone and says why.
+- **Ctrl+V** puts a copied code, or the code of a copied link, on the join page.
 - The same wars, the same steps and the same sums on both systems; a war that stops being the same says so.
 
 ### The free war's corners

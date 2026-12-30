@@ -151,12 +151,13 @@ nox_u8 net_start_read(const nox_u8 *p, nox_u16 n, struct net_start *s) {
 
 /* The draw becomes the places: the first row of the night, and the sides and slots turned round by a draw. The corners first: the
  * rows 17 to 40 (the north-west base is reached first), or the other 20 (41 to 43 and 0 to 16: the south-east base first). Then one
- * row of those. The bit 31 of the draw turns the places round when bit 0 of bits asks for it. */
+ * row of those. The bit 31 of the draw turns the places round when bit 0 of bits asks for it, and only when the two seats have slots
+ * of their own: on a shared side (or alone) the second side is the computer's, and turning would give the players the wrong one. */
 void net_start_draw(struct net_start *s) {
     net_u32 d = s->draw;
     nox_u8 t;
     if (s->bits & 1) {
-        if (d & 0x80000000UL) {
+        if ((d & 0x80000000UL) && s->slot[0] != s->slot[1] && s->slot[1] != NET_NOBODY) {
             t = s->side[0]; s->side[0] = s->side[1]; s->side[1] = t;
             t = s->slot[0]; s->slot[0] = s->slot[1]; s->slot[1] = t;
         }

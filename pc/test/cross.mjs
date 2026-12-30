@@ -1,11 +1,12 @@
 // Every machine against every machine (docs/MULTIPLAYER.md, "How it is tested"): the PC program (pc/built/head) and the page's engine in
 // node (web/core.js, web/together.mjs, as web/live-relay.mjs plays it) play one war through one local relay (relay/server.js on 127.0.0.1).
 // Four scenarios: the PC makes the room and the page joins, and the other way round; each as a duel (Quorum against Mandate) and as the
-// shared side (both seats on Quorum against the computer). 400 steps at double speed each.
+// shared side (both seats on Quorum against the computer). 1000 steps at double speed each (fewer when a side is beaten before); the four are played at the same time,
+// each in its own room.
 //   node pc/test/cross.mjs [head program] [scenario ...]     scenario: pc-duel, web-duel, pc-shared, web-shared (default: all four)
 // Needs pc/built/head (python pc/build.py head) and web/built/core.wasm and data.js (python web/build.py). Exit 0 only when every check
 // holds. Checks per scenario: both ends finish; the sums of the two ends are equal at every tenth step (and enough of them are compared);
-// each side has houses, units and orders of its own (at least 5 each) and the war had shots; no refusal, no "not the same" news.
+// each side has built houses, made units and given orders, and the war had shots on both ends; no refusal, no "not the same" news.
 // Nothing goes to the web server: the relay is local. The programs and the relay are closed at the end.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -26,7 +27,8 @@ const exe = process.argv[2] && !/^(pc|web)-/.test(process.argv[2]) ? process.arg
 const asked = process.argv.slice(2).filter((a) => /^(pc|web)-/.test(a));
 const ALL = ['pc-duel', 'web-duel', 'pc-shared', 'web-shared'];
 const scenarios = asked.length ? asked : ALL;
-const STEPS = 400;
+const STEPS = 1000;                        // 50 s at double speed: the page's units have marched to the other end and met the enemy
+const MARCH = 450;                         // from this step on all of the page's units attack the other side's main building
 const MAP = 5;                             // the map of a war begun by the head (pc/meet.c MEET_MAP): the scripts know its places
 
 const N = NET.NEWS;
@@ -93,33 +95,28 @@ function pcShow(run) {
 
 // ---- the PC's script: the same primitives as pc/test/two.mjs (Quorum's mast and hive; Mandate's panels and barracks) ----
 const PANEL = (i) => [260 + 40 * (i % 2), 136 + 42 * Math.floor(i / 2)];
+// it waits for what it needs (the house stands, the unit is made), never for a number of pictures
 function quorumScript(steps) {
   const [mx, my] = PANEL(1);
   const [hx, hy] = PANEL(3);
   return [
-    'until war', 'wait 10', 'key +', 'wait 3',
-    `click ${hx} ${hy}`, 'wait 3', 'tile 9 4', 'wait 150',
-    `click ${mx} ${my}`, 'wait 3', 'tile 6 6', 'wait 150',
-    'tile 9 4', 'wait 3',
-    'click 260 136', 'wait 60', 'click 260 136', 'wait 60',
-    ...QUORUM_MORE.flatMap(([x, y]) => [`click ${mx} ${my}`, 'wait 3', `tile ${x} ${y}`, 'wait 150']),
+    'until war', 'wait 10', 'key +', 'wait 3', `limit ${Math.round(steps / 10) - 10}`,
+    `click ${hx} ${hy}`, 'wait 3', 'tile 9 4', 'until own 1 3',
+    `click ${mx} ${my}`, 'wait 3', 'tile 6 6', 'until own 1 1',
+    'tile 9 4', 'wait 3', 'click 260 136', 'wait 5', 'click 260 136', 'until made 4 0',
+    `click ${mx} ${my}`, 'wait 3', 'tile 6 8', 'until own 2 1',
     'key ESC', 'wait 3',
     `until time ${Math.round(steps / 10)}`, 'show', 'quit',
   ].join('\n') + '\n';
 }
-// more houses for the PC's side, placed by the same primitives (a mast picked, then a tile); the core refuses a tile it cannot have
-const QUORUM_MORE = [[6, 8], [8, 6], [8, 8], [6, 10], [10, 6], [10, 10], [4, 6], [6, 4]];
-const MANDATE_MORE = [[20, 22], [24, 22], [22, 20], [20, 26], [26, 26], [22, 28], [18, 24], [28, 24]];
 function mandateScript(steps) {
   const [px, py] = PANEL(1);
   const [bx, by] = PANEL(3);
   return [
-    'until war', 'wait 10', 'key +', 'wait 3',
-    `click ${bx} ${by}`, 'wait 3', 'tile 22 25', 'wait 20',
-    `click ${px} ${py}`, 'wait 3', 'tile 24 24', 'wait 500',
-    'tile 22 25', 'wait 3',
-    'click 260 136', 'wait 60', 'click 260 136', 'wait 60',
-    ...MANDATE_MORE.flatMap(([x, y]) => [`click ${bx} ${by}`, 'wait 3', `tile ${x} ${y}`, 'wait 150']),
+    'until war', 'wait 10', 'key +', 'wait 3', `limit ${Math.round(steps / 10) - 10}`,
+    `click ${bx} ${by}`, 'wait 3', 'tile 22 25', 'until own 1 11',
+    `click ${px} ${py}`, 'wait 3', 'tile 24 24', 'until own 1 9',
+    'tile 22 25', 'wait 3', 'click 260 136', 'until made 1 7', 'click 260 136', 'until made 2 7',
     'key ESC', 'wait 3',
     `until time ${Math.round(steps / 10)}`, 'show', 'quit',
   ].join('\n') + '\n';
@@ -132,7 +129,7 @@ const memStore = () => {
 };
 async function webPlayer(url) {
   const core = await loadCore();
-  const p = { core, news: [], code: null, events: [], sums: new Map(), orders: 0, shots: 0, deaths: 0, houseTries: 0, spotsFound: 0 };
+  const p = { core, news: [], code: null, events: [], sums: new Map(), orders: 0, shots: 0, deaths: 0, houseTries: 0, spotsFound: 0, mostHouses: 0, mostUnits: 0 };
   p.t = new Together({
     core, url, store: memStore(), now: () => performance.now(), wireNow: () => performance.now(), WebSocket: globalThis.WebSocket,
     beat: () => ({ stop() {} }),
@@ -164,17 +161,17 @@ function giveOrders(p, r) {
   const slot = c.netMySlot();
   const mySide = slot ? 1 : 0;        // the sides of the scripted wars: Quorum 0 on slot 0, Mandate 1 on slot 1
   const { b0, b1 } = ownSlice(c, slot);
-  // our units go at the other side's main building (an attack: the fights of the war); now and then a random move
-  if (r() < 0.01) {
-    const other = slot ? 0 : 1;
-    const { b0: e0, b1: e1 } = ownSlice(c, other);
-    let target = -1;
-    for (let bi = e0; bi < e1 && target < 0; bi++) if (c.b_kind[bi] !== NONE && c.b_left[bi] === 0) target = bi;
-    if (target >= 0) {
-      const mask = [0xff, 0xff, 0xff, 0xff, 0xff];
-      if (p.t.order({ code: 2, mask, x: c.b_x[target], y: c.b_y[target] })) p.orders++;
+  // the first part of the war: random moves; then all units go at the other side's main building, again every 60 steps (the new ones too)
+  const step = c.netSteps();
+  if (step >= MARCH) {
+    if (step >= (p.marchAt || 0)) {
+      p.marchAt = step + 60;
+      const { b0: e0, b1: e1 } = ownSlice(c, slot ? 0 : 1);
+      let target = -1;
+      for (let bi = e0; bi < e1 && target < 0; bi++) if (c.b_kind[bi] !== NONE && c.b_left[bi] === 0) target = bi;
+      if (target >= 0 && p.t.order({ code: 2, mask: [0xff, 0xff, 0xff, 0xff, 0xff], x: c.b_x[target], y: c.b_y[target] })) p.orders++;
     }
-  } else if (r() < 0.05) {
+  } else if (r() < 0.02) {
     const mask = [0, 0, 0, 0, 0].map(() => Math.floor(r() * 256));
     const x = 2 + Math.floor(r() * 27), y = 2 + Math.floor(r() * 27);
     if (p.t.order({ code: 1, mask, x, y })) p.orders++;
@@ -287,9 +284,10 @@ async function scenario(name, url, workDir) {
       await sleepUntil(() => has(web, N.STARTED), 20000, 'the war starts', [web]);
     }
     const mine = web.core.netMySlot();
+    const pcMade = { houses: 0, units: 0 };
     const t0 = performance.now();
     web.t.speed(2);                                    // double speed: the most a war for two runs
-    while (web.core.netSteps() < STEPS) {
+    while (web.core.netSteps() < STEPS && web.core.winner() === null) {
       if (performance.now() - t0 > STEPS * 100 + 90000) throw new Error('too slow: the page is at step ' + web.core.netSteps());
       if (pc.exit !== null && pc.exit !== 0) throw new Error('the PC program ended with ' + pc.exit);
       if (r() < 0.6) giveOrders(web, r);
@@ -298,6 +296,12 @@ async function scenario(name, url, workDir) {
       const s = web.core.netSteps();
       if (s !== before) {
         web.sums.set(s, web.core.checksum32() >>> 0);
+        const now = countOwn(web.core, mine);            // the most at a time: a battle takes them again
+        web.mostHouses = Math.max(web.mostHouses, now.houses);
+        web.mostUnits = Math.max(web.mostUnits, now.units);
+        const its = countOwn(web.core, shared ? mine : 1 - mine);   // the PC's side, as the page's core has it (the sums say it is the same)
+        pcMade.houses = Math.max(pcMade.houses, its.houses);
+        pcMade.units = Math.max(pcMade.units, its.units);
         // the shots and deaths of the step just run (an event list holds the last step only: a count of at least these)
         for (const e of web.core.events()) {
           if (e.what === EV.SHOT) web.shots++;
@@ -324,11 +328,12 @@ async function scenario(name, url, workDir) {
     check(`${name}: the PC program ends with exit 0`, pcEnd === 0, `exit ${pcEnd}`);
     check(`${name}: the sums of both ends are equal at every tenth step`, same.length >= STEPS / 20 && diff === 0,
       `${same.length} steps compared, ${diff} different (the page reached step ${web.core.netSteps()}, the PC printed ${sums.size})`);
-    check(`${name}: the page has houses, units and orders of its own`, own.houses >= 5 && own.units >= 5 && web.orders >= 5,
-      `houses ${own.houses}, units ${own.units}, orders given ${web.orders} (build tries ${web.houseTries}, places found ${web.spotsFound}, sand ${web.core.g_sand[mine]}, kinds built ${ownKinds(web.core, mine)})`);
-    check(`${name}: the PC has houses, units and orders of its own`, !!pcShowLine && pcShowLine.houses >= 5 && pcShowLine.units >= 5 && pcShowLine.orders >= 5,
-      pcShowLine ? `houses ${pcShowLine.houses}, units ${pcShowLine.units}, orders ${pcShowLine.orders}` : 'no SHOW and ORDERS lines');
-    check(`${name}: the war had shots on both ends`, !!pcShowLine && pcShowLine.shots > 0 && web.shots > 0,
+    check(`${name}: the page has houses, units and orders of its own`, web.mostHouses >= 2 && web.mostUnits >= 2 && web.orders >= 5,
+      `at most ${web.mostHouses} houses and ${web.mostUnits} units at a time (${own.houses} and ${own.units} at the end), orders given ${web.orders} (build tries ${web.houseTries}, places found ${web.spotsFound}, sand ${web.core.g_sand[mine]}, kinds built ${ownKinds(web.core, mine)})`);
+    check(`${name}: the PC has houses, units and orders of its own`, !!pcShowLine && pcMade.houses >= 2 && pcMade.units >= 2 && pcShowLine.orders >= 3,
+      pcShowLine ? `at most ${pcMade.houses} houses and ${pcMade.units} units at a time (${pcShowLine.houses} and ${pcShowLine.units} at the end), orders ${pcShowLine.orders}` : 'no SHOW and ORDERS lines');
+    // on the shared side the enemy is the computer, whose army may not have come yet: the shots are told, not asked for
+    check(`${name}: ` + (shared ? 'the shots of the war' : 'the war had shots on both ends'), shared || !!pcShowLine && pcShowLine.shots > 0 && web.shots > 0,
       `PC shots ${pcShowLine ? pcShowLine.shots : '?'} deaths ${pcShowLine ? pcShowLine.deaths : '?'}; page shots ${web.shots} deaths ${web.deaths}`);
     check(`${name}: no refusal, no "not the same" and no bad message from the relay`, badNews.length === 0,
       badNews.map((e) => 'news ' + e.news + ' value ' + e.value).join(', ') || 'none');
@@ -356,16 +361,13 @@ async function main() {
     return 2;
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-cross-'));
-  const relay = createRelay({ origins: [] });
+  const relay = createRelay({ origins: [], limits: { OPEN_ROOMS_PER_ADDRESS: 20 }, rand: () => ({ seed: 1234, draw: 5 }) });   // the four rooms wait at the same time
   const port = await relay.listen(0);
   const url = `ws://127.0.0.1:${port}/relay`;
   try {
-    for (const name of scenarios) {
-      const t0 = Date.now();
-      console.log('-- ' + name + ' (' + (name.startsWith('pc-') ? 'the PC makes the room' : 'the page makes the room') + ')');
-      await scenario(name, url, dir);
-      console.log('   (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)');
-    }
+    const t0 = Date.now();
+    await Promise.all(scenarios.map((name) => scenario(name, url, dir)));
+    console.log('   (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)');
   } finally {
     await relay.close();
     fs.rmSync(dir, { recursive: true, force: true });

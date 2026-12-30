@@ -8,6 +8,7 @@ Builds net/test/sim.c with net.c, report.c and the form part of core/link.c, the
   fuzz      1000000 mutated messages (100000 with --quick), for --sanitize
   film      a war kept as a file and played again; one changed order byte must be found
   rules     the engine's own orders (draw, give up, pause, speed) scripted between two engines and one alone
+  draw      the relay's draw turns two seats' places round, never those of a shared side
   size      sizeof(struct net) for the default sizes and for the Amiga sizes (NET_RING 16)
   long      a bundle longer than NET_ORDERS from the other seat: read up to it, whole orders, and reported; the war goes on
   alone     a war alone: pause, speeds 1, 2 and 4, orders in a pause, giving up; the lead is 0; an order is in its own step
@@ -129,6 +130,7 @@ def main():
     results.append(("wrong", run(binary, ["wrong"], "wrong (record 6 for seat 7, own seat, far step, far progress: told, no hang)")))
     results.append(("filmclose", run(binary, ["filmclose"], "filmclose (a closed seat kept as a film and read back)")))
     results.append(("journal", run(binary, ["journal", "20000" if a.quick else "200000"], "journal (random journals cut into pieces, records 1-6)")))
+    results.append(("draw", run(binary, ["draw"], "draw (who begins where; a shared side is never turned round)")))
     results.append(("size", run(binary, ["size"], "size")))
     small = build(cc, os.path.join(BUILT, "sim_small" + (".exe" if os.name == "nt" else "")),
                   extra + ["-DNET_RING=16"], False, None)

@@ -54,6 +54,7 @@ const char *plat_file(const char *name);  /* where a file of the game lies */
 void plat_full(int on);                  /* the window full screen (1) or not (0); F11 and Alt+Enter in sdl.c, kept in the settings */
 int plat_is_full(void);                  /* 1 when the window is full screen; DOS and the headless program have no window: 0 */
 const char *plat_save_file(const char *name);   /* where a file of the user lies: saves, settings (sdl.c: the preferences folder) */
+int plat_paste(char *to, int size);       /* the clipboard's text (UTF-8, cut to size - 1 bytes); 0 when there is none */
 void plat_copy(const char *utf8);         /* puts this text on the system's clipboard (sdl.c); head.c keeps it and prints COPIED for its tests */
 
 /* ---- base.c: the data file, letters, simple drawing ---- */
@@ -113,6 +114,7 @@ void view_goals(int n, const u8 *x, const u8 *y, const u8 *r); /* the places of 
 void view_loses(int n, const u8 *x, const u8 *y, const u8 *r); /* the places of the lose line: the same frames, in red */
 void view_look(int tx, int ty);           /* the camera so that this tile is in the middle, kept on the map */
 void view_looks(int n, const u8 *x, const u8 *y, u8 colour);   /* a 3 x 3 frame round each tile of the list (the war together's looks) */
+void view_partner(int u, u8 colour);   /* a thin frame round a unit that is on the screen */
 int view_tile(int sx, int sy, int *tx, int *ty);   /* 1 and the tile when the dot is in the window and inside the wall ring */
 int view_unit(int sx, int sy, int slot);  /* the unit of that slot drawn under this dot of the screen, or -1 */
 int view_bld(int sx, int sy);             /* the building seen there, or -1 */
@@ -203,6 +205,7 @@ nox_u8 game_order(const struct link_order *o);   /* hand.c's orders reach the en
 void game_counts(long *orders, long *shots, long *deaths);   /* tests: the orders this program gave and the shots and deaths in the war */
 void game_lead(int n);                /* tests: the steps an order waits before it is carried out (the engine's lead; alone it is 0) */
 int game_wait_box(void);          /* tests: the war together's choice box after a long wait is up */
+int game_partner_chosen(void);    /* tests: how many units the partner on our side has chosen */
 int hand_sel_unit(int u);           /* 1 when this unit of ours is chosen (the war together sends the chosen ones to the other seat) */
 void game_me(int slot);               /* tests: our slot (0 or 1) in the free war begun next; missions are always 0 */
 

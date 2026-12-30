@@ -162,7 +162,17 @@ static const char *folder_of_tunes(void)
     return f;
 }
 
-/* the Together page's copy (pc.h): the code goes to the system clipboard; the program has no paste (SDL here gives no clipboard read) */
+/* the Together pages' copy and paste (pc.h): the room's code to and from the system clipboard */
+int plat_paste(char *to, int size)
+{
+    char *t = SDL_HasClipboardText() ? SDL_GetClipboardText() : 0;
+    to[0] = 0;
+    if (!t) return 0;
+    strncpy(to, t, (size_t)size - 1), to[size - 1] = 0;
+    SDL_free(t);
+    return to[0] != 0;
+}
+
 void plat_copy(const char *utf8)
 {
     SDL_SetClipboardText(utf8);

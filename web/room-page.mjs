@@ -157,10 +157,10 @@ export function drawRoom(view, h) {
         lv.appendChild(opts);
         box.appendChild(lv);
       } else {
-        box.appendChild(sideRow(t('menu.first'), 'A', c.sideA));
-        box.appendChild(sideRow(t('menu.second'), 'B', c.sideB));
+        box.appendChild(sideRow(t('room.my_side'), 'A', c.sideA));
+        box.appendChild(sideRow(t('room.other_side'), 'B', c.sideB));
       }
-      box.appendChild(el('div', 'room-line', t('room.corners')));
+      box.appendChild(el('div', 'room-line', t(c.kind === 1 ? 'room.corners_shared' : 'room.corners')));
     } else {
       box.appendChild(el('div', 'room-line', t('room.guest_note')));
       box.appendChild(el('div', 'room-line', t('room.corners')));

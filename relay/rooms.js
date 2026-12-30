@@ -102,6 +102,8 @@ function journalBodies(room, limits) {
 class Registry {
   constructor(opts) {
     this.L = opts.limits;
+    // the seed and the draw of a start; a test may give its own through createRelay({ rand }), so that it knows the corners
+    this.rand = opts.rand || (() => ({ seed: crypto.randomInt(65536), draw: crypto.randomInt(4294967296) }));
     this.now = opts.now;
     this.log = opts.log || (() => {});
     this.rooms = new Map();   // code -> Room
@@ -303,7 +305,7 @@ class Registry {
     const a = room.seats[0];
     const b = room.seats[1];
     if (!a || !b || !a.line || !b.line || !a.ready || !b.ready) return 15;
-    const rand = st.flags & 1 ? { seed: crypto.randomInt(65536), draw: crypto.randomInt(4294967296) } : null;
+    const rand = st.flags & 1 ? this.rand() : null;
     const start = P.fillStart(body, rand, Math.min(a.pace, b.pace));
     room.start = start;
     room.warStart = now;

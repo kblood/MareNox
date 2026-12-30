@@ -142,7 +142,7 @@ Seat 0 chooses; the relay keeps the message, and **everything** a war depends on
 `kind of war (1 against 1, shared side against the computer, shared mission) · map or mission · side of slot 0 · side of slot 1 · slot of seat 0 · slot of seat 1 · level of
 the computer · first row of the night · seed (16 bits) · steps between checksums · pace (the lower of what the two machines promised)`
 
-The relay makes the seed and draws who begins where, unless the host chose it. It draws the first row of the night too. From the rows 17 to 40 the night reaches the north-west
+The relay makes the seed and draws who begins where, unless the host chose it. On a shared side nobody is turned round: both people keep the side the host chose for them, in the north-west, and the computer has the other. It draws the first row of the night too. From the rows 17 to 40 the night reaches the north-west
 base (row 3) before the south-east one (row 27), from the other 20 it is the other way round (41 to 43 and 0 to 16; in some of them that base is dark from the first step). So the draw is
 first between the corners, then among that corner's rows.
 

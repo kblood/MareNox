@@ -116,6 +116,7 @@ NEWER_LEFT = set()                                    # the scripts NEWER leaves
 def scripts():
     """(name, text, save, extra files, why) of the scripts this compares: the same for both programs"""
     play = load(ROOT / "pc" / "test" / "play.py", "same_play")
+    play.TITLE_UP = 0                       # both programs here are without the line for two (no PC_MEET): the title has the release's ten rows
     core, missions = play.generated()
     out = []
     global SKIPPED

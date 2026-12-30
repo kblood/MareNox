@@ -9,7 +9,7 @@ bench: for each bench part the DOS program's text, every line but its last ("dos
        The time is NOT a 486 time: DOSBox-X runs fixed cycles, see docs/DOS.md. It is only a sanity number.
 game:  MARENOX.EXE -mute -script dos/picture.txt is played in DOSBox-X: its pictures (the PNG files it writes
        from video memory) must equal the pictures of the same script played by the host's pc/head.c build
-       (pc/built/head, the whole game, or NOX_REF=path), dot for dot and palette for palette. Both get the same
+       (pc/built/head-alone, the whole game, or NOX_REF=path), dot for dot and palette for palette. Both get the same
        save file (English, intro seen). Then MARENOX.EXE -bench 20 (with sound, when DOSBox-X offers a Sound
        Blaster) gives the time of a picture in DOSBox-X: see docs/DOS.md.
 
@@ -175,9 +175,9 @@ def run_host_picture(ref, script):
 
 def game_main():
     ok_all = True
-    ref = os.environ.get("NOX_REF") or os.path.join(ROOT, "pc", "built", "head" + EXE)
+    ref = os.environ.get("NOX_REF") or os.path.join(ROOT, "pc", "built", "head-alone" + EXE)
     if not os.path.exists(ref):
-        raise SystemExit("no host reference %s: python pc/build.py head" % ref)
+        raise SystemExit("no host reference %s: python pc/build.py alone" % ref)
     for n in os.listdir(OUT):
         if n.endswith(".PNG") or n.endswith(".png") or n == "LOG.TXT" or n == "BENCH.TXT":
             os.remove(os.path.join(OUT, n))

@@ -233,7 +233,7 @@ class Relay {
     this.log = makeLog(opts.logSink || ((s) => process.stdout.write(s)), this.now);
     this.origins = new Set(opts.origins || []);
     this.trustProxy = !!opts.trustProxy;
-    this.registry = new Registry({ limits: this.limits, now: this.now, log: this.log });
+    this.registry = new Registry({ limits: this.limits, rand: opts.rand, now: this.now, log: this.log });
     this.queued = 0;
     this.lines = new Set();
     this.perAddress = new Map();
