@@ -338,6 +338,17 @@ static void refusals(void)
     allowed("fire: the charged glass is aimed", 0, &o);
     mk(&o, LINK_FIRE, 0, glass, k_glass, 0, 15, 15);
     refused("fire: the glass of the other slot is refused", 1, &o);
+    /* a house under construction has no place yet and takes no field or fire (as make refuses it) */
+    b_left[hive] = 8;
+    mk(&o, LINK_FIELD, 0, hive, k_hive, 0, 13, 13);
+    refused("field: a house under construction takes no field", 0, &o);
+    b_left[hive] = 0;
+    allowed("field: the same house, finished, takes it", 0, &o);
+    b_chg[glass] = GLASS_CHG;
+    b_left[glass] = 8;
+    mk(&o, LINK_FIRE, 0, glass, k_glass, 0, 15, 15);
+    refused("fire: a house under construction fires nothing", 0, &o);
+    b_left[glass] = 0;
 
     /* the values: a pause 0 or 1, a speed 1 or 2, a level 0 to 2, a place inside the ring */
     mk(&o, LINK_MOVE, m0, 0, 0, 0, 0, 1);

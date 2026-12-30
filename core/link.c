@@ -204,13 +204,14 @@ nox_u8 link_do(nox_u8 slot, const struct link_order *o)
         }
         return nox_make(o->what, o->made) ? 0 : LINK_NO;
     case LINK_FIELD:
-        if (!own_bld(o->what, slot) || b_kind[o->what] != o->kind) {
+        /* a house under construction has no place yet: it takes no field or fire, as make refuses it */
+        if (!own_bld(o->what, slot) || b_kind[o->what] != o->kind || b_left[o->what]) {
             return LINK_NO;
         }
         nox_field(o->what, o->x, o->y);
         return 0;
     case LINK_FIRE:
-        if (!own_bld(o->what, slot) || b_kind[o->what] != o->kind) {
+        if (!own_bld(o->what, slot) || b_kind[o->what] != o->kind || b_left[o->what]) {
             return LINK_NO;
         }
         return nox_fire(o->what, o->x, o->y) ? 0 : LINK_NO;
