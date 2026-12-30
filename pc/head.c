@@ -24,7 +24,7 @@
  *   me N              (before a free war starts) our slot is N, 0 or 1: our side is slot N, the computer has the other one
  *   own unit KIND     a click on the first of our units of kind KIND, as own does for a building
  *   until near N KIND X,Y   waits until one of ours of that kind is within N tiles of X,Y
- *   until says WORD   waits until a message on the map has WORD in it (an attack on us: "attack")
+ *   until says WORD   waits until a message on the map has WORD in it (the alarm of an attack on us: "Angreb" in Danish)
  *   check chosen N    N of our units are chosen
  *   give enemy        the computer's side gives up (nox_end, a test's shortcut): the war is won by ours
  *   put KIND X Y      a unit of the kind is put on the tile (nox_put_unit; the test's shortcut, as the core puts it: no cost)
