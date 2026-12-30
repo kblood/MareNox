@@ -32,7 +32,8 @@ export class Wire {
   // onOpen(): the line is open (send the hello here). onMessage(bytes: Uint8Array). onLost(): the line closed; the next try is
   // already timed. onFailed(why): a try to open failed, 'refused' or 'timeout' (the next is timed as well). onGaveUp(): no line for
   // five minutes; nothing more is tried.
-  constructor({ url, WebSocket = globalThis.WebSocket, setTimeout: st = globalThis.setTimeout, clearTimeout: ct = globalThis.clearTimeout,
+  // The default timers are wrappers: the browser's setTimeout throws "Illegal invocation" when it is called with the Wire as its this.
+  constructor({ url, WebSocket = globalThis.WebSocket, setTimeout: st = (f, ms) => globalThis.setTimeout(f, ms), clearTimeout: ct = (h) => globalThis.clearTimeout(h),
     now = () => Date.now(), onOpen = () => {}, onMessage = () => {}, onLost = () => {}, onGaveUp = () => {}, onFailed = () => {} }) {
     Object.assign(this, { url, WebSocket, st, ct, now, onOpen, onMessage, onLost, onGaveUp, onFailed });
     this.ws = null;

@@ -281,7 +281,6 @@ export const TEXT = {
   'room.war_corner': { en: 'You begin in the {corner}.', da: 'Du begynder i {corner}.' },
   'room.corner_nw': { en: 'north-west', da: 'nordvest' },
   'room.corner_se': { en: 'south-east', da: 'sydøst' },
-  'room.war_screen': { en: 'The war screen for two is not in this version yet.', da: 'Krigens billede for to er ikke med i denne version endnu.' },
   'room.full_msg': { en: 'A message could not be kept. The line is closed and made again.', da: 'En besked kunne ikke gemmes. Forbindelsen lukkes og laves igen.' },
   'room.bad_message': { en: 'A message came that this page does not know. It was left out.', da: 'En besked kom, som siden ikke kender. Den blev sprunget over.' },
   'room.long': { en: 'A message from the relay was too long for the page. The war goes on.', da: 'En besked fra serveren var for lang for siden. Krigen fortsætter.' },

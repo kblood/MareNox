@@ -187,7 +187,6 @@ export function drawRoom(view, h) {
         box.appendChild(el('div', 'room-line', t('room.war_corner', { corner: t(w.slot === 0 ? 'room.corner_nw' : 'room.corner_se') })));
       }
     }
-    box.appendChild(el('div', 'room-hint', t('room.war_screen')));
     if (view.note) box.appendChild(noteLine(view.note));
     box.appendChild(back());
     return box;

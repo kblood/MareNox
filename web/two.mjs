@@ -93,7 +93,8 @@ async function openPlayer(browser, who, { lang, phone, url, seed }) {
   const p = { who, lang, phone: !!phone, context, page, errors: [], seed, picks: picks(seed, 4000), i: 0, wire: { out: 0, inn: 0 } };
   await countWire(p);
   page.on('console', (m) => { if (m.type() === 'error') p.errors.push('console error (' + who + '): ' + m.text()); });
-  page.on('pageerror', (e) => p.errors.push('page error (' + who + '): ' + e.message));
+  page.on('pageerror', (e) => p.errors.push('page error (' + who + '): ' + e.message + ' ' + String(e.stack || '').split('\n').slice(0, 3).join(' | ')));
+  page.on('response', (r) => { if (r.status() >= 400) p.errors.push('bad answer ' + r.status() + ' for ' + r.url()); });
   await page.goto(url + '&lang=' + lang, { waitUntil: 'load' });
   await page.waitForFunction(() => document.title === 'ready', undefined, { timeout: 120000 });
   players.push(p);
