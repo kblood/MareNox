@@ -22,6 +22,7 @@ Tools: PC_CLANG and MOS_BIN in the environment, else the places on the PC where 
 import glob
 import os
 import re
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -34,6 +35,7 @@ MOS = os.environ.get("MOS_BIN", "E:/Devstuff/GameDev/MareNox-tools/llvm-mos/bin"
 SRC = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables".split()]
 PARTS = {0: ("fight", 300, 62000), 1: ("walk", 300, 62000), 2: ("game", 1500, 20000)}  # name, ticks, most cycles (mean)
 SIDES = "QMR"
+WASM_ZIG = os.environ.get("WASM_ZIG", "E:/Devstuff/GameDev/MareNox-tools/zig/ziglang/zig.exe")
 
 
 def sh(cmd, limit=120):
@@ -233,6 +235,76 @@ def levels(exe):
     return ok, text
 
 
+def link_junk(_):
+    """The orders as bytes (link.c, test/link.c): the checks, and a million random bytes into running wars, the same sum on the PC
+    (-O0 and -O2), under the address and undefined-behaviour sanitizers and as WebAssembly, with no check wrong."""
+    srcs = sorted(os.path.join(CORE, n) for n in os.listdir(CORE) if n.endswith(".c"))
+    main = os.path.join(HERE, "link.c")
+    flags = ["-DNOX_LINK", "-DNOX_SAVE", "-DNOX_MISSIONS", "-DLINK_MAIN", "-I" + CORE]
+    base = [PC, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror"]
+    runs = {}
+    for name, opt in (("PC -O0", ["-O0"]), ("PC -O2", ["-O2"])):
+        exe = os.path.join(OUT, "link%s.exe" % opt[0][1:])
+        code, text = sh(base + opt + flags + [main, *srcs, "-o", exe], limit=300)
+        if code:
+            return False, "link build failed (%s):\n%s" % (name, text[-2000:])
+        code, text = sh([exe], limit=300)
+        runs[name] = text
+    code, text = sh(base + ["-O1", "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined"] + flags + [main, *srcs, "-o", os.path.join(OUT, "link_san.exe")], limit=300)
+    if code:
+        return False, "link sanitizer build failed:\n" + text[-2000:]
+    libs = sorted(glob.glob("C:/Program Files/LLVM/lib/clang/*/lib/windows"))
+    env = dict(os.environ, PATH=(libs[-1] + os.pathsep if libs else "") + os.environ.get("PATH", ""))
+    r = subprocess.run([os.path.join(OUT, "link_san.exe")], capture_output=True, text=True, timeout=600, env=env)
+    runs["PC sanitizers"] = r.stdout + r.stderr
+    if r.returncode:
+        return False, "link under the sanitizers failed:\n" + runs["PC sanitizers"][-2000:]
+    sums = {}
+    for name, text in runs.items():
+        m = re.search(r"link junk: \d+ bytes, sum ([0-9a-f]+)", text)
+        c = re.search(r"link checks (\d+), wrong (\d+)", text)
+        if not (m and c and int(c.group(2)) == 0 and int(c.group(1)) > 0):
+            return False, "link (%s): no clean result:\n%s" % (name, text[-1500:])
+        sums[name] = m.group(1)
+    wasm = None
+    if os.path.exists(WASM_ZIG) and shutil.which("node"):
+        wfile = os.path.join(OUT, "link.wasm")
+        code, text = sh([WASM_ZIG, "cc", "--target=wasm32-freestanding", "-std=c89", "-O2", *flags[:3], "-I" + CORE,
+                         "-Wl,--no-entry", "-Wl,--export=link_junk", os.path.join(HERE, "link.c"), *srcs, "-o", wfile], limit=300)
+        if code:
+            return False, "link WebAssembly build failed:\n" + text[-2000:]
+        js = ("const fs=require('fs');WebAssembly.instantiate(fs.readFileSync(process.argv[1]),{}).then(r=>"
+              "console.log((r.instance.exports.link_junk(1000000)>>>0).toString(16)));")
+        code, text = sh(["node", "-e", js, wfile], limit=300)
+        wasm = text.strip()
+        sums["WebAssembly"] = wasm
+        if code or not wasm:
+            return False, "link WebAssembly run failed:\n" + text[-1500:]
+    if len(set(sums.values())) != 1:
+        return False, "link: the sums differ: " + ", ".join("%s %s" % kv for kv in sums.items())
+    checks = re.search(r"link checks (\d+)", runs["PC -O2"]).group(1)
+    ms = re.search(r"nox_checksum32 \S+, ([0-9.]+) ms", runs["PC -O2"])
+    return True, "link: %s checks, 0 wrong; junk sum %s the same on %s%s" % (
+        checks, sums["PC -O2"], ", ".join(sorted(k for k in sums if k != "PC -O2")),
+        "" if wasm is not None else " (WebAssembly not run here: no zig or node)") + (
+        "; nox_checksum32 %s ms a call (native -O2)" % ms.group(1) if ms else "")
+
+
+def coverage_check(_):
+    """Every variable of core/*.c is saved or named in coverage.py's EXCEPT with its reason."""
+    code, text = sh([sys.executable, os.path.join(HERE, "coverage.py")], limit=600)
+    if code:
+        return False, "coverage: " + text.strip()[-1500:]
+    m = re.search(r"coverage: (\d+) symbols of the core, (\d+) saved items", text)
+    return True, "coverage: %s variables of the core, all saved or named with a reason (%s saved items)" % (m.group(1), m.group(2)) if m else text.strip()
+
+
+def rules_print_check(_):
+    """The rules print (tools/rules_print.py): the same on repeat, line ends do not count, names and bytes do."""
+    code, text = sh([sys.executable, os.path.join(HERE, "rules_print.py")], limit=300)
+    return code == 0, text.strip().splitlines()[-1] if text.strip() else "rules print: no output"
+
+
 def main():
     seeds = int(sys.argv[sys.argv.index("--games") + 1]) if "--games" in sys.argv else 3
     os.makedirs(OUT, exist_ok=True)
@@ -248,6 +320,9 @@ def main():
         jobs.append(pool.submit(computer, 0))
         jobs.append(pool.submit(saves, 0))
         jobs.append(pool.submit(junk, 0))
+        jobs.append(pool.submit(link_junk, 0))
+        jobs.append(pool.submit(coverage_check, 0))
+        jobs.append(pool.submit(rules_print_check, 0))
         res = [j.result() for j in jobs]
     for ok, text in res:
         print("ok  " if ok else "FAIL", text)
