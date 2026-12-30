@@ -161,11 +161,13 @@ function recProgress(steps) {
   for (const s of steps) parts.push(u32(s));
   return Buffer.concat(parts);
 }
+// 6 closed: the seat, then the step from which on every bundle of it is empty (its next step when it was closed).
+function recClosed(seat, step) { return msg(6, u8(seat), u32(step)); }
 const REC_END = Buffer.from([4]);
 
 module.exports = {
   T, PROTOCOL, MODE, GAME, PEOPLE, ROOM_OVER, CODE_CHARS, CODE_LEN, SECRET_LEN, MACHINES, START_HEAD, START_MAX,
   REFUSAL, ROOM_OVER_TEXT, newCode, validCode, parseHello, parseBundle, parseStart, fillStart, msg,
   welcome, refused, peopleJoined, peopleReady, peopleGone, peopleBack, peopleClosed, peopleOver,
-  recStart, recBundle, recProgress, REC_END, u8, u16, u32,
+  recStart, recBundle, recProgress, recClosed, REC_END, u8, u16, u32,
 };

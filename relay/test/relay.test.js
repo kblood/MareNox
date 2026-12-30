@@ -179,6 +179,84 @@ test('a person falls out and comes back: the other is told, the journal brings t
   }
 });
 
+// The records of a journal, read from its pieces: each piece is one message (type 134, piece number, last flag, records).
+// Returns the pieces' numbers and the records, each as its bytes.
+async function journalOf(c) {
+  const pieces = [];
+  const records = [];
+  let last = 0;
+  while (!last) {
+    const piece = await c.type(T.JOURNAL);
+    last = piece[3];
+    pieces.push(piece.readUInt16LE(1));
+    const body = piece.subarray(4);
+    let p = 0;
+    while (p < body.length) {
+      const t = body[p];
+      const size = t === 1 ? 3 + body.readUInt16LE(p + 1) : t === 2 ? 4 + body.readUInt16LE(p + 2)
+        : t === 3 ? 2 + 4 * body[p + 1] : t === 4 ? 1 : t === 6 ? 6 : 0;
+      if (!size) throw new Error('bad record ' + t);
+      records.push(body.subarray(p, p + size));
+      p += size;
+    }
+  }
+  return { pieces, records };
+}
+
+// Mare Nox war in which seat 1 falls silent after its first bundle. Seat 0 closes it, then loses its own line
+// before the answer comes: the closing is then in the journal only, and seat 0 comes back to read it.
+async function closedWar(limits) {
+  const s = await setup({ limits: Object.assign({ SEAT_SILENT_CLOSE_MS: 200 }, limits) });
+  const { a, b, wa } = await mnWar(s);
+  a.send(bundleBody(0, Buffer.from([7, 7, 7])));
+  b.send(bundleBody(0, Buffer.from([1])));
+  a.send(bundleBody(1, Buffer.from([9])));
+  a.send(bundleBody(2));
+  await new Promise((r) => setTimeout(r, 300));  // seat 1 has sent nothing for 300 ms: more than the 200 ms of the limit
+  a.send(Buffer.from([T.CLOSE_SEAT, 1]));
+  const closed = await people(a, P.PEOPLE.CLOSED, 1);
+  assert.equal(closed[3], 1, 'the closed seat\'s last bundle comes with the message');
+  a.end();
+  return { s, wa };
+}
+
+// Pieces are cut at the edges of the journal's blocks, so small blocks make small pieces in the test.
+// The journal the closed seat's partner reads when it comes back: start, the bundles with orders, the closing, progress, end.
+const CLOSED_RECORDS = [1, 2, 2, 2, 6, 3, 4];
+
+test('a seat closed in a running war is a journal record 6 at its place, with its seat and its next step', async () => {
+  const { s, wa } = await closedWar({});
+  try {
+    const a2 = s.client('a again');
+    await a2.open();
+    a2.send(helloBody({ mode: P.MODE.BACK, code: wa.code, secret: wa.secret }));
+    assert.equal(welcomeOf(await a2.type(T.WELCOME)).seat, 0);
+    const j = await journalOf(a2);
+    assert.deepEqual(j.records.map((r) => r[0]), CLOSED_RECORDS);
+    assert.deepEqual([...j.records[4]], [6, 1, 1, 0, 0, 0], 'seat 1, from its step 1 on');
+    assert.deepEqual([...j.records[5]], [3, 2, 3, 0, 0, 0, 1, 0, 0, 0], 'progress: seat 0 at step 3, seat 1 at step 1');
+  } finally {
+    await s.stop();
+  }
+});
+
+test('the closing record stays at its place when the journal is cut into small pieces', async () => {
+  const { s, wa } = await closedWar({ JOURNAL_PIECE_MAX: 24, ORDERS_BLOCK: 24 });
+  try {
+    const a2 = s.client('a again');
+    await a2.open();
+    a2.send(helloBody({ mode: P.MODE.BACK, code: wa.code, secret: wa.secret }));
+    await a2.type(T.WELCOME);
+    const j = await journalOf(a2);
+    assert.ok(j.pieces.length > 2, 'more than two pieces: ' + j.pieces.length);
+    assert.deepEqual(j.pieces, j.pieces.map((_, i) => i), 'the pieces come in order');
+    assert.deepEqual(j.records.map((r) => r[0]), CLOSED_RECORDS, 'the same records, cut or not');
+    assert.deepEqual([...j.records[4]], [6, 1, 1, 0, 0, 0]);
+  } finally {
+    await s.stop();
+  }
+});
+
 test('a secret that is not right is refused, and the line is closed', async () => {
   const s = await setup();
   try {

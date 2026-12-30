@@ -1,7 +1,9 @@
-/* A war from a journal: see war.h. The record and order layouts are docs/MULTIPLAYER.md's and core/link.h's; a change there is a change here. */
+/* A war from a journal: see war.h. The record and order layouts are docs/MULTIPLAYER.md's and core/link.h's; a change there is a change here.
+ * Built with -DNOX_LINK -DNOX_SAVE: core/link.c reads and checks the orders, nox_checksum32 (save.c) gives the 32-bit sums. */
 #include "war.h"
 #include "../../maps/maps.h"
 #include "../../tables.h"
+#include "../../link.h"
 
 #define REC_START 1
 #define REC_BUNDLE 2
@@ -12,9 +14,8 @@
 #define MAGIC_LEN 8
 #define FINGER_LEN 4
 #define START_LEN 18
+#define FIRST_RECORD (MAGIC_LEN + FINGER_LEN)
 
-/* the bytes of each order, by code (core/link.h: the table's "bytes in all") */
-static const nox_u8 order_bytes[15] = {6, 8, 8, 8, 4, 4, 5, 5, 2, 2, 1, 2, 3, 3, 6};
 /* the maps of core/test/game.c */
 static const nox_u8 *const MAPS[8] = {map_open, map_crater, map_strait, map_islands, map_rims, map_plain, map_boulders, map_poor};
 static const nox_u8 MAIN[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
@@ -25,25 +26,37 @@ static nox_u16 war_out[3 * WAR_OUT];
 static nox_u16 outs;                      /* checksum records written */
 static war_u32 ticks;                     /* steps run */
 static nox_u8 begun;
+static war_u32 sum_step[WAR_SUMS];        /* the journal's 32-bit sums: the step and the sum */
+static war_u32 sum_val[WAR_SUMS];
+static nox_u16 sums_in;
+static nox_u8 sum_done[WAR_SUMS];          /* the sum was checked at its step: a sum the war never reaches is a failure */
+static nox_u16 refused;
+static nox_u8 rules_differ;
+static nox_u8 sum_bad;
+static war_u32 sum_bad_at;
 
 nox_u8 *war_in_ptr(void) { return war_in; }
 nox_u16 *war_out_ptr(void) { return war_out; }
+nox_u16 war_refused(void) { return refused; }
+nox_u8 war_rules_differ(void) { return rules_differ; }
+nox_u8 war_sum_bad(void) { return sum_bad; }
+war_u32 war_sum_at(void) { return sum_bad_at; }
 
 static nox_u16 rd16(const nox_u8 *p) { return (nox_u16)(p[0] | (p[1] << 8)); }
 static war_u32 rd32(const nox_u8 *p) { return (war_u32)p[0] | ((war_u32)p[1] << 8) | ((war_u32)p[2] << 16) | ((war_u32)p[3] << 24); }
 
 nox_u8 war_begin(const nox_u8 *s)
 {
-    nox_u8 side0 = s[10], side1 = s[11], map = s[9], front = s[15], level = s[14], i;
+    nox_u8 side0 = s[10], side1 = s[11], map = s[9], front = s[15], i;
     nox_u16 seed = rd16(s + 1);
-    if (map >= 8 || side0 > 2 || side1 > 2 || side0 == side1 || level > 2) {  /* level: for a computer slot, none here */
+    if (map >= 8 || side0 > 2 || side1 > 2 || side0 == side1) {
         return 0;
     }
     if (nox_start(MAPS[map], side0, side1, front, seed)) {
         return 0;
     }
-    /* the mains, then six fighters a side (a tile that is not free is skipped, the same on every machine). No computer:
-     * the AI would make its own orders, which are not in the journal; the war is the orders of the journal only */
+    /* the mains, then six fighters a side (a tile that is not free is skipped, the same on every machine). A computer takes a
+     * slot by order 12 in the journal, not here: its orders are its own, made the same way in every play */
     nox_put_bld(MAIN[side0], 3, 3);
     nox_put_bld(MAIN[side1], 26, 27);
     for (i = 0; i < 6; i++) {
@@ -53,14 +66,26 @@ nox_u8 war_begin(const nox_u8 *s)
     return 1;
 }
 
-/* the checksum and the winner, every 10 steps (and at the start) */
+/* the checksum, the winner and the 32-bit sum, every 10 steps (and at the start); a journal's sum that differs stops the war */
 static void note(void)
 {
+    war_u32 s32;
+    nox_u16 j;
     if (outs < WAR_OUT) {
         war_out[3 * outs] = (nox_u16)ticks;
         war_out[3 * outs + 1] = nox_checksum();
         war_out[3 * outs + 2] = nox_winner();
         outs++;
+    }
+    for (j = 0; j < sums_in; j++) {
+        if (sum_step[j] == ticks) {
+            s32 = (war_u32)nox_checksum32();
+            sum_done[j] = 1;
+            if (s32 != sum_val[j] && !sum_bad) {
+                sum_bad = 1;
+                sum_bad_at = ticks;
+            }
+        }
     }
 }
 
@@ -76,70 +101,91 @@ static void run_to(war_u32 to)
     }
 }
 
-/* one order from a bundle's bytes, for slot; 0: it cannot be read (a code the core does not know, or cut short) */
-static nox_u8 carry(nox_u8 slot, const nox_u8 *o)
+/* one order of a bundle, for seat's slot, from p (n bytes left): its length, or 0 when it cannot be read. The orders of the
+ * core (0 to 7) go through link_do, which checks them all first; a refused one changes nothing and is counted. Codes 8 to 11
+ * and 13 to 14 are the engine's and have nothing to do here. 12 is a computer taking a slot: the level, then the computer. */
+static nox_u8 carry(nox_u8 slot, const nox_u8 *p, nox_u16 n)
 {
-    nox_u8 code = o[0], i, unit;
-    nox_u8 base = (nox_u8)(slot * NOX_UPS);
-    if (code >= 15) {
+    struct link_order o;
+    nox_u8 k = link_read(p, n, &o);
+    if (!k) {
         return 0;
     }
-    switch (code) {
-    case NOX_STOP:
-    case NOX_MOVE:
-    case NOX_ATTACK:
-    case 3:                               /* LINK_HIT */
-        for (i = 0; i < NOX_UPS; i++) {
-            if (o[1 + i / 8] & (1 << (i & 7))) {
-                unit = (nox_u8)(base + i);
-                if (code == 3) {
-                    nox_hit(unit, o[6]);
-                } else {
-                    nox_order(unit, code, code == NOX_STOP ? 0 : o[6], code == NOX_STOP ? 0 : o[7]);
-                }
-            }
+    if (o.code == LINK_COMPUTER) {
+        if (!link_sane(&o)) {
+            refused++;
+        } else {
+            nox_level(o.what, o.kind);
+            nox_computer(o.what);
         }
-        break;
-    case 4:                               /* LINK_BUILD: kind, x, y */
-        nox_build(o[1], o[2], o[3]);
-        break;
-    case 5:                               /* LINK_MAKE: what, kind (the building's), made */
-        nox_make(o[1], o[3]);
-        break;
-    case 6:                               /* LINK_FIELD */
-        nox_field(o[1], o[3], o[4]);
-        break;
-    case 7:                               /* LINK_FIRE */
-        nox_fire(o[1], o[3], o[4]);
-        break;
-    default:                              /* 8..14: the engine's own orders, the core has nothing to do */
-        break;
+    } else if (o.code < LINK_PAUSE && link_do(slot, &o) == LINK_NO) {
+        refused++;
+    }
+    return k;
+}
+
+/* the orders of a bundle, for slot; 0 when they cannot be read */
+static nox_u8 carry_all(nox_u8 slot, const nox_u8 *p, nox_u16 n)
+{
+    nox_u16 i = 0;
+    nox_u8 k;
+    while (i < n) {
+        k = carry(slot, p + i, (nox_u16)(n - i));
+        if (!k) {
+            return 0;
+        }
+        i = (nox_u16)(i + k);
     }
     return 1;
 }
 
-/* a bundle's orders for slot; 0 when they cannot be read */
-static nox_u8 carry_all(nox_u8 slot, const nox_u8 *p, nox_u16 n)
+/* the journal's 32-bit sum records, before the war runs (they come after the bundles): 0 when the records cannot be walked */
+static nox_u8 scan_sums(const nox_u8 *p, nox_u16 n)
 {
-    nox_u16 i = 0;
-    nox_u8 len;
-    while (i < n) {
-        len = p[i] < 15 ? order_bytes[p[i]] : 0;
-        if (!len || i + len > n) {
+    nox_u16 at = (nox_u16)(FIRST_RECORD + 3 + START_LEN), len;
+    sums_in = 0;
+    while (at < n) {
+        switch (p[at]) {
+        case REC_BUNDLE:
+            if (at + 4 > n) { return 0; }
+            len = (nox_u16)(4 + rd16(p + at + 2));
+            break;
+        case REC_PROGRESS:
+            if (at + 2 > n) { return 0; }
+            len = (nox_u16)(2 + 4 * p[at + 1]);
+            break;
+        case REC_SUM:
+            len = 10;
+            if (at + len <= n) {
+                if (sums_in >= WAR_SUMS || p[at + 9] > 1) {
+                    return 0;            /* more sums than the program keeps: not checked all, so not played; the seat is 0 or 1 */
+                }
+                sum_done[sums_in] = 0;
+                sum_step[sums_in] = rd32(p + at + 1);
+                sum_val[sums_in] = rd32(p + at + 5);
+                sums_in++;
+            }
+            break;
+        case REC_CLOSED:
+            len = 6;
+            break;
+        case REC_END:
+            return 1;
+        default:
             return 0;
         }
-        if (!carry(slot, p + i)) {
+        if (at + len > n) {
             return 0;
         }
-        i = (nox_u16)(i + len);
+        at = (nox_u16)(at + len);
     }
-    return 1;
+    return 0;
 }
 
 nox_u16 war_run(nox_u16 n)
 {
     const nox_u8 *p = war_in;
-    nox_u16 at = MAGIC_LEN + FINGER_LEN, i;
+    nox_u16 at = FIRST_RECORD, i;
     war_u32 len, step, to = 0;
     nox_u8 flags, seat, count, k;
     const nox_u8 *body;
@@ -148,7 +194,11 @@ nox_u16 war_run(nox_u16 n)
     outs = 0;
     ticks = 0;
     begun = 0;
-    if (n < MAGIC_LEN + FINGER_LEN + 3) {
+    refused = 0;
+    sum_bad = 0;
+    sum_bad_at = 0;
+    sums_in = 0;
+    if (n < FIRST_RECORD + 3) {
         return 0;
     }
     for (i = 0; i < MAGIC_LEN; i++) {
@@ -156,8 +206,12 @@ nox_u16 war_run(nox_u16 n)
             return 0;
         }
     }
+    rules_differ = rd32(p + MAGIC_LEN) != (war_u32)WAR_RULES;
     /* the first record is the start */
     if (p[at] != REC_START || rd16(p + at + 1) != START_LEN || at + 3 + START_LEN > n || !war_begin(p + at + 3)) {
+        return 0;
+    }
+    if (!scan_sums(p, n)) {
         return 0;
     }
     begun = 1;
@@ -212,7 +266,7 @@ nox_u16 war_run(nox_u16 n)
         } else if (p[at] == REC_END) {
             break;
         } else if (p[at] == REC_SUM) {
-            at = (nox_u16)(at + 10);     /* step 4, sum 4, seat 1: checked by the 32-bit sums, not here */
+            at = (nox_u16)(at + 10);     /* checked at its step, in note() */
         } else if (p[at] == REC_CLOSED) {
             at = (nox_u16)(at + 6);      /* seat 1, step 4 */
         } else {
@@ -224,6 +278,17 @@ nox_u16 war_run(nox_u16 n)
     }
     if (ticks % 10 != 0) {
         note();                          /* the last step, too */
+    }
+    /* every sum of the journal must have been checked: one at a step the war does not reach, or at a step that is not a multiple
+     * of 10 (note() checks those), is not a war this program can play */
+    for (i = 0; i < sums_in; i++) {
+        if (!sum_done[i] && !sum_bad) {
+            sum_bad = 1;
+            sum_bad_at = sum_step[i];
+        }
+    }
+    if (sum_bad) {
+        return 0;
     }
     return outs;
 }

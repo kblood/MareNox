@@ -374,6 +374,11 @@ class Registry {
       return 17;
     }
     s.closed = true;
+    // A seat that comes back later reads this in the journal: from its step on, every bundle of the seat is empty.
+    if (!this._addOrders(room, P.recClosed(t, s.nextStep))) {
+      this._end(room, ROOM_OVER.ORDERS_TOO_MANY);
+      return null;
+    }
     if (s.line) {
       const l = s.line;
       s.line = null;

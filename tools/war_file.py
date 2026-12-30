@@ -1,39 +1,39 @@
 #!/usr/bin/env python3
-"""Journals of a war (net/net.h, "the journal"): reads and writes them, turns a NOX_DUMP dump into one, and records the wars in
-core/test/wars/.
+"""Journals of a war (net/net.h, "the journal"): reads and writes them, and records the wars in core/test/wars/.
 
   python tools/war_file.py show FILE                 the records of a journal, one per line
-  python tools/war_file.py record [NAME ...]         builds core/test/rec.c with NOX_DUMP, plays the recorded wars and writes
+  python tools/war_file.py record [NAME ...]         builds core/test/wars/rec.c, plays the recorded wars and writes
                                                      core/test/wars/NAME.war and NAME.sums (the checksums every 10 steps, as play prints them)
-  python tools/war_file.py sum32 FILE SUMS           adds the 32-bit sum records (step 4, sum 4, seat 1) from a text file of lines
-                                                     "step S sum HEX" (seat 0: the sum is the first seat's); for when the core has nox_checksum32
 
-A journal is the 8 bytes "NOXJRNL1", the fingerprint 4, then records: 1 start (length 2, the 18 start bytes), 2 bundle (seat 1, length 2,
-the body: step 4, flags 1, [step 4 and sum 4 when flags bit 1], orders length 2, orders), 3 progress (count 1, 4 for each seat),
-4 end, 5 sum, 6 closed. The orders are the bytes of core/link.h. The fingerprint is 0 here: the rules' fingerprint is not written
-down anywhere yet (docs/RELAY.md, net/net.h), so the files are for the core only until it is.
+A journal is the 8 bytes "NOXJRNL1", the rules' fingerprint 4 (tools/rules_print.py, little end first), then records: 1 start (length 2,
+the 18 start bytes), 2 bundle (seat, length 2, the body: step 4, flags 1, [step 4 and sum 4 when flags bit 1], orders length 2, orders),
+3 progress (count 1, 4 for each seat), 4 end, 5 sum (step 4, the 32-bit sum 4, seat 1; taken where the checksums are: step 0, 10, 20 ...),
+6 closed. The orders are the bytes of core/link.h.
+The recorder gives its orders through core/link.c (link_do) and writes each one it gave as a line on stderr; a computer taking a slot
+is order 12, the computer's own orders are not written (the replay makes them the same way). A line the core refuses makes no journal.
 The step of an order is the number of steps run when it was given: the core carries it out before the next tick (core/test/wars/war.c).
 """
 import argparse
+import importlib.util
 import os
 import re
 import struct
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WARS = ROOT / "core" / "test" / "wars"
 BUILT = ROOT / "core" / "built" / "wars"
 MAGIC = b"NOXJRNL1"
-FINGERPRINT = b"\0\0\0\0"
 START_BYTES = 18
 NOX_UPS = 40                              # units a side (core/nox.h)
 NOX_BPS = 24                              # buildings a side
 ORDER_BYTES = [6, 8, 8, 8, 4, 4, 5, 5, 2, 2, 1, 2, 3, 3, 6]   # core/link.h, "bytes in all"
 CLANG = os.environ.get("PC_CLANG", "C:/Program Files/LLVM/bin/clang.exe" if os.name == "nt" else "clang")
-CORE_SRC = ["nox", "see", "way", "move", "fight", "work", "ai", "tables"]
+CORE_SRC = ["nox", "see", "way", "move", "fight", "work", "ai", "tables", "link", "save"]   # link and save: the orders, the 32-bit sums
+# the core is built with these for the war programs: the orders (link.c), the 32-bit sums (save.c)
+CORE_FLAGS = ["-DNOX_LINK", "-DNOX_SAVE"]
 ZIG = "E:/Devstuff/GameDev/MareNox-tools/zig/ziglang/zig.exe"     # the same compiler web/build.py uses for WebAssembly (zig cc)
 if os.path.exists(ZIG):
     WASM_CLANG = [ZIG, "cc", "--target=wasm32-freestanding"]
@@ -44,16 +44,28 @@ else:
 NODE = os.environ.get("NODE", "node")
 
 # The recorded wars: name, map (core/test/game.c's number), side of slot 0, side of slot 1 (0 Quorum, 1 Mandate, 2 Remnant), seed,
-# steps. One war per map of each pair of sides: every pair plays on two maps.
+# steps, computer (-1 nobody: both sides are people; 0 or 1 the slot the computer takes; 2 both). One war per map of each pair of sides
+# on two maps, and the computer's wars: one side or both sides computer, so the replay must make the computer's orders the same way.
 WAR_SPECS = [
-    ("qm-open", 0, 0, 1, 3, 1500),
-    ("qm-strait", 2, 0, 1, 5, 1500),
-    ("qr-open", 0, 0, 2, 7, 1500),
-    ("qr-strait", 2, 0, 2, 9, 1500),
-    ("mr-open", 0, 1, 2, 11, 1500),
-    ("mr-strait", 2, 1, 2, 13, 1500),
+    ("qm-open", 0, 0, 1, 3, 1500, -1),
+    ("qm-strait", 2, 0, 1, 5, 1500, -1),
+    ("qr-open", 0, 0, 2, 7, 1500, -1),
+    ("qr-strait", 2, 0, 2, 9, 1500, -1),
+    ("mr-open", 0, 1, 2, 11, 1500, -1),
+    ("mr-strait", 2, 1, 2, 13, 1500, -1),
+    ("qm-open-c1", 0, 0, 1, 15, 1500, 1),
+    ("mr-strait-c0", 2, 1, 2, 17, 1500, 0),
+    ("qr-open-cb", 0, 0, 2, 19, 1500, 2),
 ]
 EVERY = 40                                # the recorder's orders: every 40 steps
+
+
+def rules_print():
+    """the fingerprint of the rules (tools/rules_print.py): the journal's, and the programs' WAR_RULES"""
+    spec = importlib.util.spec_from_file_location("rules_print", ROOT / "tools" / "rules_print.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.rules_print(str(ROOT))
 
 
 def start_bytes(seed, front, map_no, side0, side1, war=0, level=1, pace=10, sums=10):
@@ -83,20 +95,17 @@ def bundle_body(step, orders):
     return struct.pack("<I", step) + bytes([0]) + struct.pack("<H", len(orders)) + orders
 
 
-def mask_of(unit_bit):
-    m = bytearray(5)
-    m[unit_bit // 8] |= 1 << (unit_bit % 8)
-    return bytes(m)
-
-
-def write_journal(start, bundles, steps):
-    """bundles: a list of (step, seat, orders bytes) in step order; steps: the steps the war ran (a progress record, then the end)"""
-    out = bytearray(MAGIC + FINGERPRINT)
+def write_journal(start, bundles, steps, sums, fingerprint):
+    """bundles: a list of (step, seat, orders bytes) in step order; steps: the steps the war ran (a progress record, then the end);
+    sums: (step, 32-bit sum) for the sum records, written before the end record"""
+    out = bytearray(MAGIC + struct.pack("<I", fingerprint))
     out += record_bytes(1, start)
     for step, seat, orders in bundles:
         body = bundle_body(step, orders)
         out += bytes([2, seat]) + struct.pack("<H", len(body)) + body
     out += bytes([3, 2]) + struct.pack("<II", steps, steps)
+    for step, value in sums:
+        out += bytes([5]) + struct.pack("<II", step, value) + bytes([0])
     out += bytes([4])
     return bytes(out)
 
@@ -150,78 +159,41 @@ def read_journal_at(data):
     return recs, end
 
 
-EVENT = [
-    (re.compile(r"^order tick (\d+) unit (\d+) order (\d+) x (\d+) y (\d+)$"), "order"),
-    (re.compile(r"^hit tick (\d+) unit (\d+) target (\d+)$"), "hit"),
-    (re.compile(r"^hitkind tick (\d+) target (\d+) kind (\d+)$"), "hitkind"),
-    (re.compile(r"^make tick (\d+) bld (\d+) kind (\d+)$"), "make"),
-    (re.compile(r"^bldkind tick (\d+) bld (\d+) kind (\d+)$"), "bldkind"),
-    (re.compile(r"^build tick (\d+) kind (\d+) x (\d+) y (\d+)$"), "build"),
-    (re.compile(r"^end tick (\d+) winner (\d+)$"), "end"),
-]
+def read_journal_fingerprint(data):
+    return struct.unpack_from("<I", data, 8)[0]
 
 
-def events(lines):
-    """the lines that matter, as (kind, numbers): the dump's own lines and the recorder's extra ones; others are skipped"""
-    out = []
+def link_lines(lines):
+    """the recorder's lines: the orders it gave (tick, slot, bytes), the 32-bit sums (tick, sum), the refused ones and the end"""
+    orders, sums, refused, end = [], [], [], None
     for ln in lines:
-        for rx, kind in EVENT:
-            m = rx.match(ln.strip())
-            if m:
-                out.append((kind, tuple(int(g) for g in m.groups())))
-                break
-    return out
-
-
-def dump_to_journal_parts(lines):
-    """NOX_DUMP lines (plus the recorder's hitkind, bldkind and end lines) -> (bundles, steps, winner).
-    Each order becomes one order of core/link.h, in the order it was given; orders of one seat in one step share a bundle."""
-    ev = events(lines)
-    kinds = {}
-    bkinds = {}
-    bundles = []
-    steps = None
-    winner = None
-    for kind, n in ev:
-        if kind == "hitkind":
-            kinds[(n[0], n[1])] = n[2]
-        elif kind == "bldkind":
-            bkinds[n[1]] = n[2]
-        elif kind == "end":
-            steps, winner = n[0], n[1]
-    for kind, n in ev:
-        if kind == "build":
-            raise ValueError("a build line needs its seat, which the dump does not give: the recorder must not build")
-        if kind == "order":
-            tick, unit, order, x, y = n
-            seat = unit // NOX_UPS
-            bit = unit % NOX_UPS
-            if order == 0:
-                data = bytes([0]) + mask_of(bit)
-            else:
-                data = bytes([order]) + mask_of(bit) + bytes([x, y])
-        elif kind == "hit":
-            tick, unit, target = n
-            if (tick, target) not in kinds:
-                raise ValueError("hit at tick %d on %d has no hitkind line: the recorder must print it" % (tick, target))
-            seat = unit // NOX_UPS
-            data = bytes([3]) + mask_of(unit % NOX_UPS) + bytes([target, kinds[(tick, target)]])
-        elif kind == "make":
-            tick, bld, made = n
-            if bld not in bkinds:
-                raise ValueError("make at tick %d has no bldkind line" % tick)
-            seat = bld // NOX_BPS
-            data = bytes([5, bld, bkinds[bld], made])
-        else:
+        m = re.match(r"^link tick (\d+) slot (\d) hex ([0-9a-f]*)$", ln.strip())
+        if m:
+            orders.append((int(m.group(1)), int(m.group(2)), bytes.fromhex(m.group(3))))
             continue
-        tick = n[0]
+        m = re.match(r"^sum32 tick (\d+) hex ([0-9a-f]+)$", ln.strip())
+        if m:
+            sums.append((int(m.group(1)), int(m.group(2), 16)))
+            continue
+        m = re.match(r"^refused tick (\d+) slot (\d)$", ln.strip())
+        if m:
+            refused.append((int(m.group(1)), int(m.group(2))))
+            continue
+        m = re.match(r"^end tick (\d+) winner (\d+)$", ln.strip())
+        if m:
+            end = (int(m.group(1)), int(m.group(2)))
+    return orders, sums, refused, end
+
+
+def orders_to_bundles(orders):
+    """the orders in the order they were given, as journal bundles: orders of one seat in one step share a bundle"""
+    bundles = []
+    for tick, seat, data in orders:
         if bundles and bundles[-1][0] == tick and bundles[-1][1] == seat:
             bundles[-1] = (tick, seat, bundles[-1][2] + data)
         else:
             bundles.append((tick, seat, data))
-    if steps is None:
-        raise ValueError("the dump has no end line: the recorder must print it")
-    return bundles, steps, winner
+    return bundles
 
 
 def show(path):
@@ -232,31 +204,20 @@ def show(path):
             print(" ".join(str(x) for x in rec))
 
 
-def add_sum32(path, sums_path):
-    """sum records from lines 'step S sum HEX': the 32-bit sums that the core writes when it has nox_checksum32"""
-    data = bytearray(Path(path).read_bytes())
-    recs, end = read_journal_at(bytes(data))
-    if not recs or recs[-1][0] != "end":
-        raise ValueError("no end record")
-    add = bytearray()
-    for ln in Path(sums_path).read_text(encoding="ascii").splitlines():
-        m = re.match(r"^step (\d+) sum ([0-9a-fA-F]+)$", ln.strip())
-        if m:
-            add += bytes([5]) + struct.pack("<I", int(m.group(1))) + struct.pack("<I", int(m.group(2), 16)) + bytes([0])
-    data[end:end] = add
-    Path(path).write_bytes(bytes(data))
-    return len(add) // 10
-
-
 def core_sources():
     return [ROOT / "core" / f"{n}.c" for n in CORE_SRC]
+
+
+def war_flags():
+    """the defines of every war program: the core's, and the rules' fingerprint the journals are checked against"""
+    return CORE_FLAGS + ["-DWAR_RULES=0x%08XUL" % rules_print()]
 
 
 def build_rec():
     BUILT.mkdir(parents=True, exist_ok=True)
     exe = BUILT / ("rec.exe" if os.name == "nt" else "rec")
     src = [WARS / "rec.c", WARS / "war.c"]
-    subprocess.run([CLANG, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-O2", "-DNOX_DUMP", "-include", "stdio.h",
+    subprocess.run([CLANG, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-O2", *war_flags(),
                     *map(str, src + core_sources()), "-o", str(exe)], check=True)
     return exe
 
@@ -266,7 +227,7 @@ def build_play(opt):
     BUILT.mkdir(parents=True, exist_ok=True)
     exe = BUILT / ("play%s.exe" % opt if os.name == "nt" else "play%s" % opt)
     src = [WARS / "play.c", WARS / "war.c"]
-    subprocess.run([CLANG, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-Wno-deprecated-declarations", opt,
+    subprocess.run([CLANG, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-Wno-deprecated-declarations", opt, *war_flags(),
                     *map(str, src + core_sources()), "-o", str(exe)], check=True)
     return exe
 
@@ -276,14 +237,15 @@ def build_wasm():
     BUILT.mkdir(parents=True, exist_ok=True)
     out = BUILT / "war.wasm"
     subprocess.run([*WASM_CLANG, "-std=c89", "-Wall", "-Wextra", "-pedantic", "-Werror", "-O2", "-ffreestanding", "-nostdlib",
-                    "-fno-builtin", *map(str, [WARS / "war.c"] + core_sources()), "-Wl,--no-entry", "-Wl,--strip-all",
+                    "-fno-builtin", *war_flags(), *map(str, [WARS / "war.c"] + core_sources()), "-Wl,--no-entry", "-Wl,--strip-all",
                     "-Wl,--export=war_in_ptr", "-Wl,--export=war_out_ptr", "-Wl,--export=war_run", "-o", str(out)], check=True)
     return out
 
 
 def run_lines(cmd):
+    """the program's stdout; a program that writes to stderr (a warning, a refused order, a sum that differs) is a failure"""
     r = subprocess.run(cmd, capture_output=True, text=False)
-    if r.returncode:
+    if r.returncode or r.stderr:
         raise SystemExit("%s failed: %s" % (cmd[0], r.stderr.decode("utf-8", "replace")))
     return r.stdout
 
@@ -293,31 +255,38 @@ def record(names):
     play0 = build_play("-O0")
     play2 = build_play("-O2")
     wasm = build_wasm() if WASM_CLANG and NODE else None
+    fingerprint = rules_print()
     specs = [w for w in WAR_SPECS if not names or w[0] in names]
-    for name, map_no, side0, side1, seed, steps in specs:
+    for name, map_no, side0, side1, seed, steps, computer in specs:
         front = (seed * 7) % 44              # NOX_SUN_LOOP is 44 (32 tiles and 40 % of them: core/tables.h)
-        r = subprocess.run([str(rec), str(map_no), str(side0), str(side1), str(seed), str(front), str(steps), str(EVERY)],
-                           capture_output=True, text=True, check=True)
-        start = start_bytes(seed, front, map_no, side0, side1)
-        bundles, end_steps, winner = dump_to_journal_parts(r.stderr.splitlines())
-        WARS.mkdir(parents=True, exist_ok=True)
+        r = subprocess.run([str(rec), str(map_no), str(side0), str(side1), str(seed), str(front), str(steps), str(EVERY),
+                            str(computer)], capture_output=True, text=True)
+        if r.returncode:
+            raise SystemExit("%s: the recorder failed: %s" % (name, r.stderr))
+        orders, sums, refused, end = link_lines(r.stderr.splitlines())
+        if refused or end is None:
+            raise SystemExit("%s: %d orders refused by the core (%s): no journal is made" % (name, len(refused), refused[:3]))
+        start = start_bytes(seed, front, map_no, side0, side1, war=0 if computer < 0 else 1)
+        bundles = orders_to_bundles(orders)
+        steps_run, winner = end
         war = WARS / f"{name}.war"
-        war.write_bytes(write_journal(start, bundles, end_steps))
+        war.write_bytes(write_journal(start, bundles, steps_run, sums, fingerprint))
         with open(WARS / f"{name}.sums", "w", encoding="ascii", newline="\n") as f:
             f.write(r.stdout)
-        (BUILT / f"{name}.dump").write_text(r.stderr, encoding="ascii")
-        sums = r.stdout.replace("\r\n", "\n")
+        BUILT.mkdir(parents=True, exist_ok=True)
+        (BUILT / f"{name}.rec").write_text(r.stderr, encoding="ascii")
+        sums16 = r.stdout.replace("\r\n", "\n")
         o2 = run_lines([str(play2), str(war)]).decode("ascii").replace("\r\n", "\n")
         o0 = run_lines([str(play0), str(war)]).decode("ascii").replace("\r\n", "\n")
-        same = o2 == sums and o0 == o2
+        same = o2 == sums16 and o0 == o2
         js = "not run"
         if wasm:
             js = run_lines([NODE, str(WARS / "play.js"), str(wasm), str(war)]).decode("ascii")
             same = same and js == o2
             js = "yes" if js == o2 else "NO"
-        print("%-12s steps %5d winner %3d orders %4d bytes %5d  play -O2 = recorder %s, -O0 = -O2 %s, wasm %s" % (
-            name, end_steps, winner, sum(len(b[2]) for b in bundles), war.stat().st_size,
-            "yes" if o2 == sums else "NO", "yes" if o0 == o2 else "NO", js))
+        print("%-14s steps %5d winner %3d orders %4d sums32 %3d bytes %5d  play -O2 = recorder %s, -O0 = -O2 %s, wasm %s" % (
+            name, steps_run, winner, sum(len(b[2]) for b in bundles), len(sums), war.stat().st_size,
+            "yes" if o2 == sums16 else "NO", "yes" if o0 == o2 else "NO", js))
         if not same:
             return 1
     return 0
@@ -330,16 +299,11 @@ def main(argv):
     s.add_argument("file")
     r = sub.add_parser("record")
     r.add_argument("names", nargs="*")
-    x = sub.add_parser("sum32")
-    x.add_argument("file")
-    x.add_argument("sums")
     a = ap.parse_args(argv)
     if a.cmd == "show":
         show(a.file)
     elif a.cmd == "record":
         return record(a.names)
-    elif a.cmd == "sum32":
-        add_sum32(a.file, a.sums)
     return 0
 
 
