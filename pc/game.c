@@ -220,12 +220,17 @@ static void note_wrap(int r, const char *s, int width)
     note_n[r] = n;
 }
 
+static int (*menu_idle)(void);            /* the Together pages: runs each picture; a value other than 0 ends the menu with it */
+static void (*menu_paint)(void);          /* the Together pages: draws over the rows (the room's big code) */
+static int menu_x0, menu_y0, menu_w;      /* the box of the menu on the screen */
+
 static int menu(const char *head, const char *const *rows, const char *const *tails, const u8 *ok, int n, int at, int w)
 {
     int px = (SCR_W - w) / 2, py = m_py, top = m_top, row = m_row, toff = row == G_ROW ? 3 : 0;
     int mark_dy = row == G_ROW ? 0 : -1;         /* the marker bar: G_ROW rows keep 2 dots free under it; the title's 9-dot rows (7-dot text) get 1 dot above and below */
     int ys[MN_ROWS + 1], hi = at, i, k, r, ph;
     menu_dir = 0;
+    menu_x0 = px, menu_y0 = top, menu_w = w;
     for (i = 0; i < n; i++) {
         ys[i] = i == 0 ? top : ys[i - 1] + (menu_notes && menu_notes[i - 1] ? row + MN_NOTE * note_n[i - 1] : row);
         if (menu_notes && menu_notes[i]) note_wrap(i, menu_notes[i], w - 24);
@@ -247,9 +252,14 @@ static int menu(const char *head, const char *const *rows, const char *const *ta
             if (menu_notes && menu_notes[i])
                 for (k = 0; k < note_n[i]; k++) txt(px + 12, y + row - 4 + MN_NOTE * k, note_txt[i][k], ok[i] == 0 ? MN_DIM : MN_TEXT);
         }
+        if (menu_paint) menu_paint();
         cursor();
         plat_frame();
         if (in.quit) return -1;
+        if (menu_idle) {
+            int got = menu_idle();
+            if (got) return got;
+        }
         for (k = 0; k < in.n_hit; k++) {
             int key = in.hit[k];
             if (key == K_UP || key == K_DOWN) {
@@ -378,7 +388,7 @@ static void wc_start_together(void *who, const struct net_start *s)
     static const nox_u8 main_of[3] = {NOX_B_CORE, NOX_B_LANDING, NOX_B_MINEHEAD};
     nox_u8 code;
     (void)who;
-    if (s->war != NET_WAR_DUEL || s->map > 7 || s->side[0] > 2 || s->side[1] > 2) {
+    if ((s->war != NET_WAR_DUEL && s->war != NET_WAR_SHARED) || s->map > 7 || s->side[0] > 2 || s->side[1] > 2) {
         tog_bad = 1;
         return;
     }
@@ -390,6 +400,10 @@ static void wc_start_together(void *who, const struct net_start *s)
     /* as the alone war does: slot 0 in the north-west at 3, 3; slot 1 in the south-east at 26, 27 */
     nox_put_bld(main_of[s->side[0]], 3, 3);
     nox_put_bld(main_of[s->side[1]], 26, 27);
+    if (s->war == NET_WAR_SHARED) {       /* two seats against the computer on slot 1 (as web/glue.c starts it) */
+        nox_level(1, s->level);
+        nox_computer(1);
+    }
     tog_me_slot = s->slot[net_me(&g_net)];
     me = tog_me_slot;
 }
@@ -829,19 +843,11 @@ static void together_ran(void)
     meet_trace_sum(k, (net_u32)nox_checksum32());
 }
 
-static int together(void)
+static int together_war(void)
 {
-    static const char *no_room = "The relay could not be reached.";
     int speed_top = hand_speed_top;
     tog_ended = tog_started = tog_bad = 0;
-    memset(&g_net, 0, sizeof g_net);
     hand_speed_top = 2;                  /* double speed is the most a war for two runs (the engine's pace) */
-    if (!meet_open(&g_net, &g_war_tog)) {
-        printf("OVER %s\n", meet_reason()[0] ? meet_reason() : no_room);
-        fflush(stdout);
-        hand_speed_top = speed_top;
-        return WAR_NONE;
-    }
     for (;;) {
         plat_frame();
         if (!tog_started && meet_state() == MEET_WAR && !tog_bad) {
@@ -884,6 +890,301 @@ static int together(void)
     if (meet_state() != MEET_OVER) meet_stop();
     return tog_ended ? WAR_WON : WAR_QUIT;
 }
+#endif
+
+#ifdef PC_MEET
+/* the head's war for two (pc/head.c make or join command line): no page, the room waits for the relay and the war runs */
+static void together_head(void)
+{
+    static const char *no_room = "The relay could not be reached.";
+    memset(&g_net, 0, sizeof g_net);
+    if (!meet_open(&g_net, &g_war_tog)) {
+        printf("OVER %s\n", meet_reason()[0] ? meet_reason() : no_room);
+        fflush(stdout);
+        return;
+    }
+    together_war();
+}
+
+#ifdef PC_MEET
+/* ---- Together: the pages of a war for two (docs/MULTIPLAYER.md, step 2): the title's row, the code's page, the join page, the room
+ * (code large, who is here and ready, the host's choices, start), the end's page. The relay's words are in meet.c; the pages only show
+ * them. Every page is a menu (menu() above) with the hooks below: menu_idle runs the line each picture, menu_paint draws the big code. */
+#define TG_REBUILD (-2)                   /* the page's words changed: build the rows again */
+#define TG_LEAVE (-3)                     /* the room is over: a war starts, or the seat ended */
+#define TG_ROWS 18
+#define TG_CODE_BAD "01IO"                /* letters the code never has (relay/proto.js CODE_CHARS) */
+
+static int tg_act[TG_ROWS], tg_last, tg_rev_seen = -1, tg_mode, tg_jnote = -1, tg_jlen;
+static const char *tg_rows[TG_ROWS];
+static u8 tg_ok[TG_ROWS];
+static char tg_txt[TG_ROWS][72], tg_typed[8], tg_bad[2];
+static int tg_n;
+enum { A_INFO, A_READY, A_KIND, A_MAP, A_SIDE0, A_SIDE1, A_LEVEL, A_START, A_BACK };
+static struct { int kind, map, side0, side1, level; } tg_choice = {0, 0, 0, 1, 0};   /* kind 0 against each other, 1 side by side vs computer */
+
+static void tg_layout(int on)             /* the room's pages: the rows of 9 dots, the box higher up; off restores the title's layout */
+{
+    static int py, top, row, logo;
+    if (on) {
+        py = m_py, top = m_top, row = m_row, logo = m_logo;
+        m_py = 4, m_top = 14, m_row = 9, m_logo = 0;
+    } else {
+        m_py = py, m_top = top, m_row = row, m_logo = logo;
+    }
+}
+
+static int tg_add(int n, int act, int ok, const char *text)
+{
+    tg_act[n] = act, tg_ok[n] = ok, tg_rows[n] = text;
+    return n + 1;
+}
+
+static void tg_nothing(void) { }
+
+static void tg_send_war(void)            /* the host's choices go to the relay with the room (meet.c keeps them until the start) */
+{
+    if (tg_mode != NET_MAKE) return;
+    meet_set_war(tg_choice.kind ? NET_WAR_SHARED : NET_WAR_DUEL, (nox_u8)tg_choice.map, (nox_u8)tg_choice.side0, (nox_u8)tg_choice.side1,
+                 (nox_u8)tg_choice.level);
+}
+
+static void tg_room_paint(void)          /* the room's code, twice as large, over the first two rows */
+{
+    char s[8];
+    const char *c = meet_code();
+    strcpy(s, c[0] ? c : "......");
+    txt_big(menu_x0 + (menu_w - 2 * txt_w(s)) / 2, menu_y0 + 2, s, MN_WHITE);
+}
+
+static int tg_room_build(void)           /* the rows of the room for what the relay has told now; the picks go by tg_act */
+{
+    int s = meet_seat(), n = 0, host, can, other;
+    char *t;
+    tg_rev_seen = meet_rev();
+    if (!meet_seated()) {
+        n = tg_add(n, A_INFO, 2, "");
+        n = tg_add(n, A_INFO, 2, "");
+        n = tg_add(n, A_INFO, 2, word(W_TG_WAIT));
+        return tg_add(n, A_BACK, 1, word(W_M_BACK));
+    }
+    host = s == 0, other = 1 - s;
+    can = host && meet_both_ready() && meet_here(1) && !meet_lost();
+    n = tg_add(n, A_INFO, 2, "");
+    n = tg_add(n, A_INFO, 2, "");
+    n = tg_add(n, A_INFO, 2, word(W_TG_COPY_HINT));
+    t = tg_txt[n];
+    sprintf(t, word(W_TG_YOU_STATE), word(W_TG_HERE), word(meet_readied(s) ? W_TG_IS_READY : W_TG_NOT_READY));
+    n = tg_add(n, A_INFO, 2, t);
+    t = tg_txt[n];
+    sprintf(t, word(W_TG_OTHER_STATE), word(meet_here(other) ? W_TG_HERE : W_TG_AWAY), word(meet_readied(other) ? W_TG_IS_READY : W_TG_NOT_READY));
+    n = tg_add(n, A_INFO, 2, t);
+    n = tg_add(n, A_READY, 1, word(meet_readied(s) ? W_TG_READY_OFF : W_TG_READY_ON));
+    if (host) {
+        t = tg_txt[n];
+        sprintf(t, word(W_TG_KIND), word(tg_choice.kind ? W_TG_KIND1 : W_TG_KIND0));
+        n = tg_add(n, A_KIND, 1, t);
+        t = tg_txt[n];
+        sprintf(t, word(W_TG_MAP), word(W_MAP_0 + tg_choice.map));
+        n = tg_add(n, A_MAP, 1, t);
+        t = tg_txt[n];
+        sprintf(t, word(W_TG_YOUR_SIDE), sname(tg_choice.side0));
+        n = tg_add(n, A_SIDE0, 1, t);
+        t = tg_txt[n];
+        sprintf(t, word(tg_choice.kind ? W_TG_COMP_SIDE : W_TG_SECOND_SIDE), sname(tg_choice.side1));
+        n = tg_add(n, A_SIDE1, 1, t);
+        if (tg_choice.kind) {
+            t = tg_txt[n];
+            sprintf(t, word(W_M_LEVEL), word(W_LVL_0 + tg_choice.level));
+            n = tg_add(n, A_LEVEL, 1, t);
+        }
+    }
+    n = tg_add(n, A_START, host && can ? 1 : 0, word(W_M_START));
+    if (!host) n = tg_add(n, A_INFO, 2, word(W_TG_GUEST_NOTE));
+    else if (!can)
+        n = tg_add(n, A_INFO, 2, word(meet_lost() ? W_TG_WHY_LOST : !meet_here(1) ? W_TG_WHY_WAIT : !meet_readied(0) ? W_TG_WHY_READY_FIRST : W_TG_WHY_OTHER_READY));
+    else n = tg_add(n, A_INFO, 2, "");
+    n = tg_add(n, A_INFO, 2, word(W_TG_LEAVE_NOTE));
+    t = tg_txt[n];
+    t[0] = 0;
+    if (meet_note() >= 0) strcpy(t, word(meet_note()));
+    n = tg_add(n, A_INFO, 2, t);
+    return tg_add(n, A_BACK, 1, word(W_M_BACK));
+}
+
+static int tg_idle(void)                 /* each picture of the room: the line runs, the state and the rows follow; C copies the code */
+{
+    int k;
+    for (k = 0; k < in.n_hit; k++)
+        if (in.hit[k] == 'C' && meet_code()[0]) plat_copy(meet_code());
+    meet_frame(tg_nothing);
+    if (meet_state() == MEET_WAR || meet_state() == MEET_OVER) return TG_LEAVE;
+    if (meet_rev() != tg_rev_seen) return TG_REBUILD;
+    return 0;
+}
+
+static void tg_over_page(void)           /* the end's words (both languages) and the technical detail under them */
+{
+    static const char *rows[3];
+    static const char *notes[3];
+    static const u8 ok[3] = {2, 2, 1};
+    const char *det = meet_detail();
+    int r;
+    tg_layout(1);
+    for (;;) {
+        rows[0] = rows[1] = "", rows[2] = word(W_M_BACK);
+        notes[0] = meet_reason(), notes[1] = det[0] ? det : 0, notes[2] = 0;
+        menu_notes = notes;
+        r = menu(word(W_M_TOGETHER), rows, 0, ok, 3, 2, 300);
+        menu_notes = 0;
+        if (r < 0 || r == 2) break;
+    }
+    tg_layout(0);
+}
+
+static int tg_run(nox_u8 mode, const char *code)   /* a room: made (NET_MAKE) or joined with the code; the room's pages until the war or the end */
+{
+    int r, act, n;
+    tg_mode = mode;
+    memset(&g_net, 0, sizeof g_net);
+    if (mode == NET_MAKE) meet_ask(NET_MAKE, 0);
+    else meet_ask(NET_JOIN, code);
+    if (!meet_open(&g_net, &g_war_tog)) {
+        tg_over_page();
+        return 0;
+    }
+    meet_hold(1);
+    tg_send_war();
+    tg_layout(1);
+    for (;;) {
+        n = tg_room_build();
+        menu_idle = tg_idle, menu_paint = tg_room_paint;
+        r = menu(word(W_M_TOGETHER), tg_rows, 0, tg_ok, n, tg_last, 300);
+        menu_idle = 0, menu_paint = 0;
+        if (r == TG_REBUILD) continue;
+        if (r == TG_LEAVE) break;
+        if (r < 0) {
+            meet_stop();
+            break;
+        }
+        tg_last = r;
+        act = tg_act[r];
+        if (act == A_READY) meet_ready_set(!meet_readied(meet_seat()));
+        else if (act == A_KIND) tg_choice.kind = !tg_choice.kind, tg_send_war();
+        else if (act == A_MAP) tg_choice.map = (tg_choice.map + (menu_dir < 0 ? 7 : 1)) % 8, tg_send_war();
+        else if (act == A_SIDE0) tg_choice.side0 = (tg_choice.side0 + (menu_dir < 0 ? 2 : 1)) % 3, tg_send_war();
+        else if (act == A_SIDE1) tg_choice.side1 = (tg_choice.side1 + (menu_dir < 0 ? 2 : 1)) % 3, tg_send_war();
+        else if (act == A_LEVEL) tg_choice.level = (tg_choice.level + (menu_dir < 0 ? 2 : 1)) % 3, tg_send_war();
+        else if (act == A_START) meet_start_asked();
+        else if (act == A_BACK) {
+            meet_stop();
+            break;
+        }
+    }
+    tg_layout(0);
+    if (meet_state() == MEET_WAR) {
+        meet_hold(0);
+        together_war();
+        if (meet_state() == MEET_OVER && meet_why() >= 0) tg_over_page();
+    } else if (meet_state() == MEET_OVER) {
+        tg_over_page();
+    }
+    return 0;
+}
+
+static const char *tg_join_note(void)    /* the join page's note: the words of the letter or the length, or "" */
+{
+    static char buf[80];
+    if (tg_jnote < 0) return "";
+    if (tg_jnote == W_TG_CODE_BAD) {
+        sprintf(buf, word(W_TG_CODE_BAD), tg_bad);
+        return buf;
+    }
+    if (tg_jnote == W_TG_CODE_LEN) {
+        sprintf(buf, word(W_TG_CODE_LEN), tg_jlen);
+        return buf;
+    }
+    return word(tg_jnote);
+}
+
+static void tg_join_paint(void)          /* the letters typed so far, large; a dot for each letter still to type */
+{
+    char s[8];
+    int i;
+    for (i = 0; i < 6; i++) s[i] = i < tg_n ? tg_typed[i] : '.';
+    s[6] = 0;
+    txt_big(menu_x0 + (menu_w - 2 * txt_w(s)) / 2, menu_y0 + 11, s, MN_WHITE);
+}
+
+static int tg_join_idle(void)            /* letters: capitals only; 0, 1, I and O are not in a code and are told; K_BACK takes the last one */
+{
+    int k, key, changed = 0;
+    for (k = 0; k < in.n_hit; k++) {
+        key = in.hit[k];
+        if (key >= 'a' && key <= 'z') key -= 32;
+        if (key == K_BACK && tg_n > 0) tg_n--, tg_jnote = -1, changed = 1;
+        else if ((key >= 'A' && key <= 'Z') || (key >= '0' && key <= '9')) {
+            if (strchr(TG_CODE_BAD, key)) {
+                tg_bad[0] = (char)key, tg_bad[1] = 0;
+                tg_jnote = W_TG_CODE_BAD;
+            } else if (tg_n < 6 && strchr(MEET_CODE_CHARS, key)) {
+                tg_typed[tg_n++] = (char)key;
+                tg_jnote = -1;
+            }
+            changed = 1;
+        }
+    }
+    return changed ? TG_REBUILD : 0;
+}
+
+static void tg_join_page(void)           /* the code's letters and the join */
+{
+    static const char *rows[7];
+    static const u8 ok[7] = {2, 2, 2, 2, 2, 1, 1};
+    int r;
+    tg_n = 0, tg_jnote = -1, tg_last = 5;
+    tg_layout(1);
+    for (;;) {
+        rows[0] = word(W_TG_CODE_LABEL), rows[1] = rows[2] = "", rows[3] = word(W_TG_CODE_HINT);
+        rows[4] = tg_join_note(), rows[5] = word(W_TG_JOIN_GO), rows[6] = word(W_M_BACK);
+        menu_idle = tg_join_idle, menu_paint = tg_join_paint;
+        r = menu(word(W_M_TOGETHER), rows, 0, ok, 7, tg_last, 300);
+        menu_idle = 0, menu_paint = 0;
+        if (r == TG_REBUILD) continue;
+        if (r < 0 || r == 6) break;
+        tg_last = r;
+        if (tg_n == 0) tg_jnote = W_TG_CODE_EMPTY;
+        else if (tg_n < 6) tg_jnote = W_TG_CODE_LEN, tg_jlen = tg_n;
+        else {
+            tg_typed[6] = 0;
+            tg_layout(0);
+            tg_run(NET_JOIN, tg_typed);
+            return;
+        }
+    }
+    tg_layout(0);
+}
+
+static void together_page(void)          /* the title's Together: make a room, join with a code, back */
+{
+    static const char *rows[3];
+    static const u8 ok[3] = {1, 1, 1};
+    int r;
+    for (;;) {
+        rows[0] = word(W_TG_MAKE), rows[1] = word(W_TG_JOIN), rows[2] = word(W_M_BACK);
+        r = menu(word(W_M_TOGETHER), rows, 0, ok, 3, 0, 230);
+        if (r == 0) {
+            tg_run(NET_MAKE, 0);
+        } else if (r == 1) {
+            tg_join_page();
+        } else {
+            return;
+        }
+    }
+}
+
+#endif
+
 #endif
 
 /* One war: a mission (idx >= 0), a free war (sides, map, seed), or the war of a save (place >= 0; the other numbers are not used).
@@ -1271,7 +1572,13 @@ static void resume_war(int place)
 }
 
 /* the rows of the title */
-enum { T_CONT, T_CAMP, T_FREE, T_WATCH, T_LOAD, T_HOWTO, T_LANG, T_SOUND, T_ADVICE, T_QUIT, T_ROWS };
+enum { T_CONT, T_CAMP, T_FREE, T_WATCH, T_LOAD, T_HOWTO, T_LANG, T_SOUND, T_ADVICE, T_TOGETHER, T_QUIT, T_ROWS };
+#ifdef PC_MEET
+#define TG_SHOWN 1                       /* the Together row: Windows and Linux only (DOS has no wire) */
+#else
+#define TG_SHOWN 0
+static void together_page(void) { }
+#endif
 
 /* the title: continue, campaign, free war, watch, load, how to play, language, sound, advice, quit */
 static void title(void)
@@ -1280,6 +1587,9 @@ static void title(void)
         char sound[32], advice[48];
         const char *rows[T_ROWS];
         u8 ok[T_ROWS];
+        const char *vr[T_ROWS];
+        u8 vok[T_ROWS];
+        int vis[T_ROWS], nv;
         int r, i, newest = newest_place(), p;
         for (i = 0; i < T_ROWS; i++) ok[i] = 1;
         ok[T_CONT] = ok[T_LOAD] = newest >= 0;
@@ -1288,9 +1598,13 @@ static void title(void)
         rows[T_CONT] = word(W_M_CONTINUE), rows[T_CAMP] = word(W_M_CAMPAIGN), rows[T_FREE] = word(W_M_FREE);
         rows[T_WATCH] = word(W_M_WATCH), rows[T_LOAD] = word(W_M_LOAD), rows[T_HOWTO] = word(W_M_HOWTO);
         rows[T_LANG] = word(W_M_LANG), rows[T_SOUND] = sound, rows[T_ADVICE] = advice, rows[T_QUIT] = word(W_M_QUIT);
-        m_py = 96, m_top = 100, m_row = 9, m_logo = 1;       /* the logo over the top; the ten rows under it */
-        r = menu("", rows, 0, ok, T_ROWS, 0, 230);
+        rows[T_TOGETHER] = word(W_M_TOGETHER);
+        for (i = 0, nv = 0; i < T_ROWS; i++)
+            if (i != T_TOGETHER || TG_SHOWN) vr[nv] = rows[i], vok[nv] = ok[i], vis[nv++] = i;
+        m_py = TG_SHOWN ? 88 : 96, m_top = TG_SHOWN ? 92 : 100, m_row = 9, m_logo = 1;   /* the logo over the top; the rows under it */
+        r = menu("", vr, 0, vok, nv, 0, 230);
         m_py = 12, m_top = G_TOP, m_row = G_ROW, m_logo = 0;
+        if (r >= 0) r = vis[r];
         if (in.quit || r < 0) {
             if (in.quit) return;
             continue;
@@ -1313,6 +1627,8 @@ static void title(void)
         } else if (r == T_ADVICE) {
             advice_opt = !advice_opt;
             save_game();
+        } else if (r == T_TOGETHER) {
+            together_page();
         } else if (r == T_QUIT) {
             return;
         } else {
@@ -1329,7 +1645,7 @@ void game_run(void)
 {
 #ifdef PC_MEET
     if (meet_wanted()) {                 /* the head's war for two: no title, the room and the war (pc/head.c) */
-        together();
+        together_head();
         return;
     }
 #endif

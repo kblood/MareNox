@@ -1,27 +1,27 @@
 wait 5
-click 100 131
+click 100 123
 wait 3
 move 30 190
 shot test-results/pc/menu-00m00s-watch-da.png
 key ESC
 wait 3
-click 100 167
+click 100 159
 wait 3
 move 30 190
 shot test-results/pc/menu-00m00s-sound-da.png
-click 100 176
+click 100 168
 wait 3
 move 30 190
 shot test-results/pc/menu-00m00s-advice-off-da.png
-click 100 176
+click 100 168
 wait 3
-click 100 113
+click 100 105
 wait 3
 move 30 190
 shot test-results/pc/menu-00m00s-campaign-da.png
 key ESC
 wait 3
-click 100 122
+click 100 114
 wait 3
 move 30 190
 shot test-results/pc/menu-00m01s-free-setup-da.png

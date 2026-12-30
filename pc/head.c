@@ -124,7 +124,7 @@ static int key_of(const char *s)
 {
     static const struct { const char *name; int k; } NAMES[] = {{"ESC", K_ESC}, {"ENTER", K_ENTER}, {"SPACE", K_SPACE}, {"LEFT", K_LEFT},
         {"RIGHT", K_RIGHT}, {"UP", K_UP}, {"DOWN", K_DOWN}, {"CTRL", K_CTRL}, {"SHIFT", K_SHIFT}, {"TAB", K_TAB},
-        {"PGUP", K_PGUP}, {"PGDN", K_PGDN}};
+        {"PGUP", K_PGUP}, {"PGDN", K_PGDN}, {"BACK", K_BACK}};
     unsigned i;
     for (i = 0; i < sizeof NAMES / sizeof *NAMES; i++) if (!strcmp(NAMES[i].name, s)) return NAMES[i].k;
     if (s[0] && !s[1]) return s[0];
@@ -133,12 +133,21 @@ static int key_of(const char *s)
     return 0;
 }
 
+/* the Together page's copy: the code goes to the clipboard of the program (sdl.c); here the test reads it from the line COPIED */
+void plat_copy(const char *utf8) { printf("COPIED %s\n", utf8); fflush(stdout); }
+
 static int real_clock;                    /* a war for two: the clock is the real one (meet_clock), not 20 ms a picture */
 
 int plat_start(int argc, char **argv)
 {
-    const char *file = argc >= 2 ? argv[1] : 0;
+    const char *file;
 #ifdef PC_MEET
+    if (argc >= 3 && !strcmp(argv[1], "--relay")) {    /* the relay for the room's pages: only 127.0.0.1 or localhost is taken (meet.c) */
+        meet_relay_option(argv[2]);
+        argv[2] = argv[0];                             /* argv[0] (the name) is kept for the usage line */
+        argv += 2, argc -= 2;
+    }
+    file = argc >= 2 ? argv[1] : 0;
     if (argc >= 4 && !strcmp(argv[1], "make")) {
         meet_want(NET_MAKE, argv[2], 0);
         real_clock = 1;
@@ -148,6 +157,8 @@ int plat_start(int argc, char **argv)
         real_clock = 1;
         file = argv[4];
     }
+#else
+    file = argc >= 2 ? argv[1] : 0;
 #endif
     if (!file || !(script = fopen(file, "r"))) {
         printf("usage: %s <script>, or %s make URL <script>, or %s join URL CODE <script>; see pc/head.c\n", argv[0], argv[0], argv[0]);
@@ -320,6 +331,9 @@ static int holds(const char *c)
             if (u_kind[u] != NOX_NONE && nox_u_damage[u_kind[u]] && max_d(u_x[u], u_y[u], k, b) <= n) return 1;
         return 0;
     }
+    if (!strcmp(c, "room seated")) return meet_seated();      /* the seat has the room's code (meet.c) */
+    if (!strcmp(c, "room here")) return meet_here(1);         /* the other seat is in the room */
+    if (!strcmp(c, "room both")) return meet_both_ready();    /* both seats are ready: the host may start */
     if (!strcmp(c, "over")) return nox_winner() != NOX_NONE;
     if (!strcmp(c, "won")) {                /* a lost war ends the script at once: it cannot be won then */
         if (nox_winner() == NOX_NONE) return 0;

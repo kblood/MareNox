@@ -1,5 +1,5 @@
 wait 5
-click 100 149
+click 100 141
 wait 3
 move 30 190
 shot test-results/pc/howto-00m00s-howto-da-1.png
@@ -29,9 +29,9 @@ move 30 190
 shot test-results/pc/howto-00m00s-howto-da-7.png
 key ENTER
 wait 3
-click 100 158
+click 100 150
 wait 3
-click 100 149
+click 100 141
 wait 3
 move 30 190
 shot test-results/pc/howto-00m01s-howto-en-1.png
@@ -61,7 +61,7 @@ move 30 190
 shot test-results/pc/howto-00m01s-howto-en-7.png
 key ESC
 wait 3
-click 100 176
+click 100 168
 wait 3
 move 30 190
 shot test-results/pc/howto-00m02s-title-advice-off.png

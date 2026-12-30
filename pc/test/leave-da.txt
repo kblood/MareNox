@@ -1,5 +1,5 @@
 wait 5
-click 100 122
+click 100 114
 wait 3
 click 160 118
 wait 3
@@ -36,7 +36,7 @@ key ENTER
 wait 10
 expect title
 shot test-results/pc/leave-da-00m04s-after-save-and-leave.png
-click 100 104
+click 100 96
 wait 5
 expect war
 shot test-results/pc/leave-da-00m05s-continued.png

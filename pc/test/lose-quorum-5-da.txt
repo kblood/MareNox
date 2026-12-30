@@ -1,5 +1,5 @@
 wait 5
-click 100 109
+click 100 101
 wait 3
 click 160 54
 wait 3
