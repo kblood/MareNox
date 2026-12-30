@@ -1027,7 +1027,34 @@ test('real core: a click on a visible enemy sets its target', async () => {
   env.ui.tick();
   press(env, x, y);
   press(env, x + 2, y);
+  assert.equal(c.u_mode[u], ORDER.ATTACK, 'the click was an attack and not a walk to the tile');
+  for (let i = 0; i < 20 && c.u_tgt[u] !== e; i++) c.tick();      // the aim is taken at the unit's next deed
   assert.equal(c.u_tgt[u], e, 'target is the enemy');
+});
+
+test('real core: an enemy in sight can be clicked in every tick, also where the fog says 3 (looked at a moment ago)', async () => {
+  const c = await loadCore();
+  c.trial({ a: 0, b: 1, map: 0, seed: 1 });
+  const env = setup(c);
+  const hits = [];
+  c.hit = (u, code) => hits.push(code);            // only heard, so nobody shoots the enemy away
+  const [x, y] = openPair(c, 8, 8);
+  const u = c.putUnit(UK('spark'), x, y);
+  const e = c.putUnit(UK('trooper'), x + 2, y);
+  const values = new Set();
+  for (let i = 0; i < 40; i++) {
+    c.tick();
+    env.ui.tick();
+    if (c.u_kind[u] === NONE || c.u_kind[e] === NONE) break;
+    const f = c.fog(0, c.u_x[e], c.u_y[e]);
+    values.add(f);
+    env.ui.selected = new Set([u]);
+    hits.length = 0;
+    env.setNow(2000 + 1000 * i);                   // not a double click
+    press(env, c.u_x[e], c.u_y[e]);
+    assert.equal(hits.length, f >= 2 ? 1 : 0, 'tick ' + i + ', fog ' + f);
+  }
+  assert.ok(values.has(3) && values.has(2), 'both kinds of seen-now came by: ' + [...values]);
 });
 
 test('real core: a hive makes a mote for its pack and takes a field', async () => {

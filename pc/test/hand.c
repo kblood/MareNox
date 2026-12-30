@@ -86,7 +86,7 @@ void view_draw(int alpha)
     }
     for (u = 0; u < NOX_UNITS; u++) {
         if (u_kind[u] == NOX_NONE) continue;
-        if (NOX_USLOT(u) != (int)me && s_fog[me][NOX_CELL(u_x[u], u_y[u])] != 2) continue;
+        if (NOX_USLOT(u) != (int)me && s_fog[me][NOX_CELL(u_x[u], u_y[u])] < 2) continue;
         x = u_x[u] * TILE - cam_x + MAP_X + 4;
         y = u_y[u] * TILE - cam_y + MAP_Y + 4;
         map_box(x, y, 8, 8, team_colour(NOX_USLOT(u) ? 1 : 0));
@@ -94,7 +94,7 @@ void view_draw(int alpha)
     for (b = 0; b < NOX_BLDS; b++) {
         k = b_kind[b];
         if (k == NOX_NONE) continue;
-        if (NOX_BSLOT(b) != (int)me && s_fog[me][NOX_CELL(b_x[b], b_y[b])] != 2) continue;
+        if (NOX_BSLOT(b) != (int)me && s_fog[me][NOX_CELL(b_x[b], b_y[b])] < 2) continue;
         for (j = 0; j < nox_b_h[k]; j++) {
             for (i = 0; i < nox_b_w[k]; i++) {
                 sx = (b_x[b] + i) * TILE - cam_x + MAP_X;

@@ -102,7 +102,7 @@ export function createUI(opt) {
   const slotB = (b) => (b >= BPS ? 1 : 0);
   const side = () => core.g_side[me];
   const ownU = (u) => u >= 0 && u < 2 * UPS && core.u_kind[u] !== NONE && slotU(u) === me;
-  const seen = (x, y) => core.fog(me, x, y) === 2;
+  const seen = (x, y) => core.fog(me, x, y) >= 2;      // 3 is a cell looked at a moment ago (FOG_FRESH), 2 the same a little later
   const pct = (f) => Math.max(0, Math.min(100, Math.round(f * 100)));
   const buildTicks = (e) => (e.seconds * 5) >> 1;   // building time in 4-tick steps
   const packTicks = (e) => (e.seconds * 5) >> 1;

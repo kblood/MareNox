@@ -552,7 +552,7 @@ static int unit_at(int x, int y, int enemy)
     for (u = 0; u < NOX_UNITS; u++) {
         if (u_kind[u] == NOX_NONE || u_x[u] != x || u_y[u] != y || u_mode[u] == NOX_UNDER) continue;
         if (!enemy && own_u(u)) return u;
-        if (enemy && NOX_USLOT(u) != me && s_fog[me][NOX_CELL(x, y)] == 2 && !NOX_HIDDEN(u)) return u;
+        if (enemy && NOX_USLOT(u) != me && s_fog[me][NOX_CELL(x, y)] >= 2 && !NOX_HIDDEN(u)) return u;
     }
     return -1;
 }
@@ -564,7 +564,7 @@ static int bld_at(int x, int y, int enemy)
     for (b = lo; b < lo + NOX_BPS; b++) {
         if (b_kind[b] == NOX_NONE) continue;
         if (x >= b_x[b] && x < b_x[b] + nox_b_w[b_kind[b]] && y >= b_y[b] && y < b_y[b] + nox_b_h[b_kind[b]]) {
-            if (enemy && s_fog[me][NOX_CELL(b_x[b], b_y[b])] != 2) continue;
+            if (enemy && s_fog[me][NOX_CELL(b_x[b], b_y[b])] < 2) continue;
             return b;
         }
     }
