@@ -1008,6 +1008,7 @@ export function createUI(opt) {
   function renderItems(host, items, onClick) {
     for (const it of items) {
       const row = el('button', 'mn-btn mn-item' + (it.reason ? ' mn-off' : '') + (it.placing ? ' mn-on' : ''));
+      if (it.act === undefined && it.k !== undefined) row.dataset.kind = String(it.k);   // a building of the build list (tests pick by kind)
       if (it.pic) row.appendChild(picEl(it.pic));
       const txt = el('div', 'mn-txt');
       txt.appendChild(el('div', 'mn-name', it.label));

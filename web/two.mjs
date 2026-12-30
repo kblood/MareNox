@@ -83,7 +83,9 @@ const pageServer = createServer((req, res) => {
 await new Promise((r) => pageServer.listen(0, '127.0.0.1', r));
 const pageOrigin = 'http://127.0.0.1:' + pageServer.address().port;
 const RAISED = { ROOMS_MADE_PER_HOUR: 500, OPEN_ROOMS_PER_ADDRESS: 500, LINES_PER_ADDRESS: 500, WRONG_CODES_PER_MINUTE: 500, ROOMS_MAX: 400, LINES_MAX: 800 };
-const relay = createRelay({ origins: [pageOrigin], limits: RAISED, logSink: () => {} });
+// the relay's own log lines (one per event, no bytes): kept for the report, so a refused seat close says why
+const relayLog = [];
+const relay = createRelay({ origins: [pageOrigin], limits: RAISED, logSink: (line) => { if (relayLog.length < 400) relayLog.push(line.trim()); } });
 const relayPort = await relay.listen(0, '127.0.0.1');
 const relayWs = 'ws://127.0.0.1:' + relayPort + '/relay';
 const pageAddress = (relayAddress) => pageOrigin + '/mare-nox.html?test=1&relay=' + encodeURIComponent(relayAddress);
@@ -376,7 +378,7 @@ const snapshot = () => {
   const mine = [], foes = [], units = [], enemyUnits = [];
   for (let b = 0; b < c.B; b++) {
     if (c.b_kind[b] === 255) continue;
-    const rec = { x: c.b_x[b], y: c.b_y[b], left: c.b_left[b] };
+    const rec = { x: c.b_x[b], y: c.b_y[b], left: c.b_left[b], kind: c.b_kind[b] };
     if (b >= me * c.BPS && b < me * c.BPS + c.BPS) mine.push(rec); else foes.push(rec);
   }
   for (let u = 0; u < c.U; u++) {
@@ -397,6 +399,8 @@ async function clickTile(p, x, y, button = 'left') {
   await pg.waitForTimeout(200);
 }
 
+// the core's building kind of the barracks (core/tables.h NOX_B_BARRACKS): its list has the troopers
+const BARRACKS = 11;
 const stats = { acts: 0, misses: 0, builds: 0, placed: 0, makes: 0, made: 0, orders: 0, keys: 0 };
 async function act(p, k1, k2, k3) {
   stats.acts++;
@@ -421,7 +425,14 @@ async function doBuild(p, s, k2, k3) {
   const n = await items.count();
   if (!n) return;
   stats.builds++;
-  await items.nth(Math.floor(k2 * n)).click();
+  // the first building of a side is a barracks when one can be bought (its troopers are the army); the rest are a random pick
+  const barracks = p.page.locator('.mn-build .mn-item[data-kind="' + BARRACKS + '"]:not(.mn-off)');
+  if (!p.madeBarracks && (await barracks.count())) {
+    p.madeBarracks = true;
+    await barracks.first().click();
+  } else {
+    await items.nth(Math.floor(k2 * n)).click();
+  }
   await p.page.waitForTimeout(250);
   const kind = await p.page.evaluate(() => nox.ui.placing);   // the building's kind while it is being placed
   if (kind === null || kind === undefined) return;
@@ -453,7 +464,9 @@ async function doMake(p, s, k2, k3) {
   const built = s.mine.filter((b) => b.left === 0);
   if (!built.length) return;
   stats.makes++;
-  const b = built[Math.floor(k2 * built.length)];
+  // seven times in ten a barracks is picked (only a barracks has a list of troopers); otherwise any building
+  const barracks = built.filter((x) => x.kind === BARRACKS);
+  const b = barracks.length && k2 < 0.7 ? barracks[Math.floor(k3 * barracks.length)] : built[Math.floor(k2 * built.length)];
   await clickTile(p, b.x + 1, b.y + 1);                       // select the building
   const cmds = p.page.locator('.mn-cmd .mn-item:not(.mn-off)');
   const n = await cmds.count();
@@ -502,6 +515,24 @@ async function compareSums(a, b, label) {
 }
 const median = (xs) => (xs.length ? xs.slice().sort((x, y) => x - y)[Math.floor(xs.length / 2)] : -1);
 
+// A tab of the guest's own window in front, so that the guest's tab is behind it and really hidden. A page that Playwright makes is
+// a new window when the browser is headed (no tab of the same window), so the tab is opened by the page itself: window.open puts
+// it in the same window. Returns the cover page, or null when no tab opened.
+async function coverTab(p) {
+  const before = new Set(p.context.pages());
+  await p.page.evaluate(() => { window.open('about:blank', '_blank'); });
+  let cover = null;
+  for (let i = 0; i < 30 && !cover; i++) {
+    cover = p.context.pages().find((x) => !before.has(x)) || null;
+    if (!cover) await sleep(100);
+  }
+  if (!cover) return null;
+  await cover.setContent('<title>cover</title><h1>cover</h1>');
+  await cover.bringToFront();
+  await sleep(500);
+  return cover;
+}
+
 // ---- scene (a)-(c): the duel: three minutes, the guest hidden, the line cut, the guest gone and the computer ----
 async function sceneDuel(browser) {
   // the line of this scene goes through the delay proxy (40 ms each way, jitter 0 to 15 ms): a real line is not on loopback
@@ -531,12 +562,9 @@ async function sceneDuel(browser) {
   check(baseMid.host && baseMid.guest, 'at one minute each player\'s own base is on the screen (' + JSON.stringify(baseMid) + ')');
   await snap(H, 'war-1min-host-en');
   await snap(G, 'war-1min-guest-da-phone');
-  const cover = await G.context.newPage();
-  await cover.setContent('<title>cover</title><h1>cover</h1>');
-  await cover.bringToFront();
-  await sleep(300);
+  const cover = await coverTab(G);
   const vis = await G.page.evaluate(() => document.visibilityState);
-  check(vis === 'hidden', 'the guest\'s tab is really hidden (document.visibilityState: ' + vis + ')');
+  check(!!cover && vis === 'hidden', 'the guest\'s tab is really hidden (document.visibilityState: ' + vis + ')');
   const g0 = await steps(G), h0 = await steps(H), tH = Date.now();
   const hw0 = (await measures(H)).waitEpisodes;
   await playUntil([H], Infinity, 30000);
@@ -626,6 +654,11 @@ async function sceneDuel(browser) {
     if (await b.isVisible().catch(() => false)) await b.click().catch(() => {});
     await H.page.waitForTimeout(1000);
     taken = !!(await twoOf(H)).computerSent;
+  }
+  if (!taken) {
+    await dumpPage(H, 'computer-not-taken');
+    say('relay log (the last lines about seats): ' + JSON.stringify(relayLog.filter((l) => /seat|room|line/.test(l)).slice(-30)));
+    say('host state: ' + JSON.stringify(await H.page.evaluate(() => ({ closing: !!nox.battle.closing, computerSent: !!nox.battle.computerSent, closed: nox.battle.two && nox.battle.two.closed, waited: nox.together.waited(), steps: nox.core.netSteps() }))));
   }
   check(taken, 'the computer takes the guest\'s side');
   await playUntil([H], Infinity, 30000);
