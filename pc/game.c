@@ -231,11 +231,11 @@ static int menu(const char *head, const char *const *rows, const char *const *ta
     int ys[MN_ROWS + 1], hi = at, i, k, r, ph;
     menu_dir = 0;
     menu_x0 = px, menu_y0 = top, menu_w = w;
+    ys[0] = top;
     for (i = 0; i < n; i++) {
-        ys[i] = i == 0 ? top : ys[i - 1] + (menu_notes && menu_notes[i - 1] ? row + MN_NOTE * note_n[i - 1] : row);
         if (menu_notes && menu_notes[i]) note_wrap(i, menu_notes[i], w - 24);
+        ys[i + 1] = ys[i] + (menu_notes && menu_notes[i] ? row + MN_NOTE * note_n[i] : row);
     }
-    ys[n] = ys[n - 1] + (menu_notes && menu_notes[n - 1] ? row + MN_NOTE * note_n[n - 1] : row);
     ph = ys[n] - py + 8;
     if (hi < 0 || hi >= n || ok[hi] != 1) hi = step(0, 1, ok, n);
     for (;;) {

@@ -572,7 +572,7 @@ void plat_frame(void)
         }
         if (!strcmp(w[0], "limit") && n > 1) { limit_s = atoi(w[1]); continue; }
         if (!strcmp(w[0], "clip")) {            /* clip TEXT: the clipboard has this text (Ctrl+V on the join page) */
-            strncpy(clip, line + 5, sizeof clip - 1), clip[strcspn(clip, "\r\n")] = 0;
+            sprintf(clip, "%.119s", line + 5), clip[strcspn(clip, "\r\n")] = 0;
             continue;
         }
         if (!strcmp(w[0], "key") && n > 1) { press(let_key = key_of(w[1])); return; }
