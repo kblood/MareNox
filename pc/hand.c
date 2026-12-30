@@ -140,7 +140,7 @@ static void px(int x, int y, u8 colour)
     if (x >= 0 && x < SCR_W && y >= 0 && y < SCR_H) scr[y * SCR_W + x] = colour;
 }
 
-static int seen(int x, int y) { return s_fog[me][NOX_CELL(x, y)] == 2; }
+static int seen(int x, int y) { return s_fog[me][NOX_CELL(x, y)] >= 2; }   /* 3: looked at a moment ago, 2: a little later */
 static int own_u(int u) { return u >= 0 && u < NOX_UNITS && u_kind[u] != NOX_NONE && NOX_USLOT(u) == (int)me; }
 static int own_b(int b) { return b >= 0 && b < NOX_BLDS && b_kind[b] != NOX_NONE && NOX_BSLOT(b) == (int)me; }
 static int is_host(int b) { return b_kind[b] == NOX_B_HIVE || b_kind[b] == NOX_B_REFINERY; }

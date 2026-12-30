@@ -83,7 +83,7 @@ static void overlay(int slot)
         if (u_kind[u] == NOX_NONE || u_mode[u] == NOX_UNDER || u_mode[u] == NOX_FLY) continue;
         if (NOX_USLOT(u) == slot) {
             over_put(NOX_TILE(u_x[u], u_y[u]), 1);
-        } else if (s_fog[slot][NOX_CELL(u_x[u], u_y[u])] == 2 && !NOX_HIDDEN(u)) {
+        } else if (s_fog[slot][NOX_CELL(u_x[u], u_y[u])] >= 2 && !NOX_HIDDEN(u)) {
             over_put(NOX_TILE(u_x[u], u_y[u]), 2);
         }
     }
@@ -97,7 +97,7 @@ static void overlay(int slot)
                     if (x < NOX_W && y < NOX_W) over_put(NOX_TILE(x, y), 3);
                 }
             }
-        } else if (s_fog[slot][NOX_CELL(b_x[b], b_y[b])] == 2) {
+        } else if (s_fog[slot][NOX_CELL(b_x[b], b_y[b])] >= 2) {
             for (j = 0; j < nox_b_h[bk]; j++) {
                 for (i = 0; i < nox_b_w[bk]; i++) {
                     int x = b_x[b] + i, y = b_y[b] + j;
