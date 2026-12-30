@@ -194,7 +194,7 @@ static const nox_u8 SCOUT_Y[NSCOUT] = {3, 3, 3, MID, FAR, FAR, FAR, MID, 8, 8, 8
 
 static int rnd(int n)
 {
-    rs = rs * 1103515245UL + 12345UL;
+    rs = (rs * 1103515245UL + 12345UL) & 0xFFFFFFFFUL;   /* 32 bits on every host: unsigned long is 64 bits on Linux */
     return (int)((rs >> 16) % (unsigned long)n);
 }
 
@@ -1390,7 +1390,7 @@ static int mission_main(int argc, char **argv)
     if (hx < 0) {
         hx = hy = NOX_W / 2;
     }
-    rs = (unsigned long)seed * 2654435761UL + (unsigned long)kind;
+    rs = ((unsigned long)seed * 2654435761UL + (unsigned long)kind) & 0xFFFFFFFFUL;
     persona();
     aim = -1;
     launched = 0;
@@ -1511,7 +1511,7 @@ int main(int argc, char **argv)
     side_ = sp;
     hx = b_x[0];
     hy = b_y[0];
-    rs = (unsigned long)seed * 2654435761UL + (unsigned long)kind;
+    rs = ((unsigned long)seed * 2654435761UL + (unsigned long)kind) & 0xFFFFFFFFUL;
     persona();
     aim = -1;
     launched = 0;
