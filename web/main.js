@@ -1148,16 +1148,22 @@ function toggleWarMenu() {
   drawWarMenu();
   battle.menuEl.classList.remove('off');
 }
+// what the war menu shows depends on these: when one of them changes while the menu is open, it is drawn again
+function warMenuKey(w) {
+  return [w.paused ? 1 : 0, w.drawOffer[w.me] ? 1 : 0, w.drawOffer[w.other] ? 1 : 0].join('');
+}
 function drawWarMenu(confirm = null) {
   const m = battle.menuEl;
   const w = battle.two;
   m.textContent = '';
+  battle.menuMain = !confirm;
   if (confirm) {
     m.appendChild(el('div', 'two-ask', t(confirm.ask)));
     m.appendChild(button(t('two.yes'), () => { confirm.yes(); m.classList.add('off'); }, 'mn-btn on'));
     m.appendChild(button(t('two.no'), () => drawWarMenu(), 'mn-btn'));
     return;
   }
+  battle.menuKey = warMenuKey(w);
   m.appendChild(el('div', 'menu-name', t('two.menu')));
   m.appendChild(button(t(w.paused ? 'two.resume' : 'two.pause'), () => { together.pause(!w.paused); m.classList.add('off'); }, 'mn-btn'));
   let draw = { key: 'two.offer_draw', yes: true };
@@ -1175,6 +1181,8 @@ function refreshTwo() {
   const w = battle.two;
   // the speed buttons show the war's speed (the engine's news)
   battle.speedBtns.forEach((x, i) => x.classList.toggle('on', (i + 1) === w.speed));
+  // the war menu open on the draw or the pause as they are now (a draw offered while it is open shows its Accept)
+  if (battle.menuMain && !battle.menuEl.classList.contains('off') && battle.menuKey !== warMenuKey(w)) drawWarMenu();
   // the wait line: one of the lines of the war, and the three buttons after ten seconds
   const waited = together.waited();
   const ws = w.waitState(waited);
