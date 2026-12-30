@@ -436,7 +436,7 @@ async function clickTile(p, x, y, button = 'left') {
 // the core's building kinds (core/tables.h): the barracks is the list of the troopers; the order of the first builds
 const BARRACKS = 11;
 const BUILD_ORDER = [3, 11, 10, 4, 1, 2, 8];   // hive (motes), barracks (troopers), refinery (sand), foundry, mast, petals, landing: the side's own list decides which can be bought
-const RESERVE_SAND = 120;                // the sand kept for troopers (50 each) when a random building is picked
+const RESERVE_SAND = 60;                // the sand kept for troopers (50 each) when a random building is picked
 const stats = { acts: 0, misses: 0, builds: 0, placed: 0, makes: 0, made: 0, orders: 0, keys: 0 };
 async function act(p, k1, k2, k3) {
   stats.acts++;
@@ -566,7 +566,7 @@ const median = (xs) => (xs.length ? xs.slice().sort((x, y) => x - y)[Math.floor(
 // it in the same window. Returns the cover page, or null when no tab opened.
 async function coverTab(p) {
   // the tab is made by the browser in the guest's own context, in a window that exists already (newWindow false)
-  const opened = p.context.waitForEvent('page', { timeout: 8000 }).catch(() => null);
+  const before = new Set(p.context.pages());
   try {
     const pageCdp = await p.context.newCDPSession(p.page);
     const { targetInfo } = await pageCdp.send('Target.getTargetInfo');
@@ -576,7 +576,12 @@ async function coverTab(p) {
   } catch (e) {
     say('the cover tab could not be made: ' + String(e.message).split('\n')[0].slice(0, 160));
   }
-  const cover = await opened;
+  // the page is looked for in the context's pages (the event of a page made outside Playwright is not always sent)
+  let cover = null;
+  for (let i = 0; i < 50 && !cover; i++) {
+    cover = p.context.pages().find((x) => !before.has(x)) || null;
+    if (!cover) await sleep(100);
+  }
   if (!cover) return null;
   await cover.setContent('<title>cover</title><h1>cover</h1>');
   await cover.bringToFront();
