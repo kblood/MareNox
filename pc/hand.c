@@ -1721,6 +1721,7 @@ int hand_chosen(void)
 }
 
 int hand_sel_n(void) { return n_sel(); }
+int hand_sel_unit(int u) { return u >= 0 && u < NOX_UNITS && sel[u] && own_u(u); }
 
 int hand_saying(void)
 {

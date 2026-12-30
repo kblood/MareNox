@@ -384,6 +384,10 @@ static struct net_war g_war = {wc_start, wc_order, wc_tick, wc_sum, wc_over, wc_
  * journal and the news go to meet.c (the line). */
 static nox_u8 tog_me_slot, tog_bad;
 static nox_u8 tog_slot_of[2], tog_level;      /* the slots of both seats and the computer's level, from the relay's start */
+static int tog_shared;                        /* the shared side: both seats on one side, so the chosen units of the other are shown */
+static nox_u8 tw_chosen[2][LINK_MASK];        /* the chosen units of each seat as they last came (LINK_CHOSEN) */
+static u32 tw_chosen_at;
+static nox_u8 tw_chosen_sent[LINK_MASK];
 /* the war together's screen (docs/MULTIPLAYER.md, step 3): the looks of both seats, the choices after a long wait, the war menu, the end */
 #define TW_WAIT_MS 1000u           /* the wait line shows after this long standing still */
 #define TW_ASK_MS 10000u           /* then the three choices: go on waiting, the computer takes over, leave */
@@ -413,6 +417,7 @@ static void tw_look_add(nox_u8 x, nox_u8 y, u32 now)
 static void wc_done_together(void *who, nox_u8 seat, const struct link_order *o, nox_u8 answer)
 {
     (void)who;
+    if (o->code == LINK_CHOSEN && answer != LINK_NO) memcpy(tw_chosen[seat ? 1 : 0], o->mask, LINK_MASK);
     if (o->code == LINK_LOOK && answer != LINK_NO) {
         tw_look_add(o->x, o->y, plat_ms());
         printf("LOOK %d %d\n", (int)o->x, (int)o->y);     /* the head's test reads the looks of both seats */
@@ -442,6 +447,7 @@ static void wc_start_together(void *who, const struct net_start *s)
         nox_computer(1);
     }
     tog_slot_of[0] = s->slot[0], tog_slot_of[1] = s->slot[1], tog_level = s->level;
+    tog_shared = s->war == NET_WAR_SHARED;
     tog_me_slot = s->slot[net_me(&g_net)];
     me = tog_me_slot;
 }
@@ -1124,6 +1130,43 @@ static void tw_look_click(void)
     link_mask_none(o.mask);
     game_order(&o);
 }
+/* my chosen units go to the other seat twice a second at most, and only when they changed (the shared side only: the partner's chosen
+ * units are shown there, a thin frame each, and nowhere else) */
+static void tw_chosen_send(void)
+{
+    struct link_order o;
+    nox_u8 m[LINK_MASK];
+    int k, u, me_seat = net_me(&g_net), same = 1;
+    u32 now = plat_ms();
+    if (!tog_shared) return;
+    link_mask_none(m);
+    for (k = 0; k < NOX_UPS; k++) {
+        u = (int)tog_slot_of[me_seat] * NOX_UPS + k;
+        if (hand_sel_unit(u)) m[k >> 3] |= (nox_u8)(1 << (k & 7));
+    }
+    for (k = 0; k < LINK_MASK; k++) if (m[k] != tw_chosen_sent[k]) same = 0;
+    if (same || now - tw_chosen_at < 500u) return;
+    memcpy(tw_chosen_sent, m, LINK_MASK);
+    tw_chosen_at = now;
+    memset(&o, 0, sizeof o);
+    o.code = LINK_CHOSEN;
+    memcpy(o.mask, m, LINK_MASK);
+    game_order(&o);
+}
+/* the partner's chosen units on the same side: a thin frame round each of them that is alive */
+static void tw_chosen_draw(void)
+{
+    nox_u8 x[TW_LOOKS], y[TW_LOOKS];
+    int k, n = 0, me_seat = net_me(&g_net), u;
+    if (!tog_shared) return;
+    for (k = 0; k < NOX_UPS && n < TW_LOOKS; k++) {
+        if (!(tw_chosen[1 - me_seat][k >> 3] & (1 << (k & 7)))) continue;
+        u = (int)tog_slot_of[me_seat] * NOX_UPS + k;
+        if (u_kind[u] == NOX_NONE) continue;
+        x[n] = u_x[u], y[n] = u_y[u], n++;
+    }
+    view_looks(n, x, y, P_DUST4);
+}
 /* the looks still on the map (both seats), drawn after the picture of the war */
 static void tw_marks_draw(void)
 {
@@ -1163,6 +1206,9 @@ static void tw_reset(void)
     tw_gave_me = tw_gave_other = 0;
     tw_closing = tw_computer_sent = tw_asked = tw_box = 0;
     tw_again_at = 0;
+    memset(tw_chosen, 0, sizeof tw_chosen);
+    memset(tw_chosen_sent, 0, sizeof tw_chosen_sent);
+    tw_chosen_at = 0;
 }
 
 static int together_war(void)
@@ -1212,9 +1258,11 @@ static int together_war(void)
             if (take('L')) tw_look_armed = 1;
             if (has(K_ESC) && !hand_chosen() && take(K_ESC)) tw_menu();    /* Esc with nothing chosen: the war menu */
             tw_wait_check();
+            tw_chosen_send();
             hand_frame();
             view_draw(0);
             tw_marks_draw();
+            tw_chosen_draw();
             hand_draw();
             tw_wait_line();
         }
