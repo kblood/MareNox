@@ -1157,7 +1157,7 @@ Measured for the two-people plan (`docs/MULTIPLAYER.md`, part F). Tools: `balanc
 | Same-tick shots from both sides (60 wars) | 4594 happen, and none changes the state |
 | Turrets with 10 hit points (a copy, to make a shot kill in its tick) | the order now decides a same-tick kill: slot 0 always wins it as now, and with turns it goes by tick |
 
-Decided: the order is not changed. In the real rules no shot kills a turret in the tick its own turret would fire, so the order changes nothing measured. The turn-taking variant (a loop over the slots by `g_now & 1`, 14 lines in `bld_tick`) costs C64 program memory: see "Cycle budget and C64" below.
+Decided: the order is not changed. In the real rules no shot kills a turret in the tick its own turret would fire, so the order changes nothing measured. The turn-taking variant (a loop over the slots by `g_now & 1`, in `bld_tick`) does not fit the C64 as built: see "Cycle budget and C64" below.
 
 ### The start places: the night
 
@@ -1213,4 +1213,6 @@ What the north-west advantage is **not**: the night (north-west first 54.8 %, so
 
 ### Cycle budget and C64
 
-See the next part of this round (added after the C64 build, below).
+- The cartridge as it is (`python c64/game/build.py` on this commit) builds with 658 bytes free for the program in one piece, as before.
+- With the turn-taking order in `bld_tick` it does **not** link: `.late` overflows by 9 bytes, `.bss` by 33 and `.noinit` by 68 (llvm-mos keeps the new loop's variables in static memory). So the change would need room found first; the order is not changed, and the C64 keeps its 658 bytes.
+- The cycle tests of `core/test/run.py` pass on this commit (fight 55644 of 62000, walk 59215 of 62000, game 15437 of 20000 cycles a tick, mean); the first mend of `open` had failed them (see the map section).
