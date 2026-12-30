@@ -3,7 +3,8 @@
  * the map, the level, the speed, the camera, the counts, the words still on the map, the game time and the date.
  *
  * The head, in order; a number wider than a byte is low byte first:
- *   "MNSV"; the version (2); kind (0 free war, 1 mission); the mission's index (0 in a free war); side; map; level; speed;
+ *   "MNSV"; the version (2); kind (bit 0: 1 a mission, else a free war; bit 4: our slot, 1 in a free war that the player had as 1;
+ *   0.2 saves have 0 there); the mission's index (0 in a free war); side; map; level; speed;
  *   camera x and y (2 bytes each); made and lost (2 each); the game time in ticks (4: the war's own 32-bit clock, see game.c;
  *   the core's counter wraps every 109 minutes); the time saved in seconds since 1970 (4);
  *   the length of the words on the map (2), then the words; the check, 2 bytes, low one first: over all bytes before it, Fletcher
@@ -70,7 +71,7 @@ static int head_bytes(const SaveInfo *in, u8 *buf)
     int n = 0;
     memcpy(buf, PC_MAGIC, 4);
     buf[4] = PC_VERSION;
-    buf[5] = (u8)in->kind;
+    buf[5] = (u8)(in->kind | in->me << 4);      /* bit 0: a mission; bit 4: our slot is 1 (0.2 saves: 0) */
     buf[6] = (u8)in->idx;
     buf[7] = (u8)in->side;
     buf[8] = (u8)in->map;
@@ -112,7 +113,10 @@ static int check_path(const char *path, SaveInfo *in)
     if (fread(h, 1, PC_FIXED, f) != PC_FIXED) ok = 0;
     if (ok && (memcmp(h, PC_MAGIC, 4) || h[4] != PC_VERSION)) ok = 0;
     if (ok) {
-        in->kind = h[5];
+        in->kind = h[5] & 1;
+        in->me = h[5] >> 4 & 1;
+        if (h[5] & ~0x11) ok = 0;
+        if (in->kind && in->me) ok = 0;   /* a mission is always our slot 0 */
         in->idx = h[6];
         in->side = h[7];
         in->map = h[8];

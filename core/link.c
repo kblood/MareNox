@@ -206,8 +206,8 @@ nox_u8 link_do(nox_u8 slot, const struct link_order *o)
         }
         return nox_make(o->what, o->made) ? 0 : LINK_NO;
     case LINK_FIELD:
-        /* a house under construction has no place yet: it takes no field or fire, as make refuses it */
-        if (!own_bld(o->what, slot) || b_kind[o->what] != o->kind || b_left[o->what]) {
+        /* a house under construction takes its field as nox_field gives it (the release does): the field is kept for when it is done */
+        if (!own_bld(o->what, slot) || b_kind[o->what] != o->kind) {
             return LINK_NO;
         }
         nox_field(o->what, o->x, o->y);

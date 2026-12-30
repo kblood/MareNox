@@ -1,0 +1,34 @@
+wait 5
+click 100 122
+wait 3
+click 160 118
+wait 3
+move 300 190
+key p
+wait 3
+set sand 400
+key p
+click 300 178
+click 104 104
+wait 1000
+key p
+wait 3
+set sand 80
+lead 8
+click 104 104
+wait 3
+click 260 136
+wait 2
+click 260 136
+wait 2
+click 260 136
+wait 2
+check waits 2
+check sand 0
+check says sand
+shot test-results/pc/holds-clicks-00m20s-three-clicks.png
+until waits 0
+check core 0
+check sand 0
+check waits 0
+quit

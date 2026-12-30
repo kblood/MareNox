@@ -4,6 +4,7 @@
 #define PC_H
 #include "../core/nox.h"
 #include "../core/mission.h"
+#include "../core/link.h"                /* the orders as bytes: hand.c makes them, game.c gives them to the engine (net/) */
 #include "gen/words.h"                    /* W_*: made by pc/words.py from pc/words.toml and rules/roster.toml */
 
 typedef nox_u8 u8;
@@ -98,7 +99,7 @@ const char *cell_name(int bld, int k);          /* the name a cell shows: the fu
 #define SMALL_Y 10
 
 /* ---- view.c: the map ---- */
-extern u8 me;                             /* our slot: 0 */
+extern u8 me;                             /* our slot: 0, or 1 in a free war that a test begins with game_me (base.c defines it) */
 extern int cam_x, cam_y;                  /* the dot of the map in the window's corner: 0 .. 32 * 16 - MAP_WW (or MAP_HH) */
 void view_start(void);                    /* a war begins: the core has been started */
 void view_events(void);                   /* once after every nox_tick */
@@ -112,6 +113,7 @@ int view_bld(int sx, int sy);             /* the building seen there, or -1 */
 void view_icon(int is_bld, int kind, int x, int y, int w, int h, int grey);    /* its picture in a box of the panel */
 int view_near(int tx, int ty);            /* 0..255: how near the window's middle: for how loud a thing is */
 int view_came_up(int u);
+void view_pale(int kind, int x, int y);     /* a house that waits for its answer: the picture of it, pale, where it will stand */
 void view_logo(int x, int y);             /* the title's wordmark at x, y (the title menu only) */                /* 1 when a unit's BORN this tick came up from under: it is not a new unit */
 
 /* ---- hand.c: pointer, keys, orders, panel ---- */
@@ -120,7 +122,14 @@ extern int sel_bld, placing, aiming;      /* a building's number, a kind to plac
 extern int drag_on, drag_x0, drag_y0, drag_x1, drag_y1;    /* the box being pulled, in dots of the screen */
 extern int want_end;                      /* the player gives up */
 extern int speed;                         /* 0 stands still, 1, 2 or 4 */
+/* Every order of the game leaves hand.c by order_give and nowhere else (docs/MULTIPLAYER.md): the engine takes it into the
+ * next bundle, the core carries it out at the next step, and the answer comes to hand_order_done. 1: taken; 0: refused now. */
+nox_u8 order_give(const struct link_order *o);
+void hand_order_done(nox_u8 seat, const struct link_order *o, nox_u8 answer);   /* the engine's answer (game.c calls it) */
+void hand_give_up(void);                  /* the player gives up: order 10 */
+void hand_pace_sync(void);                /* a war begins or a save brings it back: pause and speed are ordered as they stand */
 void hand_start(void);
+int hand_sel_n(void);                   /* tests: how many of our units are chosen */
 int hand_chosen(void);                   /* something is chosen or being placed: Esc lets go of it before it opens the war menu */
 int hand_saying(void);                   /* a story box is up: the end of a war waits for it to be read */
 void hand_frame(void);                    /* once a picture, after plat_frame: input, scrolling */
@@ -135,6 +144,12 @@ void hand_message(const char *utf8);      /* a short line */
 void hand_advice(int on);                /* the advice line in a first free war: on while the war's first 2 minutes last */
 int hand_say_get(char *utf8, int n);      /* the words on the map now, copied into utf8 (n bytes); the length, 0 when none */
 void hand_say_set(const char *utf8);      /* the words on the map as given, "" for none (a save brings them back) */
+/* The waits: our orders that the engine has not answered yet. The sand and helium shown are the core's less what the waits hold. */
+int hand_sand_shown(void);
+long hand_he4_shown(void);
+int hand_waiting(void);                   /* how many orders wait for an answer */
+int hand_pale(void);                      /* how many of them are houses (drawn pale) */
+int hand_says(const char *word_part);     /* tests: a message on the map has this word in it */
 
 /* ---- snd.c: tunes and effects ---- */
 enum { SFX_CHOOSE, SFX_ORDER, SFX_NO, SFX_PLACE, SFX_DONE, SFX_READY, SFX_ALARM, SFX_HIT, SFX_BOOM, SFX_BIGBOOM, SFX_SAND_HOME, SFX_NIGHT,
@@ -161,6 +176,7 @@ int story_backdrop(const char *name, int l, u32 combo, u32 t); /* the same frame
 typedef struct {
     int kind;                             /* 0 free war, 1 mission */
     int idx, side, map, level, speed, cam_x, cam_y, made, lost;
+    int me;                               /* our slot: 0, or 1 in a free war; a save of 0.2 has 0 */
     u32 ticks;                            /* the game time in ticks (a tenth of a second): the war's clock in game.c */
     u32 when;                             /* seconds since 1970 */
     int say_n;
@@ -176,5 +192,8 @@ void save_clear(int place);               /* the place is empty */
 /* ---- game.c: main, menus, the war's clock, campaign ---- */
 void game_run(void);
 int game_in_war(void);                /* 1 while a war is played (a script checks it with expect war) */
+nox_u8 game_order(const struct link_order *o);   /* hand.c's orders reach the engine here: 1 taken into the bundle, 0 not now */
+void game_lead(int n);                /* tests: the steps an order waits before it is carried out (the engine's lead; alone it is 0) */
+void game_me(int slot);               /* tests: our slot (0 or 1) in the free war begun next; missions are always 0 */
 
 #endif

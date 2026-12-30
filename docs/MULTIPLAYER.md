@@ -124,7 +124,7 @@ some steps older. What fails the check does nothing at all, alike everywhere:
 - the target belongs to the other slot and is still of the kind the sender saw (its number may have gone to another in the meantime);
 - the house or unit kind belongs to the slot's side. In a mission where a slot has things of the third side too, it is the core's own `slot_of` that says so.
 
-A bundle longer than the seat can hold (NET_ORDERS, 240 orders) is read up to its last whole order; the rest is dropped, alike everywhere, and written to the report as a bad message (132). The war goes on. A bundle that comes back after a lost line carries its waited flag and its sum again, as it did the first time.
+A bundle longer than the seat can hold (NET_ORDERS, 64 bytes on every machine, about eight orders) is read up to its last whole order; the rest is dropped, alike everywhere, and written to the report as a bad message (132). The war goes on. A bundle that comes back after a lost line carries its waited flag and its sum again, as it did the first time.
 
 ### The start of a war
 

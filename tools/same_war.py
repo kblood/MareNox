@@ -92,7 +92,8 @@ def build_head(tree):
     subprocess.run([sys.executable, str(tree / "pc" / "pack.py")], check=True, stdout=subprocess.DEVNULL)
     bld = load(tree / "pc" / "build.py", "same_build_" + hashlib.sha1(str(tree).encode()).hexdigest()[:8])
     exe = tree / "pc" / "built" / ("head-dump.exe" if os.name == "nt" else "head-dump")
-    bld.build("head-dump", bld.CORE + bld.GAME + [bld.HERE / "head.c"], flags=["-DNOX_DUMP", "-DNOX_WAY_OLD"], exe=exe)
+    net = getattr(bld, "NET", [])                       # the engine of a war (net/): this tree has it, the release does not
+    bld.build("head-dump", bld.CORE + net + bld.GAME + [bld.HERE / "head.c"], flags=["-DNOX_DUMP", "-DNOX_WAY_OLD"], exe=exe)
     return exe
 
 
@@ -107,6 +108,11 @@ def plays_war(text):
     return acts and waits >= 600
 
 
+# head's commands that came with the holds and with the player in slot 1 (docs/MULTIPLAYER.md): a script with one of them cannot run on the release
+NEWER = re.compile(r"^(lead \d|set sand |check (sand|core|waits|pale|says|chosen|view) |until (waits|near|says) |me \d|own unit |put \d|give enemy)", re.M)
+NEWER_LEFT = set()                                    # the scripts NEWER leaves out: named in the report
+
+
 def scripts():
     """(name, text, save, extra files, why) of the scripts this compares: the same for both programs"""
     play = load(ROOT / "pc" / "test" / "play.py", "same_play")
@@ -115,7 +121,10 @@ def scripts():
     global SKIPPED
     SKIPPED = []
     for s in core:
-        if plays_war(s.text()):
+        if NEWER.search(s.text()):          # the commands of the holds (pc/head.c) are not in the release: nothing to compare with
+            SKIPPED.append(s.name)
+            NEWER_LEFT.add(s.name)
+        elif plays_war(s.text()):
             out.append((s.name, s.text(), play.CORE_SAVE.get(s.name, ""), play.CORE_FILES.get(s.name, {}), "core script gives orders"))
         else:
             SKIPPED.append(s.name)          # menus and pages: listed by --list, so nothing is left out quietly
@@ -255,7 +264,8 @@ def main(argv):
         for j in jobs:
             print("%-28s %s" % (j[0], j[4]))
         for name in SKIPPED:
-            print("%-28s not compared: plays_war says it gives no orders (menus, pages, saves)" % name)
+            why = "the release cannot run its commands (holds, slot 1)" if name in NEWER_LEFT else "plays_war says it gives no orders (menus, pages, saves)"
+            print("%-28s not compared: %s" % (name, why))
         return 0
     SCRATCH.mkdir(parents=True, exist_ok=True)
     if a.prebuilt:

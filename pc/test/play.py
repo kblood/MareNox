@@ -519,6 +519,235 @@ def damaged_pages():
     return s
 
 
+# ---- the holds (docs/MULTIPLAYER.md, "What changes in the game" 2): our orders wait for the engine's answer. The game is paused
+# (p) in these scripts, so the sand does not change under the checks: a pause still runs the steps, so the answers come.
+# head's checks: sand (the sand shown: the core's less what waits hold), core, waits, pale (houses drawn pale), says (a message
+# word); lead N is the engine's lead (an order is carried out N steps after it is given; alone it is 0).
+
+def panel_item(s, index):
+    """a click on the panel's cell of item index (no choice: the list of what may be built, two cells a row)"""
+    s.click(260 + 40 * (index % 2), 136 + 42 * (index // 2))
+
+
+def tile_at(s, x, y):
+    """a click on the middle of a tile, with the camera in the corner (as the free war starts)"""
+    s.click(16 * x + 8, 16 * y + 8)
+
+
+def check(s, *words):
+    s.lines.append("check " + " ".join(str(w) for w in words))
+
+
+def holds_start(name):
+    s = Script(name)
+    free_start(s)                                # the free war (Quorum against Mandate) begun, the pointer off the lists
+    s.key("p")                                   # pause: the sand stands still, the engine's steps go on
+    s.wait(3)
+    s.lines.append("set sand 400")               # the core's sand for this test (the start gives 400 as well)
+    return s
+
+
+def holds_pale():
+    """a house stands pale for its lead's steps (8), the sand shown is the same before and after its answer"""
+    s = holds_start("holds-pale")
+    s.lines.append("lead 8")
+    panel_item(s, 1)                             # mast (50 sand)
+    tile_at(s, 6, 6)
+    s.wait(2)
+    check(s, "waits", 1)
+    check(s, "pale", 1)
+    check(s, "sand", 350)
+    s.shot("pale-waiting")
+    s.wait(30)                                   # 0.6 s: six steps; the lead is eight
+    check(s, "waits", 1)
+    check(s, "sand", 350)
+    s.lines.append("until waits 0")              # the answer: the house is begun
+    check(s, "pale", 0)
+    check(s, "core", 350)
+    check(s, "sand", 350)
+    check(s, "waits", 0)
+    s.shot("pale-begun")
+    s.quit()
+    return s
+
+
+def holds_clicks():
+    """three quick clicks on a unit with sand for two: two are ordered, the third says too little sand at the click"""
+    s = holds_start("holds-clicks")
+    s.key("p")                                   # the game goes on: a hive, to make motes in
+    panel_item(s, 3)                             # hive (150 sand)
+    tile_at(s, 6, 6)
+    s.wait(1000)                                 # 20 s: it stands
+    s.key("p")
+    s.wait(3)
+    s.lines.append("set sand 80")
+    s.lines.append("lead 8")
+    tile_at(s, 6, 6)                             # the hive chosen: its panel shows the motes (40 sand each)
+    s.wait(3)
+    panel_item(s, 0)
+    s.wait(2)
+    panel_item(s, 0)
+    s.wait(2)
+    panel_item(s, 0)
+    s.wait(2)
+    check(s, "waits", 2)
+    check(s, "sand", 0)
+    check(s, "says", "sand")
+    s.shot("three-clicks")
+    s.lines.append("until waits 0")
+    check(s, "core", 0)
+    check(s, "sand", 0)
+    check(s, "waits", 0)
+    s.quit()
+    return s
+
+
+def holds_houses():
+    """two quick houses with sand for two, and a third that says too little sand at its click; two pale houses at once"""
+    s = holds_start("holds-houses")
+    s.lines.append("set sand 100")
+    s.lines.append("lead 8")
+    panel_item(s, 1)                             # mast (50)
+    tile_at(s, 6, 6)
+    s.wait(2)
+    panel_item(s, 1)
+    tile_at(s, 3, 6)                             # the second mast, beside the first (not on sand: a mast may stand on the ground)
+    s.wait(2)
+    check(s, "waits", 2)
+    check(s, "pale", 2)
+    check(s, "sand", 0)
+    panel_item(s, 2)                             # petals (80): no sand left for it
+    tile_at(s, 9, 6)
+    s.wait(3)
+    check(s, "waits", 2)
+    check(s, "says", "sand")
+    s.shot("two-pale")
+    s.lines.append("until waits 0")
+    check(s, "pale", 0)
+    check(s, "core", 0)
+    check(s, "sand", 0)
+    s.quit()
+    return s
+
+
+def holds_refused():
+    """a house whose sand goes meanwhile is refused at its answer: the reason is said, and the held price goes back"""
+    s = holds_start("holds-refused")
+    s.lines.append("set sand 60")
+    s.lines.append("lead 8")
+    panel_item(s, 1)                             # mast (50): held
+    tile_at(s, 6, 6)
+    s.wait(2)
+    check(s, "sand", 10)
+    s.lines.append("set sand 20")                # the core's sand drops while the order waits
+    s.wait(2)
+    check(s, "sand", 0)
+    s.lines.append("until waits 0")              # refused: the reason, and the sand shown is the core's again
+    check(s, "says", "sand")
+    check(s, "core", 20)
+    check(s, "sand", 20)
+    check(s, "pale", 0)
+    s.quit()
+    return s
+
+
+def holds_save():
+    """a save with a click just before it keeps the click (one step runs first); a load with orders waiting carries none"""
+    s = holds_start("holds-save")
+    panel_item(s, 1)                             # mast (50): ordered at the lead of 0, carried out at the next step
+    tile_at(s, 6, 6)
+    s.move(300, 190)                             # the pointer off the menu's box, which the map under it would light
+    s.key("ESC")                                 # the war menu, at once: Save, place 1
+    s.wait(3)
+    s.key("DOWN")
+    s.key("ENTER")
+    s.wait(3)
+    s.key("ENTER")
+    s.wait(4)
+    check(s, "waits", 0)
+    check(s, "pale", 0)
+    check(s, "core", 350)
+    s.lines.append("lead 8")
+    panel_item(s, 1)                             # a second mast, which waits eight steps
+    tile_at(s, 9, 6)
+    s.wait(2)
+    check(s, "waits", 1)
+    check(s, "pale", 1)
+    s.move(300, 190)                             # the pointer off the menu's box again
+    s.key("ESC")                                 # the war menu: Load, place 1
+    s.wait(3)
+    s.key("DOWN")
+    s.key("DOWN")
+    s.key("ENTER")
+    s.wait(3)
+    s.key("ENTER")
+    s.wait(5)
+    s.lines.append("until waits 0")              # the loaded war's own pause order is answered at its first step
+    check(s, "pale", 0)                          # the loaded war carries none of the waiting houses
+    check(s, "pale", 0)
+    check(s, "core", 350)
+    s.shot("loaded")
+    s.quit()
+    return s
+
+
+def holds_pages():
+    return [holds_pale(), holds_clicks(), holds_houses(), holds_refused(), holds_save()]
+
+
+# ---- the player is slot 1 (docs/MULTIPLAYER.md, "What changes in the game" 3): the same free war for slot 0 and slot 1. The
+# head's "me N" makes our side slot N (the computer has the other); its commands find our things by slot (own, own unit, the
+# checks, the sand). The war is played the way a player plays it: a hive, motes, a box is not needed (a mote is chosen by its
+# click), an order by the right button, then the computer's attack shows the alarm, and the enemy's core is given up (give
+# enemy: the test's own shortcut) so that the victory comes.
+
+def me_war(slot):
+    """the free war (Quorum against Mandate) with the player in slot `slot`: our core on the window, our sand (slot's own, the
+    other slot's is 400 at the start), a hive and a mote of ours, an order that moves the mote, the alarm, and the victory"""
+    s = Script(f"free-me-{slot}")
+    s.wait(5)
+    s.click(100, 122)                            # title: free war (row 2)
+    s.wait(3)
+    s.lines.append(f"me {slot}")                 # our side is slot N: the start corner, the sand and the clicks are ours
+    s.click(160, 118)                            # setup: Start
+    s.wait(3)
+    s.war_begins()
+    s.move(300, 190)                             # the pointer off the lists, so the keys pick the row
+    s.wait(3)
+    s.lines.append("check view own 0")           # our core is on the window: the camera starts on it
+    s.lines.append("set sand 300")               # our sand is slot N's: the shown sand must be this, not the other slot's 400
+    s.wait(2)
+    s.lines.append("check sand 300")
+    s.lines.append("check core 300")
+    hive = (6, 6) if slot == 0 else (23, 24)     # a spot near our core, on either corner (not on the sand)
+    panel_item(s, 3)                             # hive (150 sand)
+    s.lines.append(f"tile {hive[0]} {hive[1]}")
+    s.wait(1000)                                 # 20 s: it stands
+    s.lines.append("own 3")                      # our hive: its panel (motes, 40 sand each)
+    s.wait(3)
+    panel_item(s, 0)                             # a mote
+    s.wait(900)                                  # the mote stands
+    s.lines.append("own unit 0")                 # a click on our mote chooses it
+    s.wait(3)
+    s.lines.append("check chosen 1")
+    target = (12, 12) if slot == 0 else (18, 18)
+    s.lines.append(f"rtile {target[0]} {target[1]}")   # the right button: an order, the mote goes there
+    s.lines.append(f"until near 3 0 {target[0]},{target[1]}")
+    s.shot("mote-moved")
+    near = (target[0] + 2, target[1])
+    s.lines.append(f"put 7 {near[0]} {near[1]}")  # a Mandate trooper of the computer's, two tiles from our mote: it shoots
+    s.lines.append("until says Angreb")          # the computer's attack on us: the alarm on the map ("Angreb fra øst!", Danish)
+    s.shot("alarm")
+    s.lines.append("give enemy")                 # the computer gives up: our side has won
+    s.lines.append("until won")
+    s.wait(170)                                  # the end box comes after its 3 s
+    s.shot("victory")
+    s.key("ENTER")
+    s.wait(3)
+    s.quit()
+    return s
+
+
 def generated():
     """the scripts that are written and run: the core ones (pc/test/NAME.txt), the free wars, then the missions and their endings"""
     core = [
@@ -536,6 +765,8 @@ def generated():
         signs_war(1), signs_war(0),
         free_lost(0, 1), free_lost(1, 0), free_lost(2, 0),
         free_army(0, 1, 0),
+        *holds_pages(),
+        me_war(0), me_war(1),
     ]
     missions = []
     for side in range(3):
@@ -1121,6 +1352,7 @@ class Emitter:
             cells = plan.panel_build()
             self.cell(cells.index(k), len(cells))
             self.tile(x, y)
+            self.raw("wait 4")               # the order is carried out at the next step (100 ms, 5 pictures): the plan's next line needs it
             self.sel = None
         elif kind == "field":
             host = HOUSES["hive"] if HOUSES["hive"] in plan.may_build else HOUSES["refinery"]

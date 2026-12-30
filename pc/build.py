@@ -28,9 +28,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 OUT = HERE / "built"
-CORE = [ROOT / "core" / f"{n}.c" for n in ("nox", "see", "way", "move", "fight", "work", "ai", "tables", "mission", "save")]
+CORE = [ROOT / "core" / f"{n}.c" for n in ("nox", "see", "way", "move", "fight", "work", "ai", "tables", "mission", "save", "link")]
+# the engine of a war (docs/MULTIPLAYER.md): alone it runs one seat with lead 0; the same code as on the wire
+NET = [ROOT / "net" / "net.c"]
 GAME = [HERE / f"{n}.c" for n in ("base", "view", "hand", "snd", "story", "game", "saves")]
-FLAGS = ["-std=c89", "-O2", "-Wall", "-Wextra", "-pedantic", "-Werror", "-DNOX_MISSIONS", "-DNOX_SAVE"]
+FLAGS = ["-std=c89", "-O2", "-Wall", "-Wextra", "-pedantic", "-Werror", "-DNOX_MISSIONS", "-DNOX_SAVE", "-DNOX_LINK"]
 # third-party code (pc/music/mp3.c holds dr_mp3, which is not C89): its own translation unit, its own flags, no warnings
 THIRD = ["-std=gnu99", "-O2", "-w"]
 TUNES = ROOT / "music" / "full"           # the recorded tunes (music.json and the MP3s): copied beside a program for local runs
@@ -244,7 +246,7 @@ def sdl_program(target):
     if dll:
         shutil.copy2(dll, folder / "SDL2.dll")
     copy_tunes(folder)
-    sources = CORE + [HERE / "base.c", HERE / "sdl.c"] + game_sources() + MUSIC
+    sources = CORE + NET + [HERE / "base.c", HERE / "sdl.c"] + game_sources() + MUSIC
     return build(name, sources, flags=cflags + ["-DMUSIC_SDL"], links=links + ([icon] if icon else []), exe=exe, cc=cc)
 
 
@@ -275,7 +277,7 @@ def game_sources():
 def main(argv):
     subprocess.run([sys.executable, str(HERE / "words.py")], check=True)
     if argv[:1] == ["head"]:
-        build("head", CORE + GAME + [HERE / "head.c"])
+        build("head", CORE + NET + GAME + [HERE / "head.c"])
     elif argv[:1] == ["test"] and len(argv) == 2:
         src = HERE / "test" / f"{argv[1]}.c"
         m = re.match(r"/\* with: (.*?) \*/", src.read_text(encoding="utf-8"))
@@ -284,7 +286,7 @@ def main(argv):
         stub = [] if has_hand else [HERE / "test" / "stub-hand.c"]
         if not (HERE / "game.c" in more or "../game.c" in src.read_text(encoding="utf-8")):   # head.c and sdl.c ask the game: a stub
             stub.append(HERE / "test" / "stub-game.c")
-        build("test-" + argv[1], CORE + [HERE / "base.c", HERE / "head.c", src] + more + stub)
+        build("test-" + argv[1], CORE + NET + [HERE / "base.c", HERE / "head.c", src] + more + stub)
     elif argv in (["sdl"], ["win64"]):
         sdl_program(argv[0])
     else:

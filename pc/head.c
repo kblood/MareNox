@@ -21,12 +21,31 @@
  *   group KIND MODE X Y   the same for every unit of ours of that kind (a number of core/tables.h)
  *   hunt army TAG     the core's nox_hit: every fighter of ours shoots at the thing named TAG
  *   hunt kind K TAG, hunt unit I TAG   the same for every unit of ours of kind K, or for our unit with the name I
+ *   me N              (before a free war starts) our slot is N, 0 or 1: our side is slot N, the computer has the other one
+ *   own unit KIND     a click on the first of our units of kind KIND, as own does for a building
+ *   until near N KIND X,Y   waits until one of ours of that kind is within N tiles of X,Y
+ *   until says WORD   waits until a message on the map has WORD in it (the alarm of an attack on us: "Angreb" in Danish)
+ *   check chosen N    N of our units are chosen
+ *   give enemy        the computer's side gives up (nox_end, a test's shortcut): the war is won by ours
+ *   put KIND X Y      a unit of the kind is put on the tile (nox_put_unit; the test's shortcut, as the core puts it: no cost)
+ *   check view own KIND   our first building of KIND is on the map's window now (the camera shows it)
  *   ? LINE            LINE only while the war goes on (a repeat of an 'again' list after the war is won is skipped)
+ *   sight | sight bld  (until only) an enemy unit, or an enemy building, that is in sight now: its cell is fog 3 for us (core/see.c)
+ *   click sight unit | click sight bld   a click on the first such enemy, as tile does: the ground or the thing under it
+ *   check hit unit | check hit bld       the script fails unless a fighter of ours is in attack mode, aimed at the last enemy clicked
+ *                                        by click sight: the click was an attack (nox_hit), not a walk to the ground
+ *   lead N            the engine's lead: an order is carried out N steps after it is given (alone it is 0; tests set it)
+ *   set sand N        the core's sand of our side is N (a test's money)
+ *   check sand N | check core N | check waits N | check pale N | check says WORD
+ *                     the sand shown (the core's less the waits), the core's sand, the orders that wait, the pale houses, a message word
+ *   until waits N     waits until at most N orders wait for an answer
  *   quit              (also at the end of the script) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "pc.h"
+/* the one a fighter was told to attack (the check of click sight); core/nox_int.h says the same */
+extern nox_u8 u_prey[NOX_UNITS];
 
 #define RATE 22050
 static u8 pal[768];
@@ -190,8 +209,16 @@ static void tile_click(int right, int tx, int ty, int moved)
 
 static int own_bld(int kind)              /* our first building of this kind, or -1 */
 {
-    int b;
-    for (b = 0; b < NOX_BPS; b++) if (b_kind[b] == kind) return b;
+    int b, lo = (int)me * NOX_BPS;
+    for (b = lo; b < lo + NOX_BPS; b++) if (b_kind[b] == kind) return b;
+    return -1;
+}
+
+/* our first unit of this kind, or -1 */
+static int own_unit(int kind)
+{
+    int u, lo = (int)me * NOX_UPS;
+    for (u = lo; u < lo + NOX_UPS; u++) if (u_kind[u] == kind) return u;
     return -1;
 }
 
@@ -204,13 +231,37 @@ static int max_d(int x1, int y1, int x2, int y2)
     return dx > dy ? dx : dy;
 }
 
+/* the first enemy unit (bld 0) or building (bld 1) that is in sight now: its cell has fog 3 for us, the value the views must
+ * take as seen (pc/hand.c seen()). -1: none */
+static int enemy_in_sight(int bld)
+{
+    int i;
+    if (!bld) {
+        for (i = 0; i < 2 * NOX_UPS; i++)
+            if (u_kind[i] != NOX_NONE && NOX_USLOT(i) != (int)me && s_fog[me][NOX_CELL(u_x[i], u_y[i])] == 3) return i;
+    } else {
+        for (i = 0; i < NOX_BLDS; i++)
+            if (b_kind[i] != NOX_NONE && NOX_BSLOT(i) != (int)me && s_fog[me][NOX_CELL(b_x[i], b_y[i])] == 3) return i;
+    }
+    return -1;
+}
+
+/* the code of the last enemy clicked by "click sight": a unit's number, or a building's with NOX_BLD (as the core's nox_hit takes it) */
+static int sight_code;
+
 /* 1 when an until's condition holds (the words after until: see the usage at the top) */
 static int holds(const char *c)
 {
-    int n = 0, k = 0, b, u, i, cnt = 0;
+    int n = 0, k = 0, b, u, i, cnt = 0, x, y, lo;
     if (sscanf(c, "time %d", &n) == 1) return nox_ticks() >= 10 * n;
-    if (sscanf(c, "helium %d", &n) == 1) return g_he4[0] / 4 >= n;
-    if (sscanf(c, "sand %d", &n) == 1) return g_sand[0] >= n;
+    if (sscanf(c, "helium %d", &n) == 1) return g_he4[me] / 4 >= n;
+    if (sscanf(c, "sand %d", &n) == 1) return g_sand[me] >= n;
+    if (sscanf(c, "near %d %d %d,%d", &n, &k, &x, &y) == 4) {   /* one of ours of kind k within n tiles of x,y */
+        for (u = (int)me * NOX_UPS; u < (int)me * NOX_UPS + NOX_UPS; u++)
+            if (u_kind[u] == k && max_d(u_x[u], u_y[u], x, y) <= n) return 1;
+        return 0;
+    }
+    if (!strncmp(c, "says ", 5)) return hand_says(c + 5);
     if (sscanf(c, "houses %d %d", &n, &k) == 2) {
         for (b = 0; b < NOX_BLDS; b++) if (b_kind[b] == k && !b_left[b]) cnt++;     /* both sides, as the core's mission counts */
         return cnt >= n;
@@ -228,21 +279,26 @@ static int holds(const char *c)
         return b >= 0 && b_qn[b] < n;
     }
     if (sscanf(c, "free %d %d,%d", &n, &k, &b) == 3) {          /* no unit of the enemy within n tiles of k,b */
-        for (u = NOX_UPS; u < 2 * NOX_UPS; u++)
+        lo = (1 - (int)me) * NOX_UPS;
+        for (u = lo; u < lo + NOX_UPS; u++)
             if (u_kind[u] != NOX_NONE && max_d(u_x[u], u_y[u], k, b) <= n) return 0;
         return 1;
     }
     if (sscanf(c, "stand %d %d,%d", &n, &k, &b) == 3) {         /* one of our fighters within n tiles of k,b */
-        for (u = 0; u < NOX_UPS; u++)
+        lo = (int)me * NOX_UPS;
+        for (u = lo; u < lo + NOX_UPS; u++)
             if (u_kind[u] != NOX_NONE && nox_u_damage[u_kind[u]] && max_d(u_x[u], u_y[u], k, b) <= n) return 1;
         return 0;
     }
     if (!strcmp(c, "over")) return nox_winner() != NOX_NONE;
     if (!strcmp(c, "won")) {                /* a lost war ends the script at once: it cannot be won then */
         if (nox_winner() == NOX_NONE) return 0;
-        if (nox_winner() == g_side[0]) return 1;
+        if (nox_winner() == g_side[me]) return 1;
         fail_script("the war is lost");
     }
+    if (sscanf(c, "waits %d", &n) == 1) return hand_waiting() <= n;     /* our orders that wait for an answer: at most n */
+    if (!strcmp(c, "sight")) return enemy_in_sight(0) >= 0;
+    if (!strcmp(c, "sight bld")) return enemy_in_sight(1) >= 0;
     if (!strcmp(c, "reading")) return !hand_saying();   /* the words of a mission are up: a click or a key would only close them */
     fail_script(c);
     return 0;
@@ -260,8 +316,8 @@ static int passes(const char *c)
  * that kind instead */
 static void army(int kind, int attack, int x, int y)
 {
-    int u;
-    for (u = 0; u < NOX_UPS; u++) {
+    int u, lo = (int)me * NOX_UPS;
+    for (u = lo; u < lo + NOX_UPS; u++) {
         if (u_kind[u] == NOX_NONE || u_mode[u] == NOX_UNDER || u_mode[u] == NOX_FLY) continue;
         if (kind < 0 ? !nox_u_damage[u_kind[u]] : u_kind[u] != kind) continue;
         nox_order((nox_u8)u, (nox_u8)(attack ? NOX_ATTACK : NOX_MOVE), (nox_u8)x, (nox_u8)y);
@@ -333,10 +389,44 @@ void plat_frame(void)
         if (!strcmp(w[0], "up")) { in.left = 0, in.left_up = 1; return; }
         if (!strcmp(w[0], "rdown")) { in.right = in.right_hit = 1; return; }
         if (!strcmp(w[0], "rup")) { in.right = 0; return; }
+        if (!strcmp(w[0], "click") && n > 2 && !strcmp(w[1], "sight")) {   /* click sight unit | bld: the first enemy in sight now */
+            int bld = !strcmp(w[2], "bld");
+            k = enemy_in_sight(bld);
+            if (k < 0) fail_script(line);
+            sight_code = bld ? (k | NOX_BLD) : k;
+            tile_click(0, bld ? b_x[k] : u_x[k], bld ? b_y[k] : u_y[k], 0);
+            return;
+        }
+        if (!strcmp(w[0], "check") && n > 2 && !strcmp(w[1], "hit")) {     /* check hit unit | bld: the click was an attack */
+            int ok = 0;
+            for (i = (int)me * NOX_UPS; i < (int)me * NOX_UPS + NOX_UPS; i++)
+                if (u_kind[i] != NOX_NONE && u_mode[i] == NOX_ATTACK && (int)u_prey[i] == sight_code) ok = 1;
+            if (!ok) { printf("the script says: %s", line); exit(1); }
+            continue;
+        }
         if (!strcmp(w[0], "click") && n > 2) { in.x = atoi(w[1]), in.y = atoi(w[2]), in.left = in.left_hit = 1, after = 1, pause_ = 1; return; }
         if (!strcmp(w[0], "rclick") && n > 2) { in.x = atoi(w[1]), in.y = atoi(w[2]), in.right = in.right_hit = 1, after = 1, pause_ = 1; return; }
         if (!strcmp(w[0], "tile") && n > 2) { tile_click(0, atoi(w[1]), atoi(w[2]), moved); return; }
         if (!strcmp(w[0], "rtile") && n > 2) { tile_click(1, atoi(w[1]), atoi(w[2]), moved); return; }
+        if (!strcmp(w[0], "me") && n > 1) { game_me(atoi(w[1])); continue; }      /* the slot of the player in the free war begun next */
+        if (!strcmp(w[0], "own") && n > 2 && !strcmp(w[1], "unit")) {          /* own unit KIND: our first unit of that kind */
+            k = own_unit(atoi(w[2]));
+            if (k < 0) fail_script(line);
+            tile_click(0, u_x[k], u_y[k], 0);
+            return;
+        }
+        if (!strcmp(w[0], "check") && n > 2 && !strcmp(w[1], "chosen")) {
+            if (hand_sel_n() != atoi(w[2])) { printf("the script says: %s (%d chosen)\n", line, hand_sel_n()); exit(1); }
+            continue;
+        }
+        if (!strcmp(w[0], "check") && n > 3 && !strcmp(w[1], "view") && !strcmp(w[2], "own")) {   /* our first building of the kind is on the window */
+            int bx, by;
+            k = own_bld(atoi(w[3]));
+            if (k < 0) fail_script(line);
+            bx = TILE * b_x[k], by = TILE * b_y[k];
+            if (bx < cam_x || bx >= cam_x + MAP_WW || by < cam_y || by >= cam_y + MAP_HH) { printf("the script says: %s (not on the window)\n", line); exit(1); }
+            continue;
+        }
         if (!strcmp(w[0], "own") && n > 1) {
             k = own_bld(atoi(w[1]));
             if (k < 0) fail_script(line);
@@ -370,7 +460,7 @@ void plat_frame(void)
         if (!strcmp(w[0], "hunt") && n > 2) {    /* hunt army TAG | hunt kind K TAG | hunt unit I TAG: they shoot at the named one */
             t = g_tag[atoi(w[n - 1]) & 7];
             if (t != NOX_GONE && t != NOX_NONE)
-                for (i = 0; i < NOX_UPS; i++) {
+                for (i = (int)me * NOX_UPS; i < (int)me * NOX_UPS + NOX_UPS; i++) {
                     if (u_kind[i] == NOX_NONE) continue;
                     if (!strcmp(w[1], "army")) {
                         if (!nox_u_damage[u_kind[i]] || u_mode[i] == NOX_UNDER || u_mode[i] == NOX_FLY) continue;
@@ -389,6 +479,33 @@ void plat_frame(void)
         if (!strcmp(w[0], "close")) { in.quit = in.closed = 1; continue; }     /* the window's close: a war asks first */
         if (!strcmp(w[0], "expect") && n > 1) {                            /* expect war | title: the script fails when it is not so */
             if ((!strcmp(w[1], "war")) != (game_in_war() != 0)) { printf("the script says: %s", line); exit(1); }
+            continue;
+        }
+        if (!strcmp(w[0], "put") && n > 3) {
+            if (nox_put_unit((nox_u8)atoi(w[1]), (nox_u8)atoi(w[2]), (nox_u8)atoi(w[3])) == NOX_NONE) fail_script(line);
+            continue;
+        }
+        if (!strcmp(w[0], "give") && n > 1 && !strcmp(w[1], "enemy")) { nox_end((nox_u8)(1 - me)); continue; }
+        if (!strcmp(w[0], "lead") && n > 1) { game_lead(atoi(w[1])); continue; }      /* the engine's lead: an order waits that many steps */
+        if (!strcmp(w[0], "set") && n > 2 && !strcmp(w[1], "sand")) { g_sand[me] = (nox_u16)atoi(w[2]); continue; }
+        if (!strcmp(w[0], "check") && n > 2 && !strcmp(w[1], "sand")) {    /* the sand shown: the core's less what waits */
+            if (hand_sand_shown() != atoi(w[2])) { printf("the script says: %s (the sand shown is %d)\n", line, hand_sand_shown()); exit(1); }
+            continue;
+        }
+        if (!strcmp(w[0], "check") && n > 2 && !strcmp(w[1], "core")) {    /* the core's own sand */
+            if (g_sand[me] != atoi(w[2])) { printf("the script says: %s (the core has %d)\n", line, (int)g_sand[me]); exit(1); }
+            continue;
+        }
+        if (!strcmp(w[0], "check") && n > 2 && !strcmp(w[1], "waits")) {   /* orders that wait for an answer */
+            if (hand_waiting() != atoi(w[2])) { printf("the script says: %s (%d wait)\n", line, hand_waiting()); exit(1); }
+            continue;
+        }
+        if (!strcmp(w[0], "check") && n > 2 && !strcmp(w[1], "pale")) {    /* houses drawn pale */
+            if (hand_pale() != atoi(w[2])) { printf("the script says: %s (%d pale)\n", line, hand_pale()); exit(1); }
+            continue;
+        }
+        if (!strcmp(w[0], "check") && n > 2 && !strcmp(w[1], "says")) {    /* a message on the map has this word in it */
+            if (!hand_says(w[2])) { printf("the script says: %s", line); exit(1); }
             continue;
         }
         if (!strcmp(w[0], "quit")) break;

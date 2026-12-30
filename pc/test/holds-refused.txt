@@ -1,0 +1,24 @@
+wait 5
+click 100 122
+wait 3
+click 160 118
+wait 3
+move 300 190
+key p
+wait 3
+set sand 400
+set sand 60
+lead 8
+click 300 136
+click 104 104
+wait 2
+check sand 10
+set sand 20
+wait 2
+check sand 0
+until waits 0
+check says sand
+check core 20
+check sand 20
+check pale 0
+quit

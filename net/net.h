@@ -19,9 +19,9 @@ typedef unsigned int net_u32;           /* 32 bits on the PC, the web, DOS (32 b
 #define NET_SEATS 2
 #define NET_NOBODY 0xFF
 
-#ifndef NET_ORDERS
-#define NET_ORDERS 240                  /* order bytes in one bundle at most; what does not fit goes with the next step's */
-#endif
+/* Order bytes in one bundle at most, about eight orders a step; what does not fit goes with the next step's. Not a size to
+ * choose for a machine: a bundle that is longer is cut here, so every machine in a war must cut at the same place. */
+#define NET_ORDERS 64
 #ifndef NET_RING
 #define NET_RING 64                     /* bundles kept for a seat, a power of 2; more than twice NET_LEAD_FAST + 8 */
 #endif

@@ -12,8 +12,6 @@
 
 #define SMALL_STEP (64 / NOX_W)           /* the small map: dots a tile */
 
-u8 me = 0;
-int cam_x, cam_y;
 
 /* ---- stand-ins for the view ---- */
 static void map_box(int x, int y, int w, int h, u8 colour)
@@ -27,6 +25,7 @@ static void map_box(int x, int y, int w, int h, u8 colour)
 
 void view_start(void) {}
 void view_events(void) {}
+void view_pale(int kind, int x, int y) { (void)kind; (void)x; (void)y; }    /* no pale house in this test's plain map */
 int view_came_up(int u) { return u < 0; }     /* nothing goes under in this test */
 
 void view_look(int tx, int ty)

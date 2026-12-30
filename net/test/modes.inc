@@ -69,16 +69,16 @@ static int mode_long(void) {
     net_message(&n, m, (nox_u16)(1 + NET_START_BYTES), 0);
     if (net_steps(&n) != 0) { printf("long: the war did not begin\n"); return 0; }
 
-    /* step 0: 50 stops = 300 bytes, more than NET_ORDERS: 40 whole ones are read, and it is reported once */
+    /* step 0: 50 stops = 300 bytes, more than NET_ORDERS: the 10 whole ones that fit are read, and it is reported once */
     net_message(&n, m, lg_bundle(m, 0, 300), 0);
     if (net_step(&n, 0) != NET_RAN) { printf("long: step 0 waits for a long bundle\n"); ok = 0; }
     printf("long: 300 bytes from the other seat: %d orders read, reported %d time(s) with %d\n", lg_orders, lg_bad, lg_bad_value);
     if (lg_orders != NET_ORDERS / 6 || lg_bad != 1 || lg_bad_value != 132) ok = 0;
 
-    /* step 1: exactly NET_ORDERS bytes (40 stops): all read, nothing reported */
+    /* step 1: as many stops as fit in NET_ORDERS (10): all read, nothing reported */
     lg_orders = 0;
     lg_bad = 0;
-    net_message(&n, m, lg_bundle(m, 1, NET_ORDERS), 0);
+    net_message(&n, m, lg_bundle(m, 1, NET_ORDERS / 6 * 6), 0);
     if (net_step(&n, 0) != NET_RAN) ok = 0;
     if (lg_orders != NET_ORDERS / 6 || lg_bad != 0) { printf("long: a bundle within the limit is not read in full\n"); ok = 0; }
 

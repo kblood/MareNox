@@ -1,0 +1,27 @@
+wait 5
+click 100 122
+wait 3
+click 160 118
+wait 3
+move 300 190
+key p
+wait 3
+set sand 400
+lead 8
+click 300 136
+click 104 104
+wait 2
+check waits 1
+check pale 1
+check sand 350
+shot test-results/pc/holds-pale-00m00s-pale-waiting.png
+wait 30
+check waits 1
+check sand 350
+until waits 0
+check pale 0
+check core 350
+check sand 350
+check waits 0
+shot test-results/pc/holds-pale-00m00s-pale-begun.png
+quit

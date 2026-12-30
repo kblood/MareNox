@@ -1,0 +1,31 @@
+wait 5
+click 100 122
+wait 3
+click 160 118
+wait 3
+move 300 190
+key p
+wait 3
+set sand 400
+set sand 100
+lead 8
+click 300 136
+click 104 104
+wait 2
+click 300 136
+click 56 104
+wait 2
+check waits 2
+check pale 2
+check sand 0
+click 260 178
+click 152 104
+wait 3
+check waits 2
+check says sand
+shot test-results/pc/holds-houses-00m00s-two-pale.png
+until waits 0
+check pale 0
+check core 0
+check sand 0
+quit

@@ -479,7 +479,7 @@ static void resend_mine(struct net *n, net_u32 from) {
         nox_u8 si = (nox_u8)((was >> 2) & 3);
         nox_u16 len = n->seat[n->me].len[idx];
         nox_u16 at = 6;
-        if ((was & 2) && n->sum_have[si]) {
+        if ((was & 2) && n->sum_have[si] && n->sum_step[si] <= k) {   /* not a later sum that has taken the place since */
             flags = (nox_u8)(flags | 2);
             put32(buf + 6, n->sum_step[si]);
             put32(buf + 10, n->sum_mine[si]);

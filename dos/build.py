@@ -25,7 +25,10 @@ OUT = os.path.join(HERE, "built")
 CORE = os.path.join(ROOT, "core")
 PC = os.path.join(ROOT, "pc")
 SRC = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables".split()]
-CORE_GAME = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables mission save".split()]
+CORE_GAME = [os.path.join(CORE, n + ".c") for n in "nox see way move fight work ai tables mission save link".split()]
+# the engine of a war (net/, docs/MULTIPLAYER.md), with the same sizes as on the PC
+NET_GAME = [os.path.join(ROOT, "net", "net.c")]
+DOS_NET = ["-DNOX_LINK", "-DPC_NET_SUMS=50"]   # sums every 50 steps as the Amiga and DOS do
 PARTS = {0: 300, 1: 300, 2: 1500}  # ticks, as in core/test/run.py
 
 # the licence texts in the DOS zip's licences/ folder, under 8.3 names (a DOS unzip stores only those):
@@ -104,7 +107,7 @@ def make_data():
 def game_sources():
     """The PC's parts that exist, the stand-ins for the rest, and the DOS platform."""
     have = [n for n in ("view", "hand", "snd", "story", "game", "saves") if os.path.exists(os.path.join(PC, n + ".c"))]
-    srcs = CORE_GAME + [os.path.join(PC, "base.c")] + [os.path.join(PC, n + ".c") for n in have]
+    srcs = CORE_GAME + NET_GAME + [os.path.join(PC, "base.c")] + [os.path.join(PC, n + ".c") for n in have]
     if "game" not in have:
         srcs.append(os.path.join(PC, "test", "ground.c"))
     if "snd" not in have:
@@ -118,7 +121,7 @@ def build_game(root):
     exe = os.path.join(OUT, "MARENOX.EXE")
     make_data()
     # pc/*.c say #include "pc.h" from their own folder, as clang finds it with -I pc: Watcom needs the same path
-    text = run([tool] + WATCOM_FLAGS + ["-DNOX_MISSIONS", "-DNOX_SAVE", "-i=" + PC, "-fe=" + exe, "-fm"] + game_sources(), cwd=OUT, env=env)
+    text = run([tool] + WATCOM_FLAGS + ["-DNOX_MISSIONS", "-DNOX_SAVE"] + DOS_NET + ["-i=" + PC, "-fe=" + exe, "-fm"] + game_sources(), cwd=OUT, env=env)
     if text.strip():
         print(text.strip())
     if "Error" in text or not os.path.exists(exe):

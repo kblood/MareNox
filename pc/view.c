@@ -6,8 +6,6 @@
 #include <string.h>
 #include "pc.h"
 
-u8 me;
-int cam_x, cam_y;
 u32 view_bytes;                            /* bytes written to scr by the view, since the start: for the tests and the budget */
 
 #define TILE 16
@@ -562,6 +560,19 @@ static void draw_buildings(int T)
         bd_x[b] = sx, bd_y[b] = sy, bd_on[b] = 1;
     }
 }
+/* a house that waits for its answer (hand.c): the finished picture, greyed, with every other dot dropped in the Bayer pattern,
+ * so it reads as half-seen. Clipped to the map window like the rest. */
+void view_pale(int kind, int x, int y)
+{
+    int i, j, sx, sy, w, h;
+    if (kind < 0 || kind >= NOX_NBLDS || !bcell[kind][4]) return;
+    w = nox_b_w[kind], h = nox_b_h[kind];
+    sx = WIN_X0 + x * TILE - cam_x, sy = WIN_Y0 + y * TILE - cam_y;
+    put(bcell[kind][4], sx, sy, dim_tab[nox_b_side[kind]]);
+    for (j = 0; j < h; j++)
+        for (i = 0; i < w; i++) dither(sx + i * TILE, sy + j * TILE, 4);
+}
+
 /* a unit that the core hides from us is not drawn at all; ours that stood still are drawn greyed (dim_tab) */
 static int drawable(int u)
 {

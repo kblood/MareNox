@@ -7,6 +7,8 @@
 u8 scr[SCR_W * SCR_H];
 Input in;
 u8 lang = 1;
+u8 me;                                 /* our slot: 0, or 1 in a free war begun with game_me (view.c, hand.c and head.c read it) */
+int cam_x, cam_y;                      /* the dot of the map in the window's corner (view.c keeps it; head.c's checks read it) */
 static u8 *data;
 static u32 data_n;
 
