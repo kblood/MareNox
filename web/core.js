@@ -132,5 +132,34 @@ export async function loadCore() {
     const k = e.web_progress(n);
     return k ? { kind: k, a: progA[0], b: progB[0] } : null;
   };
+  // ---- one way out for the orders (docs/MULTIPLAYER.md): a war alone runs through net/ with one seat and lead 0 ----
+  // netAlone(me, front): the war starts (its page calls trial, mission or load first); me: the player's slot.
+  // netOrder({code, mask, what, kind, made, x, y}): the order goes with the next step; false when not taken now.
+  // netStep(ms): one step if it is due; returns the engine's answer (1 ran, 0 waiting, 2 stopped). netEvents(): what came since.
+  const ord = u8('web_ord', 11), evBuf = u8('web_ev', 256 * 12);
+  const evHead = u16('web_ev_head', 1), evTail = u16('web_ev_tail', 1), evLost = u16('web_ev_lost', 1);
+  c.netAlone = (me, front) => !!e.web_net_alone(me, front);
+  c.netOrder = (o) => {
+    ord[0] = o.code;
+    for (let i = 0; i < 5; i++) ord[1 + i] = (o.mask && o.mask[i]) || 0;
+    ord[6] = o.what || 0; ord[7] = o.kind || 0; ord[8] = o.made || 0; ord[9] = o.x || 0; ord[10] = o.y || 0;
+    return !!e.web_net_order();
+  };
+  c.netStep = (ms) => e.web_net_step(ms);
+  c.netPaused = () => !!e.web_net_paused();
+  c.netSpeed = () => e.web_net_speed();
+  c.netSteps = () => e.web_net_steps();
+  c.netLost = () => evLost[0];
+  // the news and the answers since the last call, oldest first; a record is {type, seat, code, answer, x, y, what, kind, made, value}
+  c.netEvents = () => {
+    const out = [];
+    while (evTail[0] !== evHead[0]) {
+      const p = (evTail[0] % 256) * 12;
+      out.push({ type: evBuf[p], seat: evBuf[p + 1], code: evBuf[p + 2], answer: evBuf[p + 3], x: evBuf[p + 4], y: evBuf[p + 5],
+        what: evBuf[p + 6], kind: evBuf[p + 7], made: evBuf[p + 8], value: evBuf[p + 9] | (evBuf[p + 10] << 8) });
+      evTail[0]++;
+    }
+    return out;
+  };
   return c;
 }

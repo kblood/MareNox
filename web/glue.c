@@ -170,3 +170,107 @@ nox_u8 web_load(nox_u16 n, nox_u8 nr)
     web_save_mission(nr);
     return nox_load(web_get);
 }
+
+/* ---- the war through net/ (docs/MULTIPLAYER.md): one engine, alone with one seat and lead 0. The page writes an order into
+ * web_ord and calls web_net_order; the answers and the news come back in web_ev, a ring the page reads after every step. ---- */
+#include "../net/net.h"
+#define WEB_EV_MAX 256
+#define WEB_EV_BYTES 12           /* type, seat, code, answer, x, y, what, kind, made, value (2), and one spare */
+#define WEB_EV_DONE 1             /* an order has had its step: code, answer, and the order's fields */
+#define WEB_EV_NEWS 2             /* the engine's news (net.h NET_NEWS_...): code is the news, value the number */
+nox_u8 web_ord[11];               /* code, mask (5), what, kind, made, x, y: the order as the page gives it */
+nox_u8 web_ev[WEB_EV_MAX * WEB_EV_BYTES];
+nox_u16 web_ev_head, web_ev_tail; /* records written and read, counted up; the ring is full when they differ by WEB_EV_MAX */
+nox_u16 web_ev_lost;              /* records dropped because the page did not read them in time */
+static struct net web_net;
+static struct net_war web_war;
+
+static void ev_put(nox_u8 type, nox_u8 seat, nox_u8 code, nox_u8 answer, const struct link_order *o, nox_u16 value)
+{
+    nox_u8 *r;
+    if (web_ev_head - web_ev_tail >= WEB_EV_MAX) {
+        web_ev_lost++;
+        return;
+    }
+    r = web_ev + (web_ev_head % WEB_EV_MAX) * WEB_EV_BYTES;
+    web_ev_head++;
+    r[0] = type;
+    r[1] = seat;
+    r[2] = code;
+    r[3] = answer;
+    r[4] = o ? o->x : 0;
+    r[5] = o ? o->y : 0;
+    r[6] = o ? o->what : 0;
+    r[7] = o ? o->kind : 0;
+    r[8] = o ? o->made : 0;
+    r[9] = (nox_u8)(value & 255);
+    r[10] = (nox_u8)(value >> 8);
+    r[11] = 0;
+}
+
+/* the war's callbacks (net.h). The page starts the war itself (web_trial, web_mission, web_load) before web_net_alone */
+static void wc_start(void *who, const struct net_start *s) { (void)who; (void)s; }
+static nox_u8 wc_order(void *who, nox_u8 slot, const struct link_order *o) { (void)who; return link_do(slot, o); }
+static void wc_tick(void *who) { (void)who; nox_tick(); }
+static net_u32 wc_sum(void *who) { (void)who; return (net_u32)nox_checksum32(); }
+static nox_u8 wc_over(void *who) { (void)who; return nox_winner() != NOX_NONE; }
+static void wc_lost(void *who, nox_u8 slot) { (void)who; nox_end(slot); }
+static void wc_computer(void *who, nox_u8 slot, nox_u8 level) { (void)who; nox_level(slot, level); nox_computer(slot); }
+static void wc_send(void *who, const nox_u8 *m, nox_u16 n) { (void)who; (void)m; (void)n; }
+static void wc_keep(void *who, const nox_u8 *r, nox_u16 n) { (void)who; (void)r; (void)n; }
+static void wc_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) { (void)who; ev_put(WEB_EV_NEWS, seat, news, 0, 0, value); }
+static void wc_done(void *who, nox_u8 seat, const struct link_order *o, nox_u8 answer) { (void)who; ev_put(WEB_EV_DONE, seat, o->code, answer, o, 0); }
+
+/* a war alone: me is the slot the player plays (0 or 1), front the first row of the night (0 to 43). The sides are the core's now. */
+nox_u8 web_net_alone(nox_u8 me, nox_u8 front)
+{
+    struct net_start s;
+    if (me > 1 || front > 43) return 0;
+    web_war.start = wc_start;
+    web_war.order = wc_order;
+    web_war.tick = wc_tick;
+    web_war.sum = wc_sum;
+    web_war.over = wc_over;
+    web_war.lost = wc_lost;
+    web_war.computer = wc_computer;
+    web_war.send = wc_send;
+    web_war.keep = wc_keep;
+    web_war.tell = wc_tell;
+    web_war.done = wc_done;
+    s.flags = 0;
+    s.seed = 0;
+    s.draw = 0;
+    s.pace = 10;
+    s.war = NET_WAR_ALONE;
+    s.map = 0;
+    s.side[0] = g_side[0];
+    s.side[1] = g_side[1];
+    s.slot[0] = me;
+    s.slot[1] = NET_NOBODY;
+    s.level = 0;
+    s.front = front;
+    s.sums = 10;
+    s.bits = 0;
+    web_ev_head = web_ev_tail = web_ev_lost = 0;
+    net_alone(&web_net, &web_war, 0, &s);
+    return 1;
+}
+/* the order in web_ord, given now: 1 when it goes with the next bundle (its answer comes in web_ev), 0 when not */
+nox_u8 web_net_order(void)
+{
+    struct link_order o;
+    nox_u8 i;
+    o.code = web_ord[0];
+    for (i = 0; i < LINK_MASK; i++) o.mask[i] = web_ord[1 + i];
+    o.what = web_ord[6];
+    o.kind = web_ord[7];
+    o.made = web_ord[8];
+    o.x = web_ord[9];
+    o.y = web_ord[10];
+    return net_order(&web_net, &o);
+}
+/* one step is due at time now (ms): NET_RAN, NET_WAITING or NET_STOPPED */
+nox_u8 web_net_step(net_u32 now) { return net_step(&web_net, now); }
+nox_u8 web_net_paused(void) { return net_paused(&web_net); }
+nox_u8 web_net_speed(void) { return net_speed(&web_net); }
+net_u32 web_net_steps(void) { return net_steps(&web_net); }
