@@ -1,0 +1,40 @@
+name: net
+
+on:
+  push:
+    paths:
+      - "net/**"
+      - "core/link.*"
+      - "relay/**"
+      - ".github/workflows/net.yml"
+  pull_request:
+    paths:
+      - "net/**"
+      - "core/link.*"
+      - "relay/**"
+      - ".github/workflows/net.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install compilers and 32-bit libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang gcc-multilib
+
+      - name: Tests with the address and undefined sanitizers (64 bit)
+        run: python3 net/test/run.py --cc ${{ matrix.cc }} --sanitize --quick
+
+      - name: Tests in 32 bit (no sanitizers)
+        run: python3 net/test/run.py --cc ${{ matrix.cc }} --extra -m32 --quick
