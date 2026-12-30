@@ -107,6 +107,10 @@ def plays_war(text):
     return acts and waits >= 600
 
 
+# head's commands that came with the holds (docs/MULTIPLAYER.md): a script with one of them cannot run on the release
+NEWER = re.compile(r"^(lead \d|set sand |check (sand|core|waits|pale|says) |until waits )", re.M)
+
+
 def scripts():
     """(name, text, save, extra files, why) of the scripts this compares: the same for both programs"""
     play = load(ROOT / "pc" / "test" / "play.py", "same_play")
@@ -115,7 +119,9 @@ def scripts():
     global SKIPPED
     SKIPPED = []
     for s in core:
-        if plays_war(s.text()):
+        if NEWER.search(s.text()):          # the commands of the holds (pc/head.c) are not in the release: nothing to compare with
+            SKIPPED.append(s.name)
+        elif plays_war(s.text()):
             out.append((s.name, s.text(), play.CORE_SAVE.get(s.name, ""), play.CORE_FILES.get(s.name, {}), "core script gives orders"))
         else:
             SKIPPED.append(s.name)          # menus and pages: listed by --list, so nothing is left out quietly
