@@ -37,4 +37,4 @@ jobs:
         run: python3 net/test/run.py --cc ${{ matrix.cc }} --sanitize --quick
 
       - name: Tests in 32 bit (no sanitizers)
-        run: python3 net/test/run.py --cc ${{ matrix.cc }} --extra -m32 --quick
+        run: python3 net/test/run.py --cc ${{ matrix.cc }} --extra=-m32 --quick
