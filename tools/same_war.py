@@ -39,6 +39,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRATCH = ROOT / "core" / "built" / "same"                 # git-ignored
 RELEASE = "v0.2.0"
+SKIPPED = []                                               # core scripts scripts() leaves out, see --list
 DIFFERS = ROOT / "core" / "test" / "wars" / "differs.txt"
 TIMEOUT = 900
 # The scripts of same.yml on every push: a sample of the core scripts and of the missions (one of each side, a loss, a win, a time-out),
@@ -100,9 +101,13 @@ def scripts():
     play = load(ROOT / "pc" / "test" / "play.py", "same_play")
     core, missions = play.generated()
     out = []
+    global SKIPPED
+    SKIPPED = []
     for s in core:
         if plays_war(s.text()):
             out.append((s.name, s.text(), play.CORE_SAVE.get(s.name, ""), play.CORE_FILES.get(s.name, {}), "core script gives orders"))
+        else:
+            SKIPPED.append(s.name)          # menus and pages: listed by --list, so nothing is left out quietly
     for s in missions:
         if isinstance(s, play.PlanScript):
             save = s.save
@@ -233,6 +238,8 @@ def main(argv):
     if a.list:
         for j in jobs:
             print("%-28s %s" % (j[0], j[4]))
+        for name in SKIPPED:
+            print("%-28s not compared: plays_war says it gives no orders (menus, pages, saves)" % name)
         return 0
     SCRATCH.mkdir(parents=True, exist_ok=True)
     old_tree = export_release(SCRATCH / "release")
