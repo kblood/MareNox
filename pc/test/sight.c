@@ -4,7 +4,8 @@
  * beside each other with no computer playing. The spark is chosen once; then, in each of 20 ticks, the enemy trooper and the
  * enemy refinery are clicked (the way the game does it: the pointer, the press, the release). Each click must become an attack
  * order (LINK_HIT): the spark's prey is what was clicked, and it is in attack mode. An enemy that is not in sight is a failure
- * of the test itself. Exit 1 when a click is not an attack. Usage: ./pc/built/test-sight.exe (no script needed). */
+ * of the test itself. Exit 1 when a click is not an attack. Usage: ./pc/built/test-sight.exe SCRIPT: plat_start wants a script
+ * file to exist (pc.yml writes "wait 5, quit"); the script's words are not played, the test drives its own ticks. */
 #include <stdio.h>
 #include "pc.h"
 #include "../../core/maps/maps.h"
