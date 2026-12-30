@@ -110,13 +110,13 @@
   /* the menu Together (web/room-page.mjs): the room's boxes, as wide as the sides' menu; the code large; the map pictures in a row */
   .menu.room-screen { overflow-y: auto; }
   .menu-box.room-page { width: min(560px, 92vw); }
-  .room-page .menu-name { font-size: 30px; }
+  .room-page .menu-name { font-size: 30px; margin-top: 10px; }
   .room-page .mn-btn { width: 100%; font-size: 16px; padding: 8px 10px; }
   .room-page .mn-btn:disabled { color: #8390a8; background: #2a2f3f; border-color: #38415c; cursor: default; }
   .room-code { font: bold 44px/1.1 Consolas, "Courier New", monospace; letter-spacing: 8px; color: #ffc648; text-align: center; margin: 6px 0; }
-  .room-link { display: flex; gap: 6px; align-items: stretch; }
+  .room-link { display: flex; gap: 6px; align-items: stretch; min-width: 0; }
   .room-link .mn-btn { width: auto; white-space: nowrap; }
-  .room-link-in, .room-code-in { font: inherit; padding: 6px; box-sizing: border-box; background: #0b0d17; color: #f4f8ff; border: 1px solid #56617d; }
+  .room-link-in, .room-code-in { font: inherit; padding: 6px; box-sizing: border-box; min-width: 0; flex: 1 1 auto; width: 100%; background: #0b0d17; color: #f4f8ff; border: 1px solid #56617d; }
   .room-link-in { flex: 1; min-width: 0; }
   .room-code-in { width: 100%; font: bold 26px/1.2 Consolas, "Courier New", monospace; letter-spacing: 4px; text-transform: uppercase; }
   .room-form { display: flex; flex-direction: column; gap: 8px; }
