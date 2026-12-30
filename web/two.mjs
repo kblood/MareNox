@@ -131,7 +131,8 @@ const dataBtn = (p, k) => p.page.locator('[data-key="' + k + '"]').first();
 async function dumpPage(p, name) {
   await snap(p, name).catch(() => {});
   const words = await p.page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 400)).catch(() => '(no page)');
-  say('page says (' + p.who + ', ' + name + '): ' + words);
+  const where = await p.page.evaluate(() => location.href + ' hash=' + location.hash).catch(() => '?');
+  say('page says (' + p.who + ', ' + name + ', at ' + where + '): ' + words);
 }
 async function snap(p, name) {
   await p.page.screenshot({ path: path.join(out, 'two-' + name + '.png') });
@@ -162,10 +163,17 @@ async function makeRoom(host, guest, { shared = false } = {}) {
   guestLink.searchParams.set('lang', guest.lang);
   await guest.page.goto(guestLink.href, { waitUntil: 'load' });
   await guest.page.waitForFunction(() => document.title === 'ready', undefined, { timeout: 60000 });
-  await guest.page.locator('.room-code').first().waitFor({ timeout: 20000 }).catch(async (e) => {
+  const linked = await guest.page.locator('.room-code').first().waitFor({ timeout: 15000 }).then(() => true, () => false);
+  if (!linked) {
+    // the link did not join: said as a failure, then the guest joins by the code, so that the rest of the run is still seen
+    check(false, 'the guest joined by the link');
     await dumpPage(guest, 'guest-join-failed');
-    throw e;
-  });
+    await press(guest, 'menu.together');
+    await press(guest, 'room.join');
+    await guest.page.locator('.room-code-in').first().fill(code);
+    await guest.page.locator('.room-go').first().click();
+    await guest.page.locator('.room-code').first().waitFor({ timeout: 20000 });
+  }
   const seen = (await guest.page.locator('.room-code').first().innerText()).trim();
   check(seen === code, 'the guest joined by the link (the same code ' + seen + ')');
   await host.page.getByText(tx('room.other', host.lang) + ': ' + tx('room.here', host.lang)).first()
