@@ -111,7 +111,7 @@ The rules print (`tools/rules_print.py`, a CRC-32 over `core/*.c`, `core/*.h`, `
   the address and undefined-behaviour sanitizers.
 - **C64 cost, this branch (2026-12-30).** `NOX_LINK` is not built for the C64. `c64/game/build.py` builds and prints 658 bytes free for the program, the same as before the link and the sum (measured in this worktree). The start code (`.cold`, 4 KB before `.resume`) fits; `mission.c` keeps the head with a flag instead of reading it twice, which kept it inside.
 - **C64 cost.** When these checks were added, the C64 build measured about 110 bytes of program code (the free bytes went from 212 to 102).
-  On 2026-12-29 `c64/game/build.py` prints 1254 bytes free for the program in one piece (the game is 38716 bytes). Nothing was left out for the C64: its program can send every one of them, and the checks are in every build.
+  On 2026-12-29 `c64/game/build.py` printed 1254 bytes free. On 2026-12-30 it printed 658 both on `next` and on the lane branch (a build of `next` made from `git archive`), so the 1254 figure does not reproduce. Nothing was left out for the C64: its program can send every one of them, and the checks are in every build.
   The draw's decision is a plain statement in `nox_tick`: moving it to a helper marked `NOX_LATE` overflowed the `.late` section.
 
 ## Not in the core yet
