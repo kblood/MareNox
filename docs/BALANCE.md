@@ -1288,11 +1288,10 @@ link, coverage). Saves: 10450 bytes a save on the PC, as in 0.2. `core/missions.
 scripts run to the end. `tools/same_war.py`: 98 of 98 scripts the same as v0.2.0 (86 of them missions). The recorded free wars
 (`core/test/wars`, nine files) are recorded again with `tools/war_file.py record`; the missions' files are unchanged.
 
-**Costs.** C64: 658 bytes free at v0.2.0, 476 with the first mend, **512 now (146 bytes for the fix; the aim was under 80: not met)**.
-6502 cycles a tick (`core/test/run.py`): walk **61440 of 62000** (v0.2.0: 59022; the walk is the cost: the look order is read from a
-table at each neighbour, `D8[...]`, which is the smallest form that links, the 80-byte form that was faster did not fit the save
-test's RAM); fight 57923 (v0.2.0: 61167); game 15582 (v0.2.0: 18905, the games differ). Not met: the walk costs 2418 cycles more than
-v0.2.0; the test limit still holds.
+**Costs.** C64: 658 bytes free at v0.2.0, 476 with the first mend, **534 now (124 bytes for the fix; the aim was under 80: not met)**.
+6502 cycles a tick (`core/test/run.py`): fight 56323 (v0.2.0: 61167), walk **59787** (v0.2.0: 59022; +765, 1.3 %), game 15041 (v0.2.0: 18905,
+the games differ). All under the limits (62000, 20000). The look order is now computed from k (`k = j ^ rv3`, `D8[k << 1]`, the way back
+`(k ^ 2) + 1`) instead of read from tables; the table form cost 61440 walk cycles and the save test's RAM.
 
-**Open.** The per-map spread (open, plain, boulders). The C64's 146 bytes and the walk's 2418 cycles. The fix is for free wars and
+**Open.** The per-map spread (open, plain, boulders). The C64's 124 bytes and the walk's 765 cycles. The fix is for free wars and
 later wars between two people; a mission's ties are the release's (owner's choice whether a mission should be fair too).

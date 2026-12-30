@@ -98,18 +98,17 @@ static void seed(u8 *dir, u16 t)
     q_t[q_tail++] = t;
 }
 
-/* The four looks at a tile's neighbours, as k in D8 (nox.c): order 0 is E, S, W, N; order 1 (REV) is N, W, S, E. A tile reached
- * from two of them at once takes the first one looked at, so the ties go the way of the first look. BACK is the way back from the
- * neighbour, 1 to 4 as f_dir has it (the opposite look: E 3, S 4, W 1, N 2 in order 0). */
-static const u8 LOOK[2][4] = {{0, 2, 4, 6}, {6, 4, 2, 0}};
-static const u8 BACK[2][4] = {{3, 4, 1, 2}, {2, 1, 4, 3}};
+/* The four looks at a tile's neighbours, as k in D8 (nox.c): order 0 is E, S, W, N (k = 0, 2, 4, 6); order 1 (REV) is N, W, S, E,
+ * which is the same k taken as 2j ^ 6. A tile reached from two of them at once takes the first one looked at, so the ties go the way
+ * of the first look. The way back from the neighbour is the opposite look, 1 to 4 as f_dir has it: (k ^ 4) / 2 + 1 (E 3, S 4, W 1,
+ * N 2 in order 0). */
 
 /* In a free war each field turns the order over, in the slot it is made in, so the ties go each way in turn. A mission keeps the
  * old order in every field (g_mission): its wars are the same as before. */
 void way_tick(void)
 {
     u8 n, shut, j, w, h, b;
-    u8 rv;
+    u8 rv3, k;
     u16 t, m;
     u8 *dir, *p;
 
@@ -161,7 +160,7 @@ void way_tick(void)
         return;
     }
     shut = f_shut[g_run] & ~REV;
-    rv = (f_shut[g_run] & REV) != 0;
+    rv3 = (f_shut[g_run] & REV) ? 3 : 0;
     for (n = (u8)(NODES - g_busy); n; n--) {
         if (q_head == q_tail) {
             f_state[g_run] = 3;
@@ -170,19 +169,21 @@ void way_tick(void)
         }
         t = q_t[q_head++];
         for (j = 0; j < 4; j++) {
-            m = (u16)(t + D8[LOOK[rv][j]]);
+            k = (u8)(j ^ rv3);                   /* k / 2 */
+            m = (u16)(t + D8[k << 1]);
             if (!(m_ground[m] & shut)) {
                 p = dir + (m & (HALF - 1));
+                b = (u8)((k ^ 2) + 1);
                 if (m & HALF) {
                     if (*p & 0xF0) {
                         continue;
                     }
-                    *p |= (u8)(BACK[rv][j] << 4);
+                    *p |= (u8)(b << 4);
                 } else {
                     if (*p & 0x0F) {
                         continue;
                     }
-                    *p |= BACK[rv][j];
+                    *p |= b;
                 }
                 q_t[q_tail++] = m;
             }
