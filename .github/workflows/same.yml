@@ -127,7 +127,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Tools (Python packages only: the programs come from the build job)
+      - name: "Tools (Python packages only; the programs come from the build job)"
         run: sudo apt-get update -q && sudo apt-get install -yq python3-numpy python3-pil
 
       - name: The programs of the build job
