@@ -59,10 +59,14 @@ DISK_WORDS = {
 }
 
 
+TOGETHER = ("tg_", "tw_")           # the words of the war for two (pc/ and web/ only): they would take memory here for nothing
+
+
 def words_ids():
     """The keys of pc/words.toml in their order, the ids the Amiga's code uses (words_ids.h)."""
     words = tomllib.loads((ROOT / "pc" / "words.toml").read_text(encoding="utf-8"))
-    return list(words.items()) + list(DISK_WORDS.items())
+    kept = [(k, w) for k, w in words.items() if not k.startswith(TOGETHER)]
+    return kept + list(DISK_WORDS.items())
 
 
 def words_header():
