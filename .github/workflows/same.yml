@@ -4,6 +4,7 @@
 #             the ones the tool makes today (a changed file fails the check). Their sums are 32-bit too (checked in the player).
 #             The recorded missions (msn-*.war: a made-up person plays one of each side to its end) are in the same checks.
 #             Two wars of 60 minutes with a made-up person's rate of orders from both slots are made again each run (tools/war_file.py long).
+#             The first 300 steps of two of the recorded wars are also played on the 6502 (llvm-mos's simulator, tools/war_file.py mos).
 #   compare   the release (v0.2.0, on this tree's map open) and this tree play all the scripts of pc/test/play.py and their dumps are
 #             compared tick by tick (tools/same_war.py). The programs are built once (job build) and handed on to the shards.
 #             Every push and pull request: all scripts, in 14 shards of about 7 (each a few tens of seconds on the runner, run 52739166731).
@@ -78,6 +79,20 @@ jobs:
 
       - name: Two wars of 60 minutes with a person's rate of orders from both slots (made, played natively and as WebAssembly; about 6 s)
         run: python3 tools/war_file.py long
+
+      - name: llvm-mos (the 6502 simulator, as the C64 workflow gets it)
+        id: mos
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with: { path: /home/runner/llvm-mos, key: "mos-0b1dbc8a2b15db88a1a400a687ea24cf1a38548c5ba9fdd61a473e4580ba00c1" }
+      - if: steps.mos.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL -o /tmp/mos.tar.xz "https://github.com/llvm-mos/llvm-mos-sdk/releases/download/v23.4.0/llvm-mos-linux.tar.xz" && echo "0b1dbc8a2b15db88a1a400a687ea24cf1a38548c5ba9fdd61a473e4580ba00c1  /tmp/mos.tar.xz" | sha256sum -c
+          tar -xJf /tmp/mos.tar.xz -C ~
+
+      - name: The first 300 steps of two recorded wars on the 6502 (llvm-mos simulator) give the recorder's checksums
+        env:
+          MOS_BIN: /home/runner/llvm-mos/bin
+        run: python3 tools/war_file.py mos
 
       - name: "32 bits (gcc -m32, -O2): the same sums as the recorder"
         run: |

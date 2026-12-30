@@ -2,6 +2,7 @@
 """Journals of a war (net/net.h, "the journal"): reads and writes them, and records the wars in core/test/wars/.
 
   python tools/war_file.py show FILE                 the records of a journal, one per line
+  python tools/war_file.py mos [NAME ...]            the first 300 steps of two recorded wars on the 6502 (llvm-mos's simulator, MOS_BIN)
   python tools/war_file.py long [NAME ...]           two wars of 60 minutes with a person's rate of orders from both slots, made and played (BUILT/long)
   python tools/war_file.py record [NAME ...]         builds core/test/wars/rec.c, plays the recorded wars and writes
                                                      core/test/wars/NAME.war and NAME.sums (the checksums every 10 steps, as play prints them)
@@ -304,6 +305,50 @@ def long_wars(names):
     return 0 if ok else 1
 
 
+# The 6502 (llvm-mos's simulator, as core/test/run.py runs the rules): the first MOS_STEPS steps of two recorded wars are played by the
+# core's orders (core/test/wars/play6502.c, -DNOX_LINK, no 32-bit sums, no missions), and the 16-bit checksums must be those of the .sums.
+MOS_SPECS = ["qm-open", "mr-strait"]
+MOS_STEPS = 300
+MOS_CORE = ["nox", "see", "way", "move", "fight", "work", "ai", "tables", "link"]
+
+
+def mos_tool(name):
+    """a tool of llvm-mos: MOS_BIN (default the one on this PC), its .exe on Windows"""
+    bin_dir = os.environ.get("MOS_BIN", "E:/Devstuff/GameDev/MareNox-tools/llvm-mos/bin")
+    return os.path.join(bin_dir, name + (".exe" if os.name == "nt" else ""))
+
+
+def mos_check(names):
+    """the two journals on the 6502: each is built with its own header (the journal's bytes), run in the simulator, and its
+    "step S sum XXXX won W" lines up to MOS_STEPS must be the recorder's own (the .sums file)"""
+    ok = True
+    out = BUILT / "mos"
+    for name in MOS_SPECS:
+        if names and name not in names:
+            continue
+        d = out / name
+        d.mkdir(parents=True, exist_ok=True)
+        data = (WARS / f"{name}.war").read_bytes()
+        body = ", ".join("0x%02x" % b for b in data)
+        (d / "journal6502.h").write_text("static const unsigned char JOURNAL[] = {%s};\n#define JOURNAL_LEN %d\n" % (body, len(data)),
+                                       encoding="ascii")
+        sim = d / (name + ".sim")
+        subprocess.run([mos_tool("clang"), "--config=mos-sim.cfg", "-Os", "-DNOX_LINK", "-DPLAY_STEPS=%d" % MOS_STEPS,
+                        "-I" + str(d), "-I" + str(WARS), str(WARS / "play6502.c"),
+                        *[str(ROOT / "core" / (n + ".c")) for n in MOS_CORE], "-o", str(sim)], check=True)
+        r = subprocess.run([mos_tool("mos-sim"), str(sim)], capture_output=True, text=True, timeout=900)
+        got = [ln.strip() for ln in r.stdout.splitlines() if ln.startswith("step ")]
+        want = [ln.strip() for ln in (WARS / f"{name}.sums").read_text(encoding="ascii").splitlines()
+                if ln.startswith("step ") and int(ln.split()[1]) <= MOS_STEPS]
+        same = r.returncode == 0 and got == want and len(want) > 1
+        ok = ok and same
+        print("%-10s 6502: %d checksums up to step %d, the same as the recorder: %s (simulator exit %d)" % (
+            name, len(got), MOS_STEPS, "yes" if same else "NO", r.returncode))
+        if not same:
+            print("  got  " + " | ".join(got[:4]) + " ...\n  want " + " | ".join(want[:4]) + " ...")
+    return 0 if ok else 1
+
+
 def build_rec():
     BUILT.mkdir(parents=True, exist_ok=True)
     exe = BUILT / ("rec.exe" if os.name == "nt" else "rec")
@@ -437,6 +482,8 @@ def main(argv):
     r.add_argument("names", nargs="*")
     lg = sub.add_parser("long")
     lg.add_argument("names", nargs="*")
+    mo = sub.add_parser("mos")
+    mo.add_argument("names", nargs="*")
     a = ap.parse_args(argv)
     if a.cmd == "show":
         show(a.file)
@@ -444,6 +491,8 @@ def main(argv):
         return record(a.names)
     elif a.cmd == "long":
         return long_wars(a.names)
+    elif a.cmd == "mos":
+        return mos_check(a.names)
     return 0
 
 
