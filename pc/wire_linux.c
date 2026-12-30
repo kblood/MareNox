@@ -119,7 +119,8 @@ static int sock_fd = -1;
 
 /* buffers of the line: one line at a time (wire_open refuses while the last thread runs), so they are static */
 static nox_u8 rxbuf[8192];
-static nox_u8 outmsg[WIRE_MESSAGE_MAX];
+static nox_u8 outmsg[WIRE_MESSAGE_MAX];     /* the message being sent */
+static nox_u8 inmsg[WIRE_MESSAGE_MAX];      /* the message being read: a fragmented one waits here between frames, so not outmsg */
 static nox_u8 txbuf[WIRE_MESSAGE_MAX + 16];
 static nox_u8 pong_payload[125];
 
@@ -381,7 +382,7 @@ static int line_run(struct link *l, wire_u32 have, char *why, size_t cap) {
     wire_u32 tx_len = 0, tx_pos = 0, rx_pos = 0, rx_len = have, last_rx = mono_ms();
     int pong_pending = 0, pong_len = 0;
     nox_u8 mask[4];
-    ws_in_start(&w, outmsg, WIRE_MESSAGE_MAX);
+    ws_in_start(&w, inmsg, WIRE_MESSAGE_MAX);
     for (;;) {
         short want = POLLIN;
         int busy = 0;

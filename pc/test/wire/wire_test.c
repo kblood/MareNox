@@ -265,6 +265,34 @@ static int expect_lost(const char *url) {
     return 0;
 }
 
+/* ---- fragment: one message the relay sends in three frames, a ping between them, and our message's echo after them. Our
+ * message is sent while the first frame is already read, so a line that keeps its reading buffer with the sending one fails here. ---- */
+static int fragment(const char *url) {
+    static nox_u8 out[64], in[WIRE_MESSAGE_MAX];
+    wire_u32 n, i;
+    if (!wire_open(url)) fail("wire_open refused the address");
+    wait_open();
+    fill(out, 30, 7);
+    send_all(out, 30);
+    n = next_message(in, 20000);
+    if (n != 100) {
+        printf("FAIL the joined message has %lu bytes, not 100\n", (unsigned long)n);
+        return 1;
+    }
+    for (i = 0; i < 100; i++) {
+        nox_u8 want = i < 50 ? 'A' : (i < 80 ? 'B' : 'C');
+        if (in[i] != want) {
+            printf("FAIL byte %lu of the joined message is %d, not %d\n", (unsigned long)i, (int)in[i], (int)want);
+            return 1;
+        }
+    }
+    n = next_message(in, 20000);
+    if (n != 30 || memcmp(in, out, 30) != 0) fail("our message came back wrong");
+    printf("PASS fragment: 100 bytes in three frames, a ping between, our 30 bytes back\n");
+    wire_close();
+    return 0;
+}
+
 /* not a URL the wire takes: refused at once, nothing starts */
 static int refused(void) {
     int bad = 0;
@@ -285,13 +313,14 @@ static int refused(void) {
 int main(int argc, char **argv) {
     if (argc >= 2 && strcmp(argv[1], "refused") == 0) return refused();
     if (argc < 3) {
-        printf("usage: wire_test echo|relay|gone|lost URL\n");
+        printf("usage: wire_test echo|relay|gone|lost|fragment URL\n");
         return 2;
     }
     if (strcmp(argv[1], "echo") == 0) return echo(argv[2]);
     if (strcmp(argv[1], "relay") == 0) return relay_host(argv[2]);
     if (strcmp(argv[1], "gone") == 0) return relay_gone(argv[2]);
     if (strcmp(argv[1], "lost") == 0) return expect_lost(argv[2]);
-    printf("usage: wire_test echo|relay|gone|lost URL\n");
+    if (strcmp(argv[1], "fragment") == 0) return fragment(argv[2]);
+    printf("usage: wire_test echo|relay|gone|lost|fragment URL\n");
     return 2;
 }

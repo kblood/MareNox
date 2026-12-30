@@ -59,9 +59,15 @@ function frameText(text) {
   return Buffer.concat([Buffer.from([0x81, text.length]), Buffer.from(text)]);
 }
 
+// one frame from the server, unmasked, with its FIN bit as asked (payloads under 126 bytes)
+function rawFrame(fin, op, payload) {
+  return Buffer.concat([Buffer.from([(fin ? 0x80 : 0) | op, payload.length]), payload]);
+}
+
 function answer(mode, req, sock) {
   if (mode === 'silent') return;                                          // never answers: the wire must give up
   if (mode === 'noupgrade') { sock.end('HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi'); return; }
+  if (mode === 'redirect') { sock.end('HTTP/1.1 302 Found\r\nLocation: ws://127.0.0.1:9/\r\nContent-Length: 0\r\n\r\n'); return; }   // never followed
   if (mode === 'endless') {                                              // a header that never ends
     sock.write('HTTP/1.1 101 Switching Protocols\r\n');
     sock.write('X-Pad: ' + 'a'.repeat(8192) + '\r\n');
@@ -70,6 +76,24 @@ function answer(mode, req, sock) {
   const key = req.headers['sec-websocket-key'];
   const accept = mode === 'badaccept' ? 'AAAAAAAAAAAAAAAAAAAAAAAAAAA=' : ws.acceptKey(key);
   sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+  if (mode === 'fragment') {                                             // a message in three frames, a ping between them; then our echo
+    sock.write(rawFrame(false, 2, Buffer.alloc(50, 0x41)));
+    const fp = new ws.FrameParser(1 << 20, true);
+    let answered = false;
+    sock.on('data', (chunk) => {
+      for (const e of fp.push(chunk)) {
+        if (e.type === 'message' && !answered) {
+          answered = true;
+          sock.write(rawFrame(false, 0, Buffer.alloc(30, 0x42)));
+          sock.write(rawFrame(true, 9, Buffer.from('p')));
+          sock.write(rawFrame(true, 0, Buffer.alloc(20, 0x43)));
+          sock.write(ws.encodeFrame(ws.OP.BINARY, e.data, false));
+        } else if (e.type === 'close' || e.type === 'error') sock.end();
+      }
+    });
+    sock.on('error', () => {});
+    return;
+  }
   if (mode === 'masked') { sock.write(ws.encodeFrame(ws.OP.BINARY, Buffer.from('hello'), true)); return; }
   if (mode === 'longframe') { sock.write(Buffer.from([0x82, 0x7f, 0, 0, 1, 0, 0, 0, 0, 0])); return; }  // claims 2^40 bytes
   if (mode === 'text') { sock.write(frameText('hi')); return; }
@@ -252,8 +276,14 @@ async function main() {
   report('echo: every size up to the largest, and 1000 random sizes', e.code === 0, e.out.trim().split('\n').pop());
   await echo.close();
 
+  // 3b. a message in three frames with a ping between, and our own message sent while it is read: joined, then the echo
+  const frag = await serve('fragment');
+  const fr = await run('wire_test', ['fragment', `ws://127.0.0.1:${frag.port}/`]);
+  report('fragment: a message in three frames, a ping between, our message sent meanwhile', fr.code === 0 && /PASS fragment/.test(fr.out), fr.out.trim().split('\n').pop());
+  await frag.close();
+
   // 4. nonsense from the server: each one ends the line with a reason, and nothing else happens
-  for (const mode of ['badaccept', 'masked', 'longframe', 'text', 'bigmsg', 'badclose', 'endless', 'noupgrade', 'silent']) {
+  for (const mode of ['badaccept', 'masked', 'longframe', 'text', 'bigmsg', 'badclose', 'endless', 'noupgrade', 'redirect', 'silent']) {
     const s = await serve(mode);
     const r = await run('wire_test', ['lost', `ws://127.0.0.1:${s.port}/`]);
     report('nonsense (' + mode + '): the line is refused with a reason', r.code === 0 && /LOST \S/.test(r.out), r.out.trim().split('\n').pop());
