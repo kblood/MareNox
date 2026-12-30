@@ -127,7 +127,8 @@ u16 mission_sum(void);
 void way_reset(void);
 void way_tick(void);
 void way_changed(void);
-u8 way_ask(u8 tx, u8 ty, u8 shut);
+u8 way_ask(u8 tx, u8 ty, u8 shut);           /* shut may have way_turn's bit added */
+u8 way_turn(u8 slot);                        /* the bit to ask with: slot 1 in a free war */
 u8 way_dir(u8 f, u16 t);                     /* 0..7, 8: there, 0xFE: not known yet, 0xFF: no way */
 
 /* move.c */

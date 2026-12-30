@@ -51,7 +51,7 @@ u8 way_ask(u8 tx, u8 ty, u8 shut)
     u8 f, old = NOX_NONE, age, most = 2, clock = (u8)(g_tick >> 3);
     for (f = 0; f < FIELDS; f++) {
         if (f_state[f]) {
-            if (f_tx[f] == tx && f_ty[f] == ty && (f_shut[f] & ~REV) == shut) {
+            if (f_tx[f] == tx && f_ty[f] == ty && f_shut[f] == shut) {
                 f_used[f] = clock;
                 return f;
             }
@@ -70,7 +70,7 @@ u8 way_ask(u8 tx, u8 ty, u8 shut)
         }
         f_tx[old] = tx;
         f_ty[old] = ty;
-        f_shut[old] = (u8)(shut | (f_shut[old] & REV));
+        f_shut[old] = shut;
         f_state[old] = 1;
         f_used[old] = clock;
     }
@@ -99,12 +99,27 @@ static void seed(u8 *dir, u16 t)
 }
 
 /* The four looks at a tile's neighbours, as k in D8 (nox.c): order 0 is E, S, W, N (k = 0, 2, 4, 6); order 1 (REV) is N, W, S, E,
- * which is the same k taken as 2j ^ 6. A tile reached from two of them at once takes the first one looked at, so the ties go the way
- * of the first look. The way back from the neighbour is the opposite look, 1 to 4 as f_dir has it: (k ^ 4) / 2 + 1 (E 3, S 4, W 1,
- * N 2 in order 0). */
+ * the reverse of it (k ^ 3). A tile reached from two of them at once takes the first one looked at, so the ties
+ * go the way of the first look. The way back from the neighbour is the opposite look, 1 to 4 as f_dir has it: (k ^ 4) / 2 + 1 (E 3,
+ * S 4, W 1, N 2 in order 0). */
 
-/* In a free war each field turns the order over, in the slot it is made in, so the ties go each way in turn. A mission keeps the
- * old order in every field (g_mission): its wars are the same as before. */
+/* The bit a way is asked with, added to its shut ground (see way_ask). In a free war slot 1 asks for the other order, so the fields of
+ * the two slots break their ties in opposite orders. A mission and the release's order (NOX_WAY_OLD, tools/same_war.py) ask with 0. */
+u8 way_turn(u8 slot)
+{
+#ifdef NOX_WAY_OLD
+    (void)slot;
+    return 0;
+#else
+#ifdef NOX_MISSIONS
+    if (g_mission) {
+        return 0;
+    }
+#endif
+    return slot ? REV : 0;
+#endif
+}
+
 void way_tick(void)
 {
     u8 n, shut, j, w, h, b;
@@ -123,12 +138,6 @@ void way_tick(void)
         }
         g_run = n;
         g_wipe = 0;
-#ifndef NOX_WAY_OLD                  /* a build define for tools/same_war.py only: the order of v0.2.0 */
-#ifdef NOX_MISSIONS
-        if (!g_mission)
-#endif
-            f_shut[n] ^= REV;            /* a free war: this slot's order turns over */
-#endif
     }
     dir = f_dir[g_run];
     if (g_wipe < HALF / 256) {

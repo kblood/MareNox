@@ -80,7 +80,7 @@ void unit_step(u8 u)
     f = u_way[u];
     if (f != NOX_NONE) {
         /* the field may have been given to somebody else */
-        f = way_ask(tx, ty, shut);
+        f = way_ask(tx, ty, (u8)(shut | way_turn(NOX_USLOT(u))));
         u_way[u] = f;
         if (f != NOX_NONE) {
             e = way_dir(f, t);
@@ -135,7 +135,7 @@ void unit_step(u8 u)
             return;
         }
     } else if (f == NOX_NONE) {
-        u_way[u] = way_ask(tx, ty, shut);
+        u_way[u] = way_ask(tx, ty, (u8)(shut | way_turn(NOX_USLOT(u))));
     }
     /* sent to a house of ours: beside it is there */
     o = m_occ[NOX_TILE(tx, ty)];
