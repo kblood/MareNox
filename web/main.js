@@ -23,6 +23,9 @@ import { createHowTo, HOWTO_CSS } from './howto.js';
 import { readAdvice, writeAdvice } from './tips.js';
 import { encodeRecord, decodeRecord, missionOk, putSave, getSave, newestSaves, mayAutosave, pageTabId, dropOwnAutosave, releaseAutosave, KEY_MANUAL, KEY_AUTO, KEY_LEVEL, KEY_LANG, AUTO_MS } from './save.js';
 import { paceFrame } from './pace.mjs';
+import { Together, ROOM_KEY } from './together.mjs';
+import { RoomMenu, codeFromHash } from './room.mjs';
+import { drawRoom } from './room-page.mjs';
 import { pictureScale, backingSize, pointerDot, dotToPage, tileCentrePage } from './screen.mjs';
 import LOGO from '../art/logo/fine/logo.png';
 
@@ -49,6 +52,12 @@ function storageOrNull() {
   } catch (e) {
     return null;
   }
+}
+// a link to a room (#room=CODE) joins it at once, once the page has its core; the hash is taken out of the address after, so that a
+// reload comes back with the secret and does not join anew
+const roomLink = codeFromHash(location.hash);
+if (roomLink !== null) {
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* a page that cannot change its address (file://) keeps it */ }
 }
 const progress = createProgress(storageOrNull());
 const store = storageOrNull();
@@ -145,6 +154,7 @@ let screen = 'none';
 let howtoUp = false;     // the How to play pages are over the war (showHowToInWar): its keys wait
 
 function clear() {
+  if (screen === 'together') leaveTogether();
   if (battle) stopBattle();
   howtoUp = false;
   if (story) { story.destroy(); story = null; }
@@ -192,6 +202,7 @@ function showMenu(note) {
   box.appendChild(button(t('menu.campaign'), () => showCampaign()));
   box.appendChild(button(t('menu.trial'), () => showSetup('trial')));
   box.appendChild(button(t('menu.watch'), () => showSetup('watch')));
+  box.appendChild(button(t('menu.together'), () => showTogether()));
   box.appendChild(button(t('menu.story'), () => showStoryMenu()));
   box.appendChild(button(t('menu.lang'), () => { setLang(lang === 'en' ? 'da' : 'en'); showMenu(); }));
   const snd = button(sound && sound.muted ? t('menu.sound_off') : t('menu.sound_on'), () => {
@@ -212,6 +223,146 @@ function showMenu(note) {
   app.appendChild(page);
   paintTitle(pic);
   if (TEST) ready();
+}
+
+// ---- the menu Together: a room for two people (web/room.mjs the state, web/room-page.mjs the boxes, web/together.mjs the line) ----
+let together = null;      // the line to the relay and the war for two; made the first time the menu is opened
+let room = null;          // the menu's state of the room (web/room.mjs)
+let togetherBox = null;   // the box drawn in the page; drawn again after every change
+
+function sessionOrNull() {
+  try {
+    return window.sessionStorage || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function ensureTogether() {
+  if (together) return;
+  together = new Together({
+    core, store: sessionOrNull(), language: lang === 'da' ? 1 : 0,
+    onNews: (n) => {
+      room.onNews(n);
+      room.afterNews();
+      drawTogether();
+    },
+  });
+  room = new RoomMenu({
+    together,
+    war: () => {
+      const w = core.netWar();
+      return w ? Object.assign({}, w, { slot: core.netMySlot() }) : null;
+    },
+    letters: (m) => mapLetters(m),
+    base: location.href.split('#')[0],
+  });
+}
+
+// the 256 letters of a trial map (core/maps/README.md), or null before the core is there
+function mapLetters(m) {
+  if (!core) return null;
+  const out = new Uint8Array(256);
+  for (let i = 0; i < 256; i++) out[i] = core.mapLetter(m, i);
+  return out;
+}
+
+// a small picture of a map: each letter 3 by 3 dots, the colours of the ground (dark sand the darkest, as on the war's small map)
+const GROUND_COLOUR = { 46: '#7a6a4f', 115: '#c9a45c', 100: '#2a1d14', 114: '#5b6270', 98: '#3f4652', 99: '#9aa0aa', 105: '#cfe8f0' };
+function mapCanvas(m) {
+  const c = el('canvas', 'room-map-pic');
+  c.width = 48;
+  c.height = 48;
+  const ctx = c.getContext('2d');
+  const letters = mapLetters(m) || new Uint8Array(256);
+  for (let r = 0; r < 16; r++) {
+    for (let q = 0; q < 16; q++) {
+      ctx.fillStyle = GROUND_COLOUR[letters[r * 16 + q]] || '#000';
+      ctx.fillRect(q * 3, r * 3, 3, 3);
+    }
+  }
+  return c;
+}
+
+// the link is copied when the browser lets the page do it; when it does not, the page says so and selects the link
+function copyLink(link) {
+  const done = (ok) => {
+    room.setCopy(ok ? 'copied' : 'by_hand');
+    drawTogether();
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(() => done(true), () => done(false));
+      return;
+    }
+  } catch (e) { /* the browser has no clipboard here: said by hand */ }
+  done(false);
+}
+
+// how: {resume: true} after a reload (the room of the store comes back with its secret); {join: code} from a link; {bad: key}
+// when a link had no room in it. Otherwise the menu's top of Together.
+function showTogether(how = {}) {
+  if (!core) return;
+  clear();
+  screen = 'together';
+  ensureTogether();
+  together.language = lang === 'da' ? 1 : 0;
+  const page = el('div', 'menu room-screen');
+  togetherBox = el('div', 'room-holder');
+  page.appendChild(togetherBox);
+  app.appendChild(page);
+  if (how.resume) {
+    if (!room.resume()) room.openHome();
+  } else if (how.join) {
+    room.openJoin(how.join);
+    room.submit();
+  } else if (how.bad) {
+    room.openJoin('');
+    room.note = { key: how.bad };
+  } else {
+    room.openHome();
+  }
+  drawTogether();
+  if (TEST) ready();
+}
+
+// the state of the room drawn again (only while the page is on screen)
+function drawTogether() {
+  if (screen !== 'together' || !togetherBox || !room) return;
+  const view = room.view();
+  const h = {
+    el, t,
+    side: (i) => sideName(i),
+    map: (m) => mapCanvas(m),
+    do: (key, method, arg) => {
+      room.focus = key;
+      if (Array.isArray(arg)) room[method](...arg);
+      else room[method](arg);
+      drawTogether();
+    },
+    back: () => {
+      room.focus = 'back';
+      if (room.back() === 'menu') showMenu();
+      else drawTogether();
+    },
+    typed: (text) => room.typeCode(text),
+    copy: (link) => copyLink(link),
+    reload: () => location.reload(),
+  };
+  togetherBox.textContent = '';
+  const box = drawRoom(view, h);
+  togetherBox.appendChild(box);
+  const focus = view.focus && box.querySelector('[data-key="' + view.focus + '"]');
+  room.focus = null;
+  if (focus && !focus.disabled) focus.focus();
+  else box.focus();
+  if (h.afterDraw) h.afterDraw();
+}
+
+// leaving the page (any way out) leaves the room; a room that was left says nothing more
+function leaveTogether() {
+  if (room) room.leaveIfIn();
+  togetherBox = null;
 }
 
 // How to play from the title: the pages in their own screen; Close (or Esc after the first page) goes back to the title
@@ -945,6 +1096,17 @@ async function boot() {
   await Promise.all([corePromise, imagesPromise, soundPromise]);
   if (params.has('story')) {
     playStory(params.get('story').split(','));
+    return;
+  }
+  if (roomLink !== null) {
+    // a link to a room: the page opens and joins at once (or says why the link has no room)
+    showTogether(roomLink.code ? { join: roomLink.code } : { bad: roomLink.error });
+    return;
+  }
+  const kept = sessionOrNull();
+  if (kept && kept.getItem(ROOM_KEY)) {
+    // a reload in a room: it comes back with its secret, and does not join anew
+    showTogether({ resume: true });
     return;
   }
   if (params.has('mission') && parseMission(params.get('mission'))) {
