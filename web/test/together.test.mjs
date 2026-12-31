@@ -308,6 +308,35 @@ test('a line lost in the room is come back to in the room: who is there and read
   });
 });
 
+test('a line the relay sees close in the room, or closes itself, is come back to: host and guest', async () => {
+  await withRelay(async (ctx) => {
+    const a = await player(ctx, { name: 'A' }), b = await player(ctx, { name: 'B' });
+    const seat = (i) => [...ctx.relay.registry.rooms.values()][0].seats[i];
+    const back = (p, k) => until(() => p.events.filter((e) => e.kind === 'welcome').length === k, 8000, p.name + ' back ' + k);
+    a.t.make();
+    await until(() => lastCode(a), 5000, 'the room made');
+    a.t.wire.drop();                             // the line closes, and the relay hears it
+    await back(a, 2);
+    b.t.join(lastCode(a));
+    await until(() => has(a, N.JOINED, 1), 5000, 'B came');
+    a.t.ready(true);
+    b.t.ready(true);
+    await until(() => [a, b].every((p) => [0, 1].every((s) => p.news.some((e) => e.news === N.READY && e.seat === s && e.value === 1))), 5000, 'both ready');
+    a.news.length = b.news.length = 0;
+    seat(1).line.refuse(24);                     // the guest's computer slept
+    await back(b, 2);
+    await until(() => has(a, N.BACK, 1) && a.news.at(-1).news === N.READY, 5000, 'A knows that B is back and ready');
+    seat(0).line.refuse(24);                     // and the host's
+    await back(a, 3);
+    await until(() => has(b, N.BACK, 0) && has(a, N.JOINED, 1), 5000, 'both there');
+    assert.equal(a.t.wire.lostAt, null, 'the next outage has its own five minutes');
+    assert.ok(a.t.begin(DUEL), 'the war begins');
+    await until(() => has(a, N.STARTED) && has(b, N.STARTED), 5000, 'both started');
+    await playTo(ctx, [a, b], 60, rng(6));
+    assertSame(a, b, 60);
+  });
+});
+
 test('sums that differ in a step of this page are told to the page, and the war stops', async () => {
   await withRelay(async (ctx) => {
     const a = await player(ctx, { name: 'A' }), b = await player(ctx, { name: 'B' });

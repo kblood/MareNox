@@ -213,7 +213,7 @@ test('two rooms waiting per address at most; six made in an hour', () => {
 });
 
 test('forty rooms at most; a forty-first is refused; a thousand rooms come and go', () => {
-  const { reg } = makeWorld();
+  const { reg, clock } = makeWorld();
   const made = [];
   for (let i = 0; i < 40; i++) {
     const l = fakeLine('addr' + i);
@@ -222,8 +222,18 @@ test('forty rooms at most; a forty-first is refused; a thousand rooms come and g
   }
   assert.equal(reg.rooms.size, 40);
   assert.equal(reg.hello(fakeLine('extra'), MAKE()), 10);
+  const code = codeOf(made[1]);
+  reg.lineGone(made[1]);
+  reg.lineGone(made[2]);
+  assert.equal(reg.rooms.size, 40, 'their places are kept');
+  assert.equal(reg.hello(fakeLine('extra'), MAKE()), null, 'a waiting room with nobody in it gives way when no room is free');
+  assert.equal(reg.rooms.size, 40);
+  assert.equal(reg.rooms.has(code), false, 'the oldest of them');
   for (const l of made) reg.lineGone(l);
-  assert.equal(reg.rooms.size, 0, 'a room with nobody in it before the war is gone at once');
+  clock.t += 5 * MINUTE;
+  reg.tick(clock.t);
+  assert.equal(reg.rooms.size, 1, 'rooms with nobody in them before the war are gone after five minutes');
+  reg.closeAll();
   let most = 0;
   for (let i = 0; i < 1000; i++) {
     const l = fakeLine('many' + i);
@@ -539,10 +549,120 @@ test('leaving before the war: the host leaving ends the room, a guest leaving fr
   assert.equal(reg.rooms.get(code).seats[1], null);
   const c = fakeLine('c');
   assert.equal(reg.hello(c, JOIN(code)), null, 'the place is free again');
-  reg.lineGone(a);
+  reg.message(a, T.LEAVE, Buffer.alloc(0));
   assert.equal(reg.rooms.size, 0, 'the host left before the war: the room is over');
   assert.equal(c.sent.at(-1)[2], P.ROOM_OVER.HOST_LEFT);
   assert.equal(c.ended, true);
+});
+
+test('a line lost before the war: both seats are kept for five minutes, and the war can begin after', () => {
+  const { reg, clock } = makeWorld();
+  const a = fakeLine('a');
+  const b = fakeLine('b');
+  assert.equal(reg.hello(a, MAKE()), null);
+  const code = codeOf(a);
+  const secret = secretOf(a);
+  // the host alone: its line closes, and it is back after four minutes
+  reg.lineGone(a);
+  clock.t += 4 * MINUTE;
+  reg.tick(clock.t);
+  const a2 = fakeLine('a');
+  assert.equal(reg.hello(a2, BACK(code, secret)), null, 'the host is back in its room');
+  // the friend comes while the host is away: it is told so, and then that the host is back
+  reg.lineGone(a2);
+  assert.equal(reg.hello(b, JOIN(code)), null);
+  const secretB = secretOf(b);
+  assert.deepEqual([...b.take().at(-1)], [T.PEOPLE, P.PEOPLE.GONE, 0]);
+  const a3 = fakeLine('a');
+  assert.equal(reg.hello(a3, BACK(code, secret)), null);
+  assert.deepEqual(b.take().map((m) => [...m]), [[T.PEOPLE, P.PEOPLE.BACK, 0], [T.PEOPLE, P.PEOPLE.READY, 0, 0]]);
+  reg.message(a3, T.READY, Buffer.from([1]));
+  reg.message(b, T.READY, Buffer.from([1]));
+  // the guest's line closes: no war without it; back again, both know that both are ready
+  a3.take();
+  reg.lineGone(b);
+  assert.deepEqual([...a3.take().at(-1)], [T.PEOPLE, P.PEOPLE.GONE, 1]);
+  reg.message(a3, T.START, startBody());
+  assert.deepEqual(a3.said, [15], 'the war does not begin without its guest');
+  a3.take();
+  const b2 = fakeLine('b');
+  assert.equal(reg.hello(b2, BACK(code, secretB)), null, 'the guest is back in its room');
+  assert.deepEqual(a3.take().map((m) => [...m]), [[T.PEOPLE, P.PEOPLE.BACK, 1], [T.PEOPLE, P.PEOPLE.READY, 1, 1]]);
+  assert.deepEqual(b2.take().slice(2).map((m) => [...m]), [[T.PEOPLE, P.PEOPLE.READY, 0, 1], [T.PEOPLE, P.PEOPLE.READY, 1, 1], [T.PEOPLE, P.PEOPLE.JOINED, 0]]);
+  // both lines close, and they come back in the other order: the guest hears that the host is away
+  reg.lineGone(a3);
+  reg.lineGone(b2);
+  const b3 = fakeLine('b');
+  assert.equal(reg.hello(b3, BACK(code, secretB)), null);
+  assert.deepEqual([...b3.take().at(-1)], [T.PEOPLE, P.PEOPLE.GONE, 0]);
+  const a4 = fakeLine('a');
+  assert.equal(reg.hello(a4, BACK(code, secret)), null);
+  reg.message(a4, T.START, startBody());
+  assert.equal(b3.sent.at(-1)[0], T.START_OUT, 'the war begins');
+});
+
+test('a place kept before the war: another may take it, and after five minutes it is not kept', () => {
+  const { reg, clock } = makeWorld();
+  const a = fakeLine('a');
+  const b = fakeLine('b');
+  assert.equal(reg.hello(a, MAKE()), null);
+  const code = codeOf(a);
+  assert.equal(reg.hello(b, JOIN(code)), null);
+  const secretB = secretOf(b);
+  reg.lineGone(b);
+  const c = fakeLine('c');
+  assert.equal(reg.hello(c, JOIN(code)), null, 'another with the code takes the place');
+  assert.equal(reg.hello(fakeLine('b'), BACK(code, secretB)), 13, 'the first is told that its place is gone');
+  assert.equal(c.ended, false);
+  const secretC = secretOf(c);
+  reg.lineGone(c);
+  clock.t += 5 * MINUTE;
+  reg.tick(clock.t);
+  assert.equal(reg.rooms.get(code).seats[1], null);
+  assert.equal(reg.hello(fakeLine('c'), BACK(code, secretC)), 13);
+  const d = fakeLine('d');
+  assert.equal(reg.hello(d, JOIN(code)), null);
+  reg.lineGone(a);
+  clock.t += 5 * MINUTE - 1;
+  reg.tick(clock.t);
+  assert.equal(reg.rooms.size, 1);
+  clock.t += 1;
+  reg.tick(clock.t);
+  assert.equal(reg.rooms.size, 0, 'the host did not come back: the room is over');
+  assert.equal(d.sent.at(-1)[2], P.ROOM_OVER.HOST_LEFT);
+});
+
+test('the half hour of an open room starts again when a guest goes, but no room waits for more than three hours', () => {
+  const { reg, clock } = makeWorld();
+  const a = fakeLine('a');
+  assert.equal(reg.hello(a, MAKE()), null);
+  const code = codeOf(a);
+  for (let i = 0; i < 6; i++) {
+    clock.t += 25 * MINUTE;
+    reg.tick(clock.t);
+    const b = fakeLine('b');
+    assert.equal(reg.hello(b, JOIN(code)), null, 'round ' + i);
+    clock.t += MINUTE;
+    reg.message(b, T.LEAVE, Buffer.alloc(0));
+    reg.tick(clock.t);
+  }
+  clock.t += 23 * MINUTE;
+  reg.tick(clock.t);
+  assert.equal(reg.rooms.size, 1, 'two hours and 59 minutes');
+  clock.t += MINUTE;
+  reg.tick(clock.t);
+  assert.equal(reg.rooms.size, 0);
+  assert.equal(a.sent.at(-1)[2], P.ROOM_OVER.NOT_STARTED);
+});
+
+test('rooms whose host is away do not count as open rooms of their address', () => {
+  const { reg } = makeWorld();
+  for (let i = 0; i < LIMITS.OPEN_ROOMS_PER_ADDRESS; i++) {
+    const l = fakeLine('same');
+    assert.equal(reg.hello(l, MAKE()), null);
+    reg.lineGone(l);
+  }
+  assert.equal(reg.hello(fakeLine('same'), MAKE()), null);
 });
 
 test('a host room: guests send to the host; the host to the guest it names, or to all', () => {

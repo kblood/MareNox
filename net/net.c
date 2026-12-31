@@ -892,7 +892,8 @@ static void on_refused(struct net *n, const nox_u8 *b, nox_u16 len) {
     num = b[0];
     tell(n, NET_NEWS_REFUSED, 0, num);
     if (num == 15 || num == 17) return;     /* soft: the line stays open */
-    /* the line is closed by the relay: a war that has begun can be come back to */
+    /* the line is closed by the relay. Because it was silent or slow (24, 22): a room that waits can be come back to; after any of these: a war */
+    if (n->state == NET_S_ROOM && (num == 22 || num == 24)) { n->state = NET_S_LOST; return; }
     if ((n->state == NET_S_WAR || n->state == NET_S_BACK) &&
         (num == 16 || num == 18 || num == 19 || num == 21 || num == 22 || num == 23 || num == 24)) {
         n->state = NET_S_LOST;

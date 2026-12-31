@@ -445,7 +445,7 @@ async function roomLife() {
     for (const [x, y] of [[a, b], [b, a]]) x.done.then((c) => { if (c !== 0 && y.exit === null) y.child.kill(); });
     await soon(() => room() && room().seats[0].ready && room().seats[1] && room().seats[1].ready, 'both ready');
     const second = room().seats[0].line;
-    proxy.cutUnseen(1);
+    second.refuse(24);                   // the relay closes the host's line as silent, and sees it go
     await soon(() => !room() || room().state === 'playing' || (room().seats[0].line && room().seats[0].line !== second), 'the host back, with its guest');
     await Promise.all([a, b].map((x) => Promise.race([x.done, timeout(90000, x.label + ' ends')])));
     const tail = (x) => x.lines.filter((l) => !/^T /.test(l)).slice(-7).join(' | ');

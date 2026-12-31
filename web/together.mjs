@@ -139,6 +139,7 @@ export class Together {
       case N.WELCOME: {
         this.seated = true;
         this.fails = 0;
+        if (!this.running) this.wire.settle();   // in the room: the outage is over (in a war it is over when the war has caught up)
         this.room = this.core.netRoom();
         if (this.store) this.store.setItem(KEY, JSON.stringify({ code: this.room.code, secret: hex(this.room.secret) }));
         this.onNews({ kind: 'welcome', code: this.room.code, seat: ev.seat });
@@ -150,9 +151,9 @@ export class Together {
           this.onNews({ kind: 'news', news: ev.code, seat: ev.seat, value: ev.value });
           return;
         }
-        // 22 (the line reads too slowly) and 24 (it was silent: a computer that slept) end the line, not the war: the relay closes it,
-        // and this seat comes back as after any lost line
-        if (this.running && (ev.value === 22 || ev.value === 24)) return;
+        // 22 (the line reads too slowly) and 24 (it was silent: a computer that slept) end the line, not the room or its war: the relay
+        // closes it, and this seat comes back as after any lost line
+        if (this.seated && (ev.value === 22 || ev.value === 24)) return;
         this.halt();
         this.forget();
         this.onNews({ kind: 'news', news: ev.code, seat: ev.seat, value: ev.value });

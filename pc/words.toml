@@ -919,8 +919,8 @@ da = "Tilbage forlader rummet."
 en = "The line is gone. Trying to get back into the room."
 da = "Forbindelsen er væk. Prøver at komme ind i rummet igen."
 [tg_gone]
-en = "The other player has lost the line. The room keeps the place."
-da = "Den anden spiller har mistet forbindelsen. Rummet holder pladsen."
+en = "The other player is gone. The room waits."
+da = "Den anden spiller er væk. Rummet venter."
 [tg_back_again]
 en = "The other player is back."
 da = "Den anden spiller er tilbage."

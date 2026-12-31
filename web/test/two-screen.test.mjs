@@ -282,7 +282,7 @@ test('a computer that takes a slot gives orders: its buildings and units grow af
   });
 });
 
-test('a host whose line goes before the war ends the room: the guest is told why, and the host\'s come back is refused', async () => {
+test('a host whose line goes before the war keeps its room; one that leaves ends it, and the guest is told why', async () => {
   await withRelay(async (ctx) => {
     const a = await player(ctx, 'A'), b = await player(ctx, 'B');
     a.t.make();
@@ -293,10 +293,10 @@ test('a host whose line goes before the war ends the room: the guest is told why
     a.t.ready(true);
     await until(() => has(b, N.READY, 0), 5000, 'the host ready seen');
     a.t.wire.drop();                               // the host's page is reloaded: its line goes (the relay cannot tell it apart)
+    await until(() => has(b, N.GONE, 0), 5000, 'the guest is told the host is gone');
+    await until(() => welcomes(a) === 2 && has(b, N.BACK, 0), 8000, 'the host is back in its room, and the guest is told');
+    a.t.leave();
     await until(() => b.news.some((e) => e.news === N.ROOM_OVER && e.value === 4), 5000, 'the guest is told the host left');
-    await until(() => a.news.some((e) => e.news === N.REFUSED && e.value === 4) || a.events.some((e) => e.kind === 'failed'), 8000,
-      'the host\'s come back is refused');
-    assert.equal(welcomes(a), 1, 'the host is not welcomed again: the room is gone');
   });
 });
 

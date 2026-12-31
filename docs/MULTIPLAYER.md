@@ -179,9 +179,11 @@ played again on our machine. Going on with one machine's save comes later; first
    bundles of it count as empty. Then the one who is left gives order 12. If the lost player comes back before the relay closed the seat, the closing is refused; if after, the
    coming back is.
 5. The pings go in the **waiting room** too, and while a seat is coming back: a host may wait half an hour for a friend, and the relay cuts a line that says nothing for 30 s.
-   A line lost in the room is come back to with the secret, as in the war; the relay then says again who is ready and who is here.
-6. The relay closes a line that has been silent for too long (refusal 24) or that cannot keep up (22). Once a war has started both count as a lost line, not as the end:
-   the seat comes back, as after any other cut, until its five minutes are out.
+   A line lost in the room is come back to with the secret for five minutes, as in the war; the relay then says again who is ready and who is here. While a guest is away,
+   another person with the code may take the place, and the first is told so. Who leaves with Back gives the place up at once; when the host leaves, or is away for five minutes, the room is over.
+   The half hour starts again when a guest goes, but no room waits for more than three hours.
+6. The relay closes a line that has been silent for too long (refusal 24) or that cannot keep up (22). In the room and in the war both count as a lost line, not as the end:
+   the seat comes back, as after any other cut. A seat that has not caught up five minutes after it lost its line stops trying.
 7. A side has lost its people when the **last** of its seats gives up or is closed, also when it was closed for another one before that.
 
 A browser stops drawing a page that is hidden, and slows its clocks. The core stays where it is, in the page, for the views read its memory; but the steps are run when a **message**

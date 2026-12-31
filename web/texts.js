@@ -274,7 +274,7 @@ export const TEXT = {
   'room.why.lost': { en: 'The line is lost. Waiting for it to come back.', da: 'Forbindelsen er væk. Venter på at den kommer igen.' },
   'room.wait': { en: 'Getting in touch with the room...', da: 'Kontakter rummet...' },
   'room.lost': { en: 'The line is gone. Trying to get back into the room.', da: 'Forbindelsen er væk. Prøver at komme tilbage i rummet.' },
-  'room.gone': { en: 'The other player has lost the line. The room keeps the place for them.', da: 'Den anden spiller har mistet forbindelsen. Rummet holder pladsen.' },
+  'room.gone': { en: 'The other player is gone. The room waits.', da: 'Den anden spiller er væk. Rummet venter.' },
   'room.back': { en: 'The other player is back.', da: 'Den anden spiller er tilbage.' },
   'room.closed_seat': { en: 'The other player was away too long. The computer takes that place.', da: 'Den anden spiller var væk for længe. Computeren tager pladsen.' },
   'room.gave_up_other': { en: 'The other player gave up.', da: 'Den anden spiller gav op.' },

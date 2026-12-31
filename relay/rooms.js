@@ -61,6 +61,7 @@ class Room {
     this.state = 'open';    // open, full, playing, over (turns); open, over (host)
     this.seats = [];
     this.createdAt = now;
+    this.openedAt = now;    // since when the room waits for a second person (turns)
     this.fullAt = 0;        // when both seats were in (a full room must start within the open-room time)
     this.emptySince = 0;
     this.warStart = 0;
@@ -154,14 +155,19 @@ class Registry {
 
   _make(line, h, now) {
     const L = this.L;
-    if (this.rooms.size >= L.ROOMS_MAX) return 10;
     const rec = this._rec(line.addr);
     if (!rec) return 10;
     if (this._recent(rec.made, now, HOUR) >= L.ROOMS_MADE_PER_HOUR) return 9;
     const key = addrKey(line.addr);
     let open = 0;
-    for (const r of this.rooms.values()) if (r.maker === key && r.state === 'open') open++;
+    for (const r of this.rooms.values()) if (r.maker === key && r.state === 'open' && r.seats[0].line) open++;   // one whose host is away does not count
     if (open >= L.OPEN_ROOMS_PER_ADDRESS) return 8;
+    if (this.rooms.size >= L.ROOMS_MAX) {
+      // no room is free: one that waits for its war with nobody in it gives way, the oldest first
+      const empty = [...this.rooms.values()].find((r) => (r.state === 'open' || r.state === 'full') && !r.seats.some((s) => s && s.line));
+      if (!empty) return 10;
+      this._end(empty, ROOM_OVER.HOST_LEFT);
+    }
     let code;
     do code = P.newCode(); while (this.rooms.has(code));
     const room = new Room(this.nextId++, code, h.game, h.fingerprint, key, now);
@@ -196,6 +202,7 @@ class Registry {
   _join(line, room, h, now) {
     if (room.kind === 'turns') {
       if (room.state !== 'open') return 6;
+      // a guest that lost its line may still have the place: whoever comes first has it, so nobody waits for somebody who is not coming
       const seat = new Seat(1, line, h.pace, now);
       seat.secret = crypto.randomBytes(P.SECRET_LEN);
       room.seats[1] = seat;
@@ -203,6 +210,7 @@ class Registry {
       room.fullAt = now;
       this._bind(line, room, 1);
       line.send(P.welcome(P.PROTOCOL, 1, room.code, seat.secret));
+      if (!room.seats[0].line) line.send(P.peopleGone(0));   // the host is away just now, and may come back
       room.sendAll(P.peopleJoined(1), line);
       this.log('room joined', { room: room.id });
       return null;
@@ -243,15 +251,21 @@ class Registry {
     seat.goneAt = 0;
     seat.lastSeen = now;
     this._bind(line, room, seat.index);
+    if (seat.index === 1 && room.state === 'open') {   // the guest is in its room again
+      room.state = 'full';
+      room.fullAt = now;
+    }
     line.send(P.welcome(P.PROTOCOL, seat.index, room.code, seat.secret));
     line.stream(journalBodies(room, this.L));
     // Before the war: who came, left or said ready while the line was gone is told after the journal.
-    if (room.state === 'open' || room.state === 'full') {
+    const waits = room.state === 'open' || room.state === 'full';
+    if (waits) {
       // The ready states first: a host says its own again when it hears "joined", and must know it by then.
-      for (const s of room.seats) if (s) line.send(P.peopleReady(s.index, s.ready));
-      for (const s of room.seats) if (s && s !== seat) line.send(P.peopleJoined(s.index));
+      for (const s of room.seats) if (s && s.line) line.send(P.peopleReady(s.index, s.ready));
+      for (const s of room.seats) if (s && s !== seat) line.send(s.line ? P.peopleJoined(s.index) : P.peopleGone(s.index));
     }
     room.sendAll(P.peopleBack(seat.index), line);
+    if (waits) room.sendAll(P.peopleReady(seat.index, seat.ready), line);   // "gone" took its ready away from the others
     this.log('seat back', { room: room.id, seat: seat.index });
     return null;
   }
@@ -277,7 +291,7 @@ class Registry {
     switch (type) {
       case T.READY: r = this._ready(room, seat, body); break;
       case T.LEAVE:
-        this.lineGone(line);
+        this.lineGone(line, true);
         line.end();
         return;
       case T.CLOSE_SEAT: r = this._closeSeat(line, room, body, now); break;
@@ -419,8 +433,9 @@ class Registry {
     return null;
   }
 
-  // A line is gone (closed, lost or left). A seat in a playing room is kept for coming back.
-  lineGone(line) {
+  // A line is gone. The seat of a "turns" room is kept for coming back, in the war and before it; only a player who leaves (`left`)
+  // before the war gives the seat up at once.
+  lineGone(line, left = false) {
     const room = line.room;
     if (!room) return;
     line.room = null;
@@ -437,16 +452,30 @@ class Registry {
       this.log('guest left', { room: room.id, seat: seat.index });
       return;
     }
-    if (room.state === 'playing') {
-      seat.goneAt = now;
-      room.sendAll(P.peopleGone(seat.index));
-      this.log('seat gone', { room: room.id, seat: seat.index });
-      return;
+    if (room.state !== 'playing') {
+      if (left && seat.index === 0) return this._end(room, ROOM_OVER.HOST_LEFT);
+      if (left) room.seats[1] = null;
+      if (seat.index === 1) {               // the room waits for a second person again: this one, or another
+        room.state = 'open';
+        room.openedAt = now;
+      }
     }
-    if (seat.index === 0) return this._end(room, ROOM_OVER.HOST_LEFT);
-    room.seats[1] = null;
-    room.state = 'open';
-    room.sendAll(P.peopleGone(1));
+    seat.goneAt = now;
+    room.sendAll(P.peopleGone(seat.index));
+    this.log('seat gone', { room: room.id, seat: seat.index });
+  }
+
+  // A "turns" room before its war: how long it waits, and how long the seats of lost lines are kept.
+  _tickWaiting(room, now) {
+    const L = this.L;
+    const host = room.seats[0];
+    const guest = room.seats[1];
+    if (!host.line && now - host.goneAt >= L.SEAT_HOLD_MS) return this._end(room, ROOM_OVER.HOST_LEFT);
+    if (guest && !guest.line && now - guest.goneAt >= L.SEAT_HOLD_MS) room.seats[1] = null;
+    if (room.state === 'full' && now - room.fullAt >= L.OPEN_ROOM_MS) return this._end(room, ROOM_OVER.NOT_STARTED);
+    if (room.state === 'open' && now - room.openedAt >= L.OPEN_ROOM_MS) return this._end(room, ROOM_OVER.NOBODY_JOINED);
+    // people who come and go do not keep a room for ever
+    if (now - room.createdAt >= L.WAR_MAX_MS) this._end(room, ROOM_OVER.NOT_STARTED);
   }
 
   // The clock: the time limits of the rooms and the addresses. Called once a second.
@@ -469,15 +498,10 @@ class Registry {
         }
         continue;
       }
-      if (room.state === 'open') {
-        if (now - room.createdAt >= L.OPEN_ROOM_MS) this._end(room, ROOM_OVER.NOBODY_JOINED);
+      if (room.state !== 'playing') {
+        this._tickWaiting(room, now);
         continue;
       }
-      if (room.state === 'full' && now - room.fullAt >= L.OPEN_ROOM_MS) {
-        this._end(room, ROOM_OVER.NOT_STARTED);
-        continue;
-      }
-      if (room.state !== 'playing') continue;
       let anyone = false;
       for (const s of room.seats) {
         if (!s || s.closed) continue;

@@ -462,9 +462,9 @@ void meet_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) {
             if (value == 15) begun = start_asked = 0;    /* the war did not begin: Start can be pressed again */
             break;
         }
-        /* 22 (the line reads too slowly) and 24 (it was silent: a computer that slept) end the line, not the war: the relay closes it, and
-         * this seat comes back as after any lost line */
-        if (state == MEET_WAR && (value == 22 || value == 24)) break;
+        /* 22 (the line reads too slowly) and 24 (it was silent: a computer that slept) end the line, not the room or its war: the relay
+         * closes it, and this seat comes back as after any lost line */
+        if (seated && (value == 22 || value == 24)) break;
         finish_word(refusal_word((int)value), refused_why);
         break;
     case NET_NEWS_ROOM_OVER:
