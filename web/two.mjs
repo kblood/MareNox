@@ -690,7 +690,10 @@ async function sceneDuel(browser) {
   say('orders sent and answered (host ' + mH.sent + ' sent, ' + mH.done + ' answered; guest ' + mG.sent + ' sent, ' + mG.done + ' answered)');
   say('waits over 100 ms a minute: host ' + (mH.waitEpisodes / minutes).toFixed(1) + ' (' + mH.waitEpisodes + ' in ' + secs.toFixed(0)
     + ' s), guest ' + (mG.waitEpisodes / minutes).toFixed(1) + ' (' + mG.waitEpisodes + ')');
-  check(mH.answers.length >= 20 && mG.answers.length >= 20, 'both pages had at least 20 orders answered by the engine');
+  // how many orders a random player gives is up to its sand; each one must have its answer (the last may still be on its way)
+  check(mH.sent >= 10 && mG.sent >= 10 && mH.answers.length >= mH.sent - 2 && mG.answers.length >= mG.sent - 2,
+    'both pages gave at least 10 orders, and the engine answered them (host ' + mH.answers.length + ' of ' + mH.sent + ', guest '
+    + mG.answers.length + ' of ' + mG.sent + ')');
   check(mH.openMax.placing < 20000 && mH.openMax.menu < 20000 && mG.openMax.placing < 20000 && mG.openMax.menu < 20000,
     'no placing and no menu stayed open for 20 s (host: placing ' + mH.openMax.placing.toFixed(0) + ' ms, menu '
     + mH.openMax.menu.toFixed(0) + ' ms; guest: placing ' + mG.openMax.placing.toFixed(0) + ' ms, menu ' + mG.openMax.menu.toFixed(0) + ' ms)');
