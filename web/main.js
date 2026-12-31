@@ -1289,14 +1289,20 @@ function drawMarks() {
   }
 }
 
+// the end box is open: the wait line, the war menu and the lines leave the map
+function clearTwoScreen() {
+  battle.waitEl.classList.add('off');
+  battle.menuEl.classList.add('off');
+  battle.linesEl.remove();
+}
+
 // the war is stopped (not the same, the room is over, the line is given up): the box says why, and the report can be saved
 function stopTwo(report, key) {
   if (!battle || battle.over) return;
   battle.running = false;
   battle.over = 'stopped';
   battle.ui.finish();
-  battle.waitEl.classList.add('off');
-  battle.menuEl.classList.add('off');
+  clearTwoScreen();
   const box = el('div', 'end');
   box.appendChild(el('div', 'end-title', t('two.end_stopped')));
   box.appendChild(el('div', 'end-line', t(key)));
@@ -1333,10 +1339,9 @@ function endTogether(winner) {
   const outcome = battle.two.outcome(winner, mySide);
   battle.over = outcome;
   battle.running = false;
-  dropOwnAutosave(store, KEY_AUTO, TAB);
+  // the autosave stays: a war together writes none, so what is there is a war alone that this tab left
   battle.ui.finish();
-  battle.waitEl.classList.add('off');
-  battle.menuEl.classList.add('off');
+  clearTwoScreen();
   if (sound) sound.music(outcome === 'won' || outcome === 'won_other_gave_up' ? SIDE_KEYS[mySide] + '-victory' : 'defeat', { fade: 0.5 });
   let alive = 0;
   for (let u = battle.me * core.UPS; u < battle.me * core.UPS + core.UPS; u++) if (core.u_kind[u] !== NONE) alive++;

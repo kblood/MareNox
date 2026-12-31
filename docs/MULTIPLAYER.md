@@ -365,22 +365,24 @@ start at once. G waits until D and E work.
 - **The wire on Windows and Linux** (`pc/wire*.c`, `pc/meet.c`): a WebSocket over TLS from the system (WinHTTP on Windows; OpenSSL 3 or 1.1
   on Linux, opened when the game starts). The wire tests run on both (`pc/test/wire/run.mjs`). Details: docs/PC.md, "The wire" and "Together".
 - **Every machine against every machine** (`pc/test/cross.mjs`, step 0.3.0 in `pc.yml`): the PC program and the page's engine in node play
-  one war through the local relay, both ways, duel and shared side, 400 steps at double speed. The sums are compared every tenth step.
-  Measured on 2026-12-30 on this PC: the sums of both ends were the same in all four scenarios (39 steps compared each, 0 different).
-  **Not yet met:** the house, unit and fight counts in the same test (5 each per side, at least one shot) were not reached in 400 steps
-  (3 to 5 houses, 0 to 6 units, no shot); that check stays red until the scripted builds of the test are better.
+  one war through the local relay, both ways, duel and shared side, 1000 steps at double speed. The sums are compared every tenth step.
+  Measured on 2026-12-31 on this PC and on GitHub: the sums of both ends were the same in all four scenarios (98 or 99 steps compared in
+  each, 0 different), and both duels had shots and losses on both ends.
 - **The same war on Linux and Windows** (`pc/test/war_sums.py`, job `same-machines` of `pc.yml`): the smoke scripts' dumps must be the same bytes.
 
-Numbers from the run of 2026-12-30 (`web/two.mjs`, the report `two-report.txt` in the job's artifact):
+Numbers from the run of 2026-12-31 (`web/two.mjs`, run 52865784096, the report `two-report.txt` in the job's artifact). The duel's line goes
+through a delay of 40 ms each way with 0 to 15 ms of jitter:
 
 | What | Measured | Note |
 |---|---|---|
-| Lead between the two pages while they play | median 0 steps, largest 0 (shared war); largest 1 in the duel of an earlier run | counted in steps of the war, sampled while both play |
-| Sums of both pages at the same step | 36, 42 and 24 steps compared, 0 different | every 50th step, duel and the shared war, before and after a cut |
-| Steps a second, a page in a tab | 20.0 over 20 to 30 s in Chromium, Firefox and WebKit | **the tab was not hidden** (visibility stayed "visible"): a hidden page is not measured yet |
-| Bytes a second on the host's line | 175 out, 391 in (90 s) | the guest's line 15916 out and 35410 in in total |
-| Actions in the run | 870 (builds 180, makes 94, orders 57, keys 126), 0 missed | |
-| Time of the run | 341 s for the whole test | inside the job's limit of 12 minutes |
+| From an order to the engine's answer, at double speed | median 170 ms, 90 % under 198 ms | 44 orders of both pages, each one answered |
+| Waits over 100 ms | none on either page in 91 s | |
+| Lead between the two pages while they play | median 0 steps, largest 1 (the duel and the shared war) | counted in steps of the war, sampled while both play |
+| Sums of both pages at the same step | 36, 42 and 24 steps compared, 0 different | every 50th step: the duel, the duel after a cut line, the shared war |
+| Steps a second, the guest's page as if hidden | 20.0 over 30 s in Chromium, as the host | the page is told it is hidden and its timers run once a second; **not a really hidden tab**, which the test browsers do not make. Firefox and WebKit: 20.0 in an open tab |
+| Bytes a second on the host's line | 177 out, 393 in (91 s) | the guest's line 16237 out and 36144 in in total |
+| Actions in the run | 610 (builds 47, makes 178, orders 109, keys 83), 0 missed | |
+| Time of the run | 347 s for the whole test | inside the job's limit of 12 minutes |
 
 **Not measured yet:** a hidden tab that really is hidden; delay and loss between two real machines (the relay here is on loopback);
 a war that runs for hours. The relay through Apache and TLS is measured with two engines on one machine (`web/live-relay.mjs`).
@@ -426,7 +428,8 @@ a war that runs for hours. The relay through Apache and TLS is measured with two
   rules are compared on the same map. *Measured on 2026-12-30 on this PC:* 98 scripts, 0 failures, every one "same".
 - **DOS:** `WARPLAY.EXE` (dos/build.py `wars`, Open Watcom) plays the recorded wars in DOSBox-X (`dos.yml`, `dos/run.py wars`) and must print the recorder's
   checksums line for line. **Not done:** the 68000. The amiga build has no 32-bit sums, so a 68000 player would need the sums in slices first; `amiga.yml` runs no journal yet.
-- **On the real line:** delay through Apache and TLS is not measured. First thing when the relay is up, and the table above is filled in again with it.
+- **On the real line:** `web/live-relay.mjs` plays two engines on one machine through the relay on the web server, Apache and TLS (the numbers are under
+  "The lead"). Two machines in two places are not tried yet.
 
 ## What can go wrong
 

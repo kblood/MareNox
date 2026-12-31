@@ -97,11 +97,12 @@ Tests: `node --test web/test/war-two.test.mjs` (two real engines through the rel
 test-results/shots` in the `two` job of `web.yml` (two browsers, one English and one Danish on a phone-sized page, through the real relay).
 The pictures are `test-results/shots/two-*.png`, the report `two-report.txt`. Nothing here runs on the owner's PC.
 
-*Measured in the `two` job on 2026-12-30 (GitHub, Chromium, Firefox and WebKit):* a link joins the room in all three. The lead between the two
-pages while they play is 0 steps at the median and 0 at the largest in the shared war (1 step at the largest in the duel of another run).
-The sums of both pages are equal at every 50th step: 36, 42 and 24 steps compared, 0 different. The host's line over 90 s is 175 bytes a second
-out and 391 in. **Not measured:** a page in a hidden tab. The headless browsers did not hide the tab (its visibility stayed "visible"), so the
-20 steps a second they reached are the open page's, not a hidden one's.
+*Measured in the `two` job on 2026-12-31 (GitHub, Chromium; a link joins the room in Firefox and WebKit too):* with 40 ms of delay each way an
+order is answered in 170 ms (median; 90 %: 198 ms) at double speed, and neither page waited over 100 ms. The sums of both pages are equal at every
+50th step. The whole table is in docs/MULTIPLAYER.md. **Not measured:** a tab that the browser itself has hidden. The test browsers do not hide
+one, so the page is told that it is hidden and its timers run once a second; it still kept 20 steps a second.
+
+The autosave of a war alone stays when a war together ends: a war together writes none and takes none away.
 
 ## Tests
 `node web/test.mjs`: whole games have the PC's checksums. `.github/workflows/web.yml`: builds, runs the tests, opens the bundle in a browser without a window, takes pictures and clicks through a

@@ -808,6 +808,9 @@ async function sceneGiveUpAndDraw(browser) {
   await startSampler(H2);
   await startSampler(G2);
   await playUntil([H2, G2], 100, 60000);
+  // a war alone that this tab left is in the autosave; the war together must not take it away when it ends
+  await H2.page.evaluate(() => localStorage.setItem('mare-nox.save.auto.v1',
+    JSON.stringify({ session: sessionStorage.getItem('mare-nox.tab.v1'), when: Date.now(), kind: 'free' })));
   await openWarMenu(H2);
   say('host menu state: ' + JSON.stringify(await H2.page.evaluate(() => {
     const b = nox.battle; const m = document.querySelector('.two-menu');
@@ -823,6 +826,14 @@ async function sceneGiveUpAndDraw(browser) {
   const hDraw = await H2.page.locator('.end-title').first().waitFor({ timeout: 20000 }).then(() => true, () => false);
   const gDraw = await G2.page.locator('.end-title').first().waitFor({ timeout: 20000 }).then(() => true, () => false);
   check(hDraw && gDraw, 'both pages end the war in a draw');
+  const kept = await H2.page.evaluate(() => {
+    const text = localStorage.getItem('mare-nox.save.auto.v1'), id = sessionStorage.getItem('mare-nox.tab.v1');
+    return !!text && !!id && JSON.parse(text).session === id;
+  });
+  check(kept, 'the autosave of a war alone from the same tab is still there after the war together');
+  const over = [];
+  for (const p of [H2, G2]) over.push(await p.page.locator('.two-line').count());
+  check(over[0] === 0 && over[1] === 0, 'no line of the war is left behind the end box (host ' + over[0] + ', guest ' + over[1] + ')');
   if (hDraw) {
     const title = (await H2.page.locator('.end-title').first().innerText()).trim();
     check(title.toUpperCase() === tx('game.draw', 'en').toUpperCase(), 'the host sees Draw (' + title + ')');
