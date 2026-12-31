@@ -16,6 +16,7 @@ Builds net/test/sim.c with net.c, report.c and the form part of core/link.c, the
   resend    a bundle sent again after a cut: the same bytes, its sum at the receiver; a changed byte is found
   wrong     a journal with record 6 for seat 7, own seat, a far step or a far progress: BAD told, no crash, no hang
   filmclose a war with a closed seat kept as a film and read back
+  rooms     a seat before its war: pings while it waits, a lost line in the room, a stopped journal, the last of a side gives up
   journal   200000 random journals (20000 with --quick) cut into pieces, record 6 included; no silent waits
 The relay test (relay-two) runs the real relay with two engine processes: net/test/relay_two.mjs, needs node 24.
 Exit code 0 only when every mode holds. Built files go to core/built (git-ignored)."""
@@ -128,6 +129,7 @@ def main():
     results.append(("resume", run(binary, ["resume"], "resume (a survivor dies at step 175, comes back as a new process)")))
     results.append(("resend", run(binary, ["resend"], "resend (a bundle sent again after a cut carries its sum; a changed byte is found)")))
     results.append(("wrong", run(binary, ["wrong"], "wrong (record 6 for seat 7, own seat, far step, far progress: told, no hang)")))
+    results.append(("rooms", run(binary, ["rooms"], "rooms (a seat before its war, and the last one left on a side)")))
     results.append(("filmclose", run(binary, ["filmclose"], "filmclose (a closed seat kept as a film and read back)")))
     results.append(("journal", run(binary, ["journal", "20000" if a.quick else "200000"], "journal (random journals cut into pieces, records 1-6)")))
     results.append(("draw", run(binary, ["draw"], "draw (who begins where; a shared side is never turned round)")))

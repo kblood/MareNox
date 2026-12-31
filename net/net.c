@@ -197,9 +197,10 @@ static nox_u8 slot_of(const struct net *n, nox_u8 x) {
     return n->start.slot[x];
 }
 
-/* A closed seat's bundles are empty from its last step on. */
+/* A closed seat's bundles are empty from its last step on. My own seat is never closed here (the relay refuses it then); in a film no
+ * seat is mine, so both can be. */
 static int seat_gone(const struct net *n, nox_u8 x, net_u32 s) {
-    return x != n->me && n->seat[x].closed && s >= n->seat[x].last_step;
+    return (x != n->me || n->more[MORE_FILM]) && n->seat[x].closed && s >= n->seat[x].last_step;
 }
 
 /* The bundle of seat x for step s is here (or it is empty for sure). */
@@ -375,12 +376,17 @@ static void run_orders(struct net *n, nox_u8 x, net_u32 s) {
     }
 }
 
-/* A slot that has lost is told once: a slot whose seats have all given up. Both at once is a draw. */
+/* A slot that has lost is told once: a slot where somebody has given up and nobody is left to fight on (a seat the relay has closed is
+ * not left). Both at once is a draw. Looked at in the step of a giving up and in the first step of a closed seat, so it is the same step
+ * on every machine and in a film. */
 static void settle_gave(struct net *n) {
     nox_u8 g = n->more[MORE_GAVE];
     int has[2];
     int all[2];
     nox_u8 y;
+    for (y = 0; y < n->seats && n->seats == 2; y++) {
+        if (seat_gone(n, y, n->step) && n->seat[y].last_step == n->step) g = 1;
+    }
     if (!g) return;
     n->more[MORE_GAVE] = 0;
     if (is_over(n)) return;
@@ -389,8 +395,8 @@ static void settle_gave(struct net *n) {
     for (y = 0; y < n->seats; y++) {
         nox_u8 sl = slot_of(n, y);
         if (sl > 1) continue;
-        has[sl] = 1;
-        if (!n->seat[y].gave_up) all[sl] = 0;
+        if (n->seat[y].gave_up) has[sl] = 1;
+        else if (!seat_gone(n, y, n->step)) all[sl] = 0;
     }
     if (has[0] && all[0] && has[1] && all[1]) n->war->lost(n->who, NET_NOBODY);
     else if (has[0] && all[0]) n->war->lost(n->who, 0);
@@ -623,9 +629,9 @@ static int sure(struct net *n, net_u32 s) {
     return 1;
 }
 
-/* Journal: runs the steps that are sure. */
+/* Journal: runs the steps that are sure. A war that has stopped (the sums differ) stays stopped. */
 static void catch_up(struct net *n) {
-    while (sure(n, n->step)) {
+    while (n->state == NET_S_BACK && sure(n, n->step)) {
         if (!run_step(n)) return;
     }
 }
@@ -801,9 +807,11 @@ nox_u8 net_step(struct net *n, net_u32 now) {
     return NET_RAN;
 }
 
+/* A ping when nothing else goes out, in a war and in a room that waits: the relay closes a line that is silent for 30 seconds
+ * (relay/limits.js IDLE_MS), and a host may wait for its friend for half an hour. */
 void net_idle(struct net *n, net_u32 now) {
-    if (n->state != NET_S_WAR || n->seats != 2) return;
-    close_to(n, n->step + n->lead, now);
+    if (n->seats != 2 || (n->state != NET_S_WAR && n->state != NET_S_ROOM && n->state != NET_S_BACK)) return;
+    if (n->state == NET_S_WAR) close_to(n, n->step + n->lead, now);
     if (now - n->last_sent >= PING_MS) {
         nox_u8 b = 7;                       /* ping */
         send_msg(n, &b, 1);
@@ -925,9 +933,10 @@ static void on_people(struct net *n, const nox_u8 *b, nox_u16 len, net_u32 now) 
         n->seat[x].ready = b[2] == 1;
         tell(n, NET_NEWS_READY, x, b[2] == 1);
         return;
-    case 3:                                 /* gone */
+    case 3:                                 /* gone: in a room its ready goes with it (another may take the place) */
         if (x > 1 || len != 2) break;
         n->seat[x].here = 0;
+        n->seat[x].ready = 0;
         tell(n, NET_NEWS_GONE, x, 0);
         return;
     case 4:                                 /* back */
@@ -966,12 +975,23 @@ static void on_people(struct net *n, const nox_u8 *b, nox_u16 len, net_u32 now) 
 /* The journal of a seat that comes back, one piece at a time. Records come in the order the relay got them. */
 static void finish_journal(struct net *n, net_u32 now) {
     net_u32 from;
-    if (!n->more[MORE_STARTED]) return;
+    if (n->state != NET_S_BACK) return;          /* stopped on the way */
+    if (!n->more[MORE_STARTED]) {
+        /* the war has not begun: the seat is in its room again. The relay says next who is here and who is ready (docs/RELAY.md). */
+        nox_u8 x;
+        for (x = 0; x < NET_SEATS; x++) {
+            n->seat[x].here = x == n->me;
+            n->seat[x].ready = 0;
+        }
+        n->state = NET_S_ROOM;
+        return;
+    }
     from = n->seat[n->me].next;
     if (n->closed_up_to < from) n->closed_up_to = from;   /* the steps before: on the wire already */
     resend_mine(n, from);
     n->seat[n->me].next = n->closed_up_to;
     catch_up(n);
+    if (n->state != NET_S_BACK) return;          /* the sums differ: told already, and the war stays stopped */
     n->state = NET_S_WAR;
     n->waiting = 0;
     lead_begins(n, now);

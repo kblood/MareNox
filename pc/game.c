@@ -1249,7 +1249,7 @@ static int together_war(void)
             if (in.quit) break;
         }
         if (tog_bad) {
-            meet_stop();
+            meet_end(W_TG_START_FAILED);
             printf("OVER the war could not start\n");
             fflush(stdout);
             break;
@@ -1265,7 +1265,7 @@ static int together_war(void)
             printf("END %lu\n", (unsigned long)net_steps(&g_net));
             fflush(stdout);
             tw_end_box();
-            meet_stop();
+            meet_end(-1);                /* the box has said how it ended: no page of words after it */
             break;
         }
         if (tog_started) {
@@ -1345,6 +1345,15 @@ static void tg_send_war(void)            /* the host's choices go to the relay w
     if (tg_mode != NET_MAKE) return;
     meet_set_war(tg_choice.kind ? NET_WAR_SHARED : NET_WAR_DUEL, (nox_u8)tg_choice.map, (nox_u8)tg_choice.side0, (nox_u8)tg_choice.side1,
                  (nox_u8)tg_choice.level);
+}
+
+/* the side of a row goes to the next one. Two sides differ, so the one picked is taken from the other row (as web/room.mjs setSide) */
+static void tg_side_next(int *mine, int *other)
+{
+    int was = *mine;
+    *mine = (was + (menu_dir < 0 ? 2 : 1)) % 3;
+    if (*other == *mine) *other = was;
+    tg_send_war();
 }
 
 static void tg_room_paint(void)          /* the room's code, twice as large, over the first two rows */
@@ -1435,6 +1444,8 @@ static void tg_over_page(void)           /* the end's words (both languages) and
     static const u8 ok[3] = {2, 2, 1};
     const char *det = meet_detail();
     int r;
+    printf("PAGE over %s\n", meet_reason());       /* the tests read it: a war that ended well has no such page */
+    fflush(stdout);
     tg_layout(1);
     for (;;) {
         rows[0] = rows[1] = "", rows[2] = word(W_M_BACK);
@@ -1478,8 +1489,8 @@ static int tg_run(nox_u8 mode, const char *code)   /* a room: made (NET_MAKE) or
         if (act == A_READY) meet_ready_set(!meet_readied(meet_seat()));
         else if (act == A_KIND) tg_choice.kind = !tg_choice.kind, tg_send_war();
         else if (act == A_MAP) tg_choice.map = (tg_choice.map + (menu_dir < 0 ? 7 : 1)) % 8, tg_send_war();
-        else if (act == A_SIDE0) tg_choice.side0 = (tg_choice.side0 + (menu_dir < 0 ? 2 : 1)) % 3, tg_send_war();
-        else if (act == A_SIDE1) tg_choice.side1 = (tg_choice.side1 + (menu_dir < 0 ? 2 : 1)) % 3, tg_send_war();
+        else if (act == A_SIDE0) tg_side_next(&tg_choice.side0, &tg_choice.side1);
+        else if (act == A_SIDE1) tg_side_next(&tg_choice.side1, &tg_choice.side0);
         else if (act == A_LEVEL) tg_choice.level = (tg_choice.level + (menu_dir < 0 ? 2 : 1)) % 3, tg_send_war();
         else if (act == A_START) meet_start_asked();
         else if (act == A_BACK) {

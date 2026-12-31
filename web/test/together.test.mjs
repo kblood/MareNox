@@ -42,11 +42,11 @@ function memStore(init = {}) {
 }
 
 // the relay for one test, and every player of the test is stopped before it ends
-async function withRelay(fn) {
-  const relay = createRelay({ logSink: () => {}, limits: LIMITS });
+async function withRelay(fn, limits = {}) {
+  const relay = createRelay({ logSink: () => {}, limits: { ...LIMITS, ...limits }, tickMs: 100 });
   const port = await relay.listen(0);
   const players = [];
-  const ctx = { url: `ws://127.0.0.1:${port}/relay`, clock: { t: 100000 }, players };
+  const ctx = { relay, url: `ws://127.0.0.1:${port}/relay`, clock: { t: 100000 }, players };
   try {
     await fn(ctx);
   } finally {
@@ -56,12 +56,13 @@ async function withRelay(fn) {
   }
 }
 
-async function player(ctx, { name = '', store = memStore(), fingerprint = null } = {}) {
+async function player(ctx, { name = '', store = memStore(), fingerprint = null, live = false } = {}) {
   const core = await loadCore();
   const p = { name, core, store, news: [], done: [], sums: new Map(), refusedBy: null, full: 0 };
   p.t = new Together({
-    core, url: ctx.url, store, now: () => ctx.clock.t, wireNow: () => Date.now(), fingerprint,
-    beat: () => ({ stop() {} }),                 // the test turns the clock itself (web/together.mjs takes a beat if one is given)
+    core, url: ctx.url, store, now: live ? undefined : () => ctx.clock.t, wireNow: () => Date.now(), fingerprint,
+    // the test turns the clock itself (web/together.mjs takes a beat if one is given); live: the page's own clock and beat
+    beat: live ? undefined : () => ({ stop() {} }),
     onNews: (e) => {
       if (e.kind === 'news') p.news.push(e);
       else if (e.kind === 'done') p.done.push(e);
@@ -173,6 +174,20 @@ test('a line cut in the middle of the war comes back by the journal, and the war
   });
 });
 
+test('a line the relay closes because it was silent too long (a computer that slept) is a lost line, not the end of the war', async () => {
+  await withRelay(async (ctx) => {
+    const a = await player(ctx, { name: 'A' }), b = await player(ctx, { name: 'B' });
+    const r = rng(29);
+    await startRoom(ctx, a, b, DUEL);
+    await playTo(ctx, [a, b], 80, r);
+    [...ctx.relay.registry.rooms.values()][0].seats[1].line.refuse(24);
+    await until(() => has(b, N.CAUGHT_UP), 15000, 'B back in the war');
+    await playTo(ctx, [a, b], 160, r);
+    assert.deepEqual(bad(a).concat(bad(b)), [], 'no bad news, and no refusal is shown');
+    assertSame(a, b, 160, { minCompared: 8 });
+  });
+});
+
 test('a reloaded page comes back with the code and secret it kept in its store', async () => {
   await withRelay(async (ctx) => {
     const a = await player(ctx, { name: 'A' });
@@ -239,6 +254,96 @@ test('the shared side: two seats on slot 0 against the computer, 200 steps with 
     assert.equal(a.core.netMySlot(), 0, 'A plays slot 0');
     assert.equal(b.core.netMySlot(), 0, 'B plays slot 0');
     assertSame(a, b, 200);
+  });
+});
+
+// the relay closes a line that says nothing for IDLE_MS (30 s); a host may wait for its friend for half an hour
+test('a room that waits longer than the relay lets a line be silent stays open, and the friend can come', async () => {
+  await withRelay(async (ctx) => {
+    const a = await player(ctx, { name: 'A', live: true }), b = await player(ctx, { name: 'B', live: true });
+    a.t.make();
+    await until(() => lastCode(a), 5000, 'the room made');
+    await sleep(4500);                           // one and a half times the silence that is allowed
+    assert.equal(a.t.wire.up, true, 'the line of the waiting host is open');
+    assert.deepEqual(bad(a), [], 'no bad news for the host');
+    b.t.join(lastCode(a));
+    await until(() => has(a, N.JOINED, 1), 5000, 'the friend came');
+  }, { IDLE_MS: 3000 });
+});
+
+// a line lost without the relay seeing it (a phone's net that changed): the new line takes the old one's place in the room
+function cutUnseen(p) {
+  const ws = p.t.wire.ws;
+  ws.onmessage = null;
+  ws.onclose = null;
+  p.t.wire.ws = null;
+  p.t.wire.up = false;
+  p.t.lost();
+  p.t.wire.open();
+}
+
+test('a line lost in the room is come back to in the room: who is there and ready is known, and the war begins', async () => {
+  await withRelay(async (ctx) => {
+    const a = await player(ctx, { name: 'A' }), b = await player(ctx, { name: 'B' });
+    a.t.make();
+    await until(() => lastCode(a), 5000, 'the room made');
+    cutUnseen(a);
+    await until(() => a.events.filter((e) => e.kind === 'welcome').length === 2, 5000, 'A back, alone');
+    b.t.join(lastCode(a));
+    await until(() => has(a, N.JOINED, 1), 5000, 'B came');
+    a.t.ready(true);
+    b.t.ready(true);
+    await until(() => a.news.some((e) => e.news === N.READY && e.seat === 1 && e.value === 1), 5000, 'both ready');
+    a.news.length = 0;
+    cutUnseen(a);
+    await until(() => has(a, N.JOINED, 1), 5000, 'A back, and told that B is there');
+    assert.deepEqual(a.news.filter((e) => e.news === N.READY).map((e) => [e.seat, e.value]), [[0, 1], [1, 1]], 'and who is ready');
+    cutUnseen(b);
+    await until(() => b.events.filter((e) => e.kind === 'welcome').length === 2 && has(b, N.JOINED, 0), 5000, 'B back');
+    assert.ok(a.t.begin(DUEL), 'the war begins');
+    await until(() => has(a, N.STARTED) && has(b, N.STARTED), 5000, 'both started');
+    await playTo(ctx, [a, b], 60, rng(5));
+    assert.deepEqual(bad(a).concat(bad(b)), [], 'no bad news');
+    assertSame(a, b, 60);
+  });
+});
+
+test('sums that differ in a step of this page are told to the page, and the war stops', async () => {
+  await withRelay(async (ctx) => {
+    const a = await player(ctx, { name: 'A' }), b = await player(ctx, { name: 'B' });
+    const r = rng(3);
+    await startRoom(ctx, a, b, DUEL);
+    await playTo(ctx, [a, b], 20, r);
+    a.core.tick();                               // A's war is one tick ahead: no sum after this is the same
+    for (let i = 0; i < 400 && !(has(a, N.NOT_SAME) && has(b, N.NOT_SAME)); i++) await turn(ctx, [a, b], r, { orders: false });
+    assert.ok(has(a, N.NOT_SAME) && has(b, N.NOT_SAME), 'both pages are told');
+    assert.equal(a.store.getItem('marenox-room'), null, 'and a reload does not go back to that war');
+  });
+});
+
+test('a war this page cannot play ends its room: nothing is kept to come back to, and the next room starts from nothing', async () => {
+  await withRelay(async (ctx) => {
+    const a = await player(ctx, { name: 'A' }), b = await player(ctx, { name: 'B' });
+    a.t.make();
+    await until(() => lastCode(a), 5000, 'the room made');
+    b.t.join(lastCode(a));
+    await until(() => has(a, N.JOINED, 1), 5000, 'B came');
+    a.t.ready(true);
+    b.t.ready(true);
+    await until(() => a.news.some((e) => e.news === N.READY && e.seat === 1 && e.value === 1), 5000, 'both ready');
+    assert.ok(a.t.begin({ ...DUEL, side1: DUEL.side0 }), 'the start goes out (the core refuses two equal sides)');
+    await until(() => failures(a).includes('nostart') && failures(b).includes('nostart'), 5000, 'both pages are told');
+    for (const p of [a, b]) {
+      assert.equal(p.store.getItem('marenox-room'), null, p.name + ' keeps no room');
+      assert.equal(p.t.wire.stopped, true, p.name + ' has closed its line');
+    }
+    // the same page again, with no relay there: three failed tries and it is told, as the first time
+    const seen = a.events.length;
+    a.t.wireOpts.url = 'ws://127.0.0.1:9/relay';
+    a.t.wireOpts.setTimeout = (f, ms) => setTimeout(f, Math.min(ms, 20));
+    a.t.make();
+    await until(() => a.events.slice(seen).some((e) => e.kind === 'failed'), 15000, 'the page is told that the relay cannot be reached');
+    assert.deepEqual(a.events.slice(seen).map((e) => e.kind), ['failed'], 'and nothing of the old room is told');
   });
 });
 

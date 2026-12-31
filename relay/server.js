@@ -18,7 +18,7 @@ class Bucket {
   }
 
   take(n, now) {
-    this.level = Math.min(this.size, this.level + ((now - this.at) / 1000) * this.rate);
+    this.level = Math.min(this.size, this.level + (Math.max(0, now - this.at) / 1000) * this.rate);
     this.at = now;
     if (n > this.level) return false;
     this.level -= n;
@@ -228,9 +228,11 @@ class Line {
 class Relay {
   constructor(opts = {}) {
     this.limits = Object.assign({}, DEFAULT_LIMITS, opts.limits || {});
-    this.now = opts.now || (() => Date.now());
+    // Every time limit is counted on a clock that only goes forward: the machine's wall clock may be set (and then every line would
+    // look silent for an hour). Only the log's time stamps are the wall clock's.
+    this.now = opts.now || (() => performance.now());
     this.tickMs = opts.tickMs || 1000;
-    this.log = makeLog(opts.logSink || ((s) => process.stdout.write(s)), this.now);
+    this.log = makeLog(opts.logSink || ((s) => process.stdout.write(s)), opts.now || (() => Date.now()));
     this.origins = new Set(opts.origins || []);
     this.trustProxy = !!opts.trustProxy;
     this.registry = new Registry({ limits: this.limits, rand: opts.rand, now: this.now, log: this.log });

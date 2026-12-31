@@ -236,6 +236,7 @@ export class RoomMenu {
     this.reload = false;
     this.phase = PHASE.ROOM;
     this.here = this.seat === 1 ? [true, true] : [true, false];
+    this.ready = [false, false];      // the relay says who is ready after this, also to a seat that has come back to its room
     this.resendReady = false;
   }
 

@@ -52,6 +52,8 @@ function proxyTo(port) {
       port: server.address().port,
       pairs,
       cut(i) { pairs[i].client.destroy(); pairs[i].up.destroy(); },
+      // the program's end of the line goes and the relay is not told (a net that changed): the relay still has the old line when the new one comes
+      cutUnseen(i) { pairs[i].client.removeAllListeners('close'); pairs[i].client.unpipe(pairs[i].up); pairs[i].client.destroy(); },
       close: () => new Promise((r) => { for (const p of pairs) { p.client.destroy(); p.up.destroy(); } server.close(() => r()); }),
     }));
   });
@@ -277,7 +279,7 @@ function pageGuest(code) {
     `shot ${SHOTS}/room-guest-both.png`,
   ].join('\n') + '\n';
 }
-async function duel(relayPort, steps, cutAt, pages = false) {
+async function duel(relayPort, steps, cutAt, pages = false, cutBy = null) {
   const proxy = await proxyTo(relayPort);
   const url = `ws://127.0.0.1:${proxy.port}/relay`;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-two-'));
@@ -301,7 +303,7 @@ async function duel(relayPort, steps, cutAt, pages = false) {
       void seen;
       await waitFor(b, new RegExp(`^T ${cutAt} `), 60000);
       cut = b.lines.filter((l) => /^T \d+ /.test(l)).length;
-      proxy.cut(1);
+      if (cutBy) cutBy(code[1]); else proxy.cut(1);
     }
     const [ea, eb] = await Promise.all([
       Promise.race([a.done, timeout(120000, 'seat 0 ends')]),
@@ -408,6 +410,56 @@ async function turned() {
   }
 }
 
+// a room that lives through what a room can meet: the host waits longer than the relay lets a line be silent; its line is lost twice without
+// the relay seeing it (alone, and with a guest that is ready); it picks the guest's side, so the two change sides; and after the war's own
+// box no page of words follows
+async function roomLife() {
+  const relay = createRelay({ origins: [], limits: { IDLE_MS: 3000 }, tickMs: 100, rand: () => ({ seed: 1234, draw: 5 }) });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-two-'));
+  let proxy = null;
+  try {
+    const port = await relay.listen(0);
+    proxy = await proxyTo(port);
+    const s0 = path.join(dir, 'seat0.txt'), s1 = path.join(dir, 'seat1.txt');
+    const room = () => [...relay.registry.rooms.values()][0];
+    const soon = async (f, what) => { for (let i = 0; i < 400; i++) { if (f()) return; await new Promise((ok) => setTimeout(ok, 50)); } throw new Error('never came: ' + what); };
+    fs.writeFileSync(s0, ['wait 5', 'click 100 177', 'wait 3', 'click 100 54', 'until room here', 'wait 3',
+      'click 100 73', 'until room both', 'wait 50',        // both ready: the line is cut in this second
+      'until room both', 'wait 5',                         // back, and it knows that both are ready
+      'click 100 100', 'wait 3', `shot ${SHOTS}/room-host-sides.png`,   // your side: the next one, which the guest had
+      'click 100 118', 'until war', 'wait 10', 'check view own 8', 'move 0 0',
+      'until over', 'wait 30', 'key ENTER', 'wait 30', 'quit'].join('\n') + '\n');
+    const a = headRun(['--relay', `ws://127.0.0.1:${proxy.port}/relay`, s0], 'room host');
+    const code = await Promise.race([waitFor(a, /^CODE ([A-Za-z2-9]{6})$/), timeout(20000, 'the room')]);
+    await new Promise((ok) => setTimeout(ok, 4500));
+    const waited = !!room() && a.exit === null && !a.lines.some((l) => /^(LOST|REFUSED|PAGE)/.test(l));
+    check('room: a host that waits longer than a silent line may keeps its room', waited, a.lines.slice(-2).join(' | '));
+    const first = waited ? room().seats[0].line : null;
+    proxy.cutUnseen(0);
+    await soon(() => room() && room().seats[0].line && room().seats[0].line !== first, 'the host back, alone');
+    fs.writeFileSync(s1, ['wait 5', 'click 100 177', 'wait 3', 'click 100 70', 'wait 3', ...code[1].split('').map((c) => `key ${c}`), 'wait 3', 'key ENTER',
+      'until room seated', 'wait 3', 'click 100 73', 'until war', 'wait 10', 'check view own 0', 'move 0 0', 'wait 50',
+      'key ESC', 'wait 5', 'key DOWN', 'key DOWN', 'key DOWN', 'key DOWN', 'wait 3', 'key ENTER', 'wait 3', 'key UP', 'key ENTER',     // Give up, Yes
+      'until over', 'wait 30', 'key ENTER', 'wait 30', 'quit'].join('\n') + '\n');
+    const b = headRun(['--relay', `ws://127.0.0.1:${port}/relay`, s1], 'room guest');
+    for (const [x, y] of [[a, b], [b, a]]) x.done.then((c) => { if (c !== 0 && y.exit === null) y.child.kill(); });
+    await soon(() => room() && room().seats[0].ready && room().seats[1] && room().seats[1].ready, 'both ready');
+    const second = room().seats[0].line;
+    proxy.cutUnseen(1);
+    await soon(() => !room() || room().state === 'playing' || (room().seats[0].line && room().seats[0].line !== second), 'the host back, with its guest');
+    await Promise.all([a, b].map((x) => Promise.race([x.done, timeout(90000, x.label + ' ends')])));
+    const tail = (x) => x.lines.filter((l) => !/^T /.test(l)).slice(-7).join(' | ');
+    check('room: two lost lines in the room, the sides changed, and the war is played', a.exit === 0 && b.exit === 0 && a.lines.filter((l) => /^LOST/.test(l)).length === 2,
+      `exits ${a.exit} and ${b.exit}; ${tail(a)} || ${tail(b)}`);
+    check('room: what happened in the room is not told again in the war', ![a, b].some((x) => x.lines.some((l) => /^OTHER (gone|back)/.test(l))));
+    check('room: a war that ended has no page after its box', [a, b].every((x) => x.lines.some((l) => /^END /.test(l)) && !x.lines.some((l) => /^PAGE over/.test(l))), `${tail(a)} || ${tail(b)}`);
+  } finally {
+    if (proxy) await proxy.close();
+    await relay.close();
+    drop(dir);
+  }
+}
+
 // no relay there: the page says so in the player's language, with Back (pictures for the eye)
 async function unreachable(lang) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-two-'));
@@ -428,14 +480,16 @@ async function main() {
     console.log('no head program at ' + exe + ': run python pc/build.py head first');
     return 2;
   }
-  const relay = createRelay({ origins: [], limits: { OPEN_ROOMS_PER_ADDRESS: 20 }, rand: () => ({ seed: 1234, draw: 5 }) });
+  const relay = createRelay({ origins: [], limits: { OPEN_ROOMS_PER_ADDRESS: 20, LINES_PER_ADDRESS: 40 }, rand: () => ({ seed: 1234, draw: 5 }) });
   const port = await relay.listen(0);
   try {
     // 1. the duel: both build, both make units, double speed, 300 steps; the sums agree every tenth step
     //    (the wars are played at the same time, each in its own room of the one relay)
     if (process.argv.includes('--shared-only')) { await shared(port); return failures ? 1 : 0; }
-    const [pd, d, c] = await Promise.all([duel(port, STEPS, 0, true), duel(port, STEPS, 0), duel(port, STEPS, 100),
-      shared(port), turned(), unreachable('da'), unreachable('en')]);
+    if (process.argv.includes('--room-only')) { await roomLife(); return failures ? 1 : 0; }
+    const [pd, d, c, z] = await Promise.all([duel(port, STEPS, 0, true), duel(port, STEPS, 0), duel(port, STEPS, 100),
+      duel(port, STEPS, 100, false, (code) => relay.registry.rooms.get(code).seats[1].line.refuse(24)),
+      shared(port), turned(), unreachable('da'), unreachable('en'), roomLife()]);
     if (!pd.ok) check('pages: the room by the pages and a war', false, pd.why);
     else {
       const copied = pd.lines[0].some((l) => /^COPIED [A-Z2-9]{6}$/.test(l));
@@ -462,6 +516,9 @@ async function main() {
       check('cut: both seats end, sums still equal', c.ea === 0 && c.eb === 0 && c.same > 0 && c.diff === 0,
         `${c.same} compared, ${c.diff} different, exits ${c.ea} and ${c.eb}`);
     }
+    // a line the relay closes because it was silent too long (24: a computer that slept) is a lost line, not the end of the war
+    check('silent: a seat whose line the relay has closed as silent comes back', z.ok && z.lostB && z.backB && z.ea === 0 && z.eb === 0 && z.same > 0 && z.diff === 0,
+      z.ok ? `${z.same} compared, ${z.diff} different, exits ${z.ea} and ${z.eb}` : z.why);
     // 3. the refusals: a wrong fingerprint (the relay's words, number 3) and a wrong code (number 4)
     const f = await refusedFingerprint(port);
     check('refused: a wrong fingerprint is refused with number 3', f.type === 130 && f.num === 3, `${f.type} ${f.num} ${f.words}`);

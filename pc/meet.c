@@ -50,7 +50,7 @@ static int trace_test;                  /* set by the head's test (meet_trace_se
 static int phase, state;
 static int seated, ready_sent, begun;   /* seated: the relay has welcomed this seat; begun: seat 0 has sent the start */
 static int start_asked;                 /* the page's Start was pressed: seat 0 begins the war when the engine can */
-static int back;                        /* the lost line: the next hello comes back with the room's code and secret */
+static int back;                        /* a line was lost: the next hello comes back with the room's code and secret */
 static int catching;                    /* after coming back: steps run as fast as the bundles allow, a slice a picture */
 static int hold;                        /* the page is up: no step runs here (the war's own loop runs them once it has begun) */
 static int stood;                       /* the step that is due has had to wait for the other's bundle */
@@ -155,18 +155,23 @@ static void finish_word(int w, const char *detail) {
 /* the words of a line that could not be made: the system's sentence for OpenSSL and WebSocket, else the relay cannot be reached */
 static int line_word(const char *d) {
     if (strstr(d, "OpenSSL")) return W_TG_NO_TLS;
-    if (strstr(d, "WebSocket") || strstr(d, "WinHTTP")) return W_TG_NO_WS;
+    if (strstr(d, "Windows 8")) return W_TG_NO_WS;       /* only the missing functions; a refused upgrade is a relay that cannot be reached */
     return W_TG_NO_LINE;
 }
 
 /* the player leaves: before the war the seat ends at once; in the war the relay keeps it for five minutes (net.h) */
 void meet_stop(void) {
+    meet_end(state == MEET_WAR ? W_TG_YOU_LEFT_WAR : W_TG_YOU_LEFT_ROOM);
+}
+
+/* the war has its result, or it could not begin: the line is closed with other words than "you left", or with none (-1) */
+void meet_end(int w) {
     if (phase == PH_DONE) return;
     if (phase == PH_LIVE && mn) {
         net_leave(mn);
         flush_out_now();
     }
-    finish_word(state == MEET_WAR ? W_TG_YOU_LEFT_WAR : W_TG_YOU_LEFT_ROOM, "");
+    finish_word(w, "");
 }
 
 /* the engine's sends go into the line's queue, whole and in order; a queue that is full closes the line, and the engine sends again from its
@@ -364,8 +369,9 @@ static void live(net_u32 now, void (*each)(void)) {
         ready_sent = 1;
         my_ready = 1;
     }
-    /* seat 0 begins: by itself in the head's way, when the page's Start was pressed otherwise; the engine says when it can */
-    if (seated && net_me(mn) == 0 && !back && state == MEET_ROOM && !begun && (automatic ? ready_sent : start_asked)) {
+    /* seat 0 begins: by itself in the head's way, when the page's Start was pressed otherwise; the engine says when it can (not while a
+     * seat that came back to its room waits for the relay's word on who is there) */
+    if (seated && net_me(mn) == 0 && state == MEET_ROOM && !begun && (automatic ? ready_sent : start_asked)) {
         if (net_begin(mn, &start)) {
             begun = 1;
         } else {
@@ -402,6 +408,10 @@ void meet_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) {
     case NET_NEWS_WELCOME:
         seated = 1;
         fails = 0;
+        if (state == MEET_ROOM) {       /* first in, or back in a room that waits: the relay says after this who is here and ready */
+            here[0] = here[1] = ready_of[0] = ready_of[1] = 0;
+            ready_sent = begun = start_asked = 0;
+        }
         here[seat] = 1;                 /* the seat the welcome gives is ours */
         if (seat == 1) here[0] = 1;     /* the host is in the room already when the guest comes in */
         for (i = 0; i < 6; i++) code_txt[i] = (char)net_code(mn)[i];
@@ -410,6 +420,7 @@ void meet_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) {
         for (i = 0; i < 6; i++) putchar(net_code(mn)[i]);
         printf("\n");
         fflush(stdout);
+        if (state == MEET_ROOM) lost_set = tries = 0;     /* the outage is over (in a war it is over when the war has caught up) */
         note_w = -1;
         rev++;
         break;
@@ -448,8 +459,12 @@ void meet_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) {
         if (value == 15 || value == 17) {           /* soft: the war cannot start now, or the seat is not silent long enough: the line stays */
             note_w = refusal_word((int)value);
             rev++;
+            if (value == 15) begun = start_asked = 0;    /* the war did not begin: Start can be pressed again */
             break;
         }
+        /* 22 (the line reads too slowly) and 24 (it was silent: a computer that slept) end the line, not the war: the relay closes it, and
+         * this seat comes back as after any lost line */
+        if (state == MEET_WAR && (value == 22 || value == 24)) break;
         finish_word(refusal_word((int)value), refused_why);
         break;
     case NET_NEWS_ROOM_OVER:
@@ -460,6 +475,7 @@ void meet_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) {
         break;
     case NET_NEWS_STARTED:
         state = MEET_WAR;
+        news_n = 0;                     /* what happened in the room is not told in the war */
         catching = 0;
         t0 = meet_clock();              /* step 0 is due now */
         note_w = -1;
@@ -569,6 +585,7 @@ int meet_open(struct net *n, const struct net_war *war) {
     phase = PH_IDLE;
     seated = ready_sent = begun = back = catching = lost_set = tries = fails = 0;
     start_asked = hold = stood = 0;
+    news_n = closed_of[0] = closed_of[1] = 0;            /* nothing of the war before this one is told in it */
     here[0] = here[1] = ready_of[0] = ready_of[1] = resend = my_ready = 0;
     code_txt[0] = 0;
     why_w = note_w = -1;

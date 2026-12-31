@@ -1276,6 +1276,7 @@ static int mode_draw(void) {
 #include "rules.inc"
 #include "modes.inc"
 #include "resume.inc"
+#include "rooms.inc"
 
 int main(int argc, char **argv) {
     const char *mode = argc > 1 ? argv[1] : "wars";
@@ -1295,6 +1296,7 @@ int main(int argc, char **argv) {
     else if (strcmp(mode, "filmclose") == 0) ok = mode_filmclose();
     else if (strcmp(mode, "journal") == 0) ok = mode_journal(count ? count : 200000);
     else if (strcmp(mode, "draw") == 0) ok = mode_draw();
+    else if (strcmp(mode, "rooms") == 0) ok = mode_rooms();
     else if (strcmp(mode, "size") == 0) printf("sizeof(struct net) = %lu\n", (unsigned long)sizeof(struct net));
     else { fprintf(stderr, "sim: unknown mode %s\n", mode); return 3; }
     return ok ? 0 : 1;

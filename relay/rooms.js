@@ -79,7 +79,7 @@ class Room {
 function journalBodies(room, limits) {
   // The view of a block ends where it is written to now: what is added later goes to the seat as it happens.
   const recs = room.journal.map((k) => k.buf.subarray(0, k.used));
-  recs.push(P.recProgress(room.seats.map((s) => (s ? s.nextStep : 0))));
+  recs.push(P.recProgress([0, 1].map((i) => (room.seats[i] ? room.seats[i].nextStep : 0))));   // always two seats, also before the second has come
   recs.push(P.REC_END);
   const cap = limits.JOURNAL_PIECE_MAX - 4;
   return (function* pieces() {
@@ -245,6 +245,12 @@ class Registry {
     this._bind(line, room, seat.index);
     line.send(P.welcome(P.PROTOCOL, seat.index, room.code, seat.secret));
     line.stream(journalBodies(room, this.L));
+    // Before the war: who came, left or said ready while the line was gone is told after the journal.
+    if (room.state === 'open' || room.state === 'full') {
+      // The ready states first: a host says its own again when it hears "joined", and must know it by then.
+      for (const s of room.seats) if (s) line.send(P.peopleReady(s.index, s.ready));
+      for (const s of room.seats) if (s && s !== seat) line.send(P.peopleJoined(s.index));
+    }
     room.sendAll(P.peopleBack(seat.index), line);
     this.log('seat back', { room: room.id, seat: seat.index });
     return null;

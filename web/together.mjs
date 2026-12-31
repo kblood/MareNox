@@ -57,14 +57,27 @@ export class Together {
   openLine() {
     if (this.wire.stopped) this.wire = new Wire(this.wireOpts);
     this.wire.open();
+    this.startBeat();                      // also in the room: the pings of a host that waits come from it (net_idle)
   }
 
   // ---- how a room is entered ----
+  // a new room starts from nothing: nothing of the room before it (welcomed, failed tries, its code, news not read yet) is left
+  fresh() {
+    this.seated = false;
+    this.fails = 0;
+    this.room = null;
+    this.running = false;
+    this.catching = false;
+    this.stood = false;
+    this.core.netEvents();
+  }
   make() {
+    this.fresh();
     this.want = { mode: NET.MAKE, code: '', secret: null };
     this.openLine();
   }
   join(code) {
+    this.fresh();
     this.want = { mode: NET.JOIN, code: String(code).toUpperCase(), secret: null };
     this.openLine();
   }
@@ -73,6 +86,7 @@ export class Together {
     const raw = this.store && this.store.getItem(KEY);
     if (!raw) return false;
     const r = JSON.parse(raw);
+    this.fresh();
     this.room = { code: r.code, secret: unhex(r.secret) };
     this.want = { mode: NET.BACK, code: r.code, secret: this.room.secret };
     this.openLine();
@@ -112,8 +126,9 @@ export class Together {
         this.onNews({ kind: 'full', length: ev.value });
         this.wire.drop();                  // a message was not kept: the line cannot be trusted, so it is closed and come back
       } else if (ev.type === EVENT.NOSTART) {
-        this.halt();
+        this.leave();                      // this seat cannot play that war: its room is over for it, and a reload does not come back to it
         this.onNews({ kind: 'nostart', value: ev.value });
+        return;
       } else if (ev.type === EVENT.LONG) this.onNews({ kind: 'long', length: ev.value });
     }
   }
@@ -135,6 +150,9 @@ export class Together {
           this.onNews({ kind: 'news', news: ev.code, seat: ev.seat, value: ev.value });
           return;
         }
+        // 22 (the line reads too slowly) and 24 (it was silent: a computer that slept) end the line, not the war: the relay closes it,
+        // and this seat comes back as after any lost line
+        if (this.running && (ev.value === 22 || ev.value === 24)) return;
         this.halt();
         this.forget();
         this.onNews({ kind: 'news', news: ev.code, seat: ev.seat, value: ev.value });
@@ -184,12 +202,14 @@ export class Together {
     this.after();
     return ok;
   }
-  // leaving for good: before the war the seat ends at once; in the war the relay keeps the seat for five minutes
+  // leaving for good: before the war the seat ends at once; in the war the relay keeps the seat for five minutes. The news that wait
+  // belong to the room that was left: they are dropped, so that they are not told in the next one
   leave() {
     this.core.netLeave();
     this.flush();
     this.halt();
     this.forget();
+    this.core.netEvents();
   }
 
   // ---- the war ----
@@ -217,6 +237,9 @@ export class Together {
 
   startClock() {
     this.running = true;
+    this.startBeat();
+  }
+  startBeat() {
     if (!this.beatJob) this.beatJob = this.beat(STEP_MS, () => this.pump());
   }
 
@@ -234,6 +257,7 @@ export class Together {
 
   gaveUp() {
     this.halt();
+    this.forget();                         // the relay keeps the seat no longer than the tries lasted
     this.onNews({ kind: 'gave_up' });
   }
 
@@ -249,7 +273,10 @@ export class Together {
   // the step clock: a step is due when its time has come; a step that waits stays due. After coming back the steps are run as the
   // bundles allow, a slice at a time (CATCH_UP_SLICE per beat), and then the clock starts from where the war is.
   pump() {
-    if (!this.running) return;
+    if (!this.running) {                   // a room that waits, or a line that is being made: only the pings
+      if (this.wire.up) this.idle(this.now());
+      return;
+    }
     const t = this.now();                  // the war's own time (not wrapped): the due count is taken from it
     let budget = this.catching ? CATCH_UP_SLICE : Infinity;
     while (budget > 0 && (this.catching || this.core.netSteps() < stepsDue(t - this.t0, this.core.netSpeed()))) {
@@ -276,8 +303,13 @@ export class Together {
         break;
       }
       this.running = false;                // stopped: no war, or it is over
+      this.events();                       // the step may have said why (the sums differ): the page is told
       break;
     }
+    this.idle(t);
+  }
+
+  idle(t) {
     this.core.netIdle(t >>> 0);
     this.flush();
   }

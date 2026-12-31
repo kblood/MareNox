@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
-const { createRelay, Line } = require('../server');
+const { createRelay, Line, Bucket } = require('../server');
 const ws = require('../ws');
 const P = require('../proto');
 const { T } = P;
@@ -411,6 +411,30 @@ test('a line that keeps itself alive with pings stays, and a Mare Nox room waits
   } finally {
     await s.stop();
   }
+});
+
+test('the machine\'s wall clock set back or forward an hour closes no line and gives no line more than its rate', async () => {
+  const s = await setup();
+  const real = Date.now;
+  try {
+    const { a, b } = await mnWar(s);
+    for (const hour of [3600e3, -3600e3]) {
+      Date.now = () => real() + hour;
+      await new Promise((r) => setTimeout(r, 200));      // several turns of the relay's clock
+      a.send(Buffer.from([T.PING]));
+      b.send(Buffer.from([T.PING]));
+      await a.type(T.PONG);
+      await b.type(T.PONG);
+    }
+    assert.equal(a.closed || b.closed, false);
+  } finally {
+    Date.now = real;
+    await s.stop();
+  }
+  const bucket = new Bucket(10, 10, 5000);
+  assert.equal(bucket.take(10, 5000), true);
+  assert.equal(bucket.take(1, 1000), false, 'a clock that goes back gives nothing');
+  assert.equal(bucket.take(1, 1100), true, 'and takes nothing: the rate goes on from there');
 });
 
 test('origins: a page from another site is refused; ours and the programs (no page) are let in', async () => {

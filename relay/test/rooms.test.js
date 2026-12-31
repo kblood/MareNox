@@ -498,6 +498,34 @@ test('when all rooms together are full, the biggest room ends and a small war go
   assert.equal(reg.rooms.size, 1);
 });
 
+test('a seat that comes back to a room before its war is told who is ready and who is there', () => {
+  const { reg } = makeWorld();
+  const a = fakeLine('a');
+  const b = fakeLine('b');
+  assert.equal(reg.hello(a, MAKE()), null);
+  const code = codeOf(a);
+  const secret = secretOf(a);
+  // alone in the room: the relay has not seen the old line go, so the new one takes its place
+  const a2 = fakeLine('a');
+  assert.equal(reg.hello(a2, BACK(code, secret)), null);
+  assert.equal(a.ended, true, 'the old line is closed');
+  let got = a2.take();
+  assert.deepEqual(got.map((m) => m[0]), [T.WELCOME, T.JOURNAL, T.PEOPLE]);
+  assert.deepEqual(readRecords(got[1].subarray(4)), [{ type: 3, steps: [0, 0] }, { type: 4 }], 'two seats in the progress, also when one has never come');
+  assert.deepEqual([...got[2]], [T.PEOPLE, P.PEOPLE.READY, 0, 0]);
+  // with a guest that is ready
+  assert.equal(reg.hello(b, JOIN(code)), null);
+  reg.message(b, T.READY, Buffer.from([1]));
+  reg.message(a2, T.READY, Buffer.from([1]));
+  const a3 = fakeLine('a');
+  assert.equal(reg.hello(a3, BACK(code, secret)), null);
+  got = a3.take();
+  assert.deepEqual(got.slice(2).map((m) => [...m]), [[T.PEOPLE, P.PEOPLE.READY, 0, 1], [T.PEOPLE, P.PEOPLE.READY, 1, 1], [T.PEOPLE, P.PEOPLE.JOINED, 1]],
+    'the ready states come before "joined"');
+  reg.message(a3, T.START, startBody());
+  assert.equal(b.sent.at(-1)[0], T.START_OUT, 'and the war can begin');
+});
+
 test('leaving before the war: the host leaving ends the room, a guest leaving frees its place', () => {
   const { reg } = makeWorld();
   const a = fakeLine('a');

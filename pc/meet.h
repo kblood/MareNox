@@ -33,6 +33,7 @@ int meet_state(void);
 const char *meet_reason(void);                  /* the words of the end, in the program's language (the page shows them big) */
 const char *meet_detail(void);                  /* the technical detail under them: the relay's or the system's words (English, may be "") */
 void meet_stop(void);                           /* the player leaves: the seat ends (before the war) or the relay keeps it 5 minutes */
+void meet_end(int w);                           /* the war is over for this seat: the line is closed; w: the words (a W_ id), or -1 for none */
 /* The speed of the war's steps has changed (the engine's news), or the speed is given by the program: the clock is set again */
 void meet_speed_changed(void);
 /* The engine's callbacks that meet.c provides (net_war): sending, the journal (none yet) and the news */
