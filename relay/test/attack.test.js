@@ -83,6 +83,31 @@ test('connections that never say anything are capped, and cut in a few seconds',
   }
 });
 
+test('connections that keep asking for the health page do not hold the places of the players', async () => {
+  const relay = createRelay({ logSink: () => {}, tickMs: 50, limits: { HELLO_MS: 1000, PENDING_MAX: 5 } });
+  const port = await relay.listen(0);
+  const socks = [];
+  const ask = (s) => { if (!s.destroyed) s.write('GET /health HTTP/1.1\r\nHost: x\r\n'); };   // never whole, never silent
+  let timer = null;
+  try {
+    for (let i = 0; i < 5; i++) {
+      const s = net.connect(port, '127.0.0.1');
+      s.on('error', () => {});
+      socks.push(s);
+    }
+    await wait(100);
+    assert.equal(relay.pending, 5);
+    socks.forEach(ask);
+    timer = setInterval(() => socks.forEach((s) => { if (!s.destroyed) s.write('X-A: b\r\n'); }), 200);
+    await wait(1300);
+    assert.equal(relay.pending, 0, 'cut after the hello time');
+  } finally {
+    clearInterval(timer);
+    for (const s of socks) s.destroy();
+    await relay.close();
+  }
+});
+
 test('small orders are packed: what a room counts is the memory its blocks take, and it ends when that is used', () => {
   const { reg } = world();
   const a = fake('a');
@@ -127,6 +152,7 @@ test('the table of addresses stays small when a crowd of addresses guesses codes
     reg.hello(line, hello({ mode: P.MODE.JOIN, code: 'ZZZZZZ' }));
   }
   assert.ok(reg.addrs.size <= 10000, 'addresses kept: ' + reg.addrs.size);
+  assert.equal(reg.hello(fake('192.0.2.1'), hello({ mode: P.MODE.MAKE })), null, 'a new address can still make a room');
 });
 
 test('addresses of one IPv6 network (/64) share one allowance of wrong codes', () => {

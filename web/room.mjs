@@ -294,6 +294,7 @@ export class RoomMenu {
       this.lost = false;
       return;
     }
+    if (num === 4) return this.over_('room.over.other');   // no code was typed here: the room ended while the line was away
     this.over_(key, true);             // a room that cannot be come back to, or any refusal in the room: the end, with the words
   }
 

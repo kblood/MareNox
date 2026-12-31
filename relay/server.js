@@ -254,8 +254,8 @@ class Relay {
     this.server.on('upgrade', (req, socket, head) => this._upgrade(req, socket, head));
   }
 
-  // A connection before its upgrade: at most PENDING_MAX of them, and one that stays silent for the hello
-  // time is cut. The upgrade takes it out of that count.
+  // A connection before its upgrade: at most PENDING_MAX of them, and one that has not upgraded in the hello time is cut, also when it
+  // is not silent. The upgrade takes it out of that count.
   _connection(socket) {
     socket.on('error', () => {});
     if (this.pending >= this.limits.PENDING_MAX) {
@@ -264,13 +264,15 @@ class Relay {
     }
     this.pending++;
     let counted = true;
+    const life = setTimeout(() => socket.destroy(), this.limits.HELLO_MS);
+    life.unref();
     socket._relayDone = () => {
+      clearTimeout(life);
       if (counted) {
         counted = false;
         this.pending--;
       }
     };
-    socket.setTimeout(this.limits.HELLO_MS, () => socket.destroy());
     socket.once('close', () => socket._relayDone());
   }
 
@@ -338,11 +340,11 @@ class Relay {
   _http(req, res) {
     const path = (req.url || '').split('?')[0];
     if (req.method === 'GET' && path === '/health') {
-      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', connection: 'close' });
       res.end(JSON.stringify(this.health()));
       return;
     }
-    res.writeHead(404, { 'content-length': '0' });
+    res.writeHead(404, { 'content-length': '0', connection: 'close' });
     res.end();
   }
 
@@ -358,8 +360,8 @@ class Relay {
     if (req.headers.origin !== undefined && !this.origins.has(String(req.headers.origin))) return reject('403 Forbidden');
     const addr = this._address(req, socket);
     if ((this.perAddress.get(addr) || 0) >= L.LINES_PER_ADDRESS) return reject('429 Too Many Requests');
-    socket.setTimeout(0);                  // from here the line is timed by the hello and idle rules, not by this
-    if (socket._relayDone) socket._relayDone();
+    if (socket._relayDone) socket._relayDone();   // from here the line is timed by the hello and idle rules
+    socket.setTimeout(0);
     socket.setNoDelay(true);
     socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
       + 'Sec-WebSocket-Accept: ' + ws.acceptKey(key) + '\r\n\r\n');

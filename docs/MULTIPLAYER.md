@@ -180,7 +180,7 @@ played again on our machine. Going on with one machine's save comes later; first
    coming back is.
 5. The pings go in the **waiting room** too, and while a seat is coming back: a host may wait half an hour for a friend, and the relay cuts a line that says nothing for 30 s.
    A line lost in the room is come back to with the secret for five minutes, as in the war; the relay then says again who is ready and who is here. While a guest is away,
-   another person with the code may take the place, and the first is told so. Who leaves with Back gives the place up at once; when the host leaves, or is away for five minutes, the room is over.
+   another person with the code may take the place, and the first is told so. Who leaves with Back gives the place up at once (without a line the relay cannot hear it, and the five minutes run); when the host leaves, or is away for five minutes, the room is over.
    The half hour starts again when a guest goes, but no room waits for more than three hours.
 6. The relay closes a line that has been silent for too long (refusal 24) or that cannot keep up (22). In the room and in the war both count as a lost line, not as the end:
    the seat comes back, as after any other cut. A seat that has not caught up five minutes after it lost its line stops trying.

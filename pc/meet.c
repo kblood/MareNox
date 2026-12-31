@@ -465,7 +465,8 @@ void meet_tell(void *who, nox_u8 news, nox_u8 seat, nox_u16 value) {
         /* 22 (the line reads too slowly) and 24 (it was silent: a computer that slept) end the line, not the room or its war: the relay
          * closes it, and this seat comes back as after any lost line */
         if (seated && (value == 22 || value == 24)) break;
-        finish_word(refusal_word((int)value), refused_why);
+        /* a room that is not there any more when its seat comes back: it is over (no code was typed) */
+        finish_word(seated && value == 4 ? W_TG_OVER_OTHER : refusal_word((int)value), refused_why);
         break;
     case NET_NEWS_ROOM_OVER:
         finish_word(over_word((int)value), "");

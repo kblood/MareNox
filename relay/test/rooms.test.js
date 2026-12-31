@@ -177,6 +177,18 @@ test('wrong codes one after the other: ten a minute, then refused even with the 
   assert.equal(reg.hello(fakeLine('evil'), JOIN('ABCDEF')), 4, 'after a minute the tries are forgotten');
 });
 
+test('wrong codes of others, or of the same address, do not keep a player with a seat\'s secret out of its war', () => {
+  const { reg } = makeWorld();
+  const a = fakeLine('a');
+  const b = fakeLine('b');
+  const { code, secretB } = startedRoom(reg, a, b);
+  for (let i = 0; i < 40; i++) for (let k = 0; k < 10; k++) reg.hello(fakeLine('crowd' + i), JOIN('ZZZZZZ'));
+  for (let k = 0; k < 12; k++) reg.hello(fakeLine('b'), JOIN('ZZZZZZ'));
+  reg.lineGone(b);
+  assert.equal(reg.hello(fakeLine('c'), BACK(code, Buffer.alloc(16, 7))), 5, 'a wrong secret is held back');
+  assert.equal(reg.hello(fakeLine('b'), BACK(code, secretB)), null, 'the right one is not');
+});
+
 test('a room for another game or another version is refused', () => {
   const { reg } = makeWorld();
   const a = fakeLine('a');

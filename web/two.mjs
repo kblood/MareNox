@@ -441,6 +441,13 @@ const BARRACKS = 11;
 const BUILD_ORDER = [3, 11, 10, 4, 1, 2, 8];   // hive (motes), barracks (troopers), refinery (sand), foundry, mast, petals, landing: the side's own list decides which can be bought
 const RESERVE_SAND = 60;                // the sand kept for troopers (50 each) when a random building is picked
 const stats = { acts: 0, misses: 0, builds: 0, placed: 0, makes: 0, made: 0, orders: 0, keys: 0 };
+// how many units a player has got since its war began: every time there are more of them than at the look before. Those that are left
+// at the end say little, for the random players send theirs to the other's guns
+function countUnits(p, s) {
+  if (p.unitsSeen === undefined) p.unitsGot = 0;
+  else p.unitsGot += Math.max(0, s.units.length - p.unitsSeen);
+  p.unitsSeen = s.units.length;
+}
 async function act(p, k1, k2, k3) {
   stats.acts++;
   try {
@@ -448,6 +455,7 @@ async function act(p, k1, k2, k3) {
     const shut = p.page.locator('.two-menu:not(.off)').getByRole('button', { name: tx('menu.back', p.lang), exact: true });
     if (await shut.count()) await shut.first().click({ timeout: 5000 });
     const s = await p.page.evaluate(snapshot);
+    countUnits(p, s);
     if (k1 < 0.2) return await doBuild(p, s, k2, k3);
     if (k1 < 0.5) return await doMake(p, s, k2, k3);
     if (k1 < 0.85) return await doOrder(p, s, k2, k3);
@@ -652,16 +660,16 @@ async function sceneDuel(browser) {
   await G.page.bringToFront();
   leads.push(...(await playUntil([H, G], STEPS_3MIN, 240000)));
   const sH = await steps(H), sG = await steps(G);
-  // three minutes: each random player has built houses and has units (how many is up to its dice and the other's guns), and the war has shots in it
+  // three minutes: each random player has houses and has made units (how many are left is up to the other's guns), and the war has shots in it
   const sideH = await H.page.evaluate(snapshot), sideG = await G.page.evaluate(snapshot);
   const houses = (s) => s.mine.filter((b) => b.left === 0).length;
   say('at three minutes: host ' + houses(sideH) + ' houses, ' + sideH.units.length + ' units; guest ' + houses(sideG) + ' houses, '
-    + sideG.units.length + ' units');
+    + sideG.units.length + ' units; units got since the start: host ' + H.unitsGot + ', guest ' + G.unitsGot);
   const kinds = (s) => s.mine.filter((b) => b.left === 0).map((b) => b.kind).join(',');
   say('built kinds at three minutes: host [' + kinds(sideH) + '], guest [' + kinds(sideG) + ']; sand host '
     + (await H.page.evaluate(() => nox.core.g_sand[nox.battle.me])) + ', guest ' + (await G.page.evaluate(() => nox.core.g_sand[nox.battle.me])));
-  check(houses(sideH) >= 3 && sideH.units.length >= 3, 'the host has at least 3 houses and 3 units at three minutes');
-  check(houses(sideG) >= 3 && sideG.units.length >= 3, 'the guest has at least 3 houses and 3 units at three minutes');
+  check(houses(sideH) >= 3 && H.unitsGot >= 3, 'the host has at least 3 houses and has got 3 units in three minutes');
+  check(houses(sideG) >= 3 && G.unitsGot >= 3, 'the guest has at least 3 houses and has got 3 units in three minutes');
   check(H.placed >= 3 && G.placed >= 3, 'both players placed at least three houses in the war (host ' + (H.placed || 0) + ', guest ' + (G.placed || 0) + ')');
   for (const p of [H, G]) await centreBase(p);   // the three-minute pictures: each player's own base in view
   const shotsH = (await measures(H)).shots, shotsG = (await measures(G)).shots;

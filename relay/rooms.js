@@ -118,12 +118,12 @@ class Registry {
     return { rooms: this.rooms.size, ordersBytes: this.ordersTotal };
   }
 
-  // The record of an address; null when the table is full (a crowd of addresses must not fill the memory).
+  // The record of an address. A crowd of addresses must not fill the memory, nor keep new ones out: when the table is full the oldest goes.
   _rec(addr) {
     const key = addrKey(addr);
     let r = this.addrs.get(key);
     if (!r) {
-      if (this.addrs.size >= this.L.ADDRESSES_MAX) return null;
+      if (this.addrs.size >= this.L.ADDRESSES_MAX) this.addrs.delete(this.addrs.keys().next().value);
       r = { made: [], wrong: [] };
       this.addrs.set(key, r);
     }
@@ -133,7 +133,7 @@ class Registry {
   // A wrong code or seat secret, counted for its address and for all of them together.
   _wrong(rec, now) {
     this.wrongAll.push(now);
-    if (rec) rec.wrong.push(now);
+    rec.wrong.push(now);
   }
 
   // Drops the times older than ms from a list kept in order; returns how many are left.
@@ -156,7 +156,6 @@ class Registry {
   _make(line, h, now) {
     const L = this.L;
     const rec = this._rec(line.addr);
-    if (!rec) return 10;
     if (this._recent(rec.made, now, HOUR) >= L.ROOMS_MADE_PER_HOUR) return 9;
     const key = addrKey(line.addr);
     let open = 0;
@@ -185,11 +184,13 @@ class Registry {
 
   // Join and come back. Wrong codes and wrong secrets are counted per address.
   _enter(line, h, now) {
-    if (this._recent(this.wrongAll, now, MINUTE) >= this.L.WRONG_CODES_ALL_PER_MINUTE) return 5;
-    const rec = this._rec(line.addr);
-    if (!rec) return 10;
-    if (this._recent(rec.wrong, now, MINUTE) >= this.L.WRONG_CODES_PER_MINUTE) return 5;
     const room = P.validCode(h.code) ? this.rooms.get(h.code) : undefined;
+    const rec = this._rec(line.addr);
+    // Who shows a seat's secret is not guessing: other people's wrong codes do not keep it out of its war.
+    if (!(room && h.mode === MODE.BACK && this._seatOf(room, h.secret))) {
+      if (this._recent(this.wrongAll, now, MINUTE) >= this.L.WRONG_CODES_ALL_PER_MINUTE) return 5;
+      if (this._recent(rec.wrong, now, MINUTE) >= this.L.WRONG_CODES_PER_MINUTE) return 5;
+    }
     if (!room) {
       this._wrong(rec, now);
       return 4;
@@ -232,15 +233,15 @@ class Registry {
     return null;
   }
 
+  // The seat this secret belongs to, or null.
+  _seatOf(room, secret) {
+    if (room.kind !== 'turns') return null;
+    return room.seats.find((s) => s && s.secret && crypto.timingSafeEqual(s.secret, secret)) || null;
+  }
+
   _back(line, room, h, now) {
     if (room.kind !== 'turns') return 13;
-    let seat = null;
-    for (const s of room.seats) {
-      if (s && s.secret && crypto.timingSafeEqual(s.secret, h.secret)) {
-        seat = s;
-        break;
-      }
-    }
+    const seat = this._seatOf(room, h.secret);
     if (!seat) {
       this._wrong(this._rec(line.addr), now);
       return 13;

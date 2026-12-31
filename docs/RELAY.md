@@ -14,8 +14,8 @@ Every limit is in `relay/limits.js`: rooms, people, connections per address, mes
 
 The main ones, so that the service file can be set to match:
 
-- A connection that has not upgraded to WebSocket yet: at most 40 (`PENDING_MAX`), and it is cut after 5 s of silence.
-- Addresses: an IPv6 address counts as its /64 network, so one customer cannot take a new allowance with each address. Wrong codes: 10 a minute per address, and 300 a minute from all of them together. The table of addresses holds 10 000 at most.
+- A connection that has not upgraded to WebSocket yet: at most 40 (`PENDING_MAX`), and it is cut after 5 s, also when it keeps talking.
+- Addresses: an IPv6 address counts as its /64 network, so one customer cannot take a new allowance with each address. Wrong codes: 10 a minute per address, and 300 a minute from all of them together. A player who shows the secret of a seat is let in whatever others have guessed. The table of addresses holds 10 000 at most; when it is full the oldest is forgotten.
 - Before a Mare Nox war a seat whose line is lost is kept for five minutes, as in the war. Another person with the code may take a guest's place in that time. A room whose host stays away for five minutes ends.
 - A room with two people that does not start its war within 30 minutes ends. No room waits longer than three hours for its war. A Salt and Glow room ends after three hours, as a war does.
 - All waiting times are measured with a clock that only goes forward. When the machine's own time is set, no room ends and no line is cut. Only the log shows the time of day.

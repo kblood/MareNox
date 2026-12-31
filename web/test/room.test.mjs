@@ -266,6 +266,16 @@ test('a come-back that the relay refuses ends the room with its words; it does n
   assert.equal(r.back(), 'home');
 });
 
+test('a come-back to a room that has ended says that the room is over, not that a code is wrong', () => {
+  const { r } = make();
+  r.openHome();
+  r.resume();
+  r.onNews({ kind: 'news', news: NET.NEWS.REFUSED, seat: 0, value: 4 });
+  assert.equal(r.phase, PHASE.OVER);
+  assert.equal(r.over, 'room.over.other');
+  assert.equal(r.view().note.key, 'room.over.other');
+});
+
 test('the line lost: the room says so and waits; the line gone for good is the end, with the words', () => {
   const { r } = inRoom(0);
   r.onNews({ kind: 'lost' });
