@@ -1,0 +1,17 @@
+ok   the menu plays the title tune from its file
+menu state: {"cur":"title","muted":false,"fullNow":{"name":"title","loop":true,"loopStart":91,"loopEnd":151,"sameBuffer":true}}
+ok   title decoded: 151.54 s, music.json says 151.5
+ok   the title that plays is the decoded file (the same buffer)
+ok   the title loops from 91 to 151 s
+ok   calm in the battle: quorum-calm from its file
+calm state: {"cur":"quorum-calm","fullNow":{"name":"quorum-calm","loopStart":1,"loopEnd":62.44,"sameBuffer":true},"entry":{"duration":62.981,"start":1,"loop":61.44,"seconds":62.94}}
+ok   calm loops at its S and S+L
+ok   in battle: the battle tune is the file playing
+battle state: {"cur":"quorum-battle","fullNow":{"name":"quorum-battle","loopStart":1,"loopEnd":54.76,"sameBuffer":true},"entry":{"duration":55.301,"start":1,"loop":53.76,"seconds":55.26}}
+ok   battle loops at its S and S+L
+ok   muted: the recorded tune is stopped
+ok   sound back: the tune starts again from its file
+made-up tune: {"loop":true,"loopStart":1,"loopEnd":3,"before":0,"after":0,"nb":23995,"na":15990}
+ok   the loop jumps from S+L back to S: the first 3 s are the tune, then the second 2 s are the tune again from S
+ok   from file://: the menu comes, muted, no recorded tune and nothing fetched
+no errors

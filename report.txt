@@ -1,0 +1,258 @@
+picture layout-title-390x844-en.png
+picture layout-sides-390x844-en.png
+picture layout-missions-390x844-en.png
+picture layout-briefing-390x844-en.png
+ok   390x844-en: our main building is chosen
+picture layout-war-chosen-390x844-en.png
+ok   390x844-en: the night is over our main building
+picture layout-war-night-390x844-en.png
+picture layout-victory-390x844-en.png
+picture layout-title-390x844-da.png
+picture layout-sides-390x844-da.png
+picture layout-briefing-390x844-da.png
+ok   390x844-da: our main building is chosen
+picture layout-war-chosen-390x844-da.png
+ok   390x844-da: the night is over our main building
+picture layout-war-night-390x844-da.png
+picture layout-victory-390x844-da.png
+picture layout-title-360x640-en.png
+picture layout-sides-360x640-en.png
+picture layout-missions-360x640-en.png
+picture layout-briefing-360x640-en.png
+ok   360x640-en: our main building is chosen
+picture layout-war-chosen-360x640-en.png
+ok   360x640-en: the night is over our main building
+picture layout-war-night-360x640-en.png
+picture layout-victory-360x640-en.png
+picture layout-title-844x390-en.png
+picture layout-sides-844x390-en.png
+picture layout-missions-844x390-en.png
+picture layout-briefing-844x390-en.png
+ok   844x390-en: our main building is chosen
+picture layout-war-chosen-844x390-en.png
+ok   844x390-en: the night is over our main building
+picture layout-war-night-844x390-en.png
+picture layout-victory-844x390-en.png
+picture layout-title-1280x720-en.png
+picture layout-sides-1280x720-en.png
+picture layout-missions-1280x720-en.png
+picture layout-briefing-1280x720-en.png
+ok   1280x720-en: our main building is chosen
+picture layout-war-chosen-1280x720-en.png
+ok   1280x720-en: the night is over our main building
+picture layout-war-night-1280x720-en.png
+picture layout-victory-1280x720-en.png
+picture layout-title-1280x720-da.png
+picture layout-sides-1280x720-da.png
+picture layout-briefing-1280x720-da.png
+ok   1280x720-da: our main building is chosen
+picture layout-war-chosen-1280x720-da.png
+ok   1280x720-da: the night is over our main building
+picture layout-war-night-1280x720-da.png
+picture layout-victory-1280x720-da.png
+picture layout-title-1920x1080-en.png
+picture layout-sides-1920x1080-en.png
+picture layout-missions-1920x1080-en.png
+picture layout-briefing-1920x1080-en.png
+ok   1920x1080-en: our main building is chosen
+picture layout-war-chosen-1920x1080-en.png
+ok   1920x1080-en: the night is over our main building
+picture layout-war-night-1920x1080-en.png
+picture layout-victory-1920x1080-en.png
+picture menu-en-1280x720.png
+picture menu-da-1280x720.png
+picture campaign-sides-en-1280x720.png
+picture campaign-sides-da-1280x720.png
+picture battle-side0-t0000-1280x720.png
+picture battle-side0-t0600-1280x720.png
+picture battle-side0-t1800-1280x720.png
+picture battle-side0-t4000-1280x720.png
+picture battle-side1-t0000-1280x720.png
+picture battle-side1-t0600-1280x720.png
+picture battle-side1-t1800-1280x720.png
+picture battle-side1-t4000-1280x720.png
+picture battle-side2-t0000-1280x720.png
+picture battle-side2-t0600-1280x720.png
+picture battle-side2-t1800-1280x720.png
+picture battle-side2-t4000-1280x720.png
+picture battle-phone-390x844.png
+picture mission-phone-en-390x844.png
+ok   en phone: .game-bar is inside 390 x 844
+ok   en phone: .cmp-goal is inside 390 x 844
+ok   en phone: .cmp-task is inside 390 x 844
+ok   en phone: the end box and its buttons are inside 390 x 844
+picture mission-phone-end-en-390x844.png
+picture mission-phone-da-390x844.png
+ok   da phone: .game-bar is inside 390 x 844
+ok   da phone: .cmp-goal is inside 390 x 844
+ok   da phone: .cmp-task is inside 390 x 844
+ok   da phone: the end box and its buttons are inside 390 x 844
+picture mission-phone-end-da-390x844.png
+picture scene-intro-1280x720.png
+picture setup-en-1280x720.png
+battle started from the menu with the mouse
+picture play-00-start.png
+ok   our main building stands
+ok   a free square near the base to build on
+picture play-01-pale-house.png
+ok   a building is placed by a click (count 1 to more)
+ok   a hive stands, finished (building 1)
+ok   a unit is made from the hive list (alive 2 to more)
+ok   a unit of ours stands on the map
+ok   a box selects 3 unit(s)
+picture play-01-selected.png
+ok   the hive is given a field by a click on the ground (message: field set)
+picture play-02-ordered.png
+picture campaign-menu-1280x720.png
+picture campaign-missions-quorum-1280x720.png
+ok   mission 2 is locked before mission 1 is won
+picture campaign-briefing-quorum-1-1280x720.png
+ok   quorum-1 is on the page as a campaign war (the core says so)
+picture mission-quorum-1-start-1280x720.png
+picture mission-quorum-1-60s-1280x720.png
+ok   mandate-1 is on the page as a campaign war (the core says so)
+picture mission-mandate-1-start-1280x720.png
+picture mission-mandate-1-60s-1280x720.png
+ok   remnant-1 is on the page as a campaign war (the core says so)
+picture mission-remnant-1-start-1280x720.png
+picture mission-remnant-1-60s-1280x720.png
+picture mission-quorum-3-hold-da-1280x720.png
+picture mission-quorum-1-lastminute-1280x720.png
+picture mission-quorum-5-lose-da-1280x720.png
+ok   the war is over (won): no panel line stays (none)
+picture mission-quorum-1-won-1280x720.png
+ok   the war is over (lost): no panel line stays (none)
+picture mission-quorum-1-lost-1280x720.png
+ok   tip-goal 390x844-en: the line says "Goal: destroy" (Goal: destroy the enemy's buildings.)
+picture tip-goal-390x844-en.png
+ok   tip-collect 390x844-en: the line says "the hive makes motes" (Tip: the hive makes motes; they collect.)
+picture tip-collect-390x844-en.png
+ok   a place with no signal 390x844-en
+ok   signal line 390x844-en: "No signal here: too far from the core or a mast." in red
+picture signal-line-390x844-en.png
+ok   how to play 390x844-en: page 1 "The goal"
+picture howto-1-390x844-en.png
+ok   how to play 390x844-en: page 6 "Page 6 of 7"
+picture howto-6-390x844-en.png
+ok   tip-goal 390x844-da: the line says "Mål: ødelæg" (Mål: ødelæg fjendens bygninger.)
+picture tip-goal-390x844-da.png
+ok   tip-collect 390x844-da: the line says "bistaden laver fnug" (Tip: bistaden laver fnug, der samler.)
+picture tip-collect-390x844-da.png
+ok   a place with no signal 390x844-da
+ok   signal line 390x844-da: "Intet signal her: for langt fra kernen eller en mast." in red
+picture signal-line-390x844-da.png
+ok   how to play 390x844-da: page 1 "Målet"
+picture howto-1-390x844-da.png
+ok   how to play 390x844-da: page 6 "Side 6 af 7"
+picture howto-6-390x844-da.png
+ok   tip-goal 1280x720-en: the line says "Goal: destroy" (Goal: destroy the enemy's buildings.)
+picture tip-goal-1280x720-en.png
+ok   tip-collect 1280x720-en: the line says "the hive makes motes" (Tip: the hive makes motes; they collect.)
+picture tip-collect-1280x720-en.png
+ok   a place with no signal 1280x720-en
+ok   signal line 1280x720-en: "No signal here: too far from the core or a mast." in red
+picture signal-line-1280x720-en.png
+ok   how to play 1280x720-en: page 1 "The goal"
+picture howto-1-1280x720-en.png
+ok   how to play 1280x720-en: page 6 "Page 6 of 7"
+picture howto-6-1280x720-en.png
+ok   tip-goal 1280x720-da: the line says "Mål: ødelæg" (Mål: ødelæg fjendens bygninger.)
+picture tip-goal-1280x720-da.png
+ok   tip-collect 1280x720-da: the line says "bistaden laver fnug" (Tip: bistaden laver fnug, der samler.)
+picture tip-collect-1280x720-da.png
+ok   a place with no signal 1280x720-da
+ok   signal line 1280x720-da: "Intet signal her: for langt fra kernen eller en mast." in red
+picture signal-line-1280x720-da.png
+ok   how to play 1280x720-da: page 1 "Målet"
+picture howto-1-1280x720-da.png
+ok   how to play 1280x720-da: page 6 "Side 6 af 7"
+picture howto-6-1280x720-da.png
+ok   the war stands still while How to play is open (0 -> 0)
+ok   the war goes on after Esc (0 -> 7)
+ok   a tap on the power words says what made and used are (Made: power the buildings make. Used: what they take now.)
+ok   Advice: off is kept
+battle side 0 (The Quorum against The Mandate)
+picture game-s0-t00000-1280x720.png
+ok   Petals placed on the map at 6,2
+ok   Petals finished
+ok   Hive placed on the map at 6,4
+picture game-s0-t00300-1280x720.png
+ok   Hive finished
+ok   Foundry placed on the map at 2,5
+picture game-s0-t00600-1280x720.png
+ok   Foundry finished
+ok   collectors made (Mote): 2
+ok   the field is set on the hive
+picture game-s0-t00900-1280x720.png
+picture game-s0-t01200-1280x720.png
+picture game-s0-t01500-1280x720.png
+ok   ten fighters (made 10)
+ok   a box chooses 14 units
+ok   attack ordered on the ground at the enemy
+picture game-s0-t01800-1280x720.png
+picture game-s0-t02100-1280x720.png
+picture game-s0-tend-1280x720.png
+the battle ends (a side has won)
+side 0 done at tick 2242
+ok   battle side 0 played
+battle side 1 (The Mandate against The Remnant)
+picture game-s1-t00000-1280x720.png
+ok   Panels placed on the map at 6,2
+ok   Panels finished
+ok   Refinery placed on the map at 6,4
+picture game-s1-t00300-1280x720.png
+ok   Refinery finished
+ok   Barracks placed on the map at 2,5
+ok   Barracks finished
+picture game-s1-t00600-1280x720.png
+picture game-s1-t00900-1280x720.png
+picture game-s1-t01200-1280x720.png
+picture game-s1-t01500-1280x720.png
+MISS collectors made (Hauler): 0
+picture game-s1-t01800-1280x720.png
+picture game-s1-t02100-1280x720.png
+picture game-s1-t02400-1280x720.png
+picture game-s1-t02700-1280x720.png
+picture game-s1-t03000-1280x720.png
+ok   ten fighters (made 10)
+ok   a box chooses 11 units
+ok   attack ordered on the ground at the enemy
+picture game-s1-t03300-1280x720.png
+picture game-s1-t03600-1280x720.png
+picture game-s1-tend-1280x720.png
+the battle ends (a side has won)
+side 1 done at tick 3892
+ok   battle side 1 played
+battle side 2 (The Remnant against The Quorum)
+picture game-s2-t00000-1280x720.png
+ok   Kettle placed on the map at 6,2
+ok   Kettle finished
+ok   Burrow placed on the map at 6,4
+ok   Burrow finished
+picture game-s2-t00300-1280x720.png
+picture game-s2-t00600-1280x720.png
+picture game-s2-t00900-1280x720.png
+MISS Scrapyard offered in the build list
+picture game-s2-t01200-1280x720.png
+picture game-s2-t01500-1280x720.png
+picture game-s2-t01800-1280x720.png
+picture game-s2-t02100-1280x720.png
+ok   collectors made (Borer): 2
+picture game-s2-t02400-1280x720.png
+picture game-s2-t02700-1280x720.png
+picture game-s2-t03000-1280x720.png
+picture game-s2-t03300-1280x720.png
+picture game-s2-t03600-1280x720.png
+picture game-s2-t03900-1280x720.png
+picture game-s2-t04200-1280x720.png
+MISS ten fighters (made 0)
+ok   a box chooses 2 units
+ok   attack ordered on the ground at the enemy
+picture game-s2-t04500-1280x720.png
+picture game-s2-t04800-1280x720.png
+picture game-s2-tend-1280x720.png
+the battle ends (a side has won)
+side 2 done at tick 4978
+ok   battle side 2 played
+battles: 8 placed, 8 finished, 19 units made
+no errors

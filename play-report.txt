@@ -1,0 +1,81 @@
+picture play-01-campaign-menu.png
+picture play-02-quorum-missions.png
+picture play-story-quorum-01.png
+picture play-story-quorum-02.png
+picture play-story-quorum-03.png
+picture play-story-quorum-04.png
+picture play-story-quorum-05.png
+picture play-story-quorum-06.png
+quorum war: ticks at the first look 7
+picture play-03-quorum-war-start.png
+ok   task box: A hive on dust by the dark sand. Motes bank helium: 200 before the clock is at 0. | top bar: Menu x1 x2 x4 Task Save File Time left 7:27
+ok   Hive placed at 10,20
+ok   the hive stands
+ok   Mote is made
+ok   Mote is made
+ok   Mote is made
+ok   the field is set (the message says so)
+picture play-04-quorum-hive-motes.png
+ok   Petals placed at 4,22
+picture play-05-quorum-mid-0.png
+ok   the end says: VICTORY
+picture play-06-quorum-end.png
+picture play-07-quorum-list-after-win.png
+ok   mission 1 is ticked: ✓ 1. The core lands done
+ok   mission 2 is open: 2. The dark sand to play
+picture play-story-mandate-01.png
+picture play-story-mandate-02.png
+picture play-story-mandate-03.png
+picture play-story-mandate-04.png
+picture play-story-mandate-05.png
+picture play-08-mandate-war-start.png
+mandate start: landing {"b":0,"x":2,"y":24,"left":0} haulers [{"u":3,"x":1,"y":24},{"u":4,"x":1,"y":25}] ticks 32
+ok   Refinery placed at 6,22
+move trooper from 1,23 to 2,17
+core state of the troopers after the order: [{"u":0,"x":2,"y":17,"mode":0,"tgt":255,"hp":45,"cell":0},{"u":1,"x":2,"y":23,"mode":0,"tgt":255,"hp":45,"cell":0},{"u":2,"x":3,"y":23,"mode":0,"tgt":255,"hp":45,"cell":0}]
+ok   trooper moved on the ground from 1,23 to 2,17
+picture play-10-themandate-orders.png
+picture play-story-remnant-01.png
+picture play-story-remnant-02.png
+picture play-story-remnant-03.png
+picture play-story-remnant-04.png
+picture play-story-remnant-05.png
+picture play-09-remnant-war-start.png
+move rider from 13,12 to 14,6
+core state of the riders after the order: [{"u":2,"x":14,"y":6,"mode":0,"tgt":255,"hp":53,"cell":0},{"u":3,"x":12,"y":11,"mode":0,"tgt":255,"hp":53,"cell":0}]
+ok   rider moved on the ground from 13,12 to 14,6
+picture play-10-theremnant-orders.png
+picture play-11-trial-remnant-start.png
+ok   Shaft placed at 7,3
+ok   a second shaft stands
+picture play-12-trial-shaft.png
+ok   Burrow placed at 1,1
+ok   Rider is made
+ok   Rider is made
+picture play-13-trial-riders.png
+picture play-14-trial-tunnel-03.png
+picture play-14-trial-tunnel-09.png
+picture play-14-trial-tunnel-15.png
+tunnel path (each tile it was on, sampled every 150 ms over 6 s): 1,3 > 3,5 > 5,5 > 7,4 > 8,4
+ok   a rider goes through the tunnel (from 1,3 to 8,4)
+ok   a mine is laid from the list (the message says so)
+ok   a second mine is laid by the M key
+picture play-15-trial-mine.png
+picture play-16-trial-after-mine.png
+ok   touch: the page sees a touch screen (pointer coarse)
+ok   touch: a tap chooses a unit; the row Attack, Stop, Clear shows
+picture play-17-touch-rider-chosen.png
+ok   touch: Stop by a tap sets the unit to stop
+ok   touch: a hold stored group 2; Clear emptied the choice; a tap called the group back
+picture play-18-touch-group-called.png
+picture play-19-touch-box-one-finger.png
+ok   touch: a second finger takes the box away
+picture play-20-touch-box-gone.png
+ok   touch: a tap on a building chooses it to place; the line says to tap a green square
+picture play-21-touch-placing-cancel.png
+ok   touch: Cancel lets go of the building to place
+ok   touch: the groups 1 2 3 show at 844 x 390, 40 px or more, over the map only
+picture play-22-touch-side-844x390.png
+ok   touch: the groups 1 2 3 show at 390 x 844, 40 px or more, over the map only
+picture play-23-touch-phone-390x844.png
+no errors

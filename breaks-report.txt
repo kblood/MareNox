@@ -1,0 +1,8 @@
+ok   two tabs: both marks are kept [true,true]
+ok   a full storage: Save says so in words (The game could not be saved in this browser. Save as a file instead.)
+ok   a full storage: the war goes on (4 to 105 ticks)
+ok   a full storage: the progress lives for this visit
+ok   the title offers Continue for the entry
+ok   Continue refuses a cut save in words
+ok   the title stays after the refusal
+no errors

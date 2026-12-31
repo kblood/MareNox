@@ -1,0 +1,40 @@
+ok   mission 1 won, the end says: VICTORY
+picture ends-won-quorum-1.png
+ok   the win has its words: Two hundred helium in the bank. We count it.
+ok   after a win the list of missions shows
+ok   mission 2 lost, the end says: DEFEAT
+picture ends-lost-quorum-2.png
+ok   Try again plays the lost mission again
+picture ends-story-defeat-01.png
+picture ends-story-defeat-02.png
+ok   mission 6 of the Quorum won: VICTORY
+picture ends-won-quorum-6.png
+picture ends-story-quorum-6-01.png
+picture ends-story-quorum-6-02.png
+picture ends-story-quorum-6-03.png
+picture ends-story-quorum-6-04.png
+picture ends-story-quorum-6-05.png
+picture ends-story-quorum-6-06.png
+picture ends-quorum-6-after-scenes.png
+ok   the sixth mission: its win and the end scenes of the Quorum were played, then the list
+ok   in Danish the end says: SEJR
+picture ends-won-remnant-6-da.png
+picture ends-story-hidden-01.png
+picture ends-story-hidden-02.png
+picture ends-story-hidden-03.png
+picture ends-story-hidden-04.png
+picture ends-story-hidden-05.png
+picture ends-story-hidden-06.png
+picture ends-hidden-ending-after.png
+ok   the hidden ending played and the list came back
+ok   Save: the note says Saved
+picture ends-save-battle.png
+ok   the save is in the browser storage
+ok   after the reload the title has Continue
+picture ends-title-after-reload.png
+ok   Continue: the war is at the saved time (16 ticks, saved at 12)
+picture ends-continued.png
+ok   File: a saved game file of 14230 bytes
+ok   the saved file loads again: 21 ticks
+picture ends-loaded-from-file.png
+no errors
